@@ -3345,6 +3345,26 @@ ok(/busyState: \(\) => \(\{ battle: battleBusy/.test(mainSrc),
   const mn = require('fs').readFileSync(require('path').join(__dirname, '..', 'js', 'main.js'), 'utf8');
   ok(/塔门就在你脚下/.test(mn) && /你退出了「/.test(mn),
     '进出这道门各有一句话（进塔 log + 出塔 banner），不作静默处理');
+  // 2026-11-29 焦点A：这两个分支原先「静默」与「全给」都反了——
+  // ①退塔（唯一退路）零声音零震动，整屏换面板时静音设备上等于「点了没反应」；
+  // ②重玩拔过齿的塔踩门仍播全套拔齿演出（遗物音+两段震动+白脉冲+日志「齿断了」），
+  //   而同一屏正文写的是「这枚齿你已经拔过」——反馈与事实相反。
+  {
+    const exBr = mn.slice(mn.indexOf("ev.at.towerExit"), mn.indexOf('惜挡之环：这一层一次格挡都没动'));
+    ok(/Sound\.play\('door'\)/.test(exBr) && /vibrate\(\[/.test(exBr),
+      '退塔有门声 + 一次震动（与进塔/上楼同一族反馈）');
+    const clr = mn.slice(mn.indexOf('ev.at.towerClear'), mn.indexOf('ev.at.towerExit'));
+    const guard = clr.indexOf('if (r.first)');
+    const elseAt = clr.indexOf('} else {', guard);
+    const inner = guard > -1 && elseAt > guard ? clr.slice(guard, elseAt) : '';
+    ok(guard > -1 && inner.length > 0 && /Sound\.play\('relic'\)/.test(inner) && /Renderer\.pulse\(\)/.test(inner),
+      '拔齿演出（遗物音/震动/脉冲/「齿断了」）只在 first 分支里，重玩不给第二次');
+    ok(/Sound\.play\('door'\)/.test(clr.slice(guard)),
+      '重玩拔过齿的塔踩门仍有一下门声（不是无声换屏）');
+    // 退塔横幅原先只说「怪也都回来了」，而 enterTower 归零的是四样：怪物 / 钥匙 / 塔里捡的（relic_、buy_）/ 金币。
+    ok(/怪、钥匙、塔里捡的和金币都归位/.test(mn),
+      '退塔横幅把四样账都说清（怪 / 钥匙 / 塔里捡的 / 金币——与 enterTower 的归零范围同一份清单）');
+  }
 
   const lockRule = (cssSrc.match(/\.tw-card\.locked \{[^}]*\}/) || [''])[0];
   ok(lockRule.length > 0 && !/opacity/.test(lockRule),

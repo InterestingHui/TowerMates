@@ -4309,10 +4309,18 @@
               + (r.first
                 ? `获得齿印「${r.mark.emoji} ${r.mark.name}」 · 攻 +${r.mark.atk} / 防 +${r.mark.def} / 上限 +${r.mark.maxHp}，带进下一座塔`
                 : '这枚齿你已经拔过——齿印还在。'), { newMark: r.first });
-            Sound.play('relic');
-            vibrate([10, 30, 10, 30]);
-            Renderer.pulse();
-            log(`塔门开了：${r.tower.name} 的齿断了。`, 'gold');
+            // 拔齿那一套只给「第一次」：`first=false` 时面板正文写的是「这枚齿你已经拔过」，
+            // 而演出（遗物音 + 两段震动 + 白脉冲 + 日志「齿断了」）照旧全给 —— 重玩一座拔过的塔，
+            // 每次踩门都像又拿到一枚齿印，与同一屏那句话说反（2026-11-29 焦点A 手感回归）。
+            if (r.first) {
+              Sound.play('relic');
+              vibrate([10, 30, 10, 30]);
+              Renderer.pulse();
+              log(`塔门开了：${r.tower.name} 的齿断了。`, 'gold');
+            } else {
+              Sound.play('door');
+              log(`「${r.tower.name}」的塔门开着——这枚齿你已经拔过。`);
+            }
           }
           break;
         }
@@ -4322,8 +4330,13 @@
         if (ev.at && ev.at.towerExit) {
           const ex = Engine.towerExit();
           const nm = ex && ex.tower ? ex.tower.name : '这座塔';
+          // 进塔那一下有 `Sound.play('door')`（塔群卡片点击处），退塔这一下原先全静音：
+          // 唯一一条退路踩下去只是整屏换成塔群，静音/戴耳机时等于「点了没反应」。
+          // 全作「门」这一族动作都是 door 音（进塔 / 上楼 / 开黄门），这里对齐，别自创一种。
+          Sound.play('door');
+          vibrate([8, 18, 8]);
           log(`你退出了「${nm}」。`, 'gold');
-          openTower(`<b>你退出了「${nm}」</b><br>塔门在身后合上：再进来，这座塔从门厅重来——怪也都回来了。`);
+          openTower(`<b>你退出了「${nm}」</b><br>塔门在身后合上：再进来，这座塔从门厅重来——怪、钥匙、塔里捡的和金币都归位。`);
           break;
         }
         // 惜挡之环：这一层一次格挡都没动，走的时候补了一笔钱——当场说明白，别让它悄悄进账
