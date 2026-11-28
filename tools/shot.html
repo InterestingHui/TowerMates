@@ -595,6 +595,29 @@
         sD.over = true; sD.hp = 0; sD.floor = 2; sD.flags.killCount = 7;
         T.showDeath({ name: '墨妖' }, 620);
         await wait(500);
+      } else if (scene === 'rustdeath') {
+        // 齿塔死亡结算（2026-11-29 04:0x）。此前结算屏只拍过主塔（floor 2 / 8 / 10），
+        // 而 `s.floor + 1` 在主塔上碰巧等于塔内层号、在齿塔（13..21）读出「第 14 层」——
+        // 这张图是「结算/履历/榜同刻度」唯一的目检口：深度与挽联都必须是 第 1 层 · 锈塔。
+        await startRun();
+        await wait(200);
+        const _vcR = d.querySelector('#vowCards .vow-card[data-vow="none"]');
+        if (_vcR) _vcR.click();
+        await wait(300);
+        const dlR = d.getElementById('dialogOverlay');
+        for (let i = 0; i < 8; i++) { dlR.dispatchEvent(new MouseEvent('click', { bubbles: true })); await wait(50); }
+        const sR = E.state();
+        sR.over = true; sR.hp = 0; sR.floor = 13; sR.flags.killCount = 4;
+        T.showDeath({ name: '锈鼠' }, 180);
+        await wait(450);
+        const epiR = d.getElementById('endEpi').textContent;
+        const deepR = d.getElementById('endStats').textContent;
+        const topR = (d.querySelector('#endScore .es-meta') || {}).textContent || '';
+        const memR = d.getElementById('endMemory').textContent;
+        q2push('epi=' + (epiR.includes('第 1 层 · 锈塔') ? 'in' : 'MISS')
+          + ' deep=' + (deepR.includes('第 1 层 · 锈塔') ? 'in' : 'MISS')
+          + ' top=' + (topR.includes('第 1 层') && topR.indexOf('第 14 层') < 0 ? 'in' : 'MISS')
+          + ' mem=' + (memR.indexOf('第 14 层') < 0 ? 'in' : 'MISS'));
       } else if (scene === 'challenge') {
         // 收码回执：这一屏是「谁走得更远」唯一现形的地方。2026-11-25 之前那句话无条件写
         // 「爬得比他更高」——而这张图里朋友第 12 层、我第 6 层，他明明排在我前面。
@@ -1315,9 +1338,13 @@
       } else if (scene === 'death') {
         // 死亡结算：直接把状态摆进 over + hp=0，调 showDeath 看灰调面板与「折戟」塔印
         // 折戟成就链路：连死 3 次 → falls 累计到 3 → 「塔的常客」解锁（recordRun 每次都记，deathShown 只挡面板）
+        // 2026-11-29 04:5x：这里原点点的是 `data-vow="guard"`（铁壁）——誓约改三路后它成了
+        // 要 ✦6 才买得下的**锁定卡**，点了不生效 ⇒ 局没开起来 ⇒ `E.state()` 是 null ⇒
+        // 这个场景从那时起一直在拍**立誓页**，而闸门只按「图够大」判绿（size>8000）。
+        // 一律点 `none`（不立誓：永远存在、永远免费），并在下面断言局真的开了。
         await startRun();
         await wait(200);
-        const _vcd = d.querySelector('#vowCards .vow-card[data-vow="guard"]');
+        const _vcd = d.querySelector('#vowCards .vow-card[data-vow="none"]');
         if (_vcd) _vcd.click();
         await wait(260);
         const sd = E.state();
@@ -1341,7 +1368,8 @@
         // 广告卡点（?ads=1 才显形）：看「看视频复活」在灰调死亡面板里的位置
         await startRun();
         await wait(200);
-        const _vcdA = d.querySelector('#vowCards .vow-card[data-vow="guard"]');
+        // 与 death 同因（誓约改三路后 guard 变锁定卡）：点不亮就开不了局，一律点 free 的 none
+        const _vcdA = d.querySelector('#vowCards .vow-card[data-vow="none"]');
         if (_vcdA) _vcdA.click();
         await wait(260);
         const sdA = E.state();
@@ -1353,7 +1381,7 @@
         // 广告卡点（?ads=1 才显形）：结算页「余烬翻倍」按钮位置
         await startRun();
         await wait(200);
-        const _vcdB = d.querySelector('#vowCards .vow-card[data-vow="guard"]');
+        const _vcdB = d.querySelector('#vowCards .vow-card[data-vow="none"]');
         if (_vcdB) _vcdB.click();
         await wait(260);
         const se = E.state();

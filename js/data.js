@@ -390,6 +390,11 @@ window.GAME_DATA = (function () {
     const t = towerOf(floor);
     return (t.order - 1) * 3 + floorNo(floor);
   };
+  // 战绩类文案的唯一出口（2026-11-29 04:0x）：结算页「深度」、跨局履历的「最远／上次倒在第 N 层」
+  // 与榜单/挑战码/影子勇者必须说同一个数——榜用的是总进度号（1..22），所以这里也只吐进度号，
+  // 再补一句塔名回答「哪座塔」。此前的教训是「同一个屏幕两个层号」：展示端各自拼 `s.floor + 1`，
+  // 主塔上碰巧等于塔内层号、齿塔上读出 14..22 这第三种数（见 G-14 ⑪）。
+  const depthText = (floor) => `第 ${progressNo(floor)} 层 · ${towerOf(floor).name}`;
 
   // 升到下一级所需经验（索引 = 当前等级-1）
   // 2026-11-28 重排前 8 级：原表 [10,24,42,64,92,125,165,205] 是 6 层短塔遗留值，
@@ -1094,5 +1099,5 @@ window.GAME_DATA = (function () {
     { id: 'heartshard', name: '塔心碎片', emoji: '🩷', price: 260, heartShard: true, once: true, minFloor: 13 },
   ];
 
-  return { LEGEND, PALETTE, kindColor, TRAITS, monsters, items, relics, altarPool, rings, ringPools, levelExp, floors, chapters, towers, towerOf, floorNo, progressNo, vows, events, shop };
+  return { LEGEND, PALETTE, kindColor, TRAITS, monsters, items, relics, altarPool, rings, ringPools, levelExp, floors, chapters, towers, towerOf, floorNo, progressNo, depthText, vows, events, shop };
 })();

@@ -804,20 +804,32 @@
   // 塔印名、章回响分母、层数基准都各写过两次。层数这一处已经真的说错过话——见 floorNo。
   const CHAPTERS = 4;
 
-  // 引擎的 floor 是 0 基（第 1 层 = 0），玩家嘴里与所有文案都是 1 基。
-  // 此前败局把 s.floor（0 基）直接当「第 N 层」显示：第一次死在第 1 层的人读到「最远第 0 层」；
-  // 而胜局写的是 summary().floor（1 基）——同一份跨局账里混着两种基准（见 migrateFloors）。
-  const floorNo = (f0) => Math.max(1, Math.round(f0 || 0) + 1);
+  // 引擎的 floor 是 0 基且齿塔接在 13..21：**本层连 0 基还是 1 基都判不出来**，所以层号换算不在这儿做。
+  // 2026-11-29 04:0x 收口：删掉本层自带的 `floorNo`（它是 `f0 + 1`，在主塔上碰巧对、在齿塔上给出 14..22），
+  // 调用方一律传算好的 `depth`（`第 11 层 · 无名塔`，见 data.js `depthText`）。
+  // 此前败局把 s.floor 直接当「第 N 层」显示：第一次死在第 1 层的人读到「最远第 0 层」。
+  const depthOf = (o) => (typeof o.depth === 'string' && o.depth ? o.depth : '塔里');
 
   // 老档的层数口径迁移：deepest 可能来自胜局（1 基）也可能来自败局（0 基），无法逐条区分，
   // 只能按「从没赢过 = 全部来自败局」判——那种情况整份账都少 1，补上即可。
   // lastFallFloor 只有败局写，一律 0 基 → 直接 +1。跑两次结果相同（幂等）。
+  // 2026-11-29 04:0x 第二段：三齿塔上线把「最远走到哪」从主塔层号 1..13 换成了总进度号 1..22，
+  // 榜与挑战码已迁（migrateFloorRecs / adopt），跨局履历漏了 ⇒ 老局履历写「最远第 13 层」、
+  // 同一局在榜上是 22 层。判据与榜同一条：**能证明是老的**才迁——「赢过 + 13 层」只可能是老刻度
+  // 的塔顶（新刻度赢一局就是 22）。其余一律不动，免得把「今天爬了钟塔第 1 层（7）」迁成 16。
   function migrateFloors(mem) {
-    if (!mem || mem.floorBase) return mem;
-    if ((mem.falls || 0) > 0) mem.lastFallFloor = Math.max(1, (mem.lastFallFloor || 0) + 1);
-    const won = ((mem.endings && (mem.endings.true || 0)) || 0) + ((mem.endings && (mem.endings.plain || 0)) || 0);
-    if (!won && (mem.runs || 0) > 0) mem.deepest = Math.max(1, (mem.deepest || 0) + 1);
-    mem.floorBase = 1;
+    if (!mem) return mem;
+    if (!mem.floorBase) {
+      if ((mem.falls || 0) > 0) mem.lastFallFloor = Math.max(1, (mem.lastFallFloor || 0) + 1);
+      const won0 = ((mem.endings && (mem.endings.true || 0)) || 0) + ((mem.endings && (mem.endings.plain || 0)) || 0);
+      if (!won0 && (mem.runs || 0) > 0) mem.deepest = Math.max(1, (mem.deepest || 0) + 1);
+      mem.floorBase = 1;
+    }
+    if (!mem.scaleBase) {
+      const won = ((mem.endings && (mem.endings.true || 0)) || 0) + ((mem.endings && (mem.endings.plain || 0)) || 0);
+      if (won && mem.deepest === OLD_TOP) mem.deepest = FLOOR_SCALE;
+      mem.scaleBase = FLOOR_SCALE;
+    }
     return mem;
   }
 
@@ -826,7 +838,7 @@
     const o = input || {};
     return [
       { label: '倒在', value: o.foe || '塔里' },
-      { label: '深度', value: `第 ${floorNo(o.floor0)} 层` },
+      { label: '深度', value: depthOf(o) },
       { label: '塔印', value: o.sealName || SEALS.fall.name },
       { label: '击杀', value: String(o.kills || 0) },
       { label: '誓约', value: o.vowName || '不立誓' },
@@ -944,6 +956,8 @@
 
   // 顶行 + 那枚塔印的一句话。mode:'death' 时 meta 走「败局 · 第 N 层 · 击杀 · 用时」，
   // 胜局走「结局 · 塔心 · 回响 N/4 · 遗物 · 锁环」。两页共用同一个模型，是为了让「回响几章」只有一处定义。
+  // 结算顶行（败局）只有 4 段预算（430 屏，见 code-test「败局顶行 ≤4 段」），塔名挤进去就多一段；
+  // 所以顶行走 depthTop（纯进度号），带塔名的 depth 留给下面的标签行——两处说的是同一个数。
   function endScoreModel(input) {
     const o = input || {};
     const name = o.sealName || '';
@@ -952,7 +966,7 @@
       return {
         cls: 'fall',
         name,
-        meta: `${o.ending ? '' : '败局'} · 第 ${floorNo(o.floor0)} 层 · 击杀 ${o.kills || 0} · 用时 ${fmtTime(o.time || 0)}`,
+        meta: `${o.ending ? '' : '败局'} · ${o.depthTop || depthOf(o)} · 击杀 ${o.kills || 0} · 用时 ${fmtTime(o.time || 0)}`,
         num: `✦ ${o.ember || 0}<small>余烬</small>`,
         title: `塔印「${name}」：${desc}`,
         tag: desc,
@@ -1379,7 +1393,7 @@
     sealOf, nextSealHint, sealTarget, emberModel,
     cmpBoard, fmtTime, endName, marginRank, sameRun, isMine, RUN_KEYS, rivalVerdict, VERDICT_NONE, NAME_FALLBACK,
     FLOOR_SCALE, FLOOR_OFFSET, migrateFloorRecs,
-    deathStatsModel, winStatsModel, memModel, floorNo, migrateFloors,
+    deathStatsModel, winStatsModel, memModel, migrateFloors,
     foeName, traitNote, threatModel, blockModel, guardModel, tangleModel, prepOptions, lastTacticLine, coreRingLine, PREP_FIRST, PREP_HINT,
     autoPickTactic, AUTO_PREP_NAME, AUTO_PREP_ON, AUTO_PREP_OFF, AUTO_PREP_TIP,
     hintPicked, HINT_PICK, HINT_AUTO,

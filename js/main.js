@@ -198,7 +198,7 @@
   const LAMP_MAX = 13;    // 一层一盏，纯收藏，全解锁后的余烬出口
   const Meta = (() => {
     const KEY = 'towermates_meta';
-    const blank = () => ({ runs: 0, endings: {}, vowWins: {}, fullChapters: 0, heartTaken: 0, heartLeft: 0, deepest: 0, fastest: 0, bestSeal: '', emberRuns: [], firstVowWin: {}, lamps: 0, seenRelics: [], seenRings: [], marginCounts: {}, marginBest: '', metChars: [], floorBase: 1 });
+    const blank = () => ({ runs: 0, endings: {}, vowWins: {}, fullChapters: 0, heartTaken: 0, heartLeft: 0, deepest: 0, fastest: 0, bestSeal: '', emberRuns: [], firstVowWin: {}, lamps: 0, seenRelics: [], seenRings: [], marginCounts: {}, marginBest: '', metChars: [], floorBase: 1, scaleBase: View.FLOOR_SCALE });
     let data = { ember: 0, unlocked: [], resets: 0, memory: blank() };
     try { data = Object.assign(data, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
     if (!data.memory) data.memory = blank();
@@ -215,6 +215,7 @@
     mem.lastFallFloor = mem.lastFallFloor || 0;
     // 层数口径迁移（2026-11-16）：deepest / lastFallFloor 统一成 1 基（玩家嘴里那个数）。
     // 旧档里败局写 0 基、胜局写 1 基，规则与幂等在 View.migrateFloors（Node 可测）。
+    // 2026-11-29 04:0x 同一个入口再补「22 总进度号」那一跳（榜与挑战码早已迁，履历漏了）。
     View.migrateFloors(mem);
     // 收藏图鉴：见过的遗物/锁环跨局累计（老档补空数组，不作废）
     mem.seenRelics = Array.isArray(mem.seenRelics) ? mem.seenRelics : [];
@@ -313,7 +314,9 @@
         // 上局誓约：立誓卡标「上局」角标——重开的人一眼认出自己那条，不用每局重新认卡
         if (rec.vow) mem.lastVow = rec.vow;
         // 折戟账：死亡局计一次数 + 记下倒在哪层（收藏感——「折戟 ×N」是履历的一部分）
-        // floor 一律收 1 基（调用方已 +1）：跨局账里混两种基准，显示端就只能靠猜
+        // floor 一律收**总进度号**（1..22，调用方已换算）：败局曾传塔内层号、胜局传进度号，
+        // 同一份账里混两种刻度 ⇒ 「最远第 N 层」比不出来（锈塔第 2 层与主塔第 2 层都是 2）。
+        // 与榜单/挑战码同刻度，是因为「最远走到哪」只有一种答案。
         if (rec.seal === 'fall') {
           mem.falls = (mem.falls || 0) + 1;
           mem.lastFallFloor = rec.floor != null ? rec.floor : mem.lastFallFloor || 0;
@@ -402,7 +405,7 @@
         const rec = { kind, msg: text, src: at };
         try {
           const st = Engine.state();
-          rec.floor = st ? st.floor + 1 : 0;
+          rec.floor = st ? D.progressNo(st.floor) : 0;
           rec.run = (Meta.memory.runs || 0) + (st ? 1 : 0);
         } catch (e) { rec.floor = 0; rec.run = 0; }
         Funnel.push('err', rec);
@@ -467,7 +470,7 @@
     lastHideAt = now;
     const st = Engine.state();
     Funnel.push('page_hide', {
-      floor: st ? st.floor + 1 : 0,
+      floor: st ? D.progressNo(st.floor) : 0,
       run: (Meta.memory.runs || 0) + (st ? 1 : 0),
       playing: st && !st.over && !st.won ? 1 : 0,
     });
@@ -483,7 +486,9 @@
   function logFloorReach(s) {
     if (!s) return;
     const reached = (s.flags.fr = s.flags.fr || []);
-    const f = s.floor + 1;
+    // 进度号（1..22）不是塔内层号：三座齿塔各只有 3 层，用 `s.floor + 1` 时
+    // 「锈塔第 2 层」与「主塔第 2 层」都会算成 2 —— 同一局里上楼两次只记一次到达。
+    const f = D.progressNo(s.floor);
     if (reached.indexOf(f) >= 0) return;
     reached.push(f);
     Funnel.push('floor_reach', { n: (Meta.memory.runs || 0) + 1, f, vow: Engine.vow() });
@@ -2629,11 +2634,14 @@
     $('endDesc').textContent = `你倒在了${monster ? monster.name : '塔里'}的手里。塔把这一局的余烬收进墙上，等下一个人。`;
     $('endBody').textContent = '';
     // 立过誓的局，死法也带一句誓的回声（文案仍只有 data.js 那一份，与胜局同源）
-    $('endEpi').textContent = `第 ${D.floorNo(s.floor)} 层 · 挨了 ${damage} 点。塔不怪你——它只是照章办事。`
+    // 层号一处换算：深度走 D.depthText（进度号 + 塔名，与榜/挑战码/影子勇者同刻度）。
+    // 曾把 `s.floor`（0 基索引）交给 View 自己 +1：主塔上碰巧对，齿塔（13..21）读出「第 14 层」。
+    $('endEpi').textContent = `${D.depthText(s.floor)} · 挨了 ${damage} 点。塔不怪你——它只是照章办事。`
       + (vowDef.echo ? ' ' + vowDef.echo : '');
     const score = View.endScoreModel({
       mode: 'death', sealName: sealDef.name, sealDesc: sealDef.desc,
-      ending: s.ending, floor0: s.floor, kills: s.flags.killCount || 0,
+      ending: s.ending, depth: D.depthText(s.floor), depthTop: `第 ${D.progressNo(s.floor)} 层`,
+      kills: s.flags.killCount || 0,
       time: sum.time, ember: emberGain,
     });
     $('endScore').innerHTML = `<span class="es-top"><span class="es-grade ${score.cls}" data-seal="${score.cls}">${score.name}</span>
@@ -2653,8 +2661,8 @@
     $('endTag').textContent = score.tag;
     // 首局没立过誓（面板只给确认卡）：结算页给一张「下一局预告」卡
     renderNextVow((Meta.memory.runs || 0) === 0);
-    Meta.recordRun({ ending: null, won: false, vow: s.flags.vow || 'none', fullChapters: 0, heart: null, floor: s.floor + 1, time: sum.time, seal, ember: emberGain });
-    Funnel.push('run_end', { n: Meta.memory.runs, won: 0, floor: s.floor + 1, seal, time: sum.time, dmg: s.damageTaken || 0, dec: decSummary(s), sinceLoad: Math.max(0, Math.round((Date.now() - LOAD_AT) / 1000)) });
+    Meta.recordRun({ ending: null, won: false, vow: s.flags.vow || 'none', fullChapters: 0, heart: null, floor: D.progressNo(s.floor), time: sum.time, seal, ember: emberGain });
+    Funnel.push('run_end', { n: Meta.memory.runs, won: 0, floor: D.progressNo(s.floor), seal, time: sum.time, dmg: s.damageTaken || 0, dec: decSummary(s), sinceLoad: Math.max(0, Math.round((Date.now() - LOAD_AT) / 1000)) });
     Meta.add(emberGain);
     // 折戟里程碑：recordRun 之后喂事件，falls 已含本次（3 次「塔的常客」/ 10 次「不死不休」）
     const deathState = Object.assign({}, s, { flags: Object.assign({}, s.flags, { falls: Meta.memory.falls }) });
@@ -2665,7 +2673,7 @@
       collectNew: s.flags.collectNew, falls: Meta.memory.falls || 0,
     }).map((t) => `<span>${t}</span>`).join('');
     // 败局也给「塔的记忆」：同一套履历 + 下一局目标——死不是终点，是排队重来的理由
-    const memWrap = renderMemory(View.memModel(memInput('death', s.floor + 1)));
+    const memWrap = renderMemory(View.memModel(memInput('death', D.progressNo(s.floor))));
     if (memWrap) {
       memWrap.classList.remove('open');
       // 死亡页默认收起履历与目标（焦点 B：刚死的人只想立刻重开，履历是回头才看的）。
@@ -2684,12 +2692,12 @@
     }
     renderEndStats(View.deathStatsModel({
       foe: monster ? monster.name : '塔里',
-      floor0: s.floor, sealName: sealDef.name,
+      depth: D.depthText(s.floor), sealName: sealDef.name,
       kills: s.flags.killCount || 0, vowName: vowDef.name, time: sum.time,
     }));
     $('endCode').textContent = '—— 未达结局 ——';
     if (window.__tm) window.__tm.lastRun = {
-      ending: null, vow: s.flags.vow || 'none', floor: s.floor + 1, time: sum.time,
+      ending: null, vow: s.flags.vow || 'none', floor: D.progressNo(s.floor), time: sum.time,
       steps: sum.steps, seal, goals: 0,
       // 败局也要带日签：微信好友榜回的是托管数据，不带这一位就只能进「全部」档，
       // 而「今日一塔」正是最想跟人比的那一档（好友榜与今日榜此前是两条不相交的线）。
@@ -3017,7 +3025,7 @@
     if (!s.flags.firstFightAt) {
       s.flags.firstFightAt = Date.now();
       Funnel.push('first_fight', {
-        floor: s.floor + 1,
+        floor: D.progressNo(s.floor),
         sinceLoad: Math.max(0, Math.round((Date.now() - LOAD_AT) / 1000)),
       });
     }
