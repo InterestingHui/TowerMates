@@ -2450,10 +2450,20 @@ ok(mainSrc.indexOf("searchParams.set('rival'") < 0, 'main.js 不许自己拼链�
   ok(/心跳/.test(takeCard) && /没有/.test(takeCard), '「带走」卡交代拿走了什么（塔里从此没有心跳）');
   ok(leaveCard.indexOf('什么都不带走') < 0, '「放下」卡不再写「什么都不带走」（与下一行 +3 余烬自相矛盾）');
   ok(takeCard.indexOf('通关余烬') < 0 && leaveCard.indexOf('通关余烬') < 0, '两张卡都不写「通关余烬」（余烬不看胜负）');
-  // 誓约屏那句在 index.html 与 main.js 各有一份：只改一处会让开屏文字与开面板时覆盖的文字打架
+  // 立誓页那句说明（2026-11-29 加练·叙事）：原先写的是系统口吻的规则（「选一条路进塔：越难走…」），
+  // 而「誓」是全作母题——守誓之盾「立过的誓，我守到了」、六道誓文环「只有你立过的那一道是清楚的」、
+  // 八条誓约的结算回声，三处都在回收，**根**（谁在问你要这条誓）却一直没人说。
+  // 改成门楣上的刻字：说话人＝塔门（与第 1 层「碑文」同一个声音），零新增元素、句子长度不变。
   const descHtml = (htmlSrc.match(/class="vow-desc">([^<]*)</) || [])[1] || '';
-  const descMain = (mainSrc.match(/desc\.textContent = '([^']*)'/) || [])[1] || '';
-  ok(descHtml && descHtml === descMain, `立誓页说明两处同字（页面「${descHtml}」/ 面板「${descMain}」）`);
+  ok(/门楣/.test(descHtml) && /誓/.test(descHtml) && /认得你/.test(descHtml),
+    `立誓页说明是门楣刻字（现有「${descHtml}」）`);
+  // 单一来源：这句只许 index.html 写一份。main.js 也写一份时，改一处就会出现「开屏一句、开面板另一句」，
+  // 而且两处都「有字」，任何按「非空」判绿的闸门都看不出来。
+  ok(mainSrc.indexOf('.vow-desc') < 0, '立誓页说明只有 index.html 一份（main.js 不再覆盖那句）');
+  // 机制不许跟着文案一起丢：誓约的 ✦ 只在走完（结算）时给，难度越高给得越多
+  const noteHtml = (htmlSrc.match(/id="vowEmberNote"[^>]*>([^<]*)</) || [])[1] || '';
+  ok(/越难/.test(noteHtml) && /越远/.test(noteHtml) && /走完/.test(descHtml),
+    `三条路的回报仍写在脸上（余烬注释「${noteHtml}」/ 门楣「走完的人」）`);
 }
 
 // ---------- CG 换图必须能击穿缓存（2026-11-25 叙事轮）----------

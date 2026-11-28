@@ -5197,10 +5197,10 @@
     pendingTower = t.id;
     Funnel.push('vow_open', { first: isFirstRun() ? 1 : 0, tower: t.id });
     const kicker = document.querySelector('#vowOverlay .vow-kicker');
-    const desc = document.querySelector('#vowOverlay .vow-desc');
     const hint = document.querySelector('#vowOverlay .vow-hint');
     if (kicker) kicker.textContent = '入 塔 立 誓';
-    if (desc) desc.textContent = '选一条路进塔：越难走，通关时多留 ✦';
+    // 说明句（门楣刻字）只在 index.html 写一份：这里曾经也写一份，两处各写一遍时
+    // 「页面显示哪句、打开面板覆盖成哪句」是两条路径，改一处就会出现开屏与实际不同字。
     if (hint) hint.textContent = '点一张开始 · 灰卡＝还没买下的助力 · ← → 切换';
     // 塔徽行：进的是哪座塔、几层、谁守门——名字先摆在最上面，誓言才像是为它立的
     if (el.vowTower) {
