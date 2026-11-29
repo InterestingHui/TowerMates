@@ -3217,6 +3217,39 @@ ok(mainSrc.indexOf("searchParams.set('rival'") < 0, 'main.js 不许自己拼链�
   const dead = Object.keys(GD.chapters[0]).filter((k) => srcAll.indexOf('.' + k) < 0);
   ok(dead.length === 0, `章节字段都有人读（白写的：${dead.join('、') || '无'}）`);
 }
+
+// ---------- 2026-11-30 加练·叙事：剧情屏必须「有挂载点」，锚点必须按塔派生 ----------
+// 背景：46 层重排后 `s.floor === 12` 这类绝对索引指向了别的塔（第 12 层＝灰塔末层），
+// 长明在第二枚齿的门口念「你带下来几道锁」；而长明的五个幽灵屏只认地图上的 `G` 格，
+// 46 张新图一枚 `G` 都没有 ⇒ 五屏全成了「写了没播」。两条闸门各守一边。
+{
+  const fs = require('fs');
+  const path = require('path');
+  const mainSrc2 = fs.readFileSync(path.join(__dirname, '..', 'js', 'main.js'), 'utf8');
+  // ① 地图上没有 `G` 时，幽灵五屏必须由楼层锚点接住（写了没播 = 白写）
+  const ghostOnMap = GD.floors.some((f) => (f.map || []).join('').indexOf('G') >= 0);
+  const orphan = ['candle1', 'candle3', 'candle4', 'candle5'].filter((k) => mainSrc2.indexOf(`'${k}'`) < 0);
+  ok(ghostOnMap || orphan.length === 0,
+    `长明的幽灵屏都有挂载点（46 张图无 G 时须由楼层锚点接住；没人接的：${orphan.join('、') || '无'}）`);
+  // ② 锚点块里不许再出现绝对层号（s.floor === 3 / === 12 …）——一律 at('<塔id>', <塔内层号>)
+  const at = mainSrc2.indexOf('章节入口 + 关键剧情');
+  const block = at < 0 ? '' : mainSrc2.slice(at, at + 3200);
+  ok(block.length > 0 && !/s\.floor === \d/.test(block), '剧情锚点按「塔 + 塔内层号」派生，不写绝对层号');
+  // ③ 锚点表本身：每一屏都要落在真实存在的塔内层，且这一层在那一座塔里（不是别的塔的第 18 层）
+  const ANCHORS = [
+    ['rust', 4, 'ch2'], ['ash', 2, 'ch3'], ['ash', 5, 'candle2'],
+    ['main', 1, 'candle1'], ['main', 11, 'candle4'], ['main', 15, 'candle3'],
+    ['main', 17, 'candle5'], ['main', 18, 'ch4'], ['main', 20, 'core'],
+  ];
+  const bad = ANCHORS.filter(([id, p, key]) => {
+    const tw = GD.towers.filter((t) => t.id === id)[0];
+    const keySeen = block.indexOf(`'${key}'`) >= 0 || block.indexOf(`S.${key}`) >= 0;
+    return !tw || p > tw.floors.length || block.indexOf(`at('${id}', ${p})`) < 0 || !keySeen;
+  });
+  ok(bad.length === 0, `剧情锚点表齐备且落在真实层号（缺/错：${bad.map((x) => x.join(':')).join('、') || '无'}）`);
+  const dupFloor = ANCHORS.length - new Set(ANCHORS.map(([id, p]) => id + p)).size;
+  ok(dupFloor === 0, '一屏一处，没有两块剧情挤在同一层（挤了就会串成一长串朗读）');
+}
 // 第 5 面 · 同一阈值的第二份：余烬单价有唯一常量 EMBER_KILL_STEP，但三条余烬环的 desc 是手写字符串。
 // 常量 10→8 时真值会变、三张卡上的数字纹丝不动，玩家按卡面算账就永远算不平。两边现算再比。
 {

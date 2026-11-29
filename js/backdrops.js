@@ -632,7 +632,7 @@
   // 剧情键 → 场景（比楼层更准：商人在货摊，锁匠在王座厅 / 钟楼 / 名墙）
   const KEY_SCENE = {
     intro: null,                 // 序章四幕归 scenes.js
-    candle1: 'gate', candle2: 'corridor', candle3: 'passage', candle4: 'ridge', candle5: 'namewall',
+    candle1: 'gate', candle2: 'corridor', candle3: 'passage', candle4: 'corridor', candle5: 'namewall',
     solitude: 'ridge',
     merchant: 'market', merchant2: 'market', merchant3: 'market', merchant4: 'market',
     journal: 'passage', stele: 'gate',
@@ -646,7 +646,8 @@
     towerRust: 'gate', bossRust: 'gate', afterRust: 'gate', clearRust: 'gate',
     towerAsh: 'namewall', bossAsh: 'namewall', afterAsh: 'namewall', clearAsh: 'namewall',
     towerBell: 'bell', bossBell: 'bell', afterBell: 'bell', clearBell: 'bell',
-    ch2: 'passage', ch3: 'ridge', ch4: 'namewall', core: 'core',
+    // 2026-11-30 加练·叙事：ch2 落在锈塔秤房（market）、ch3 落在灰塔冷炉（empty），不再是『密道/塔脊』
+    ch2: 'market', ch3: 'empty', ch4: 'namewall', core: 'core',
     heartTake: 'core', heartLeave: 'core',
     princessPlain: 'roof', princessPlainSword: 'roof', princessTrue: 'roof',
     afterChoicePlain: 'dawn', afterChoiceTrue: 'dawn',
@@ -663,10 +664,10 @@
     // FLOOR_SCENE[0]='gate'），段级回退 KEY_SCENE 也是 gate；原先首句配 corridor 是旧台词的余留
     // （那句只说「站住」，不指地方）。首句对齐 gate，后三句按原样。
     candle1: ['gate', 'corridor', 'corridor', 'stairs'],
-    ch2: ['passage', 'stairs', 'passage', 'core'],
-    candle2: ['passage', 'roof', 'core', 'reddoor'],
+    ch2: ['market', 'market', 'market'],
+    candle2: ['reddoor', 'roof', 'core', 'reddoor'],
     candle3: ['stairs', 'town', 'core', 'throne'],
-    ch3: ['ridge', 'town', 'ridge', 'bell', 'town', 'ridge'],
+    ch3: ['empty', 'empty', 'empty', 'namewall'],
     ch4: ['namewall', 'namewall', 'namewall', 'forge', 'namewall', 'namewall', 'carve', 'carve'],
     journal: ['ledger', 'core', 'core', 'core', 'town', 'ledger', 'roof'],
 
@@ -684,7 +685,7 @@
     stele: ['gate', 'gate'],
 
     solitude: ['stairs', 'stairs', 'wolfhall'],
-    candle4: ['ridge', 'namewall', 'bell', 'bell'],
+    candle4: ['corridor', 'corridor', 'namewall'],
     candle5: ['carve', 'namewall', 'namewall', 'namewall', 'carve'],
 
     bossYan: ['ledger', 'ledger', 'town', 'ledger', 'ledger', 'market'],

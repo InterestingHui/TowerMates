@@ -35,6 +35,7 @@
 | 自动@23:43 | [已收] 商人首会按塔发 + ui-test 最后 4 红清零 | 23:43 | js/{main,story}.js / tools/{ui-check,ui-test}.js / PROGRESS.md |
 | 自动@00:58 | [已收] 加练美术（主塔刻痕地纹 + 红毯/天光按塔现算）+ 变体 4 自检审计 | 00:58 | js/render.js / tools/{shot,regress,code-test} / PROGRESS.md |
 | 自动@02:2x | [已收] 货架分级按塔内层号 + 塔心碎片可达 + 今日一塔三句假话 + 变体 6 节奏审计 | 02:2x | js/{engine,data,main,view}.js / tools/{check,code-test,sim}.js / PROGRESS.md |
+| 自动@03:40 | [执行中] 加练叙事：剧情锚点改「塔+塔内层号」派生（锁芯屏回锁芯层、长明五屏复活） | 03:40 | js/{main,story,backdrops}.js / tools/code-test.js / PROGRESS.md |
 
 
 
