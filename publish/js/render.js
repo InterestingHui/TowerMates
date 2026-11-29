@@ -430,8 +430,32 @@
   // 三座齿塔各刻一种「机器」的痕迹，只落在可走的地面上（墙后不画，免得从墙缝里透出来）：
   // 锈=齿环、灰=炉栅、钟=钟面刻度与停住的指针。透明度压得很低（0.05~0.08），
   // 它只负责让三座塔在截图上就能被认出来，不抢怪、道具与数字。
+  // 主塔的地纹（2026-11-30 加练美术）：三座齿塔各有 paint.motif（齿轮 / 铁栅 / 钟面），
+  // 主塔 20 层占全场四成却一块地纹都没有——棋盘上认不出这是「无名塔」。
+  // 主塔的形状是「刻痕」：满地的短竖划，像被反复刻下的名字（刻名室 / 「塔现在记得住名字了」）。
+  // 不画大中心图形是故意的：主塔 20 层一层一拓扑，居中图形十有八九压在墙上；
+  // 齿塔是「一圈走廊」的固定骨架，齿轮/钟面才立得住。
+  const MAIN_MOTIF = { motif: 'tally', motifColor: 'rgba(232, 196, 106, 0.15)' };
+  function mainMotifOf(floor) {
+    const tw = D.towerOf ? D.towerOf(floor) : null;
+    return tw && tw.main ? MAIN_MOTIF : null;
+  }
+
+  // 「场地层」：主塔中点那间王座厅（第 10 层，魔王坐在正中）与塔顶（第 20 层，锁芯）。
+  // 2026-11-30：这两处此前按 13 层旧世界的下标写死成 5 / 11——四塔重排后它们
+  // 落在灰塔第 1 层与第 7 层，红毯和天光铺到了灰塔走廊上，而真正的塔顶一束光都没有。
+  function stageOf(f) {
+    const tw = D.towerOf ? D.towerOf(f) : null;
+    if (!tw || !tw.main) return null;
+    const pos = f - tw.floors[0];
+    const span = tw.floors.length - 1;
+    if (pos === span) return 'top';
+    if (pos === (span >> 1)) return 'mid';
+    return null;
+  }
+
   function drawTowerMotif(map) {
-    const paint = paintOf(lastFloor);
+    const paint = paintOf(lastFloor) || mainMotifOf(lastFloor);
     if (!paint || !paint.motif) return;
     const W = TILE * SIZE;
     const cx = W / 2, cy = W / 2;
@@ -488,14 +512,41 @@
         ctx.stroke();
       }
       ctx.lineWidth = Math.max(1, TILE * 0.05);
+    } else if (paint.motif === 'tally') {
+      // 刻痕：按格子取确定性的伪随机（同一层每次画得一模一样，静态层才缓存得住）。
+      // 一小簇＝四竖一斜，就是墙上数数的那道记法；只落在大约四分之一的格子上，
+      // 零散分布读得出「这层石头被人一遍遍刻过」，密了就成了噪点。
+      for (let y = 0; y < SIZE; y++) {
+        for (let x = 0; x < SIZE; x++) {
+          if (map[y][x] === '#') continue;
+          const h = (x * 73 + y * 41 + ((x * y) % 11) * 17) % 100;
+          if (h % 4 !== 0) continue;
+          const bx = x * TILE + TILE * 0.16 + (h % 3) * TILE * 0.08;
+          const by = y * TILE + TILE * 0.78;
+          const hh = TILE * (0.34 + (h % 5) * 0.022);
+          for (let i = 0; i < 4; i++) {
+            ctx.fillRect(bx + i * TILE * 0.11, by - hh, Math.max(1, TILE * 0.032), hh);
+          }
+          // 第五道斜划：起于第一竖的肩上、落到第四竖的脚边
+          ctx.save();
+          ctx.lineWidth = Math.max(1, TILE * 0.032);
+          ctx.strokeStyle = ctx.fillStyle;
+          ctx.beginPath();
+          ctx.moveTo(bx - TILE * 0.02, by - hh * 0.82);
+          ctx.lineTo(bx + TILE * 0.36, by - hh * 0.12);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
     }
     ctx.restore();
   }
 
   function drawCarpet(map) {
-    const isMid = lastFloor === 5;
-    const isTop = lastFloor === 11;
-    if (!isMid && !isTop) return;
+    const stage = stageOf(lastFloor);
+    if (!stage) return;
+    const isMid = stage === 'mid';
+    const isTop = stage === 'top';
     for (let y = 1; y < SIZE; y++) {
       for (let x = 4; x <= 6; x++) {
         if (map[y][x] === '#') continue;
@@ -2192,11 +2243,12 @@
   }
 
   function drawBeam() {
-    // 第 6 层是中点王座，第 12 层才是真正的塔顶：两处都有天光，
-    // 塔顶那束收短一点，只落在公主与石板上，不越过碑魔所在的门闩行。
-    const isMid = lastFloor === 5;
-    const isTop = lastFloor === 11;
-    if (!isMid && !isTop) return;
+    // 主塔中点是王座厅（第 10 层，魔王坐的那间），塔顶（第 20 层）才是锁芯：两处都有天光，
+    // 塔顶那束收短一点，只落在塔心石与石板上，不越过守名人所在的门闩行。
+    const stage = stageOf(lastFloor);
+    if (!stage) return;
+    const isMid = stage === 'mid';
+    const isTop = stage === 'top';
     if (!beamCanvas) buildBeam();
     if (!beamCanvas) return;
     const w = TILE * 4;

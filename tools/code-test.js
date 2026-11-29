@@ -3607,6 +3607,31 @@ ok(/if \(inTower\) \{[\s\S]{0,140}?旧秤在第 2 层/.test(mainSrc),
 ok(/log\(inTower[\s\S]{0,90}?旧秤能换/.test(mainSrc),
   '破不了防时塔内给的是塔里做得到的事（旧秤换攻 / 清怪 / 捡药）');
 
+// 主塔的「场地层」与地纹（2026-11-30 加练美术）：红毯 / 天光 / 地纹三处都按 13 层旧世界的
+// 下标写死过（5 = 旧第 6 层王座、11 = 旧第 12 层塔顶）。四塔重排后 5 与 11 落在灰塔第 1 / 7 层，
+// 指示：主塔第 20 层（锁芯）一束光都没有。
+const rndSrc = require('fs').readFileSync(require('path').join(__dirname, '..', 'js', 'render.js'), 'utf8');
+ok(/function stageOf\(f\) \{\n\s+const tw = D\.towerOf \? D\.towerOf\(f\) : null;\n\s+if \(!tw \|\| !tw\.main\) return null;/.test(rndSrc),  '场地层（红毯 / 天光）按「主塔 + 塔内位置」现算，不再按扁平下标');
+ok(!/const isMid = lastFloor === 5;/.test(rndSrc) && !/const isTop = lastFloor === 11;/.test(rndSrc),
+  'render 里不再留 5 / 11 这两个旧世界下标（重排一次就全错位）');
+ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) \|\| mainMotifOf\(lastFloor\)/.test(rndSrc),
+  '主塔有地纹（三座齿塔各有齿轮 / 铁栅 / 钟面，主塔 20 层此前一块都没有）');
+
+// 刻度折算表：22 → 46 这张分段表在 view.js（榜单读名录）与 challenge.js（贴码）各有一份，
+// 两处注释都写着「必须同表，否则贴码与榜单会读出差一层的两个数」——但此前没有任何闸门。
+// 2026-11-30 自检：抄一份比对（源码正则取函数体，压掉空白再比），改一边忘另一边就红。
+{
+  const tbl = (src) => {
+    const m = /const map22to46 = \(f\) => \{([\s\S]*?)\n  \};/.exec(src);
+    return m ? m[1].replace(/\s+/g, '') : null;
+  };
+  const viewSrc = require('fs').readFileSync(require('path').join(__dirname, '..', 'js', 'view.js'), 'utf8');
+  const chalSrc = require('fs').readFileSync(require('path').join(__dirname, '..', 'js', 'challenge.js'), 'utf8');
+  const a = tbl(viewSrc);
+  const b = tbl(chalSrc);
+  ok(!!a && a === b, 'view.js 与 challenge.js 的 22→46 刻度表逐字相同（改一处必须改两处）');
+}
+
 console.log(`挑战码 / 触控 / 桥接 / 视图模型单测：${pass} 项通过${bad ? `，${bad} 项失败` : ''}`);
 
 process.exit(bad ? 1 : 0);
