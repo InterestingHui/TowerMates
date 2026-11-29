@@ -1,5 +1,13 @@
 # TowerMates 长期记忆
 
+## 当前结构：四塔 5/8/13/20，共 46 层（2026-11-29，commit eb82a35，已上线）
+- **塔**：锈 5 / 灰 8 / 钟 13 / 无名 20。`progressNo` 走前缀和（原来写死 `(order-1)*3`）；`chapters` = 四座塔（1–5 / 6–13 / 14–26 / 27–46）；第四章 `rounds:4`（一章四响，四道锁各一次三选一）。
+- **地图**：46 层全部重做。`tools/forge.js` 18 种「房间+走廊」布局程序渲染 11×11；`tools/plans.js` 46 条设计卡（每层 `note` 写教什么）；`node tools/forge.js --emit` 输出 floors 源码。改地图只改 plans，不手画墙。
+- **测试分家**：`engine-test` 跑 `tools/fixtures-legacy-world.js`（22 层旧世界快照）守引擎行为；地图由 `check` / `gate-audit` / `map-smoke`（46 层真引擎冒烟）守。这个分法别动摇——engine-test 里 86 处坐标是旧地图的复印件。
+- **数值**：塔一专属怪 t/i/z + 经验 ×4.5；塔四前段只放 D/E，狼人第 6 层起，4/5/6 号怪只作「可绕硬怪」。sim 全清 34676 承伤 / 终局 62.6% / Lv.19（余裕偏宽，下一步从塔四后段 +10% 或蓝药 70→85 收）。
+- **刻度**：22 → 46，`map22to46` 按塔折算（1-3→1-3，4-6→6-8，7-9→14-16，10-22→27-39）。view.js 与 challenge.js 必须同表。
+- **坑**：Windows 上 python `io.open(..., 'w')` 会把 LF 写成 CRLF，code-test 有正则按 `\n` 匹配源码 ⇒ 改 js 一律 `newline=''`。regress 的「避战流 S 档」已改成报告（20 层主塔下不是承诺路线）。
+
 ## 候选四项：面板场景/锁芯锁环/战前记忆/族色变体（2026-11-24 下午，commit 61bee88，build 0e8d3776b3）
 - **面板场景**：`#shopScene/#altarScene/#echoScene` + `.panel-scene`（backdrops 复用，暗幕 0.84，面板 z-index:1），回响按章取景。商店面板不透明，效果只在留白处；祭坛/回响半透，场景能透出来。
 - **锁芯**：`render.js drawCoreRings()` 画 4 段弧（章色点亮 / 虚线底），`backdrops.js coreSvg(lit)` 同步，`scenes.js` 传 `flags.rings.length`。

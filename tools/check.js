@@ -213,8 +213,33 @@ D.chapters.forEach((ch) => {
     if (D.floors[i - 1].chapter !== ch.id) err(`第 ${i} 层章节标记不是 ${ch.id}`);
   }
 });
+
+// 图鉴「获取途径」的层号必须与地图同源（2026-11-29 四塔重排后补）：
+// 46 层重做把四件遗物与三座祭坛全挪了位，而 `relics[].from` 是手写字符串——
+// 玩家照着图鉴去「第 4 层密道」找守誓之盾，第 4 层现在是锈塔的走廊。
+// 判据只认两件事：那颗字真在图鉴写的那一层；行李堆写的层号就是祭坛所在的层。
+const RELIC_TILE = { ward: 'O', edge: 'S', heart: 'K', gate: 'Q' };
+const tileFloors = (ch) => D.floors.map((f, i) => (f.map.join('').includes(ch) ? i + 1 : 0)).filter(Boolean);
+const altarFloors = tileFloors('X');
+Object.keys(D.relics).forEach((id) => {
+  const from = D.relics[id].from || '';
+  const pile = from.match(/行李堆三选一（第 ([\d\s/]+) 层随机）/);
+  if (pile) {
+    const listed = pile[1].split('/').map((x) => Number(x.trim())).filter(Boolean).sort((a, b) => a - b).join(',');
+    if (listed !== altarFloors.join(',')) err(`图鉴来源说谎：行李堆写第 ${listed} 层，祭坛实际在第 ${altarFloors.join('/')} 层`);
+    return;
+  }
+  const m = from.match(/第 (\d+) 层/);
+  if (!m) return;
+  const fl = Number(m[1]);
+  const ch = RELIC_TILE[id];
+  if (!ch) { err(`图鉴来源带层号的 ${D.relics[id].name} 没有登记对应的地图字符（RELIC_TILE）`); return; }
+  const where = tileFloors(ch);
+  if (!where.length) { err(`图鉴来源说谎：${D.relics[id].name} 在地图上根本不存在`); return; }
+  if (where.join(',') !== String(fl)) err(`图鉴来源说谎：${D.relics[id].name} 只出现在第 ${where.join('/')} 层，图鉴写第 ${fl} 层`);
+});
 // ---------- 塔群结构（2026-11-28） ----------
-// 四条硬口径：层不重不漏、order 连续、齿塔 3 层/主塔 13 层、Boss 必须在塔的最后一层。
+// 四条硬口径：层不重不漏、order 连续、四塔 5/8/13/20、Boss 必须在塔的最后一层。
 // 任何一条破了，解锁顺序或塔门结算都会出现「进得去出不来」的死角。
 {
   const seen = new Set();
@@ -231,7 +256,7 @@ D.chapters.forEach((ch) => {
     for (let k = 1; k < t.floors.length; k++) {
       if (t.floors[k] !== t.floors[k - 1] + 1) err(`${t.name} 的楼层不连续：${t.floors.join(',')}`);
     }
-    // 主塔的最后一层是隐藏锁芯（没有 Boss），守门 Boss 在倒数第二层（第 12 层·碑魔）；
+    // 主塔的最后一层是隐藏锁芯（没有 Boss），守门 Boss 在倒数第二层（第 45 层·碑魔）；
     // 齿塔没有隐藏层，Boss 就在最后一层。
     const bossFi = t.main ? t.floors[t.floors.length - 2] : t.floors[t.floors.length - 1];
     const bossFloor = D.floors[bossFi];
