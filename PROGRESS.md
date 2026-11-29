@@ -34,7 +34,7 @@
 | 自动@22:2x | [已收] 挑战码 v8 带刻度戳 + 榜单/碎片/盾三组探针重锚（ui-test 22→4 红） | 22:2x | js/challenge.js / tools/{ui-check,ui-test,code-test}.js / PROGRESS.md |
 | 自动@23:43 | [已收] 商人首会按塔发 + ui-test 最后 4 红清零 | 23:43 | js/{main,story}.js / tools/{ui-check,ui-test}.js / PROGRESS.md |
 | 自动@00:58 | [已收] 加练美术（主塔刻痕地纹 + 红毯/天光按塔现算）+ 变体 4 自检审计 | 00:58 | js/render.js / tools/{shot,regress,code-test} / PROGRESS.md |
-| 自动@02:19 | [执行中] 货架分级按塔现算（主塔后 16 层货架一模一样）+ 加练社交 + 变体节奏 | 02:19 | js/{engine,main}.js / tools/* / PROGRESS.md |
+| 自动@02:2x | [已收] 货架分级按塔内层号 + 塔心碎片可达 + 今日一塔三句假话 + 变体 6 节奏审计 | 02:2x | js/{engine,data,main,view}.js / tools/{check,code-test,sim}.js / PROGRESS.md |
 
 
 
