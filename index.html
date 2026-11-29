@@ -7,7 +7,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="build" content="5f3458b00c">
+<meta name="build" content="36d7a40a06">
 <title>TowerMates · 魔塔</title>
 <!-- 分享卡：挑战链接（?rival=）是全作唯一传播路径，没有这几条时粘进微信是一条裸链接 + 灰占位图，
      点开前看不出是什么。图是 tools/sharecard.html 用无头 Chrome 渲的 1200×1200 正方卡（1:1 裁切不丢字）。
@@ -22,7 +22,7 @@
 <meta property="og:image:height" content="1200">
 <meta property="og:url" content="https://towermates.app.workbuddy.host/?sharecode=U7XMLC2NKJ">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="css/style.css?v=5f3458b00c">
+<link rel="stylesheet" href="css/style.css?v=36d7a40a06">
 </head>
 <body>
 <div id="app">
@@ -248,6 +248,10 @@
       <div class="shop-gold">金币 <b id="shopGold">0</b></div>
     </div>
     <div class="shop-deal" id="shopDeal"></div>
+    <!-- 塔里的旧秤：这句只在齿塔出现（main.js 按 inGearTower 开关），
+         交代「买在塔里、出塔归位」这笔账——12:2x 把金币做成了塔内的第二次机会，
+         但没说过它带不走：玩家花 120 金买攻防，重进塔时属性退回 t.start，一句解释都没有。 -->
+    <p class="shop-note" id="shopNote" hidden>旧秤的账不带走：买在塔里，出塔就归位。</p>
     <p class="shop-farm" id="shopFarm" hidden></p>
     <div class="shop-list" id="shopList"></div>
     <div class="actions">
@@ -605,24 +609,24 @@
   </div>
 </div>
 
-<script src="js/data.js?v=5f3458b00c"></script>
-<script src="js/vow-icons.js?v=5f3458b00c"></script>
-<script src="js/story.js?v=5f3458b00c"></script>
-<script src="js/portraits.js?v=5f3458b00c"></script>
-<script src="js/backdrops.js?v=5f3458b00c"></script>
-<script src="js/scenes.js?v=5f3458b00c"></script>
-<script src="js/achievements.js?v=5f3458b00c"></script>
-<script src="js/daily.js?v=5f3458b00c"></script>
-<script src="js/view.js?v=5f3458b00c"></script>
-<script src="js/engine.js?v=5f3458b00c"></script>
-<script src="js/render.js?v=5f3458b00c"></script>
-<script src="js/devgate.js?v=5f3458b00c"></script>
-<script src="js/ads.js?v=5f3458b00c"></script>
-<script src="js/main.js?v=5f3458b00c"></script>
-<script src="js/challenge.js?v=5f3458b00c"></script>
-<script src="js/wxbridge.js?v=5f3458b00c"></script>
-<script src="js/touch.js?v=5f3458b00c"></script>
-<script src="js/gate-forth.js?v=5f3458b00c"></script>
-<script src="js/wxwire.js?v=5f3458b00c"></script>
+<script src="js/data.js?v=36d7a40a06"></script>
+<script src="js/vow-icons.js?v=36d7a40a06"></script>
+<script src="js/story.js?v=36d7a40a06"></script>
+<script src="js/portraits.js?v=36d7a40a06"></script>
+<script src="js/backdrops.js?v=36d7a40a06"></script>
+<script src="js/scenes.js?v=36d7a40a06"></script>
+<script src="js/achievements.js?v=36d7a40a06"></script>
+<script src="js/daily.js?v=36d7a40a06"></script>
+<script src="js/view.js?v=36d7a40a06"></script>
+<script src="js/engine.js?v=36d7a40a06"></script>
+<script src="js/render.js?v=36d7a40a06"></script>
+<script src="js/devgate.js?v=36d7a40a06"></script>
+<script src="js/ads.js?v=36d7a40a06"></script>
+<script src="js/main.js?v=36d7a40a06"></script>
+<script src="js/challenge.js?v=36d7a40a06"></script>
+<script src="js/wxbridge.js?v=36d7a40a06"></script>
+<script src="js/touch.js?v=36d7a40a06"></script>
+<script src="js/gate-forth.js?v=36d7a40a06"></script>
+<script src="js/wxwire.js?v=36d7a40a06"></script>
 </body>
 </html>

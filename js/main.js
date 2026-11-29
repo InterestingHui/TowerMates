@@ -3249,6 +3249,11 @@
     // 标题跟着塔走，别让玩家在锈塔里读「流浪商人 · 秤」——他人不在，也不该「今天松口」。
     const titleEl = $('shopTitle');
     if (titleEl) titleEl.textContent = inGearTower() ? '⚖️ 塔里的旧秤' : '🏪 流浪商人 · 秤';
+    // 「买在塔里、出塔归位」这行只在齿塔挂出来（文案写在 index.html，这里只开关）。
+    // 为什么必须有：齿塔的强化进 `enterTower` 就被 t.start 重算掉，而退塔 banner 只列了
+    // 「怪、钥匙、塔里捡的和金币」，唯独没提花掉的钱换来的攻防——玩家会以为这笔投入能带走。
+    const noteEl = $('shopNote');
+    if (noteEl) noteEl.hidden = !inGearTower();
     // 摊子摆在集市/空廊里：背景跟着这一层走（第 3 层是集市，后面几层各有自己的场景）
     const sf = Engine.state();
     paintPanelScene(el.shopScene, (window.Backdrops && sf) ? Backdrops.pick({ key: null, floor: sf.floor }) : 'market');

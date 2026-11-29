@@ -1014,6 +1014,15 @@ html.fx-low .bd-shot { animation: sceneIn 0.9s ease-out both; }
 .shop-deal b { color: var(--gold); font-weight: 600; }
 .shop-deal s { color: var(--dim); }
 .shop-deal:empty { display: none; }
+/* 塔里的旧秤那行账（2026-11-29 13:3x）：只在齿塔出现，交代「买在塔里、出塔归位」。
+   用 --muted 而不是 --dim：它比让价句更要紧（是在说这笔钱带不走），不能压到最暗一档。 */
+.shop-note {
+  font-size: var(--fs-tag);
+  color: var(--muted);
+  padding: 0 2px 6px;
+  line-height: 1.4;
+}
+.shop-note[hidden] { display: none; }
 
 /* ================= 塔友榜 ================= */
 /* 列宽与列间距都只有一处定义（--bd-cols / --bd-gap），表头与数据行共用：

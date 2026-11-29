@@ -61,6 +61,11 @@
     rust: base + '?dev=1#demo=13,5,5',
     ash: base + '?dev=1#demo=16,4,4',
     bell: base + '?dev=1#demo=19,4,9',
+    // 齿塔里的旧秤（2026-11-29 12:2x 落地，上线起零截图零断言）：三座齿塔第 2 层各一台 `M` 砖，
+    // 货架收紧成药水/力量训练/护甲强化三样，标题与让价句都换了主语。
+    // 站位＝锈塔第 2 层 (6,5) 就是那台秤；金币取「清完第 1 层」的真实量（48），
+    // 于是三行里药水买得起、两项训练各「还差 12」——买得起与买不起两种态必须同屏可见。
+    rustshop: base + '?dev=1#demo=14,6,5',
     core: base + '?dev=1#demo=12,5,8',
     stoneidle: base + '?dev=1#demo=12,5,8',
     adsdeath: base + '?ads=1&dev=1',
@@ -175,7 +180,7 @@
         const b = ov && ov.querySelector('.prep-opt[data-pick="' + kind + '"]');
         return b ? b.textContent.replace(/\s+/g, ' ').trim() : 'HIDDEN';
       };
-      if (scene === 'start' || scene === 'floor5' || scene === 'battle' || scene === 'battletwice' || scene === 'battleblock' || scene === 'prep' || scene === 'prep4' || scene === 'tanglebattle' || scene === 'guardbattle' || scene === 'threatbattle' || scene === 'shop' || scene === 'tower' || scene === 'core' || scene === 'zeal' || scene === 'final' || scene === 'hudmax') {
+      if (scene === 'start' || scene === 'floor5' || scene === 'battle' || scene === 'battletwice' || scene === 'battleblock' || scene === 'prep' || scene === 'prep4' || scene === 'tanglebattle' || scene === 'guardbattle' || scene === 'threatbattle' || scene === 'shop' || scene === 'rustshop' || scene === 'tower' || scene === 'core' || scene === 'zeal' || scene === 'final' || scene === 'hudmax') {
         if (scene === 'hudmax') {
           // 真满载（一局里可能的最挤一屏）：一局真实上限 9 件遗物（守誓之盾 / 断刃之锋 / 余烬灯芯 /
           // 无名之镜 / 层阶之钥 / 塔心石 + 三座祭坛各一件）+ 三枚锁环（第 3 章拿到罗盘那份）+ 三格徽记
@@ -362,11 +367,35 @@
           q2push('tangleAt4=' + (picks4.indexOf('tangle') >= 0 ? 'ON' : 'off')
             + ' threatAt4=' + (th4 && !th4.hidden ? 'ON' : 'off') + ' ' + panelBudget(d));
         }
-        if (scene === 'shop') {
+        if (scene === 'shop' || scene === 'rustshop') {
           await wait(200);
-          E.state().gold = 260;
+          E.state().gold = scene === 'rustshop' ? 48 : 260;
           T.openShop();
           await wait(400);
+          // 可读性读数（2026-11-29 13:3x 焦点B）：面板在窄屏会不会横滚、标题/让价句/三行货
+          // 有没有硬切或溢出。430 一档看不出来——regress 只拍 430，三档断点得自己量。
+          {
+            const pv = d.getElementById('shopOverlay');
+            const pnl = pv && pv.querySelector('.panel');
+            const rows = Array.prototype.slice.call(d.querySelectorAll('#shopList .shop-item'));
+            const over = rows.filter((r) => r.scrollWidth > r.clientWidth + 1).length;
+            const clipped = rows.filter((r) => {
+              const b = r.querySelector('.si-name b');
+              return b && b.scrollWidth > b.clientWidth + 1;
+            }).length;
+            q2push('shopW=' + Math.round(pnl ? pnl.getBoundingClientRect().width : 0)
+              + ' panelOver=' + (pnl && pnl.scrollWidth > pnl.clientWidth + 1 ? 'ON' : 'off')
+              + ' rows=' + rows.length + ' rowOver=' + over + ' nameClip=' + clipped
+              + ' note=' + (function () {
+                const nt = d.getElementById('shopNote');
+                if (!nt) return 'MISSING';
+                const cs = d.defaultView.getComputedStyle(nt);
+                return (nt.hidden || cs.display === 'none') ? 'hidden' : 'SHOWN(' + nt.textContent.length + ')';
+              })()
+              + ' title=' + ((d.getElementById('shopTitle') || {}).textContent || '')
+              + ' deal=' + (((d.getElementById('shopDeal') || {}).textContent || '').replace(/\s+/g, ' ').trim() || 'NONE')
+              + ' h=' + Math.round(pnl ? pnl.getBoundingClientRect().height : 0));
+          }
         }
         if (scene === 'tower') {
           T.showFloorCard(5);

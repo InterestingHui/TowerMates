@@ -16,7 +16,7 @@ const CHROME_CANDIDATES = [
   'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
   'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
 ];
-const SCENES = ['start', 'play', 'bossintro', 'codexzoom', 'critters', 'minions', 'dialog', 'hint', 'stuck', 'battle', 'battleblock', 'prep', 'prep4', 'bossphase', 'bossyan', 'bossdef', 'probecard', 'altar', 'choice', 'end', 'board', 'challenge', 'codex', 'cfg', 'hud', 'tower', 'core', 'heart', 'stoneidle', 'vow', 'vowfirst', 'vowflash', 'event', 'eventdeep', 'gate', 'echo', 'goal', 'flow', 'showcase', 'death', 'death1', 'rustdeath', 'collection', 'adsdeath', 'adsend', 'sword', 'daily', 'dailyboard', 'dailyend', 'floor2', 'floor3', 'shop', 'echo2', 'battletwice', 'zeal', 'final', 'tanglebattle', 'guardbattle', 'threatbattle', 'hudmax', 'towers', 'rust', 'ash', 'bell'];
+const SCENES = ['start', 'play', 'bossintro', 'codexzoom', 'critters', 'minions', 'dialog', 'hint', 'stuck', 'battle', 'battleblock', 'prep', 'prep4', 'bossphase', 'bossyan', 'bossdef', 'probecard', 'altar', 'choice', 'end', 'board', 'challenge', 'codex', 'cfg', 'hud', 'tower', 'core', 'heart', 'stoneidle', 'vow', 'vowfirst', 'vowflash', 'event', 'eventdeep', 'gate', 'echo', 'goal', 'flow', 'showcase', 'death', 'death1', 'rustdeath', 'collection', 'adsdeath', 'adsend', 'sword', 'daily', 'dailyboard', 'dailyend', 'floor2', 'floor3', 'shop', 'echo2', 'battletwice', 'zeal', 'final', 'tanglebattle', 'guardbattle', 'threatbattle', 'hudmax', 'towers', 'rust', 'ash', 'bell', 'rustshop'];
 
 function run(cmd, args) {
   const r = spawnSync(cmd, args, { cwd: ROOT, encoding: 'utf8' });
@@ -193,6 +193,37 @@ if (!process.argv.includes('--no-shot')) {
           const okHint = needHint ? hint.length > 12 : hint === '';
           if (!okHint) failAt(true);
           console.log((okHint ? '✓' : '✗') + ` ${scene} 说明 ${needHint ? (hint ? '有' : '缺') : (hint ? '不该有：' + hint.slice(0, 18) : '已撤')}`);
+        }
+      }
+      // 商店面板两档（2026-11-29 13:3x 加练美术焦点B）：430 一档看不出窄屏的挤与切，
+      // 而「塔里的旧秤」自 12:2x 上线起零截图零断言。这里把主塔（shop）与齿塔（rustshop）
+      // 两张取景的读数一起验：面板不许横滚、三行货不许溢出或把货名切掉，
+      // 并且那行「买在塔里、出塔归位」只在齿塔出现——挂错塔就是把主塔的活人摊也说成带不走。
+      console.log('== 附加 · 商店面板（主塔 / 齿塔旧秤）==');
+      {
+        const os = require('os');
+        const NEED = {
+          shop: { note: 'hidden', tower: false },
+          rustshop: { note: 'SHOWN', tower: true },
+        };
+        for (const [scene, want] of Object.entries(NEED)) {
+          const p = spawnSync(chrome, [
+            '--headless=new', '--disable-gpu', '--no-sandbox', '--no-first-run', '--disable-extensions',
+            '--user-data-dir=' + path.join(os.tmpdir(), 'tm-shop-' + scene + '-' + process.pid),
+            '--virtual-time-budget=9000', '--dump-dom',
+            `http://127.0.0.1:${PORT}/tools/shot.html?scene=${scene}`,
+          ], { encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 });
+          const t = p.stdout || '';
+          const line = (/shopW=([^<\n]*)/.exec(t) || [])[1] || '';
+          const g = (k) => ((new RegExp(k + '=([^\\s]+)').exec(line) || [])[1] || '');
+          const okFit = /panelOver=off/.test(line) && g('rowOver') === '0' && g('nameClip') === '0';
+          const note = g('note');
+          const okNote = want.tower ? /^SHOWN\(\d+\)$/.test(note) : note === 'hidden';
+          const okRows = want.tower ? g('rows') === '3' : Number(g('rows')) >= 3;
+          const ok1 = !!line && okFit && okNote && okRows;
+          if (!ok1) failAt(true);
+          console.log((ok1 ? '✓' : '✗') + ` ${scene} ${line ? ('面板 ' + g('panelOver') + '/行溢出 ' + g('rowOver')
+            + '/货名切 ' + g('nameClip') + '/行数 ' + g('rows') + '/这行账 ' + note) : '读不到 shopW（探针没跑完？）'}`);
         }
       }
       // 第八勇者线全链路：踩断剑 → 认剑变体 → 平结局三件（熔灯句/替川胶囊/执剑者成就）
