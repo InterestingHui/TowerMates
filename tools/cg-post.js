@@ -89,7 +89,18 @@ const HUE_FIX = {
   // 2026-11-28 三校准：补偿归零。按斜率倒推，intro2 原图本身就在 42°（黄铜族中段），
   // 补偿 7 反而把它推到 48（偏绿）。**写实烛光本来就比绘画版更黄**，
   // 为了让数字好看去转色相是本末倒置——42° 在 26–50 里，不动它。
-  window: 18, dawn: 13, intro1: 6, intro2: 0, intro3: 0, intro4: 12,
+  window: 18, dawn: 13, intro2: 0, intro3: 0, intro4: 12,
+};
+
+// 2026-11-29：intro1 重做成「皇宫空中掳走」后，画面右下角多了一盏很亮的壁灯（40×40 窗口
+// 均值 148），整张图的最亮点被拉到 fY 91%——正好落在对白框里，bd-luma 的「视觉焦点」判红。
+// 同时这张图冷色面积大（夜窗/彩窗），HUE_FIX 的「冷部饱和度减半」会把大片深蓝提亮，
+// 整图 meanL 从 31 顶到 42（序章四幕均值 38.2 vs 背景 31.7，同带判定差 6.5 也红）。
+// 处置：① intro1 从 HUE_FIX 里摘出去（它的暖光本来就在 22°，不需要转色相）；
+//       ② 加一道确定性的**焦点暗角**，把光收回到人物身上。暗角在压暗之前做，
+//          这样最终 meanL 仍由 tgt 反算，不会被暗角带偏。
+const FOCUS = {
+  intro1: { cx: 0.52, cy: 0.42, r0: 0.30, r1: 0.95, amt: 0.35 },
 };
 
 const py = String.raw`
@@ -105,6 +116,7 @@ DIM = json.loads(dim_json)
 DIM_SOFT = json.loads(sys.argv[8]) if len(sys.argv) > 8 else {}
 HUE_FIX = json.loads(sys.argv[10]) if len(sys.argv) > 10 else {}
 DIM_ANIME = json.loads(sys.argv[11]) if len(sys.argv) > 11 else {}
+FOCUS = json.loads(sys.argv[12]) if len(sys.argv) > 12 else {}
 KNOWN = set(json.loads(sys.argv[9])) if len(sys.argv) > 9 else None
 
 os.makedirs(out_cg, exist_ok=True)
@@ -189,6 +201,17 @@ for key, (p, soft) in sorted(cands.items()):
         continue
 
     im2 = fit_crop(im, W, H)
+    # 焦点暗角：把最亮点收回人物身上（intro1 用；参数见 JS 侧 FOCUS 的注释）
+    fx = FOCUS.get(key)
+    if fx:
+        a0 = np.asarray(im2).astype(np.float32)
+        hh_, ww_ = a0.shape[:2]
+        yy_, xx_ = np.mgrid[0:hh_, 0:ww_]
+        nx = xx_ / max(1, ww_); ny = yy_ / max(1, hh_)
+        d = np.sqrt((nx - fx['cx']) ** 2 + ((ny - fx['cy']) * 1.15) ** 2)
+        t = np.clip((d - fx['r0']) / max(1e-6, fx['r1'] - fx['r0']), 0, 1)
+        f = 1.0 - fx['amt'] * (t * t * (3 - 2 * t))
+        im2 = Image.fromarray(np.clip(a0 * f[:, :, None], 0, 255).astype(np.uint8))
     if key in HUE_FIX:
         hsv = np.asarray(im2.convert('HSV')).astype(np.int16)
         hh_, ss_, vv_ = hsv[:,:,0], hsv[:,:,1], hsv[:,:,2]
@@ -250,7 +273,7 @@ print('---', len(report), 'files', tot, 'KB total')
 const tmp = path.join(ROOT, 'tools', '_cg_post.py');
 fs.writeFileSync(tmp, py.replace(/^\n/, ''), 'utf8');
 try {
-  const out = execFileSync('python', [tmp, SRC, OUT_CG, OUT_PT, SEED, String(W), String(H), JSON.stringify(DIM), JSON.stringify(DIM_SOFT), JSON.stringify(KNOWN), JSON.stringify(HUE_FIX), JSON.stringify(DIM_ANIME)], {
+  const out = execFileSync('python', [tmp, SRC, OUT_CG, OUT_PT, SEED, String(W), String(H), JSON.stringify(DIM), JSON.stringify(DIM_SOFT), JSON.stringify(KNOWN), JSON.stringify(HUE_FIX), JSON.stringify(DIM_ANIME), JSON.stringify(FOCUS)], {
     encoding: 'utf8',
   });
   process.stdout.write(out);

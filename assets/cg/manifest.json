@@ -1,15 +1,15 @@
 {
-  "generatedAt": "2026-11-27",
+  "generatedAt": "2026-11-29",
   "generatedBy": "node tools/cg-manifest.js（本文件为派生文件，勿手改；改提示词/参数请改 tools/cg-gen.js 后重跑）",
   "pipeline": "local ComfyUI 0.42.0 @ 127.0.0.1:8188 (D:/personal-video-pipline/pipeline, venv-comfy, RTX 5090 D)",
   "model": "flux-2-klein-9b-Q4_K_M.gguf",
   "textEncoder": "qwen_3_8b_fp8mixed.safetensors",
   "vae": "flux2-vae.safetensors",
   "batch": {
-    "date": "2026-11-27",
+    "date": "2026-11-29",
     "art": "anime",
     "lora": "klein9b_anime_v3_refined.safetensors:0.9",
-    "scenes": "STYLE（油画厚涂）+ LoRA，CFG 5.0；场景不吃 --art，画风由 LoRA 给",
+    "scenes": "ANIME_SCENE（日系动画背景：线稿+赛璐璐）+ LoRA，CFG 5.0；场景不吃 --art",
     "portraits": "ART_STYLES.anime + LoRA，CFG 3.0"
   },
   "lora": "klein9b_anime_v3_refined.safetensors:0.9",
@@ -37,216 +37,216 @@
       "scene": "bell",
       "prompt": "a bell tower interior, an enormous bronze bell hanging in the centre from a massive timber frame, a broken clapper lying on the boards, thick ropes, one brazier burning at the base, dust and cold light from louvred openings high up",
       "size": "860x1800",
-      "bytes": 302340,
-      "sha1": "c0b8466bd2",
-      "mtime": "2026-11-27"
+      "bytes": 213176,
+      "sha1": "d50624230f",
+      "mtime": "2026-11-29"
     },
     {
       "file": "assets/cg/carve.webp",
       "scene": "carve",
       "prompt": "inside a dark stone workshop, a heavy scarred workbench seen from a low three-quarter angle, a half-finished flat stone tablet lying on it with fresh chisel marks, a steel chisel and a mallet beside the tablet, one small clay oil lamp at the edge of the bench as the only light, stone dust, chisels hanging on the wall behind, no jars, no vase",
       "size": "860x1800",
-      "bytes": 358134,
-      "sha1": "8c1067f244",
-      "mtime": "2026-11-27"
+      "bytes": 218016,
+      "sha1": "0495c83b7d",
+      "mtime": "2026-11-29"
     },
     {
       "file": "assets/cg/core.webp",
       "scene": "core",
       "prompt": "interior of a circular stone chamber, looking slightly down at a huge ancient mechanism of concentric carved stone rings set flush into the floor around a low central pedestal, pale cold blue light glowing up from the narrow gaps between the rings, four massive square pillars at the corners, sealed room, no sky, no windows, no steps",
       "size": "860x1800",
-      "bytes": 329646,
-      "sha1": "9b276a9552",
-      "mtime": "2026-11-27"
+      "bytes": 203086,
+      "sha1": "659385b49e",
+      "mtime": "2026-11-29"
     },
     {
       "file": "assets/cg/corridor.webp",
       "scene": "corridor",
       "prompt": "interior of an ancient stone tower corridor, tall pointed gothic arches receding into darkness, worn flagstone floor with a dark central runner, damp grey stone walls with faint carved tally marks, a single oil lamp on the left wall as the only light, warm amber pool on the stones, cold fog low on the floor",
       "size": "860x1800",
-      "bytes": 352042,
-      "sha1": "45e9da0aa1",
-      "mtime": "2026-11-27"
+      "bytes": 216310,
+      "sha1": "c3541b1ee3",
+      "mtime": "2026-11-29"
     },
     {
       "file": "assets/cg/dawn.webp",
       "scene": "dawn",
       "prompt": "almost entirely black sea and sky, a single thin horizontal slit of golden dawn light at the horizon, heavy black storm clouds filling the top two thirds, a black tower silhouette rising against the faint glow, calm black water with one thin reflection",
       "size": "860x1800",
-      "bytes": 277020,
-      "sha1": "fb23bf152b",
-      "mtime": "2026-11-27"
+      "bytes": 125806,
+      "sha1": "045351b5ce",
+      "mtime": "2026-11-29"
     },
     {
       "file": "assets/cg/empty.webp",
       "scene": "empty",
       "prompt": "an endless empty stone gallery with a row of dark doorways, nothing inside them, one burning torch on the far wall as the only light, long shadows stretching across the floor, cold air and dust, the doorways all equally dark",
       "size": "860x1800",
-      "bytes": 437848,
-      "sha1": "2234685dd3",
-      "mtime": "2026-11-27"
+      "bytes": 216244,
+      "sha1": "9edcfb1ef4",
+      "mtime": "2026-11-29"
     },
     {
       "file": "assets/cg/forge.webp",
       "scene": "forge",
       "prompt": "an abandoned smithy deep inside a tower, a cold stone forge with rusted tools, an anvil covered in orange rust dust, broken chains, a pile of corroded armour on the floor, one dying ember glow inside the forge mouth, heavy soot-black walls",
       "size": "860x1800",
-      "bytes": 422808,
-      "sha1": "15cdff15c0",
-      "mtime": "2026-11-27"
+      "bytes": 292740,
+      "sha1": "fdeb4db460",
+      "mtime": "2026-11-29"
     },
     {
       "file": "assets/cg/gate.webp",
       "scene": "gate",
       "prompt": "a massive iron portcullis gate inside a stone gatehouse, heavy rusted chains, a burning torch in an iron bracket on the left wall casting a warm pool on wet flagstones, cold blue shadows behind the bars, thick stone blocks, a thin blade of light leaking through",
       "size": "860x1800",
-      "bytes": 449544,
-      "sha1": "5563748313",
-      "mtime": "2026-11-27"
+      "bytes": 312862,
+      "sha1": "3ea1cb17ea",
+      "mtime": "2026-11-29"
     },
     {
       "file": "assets/cg/intro1.webp",
       "scene": "intro1",
-      "prompt": "an ancient ruined gothic throne room, low camera angle looking up, a huge horned demon in black armour on the left, his horns and heavy armour rimmed with cold light, a closed iron helm with no face opening, his arm reaching down from above, his fist clamped hard around the upper arm of a young woman, she hangs from his grip as dead weight, both feet off the ground, knees bent, legs hanging limp and heavy, one small shoe fallen onto the red carpet below her, her captured arm pulled perfectly straight and taut, her shoulder wrenched upward, her free hand clawing at his wrist, trying to pry his fingers open, her body twisted away, head thrown back, she wears a dark grey wool dress, the skirt hangs heavy and still, cold moonlight behind her catches her sheer white silk stockings, dark red carpet leading forward, embers rising in the air, exactly two figures, not dancing",
+      "prompt": "interior of a grand royal palace hall at night, high vaulted ceiling, low camera angle looking up, rows of white marble columns with gilded capitals, tall arched windows open to a dark blue night sky, a long crimson carpet down the centre, warm golden light from iron chandeliers, royal banners with a golden crest hanging between the columns, the great stained glass ceiling above the hall shattered, shards of coloured glass falling, a huge horned demon in black armour diving down through the broken ceiling, airborne, his feet off the ground, black smoke and embers swirling beneath him, a torn black cape streaming upward, a closed iron helm with no face opening, no visible face, no mouth, no teeth, horns and armour rimmed with cold light, his arm reaching straight down, his gauntleted fist clamped hard around her wrist, steel and skin meeting with no gap between them, his arm and her arm forming one straight line, she is the only woman in the centre of the frame, lifted off the floor and pulled upward, both feet in the air, shoes dangling well above the carpet, a clear gap of air under her soles, knees bent, body arching back, one small shoe fallen onto the crimson carpet below her, her captured arm pulled taut, her shoulder wrenched upward, her free hand thrown out wide, fingers spread in panic, wrist bent, her body recoiling and twisting away, head twisted aside, her face contorted with terror, mouth open in a scream, eyes wide with panic, brows drawn up, she wears a deep midnight-blue princess gown with silver embroidery and puffed short sleeves, a low neckline edged with white lace, a fitted bodice laced tight over a large bust, a voluptuous hourglass figure, a grown woman in her late twenties, a short fur trimmed royal cloak thrown back over one shoulder, white thigh-high stockings with a band of bare thigh above them, a small white embroidered handkerchief knotted around her left wrist, long pale honey blonde hair half braided falling loose, around and below them the palace court recoils in terror, royal guards stumbling backward, one guard dropping his spear and shielding his face with his forearm, another thrown off balance against a column, courtiers fleeing toward the side doors, every face turned up in fear, hands raised, mouths open, warm palace light on the demon and the princess, the fleeing crowd falling into shadow, not dancing",
       "size": "860x1800",
-      "bytes": 231024,
-      "sha1": "6a871c821b",
-      "mtime": "2026-11-27"
+      "bytes": 207636,
+      "sha1": "9f51b482d5",
+      "mtime": "2026-11-29"
     },
     {
       "file": "assets/cg/intro2.webp",
       "scene": "intro2",
-      "prompt": "a cold moonlit throne hall at midnight, an elderly king standing alone before his high throne, a heavy dark iron crown on his head, thick fur-lined robes hanging heavy on thin shoulders, a gaunt grief-stricken face wet with tears, wearing a long sorrowful expression, he holds out a small folded white embroidered handkerchief toward the camera with one trembling hand, his other hand half raised in a silent plea, shot from the eye level of the person standing in front of him, at arm's length, the white handkerchief catches the soft light, torn banners hanging from tall columns behind him, moonlight pouring down through broken windows high above, warm golden candlelight on his hands and the handkerchief, cold blue shadow behind, dust motes drifting",
+      "prompt": "a cold moonlit throne hall at midnight, a king in his mid-forties standing before his high throne, a strong broad-shouldered build, a heavy dark iron crown on his head, thick fur lined robes with an ermine collar over a plain dark tunic, a weathered strong face tight with grief, jaw clenched, tears on his cheeks, short dark hair with grey at the temples, a close trimmed dark beard, he holds out a small folded white embroidered handkerchief toward the camera with one trembling hand, his other hand half raised in a silent plea, shot from the eye level of the person standing in front of him, at arm's length, the white handkerchief catches the soft light, torn banners hanging from tall columns behind him, moonlight pouring down through broken windows high above, warm golden candlelight on his hands and the handkerchief, cold blue shadow behind, dust motes drifting",
       "size": "860x1800",
-      "bytes": 209184,
-      "sha1": "6592e7c037",
-      "mtime": "2026-11-27"
+      "bytes": 191144,
+      "sha1": "493ffa1c26",
+      "mtime": "2026-11-29"
     },
     {
       "file": "assets/cg/intro3.webp",
       "scene": "intro3",
-      "prompt": "a young hooded wanderer kneeling on cold stone before an empty high-backed throne on a stone dais, seen from behind at a three-quarter angle, his head lifted toward the throne, one fist closed tight around a small white embroidered handkerchief held against his chest, a short iron sword and a rough wooden shield lying on the flagstones beside his knee, worn leather cloak, crossed straps across his back, cold moonlight from high broken windows, the hall enormous and empty around him, dust in the air, an empty seat, no statue, no idol, no carving of a face",
+      "prompt": "a young man kneeling on one knee in a dark stone chapel, both hands stacked on the pommel of a short iron sword planted point-down between the flagstones, his head bowed low over his hands, shoulders set, back straight, a small white embroidered handkerchief tied around his sword hand, one corner hanging loose, a taller iron candle stand beside his knee, the flame at the height of his hands, the flame is the single brightest point in the whole frame, lighting his hands and the sword hilt, the flagstones around him stay in deep shadow, no bright floor, no light pool on the ground, seen from a low three-quarter angle behind him, a rough wooden shield leaning against his knee, bare stone walls and a low vault above, cold air, dust, no throne, no chair, no dais, no statue, no idol, one figure only",
       "size": "860x1800",
-      "bytes": 208188,
-      "sha1": "e22abecaf0",
-      "mtime": "2026-11-27"
+      "bytes": 113666,
+      "sha1": "abe7a91e20",
+      "mtime": "2026-11-29"
     },
     {
       "file": "assets/cg/intro4.webp",
       "scene": "intro4",
       "prompt": "the gate of a black tower at dawn seen from outside, one small hooded figure rendered as a pure black silhouette walking toward the open gate, warm light spilling from the doorway, cold mist on the ground",
       "size": "860x1800",
-      "bytes": 146730,
-      "sha1": "b3c360d97d",
-      "mtime": "2026-11-27"
+      "bytes": 94184,
+      "sha1": "41c313e6be",
+      "mtime": "2026-11-29"
     },
     {
       "file": "assets/cg/ledger.webp",
       "scene": "ledger",
       "prompt": "an old accounting room inside a tower, tall shelves packed with ledgers and scrolls, a heavy wooden desk with an open thick book and a dry quill, stacks of paper, one oil lamp on the desk as the only light, dust and cobwebs, deep shadows between shelves",
       "size": "860x1800",
-      "bytes": 344914,
-      "sha1": "3676b926cd",
-      "mtime": "2026-11-27"
+      "bytes": 238920,
+      "sha1": "acfc6d432b",
+      "mtime": "2026-11-29"
     },
     {
       "file": "assets/cg/market.webp",
       "scene": "market",
       "prompt": "an underground night market stall in a vast stone hall, heavy dark cloth awning, wooden counter with a brass balance scale and scattered coins, old wooden crates stacked behind, one hanging lantern as the only warm light, cold fog on the floor, deep arches behind",
       "size": "860x1800",
-      "bytes": 385636,
-      "sha1": "8c521ce47e",
-      "mtime": "2026-11-27"
+      "bytes": 234832,
+      "sha1": "0a8edabcd6",
+      "mtime": "2026-11-29"
     },
     {
       "file": "assets/cg/namewall.webp",
       "scene": "namewall",
       "prompt": "close-up frontal view of one flat interior stone wall completely covered with thousands of small hand-cut names and tally marks, narrow chisel grooves catching raking torch light from the left, one single uncarved blank patch in the lower right corner, dust in the grooves, no door, no arch, no skull, no statue, no ornament",
       "size": "860x1800",
-      "bytes": 430048,
-      "sha1": "6a203e3e97",
-      "mtime": "2026-11-27"
+      "bytes": 215824,
+      "sha1": "7ff78c4738",
+      "mtime": "2026-11-29"
     },
     {
       "file": "assets/cg/passage.webp",
       "scene": "passage",
       "prompt": "a narrow brick passage deep inside a tower, cracked walls with old mortar, a fallen wooden beam overhead, one thin shaft of cold light from a crack in the ceiling, rubble and broken bricks on the floor, damp stains",
       "size": "860x1800",
-      "bytes": 385982,
-      "sha1": "ac9c1e328f",
-      "mtime": "2026-11-27"
+      "bytes": 227952,
+      "sha1": "aaf42faef6",
+      "mtime": "2026-11-29"
     },
     {
       "file": "assets/cg/reddoor.webp",
       "scene": "reddoor",
       "prompt": "a heavy red-painted iron door at the end of a stone corridor, flaking red paint over rust, iron bands and a large ring handle, one torch in a bracket beside it, cold darkness beyond, worn threshold",
       "size": "860x1800",
-      "bytes": 440998,
-      "sha1": "15ba0f461b",
-      "mtime": "2026-11-27"
+      "bytes": 309860,
+      "sha1": "82c9d405d1",
+      "mtime": "2026-11-29"
     },
     {
       "file": "assets/cg/ridge.webp",
       "scene": "ridge",
       "prompt": "the broken upper level of a tower, half-collapsed roof open to a starry night sky, exposed timber beams and shattered tiles, wind-blown dust, a single lantern hanging from a beam, a low broken parapet with the void beyond",
       "size": "860x1800",
-      "bytes": 444390,
-      "sha1": "718daa4f37",
-      "mtime": "2026-11-27"
+      "bytes": 276880,
+      "sha1": "22d986e877",
+      "mtime": "2026-11-29"
     },
     {
       "file": "assets/cg/roof.webp",
       "scene": "roof",
       "prompt": "camera standing on the flat rooftop of a black tower, broken stone pillars and a cracked parapet close in the foreground, an empty stone pedestal in the centre, a sea of clouds far below the parapet, dark cold night sky with heavy cloud, no dawn glow, no distant tower",
       "size": "860x1800",
-      "bytes": 369852,
-      "sha1": "a750d22f4d",
-      "mtime": "2026-11-27"
+      "bytes": 181942,
+      "sha1": "c87264ead2",
+      "mtime": "2026-11-29"
     },
     {
       "file": "assets/cg/stairs.webp",
       "scene": "stairs",
       "prompt": "a spiral stone staircase winding up inside a tower shaft, worn steps, a narrow arrow slit letting in one thin cold shaft of moonlight, iron ring bolts in the wall, dust hanging in the beam, darkness above and below",
       "size": "860x1800",
-      "bytes": 442082,
-      "sha1": "ef216c4380",
-      "mtime": "2026-11-27"
+      "bytes": 257260,
+      "sha1": "895fedb470",
+      "mtime": "2026-11-29"
     },
     {
       "file": "assets/cg/throne.webp",
       "scene": "throne",
       "prompt": "an empty throne room at the top of a tower, high-backed stone throne with three points, tall narrow windows letting in cold moonlight shafts, faded dark red carpet running to the dais, dust in the air, cracked flagstones, deep shadow in the corners",
       "size": "860x1800",
-      "bytes": 413192,
-      "sha1": "9e617c88fe",
-      "mtime": "2026-11-27"
+      "bytes": 260206,
+      "sha1": "12b8dc5f18",
+      "mtime": "2026-11-29"
     },
     {
       "file": "assets/cg/town.webp",
       "scene": "town",
       "prompt": "a night view looking down from a great height onto a small harbour town, six tiny warm window lights scattered in the dark, black sea beyond, heavy clouds, cold moonlight, the town far below and very small",
       "size": "860x1800",
-      "bytes": 402544,
-      "sha1": "173bb43ae1",
-      "mtime": "2026-11-27"
+      "bytes": 323194,
+      "sha1": "1705c52c0e",
+      "mtime": "2026-11-29"
     },
     {
       "file": "assets/cg/window.webp",
       "scene": "window",
       "prompt": "a tall narrow window in a stone tower room, shutters torn away, cold wind and a scrap of pale cloth caught on the sill, black sea and cliffs far below, moonlight through the opening, the room behind in deep shadow",
       "size": "860x1800",
-      "bytes": 375112,
-      "sha1": "4a3a4990ce",
-      "mtime": "2026-11-27"
+      "bytes": 219352,
+      "sha1": "f1539920e7",
+      "mtime": "2026-11-29"
     },
     {
       "file": "assets/cg/wolfhall.webp",
       "scene": "wolfhall",
       "prompt": "a low vaulted stone hall, deep claw marks gouged into the walls, bones and a broken sword scattered on the floor, a rusted chain hanging from the arch, one small brazier burning low as the only light, smoke curling up",
       "size": "860x1800",
-      "bytes": 446756,
-      "sha1": "ecfa3edc74",
-      "mtime": "2026-11-27"
+      "bytes": 246558,
+      "sha1": "55f2a1e63c",
+      "mtime": "2026-11-29"
     }
   ],
   "portraits": [
@@ -257,7 +257,7 @@
       "size": "768x960",
       "bytes": 112150,
       "sha1": "6757749cd7",
-      "mtime": "2026-11-27"
+      "mtime": "2026-11-29"
     },
     {
       "file": "assets/portraits/cheng.webp",
@@ -266,7 +266,7 @@
       "size": "768x960",
       "bytes": 117506,
       "sha1": "a62366a7a3",
-      "mtime": "2026-11-27"
+      "mtime": "2026-11-29"
     },
     {
       "file": "assets/portraits/duo.webp",
@@ -275,7 +275,7 @@
       "size": "768x960",
       "bytes": 90394,
       "sha1": "23c877ed10",
-      "mtime": "2026-11-27"
+      "mtime": "2026-11-29"
     },
     {
       "file": "assets/portraits/heng.webp",
@@ -284,7 +284,7 @@
       "size": "768x960",
       "bytes": 108914,
       "sha1": "621ee4e6bd",
-      "mtime": "2026-11-27"
+      "mtime": "2026-11-29"
     },
     {
       "file": "assets/portraits/hero.webp",
@@ -293,7 +293,7 @@
       "size": "768x960",
       "bytes": 78752,
       "sha1": "31c0de9331",
-      "mtime": "2026-11-27"
+      "mtime": "2026-11-29"
     },
     {
       "file": "assets/portraits/mowang.webp",
@@ -302,7 +302,7 @@
       "size": "768x960",
       "bytes": 110816,
       "sha1": "59c233405f",
-      "mtime": "2026-11-27"
+      "mtime": "2026-11-29"
     },
     {
       "file": "assets/portraits/vera.webp",
@@ -311,7 +311,7 @@
       "size": "768x960",
       "bytes": 109706,
       "sha1": "a46466f380",
-      "mtime": "2026-11-27"
+      "mtime": "2026-11-29"
     },
     {
       "file": "assets/portraits/yan.webp",
@@ -320,7 +320,7 @@
       "size": "768x960",
       "bytes": 112076,
       "sha1": "be7dceef0f",
-      "mtime": "2026-11-27"
+      "mtime": "2026-11-29"
     },
     {
       "file": "assets/portraits/yanmo.webp",
@@ -329,7 +329,7 @@
       "size": "768x960",
       "bytes": 102084,
       "sha1": "baa2d97a83",
-      "mtime": "2026-11-27"
+      "mtime": "2026-11-29"
     }
   ]
 }

@@ -218,25 +218,47 @@ const SCENES = {
   // ② **人群**：原图只有两个人＝独角戏。改成王座厅里满殿朝臣与卫兵，全部转为暗部剪影
   //    （只给轮廓、不给脸——FLUX 画一群正脸必崩，而「众目睽睽」要的正是那种被围观的窒息感）。
   // ③ 表情：她不是被「扶着」，是被单手拎离地面、身体后弓、张嘴尖叫。
-  intro1: 'an ancient gothic throne hall, low camera angle looking up, '
-    + 'a huge horned demon in black armour on the left, horns and armour rimmed with cold light, '
-    + 'a closed iron helm with no face opening, '
-    + 'his arm reaching down from above, his fist clamped hard around the upper arm of a young woman, '
-    + 'she hangs from his grip as dead weight, both feet off the ground, knees bent, legs hanging limp, '
-    + 'one small shoe fallen onto the red carpet below her, '
+  //
+  // 2026-11-29 重做（用户四条：背景卫兵站得笔直、没有恐惧感 / 背景不该是黑宫殿，
+  // 应该是公主住的那座皇宫 / 要画「魔王从天上飞下来抓走她」的那一刻 / 公主胸部再大一点）。
+  // ① 场景搬到**皇宫正殿**：白大理石柱、鎏金柱头、高拱窗、王室旗、铁吊灯的暖光——
+  //    与黑塔的粗石/铁栅彻底分开；「黑」只留在画面顶部：他砸穿的那片彩窗和夜空。
+  // ② 动作改成**空中掳走**：他从碎裂的彩窗俯冲下来、双脚离地、黑烟与火星在身下翻卷，
+  //    手臂下探抓人；公主被提离地面、身体后弓。「脚不落地」是「抓走」而不是「站着被牵」的唯一可靠画法。
+  // ③ 人群必须有反应：侍卫后仰、丢矛、抬臂挡脸，朝臣往侧门退，所有脸朝上看、张嘴——
+  //    上一版写的是 frozen and watching，模型照字面画了一排站军姿的卫兵。
+  // ④ 体型按用户要求改成丰满的成熟女性：只写结构词 full bust / curvy figure，不堆形容词。
+  intro1: 'interior of a grand royal palace hall at night, high vaulted ceiling, low camera angle looking up, '
+    + 'rows of white marble columns with gilded capitals, tall arched windows open to a dark blue night sky, '
+    + 'a long crimson carpet down the centre, warm golden light from iron chandeliers, '
+    + 'royal banners with a golden crest hanging between the columns, '
+    + 'the great stained glass ceiling above the hall shattered, shards of coloured glass falling, '
+    + 'a huge horned demon in black armour diving down through the broken ceiling, airborne, '
+    + 'his feet off the ground, black smoke and embers swirling beneath him, a torn black cape streaming upward, '
+    + 'a closed iron helm with no face opening, no visible face, no mouth, no teeth, '
+    + 'horns and armour rimmed with cold light, '
+    + 'his arm reaching straight down, his gauntleted fist clamped hard around her wrist, '
+    + 'steel and skin meeting with no gap between them, his arm and her arm forming one straight line, '
+    + 'she is the only woman in the centre of the frame, lifted off the floor and pulled upward, '
+    + 'both feet in the air, shoes dangling well above the carpet, a clear gap of air under her soles, '
+    + 'knees bent, body arching back, '
+    + 'one small shoe fallen onto the crimson carpet below her, '
     + 'her captured arm pulled taut, her shoulder wrenched upward, '
-    + 'her free hand clawing at his wrist, fingers digging in to pry his grip open, '
+    + 'her free hand thrown out wide, fingers spread in panic, wrist bent, '
     + 'her body recoiling and twisting away, head twisted aside, '
-    + 'her face contorted with terror, mouth open in a silent scream, eyes wide with panic, brows drawn up, '
+    + 'her face contorted with terror, mouth open in a scream, eyes wide with panic, brows drawn up, '
     + 'she wears a deep midnight-blue princess gown with silver embroidery and puffed short sleeves, '
+    + 'a low neckline edged with white lace, a fitted bodice laced tight over a large bust, '
+    + 'a voluptuous hourglass figure, a grown woman in her late twenties, '
     + 'a short fur trimmed royal cloak thrown back over one shoulder, '
     + 'white thigh-high stockings with a band of bare thigh above them, '
     + 'a small white embroidered handkerchief knotted around her left wrist, '
     + 'long pale honey blonde hair half braided falling loose, '
-    + 'around them in the vast hall, a crowd of courtiers and royal guards standing as dark silhouettes, '
-    + 'all turned toward the throne, frozen and watching, faces in shadow, '
-    + 'dark red carpet leading forward, embers rising in the air, '
-    + 'one prisoner and one demon in the light, the crowd kept in darkness, not dancing',
+    + 'around and below them the palace court recoils in terror, '
+    + 'royal guards stumbling backward, one guard dropping his spear and shielding his face with his forearm, '
+    + 'another thrown off balance against a column, courtiers fleeing toward the side doors, '
+    + 'every face turned up in fear, hands raised, mouths open, '
+    + 'warm palace light on the demon and the princess, the fleeing crowd falling into shadow, not dancing',
   // 旁白第 2 句：「国王把绣帕塞进我手里，他的手一直在抖，只说了一句：求你。」
   // 上一版是空镜（石台上放着一方布）——STYLE 带 no people 的锅，人是被提示词禁掉的。
   // 现在改成**勇者第一人称**：国王朝镜头递帕子。一个人 + 一只手 + 一个物件，
@@ -446,10 +468,12 @@ const LORA = (() => {
 // ART_STYLES 只在 genPortrait 里用。所以 20 张场景的二次元观感是**LoRA 带来的**，不是 anime 档；
 // 照 art-pipeline.md 敲 `node tools/cg-gen.js corridor --art=anime` 得到的仍是油画 STYLE，别以为没生效。
 const BATCH = {
-  date: '2026-11-27',
+  date: '2026-11-29',
   art: 'anime',                                  // 立绘走 ART_STYLES.anime（cfg 3.0）
   lora: 'klein9b_anime_v3_refined.safetensors:0.9', // 全批都挂（场景/立绘同一条工作流）
-  scenes: 'STYLE（油画厚涂）+ LoRA，CFG 5.0；场景不吃 --art，画风由 LoRA 给',
+  // 2026-11-29：上一版这里还写着「STYLE（油画厚涂）」，而 11-28 起场景实际走 ANIME_SCENE
+  // （线稿 + 赛璐璐 + 明亮光）；照旧文字复现，出来的会是 11-27 那批油画，不是盘上的图。
+  scenes: 'ANIME_SCENE（日系动画背景：线稿+赛璐璐）+ LoRA，CFG 5.0；场景不吃 --art',
   portraits: 'ART_STYLES.anime + LoRA，CFG 3.0',
 };
 
@@ -634,6 +658,22 @@ async function run(wf, key, seed) {
 // no people 会把人直接删掉（顺序：intro4 本来就靠正文压过了 no people，一并收进来）。
 const FIG_SCENES = new Set(['intro1', 'intro2', 'intro3', 'intro4']);
 
+// 单场景补充负向：只堵「这一张最容易画错的东西」，不动通用表（改了会波及另外几幕）。
+// intro1 上一版 prompt 写 frozen and watching，模型照字面画了一排站军姿的卫兵；
+// 魔王在设定里没有翅膀（他是锁里的工匠，不是有翼恶魔），「飞」靠的是黑烟与魔法。
+const SCENE_NEG = {
+  intro1: ', wings, feathered wings, bat wings, soldiers standing at attention, straight rigid posture, '
+    + 'calm onlookers, smiling, applauding, standing still, queue, parade formation, '
+    // 2026-11-29 实测：三人以上的画面里 FLUX 会把公主复制成两个（1300 号就是双胞胎公主）。
+    // 「one young woman」压不住，必须把复制体写进负向。
+    + 'two women, two princesses, duplicated person, twin, clone, mirror image, '
+    + 'flat chest, childlike body, petite, slim girlish figure, '
+    + 'visible face on the armoured demon, mouth, teeth, glowing grin, skull face, open maw, '
+    // 2026-11-29 实测：写「抓手腕」但模型把两只手画在半空各举各的（1307/1309 都有 30–60px 空隙）。
+    // 「抓」这件事要靠接触面积证明，所以把「有缝隙/各伸各的」直接写进负向。
+    + 'hands apart, disconnected hands, no contact, reaching toward each other, floating separate',
+};
+
 // 画风开关：默认沿用原暗调；命令行带 --soft 走柔和版（先出样张验收，别一次重跑 33 张）
 const SOFT = process.argv.includes('--soft');
 let warnedArt = false; // --art 对场景无效这件事只提示一次，别在 all 里刷 20 行
@@ -650,7 +690,7 @@ async function genScene(key, seed) {
       + (LORA || '（未挂）') + '）');
   }
   return run(
-    buildWorkflow(`${styleFor(fig, SOFT)}, ${text}`, negFor(fig, SOFT), SCENE_W, SCENE_H, seed, 'tm_' + key),
+    buildWorkflow(`${styleFor(fig, SOFT)}, ${text}`, negFor(fig, SOFT) + (SCENE_NEG[key] || ''), SCENE_W, SCENE_H, seed, 'tm_' + key),
     key + (SOFT ? '_soft' : ''), seed,
   );
 }
