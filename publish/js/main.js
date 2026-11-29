@@ -4911,6 +4911,13 @@
       log('存档已清空');
       warn('存档已清空（成就、结局与余烬保留）', null, 'info');
     });
+    // 版本戳：从 main.js 的 ?v= 指纹里读，和页面加载的真实资源同源
+    (function () {
+      const tag = $('buildTag');
+      const src = (document.querySelector('script[src*="main.js"]') || {}).src || '';
+      const m = src.match(/[?&]v=([a-z0-9]+)/);
+      if (tag) tag.textContent = 'build ' + (m ? m[1] : 'dev') + ' · 四塔 46 层';
+    })();
     $('cfgWipe').addEventListener('click', () => {
       Engine.reset();
       Achievements.reset();

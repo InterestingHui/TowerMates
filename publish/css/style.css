@@ -289,6 +289,10 @@ html, body {
   100% { transform: scale(1); box-shadow: 0 0 10px rgba(232, 196, 106, 0.14); }
 }
 
+/* 版本戳（2026-11-29）：玩家报「怎么没更新」时，先让他看一眼这一行——
+   值是从 script 的 ?v= 指纹里读的，每次 sync 自动变，不靠手写。 */
+.build-tag { margin-top: 10px; text-align: center; font-size: 10px; letter-spacing: 0.5px; color: var(--dim); opacity: 0.7; }
+
 /* ================= 画布 ================= */
 #stage {
   flex: 1;
