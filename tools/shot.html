@@ -35,19 +35,22 @@
     battle: base + '?dev=1#demo=0,2,3',
     battletwice: base + '?dev=1#demo=0,2,3',
     battleblock: base + '?dev=1#demo=0,2,3',
-    prep: base + '?dev=1#demo=3,5,5',
+    // 2026-11-30 05:xx：站位 (5,5) 在 46 层新图里本身就是怪格（咬齿），改站 (4,5) 朝右
+    prep: base + '?dev=1#demo=3,4,5',
     // 战前面板的四张卡（第 5 层起）：三张打法 + 直接开打同屏。第 4 层只有三张（缠斗要 s.floor ≥ 4），
     // 所以 `prep` 那张截图从来拍不到缠斗卡——2026-11-25 焦点D 修的那处（副标题抄了战斗面板整块、
     // 带 emoji、重复卡名、「+40 血」用加号指向掉的血）在 57 张截图里一张都没露过脸。
-    prep4: base + '?dev=1#demo=4,6,5',
-    // 缠斗：第 5 层（floor 4）的战斗面板上第三把打法（多挨一轮 ↔ 经验 ×2）。
-    // 2026-11-15 21:5x：时机从第 4 层后移到第 5 层（第 4 层只教架盾），场景跟着下移一层，
-    // 站 (6,5) 朝上撞吸血鬼。
-    tanglebattle: base + '?dev=1#demo=4,6,5',
-    // 架盾：第 4 层那一场战斗面板上的第二种打法（摊平整层 vs 集中挡一场）
-    guardbattle: base + '?dev=1#demo=3,5,5',
-    // 本层威胁读数：第 6 层起才有（信息类元素排在两把打法之后），站 (5,5) 朝左撞锁虫
-    threatbattle: base + '?dev=1#demo=7,5,5',
+    prep4: base + '?dev=1#demo=4,3,4',
+    // 缠斗：第 5 层（map 下标 4）战前面板上的第三把打法。2026-11-30 05:xx 重锚：
+    // 46 层重排后 (6,5) 不再是吸血鬼 'V'（旧 13 层世界的怪），这张卡在截图里"面板 缺"了三轮。
+    // 新落点＝锈塔·第一枚齿（idx 4）的 咬齿 'z'(3,3)，站 (3,4) 朝上；血池下调到 900，
+    // 让这一战的承伤（51）过 5% 门槛（45）——否则"小架不弹面板"，卡永远不出现。
+    tanglebattle: base + '?dev=1#demo=4,3,4',
+    // 架盾：第 4 层（idx 3）的 咬齿 'z'(5,5)，站 (4,5) 朝右（(5,4) 与 (5,6) 都是墙，只有左右两格可站）
+    guardbattle: base + '?dev=1#demo=3,4,5',
+    // 本层威胁读数：第 6 层起才有（信息类元素排在两把打法之后）。灰塔·炉底（idx 5）的 炉壳 'q'(1,3)，
+    // 站 (2,3) 朝左——同层另有 3 只灰蛾，抹掉目标后「还剩 4 只」的读数才立得住
+    threatbattle: base + '?dev=1#demo=5,2,3',
     // 主塔的秦权摊（2026-11-30 自检）：`#demo=2` 是 13 层旧世界的「主塔第 3 层」，
     // 46 层重排后第 2 层是**锈塔第 3 层** ⇒ 这张「主塔摊」取景其实一直开着齿塔的旧秤，
     // regress 的「主塔 vs 齿塔」两档比较也因此在比两个齿塔（`note` 两边都是 SHOWN，常红）。
@@ -78,8 +81,9 @@
     stoneidle: base + '?dev=1#demo=12,5,8',
     adsdeath: base + '?ads=1&dev=1',
     adsend: base + '?ads=1&dev=1',
-    // 第八勇者线全链路：开局落在第 5 层狼厅 (6,1)，右移一步踩断剑 (7,1)
-    sword: base + '?dev=1#demo=4,6,1',
+    // 第八勇者线全链路：开局落在钟塔·暗面（下标 23）的 (7,8)，右移一步踩 (8,8) 的断裂佩剑
+    // （2026-11-30 05:xx：旧世界是第 5 层 (6,1)/(7,1)，46 层重排后那张图里全是墙）
+    sword: base + '?dev=1#demo=23,7,8',
     // 第 2–3 层散落物换位后的样子：固定种子，截图可复现（换位只挪 p/$，骨架不变）
     floor2: base + '?dev=1#demo=1,3,1,424242',
     floor3: base + '?dev=1#demo=2,3,1,424242',
@@ -255,15 +259,16 @@
         if (scene === 'prep') {
           // 战前面板本尊（第 4 层，三张卡）：直接开打 / 格挡 / 架盾。
           // 缠斗要 s.floor ≥ 4（第 5 层）才有，所以这一屏拍不到它——四张卡同屏的形态见 prep4。
+          // 2026-11-30 05:xx：46 层重排后 (5,5) 本身就是怪格、不能再当站位；改站 (4,5) 朝右撞 咬齿 'z'。
           await wait(200);
           const sP = E.state();
           sP.atk = 40; sP.def = 20; sP.hp = 800; sP.maxHp = 1000;
           sP.flags.hasBlock = true;
           // 造一条「上次对这只用过格挡」的记忆，截图上能看到面板脚下那行
-          const above = E.tile(5, 4);
+          const above = E.tile(5, 5);
           if (above) sP.flags['tac_' + above] = { p: 'b', d: 176 };
           T.refreshHud();
-          w.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'ArrowUp' }));
+          w.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'ArrowRight' }));
           await wait(520);
           q2push('prepOpts=' + Array.prototype.slice.call(d.querySelectorAll('#prepOpts .prep-opt'))
             .map((x) => x.dataset.pick).join(','));
@@ -271,9 +276,11 @@
         if (scene === 'prep4') {
           // 四张卡同屏（第 5 层）：这一屏是玩家唯一能同时看到「缠斗」副标题的地方，
           // 也是 2026-11-25 焦点D 那处缺陷（emoji / 重复卡名 / 加号指向掉血）唯一现形的地方。
+          // 2026-11-30 05:xx：站位同 tanglebattle（(3,4) 朝上撞 咬齿 'z'）；血池 1800/2000 → 900/900，
+          // 否则 51 承伤过不了 5% 门槛（100），四张卡永远只剩一张。
           await wait(200);
           const sQ = E.state();
-          sQ.atk = 40; sQ.def = 20; sQ.hp = 1800; sQ.maxHp = 2000;
+          sQ.atk = 40; sQ.def = 20; sQ.hp = 900; sQ.maxHp = 900;
           sQ.flags.hasBlock = true;
           T.refreshHud();
           w.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'ArrowUp' }));
@@ -308,16 +315,18 @@
           await pickPrep('none');
         }
         if (scene === 'tanglebattle') {
-          // 缠斗：第 5 层战前面板上的第三把打法（多挨一轮 ↔ 经验 ×2）。数值必须与引擎同源
+          // 缠斗：第 5 层战前面板上的第三把打法。数值必须与引擎同源。
+          // 2026-11-30 05:xx：目标怪从旧世界的 'V'（吸血鬼）换成新图上的 咬齿 'z'；
+          // 血池 1500 → 900，否则这只 51 承伤的架过不了 5% 上限的门槛（75），面板干脆不弹。
           await wait(200);
           const sT = E.state();
-          sT.atk = 40; sT.def = 20; sT.hp = 1500; sT.maxHp = 1500;
+          sT.atk = 40; sT.def = 20; sT.hp = 900; sT.maxHp = 900;
           sT.flags.hasBlock = true;   // 第 5 层这一战的三把打法都得在（格挡/架盾/缠斗）
           T.refreshHud();
           // 引擎读数先取（战斗结算会改血量/经验，读数要在开打前定下来）
-          const info = E.tangleInfo('V');
-          const plain = E.fightDamage('V', false, false).damage;
-          const deep = E.fightDamage('V', false, true).damage;
+          const info = E.tangleInfo('z');
+          const plain = E.fightDamage('z', false, false).damage;
+          const deep = E.fightDamage('z', false, true).damage;
           w.__battleSpeed = 30;
           w.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'ArrowUp' }));
           await wait(320);
@@ -331,10 +340,15 @@
           q2push('threatAt5=' + (th5 && !th5.hidden ? 'ON' : 'off') + ' ' + panelBudget(d));
         }
         if (scene === 'threatbattle') {
-          // 本层威胁读数：第 6 层起（还剩几只 / 最贵的白打多少）。数字必须与引擎同源
+          // 本层威胁读数：第 6 层起（还剩几只 / 最贵的白打多少）。数字必须与引擎同源。
+          // 2026-11-30 05:xx：取景改到灰塔·炉底（idx 5），目标 炉壳 'q'(1,3)，站 (2,3) 朝左；
+          // 引擎读数的 skip 坐标必须跟着改，否则「还剩几只」会多算/少算那只（正是这条断言的用途）。
+          // 攻 120 → 60：新图上同层只剩灰蛾（攻 37 < 防高出的一刀秒），120 攻一刀一个 ⇒
+          // 白打 0、面板「最贵 灰蛾 −0」，而 5% 门槛（600×5%=30）也过不去 ⇒ 面板干脆不弹。
+          // 60 攻：灰蛾 3 回合（34）、炉壳 3 回合（54），门槛与读数都立得住。
           await wait(200);
           const sTh = E.state();
-          sTh.atk = 120; sTh.def = 20; sTh.hp = 600; sTh.maxHp = 600;
+          sTh.atk = 60; sTh.def = 20; sTh.hp = 600; sTh.maxHp = 600;
           sTh.flags.hasBlock = true;
           T.refreshHud();
           w.__battleSpeed = 30;
@@ -346,23 +360,25 @@
           await wait(300);
           const tb = d.getElementById('bsThreat');
           q2push('bsThreat=' + (tb && !tb.hidden ? tb.textContent.replace(/\s+/g, ' ').trim() : 'HIDDEN')
-            + ' threat=' + JSON.stringify(E.floorThreat(undefined, { x: 4, y: 5 }))
+            + ' threat=' + JSON.stringify(E.floorThreat(undefined, { x: 1, y: 3 }))
             + ' ' + panelBudget(d));
         }
         if (scene === 'guardbattle') {
-          // 架盾：本层余下每场都 −15%，与「挡这一场」二选一。数值必须与引擎同源
+          // 架盾：本层余下每场都 −15%，与「挡这一场」二选一。数值必须与引擎同源。
+          // 2026-11-30 05:xx：目标怪从旧世界的 'E'（石像鬼）换成新图上的 咬齿 'z'(5,5)，
+          // 站位从南边改到西边——(5,4)/(5,6) 在锈塔·秤房的图里都是墙。
           await wait(200);
           const sG = E.state();
           sG.atk = 40; sG.def = 20; sG.hp = 800; sG.maxHp = 1000;
           sG.flags.hasBlock = true;
           T.refreshHud();
           // 引擎读数要在开打前取（结算会改血量/经验）
-          const guardDmg = E.fightDamage('E', 'all').damage;
-          const plainG = E.fightDamage('E', false).damage;
+          const guardDmg = E.fightDamage('z', 'all').damage;
+          const plainG = E.fightDamage('z', false).damage;
           const cnt = E.floorMonsterCount();
           const canG = E.canGuard();
           w.__battleSpeed = 30;
-          w.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'ArrowUp' }));
+          w.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'ArrowRight' }));
           await wait(320);
           q2push('bsGuard=' + prepText('guard')
             + ' guard=' + guardDmg + ' plain=' + plainG + ' count=' + cnt + ' can=' + canG);
@@ -596,7 +612,8 @@
         }
         const sw = E.state();
         q2push('at=' + (sw.floor + 1) + 'F(' + sw.x + ',' + sw.y + ')');
-        // (6,1) 右移一步踩 (7,1) 的 S 断剑（'#u.G...S.X#' 第 7 位）
+        // 2026-11-30 05:xx：S（断裂佩剑）在 46 层里是钟塔·暗面（下标 23）的 (8,8)——
+        // 起点改站 (7,8)，右移一步踩它。（旧世界是第 5 层 (7,1)，重排后那里是墙。）
         T.act(1, 0);
         await wait(500);
         // 断剑小传先播 → 点完；随后烛的遗物提示再点完
@@ -605,14 +622,13 @@
         const sw2 = E.state();
         q2push('edge=' + !!sw2.flags.relic_edge + ' atk=' + sw2.atk + ' at=' + (sw2.floor + 1) + 'F(' + sw2.x + ',' + sw2.y + ')');
         q2push('achEdge=' + (w.Achievements && w.Achievements.isUnlocked('edge') ? 'in' : 'MISS'));
-        // 传送塔顶（第 12 层 (5,3)，往上一步踩 (5,1) 的 T 公主——中间 (5,2) 是空地、(5,3) 是墙
-        // 等等：row3='#....#....#' x=5 是墙！公主在 (5,1)，从 (5,3) 上不去。改放 (4,2)，act(1,0) 到 (5,2)，
-        // 再 act(0,-1) 踩 (5,1)=T。一次到位：直接放 (5,2)，act(0,-1)。
-        sw2.floor = 11; sw2.x = 5; sw2.y = 2;
+        // 传送塔顶（无名塔·塔顶＝下标 44；公主 T 在 (2,4)，站 (3,4) 左移一步踩上。
+        // 2026-11-30 05:xx：旧世界是第 12 层 (5,2) → (5,1)，46 层重排后那套坐标全落空。）
+        sw2.floor = 44; sw2.x = 3; sw2.y = 4;
         sw2.flags.relic_edge = true;
         T.refreshHud();
         await wait(150);
-        T.act(0, -1);
+        T.act(-1, 0);
         await wait(600);
         q2push('veraVariant=' + (dlW.classList.contains('show')
           ? (d.getElementById('dlgText').textContent.includes('追上来了') ? 'vera-open'

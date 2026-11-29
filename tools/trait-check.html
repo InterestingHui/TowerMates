@@ -48,7 +48,7 @@ f.onload = async () => {
     const noteEl = () => d.querySelector('#bsName .bs-why');
     const logTxt = () => (d.getElementById('log').textContent || '').replace(/\s+/g, ' ');
 
-    // 2026-11-28 多塔：探针只验战斗特性行，直接以主塔基线开局（第 1 层有蝙蝠）。
+    // 2026-11-28 多塔：探针只验战斗特性行，直接以主塔基线开局（第 1 层有先攻怪）。
     w.Engine.newGame(null, { tower: 'main' });
     d.querySelectorAll('.overlay.show').forEach(function (o) { o.classList.remove('show'); });
     w.__tm.refreshHud();
@@ -92,10 +92,11 @@ f.onload = async () => {
       await wait(250);
     };
 
-    // ---------- ① 首遇先攻（蝙蝠，全塔唯一一只，就在第 1 层） ----------
+    // ---------- ① 首遇先攻（锈鼠 't'：46 层重排后带 first 特性的第一种怪，第 1 层就有） ----------
+    // 2026-11-30 05:xx：旧世界的「蝙蝠 'A'」在新地图里一个都不剩，整节静默归零（trait-check 0 项）。
     const t0 = performance.now();
-    const f1 = await engage('A');
-    rec('第 1 层找得到蝙蝠并开战', f1 === 0, `floor=${f1}`);
+    const f1 = await engage('t');
+    rec('第 1 层找得到锈鼠并开战', f1 === 0, `floor=${f1}`);
     const n1 = noteEl();
     const shown1 = !!n1 && w.getComputedStyle(n1).display !== 'none';
     const txt1 = n1 ? (n1.textContent || '').trim() : '';
@@ -180,7 +181,7 @@ f.onload = async () => {
       let spot = null;
       for (let y = 0; y < map2.length && !spot; y++) {
         for (let x = 0; x < map2[y].length; x++) {
-          if (map2[y][x] === 'A' && map2[y + 1] && map2[y + 1][x] !== '#') { spot = { x, y }; break; }
+          if (map2[y][x] === 't' && map2[y + 1] && map2[y + 1][x] !== '#') { spot = { x, y }; break; }
         }
       }
       if (spot) {
@@ -203,7 +204,7 @@ f.onload = async () => {
           rec('320 宽：规则行最多折两行', rw.height <= nm.getBoundingClientRect().height + 0.5 && rw.height <= 34, Math.round(rw.height) + 'px');
         }
       } else {
-        rec('320 宽：找得到蝙蝠', false);
+        rec('320 宽：找得到锈鼠', false);
       }
       f2.remove();
     }
