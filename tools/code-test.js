@@ -2307,6 +2307,26 @@ ok(mainSrc.indexOf("searchParams.set('rival'") < 0, 'main.js 不许自己拼链�
   // 对白背景层的进场在子 svg 上，容器本身只切 display —— 这条别让谁顺手删了
   ok(/\.dlg-scene[^{}]*\{[^{}]*animation:\s*sceneIn/.test(nc),
     '对白背景层的内容动效（.dlg-scene svg → sceneIn）还在');
+
+  // 探针登记表的「场景 + 选择器」必须是真的一对（2026-11-29 08:2x 加练美术焦点C）。
+  // 病根：`.col-detail` 登记在 scene:'codex' 上，而 codex 场景开的是 `#codexOverlay`（怪物图鉴），
+  // 收藏图鉴那条详情条属于 `#collectionOverlay`（scene:'collection'）——探针量的是一个躺在
+  // **没开的浮层里的空容器**，靠 `.col-detail.show` 自己的 popIn 侥幸判绿。
+  // 「量错屏」的绿比红更坏：它让「这块有进场」这句话失去意义。故把这一对钉成静态契约。
+  {
+    const fs2 = require('fs');
+    const path2 = require('path');
+    const mcSrc = fs2.readFileSync(path2.join(__dirname, 'motion-check.html'), 'utf8');
+    const shotSrc = fs2.readFileSync(path2.join(__dirname, 'shot.html'), 'utf8');
+    const htmlSrc = fs2.readFileSync(path2.join(__dirname, '..', 'index.html'), 'utf8');
+    const rows = [...mcSrc.matchAll(/\{\s*scene:\s*'([^']+)',\s*sel:\s*'([^']+)'/g)]
+      .map((m) => ({ scene: m[1], sel: m[2] }));
+    ok(rows.length >= 4, `读到 ${rows.length} 条展开块登记（少于 4 条说明扫漏了）`);
+    const badScene = rows.filter((r) => shotSrc.indexOf(`scene === '${r.scene}'`) < 0).map((r) => r.scene);
+    ok(badScene.length === 0, `登记表的场景在 shot.html 里都存在（不存在：${badScene.join(', ') || '无'}）`);
+    const badSel = rows.filter((r) => htmlSrc.indexOf(r.sel.slice(1)) < 0).map((r) => `${r.sel}@${r.scene}`);
+    ok(badSel.length === 0, `登记表的选择器在 index.html 里都存在（不存在：${badSel.join(', ') || '无'}）`);
+  }
 }
 
 // ---------- 立誓屏档位色阶：每条誓约各有各的颜色，不许静默降级成基础灰 ----------

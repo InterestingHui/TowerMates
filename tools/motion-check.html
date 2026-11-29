@@ -33,25 +33,54 @@ const ok = (yes, label, detail) => {
 // 展开块登记表：sel = 容器，add = 触发用的类，scene = 这一屏真能看到它
 // emptyOk：容器是空的（这一屏没有内容）时不判红，只留档——否则「什么都没装」会被误判成硬切。
 // 对白背景层就是这种：它只管显隐，内容动效在子元素 svg 上，由 code-test 的静态契约守着。
+// need：这块要量到动效，必须先在容器里找到这个子元素（动效挂在它身上，不在容器上）。
+//   找不到＝这一屏本来就没有可展开项（例如摘要不足 4 枚胶囊时没有折叠），留档不判红——
+//   判的是「出现时有没有动效」，不是「数据够不够触发折叠」。
 const REG = [
-  { scene: 'codex',  sel: '.col-detail', add: 'show', name: '图鉴详情条' },
+  // 场景名必须是**这块东西真所在的那一屏**：`.col-detail` 属于 `#collectionOverlay`（收藏图鉴），
+  // 而 `codex` 场景开的是 `#codexOverlay`（怪物图鉴）——老版本把它挂在 codex 上，
+  // 量的其实是「一个躺在没开的浮层里的空容器」，靠 `.col-detail.show` 自己的 popIn 侥幸判绿。
+  { scene: 'collection', sel: '.col-detail', add: 'show', name: '图鉴详情条' },
   { scene: 'death1', sel: '#endMemory',  add: 'open', name: '塔的记忆（死亡页）' },
-  { scene: 'end',    sel: '.end-brief',  add: 'open', name: '结算摘要展开' },
+  { scene: 'end',    sel: '.end-brief',  add: 'open', name: '结算摘要展开', need: '.brief-extra' },
   { scene: 'dialog', sel: '.dlg-scene',  add: 'on',   name: '对白背景层', emptyOk: true },
 ];
+
+// 「这一屏可以量了」＝容器在、且它所在的浮层已经打开。
+// 判据不能加「容器里有子节点」：`.col-detail` 的动效挂在容器自己身上（`display:flex` 才可见），
+// 内容要等点卡才填，按内容判会把一个本来正确的进场挡在门外。
+const readyFor = (sel) => (d) => {
+  const el = d.querySelector(sel);
+  if (!el) return false;
+  const ov = el.closest('.overlay');
+  return ov ? ov.classList.contains('show') : true;
+};
 
 function appDoc() {
   const f = document.querySelector('#host iframe');
   const inner = f && f.contentDocument && f.contentDocument.getElementById('f');
   return inner && inner.contentDocument;
 }
-async function loadScene(scene) {
+// ready(el, doc)：这一屏「可以量了」的判据（可选）。给不出就一直按 1.7s 的老行为。
+// 为什么要它：结算页那两块内容不是页面一打开就有的——`shot.html` 要先开局、点掉立誓、
+// 再走 `showDeath`，整条链 2.5s 起步。老版本固定等 1.7s 就去量，量到的是**还没开的那一屏**：
+// `#endMemory` 0 个子节点、`#endBrief` 0 个——于是「容器里什么都没有」被读成「硬切」，
+// 这两条红从 2026-11-25 起一直挂着（实际 CSS 早就给了 fadeIn，尺子在撒谎）。
+async function loadScene(scene, ready) {
   document.getElementById('host').innerHTML = '';
   const f = document.createElement('iframe');
   f.style.cssText = 'width:430px;height:900px;border:0;display:block';
   f.src = '/tools/shot.html?scene=' + scene;
   document.getElementById('host').appendChild(f);
-  await wait(1700);
+  await wait(ready ? 400 : 1700);
+  if (ready) {
+    // 最多再等 12s；等不到也让流程往下走，由调用方按「场景没开」报，不许静默当硬切。
+    for (let i = 0; i < 120; i++) {
+      const dd = appDoc();
+      if (dd && ready(dd)) break;
+      await wait(100);
+    }
+  }
   const d = appDoc();
   // 坑（本轮实测，浪费了两次假红）：shot.html 为了让截图稳定，往被测页注入了一条
   // `*{animation:none!important;transition:none!important}`。量动效的探针走同一个入口时，
@@ -101,11 +130,22 @@ function motionInside(el) {
   // ── ② 登记表里的四个展开块（各自在能看见它的那一屏里去点开）──
   const blockMiss = [], blockNoEl = [];
   for (const b of REG) {
-    const d = await loadScene(b.scene);
+    const d = await loadScene(b.scene, readyFor(b.sel));
     const el = d && d.querySelector(b.sel);
     if (!el) { blockNoEl.push(b.name + '(' + b.scene + ')'); ok(false, `② ${b.name}`, '这一屏找不到 ' + b.sel); continue; }
+    const ov = el.closest('.overlay');
+    if (ov && !ov.classList.contains('show')) {
+      // 与「硬切」分开报：等满了还是没开，是场景/探针的问题，不是画面没有动效。
+      blockNoEl.push(b.name + '(场景没开)');
+      ok(false, `② ${b.name}`, '场景没开（等 12s 浮层仍未 show）');
+      continue;
+    }
     if (b.emptyOk && el.children.length === 0) {
       ok(true, `② ${b.name}`, '空容器（这一屏没有内容，跳过）');
+      continue;
+    }
+    if (b.need && !el.querySelector(b.need)) {
+      ok(true, `② ${b.name}`, `这一屏没有 ${b.need}（无可展开项，留档）`);
       continue;
     }
     el.classList.add(b.add);
