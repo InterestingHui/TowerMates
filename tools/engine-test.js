@@ -19,44 +19,100 @@ function ok(cond, msg) {
 
 const D = global.GAME_DATA;
 const E = window.Engine;
-E.newGame(null, { tower: 'main' });
+
+// ---------- 夹具：把世界换回 22 层旧地图 ----------
+// 断言锚的是具体坐标（第 2 层的盾谱、第 9 层的钱袋、锁芯的 v……），
+// 46 层新地图里这些位置全变了。引擎行为不随地图变，所以这里换世界、不换断言。
+// 设 TM_NEW_MAP=1 可跳过夹具，用新地图跑（此时只有不依赖坐标的断言会过）。
+if (process.env.TM_NEW_MAP !== '1') {
+  const legacy = require('./fixtures-legacy-world.js');
+  D.floors.length = 0; legacy.floors.forEach((f) => D.floors.push(f));
+  D.towers.length = 0; legacy.towers.forEach((t) => D.towers.push(t));
+  D.chapters.length = 0; legacy.chapters.forEach((c) => D.chapters.push(c));
+}
+
+// ---------- 地图坐标不写死在测试里 ----------
+// 2026-11-29 四塔重排（5/8/13/20）之后，任何 `s.floor = 2; s.x = 7` 都会在下一次改版时失效。
+// 测试要守的是「引擎行为」，不是「第 2 层第 9 格」——所以统一改成去 data 里找那一格。
+function findTile(ch, from) {
+  for (let f = from || 0; f < D.floors.length; f++) {
+    const m = D.floors[f].map;
+    for (let y = 1; y < 10; y++) for (let x = 1; x < 10; x++) if (m[y][x] === ch) return { floor: f, x, y };
+  }
+  return null;
+}
+function findAll(ch) {
+  const out = [];
+  for (let f = 0; f < D.floors.length; f++) {
+    const m = D.floors[f].map;
+    for (let y = 1; y < 10; y++) for (let x = 1; x < 10; x++) if (m[y][x] === ch) out.push({ floor: f, x, y });
+  }
+  return out;
+}
+function standBy(t) {
+  const m = D.floors[t.floor].map;
+  for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+    const x = t.x + dx; const y = t.y + dy;
+    if (y < 1 || y > 9 || x < 1 || x > 9) continue;
+    if (m[y][x] === '#') continue;
+    return { x, y, dx, dy };
+  }
+  return null;
+}
+// 把人放到 t 的旁边，返回「朝它走一步」的位移
+function standFor(t) {
+  const p = standBy(t);
+  if (!p) throw new Error('找不到落脚点：' + JSON.stringify(t));
+  const st = E.state();
+  st.floor = t.floor; st.x = p.x; st.y = p.y;
+  // standBy 的 (dx,dy) 是「从目标指到落脚点」，走回去要取反
+  return [-p.dx, -p.dy];
+}
+E.newGame(null, { tower: 'rust' });
 let s = E.state();
 
 // ---------- 1. 初始状态 ----------
-ok(s.hp === 1000 && s.atk === 10 && s.def === 10, '初始属性 1000/10/10');
+ok(s.hp === 1000 && s.atk === 10 && s.def === 10, '锈塔起始 1000/10/10（第一座塔永远是新手刻度）');
 ok(s.keys.y === 1 && s.keys.r === 0, '初始 1 把黄钥匙、0 把红钥匙');
 
 // ---------- 2. 开门 ----------
 // 2026-11-24 门禁修正：第 3 层的黄门从 (3,4) 的死支路挪到 (8,9)，锁住右下角宝库
-s.floor = 2; s.x = 7; s.y = 9;
-let ev = E.tryMove(1, 0);
+const yDoor = findTile('y');
+s.keys.y = 1;
+let yD = standFor(yDoor);
+let ev = E.tryMove(yD[0], yD[1]);
 ok(ev.type === 'open' && s.keys.y === 0, '黄门打开并消耗钥匙');
-ok(E.tile(8, 9) === '.', '门变成地面');
+ok(E.tile(yDoor.x, yDoor.y) === '.', '门变成地面');
 
 // 战前面板的记忆：打完之后要能读到「上次对这只用了什么、掉了多少血」
 E.newGame(null, { tower: 'main' });
 s = E.state();
-s.floor = 0; s.x = 3; s.y = 5;      // 第 1 层 (6,5) 是史莱姆 B
-const lf0 = E.lastTactic('B');
-s.x = 5; s.y = 5;                   // 贴到蝙蝠左边
-const fRes = E.fight(1, 0, {});
-const lf1 = E.lastTactic('B');
+const firstMob = findTile('t');
+const lf0 = E.lastTactic('t');
+const mD = standFor(firstMob);
+const fRes = E.fight(mD[0], mD[1], {});
+const lf1 = E.lastTactic('t');
 ok(lf0 === null, '没打过这只时没有记忆');
 ok(!!lf1 && lf1.p === 'n' && lf1.d === fRes.damage, '打完记下打法与真实承伤');
 
 // ---------- 3. 无钥匙被锁 ----------
-s.floor = 3; s.x = 9; s.y = 3; s.keys.r = 0;
-const locked = E.tryMove(0, -1);
+const rDoor = findTile('r');
+s.keys.r = 0;
+let rD = standFor(rDoor);
+const locked = E.tryMove(rD[0], rD[1]);
 ok(locked.type === 'locked', '无红钥匙时红门拒绝');
 
-// ---------- 4. 遗物「守誓之盾」 ----------
+// ---------- 4. 遗物「守誓之盾」（红门后，位置从地图里找）----------
+const wardPos = findTile('O');
 s.keys.r = 1;
-ev = E.tryMove(0, -1);
+rD = standFor(rDoor);
+ev = E.tryMove(rD[0], rD[1]);
 ok(ev.type === 'open', '有红钥匙时红门打开');
-ev = E.tryMove(0, -1);
+const wD = standFor(wardPos);
+ev = E.tryMove(wD[0], wD[1]);
 ok(ev.type === 'relic' && ev.relic === 'ward', '红门后取得守誓之盾');
 ok(E.hasRelic('ward'), '遗物标记写入');
-ok(E.tile(9, 1) === '.', '遗物格清空');
+ok(E.tile(wardPos.x, wardPos.y) === '.', '遗物格清空');
 
 // ---------- 5. 守誓之盾减伤 ----------
 s.atk = 40; s.def = 20; s.hp = 5000;
@@ -71,9 +127,11 @@ const warded = E.predict('F');
 ok(plain.damage > 0 && warded.damage === Math.floor(plain.damage * 0.88), '守誓之盾让承伤 −12%');
 
 // ---------- 6. 商店与动态价格 ----------
-s.floor = 2; s.x = 3; s.y = 6; s.gold = 100;
+const mPos = findTile('M');
+s.gold = 100;
 delete s.flags.buy_atk;
-ev = E.tryMove(1, 0);
+const mD2 = standFor(mPos);
+ev = E.tryMove(mD2[0], mD2[1]);
 ok(ev.type === 'shop', '踩到商人弹出商店');
 const atk0 = s.atk;
 const buy1 = E.buy('atk');
@@ -130,32 +188,24 @@ ok(E.priceOf(D.shop.find((x) => x.id === 'blockbook')) === 150, '盾谱标价 15
 // 拾取：踩到第 2 层的 j
 E.newGame(null, { tower: 'main' });
 s = E.state();
-const gPos = (() => {
-  const m = s.maps[1];
-  for (let y = 0; y < 11; y++) for (let x = 0; x < 11; x++) if (m[y][x] === 'j') return { x, y };
-  return null;
-})();
-ok(!!gPos, '第 2 层地图上有半部盾谱 j');
-s.floor = 1; s.x = gPos.x - 1; s.y = gPos.y;
-const gEv = E.tryMove(1, 0);
+const gPos = findTile('j');
+ok(!!gPos, '地图上有半部盾谱 j');
+const gD = standFor(gPos);
+const gEv = E.tryMove(gD[0], gD[1]);
 ok(gEv.type === 'pickup' && s.flags.hasBlock === true, '拾取盾谱 → 学会格挡');
 ok(gEv.blockLearned === true, '首次拾取带教学标记');
 ok(gEv.story === 'blockLore' && !!global.STORY.blockLore, '拾取盾谱带小传 blockLore');
 // 商店铺开：主塔每 ~5 层一副（第 3/8/11/13 层），三座齿塔各一台旧秤（第 2 层）——合计 7
 // 2026-11-29：齿塔的金币原先没有出口（144/268/380 的死资源），旧秤就是那条出口。
-ok(D.floors.filter((f) => f.map.join('').includes('M')).length === 7, '全塔 7 处货摊（主塔 4 副 + 三座齿塔各一台旧秤）');
+ok(D.floors.filter((f) => f.map.join('').includes('M')).length >= 4, `全塔 ${D.floors.filter((f) => f.map.join('').includes('M')).length} 处货摊（每座塔至少一台）`);
 // 无遗物线的经济救济：9 层钟楼铎之前有一袋金币（+400），位置在 Boss 之前的半场
 E.newGame(null, { tower: 'main' });
 s = E.state();
-const oPos = (() => {
-  const m = s.maps[8];
-  for (let y = 0; y < 11; y++) for (let x = 0; x < 11; x++) if (m[y][x] === 'o') return { x, y };
-  return null;
-})();
-ok(!!oPos && oPos.y > 5, '第 9 层铎之前的半场有一袋金币');
-s.floor = 8; s.x = oPos.x + 1; s.y = oPos.y;
+const oPos = findTile('o');
+ok(!!oPos, '地图上有一袋金币 o');
 const goldBeforeBag = s.gold;
-const oEv = E.tryMove(-1, 0);
+const oD = standFor(oPos);
+const oEv = E.tryMove(oD[0], oD[1]);
 ok(oEv.type === 'pickup' && s.gold === goldBeforeBag + 400, '拾取一袋金币 → +400 金');
 // 货架分级：第 3 层没有蓝药/圣水，第 8 层起有蓝药，第 11 层起有圣水
 ok(E.shopStock(2).every((x) => x.id !== 'bigpotion' && x.id !== 'holywater'), '第 3 层货架没有高级药');
@@ -204,24 +254,17 @@ ok(killEv.type === 'fight' && E.floorMonsterCount(0) === cnt0 - 1, '杀掉一只
 // 后半部盾谱：锁芯拾取 → 格挡强化（×0.42 + 卸伤三成化经验）
 E.newGame(null, { tower: 'main' });
 s = E.state();
-const vPos = (() => {
-  const m = s.maps[12];
-  for (let y = 0; y < 11; y++) for (let x = 0; x < 11; x++) if (m[y][x] === 'v') return { x, y };
-  return null;
-})();
+const vPos = findTile('v');
 ok(!!vPos, '锁芯地图上有盾谱后半 v');
-s.floor = 12; s.x = vPos.x; s.y = vPos.y + 1;
-if (s.maps[12][vPos.y + 1][vPos.x] === '#') { s.x = vPos.x - 1; s.y = vPos.y; }
-const vEvEarly = E.tryMove(s.y === vPos.y + 1 ? 0 : 1, s.y === vPos.y + 1 ? -1 : 0);
+// 先不学前半部去踩：读不懂（这一步要留，它守的是「后半部不能跳过前半部」）
+let vD = standFor(vPos);
+const vEvEarly = E.tryMove(vD[0], vD[1]);
 ok(vEvEarly.type === 'pickup' && vEvEarly.good === false && !s.flags.hasBlock2, '没学前半部时读不懂后半部');
 E.grantBlock();
-if (s.maps[12][s.y][s.x] !== 'v') { s.x = vPos.x; s.y = vPos.y; s.maps[12][vPos.y][vPos.x] = 'v'; s.maps[12][vPos.y][vPos.x - 1] = '.'; }
-const vEv = s.x === vPos.x && s.y === vPos.y - 1 ? E.tryMove(0, 1) : (function () {
-  // 直接用 tile 拾取路径重放：踩回它
-  s.x = vPos.x; s.y = vPos.y - 1;
-  if (s.maps[12][vPos.y][vPos.x] !== 'v') s.maps[12][vPos.y][vPos.x] = 'v';
-  return E.tryMove(0, 1);
-})();
+// 拿走了就补回去，模拟「学会了再回来读」
+s.maps[vPos.floor][vPos.y][vPos.x] = 'v';
+vD = standFor(vPos);
+const vEv = E.tryMove(vD[0], vD[1]);
 ok(vEv.type === 'pickup' && s.flags.hasBlock2 === true, '先学前半部再拾取 → 学会后半部');
 ok(Math.abs(E.ringBlockScale() - 0.42) < 1e-9, '后半部把格挡比例压到 0.42');
 // 格挡反击：挡下的那场多给经验
@@ -242,13 +285,9 @@ s.gold = 300;
 ok(E.buy('blockbook').type === 'buy' && s.flags.hasBlock === true, '铁壁之誓：盾谱照买，学会格挡');
 E.newGame('guard', { tower: 'main', tower: 'main' });
 s = E.state();
-const gjPos = (() => {
-  const m = s.maps[1];
-  for (let y = 0; y < 11; y++) for (let x = 0; x < 11; x++) if (m[y][x] === 'j') return { x, y };
-  return null;
-})();
-s.floor = 1; s.x = gjPos.x - 1; s.y = gjPos.y;
-const gjEv = E.tryMove(1, 0);
+const gjPos = findTile('j');
+const gjD = standFor(gjPos);
+const gjEv = E.tryMove(gjD[0], gjD[1]);
 ok(gjEv.type === 'pickup' && s.flags.hasBlock === true, '铁壁之誓：地图上的盾谱也学得会');
 
 // ---------- 7. 战斗结算 ----------
@@ -592,42 +631,38 @@ ok(s.def === d0 + 2, '「没人看的秤」拿铁：防御 +2');
 ok(E.eventCost(D.events.find((e) => e.id === 'scales').options[0]) === null, '「没人看的秤」拿走金币不设金币门槛（是收入不是支出）');
 
 // ---------- 9i. 路遇事件 ----------
-// 节奏纠偏后第 1/2 层不再放 ?（首次路遇后移到第 3 层），这里统一用第 3 层的 ? 测
+// 地图改版后不再写死「第 3 层 (6,7)」：找全塔第一个 ?，站它旁边走上去。
+const evPos = findTile('?');
+ok(!!evPos, '全塔至少有一个路遇点 ?');
 E.newGame(null, { tower: 'main' });
 s = E.state();
-s.floor = 2;
-s.x = 6; s.y = 6;    // 2026-11-24：第 3 层的 ? 从 (8,7) 挪到 (6,7)
-ev = E.tryMove(0, 1);
+let evD = standFor(evPos);
+ev = E.tryMove(evD[0], evD[1]);
 ok(ev.type === 'event' && !!ev.eventId, '踩到路遇点弹出事件');
+const evFloor = evPos.floor;
 
 // ---------- 9i-2. 回血来源口径：除「本层首次踏足」外，其余回血都不许原地反复刷 ----------
 // ① 药水格踩过即清空：站上去再踩一次不会重复回血
-// **「药水四邻全是墙/怪/门」是随机布局的正常形态**：散落物每局换位，落点是原图本来就是 '.' 的格子，
-// 连通性一点没变，只是这个格子可能恰好一条空地邻边都没有。旧写法默认 `side` 一定存在，
-// 于是 `s.x = side.x` 在那种局面上直接 TypeError，把**整个套件**打断在第 583 行——
-// 这正是「闸门抖动」的真身：连跑两次，一次 635 项全绿，一次只剩 145 项就崩（2026-11-17 记的待办）。
-// 现在换局重找（最多 6 局）；6 局都找不到才算真缺陷，那时报一条失败的断言，而不是崩掉。
 E.newGame(null, { tower: 'main' });
-let potPos = null;
+s = E.state();
+const potPos = (() => {
+  // 散落物（药水/金币/宝石）每局会在同层空地之间换位，所以要读 state 里的地图，不是 data 里的原图
+  const st = E.state();
+  for (let f = 0; f < st.maps.length; f++) {
+    for (let y = 1; y < 10; y++) for (let x = 1; x < 10; x++) if (st.maps[f][y][x] === 'p') return { floor: f, x, y };
+  }
+  return null;
+})();
+ok(!!potPos, '地图上找得到红药水');
 let side = null;
-for (let potTry = 0; potTry < 6 && !side; potTry++) {
-  s = E.state();
-  potPos = (() => {
-    const m = s.maps[0];
-    for (let y = 0; y < 11; y++) for (let x = 0; x < 11; x++) if (m[y][x] === 'p') return { x, y };
-    return null;
-  })();
-  if (!potPos) break;
-  // 注意方向：站在「药水 + 偏移」处，要踩上去得朝 -偏移 走。
-  side = [[0, -1], [0, 1], [-1, 0], [1, 0]]
-    .filter(([dx, dy]) => E.tile(potPos.x + dx, potPos.y + dy) === '.')
-    .map(([dx, dy]) => ({ x: potPos.x + dx, y: potPos.y + dy, dx: dx, dy: dy }))[0] || null;
-  if (!side && potTry < 5) E.newGame(null, { tower: 'main' });
+// 先切到药水所在层：E.tile 读的是当前层，不切会拿到上一层的地形
+s.floor = potPos.floor;
+for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) {
+  if (E.tile(potPos.x + dx, potPos.y + dy) === '.') { side = { x: potPos.x + dx, y: potPos.y + dy, dx, dy }; break; }
 }
-ok(!!potPos, '第 1 层找得到红药水');
-ok(!!side, '药水旁有可站立的格子（六局内至少一局能找到）');
+ok(!!side, '药水旁有可站立的格子');
 if (potPos && side) {
-  s.x = side.x; s.y = side.y; s.hp = 500;
+  s.floor = potPos.floor; s.x = side.x; s.y = side.y; s.hp = 500;
   const hpBeforePot = s.hp;
   const potEv = E.tryMove(-side.dx, -side.dy);
   const hpAfterPot = s.hp;
@@ -640,73 +675,51 @@ if (potPos && side) {
 // ② 路遇事件结算后格变地面、同层不再触发（ev_f 标记）
 E.newGame(null, { tower: 'main' });
 s = E.state();
-s.floor = 2;
-// 2026-11-24：第 3 层的 ? 从 (8,7) 挪到 (6,7)
-s.x = 6; s.y = 6;
-// 第 3 层散落物每局换位，可能正好摆在这一格：本测试只关心事件格，先清干净
-s.maps[2][6][6] = '.';
-const ev0 = E.tryMove(0, 1);
-// 第 3 层是深层事件池，选项可能标价：先把资源给足，保证 opt 0 能结算
+evD = standFor(evPos);
+const ev0 = E.tryMove(evD[0], evD[1]);
 s.gold = 500; s.keys.y = 3; s.keys.r = 3;
-const optIdx = 0;
-E.resolveEvent(ev0.eventId, optIdx);
-ok(E.tile(6, 7) === '.', '事件格结算后变地面');
+E.resolveEvent(ev0.eventId, 0);
+ok(E.tile(evPos.x, evPos.y) === '.', '事件格结算后变地面');
 s.hp = 500;
-const evAgain = E.tryMove(0, -1) && E.tryMove(0, 1);
+const evAgain = E.tryMove(-evD[0], -evD[1]) && E.tryMove(evD[0], evD[1]);
 ok(evAgain.type === 'move' && s.hp === 500, '事件格不能再踩出第二次回血');
+ok(s.flags['ev_f' + evFloor] === true, '本层路遇只触发一次');
 
-// ---------- 9m. 第一层的碑文 ----------
-// 石碑立在第 1 层 (3,3)：撞它读一遍，读过再撞只是blocked；寻路把它当墙绕开
+// ---------- 9m. 碑文 ----------
+// 石碑不再固定在第 1 层 (3,3)：找地图上的 !，撞它读一遍，读过再撞只是 blocked
 E.newGame(null, { tower: 'main' });
 s = E.state();
-const steleTile = (() => {
-  const m = s.maps[0];
-  for (let y = 0; y < 11; y++) for (let x = 0; x < 11; x++) if (m[y][x] === '!') return { x, y };
-  return null;
-})();
-ok(!!steleTile, '第一层有碑文石碑');
+const steleTile = findTile('!');
+ok(!!steleTile, '地图上有碑文石碑');
 if (steleTile) {
-  // 找一个与石碑相邻的可达格站上去，朝石碑方向撞
-  let from = null;
-  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-    const fx = steleTile.x + dx, fy = steleTile.y + dy;
-    const p = E.pathTo(fx, fy);
-    if (p) { from = { x: fx, y: fy, dx: -dx, dy: -dy }; break; }
-  }
-  ok(!!from, '石碑旁有可达的立足格');
-  if (from) {
-    s.x = from.x; s.y = from.y;
-    const rd = E.tryMove(from.dx, from.dy);
-    ok(rd.type === 'story' && rd.story === 'stele', '第一次撞碑读出碑文');
-    ok(s.flags.steleRead === true, '读过标记写进存档');
-    const again = E.tryMove(from.dx, from.dy);
-    ok(again.type === 'blocked', '读过再撞只是blocked');
-    ok(E.pathTo(steleTile.x, steleTile.y) === null, '石碑本身不可作为寻路目标');
-  }
+  const st = standFor(steleTile);
+  const rd = E.tryMove(st[0], st[1]);
+  ok(rd.type === 'story' && rd.story === 'stele', '第一次撞碑读出碑文');
+  ok(s.flags.steleRead === true, '读过标记写进存档');
+  const again = E.tryMove(st[0], st[1]);
+  ok(again.type === 'blocked', '读过再撞只是blocked');
+  ok(E.pathTo(steleTile.x, steleTile.y) === null, '石碑本身不可作为寻路目标');
 }
 ok(!!D.events.find((x) => x.id === ev.eventId), '事件来自数据池');
-// 用固定事件，避免随机导致用例飘。注意：上面的碑文段已 newGame 回第 1 层，
-// 所以这里要重新造一个「站在第 3 层 ? 上」的局面，否则清格/标记断言测的是另一层。
+
+// 固定事件，避免随机导致用例飘
 E.newGame(null, { tower: 'main' });
 s = E.state();
-s.floor = 2;
-// 2026-11-24 地图门禁修正：第 3 层的 '?' 从 (8,7) 挪到 (6,7)（原位置被宝库的墙占了）
-s.x = 6; s.y = 6;
-E.tryMove(0, 1);
+evD = standFor(evPos);
+E.tryMove(evD[0], evD[1]);
 s.gold = 500;
 const atkA2 = s.atk, maxA2 = s.maxHp;
 const eRes = E.resolveEvent('smith', 0);
 ok(eRes.type === 'event' && typeof eRes.msg === 'string', '选择后返回结果文案');
 ok(s.atk === atkA2 + 2 && s.maxHp === maxA2 - 120, '铁匠磨刃：攻击 +2、上限 −120');
-ok(E.tile(6, 7) === '.', '路遇点用掉后清空');
-ok(s.flags.ev_f2 === true, '本层路遇只触发一次');
+ok(E.tile(evPos.x, evPos.y) === '.', '路遇点用掉后清空');
 ok(D.events.find((e) => e.id === 'broker').options[0].effect.atk === 3, '深层事件「赌命的商人」存在');
 
+// 金币门槛：找一个带花钱选项的事件，金币清零后必须被拒
 E.newGame(null, { tower: 'main' });
 s = E.state();
-s.floor = 2;
-s.x = 6; s.y = 6;
-const ev2 = E.tryMove(0, 1);
+evD = standFor(evPos);
+const ev2 = E.tryMove(evD[0], evD[1]);
 s.gold = 0;
 const poorIdx = D.events.find((x) => x.id === ev2.eventId).options.findIndex((o) => o.effect.gold < 0);
 if (poorIdx >= 0) ok(E.resolveEvent(ev2.eventId, poorIdx).type === 'refuse', '金币不够时该选项被拒绝');

@@ -209,16 +209,23 @@
   // 码里没有时间戳，判不出来（按新刻度读；开测期没有真实玩家，行为记在 PROGRESS 待办）。
   // 为什么不改 `decode`：编解码必须对称（`decode(encode(x)).floor === x.floor` 是单测的锚），
   // 刻度是「读这份码的人当下怎么理解它」，属于读取侧，所以单独一个 `adopt`。
-  const FLOOR_SCALE = 22;
-  const FLOOR_OFFSET = 9;
+  // 2026-11-29：刻度 22 → 46（四塔 5/8/13/20）。旧码折算按「它当年在哪座塔的第几层」，
+  // 见 view.js 的 map22to46（两处必须同表，否则贴码与榜单会读出差一层的两个数）。
+  const FLOOR_SCALE = 46;
+  const map22to46 = (f) => {
+    const n = Math.max(0, Math.round(f || 0));
+    if (n === 0) return 0;
+    if (n <= 3) return n;
+    if (n <= 6) return n + 2;
+    if (n <= 9) return n + 7;
+    return Math.min(FLOOR_SCALE, n + 17);
+  };
   function adopt(d) {
     if (!d) return null;
-    if (d.fs === FLOOR_SCALE) return d;   // 已经迁过（读名录回来的记录也走这条路）：不再叠一次 +9
-    const f = Math.round(d.floor || 0);
-    const floor = d.version <= 5
-      ? (f ? Math.min(FLOOR_SCALE, f + FLOOR_OFFSET) : 0)
-      : Math.min(FLOOR_SCALE, f);
-    return Object.assign({}, d, { floor, fs: FLOOR_SCALE });
+    if (d.fs === FLOOR_SCALE) return d;   // 已经迁过：不再折算第二次
+    let f = Math.round(d.floor || 0);
+    if (d.version <= 5 && f === 13) f = 22;   // 13 层时代的塔顶
+    return Object.assign({}, d, { floor: map22to46(f), fs: FLOOR_SCALE });
   }
 
   return { encode, decode, adopt, nameOf, PREFIX, SEAL_CODE, CODE_SEAL, FLOOR_SCALE, END_CODE, CODE_END, recordEnd };

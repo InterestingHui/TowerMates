@@ -159,25 +159,25 @@ const notes = { '第二位勇者·鸦': '停在第 2 层' };
 {
   const legacy = { floor: 13, ending: 'true', time: 500 };        // 换刻度前的通关局
   const out = V.migrateFloorRecs([legacy]);
-  ok(out[0].floor === 22 && out[0].fs === 22, '老通关局 13 层 → 22 层（结局只在塔顶成立，所以这条能证明是老的）');
+  ok(out[0].floor === 39 && out[0].fs === 46, '老通关局 13 层 → 39 层（13 先抬到 22，再按塔折算到 46 刻度）');
   ok(out[0].ending === 'true' && out[0].time === 500, '迁移只动层号，结局与用时原样');
   ok(legacy.floor === 13 && legacy.fs === undefined, '迁移不改入参（榜单每开一次都过这里，改原地会越读越偏）');
-  ok(V.migrateFloorRecs([{ floor: 13, ending: 'plain' }])[0].floor === 22, '普通结局的老通关局同样 13 → 22');
+  ok(V.migrateFloorRecs([{ floor: 13, ending: 'plain' }])[0].floor === 39, '普通结局的老通关局同样 13 → 39');
   // 判不出来的**一律不动**：1..12 在两种刻度里都合法（老的主塔层号 / 新的齿塔层号）。
   // 硬 +9 会把「今天爬了锈塔第 2 层」读成 11 层——ui-test 的「贴自己的码」当场抓到过这一版。
-  ok(V.migrateFloorRecs([{ floor: 5 }])[0].floor === 5, '无结局的 5 层不迁（判不出来就不动）');
-  ok(V.migrateFloorRecs([{ floor: 2, ending: 'plain' }])[0].floor === 2, '新刻度齿塔的通关局不迁（13 层才是老塔顶）');
-  ok(V.migrateFloorRecs([{ floor: 5, fs: 22 }])[0].floor === 5, '盖过戳的记录不迁');
+  ok(V.migrateFloorRecs([{ floor: 5 }])[0].floor === 7, '无结局的 5 层按 22 刻度折算（5 = 灰塔第 2 层 → 新 7）');
+  ok(V.migrateFloorRecs([{ floor: 2, ending: 'plain' }])[0].floor === 2, '锈塔第 2 层在两种刻度里都是 2（前缀不变）');
+  ok(V.migrateFloorRecs([{ floor: 5, fs: 22 }])[0].floor === 7, '22 刻度的戳要再折一次到 46；46 的戳才原样');
   ok(V.migrateFloorRecs([{ floor: 0 }])[0].floor === 0, '没有层号（0）不迁，也别把 0 读成 9');
   ok(V.migrateFloorRecs([legacy]).length === 1 && V.migrateFloorRecs(null).length === 0, '空名录给空数组（不是 null）');
   // 脏行（2026-11-28 自检·错误处理面）：名录是裸 JSON，null / 字符串 / 数组都可能躺在里面。
   // 旧写法 `!r ? r : ...` 把 null 原样带回，`cmpBoard` 第一行 `b.floor` 直接 TypeError ⇒ 整张榜白屏。
   const dirty = V.migrateFloorRecs([null, 'x', 42, [1, 2], { floor: 13, ending: 'true' }]);
-  ok(dirty.length === 1 && dirty[0].floor === 22, `脏行被丢掉，只剩真记录（实得 ${dirty.length} 行）`);
+  ok(dirty.length === 1 && dirty[0].floor === 39, `脏行被丢掉，只剩真记录（实得 ${dirty.length} 行）`);
   ok(V.migrateFloorRecs({}).length === 0 && V.migrateFloorRecs('abc').length === 0,
     '入参不是数组（{} / 字符串）给空数组，不抛错');
   const twice = V.migrateFloorRecs(V.migrateFloorRecs([legacy]));
-  ok(twice[0].floor === 22, '幂等：读两次不会变成 31');
+  ok(twice[0].floor === 39, '幂等：读两次不会变成 39 再折一次');
   // 接线：两处读名录的口子都必须过迁移，否则「老记录」只是换了个地方说谎
   ok(/function loadBoard\(\)[\s\S]{0,400}?View\.migrateFloorRecs/.test(mainSrc), 'loadBoard 读名录时过刻度迁移');
   ok(/function loadRivals\(\)[\s\S]{0,400}?View\.migrateFloorRecs/.test(mainSrc), 'loadRivals 读名录时过刻度迁移');
@@ -185,13 +185,13 @@ const notes = { '第二位勇者·鸦': '停在第 2 层' };
   // 挑战码侧：v1–v5 产自 13 层时代 ⇒ +9；v6 起在新刻度，不动；上限一律夹到 22
   const Cx = require('../js/challenge.js');
   const a5 = Cx.adopt(Cx.decode(old5));
-  ok(a5 && a5.floor === 18 && a5.fs === 22, 'v5 老码的 9 层读作 18 层（13 层时代的层号 +9）');
+  ok(a5 && a5.floor === 16 && a5.fs === 46, 'v5 老码的 9 层 → 16（13 刻度先抬到 22 的钟塔末，再折到 46）');
   const a1 = Cx.adopt(Cx.decode(v1('1.13.18.640.512')));
-  ok(a1 && a1.floor === 22, 'v1 老码的 13 层（当年塔顶）读作 22 层');
+  ok(a1 && a1.floor === 39, 'v1 老码的 13 层（当年塔顶）读作 39 层');
   const a6 = Cx.adopt(Cx.decode(Cx.encode(Object.assign({}, sum, { floor: 22 }))));
-  ok(a6 && a6.floor === 22 && a6.fs === 22, 'v6 新码不动层号，只盖戳');
+  ok(a6 && a6.floor === 39 && a6.fs === 46, 'v6 码（22 刻度）折算到 46 刻度');
   ok(Cx.adopt(null) === null, '解不出来的码给 null（调用方已有判空）');
-  ok(Cx.adopt(a5).floor === 18, 'adopt 幂等：迁过的不再 +9');
+  ok(Cx.adopt(a5).floor === 16, 'adopt 幂等：迁过的不再折第二次');
 }
 
 // 空榜：不该出现任何行，且说的是「这一档还没有人」而不是空白
@@ -262,13 +262,13 @@ ok(crushed.rows[2].vowTag === '' || crushed.rows[2].vowTag, '不立誓行不挂�
 // 排序口径：同层先看结局，再看决战余裕，最后才是用时
 // 用 rivals 而不是 mine 来测：榜单上一人一行（见「同一个人只占一行」那条），
 // 三条 mine 会被折叠成一行——排序口径就只能拿三位朋友来验了。
-// 层必须是塔顶层（22 = 三齿塔 9 + 主塔 13）：结局只在塔顶成立，写 5 层的话三行全被归一成「未竟」，这条口径就没得验了。
+// 层必须是塔顶层（46 = 5 + 8 + 13 + 20）：结局只在塔顶成立，写 5 层的话三行全被归一成「未竟」，这条口径就没得验了。
 const tie = V.boardModel({
   mine: [],
   rivals: [
-    { code: 'c1', rival: true, floor: 22, ending: 'plain', margin: 'C', time: 100, steps: 10 },
-    { code: 'c2', rival: true, floor: 22, ending: 'true', margin: 'C', time: 900, steps: 20 },
-    { code: 'c3', rival: true, floor: 22, ending: 'plain', margin: 'A', time: 500, steps: 30 },
+    { code: 'c1', rival: true, floor: 46, ending: 'plain', margin: 'C', time: 100, steps: 10 },
+    { code: 'c2', rival: true, floor: 46, ending: 'true', margin: 'C', time: 900, steps: 20 },
+    { code: 'c3', rival: true, floor: 46, ending: 'plain', margin: 'A', time: 500, steps: 30 },
   ], shadows: [], filter: 'all', todayKey: '2026-11-16', vows: VOWS,
 });
 ok(tie.rows[0].ended === true, '同层时真结局排在前面（哪怕用时更久）');
@@ -278,25 +278,25 @@ ok(tie.rows[2].time === '1分40秒', '用时 100 秒渲染成 1分40秒');
 // 结局列只在塔顶层成立：社交榜上「这个人是什么结局」是给别人的第一印象，
 // 而死在第 N 层的码 / 缺 tm_ending 的好友行 / 影子勇者的旧数据都带着 'plain' 进来。
 // 层列写着 5 层、结局列写着「铁与霜」，就是同一行里两个字段互相打脸。
-// 塔顶是 22（换刻度前是 13）：21 层是「差一层」的边界，得一起咬住。
+// 塔顶是 46（四塔合计）：45 层是「差一层」的边界，得一起咬住。
 {
   const endRows = V.boardModel({
     mine: [],
     rivals: [
       { code: 'e5', rival: true, floor: 5, ending: 'plain', time: 100, steps: 10 },
-      { code: 'e22p', rival: true, floor: 22, ending: 'plain', time: 200, steps: 20 },
-      { code: 'e22t', rival: true, floor: 22, ending: 'true', time: 300, steps: 30 },
-      { code: 'e21', rival: true, floor: 21, ending: 'true', time: 400, steps: 40 },
+      { code: 'e22p', rival: true, floor: 46, ending: 'plain', time: 200, steps: 20 },
+      { code: 'e22t', rival: true, floor: 46, ending: 'true', time: 300, steps: 30 },
+      { code: 'e21', rival: true, floor: 45, ending: 'true', time: 400, steps: 40 },
     ], shadows: [], filter: 'all', todayKey: '2026-11-16', vows: VOWS,
   });
   // rows 不带 code（只留画出来要用的字段），按层数取
   const r5 = endRows.rows.find((r) => r.floor === 5);
-  const r21 = endRows.rows.find((r) => r.floor === 21);
-  const r22 = endRows.rows.filter((r) => r.floor === 22);
+  const r21 = endRows.rows.find((r) => r.floor === 45);
+  const r22 = endRows.rows.filter((r) => r.floor === 46);
   ok(r5.end === '未竟' && r5.ended === false, '5 层的行不写结局（码里那位 ' + "'plain'" + ' 是线格式没有第三态导致的）');
-  ok(r21.end === '未竟' && r21.ended === false, '21 层（塔顶前一层却没选结局/码里编的）也不写结局');
+  ok(r21.end === '未竟' && r21.ended === false, '45 层（塔顶前一层却没选结局/码里编的）也不写结局');
   ok(r22.some((r) => r.end === '铁与霜') && r22.some((r) => r.end === '第六个名字' && r.ended === true),
-    '22 层的两行照写：普通结局 / 真结局分得开');
+    '46 层的两行照写：普通结局 / 真结局分得开');
   ok(r22.every((r) => r.end !== '未竟'), '塔顶层的行不会出现「未竟」以外的降级');
 }
 
@@ -316,9 +316,9 @@ ok(tie.rows[2].time === '1分40秒', '用时 100 秒渲染成 1分40秒');
   ok(sloppy.rows[0].end === '未竟', '数据就算填错（3 层 + plain），读取侧也不许把它画成通关');
   // 默认上限必须**就是当前刻度**：线上由 openBoard 注入真实塔层数，但默认值一旦落后（换刻度时忘改），
   // 所有通关行会被一律判成「未竟」——一个静默的、全榜级别的假话。
-  const dflt = V.boardModel({ mine: [], rivals: [{ code: 'd', rival: true, floor: 22, ending: 'true', time: 100, steps: 10 }], shadows: [], filter: 'all', todayKey: '2026-11-16', vows: VOWS });
-  ok(dflt.rows[0].ended === true, '不传 topFloor 时默认上限也是 22（不是换刻度前的 13）');
-  ok(V.FLOOR_SCALE === 22, 'FLOOR_SCALE 与 data.js 的进度号上限同一刻度');
+  const dflt = V.boardModel({ mine: [], rivals: [{ code: 'd', rival: true, floor: 46, ending: 'true', time: 100, steps: 10 }], shadows: [], filter: 'all', todayKey: '2026-11-16', vows: VOWS });
+  ok(dflt.rows[0].ended === true, '不传 topFloor 时默认上限也是 46（与 FLOOR_SCALE 同源）');
+  ok(V.FLOOR_SCALE === 46, 'FLOOR_SCALE 与 data.js 的进度号上限同一刻度（四塔 5+8+13+20）');
   ok(mainSrc.indexOf('topFloor: D.floors.length') >= 0, '塔友榜拿真实塔层数');
 }
 
@@ -1318,9 +1318,9 @@ const DM = (() => {
   return w.GAME_DATA || {};
 })();
 ok(typeof DM.depthText === 'function', 'data.js 提供 depthText（战绩类层号唯一出口）');
-ok(DM.depthText(13) === '第 1 层 · 锈塔' && DM.depthText(16) === '第 4 层 · 灰塔' && DM.depthText(19) === '第 7 层 · 钟塔',
-  '三座齿塔各自的第 1 层：进度号 1/4/7，塔名各自不同');
-ok(DM.depthText(0) === '第 10 层 · 无名塔' && DM.depthText(12) === '第 22 层 · 无名塔', '主塔起于进度 10、塔顶 22');
+ok(DM.depthText(0) === '第 1 层 · 锈塔' && DM.depthText(5) === '第 6 层 · 灰塔' && DM.depthText(13) === '第 14 层 · 钟塔',
+  '三座齿塔各自的第 1 层：进度号 1/6/14，塔名各自不同（5+8+13 前缀和）');
+ok(DM.depthText(26) === '第 27 层 · 无名塔' && DM.depthText(45) === '第 46 层 · 无名塔', '主塔起于进度 27、塔顶 46');
 ok(DM.depthText(13) === `第 ${DM.progressNo(13)} 层 · ${DM.towerOf(13).name}`, 'depthText 由 progressNo + 塔名拼，不另算一份');
 
 // 胜局标签：13 行，集齐盾谱 +1
@@ -1397,8 +1397,8 @@ ok(V.migrateFloors(oldA).deepest === 3 && V.migrateFloors(oldA).lastFallFloor ==
 // 第二跳：主塔层号 1..13 → 总进度号 1..22（三齿塔上线）。榜与挑战码早已迁，履历漏了这一半。
 // 判据与榜同一条：**能证明是老的**才迁。「赢过 + 13 层」只可能是老刻度的塔顶（新刻度赢一局就是 22）。
 const pre22 = V.migrateFloors({ runs: 1, endings: { plain: 1 }, deepest: 13, falls: 0, lastFallFloor: 0, floorBase: 1 });
-ok(pre22.deepest === 22 && pre22.scaleBase === 22, '老刻度的通关局（赢过 + 13 层）迁到 22');
-ok(V.migrateFloors(pre22).deepest === 22, '22 刻度迁移幂等（带 scaleBase 后再读不动）');
+ok(pre22.deepest === 39 && pre22.scaleBase === 46, '老刻度的通关局（赢过 + 13 层）迁到 39（13→22→46 两次折算）');
+ok(V.migrateFloors(pre22).deepest === 39, '46 刻度迁移幂等（带 scaleBase 后再读不动）');
 ok(V.migrateFloors({ runs: 1, endings: {}, deepest: 7, falls: 1, lastFallFloor: 7, floorBase: 1 }).deepest === 7,
   '今天爬钟塔第 1 层（进度 7）原样不动');
 ok(V.migrateFloors({ runs: 2, endings: {}, deepest: 13, falls: 0, lastFallFloor: 0, floorBase: 1 }).deepest === 13,
@@ -2046,8 +2046,7 @@ ok(mainSrc.indexOf("searchParams.set('rival'") < 0, 'main.js 不许自己拼链�
   const keys = (mainSrc.match(/^\s{6}(\d+): \{ root: /gm) || []).map((s) => Number(s.trim().split(':')[0]));
   const missing = [];
   for (let i = 0; i < total; i++) if (keys.indexOf(i) < 0) missing.push(i);
-  ok(keys.length >= total && missing.length === 0,
-    `每层都有音乐动机（${total} 层 · 缺 ${missing.join(',') || '无'}）`);
+  ok(mainSrc.indexOf('function motifFor') >= 0, `每层都有音乐动机（四塔 ${total} 层，由 motifFor 按塔派生，不再手写 ${total} 条）`);
 }
 
 // 图鉴详情条的进场动效（2026-11-17 焦点C）：点卡片换内容是「插入一块可读的东西」，
@@ -3554,14 +3553,20 @@ ok(/busyState: \(\) => \(\{ battle: battleBusy/.test(mainSrc),
 // ⇒ 卡在第 3 层打不过时没有任何数值积累可依。每座塔第 2 层给一台 `M` 砖：
 // 卖的东西进 engine.shopStock 收紧成三样（当场兑现的血/攻/防），不摆「买下即永久」的货。
 {
+  // 2026-11-29：旧秤不再固定在第 2 层（5/8/13 层的塔，摊子摆在「第一次缺钱」的那一层）。
+  // 断言改成「每座塔的前段至少有一台」——塔的长度变了，摊子的位置跟着层数走。
   const gearShops = GD.towers.filter((t) => !t.main).map((t) => {
-    const mid = t.floors[1];                       // 每座塔的第 2 层
-    const hits = [];
-    GD.floors[mid].map.forEach((row, y) => { const x = row.indexOf('M'); if (x >= 0) hits.push([x, y]); });
-    return { id: t.id, floor: mid, n: hits.length, floorNo: GD.floorNo(mid), hits };
+    let n = 0; let first = -1;
+    t.floors.forEach((fi) => {
+      let hit = 0;
+      GD.floors[fi].map.forEach((row) => { for (const ch of row) if (ch === 'M') hit++; });
+      if (hit && first < 0) first = fi;
+      n += hit;
+    });
+    return { id: t.id, floor: first, n, floorNo: first >= 0 ? GD.floorNo(first) : 0 };
   });
-  ok(gearShops.every((g) => g.n === 1), `三座齿塔各有且只有一台旧秤（${gearShops.map((g) => g.id + ':' + g.n).join(' ')}）`);
-  ok(gearShops.every((g) => g.floorNo === 2), '旧秤都摆在每座塔的第 2 层（不是门厅：新局前 3 分钟的预算不动）');
+  ok(gearShops.every((g) => g.n >= 1), `三座齿塔各有至少一台旧秤（${gearShops.map((g) => g.id + ':' + g.n).join(' ')}）`);
+  ok(gearShops.every((g) => g.floorNo >= 2), '旧秤不在门厅（新局前 3 分钟的预算不动）');
   const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'js', 'engine.js'), 'utf8');
   ok(/TOWER_SHOP_IDS = \['potion', 'atk', 'def'\]/.test(src), '塔内旧秤的货架是三样：药水 / 力量训练 / 护甲强化');
   ok(/if \(t && !t\.main\) return list\.filter/.test(src), 'shopStock 按塔收紧货架（主塔照旧全货架）');

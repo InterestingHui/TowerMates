@@ -386,7 +386,8 @@ function floorLoop(fi) {
   // 最终 Boss 层：真实玩家会在最后一战前把血补满（不会卡 60% 阈值）。
   // 不补这一条，血量上限更高的路线反而因为「比例没低到阈值」而带着半血打碑魔，
   // 路线审计会把「补药策略」误读成「这条加点更弱」。
-  if (fi === 11 && s.hp < s.maxHp * 0.9) healAtShop();
+  // Boss 层前补给：主塔每道锁的门口都有货摊（铁匠/秤），跟玩家真实会做的事同口径
+  if (D.towerOf(fi).main && D.floors[fi].boss && s.hp < s.maxHp * 0.9) healAtShop();
   let guard = 0;
   let rescue = 0;
   while (guard++ < 300) {
@@ -513,7 +514,7 @@ function floorLoop(fi) {
     s.damageTaken += take;
     // 真实终局血：最后一场战斗（碑魔）打完时的血量——玩家看到的结算血就是这个，
     // 后面「把余钱换成药水」不影响难度，别用它当难度指标
-    if (isBoss && m.kind === '锁' && fi === 11) s.lastBattle = { hp: s.hp, maxHp: s.maxHp };
+    if (m.finalBoss) s.lastBattle = { hp: s.hp, maxHp: s.maxHp };
     // 缠斗的收益：这一战经验翻倍（金币/击杀计数照常，与引擎一致）
     // 齿塔系数 ×1.5：与 engine.fight 的 towerMul 同口径，否则副塔模拟会假死
     // 取整顺序也必须同序：引擎是「先算出浮点、最后一次性 round」，这里原先多 round 了一次缠斗
@@ -558,7 +559,10 @@ function floorLoop(fi) {
   }
   // 锁芯（最后一层）是隐藏层：没有上楼也没有公主，清到底就是终点。
   // 不补这一条，越强的构筑越会被误判「卡住」——调数值时读到的是假阴性。
-  if (fi === 12) {
+  // 主塔最后一层就是锁芯：没有上楼也没有公主，清到底即通关。
+  // 层号不能写死（2026-11-29 四塔重排后锁芯从索引 12 挪到 45），按塔的末层判。
+  const twEnd = D.towerOf(fi);
+  if (twEnd.main && fi === twEnd.floors[twEnd.floors.length - 1]) {
     console.log('  ✓ 到塔心（锁芯），清完即通关');
     return 'win';
   }

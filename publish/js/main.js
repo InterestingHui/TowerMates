@@ -577,8 +577,17 @@
     // 深层垫音：越往上基频越低，锁梁最沉
     const PAD = [0, 0, 0, 55, 49, 43.65, 41.2, 38.9, 36.7, 34.65, 32.7, 30.87, 29.14,
       46.2, 44.1, 41.2, 48.0, 45.9, 43.0, 50.5, 48.0, 45.2];   // 13–21 三座齿塔
+    // 四塔 46 层：PAD 只写到手写的那 22 层，其余按「塔的基音 × 越深越低」派生。
+    // 没有这一层派生，进第 24 层之后背景垫音整段消失（旧版 13–21 就踩过一次）。
+    const PAD_BASE = { rust: 46.2, ash: 44.1, bell: 41.2, main: 36.7 };
+    function padFor(floor) {
+      if (PAD[floor] !== undefined) return PAD[floor];
+      const t = D.towerOf(floor);
+      const n = D.floorNo(floor);
+      return (PAD_BASE[t.id] || 36.7) * Math.pow(0.94, n - 1);
+    }
     function setPad(floor) {
-      const f = PAD[floor] || 0;
+      const f = padFor(floor);
       if (!Settings.music || !f) { stopPad(); return; }
       if (pad && pad.freq === f) return;
       stopPad();
@@ -626,6 +635,19 @@
       20: { root: 185.0, gap: 4800, steps: [[0, 0.7], [7, 0.85], [3, 1.05], [12, 1.2]] },   // 钟塔·齿室
       21: { root: 174.61, gap: 7600, steps: [[0, 2.0], [7, 2.3], [12, 1.6], [0, 2.6]] },     // 钟塔·停摆
     };
+    // 四塔 46 层：手写 46 条动机既长又会随地图改动漂，改成「每塔一个基音 + 越深越低越慢」派生。
+    // 手写的那 22 条仍优先（它们各自贴着一层的气质），没写的按派生补齐。
+    function motifFor(floor) {
+      if (MOTIFS[floor]) return MOTIFS[floor];
+      const t = D.towerOf(floor);
+      const n = D.floorNo(floor);
+      const seed = { rust: 174.61, ash: 155.56, bell: 196.0, main: 220.0 }[t.id] || 220;
+      return {
+        root: seed * Math.pow(0.93, n - 1),
+        gap: 4400 + (n - 1) * 520,
+        steps: [[0, 0.8], [3, 0.6], [7, 1.0], [5, 0.7]],
+      };
+    }
     let motif = null;
 
     function stopMotif() {
@@ -637,7 +659,7 @@
     function setMotif(floor) {
       if (motif && motif.floor === floor) return;
       stopMotif();
-      const cfg = MOTIFS[floor];
+      const cfg = motifFor(floor);
       if (!Settings.music || !cfg) return;
       const cur = { floor, timer: null };
       motif = cur;

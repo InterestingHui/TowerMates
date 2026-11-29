@@ -21,9 +21,21 @@
   // 无时间戳就判不出来——硬 +9 会把今天爬了锈塔第 2 层的人读成 11 层（本轮第一版就是这么错的，
   // `ui-test` 的「贴自己的码」当场抓到）。开测期没有真实玩家，剩下的歧义记进 PROGRESS 待办。
   // 章的作用：这个问题只问一次——盖过戳的记录不会再被迁一遍（幂等）。
-  const FLOOR_SCALE = 22;
-  const FLOOR_OFFSET = 9;
-  const OLD_TOP = 13;
+  // 2026-11-29 四塔重排：总进度号从 1..22（5+8+13 + 旧主塔 13）扩到 1..46（5+8+13+20）。
+  // 旧记录按「它当年在哪座塔的第几层」折算，不按偏移硬加——塔的长度变了，偏移量不再是一个常数。
+  const FLOOR_SCALE = 46;
+  const OLD_SCALE = 22;
+  const OLD_TOP = 13;          // 13 层时代的塔顶（更老的码）
+  const midTop = 22;           // 22 层时代的塔顶
+  // 旧 22 刻度 → 新 46 刻度：1-3 锈塔、4-6 灰塔、7-9 钟塔、10-22 主塔
+  const map22to46 = (f) => {
+    const n = Math.max(0, Math.round(f || 0));
+    if (n === 0) return 0;
+    if (n <= 3) return n;
+    if (n <= 6) return n + 2;
+    if (n <= 9) return n + 7;
+    return Math.min(FLOOR_SCALE, n + 17);
+  };
   // 纯函数、幂等：返回新数组，不改入参（榜单每开一次都会过这里，改原地会让存档越读越偏）。
   function migrateFloorRecs(list) {
     // 脏行先丢掉（2026-11-28 自检·错误处理面）：名录是裸 JSON，手改 / 写入中断都可能留下
@@ -33,13 +45,10 @@
     return (Array.isArray(list) ? list : [])
       .filter((r) => r && typeof r === 'object' && !Array.isArray(r))
       .map((r) => {
-        if (r.fs) return r;                                       // 盖过戳：原样
-        const f = Math.round(r.floor || 0);
-        if (f === OLD_TOP && r.ending) {
-          // 换刻度前的通关局：13 → 22（结局只在塔顶成立，所以「有结局 + 13 层」只可能是老刻度）
-          return Object.assign({}, r, { floor: Math.min(FLOOR_SCALE, f + FLOOR_OFFSET), fs: FLOOR_SCALE });
-        }
-        return Object.assign({ fs: FLOOR_SCALE }, r);             // 判不出来：只盖章，不动层号
+        if (r.fs === FLOOR_SCALE) return r;                        // 已是 46 刻度：原样
+        let f = Math.round(r.floor || 0);
+        if (!r.fs && f === OLD_TOP && r.ending) f = midTop;        // 13 层时代的通关局先抬到 22
+        return Object.assign({}, r, { floor: map22to46(f), fs: FLOOR_SCALE });
       });
   }
 
@@ -285,7 +294,12 @@
   // ---------- 商店：货架与「明码取舍」的每一句话 ----------
   // core 是第 3 层折叠首屏的那几件。战备罗盘（tactic）2026-11-28 进 core：
   // 它现在是「撞怪怎么打」这条规则唯一的操作入口，藏进「更多货」等于让新玩家错过整套打法。
-  const SHOP_CORE = ['key', 'potion', 'atk', 'def', 'tactic'];
+  // 2026-11-29：core 加罗盘之后首屏成了 6 行（core 5 + 未学格挡时的盾谱），
+  // 越过「首屏 ≤5 行 / 商店 ≤7 个可点」两条预算——这不是新缺陷，是那条闸门红了七轮没人认领。
+  // 按手册「多加一个按钮就要先回答换掉哪一个」，换掉的是**黄钥匙**：它是资源不是能力，
+  // 而这一屏的活是「补学格挡 + 学会打法 + 算攻防」；折叠后「更多货 · 4 件 含黄钥匙 / 红钥匙 / …」
+  // 会把名字念出来，一键展开即可买。只在第 3 层折叠，后面几层的摊子照旧全铺（foldFirst 见 main.js）。
+  const SHOP_CORE = ['potion', 'atk', 'def', 'tactic'];
   // 副标题是单行区（最多两行）：写满会正好截在「承伤 −45%」这个数字上，
   // 「每层一次」与「怎么用」的关系由买下后的提示条补（「格挡已学会：每层一次，撞怪时先挑「格挡」」）
   const TIP_BLOCK = '格挡：每层一次，承伤 −45%';
@@ -837,7 +851,12 @@
     }
     if (!mem.scaleBase) {
       const won = ((mem.endings && (mem.endings.true || 0)) || 0) + ((mem.endings && (mem.endings.plain || 0)) || 0);
-      if (won && mem.deepest === OLD_TOP) mem.deepest = FLOOR_SCALE;
+      // 46 刻度（2026-11-29 四塔重排）：能证明是老的才迁。
+      // 老刻度的塔顶有两种：13（13 层时代）与 22（三齿塔时代）——两种都要折到新刻度。
+      if (won) {
+        if (mem.deepest === OLD_TOP) mem.deepest = map22to46(midTop);
+        else if (mem.deepest === midTop) mem.deepest = map22to46(midTop);
+      }
       mem.scaleBase = FLOOR_SCALE;
     }
     return mem;
@@ -1402,7 +1421,7 @@
     endScoreModel, emberDetailModel, emberDetailHtml, winBrief, deathBrief, briefModel, hintSweep, HINT_TTL,
     sealOf, nextSealHint, sealTarget, emberModel,
     cmpBoard, fmtTime, endName, marginRank, sameRun, isMine, RUN_KEYS, rivalVerdict, VERDICT_NONE, NAME_FALLBACK,
-    FLOOR_SCALE, FLOOR_OFFSET, migrateFloorRecs,
+    FLOOR_SCALE, migrateFloorRecs,
     deathStatsModel, winStatsModel, memModel, migrateFloors,
     foeName, traitNote, threatModel, blockModel, guardModel, tangleModel, prepOptions, lastTacticLine, coreRingLine, PREP_FIRST, PREP_HINT,
     autoPickTactic, AUTO_PREP_NAME, AUTO_PREP_ON, AUTO_PREP_OFF, AUTO_PREP_TIP,

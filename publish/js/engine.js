@@ -761,7 +761,12 @@
   function settleChapter(ch) {
     if (!s || !D.chapters[ch - 1]) return null;
     const meta = D.chapters[ch - 1];
-    let pending = !hasRingChapter(ch) && !s.flags['ringDone_' + ch];
+    // 一章多响（2026-11-29 四塔重排）：第四章里开着四道锁，每开一道给一次三选一。
+    // rounds 写在 chapters 上；没有它就是一响。旧口径「拿过就锁死」会让第二道锁之后
+    // 一点构筑都不给，20 层走下来比 13 层还干。
+    const rounds = meta.rounds || 1;
+    const round = s.flags['ringRound_' + ch] || 0;
+    let pending = round < rounds && !s.flags['ringDone_' + ch];
     if (pending) {
       if (!s.flags['ringChoices_' + ch]) s.flags['ringChoices_' + ch] = ringChoices(ch);
       const choices = s.flags['ringChoices_' + ch];
@@ -780,6 +785,12 @@
 
   function hasRingChapter(ch) {
     return rings().some((id) => D.rings[id] && D.rings[id].chapter === ch);
+  }
+  // 这一章还能再给几次：池子被抽干时就收口，别弹一张没有卡的面板
+  function ringRoundsLeft(ch) {
+    const rounds = (D.chapters[ch - 1] || {}).rounds || 1;
+    const got = rings().filter((id) => D.rings[id] && D.rings[id].chapter === ch).length;
+    return Math.max(0, rounds - got);
   }
 
   // 刷新/退出后回来，未选完的锁环仍要能选
@@ -811,7 +822,9 @@
     if (id === 'vitality2') { s.maxHp += 200; s.hp += 200; }
     if (id === 'scope' || id === 'scout2') s.flags.codex = true;
     delete s.flags['ringPending_' + ch];
-    s.flags['ringDone_' + ch] = true;
+    s.flags['ringRound_' + ch] = (s.flags['ringRound_' + ch] || 0) + 1;
+    // 拿满了这一章的名额才收口；第四章有 4 个名额
+    if (ringRoundsLeft(ch) <= 0) s.flags['ringDone_' + ch] = true;
     save();
     const r = D.rings[id];
     return { type: 'ring', ring: id, name: r.name, chapter: ch, msg: `装入「${r.name}」· ${r.desc}` };
@@ -1470,15 +1483,26 @@
     const f = D.floors[s.floor];
     if (!f || !f.hiddenGate) return false;
     if (!s.flags.bossKilled_U) return false;
-    if (tile(9, 2) === 'u') return true;
-    setTile(9, 2, 'u');
+    // 窄梯落点由数据给（gate: [x,y]）：旧地图写死 (9,2)，四塔重排后那一格已经是墙。
+    const g = f.gate || [9, 2];
+    if (tile(g[0], g[1]) === 'u') return true;
+    setTile(g[0], g[1], 'u');
     save();
     return true;
   }
 
   // 幽灵按层给对白：第 1、5、7、11 层各一段
   function ghostStory() {
-    return ({ 0: 'candle1', 4: 'candle3', 6: 'candle4', 10: 'candle5' })[s.floor] || 'candle1';
+    // 按「塔内第几层」给，不按绝对索引：主塔从 13 层扩到 20 层后，绝对索引全变了。
+    // 1 / 6 / 11 / 16 层各一段：烛在塔基、第二道锁前、第三道锁前、名墙前各出现一次。
+    // 按「在塔里的相对高度」给，不按绝对层号：主塔 13 层时烛在第 1/5/7/11 层，
+    // 扩到 20 层后这四个位置全变了。用百分比分四段，两边都对得上。
+    const t = D.towerOf(s.floor);
+    const p = (D.floorNo(s.floor) - 1) / Math.max(1, t.floors.length - 1);
+    if (p < 0.1) return 'candle1';
+    if (p < 0.45) return 'candle3';
+    if (p < 0.7) return 'candle4';
+    return 'candle5';
   }
 
   function vow() {
@@ -1612,7 +1636,7 @@
     s.exp += expGain;
     s.flags.killCount = (s.flags.killCount || 0) + 1;    s.flags['kill_' + ch] = true;
     // 净芯之环：锁芯层（第 13 层，s.floor 12）每倒一只都记着，结算按 2 余烬/只 换（上限 4）
-    if (hasRing('clean') && s.floor === 12) s.flags.clean_kills = (s.flags.clean_kills || 0) + 1;
+    if (hasRing('clean') && D.towerOf(s.floor).main && s.floor === D.towerOf(s.floor).floors[D.towerOf(s.floor).floors.length - 1]) s.flags.clean_kills = (s.flags.clean_kills || 0) + 1;
     // 刻痕之环：每 8 只怪额外一把黄钥匙（按累计击杀数走 8 的倍数）
     let tallyKey = false;
     if (hasRing('tally') && s.flags.killCount % 8 === 0) { s.keys.y++; tallyKey = true; }
@@ -1654,7 +1678,10 @@
         s.hp += h; heal += h;
       }
     }
-    if (s.floor === 12 && !floorHasMonster()) s.flags.coreClear = true;   // 锁芯仍是主塔末层（索引 12）；齿塔接在它后面，不能用数组末位
+    {
+      const twEnd = D.towerOf(s.floor);
+      if (twEnd.main && s.floor === twEnd.floors[twEnd.floors.length - 1] && !floorHasMonster()) s.flags.coreClear = true;
+    }
     const ups = levelUp();
     save();
     emit('kill', { name: m.name, boss: !!m.boss });

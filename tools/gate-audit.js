@@ -33,7 +33,8 @@ function bfs(f, from, ban) {
 
 let bad = 0;
 D.floors.forEach((f, fi) => {
-  const entryCh = fi === 0 ? '@' : 'n';
+  const tw0 = D.towerOf(fi);
+  const entryCh = tw0.main && fi === tw0.floors[0] ? '@' : 'n';
   let entry = null; let up = null;
   f.map.forEach((row, y) => {
     const a = row.indexOf(entryCh); const b = row.indexOf('u');

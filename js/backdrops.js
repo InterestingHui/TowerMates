@@ -614,13 +614,19 @@
     gate, corridor, market, passage, wolfhall, throne, ridge, empty, bell, namewall, carve, roof, dawn,
   };
 
-  // 楼层 → 场景（0 基下标，锁芯是第 12；13–21 是三座齿塔）
+  // 楼层 → 场景（0 基下标）。四塔 46 层：每座塔按自己的地名配景——
+  // 锈塔是门/廊/市集，灰塔是名墙与空廊，钟塔是钟楼与塔脊，主塔从塔基一路走到锁芯。
+  // 这张表按「层」写，与 KEY_SCENE（按剧情键）互为兜底：有台词键就用键，没有就按人站的地方。
   const FLOOR_SCENE = [
-    'gate', 'corridor', 'market', 'passage', 'wolfhall', 'throne',
-    'ridge', 'empty', 'bell', 'namewall', 'carve', 'roof', 'core',
-    'gate', 'corridor', 'gate',
-    'namewall', 'empty', 'namewall',
-    'bell', 'bell', 'bell',
+    // 锈塔 5 层
+    'gate', 'corridor', 'passage', 'market', 'gate',
+    // 灰塔 8 层
+    'namewall', 'empty', 'passage', 'market', 'namewall', 'empty', 'corridor', 'namewall',
+    // 钟塔 13 层
+    'bell', 'bell', 'ridge', 'bell', 'empty', 'corridor', 'market', 'ridge', 'bell', 'empty', 'namewall', 'bell', 'bell',
+    // 无名塔 20 层
+    'gate', 'empty', 'corridor', 'market', 'market', 'passage', 'ridge', 'empty', 'corridor', 'throne',
+    'ridge', 'empty', 'namewall', 'bell', 'bell', 'ridge', 'namewall', 'carve', 'namewall', 'core',
   ];
 
   // 剧情键 → 场景（比楼层更准：商人在货摊，锁匠在王座厅 / 钟楼 / 名墙）

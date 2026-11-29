@@ -26,8 +26,9 @@ D.floors.forEach((f, fi) => {
   const tw = D.towerOf(fi);
   const isFirst = fi === tw.floors[0];
   const isLast = fi === tw.floors[tw.floors.length - 1];
-  if (fi === 0 && counts['@'] !== 1) err('主塔第一层应有且仅有 1 个 @');
-  if (fi !== 0 && counts['@']) err('只有主塔第一层能有 @');
+  const isMainEntry = !!tw.main && fi === tw.floors[0];
+  if (isMainEntry && counts['@'] !== 1) err('主塔第一层应有且仅有 1 个 @');
+  if (!isMainEntry && counts['@']) err('只有主塔第一层能有 @');
   if (isLast) {
     const wantUp = tw.main ? 0 : 1;
     if ((counts['u'] || 0) !== wantUp) err(`${tw.name} 最后一层应有 ${wantUp} 个塔门 u（实际 ${counts['u'] || 0}）`);
@@ -112,7 +113,7 @@ function bfsReach(f, from, to, ban) {
   return false;
 }
 D.floors.forEach((f, fi) => {
-  const entryCh = fi === 0 ? '@' : 'n';
+  const entryCh = D.towerOf(fi).main && fi === D.towerOf(fi).floors[0] ? '@' : 'n';
   let from = null, to = null;
   f.map.forEach((row, y) => {
     const a = row.indexOf(entryCh), b = row.indexOf('u');
@@ -143,7 +144,7 @@ const REWARD_TILES = new Set(['p', 'P', 's', 'd', 'm', 'a', 'b', 'c', 'h', 'k', 
 const doorCount = { y: 0, r: 0 };
 const keyCount = { y: 0, r: 0 };
 D.floors.forEach((f, fi) => {
-  const entryCh = fi === 0 ? '@' : 'n';
+  const entryCh = D.towerOf(fi).main && fi === D.towerOf(fi).floors[0] ? '@' : 'n';
   let entry = null; let up = null;
   f.map.forEach((row, y) => {
     const a = row.indexOf(entryCh); const b = row.indexOf('u');
@@ -193,11 +194,15 @@ D.floors.forEach((f, fi) => {
   if (doorCount[c] > keyCount[c]) err(`${DOOR_DEF[c]} ${doorCount[c]} 扇，地图上却只有 ${keyCount[c]} 把对应钥匙`);
 });
 
-// 章节结构：四章、每章三层、章末一位 Boss，Boss 必须站在该章最后一层
+// 章节结构：四章 = 四座塔，章末一位 Boss，Boss 必须站在该章最后一层。
+// 2026-11-29 四塔重排：章不再等于「三层的固定切片」，而是等于一座塔的整段——
+// 章的长度必须与那一座塔的层数一致（5 / 8 / 13 / 20），否则进度号与章界会错开。
 if (D.chapters.length !== 4) err(`章节数应为 4，实际 ${D.chapters.length}`);
 D.chapters.forEach((ch) => {
   console.log(`\n== ${ch.title}｜第 ${ch.from}–${ch.to} 层｜Boss ${ch.boss} ==`);
-  if (ch.to - ch.from + 1 !== 3) err(`${ch.title} 不是 3 层`);
+  const tw = D.towers[ch.id - 1];
+  if (tw && ch.to - ch.from + 1 !== tw.floors.length) err(`${ch.title} 应覆盖 ${tw.name} 的 ${tw.floors.length} 层（实际 ${ch.to - ch.from + 1}）`);
+  if (tw && D.progressNo(tw.floors[0]) !== ch.from) err(`${ch.title} 的起层与 ${tw.name} 首层进度号不符`);
   const bossFloor = D.floors[ch.bossFloor - 1];
   if (!bossFloor) err(`${ch.title} 的 Boss 层 ${ch.bossFloor} 不存在`);
   else if (bossFloor.boss !== ch.boss) err(`${ch.title} 的 Boss 层没有 ${ch.boss}`);
@@ -216,7 +221,7 @@ D.chapters.forEach((ch) => {
   D.towers.forEach((t, i) => {
     if (!Array.isArray(t.floors) || !t.floors.length) err(`塔 ${t.id} 没有楼层`);
     if (t.order !== i + 1) err(`塔 ${t.id} 的 order=${t.order}，应为 ${i + 1}`);
-    const want = t.main ? 13 : 3;
+    const want = [5, 8, 13, 20][i];
     if (t.floors.length !== want) err(`${t.name} 应有 ${want} 层（实际 ${t.floors.length}）`);
     t.floors.forEach((fi) => {
       if (seen.has(fi)) err(`第 ${fi + 1} 层同时属于两座塔（${t.name}）`);
