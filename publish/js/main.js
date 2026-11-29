@@ -1916,6 +1916,9 @@
       floor: d.floor,
       // 层号刻度戳（见 View.migrateFloorRecs）：带着它进名录，下次读名录时不会被再迁一遍
       fs: d.fs,
+      // 码版本（v7 起）：v4–v6 的码只有两态结局，塔顶的死局需要靠「胜局必带决战余裕」倒推，
+      // 这条兜底只对码来源的行生效——微信好友数据不带 ver（它本来就送三态，见 wxbridge.normalize）
+      ver: d.version,
       level: d.level,
       steps: d.steps,
       time: d.time,
@@ -1984,7 +1987,10 @@
         goals: sum.goals || 0,
         margin: sum.margin || '',
         daily: sum.daily || '',
-        ending: sum.ending === 'true' ? 'true' : 'plain',
+        // 与 encode 同一道换算（v7 起是三态，直接借它的出口，不许在这里再写第二份三分支）：
+        // 码里 `END_CODE` 把 null 编成 'd'、解回来是空串；这里必须同形，否则「自己那一局」在
+        // `sameRun` 里差一位，贴自己的码会被当成朋友（榜上多一行）。
+        ending: window.Challenge.recordEnd(sum.ending),
       }));
     } catch (e) {}
   }
@@ -2025,7 +2031,7 @@
   const boardRowHtml = (r) => `<div class="bd-row ${r.mine ? 'mine' : ''} ${r.rival ? 'rival' : ''}">
         <span class="bd-rank">${r.rank}</span>
         <span class="bd-name">${r.name}${r.note ? `<br><i class="bd-rnote">${r.note}</i>` : ''}${r.vowTag ? `<i class="bd-vowtag">${r.vowTag}</i>` : ''}</span>
-        <span class="bd-end ${r.ended ? 't' : ''}" title="走到最顶层才有结局；「未竟」＝没走到塔顶">${r.end}${r.margin
+        <span class="bd-end ${r.ended ? 't' : ''}" title="「未竟」＝这局没打完：死在半路，或死在塔顶那一战">${r.end}${r.margin
       ? `<i class="bd-margin" title="决战余裕：打完碑魔剩下多少血">${r.margin}</i>`
       : ''}</span>
         <span class="bd-floor">${r.floor}层</span>
@@ -2728,8 +2734,9 @@
     }));
     // 败局也给码（2026-11-29 09:5x 加练 社交）：这一格此前写死「—— 未达结局 ——」，
     // 而全塔绝大多数局都死在半路——「我死在第 9 层」正是最想发出去的一句，社交口却只开在通关那一屏。
-    // 码里 `floor` 就是倒下的那一层，`ending` 落 'p'（线格式只有 t/p 两位，见 challenge.js 顶部）：
-    // 榜单读取侧 `endOf` 只认塔顶层成立结局，所以这张码贴到朋友那儿显示成「N层 · 未竟」，口径本来就对得上。
+    // 码里 `floor` 就是倒下的那一层；`ending` 这一局是 null ⇒ 编成 'd'（v7 的三态，见 challenge.js 顶部）。
+    // 这条渠道 09:5x 那版写的是「落 'p'，靠 endOf 按层号拦」——那条拦法漏了塔顶：死在衡手里 floor 也是 22，
+    // 读出来是「铁与霜」（没打完的人被榜写成通关）。所以 2026-11-29 加练 社交 把第三态写进码里。
     // 誓约/塔印/回响按败局实际值填：败局没有决战余裕、没有回响章；塔印 `fall` 不在 SEAL_CODE 里 → 编成空。
     sum.vow = s.flags.vow || 'none';
     sum.seal = seal;

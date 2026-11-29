@@ -173,7 +173,10 @@ if (!process.argv.includes('--no-shot')) {
           const isEnd = scene === 'end' || scene.indexOf('death') >= 0;
           const em = /data-endcode="([^"]*)"/.exec(t);
           const code = em ? em[1] : '';
-          const okCode = isEnd ? /^TM6\.[A-Za-z0-9_-]{20,}$/.test(code) : code === '——';
+          // 前缀跟着版本走（v7 起三态结局）：写死 TM6 的话，码一升版这条闸门就整排红，
+          // 而红的原因与「结算页有没有码」无关——它只该守「这一格写的是码、不是占位符」。
+          // 版本号本身由 code-test 守（`C.PREFIX === 'TMx.'` + 编解码往返），不在这里重复一份。
+          const okCode = isEnd ? /^TM[0-9]\.[A-Za-z0-9_-]{20,}$/.test(code) : code === '——';
           if (!okCode) failAt(true);
           console.log((okCode ? '✓' : '✗') + ` ${scene} 码 ${isEnd
             ? (okCode ? code.slice(0, 12) + '…' : ('不是码：' + (code || '空')))

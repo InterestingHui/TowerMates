@@ -169,7 +169,17 @@
     // 默认值就是当前刻度：2026-11-28 之前这里是 13（主塔 12 层 + 锁芯），换刻度时漏了这一处，
     // 于是不带 topFloor 的调用方（单测 / 将来的新屏）会拿老的上限去判结局。
     const top = o.topFloor || FLOOR_SCALE;
-    const endOf = (r) => ((r.floor || 0) >= top ? (r.ending || '') : '');
+    // 结局只在塔顶层成立——但「在塔顶层」不等于「走完了」：死在衡手里那一局 floor 也是 22。
+    // v7 起码把第三态写进码里（'d' → ending ''），这里只需要给已经贴出去的老码留一条兜底：
+    // v4–v6 的码只有 t/p 两位，而**胜局必带决战余裕**（showEnd 的 margin 取自 battleMargin，
+    // 塔顶那一战打完必有 S/A/B/C），败局那位永远是空（showDeath 置 null）——两件事叠起来就是第三态。
+    // 只对码来源的行生效（`ver` 只有 decodeChallenge 写）：微信好友数据不带 ver，它本来就送三态。
+    const endOf = (r) => {
+      if ((r.floor || 0) < top) return '';
+      const e = r.ending || '';
+      if (e === 'plain' && !r.margin && (r.ver || 0) >= 4) return '';
+      return e;
+    };
     const mine = (o.mine || []).map((x) => Object.assign({ mine: true, vow: x.vow || 'none' }, x));
     const all = (o.shadows || []).map((x) => Object.assign({ vow: 'none' }, x))
       .concat(o.rivals || [])

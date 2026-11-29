@@ -13,9 +13,9 @@ function ok(cond, label) {
 
 const sum = { ending: 'true', vow: 'ascetic', floor: 13, level: 18, steps: 640, time: 512, seal: 'clear', goals: 13, margin: 'A' };
 const code = C.encode(sum);
-ok(code.indexOf(C.PREFIX) === 0 && C.PREFIX === 'TM6.', '新码带 v6 版本前缀');
+ok(code.indexOf(C.PREFIX) === 0 && C.PREFIX === 'TM7.', '新码带 v7 版本前缀');
 const d = C.decode(code);
-ok(!!d && d.version === 6 && !d.legacy, '新码可解');
+ok(!!d && d.version === 7 && !d.legacy, '新码可解');
 ok(d.vow === 'ascetic', '誓约写入');
 ok(d.seal === 'clear' && d.goals === 13, '塔印与塔规数写入');
 ok(d.margin === 'A', '决战余裕写入');
@@ -46,6 +46,17 @@ ok(C.nameOf('一二三四五六七八九十') === '一二三四五六七八', '�
 ok(C.nameOf('  林  小满 ') === '林 小满', '落款连续空白收成一个空格、首尾去空');
 const longest = C.encode(Object.assign({}, sum, { name: '一二三四五六七八', daily: '2026-11-28' }));
 ok(longest.length <= 96, `最长落款 + 日签的码仍在 96 字符内（320 面板折三行放得下；实测 ${longest.length}）`);
+// v7 结局三态（2026-11-29 加练 社交）：死在塔顶的人被榜写成「铁与霜」——码里结局只有两位。
+// 三种来源各验一次：真结局 / 铁与霜 / 没走到结局（含死在塔顶）。
+ok(C.decode(C.encode(Object.assign({}, sum, { ending: 'true' }))).ending === 'true', 'v7 真结局往返');
+ok(C.decode(C.encode(Object.assign({}, sum, { ending: 'plain' }))).ending === 'plain', 'v7 铁与霜往返');
+ok(C.decode(C.encode(Object.assign({}, sum, { ending: null }))).ending === '', 'v7 没走到结局有独立一态（不再被编成 plain）');
+ok(C.decode(C.encode({ ending: undefined, floor: 22 })).ending === '', '死在塔顶（floor 22 + ending 空）解出「没走到结局」');
+// v6 旧码只有两位，仍按 plain 解（塔顶那条由 view.js endOf 的余裕兜底处理）
+const old6 = 'TM6.' + Buffer.from('6.p.mercy.22.18.640.512.n.3..20261128.林小满', 'utf8').toString('base64')
+  .replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
+const d6 = C.decode(old6);
+ok(!!d6 && d6.version === 6 && d6.ending === 'plain' && d6.kills === undefined, 'v6 旧码照常能解（两态结局原样返回）');
 // v5 旧码：已经在聊天记录里飞了，必须照常能解（落款为空 → 退回匿名）
 const old5 = 'TM5.' + Buffer.from('5.t.mercy.9.12.500.400.w.3.A.20261114', 'utf8').toString('base64')
   .replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
@@ -1885,8 +1896,19 @@ ok(mainSrc.indexOf("searchParams.set('rival'") < 0, 'main.js 不许自己拼链�
     && mainSrc.indexOf("if (isMyRun(rec)) { warn('这是你自己打的成绩')") > 0
     && mainSrc.indexOf('else if (isMyRun(rrec))') > 0,
     '两处收码口（贴码 / 链接落地）走的都是这个判据，不是各自再写一份');
-  ok(mainSrc.indexOf("ending: sum.ending === 'true' ? 'true' : 'plain'") > 0,
-    '「最近一局」存的形状与解码记录逐字段对齐（ending / 塔印空串），否则 sameRun 永远差一位＝守卫没写');
+  // v7 起结局是三态：`saveLastRun` 若还把 null 写成 'plain'，那「贴自己的码」这一守会在败局上
+  // 差一位（解码记录 ending=''、最近一局 ending='plain'）⇒ 榜上多一行「挑战·自己」。
+  // 断言盯的是「同源」而不是「写过」：三分支只许在 challenge.js 里有一份，main.js 借出口。
+  ok(mainSrc.indexOf('ending: window.Challenge.recordEnd(sum.ending)') > 0,
+    '「最近一局」的 ending 走码的同一个出口（三态；败局不许补成 plain，也不许再写第二份三分支）');
+  ok(C.recordEnd(null) === '' && C.recordEnd('plain') === 'plain' && C.recordEnd('true') === 'true',
+    'recordEnd 三态映射就是名录/最近一局要的形状（空 / plain / true）');
+  // 码里的第三态（2026-11-29 加练 社交）：死在塔顶的人此前被榜写成「铁与霜」。
+  ok(require('../js/challenge.js').decode(require('../js/challenge.js').encode({ ending: null, floor: 5 })).ending === '',
+    '码里「没走到结局」是独立一态（不是 plain 的别名）');
+  ok(viewSrc.indexOf("if (e === 'plain' && !r.margin && (r.ver || 0) >= 4) return ''") > 0,
+    'v4–v6 老码的塔顶死局有兜底：胜局必带决战余裕，败局那位永远是空');
+  ok(mainSrc.indexOf('ver: d.version') > 0, '码来源的记录带着版本（兜底只对它们生效，不误伤微信三态数据）');
   ok(mainSrc.indexOf("if (raw.indexOf('——') === 0)") > 0,
     '占位符（—— 通关后生成 ——）不许被拼成链接发出去');
 }

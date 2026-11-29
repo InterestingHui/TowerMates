@@ -7,9 +7,10 @@
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.Challenge = api;
 })(typeof window !== 'undefined' ? window : globalThis, function () {
+  const PREFIX7 = 'TM7.';
   const PREFIX6 = 'TM6.';
   const PREFIX5 = 'TM5.';
-  const PREFIX = PREFIX6;
+  const PREFIX = PREFIX7;
   const PREFIX4 = 'TM4.';
   const PREFIX3 = 'TM3.';
   const isNode = typeof window === 'undefined' && typeof Buffer !== 'undefined';
@@ -51,19 +52,34 @@
   // v5 = v4 + 再末段今日一塔日签（YYYYMMDD，普通局留空）
   // v6 = v5 + 再末段落款（玩家自己起的名字，≤8 字，可不填）——「知道超过的是谁」的缺口：
   //      贴码那条路原先码里只有成绩，三位朋友贴进来是三行同名「挑战·朋友」。
-  // 已知边界：结局只有 t / p 两位，**没有「没走到结局」这一态**——死在第 5 层的局解出来也是 'plain'。
-  // 要补第三态得再升一版，而老码已经在聊天记录里飞了；展示侧的口径改成「结局只在塔顶层成立」
-  // （`view.js` boardModel 的 endOf），所以这里保持两位不动。
+  // v7 = v6 + **结局三态**（2026-11-29 加练 社交）：第 2 段从 t/p 两位变成 t/p/d。
+  //      病根是 v6 那行的原话「结局只有 t / p 两位，没有「没走到结局」这一态——死在第 5 层的局
+  //      解出来也是 'plain'」，处置是「展示侧用 endOf 按层号拦」。那条拦法对 1..21 层成立，
+  //      **对塔顶层不成立**：死在塔顶（第 22 层）的码 floor=22 过了 endOf 的门，读成「铁与霜」——
+  //      一个没打完的人被榜写成通关。而「死在第 22 层」恰恰是最常见的死法（衡就在塔顶）。
+  //      微信那条路本来送的就是三态（见 wxbridge.normalize 的 ending），只有码这一份实现是两态：
+  //      同一个事实两份实现，取正确的那一份。
+  // 拔齿数不进码（2026-11-29 核过）：贴码只发生在死亡与通关两屏，而「拔了几枚齿」完全由层号
+  //      推得（齿塔三层一座、必须按序通关，progressNo 1..9 每三层一座 ⇒ 齿数 = ⌊(进度号−1)/3⌋，
+  //      10 层以上恒为 3）。原先那条「v7 加拔齿」的待办按此结案，省一次码长 +1。
+  // 结局三字的取值：'t' 真结局 / 'p' 铁与霜（留下王冠）/ 'd' 没走到结局（死在任何一层，含塔顶）。
   // 落款只做「够不够用来区分人」的事：去空白、去点号（点号是段分隔符）、去标签字符、截 8 字。
   function nameOf(v) {
     return String(v == null ? '' : v).replace(/\s+/g, ' ').trim()
       .replace(/[<>&"'`]/g, '').replace(/\./g, '').slice(0, 8);
   }
+  // 三态结局只认引擎吐出来的两种确定值：'true' / 'plain'。其余（null / undefined / 空串）
+  // 一律是「这一局没走到结局」——死亡链路 `sum.ending` 就是 null。
+  const END_CODE = (v) => (v === 'true' ? 't' : (v === 'plain' ? 'p' : 'd'));
+  const CODE_END = (c) => (c === 't' ? 'true' : (c === 'p' ? 'plain' : ''));
+  // 记录形态（名录 / 「最近一局」用的三态）：与码里那一个字一一对应，取值是 'true' / 'plain' / ''。
+  // 三处都要同形（encode 写、decode 读、saveLastRun 存），所以出口只有这一处。
+  const recordEnd = (v) => CODE_END(END_CODE(v));
   function encode(sum) {
     const s = sum || {};
     const raw = [
-      6,
-      s.ending === 'true' ? 't' : 'p',
+      7,
+      END_CODE(s.ending),
       text(s.vow || 'none', 16).replace(/\./g, ''),
       clamp(s.floor, 0, 99),
       clamp(s.level, 0, 99),
@@ -83,6 +99,21 @@
     const raw = String(code == null ? '' : code).trim().replace(/\s+/g, '');
     if (!raw || raw.length > 400) return null;
     try {
+      // v7：v6 + 结局三态（t 真结局 / p 铁与霜 / d 没走到结局）
+      if (raw.indexOf(PREFIX7) === 0) {
+        const p = base(raw, PREFIX7);
+        if (p.length !== 12 || Number(p[0]) !== 7) return null;
+        return {
+          version: 7, legacy: false,
+          ending: CODE_END(p[1]),
+          vow: text(p[2], 16) || 'none',
+          floor: clamp(p[3], 0, 99), level: clamp(p[4], 0, 99),
+          steps: clamp(p[5], 0, 999999), time: clamp(p[6], 0, 999999),
+          seal: CODE_SEAL[text(p[7], 1)] || '', goals: clamp(p[8], 0, 99),
+          margin: MARGIN_CODE[text(p[9], 1)] || '', daily: dayKey(p[10]),
+          name: nameOf(p[11]),
+        };
+      }
       // v6：v5 + 第 12 段落款
       if (raw.indexOf(PREFIX6) === 0) {
         const p = base(raw, PREFIX6);
@@ -190,5 +221,5 @@
     return Object.assign({}, d, { floor, fs: FLOOR_SCALE });
   }
 
-  return { encode, decode, adopt, nameOf, PREFIX, SEAL_CODE, CODE_SEAL, FLOOR_SCALE };
+  return { encode, decode, adopt, nameOf, PREFIX, SEAL_CODE, CODE_SEAL, FLOOR_SCALE, END_CODE, CODE_END, recordEnd };
 });
