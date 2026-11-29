@@ -500,6 +500,9 @@ async function run() {
     var sf = E.state();
     sf.flags.hasBlock = true;
     sf.floor = 0;
+    // 2026-11-29：多塔改造后 newGame({tower:'main'}) 的起步是 22/20，锈塔首层的怪打上来是 0 伤害，
+    // 「白打必死」这一档根本造不出来（实测 white=0）。这一档要的是「承伤 > 0」，属性按被测怪压低。
+    sf.atk = 12; sf.def = 5;
     var pick = null;
     for (var py = 1; py < 10 && !pick; py++) {
       for (var px = 1; px < 10 && !pick; px++) {
@@ -583,7 +586,12 @@ async function run() {
     if (psp) {
       sp.x = psp.hx; sp.y = psp.hy;
       sp.hp = psp.white - 1;                 // 白打必死、格挡能活
-      sp.maxHp = Math.max(sp.maxHp, psp.white);
+      // 等级先顶到表尾：锈塔首层那一杀会升级（+130 上限），战后血量反而比「白打」还高，
+      // 「剩 N 血 < 白打 M」这条判据就被升级掩盖了（实测 138 > 20）。
+      sp.level = w.GAME_DATA.levelExp.length;
+      // 血上限按这一场放大到「一成血」：否则这一场只占 3%，会被「小架不弹面板」的门槛滤掉，
+      // 面板压根不开（实测 prepShown=false，而 predBlockSave 却是 true —— 量具自相矛盾的那次）。
+      sp.maxHp = Math.ceil(psp.white / 0.1);
       w.__tm.refreshHud();
       out.prepSave.predBlockSave = !!(E.predictOpt(E.tile(psp.x, psp.y), true) || {}).blockSave;
       out.prepSave.guardOk = E.canGuard();
@@ -701,7 +709,13 @@ async function run() {
     out.bsRounds = {};
     E.newGame(null, { tower: 'main' });
     var sr = E.state();
-    sr.atk = 10; sr.hp = 9999; sr.maxHp = 9999;
+    // 2026-11-29 46 层重排：newGame({tower:'main'}) 的起点是主塔首层（索引 26），
+    // 而本段读的是 maps[0]。层号不跟着改的话，点出去的坐标与脚下的地图不是同一张，
+    // clickMove 只会「走过去」——面板永远不开，量具静默失效（本轮实测 battleAbort 三条 0 次）。
+    sr.floor = 0;
+    // 锈塔首层只有锈鼠（hp 42 / def 1）：atk 10 只剩 5 回合，压不住 5 刀那档。
+    // atk 5 → 每刀 4 点 → 11 回合，才真的「比演出的刀数多」。
+    sr.atk = 5; sr.hp = 9999; sr.maxHp = 9999;
     var rp = null;
     for (var ry = 1; ry < 10 && !rp; ry++) {
       for (var rx = 1; rx < 10 && !rp; rx++) {
@@ -762,6 +776,7 @@ async function run() {
     E.newGame(null, { tower: 'main' });
     w.__battleSpeed = 1;          // 这一块要数「第几帧抛的」，别让演出倍率把时序拖长
     var sb = E.state();
+    sb.floor = 0;                 // 与下面读的 maps[0] 同一张图（详见 bsRounds 处的注释）
     sb.atk = 60; sb.def = 30; sb.hp = 4000; sb.maxHp = 4000;
     var ab = null;
     for (var ay2 = 1; ay2 < 10 && !ab; ay2++) {
@@ -826,6 +841,7 @@ async function run() {
       E.newGame(null, { tower: 'main' });
       w.__battleSpeed = 1;
       var sbD = E.state();
+      sbD.floor = 0;              // 同上：读 maps[0] 就得站在索引 0
       sbD.atk = 60; sbD.def = 30; sbD.hp = 4000; sbD.maxHp = 4000;
       var abd = null;
       for (var ay3 = 1; ay3 < 10 && !abd; ay3++) {
@@ -894,7 +910,10 @@ async function run() {
     var sh = E.state();
     sh.flags.hasBlock = true;
     sh.floor = 4;                       // 第 5 层起三把打法同屏（架盾第 4 层、缠斗第 5 层）
-    sh.atk = 40; sh.def = 20; sh.hp = 1500; sh.maxHp = 1500;
+    // 2026-11-29：锈塔第 5 层的怪只打得出 51 点，血上限写 1500 时这一场只占 3.4%，
+    // 会被「小架不弹面板」滤成一张卡 ⇒ 三把打法永远凑不齐。压到 600（8.5%）才跨过门槛，
+    // 同时仍高过缠斗那一档的承伤 68（否则 tangleInfo 自己会把它滤掉）。
+    sh.atk = 40; sh.def = 20; sh.hp = 600; sh.maxHp = 600;
     var bp = null;
     for (var by = 1; by < 10 && !bp; by++) {
       for (var bx = 1; bx < 10 && !bp; bx++) {
@@ -972,7 +991,8 @@ async function run() {
       st.flags.hasBlock = true;
       if (withRelic) st.flags.relic_tactic = true;
       st.floor = 4;
-      st.atk = 40; st.def = 20; st.hp = 1500; st.maxHp = 1500;
+      // 同上：自动战备的门槛是「承伤 ≥ 上限 8%」，1500 的血让锈塔的怪一条都够不着（实测 no-foe ×3）
+      st.atk = 40; st.def = 20; st.hp = 600; st.maxHp = 600;
       w.__tm.setAutoPrep(on);
       w.__tm.refreshHud();
       var fa = null;
@@ -1045,6 +1065,7 @@ async function run() {
     E.newGame(null, { tower: 'main' });
     var sf = E.state();
     sf.flags.hasBlock = true;               // 有格挡 ⇒ 面板一定有两张卡（不会因为只有一张而不弹）
+    sf.floor = 0;                            // 读 maps[0] 就得站在索引 0（多塔改造后起点是 26）
     sf.atk = 200; sf.def = 0; sf.hp = 100; sf.maxHp = 100;   // 承伤 ≥5% 上限，走真面板
     var pf = null;
     for (var fy = 1; fy < 10 && !pf; fy++) {
@@ -1106,17 +1127,23 @@ async function run() {
     var sb = E.state();
     sb.flags.boss_seen_N = true;    // 跳过首次见面的对白
     sb.flags.boss_meet_N = true;    // 跳过亮相卡
-    sb.floor = 2;                   // 第 3 层（floor 是 0 起的层索引）
+    // 2026-11-29 46 层重排：墨妖（N）从「第 3 层」搬到了无名塔第 5 层（索引 30）。
+    // 层号按内容找，不再钉死——重排一次就要重锚一次的写法已经让 51 条探针集体失信。
+    var yaoFloor = -1;
+    for (var yf = 0; yf < sb.maps.length && yaoFloor < 0; yf++) {
+      if ((sb.maps[yf] || []).some(function (row) { return row.indexOf('N') >= 0; })) yaoFloor = yf;
+    }
+    sb.floor = yaoFloor;
     sb.atk = 90; sb.def = 45; sb.hp = 6000; sb.maxHp = 6000;
     var bp = null;
     for (var by = 1; by < 10 && !bp; by++) {
       for (var bx = 1; bx < 10 && !bp; bx++) {
-        if (sb.maps[2][by][bx] !== 'N') continue;
+        if (sb.maps[yaoFloor][by][bx] !== 'N') continue;
         [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (o) {
           if (bp) return;
           var ax = bx + o[0], ay = by + o[1];
           if (ax < 1 || ax > 9 || ay < 1 || ay > 9) return;
-          if (sb.maps[2][ay][ax] !== '.') return;
+          if (sb.maps[yaoFloor][ay][ax] !== '.') return;
           bp = { x: bx, y: by, hx: ax, hy: ay };
         });
       }
@@ -1224,8 +1251,16 @@ async function run() {
     // 第 3 层曾因「walk 教学对白打断寻路 + playStory 覆盖丢回调」卡死，这里把整条链钉进闸门。
     d.querySelectorAll('.overlay.show').forEach(function (o) { o.classList.remove('show'); });
     out.shopChain = [];
-    for (var si = 0; si < 3; si++) {
-      var fi = [7, 10, 12][si];
+    // 2026-11-29 46 层重排：商人不再住在 8/11/13 层（旧索引 7/10/12 现在落在灰塔、钟塔的地图上）。
+    // 按内容找「无名塔里有 M 的那三层」，判据仍是「三层商人链整条跑通」。
+    var shopFloors = [];
+    for (var sfi = 0; sfi < w.GAME_DATA.floors.length; sfi++) {
+      if ((w.GAME_DATA.floors[sfi].map || []).some(function (row) { return row.indexOf('M') >= 0; })) shopFloors.push(sfi);
+    }
+    var mainFirst = w.GAME_DATA.towers[3].floors[0];
+    shopFloors = shopFloors.filter(function (f) { return f >= mainFirst; }).slice(0, 3);
+    for (var si = 0; si < shopFloors.length; si++) {
+      var fi = shopFloors[si];
       // 每一轮自己清一次浮层：上一轮末尾可能留下 echoOverlay（章末回响）这类整屏面板，
       // 它 modalBlocksMove() = true，第二轮起 clickMove 一步都走不动（实测第二轮 ovOpen=echoOverlay）。
       d.querySelectorAll('.overlay.show').forEach(function (o) { o.classList.remove('show'); });
@@ -1247,7 +1282,7 @@ async function run() {
           if (pp2 && pp2.length >= 2) start = { x: xx2, y: yy2 };
         }
       }
-      var rec = { floor: fi + 1, hasM: mx >= 0, hasStart: !!start };
+      var rec = { floor: w.GAME_DATA.progressNo(fi), hasM: mx >= 0, hasStart: !!start };
       if (mx >= 0 && start) {
         ss.x = start.x; ss.y = start.y;
         w.__tm.refreshHud();
@@ -1257,7 +1292,7 @@ async function run() {
         // 走到商人跟前是逐格动画（路可能十几格），固定等 1.8s 在多会话并发时不够——
         // 改成轮询到「到站」为止（上限 8s）；路上若弹出首会对白就点掉，继续走。
         var tSh = Date.now(), dlgSeen = false;
-        while (Date.now() - tSh < 8000) {
+        while (Date.now() - tSh < 14000) {
           var dlN = d.getElementById('dialogOverlay');
           if (dlN.classList.contains('show')) {
             dlgSeen = true;
