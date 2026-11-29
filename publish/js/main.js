@@ -3092,7 +3092,7 @@
       // 齿塔里没有秦权（他没进塔），只有他留下的一台旧秤（每座塔第 2 层）。
       // 「去哪儿补」这件事由卡关条那一句（长明 · stuckDefTower）负责主建议，这里只说一句
       // 「塔里也能补」的落点，不再给主塔那套「回第 N 层找秦权」——那在塔内没有落点。
-      const inTower = !D.towerOf(s.floor).main;
+      const inTower = inGearTower();
       if (m.boss) {
         const shop = nearestShopFloor(s.floor);
         if (inTower) {
@@ -3236,14 +3236,19 @@
   const ECHO_SCENE = ['market', 'throne', 'bell', 'namewall'];
 
   // ---------- 商店 ----------
+  // 「此刻是不是在一座齿塔里」——商店标题、让价主语、卡关条都要问这一句。
+  // 三处各写一遍 `!D.towerOf(...).main` 就是同一事实的三份实现（本项目的常见病灶），收成一个出口。
+  function inGearTower() {
+    const st = Engine.state();
+    return !!st && !D.towerOf(st.floor).main;
+  }
   function openShop() {
     shopOpen = true;
     Engine.openShopAt();      // 摊主开口才报价：这一层的行情到此刻才落定（见 engine.dealOf）
     // 齿塔里没有商人：那台秤是秦权留在塔里的（见 data.js 三座塔第 2 层的 `M` 砖）。
     // 标题跟着塔走，别让玩家在锈塔里读「流浪商人 · 秤」——他人不在，也不该「今天松口」。
-    const t = D.towerOf(Engine.state().floor);
     const titleEl = $('shopTitle');
-    if (titleEl) titleEl.textContent = t && !t.main ? '⚖️ 塔里的旧秤' : '🏪 流浪商人 · 秤';
+    if (titleEl) titleEl.textContent = inGearTower() ? '⚖️ 塔里的旧秤' : '🏪 流浪商人 · 秤';
     // 摊子摆在集市/空廊里：背景跟着这一层走（第 3 层是集市，后面几层各有自己的场景）
     const sf = Engine.state();
     paintPanelScene(el.shopScene, (window.Backdrops && sf) ? Backdrops.pick({ key: null, floor: sf.floor }) : 'market');
@@ -3286,9 +3291,8 @@
     const dealEl = $('shopDeal');
     if (dealEl) {
       // 让价这句在齿塔里要换主语：旧秤不会「松口」，它只是压着一张旧价目
-      const gearTower = !D.towerOf(Engine.state().floor).main;
       dealEl.innerHTML = m.deal
-        ? (gearTower
+        ? (inGearTower()
           ? `旧秤上压着半张价目：<b>${m.deal.name}</b> <s>${m.deal.was}</s> → <b>${m.deal.now}</b>`
           : `秦权今天松了口：<b>${m.deal.name}</b> <s>${m.deal.was}</s> → <b>${m.deal.now}</b>`)
         : '';
