@@ -13,9 +13,20 @@ function ok(cond, label) {
 
 const sum = { ending: 'true', vow: 'ascetic', floor: 13, level: 18, steps: 640, time: 512, seal: 'clear', goals: 13, margin: 'A' };
 const code = C.encode(sum);
-ok(code.indexOf(C.PREFIX) === 0 && C.PREFIX === 'TM7.', '新码带 v7 版本前缀');
+ok(code.indexOf(C.PREFIX) === 0 && C.PREFIX === 'TM8.', '新码带 v8 版本前缀');
 const d = C.decode(code);
-ok(!!d && d.version === 7 && !d.legacy, '新码可解');
+ok(!!d && d.version === 8 && !d.legacy, '新码可解');
+// v8 的刻度戳（2026-11-29 22:xx 加练 社交）：v7 码横跨两种刻度（22 / 46），adopt 一律按老刻度折算，
+// 于是每张新码贴给朋友都会被再折一遍（floor 30 → 46）。v8 解出来就带 fs，adopt 必须原样放行。
+ok(d.fs === C.FLOOR_SCALE, 'v8 码自带当前刻度戳');
+ok(C.adopt(d).floor === d.floor, '新码过 adopt 楼层不漂（读数即真值）');
+ok(C.adopt(C.decode(C.encode({ floor: 5 }))).floor === 5, '低层新码同样不被折算（5 不许变成 7）');
+{
+  const v7 = 'TM7.' + Buffer.from(['7', 'p', 'none', '30', '12', '500', '400', 'w', '3', '', '', ''].join('.')).toString('base64')
+    .replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
+  const d7 = C.decode(v7);
+  ok(!!d7 && d7.version === 7 && !d7.fs && C.adopt(d7).floor === 46, 'v7 老码（22 刻度）仍按老刻度折算');
+}
 ok(d.vow === 'ascetic', '誓约写入');
 ok(d.seal === 'clear' && d.goals === 13, '塔印与塔规数写入');
 ok(d.margin === 'A', '决战余裕写入');
@@ -188,7 +199,10 @@ const notes = { '第二位勇者·鸦': '停在第 2 层' };
   ok(a5 && a5.floor === 16 && a5.fs === 46, 'v5 老码的 9 层 → 16（13 刻度先抬到 22 的钟塔末，再折到 46）');
   const a1 = Cx.adopt(Cx.decode(v1('1.13.18.640.512')));
   ok(a1 && a1.floor === 39, 'v1 老码的 13 层（当年塔顶）读作 39 层');
-  const a6 = Cx.adopt(Cx.decode(Cx.encode(Object.assign({}, sum, { floor: 22 }))));
+  // 手工造一张 v6 码：v6 起已经没有「13 层＝塔顶」那一步，22 就直接按塔折算
+  const old6b = 'TM6.' + Buffer.from('6.p.none.22.18.640.512.n.3.A..', 'utf8').toString('base64')
+    .replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
+  const a6 = Cx.adopt(Cx.decode(old6b));
   ok(a6 && a6.floor === 39 && a6.fs === 46, 'v6 码（22 刻度）折算到 46 刻度');
   ok(Cx.adopt(null) === null, '解不出来的码给 null（调用方已有判空）');
   ok(Cx.adopt(a5).floor === 16, 'adopt 幂等：迁过的不再折第二次');

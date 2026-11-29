@@ -70,7 +70,8 @@ const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'tm-ui-'));
   ok(out.gateEnabled === true, '首层拿到钥匙时「往前开一层」可用');
   ok(typeof out.gateBtn === 'string' && out.gateBtn.indexOf('往前开一层') >= 0, '按钮写明目标层与一次性');
   ok(typeof out.gateTip === 'string' && out.gateTip.indexOf('封印') >= 0, '代价在按钮下方明码列出');
-  ok(out.afterFloor === 1 && out.gateForthUsed === true, '点两次确认后真的跳到第 2 层');
+  // afterFloor 现记**总进度号**（1..46）：主塔从 26 号起，记地图下标会恒差 26
+  ok(out.afterFloor === 2 && out.gateForthUsed === true, '点两次确认后真的跳到第 2 层');
   ok(out.sealCount === 2, '两件宝物被封印并写进存档');
   ok(out.codeLen > 0 && out.codeLen <= 80, '挑战码短到能直接贴进输入框');
   ok(out.codeFloor === 9 && out.codeSeal === 'ward' && out.codeGoals === 3 && out.noScore === true, '挑战码还原层数/塔印/塔规，且不含结算分');
@@ -116,7 +117,8 @@ const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'tm-ui-'));
   ok(out.selfWarn.indexOf('自己') >= 0, `贴自己的码 → 明说这是自己的成绩（实测「${out.selfWarn}」）`);
   // 存档里两局自己（12 层 + 11 层），榜上只该有一个「你」：旧实现把自己的历史全倒进榜，
   // 打到十几局后前十行全是「你」，朋友与影子一个都看不见（社交榜退化成成绩单）
-  ok(out.mineRows === 1 && String(out.mineRowFloor).indexOf('12') >= 0,
+  // 存档里两局自己按 46 刻度写（39 层 / 30 层），榜上只该出现一个「你」（取好那局）
+  ok(out.mineRows === 1 && String(out.mineRowFloor).indexOf('39') >= 0,
     `榜单上自己只占一行、且是最好那局（实测 ${out.mineRows} 行 / ${out.mineRowFloor}）`);
   ok(out.selfBoardRows === 0 && out.selfRivalRows === 0,
     `贴自己的码既不新增行也不生成「挑战·朋友」行（命中 ${out.selfBoardRows} 行 / 幽灵 ${out.selfRivalRows}）`);

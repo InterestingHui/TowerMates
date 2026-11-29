@@ -7,10 +7,11 @@
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.Challenge = api;
 })(typeof window !== 'undefined' ? window : globalThis, function () {
+  const PREFIX8 = 'TM8.';
   const PREFIX7 = 'TM7.';
   const PREFIX6 = 'TM6.';
   const PREFIX5 = 'TM5.';
-  const PREFIX = PREFIX7;
+  const PREFIX = PREFIX8;
   const PREFIX4 = 'TM4.';
   const PREFIX3 = 'TM3.';
   const isNode = typeof window === 'undefined' && typeof Buffer !== 'undefined';
@@ -75,10 +76,17 @@
   // 记录形态（名录 / 「最近一局」用的三态）：与码里那一个字一一对应，取值是 'true' / 'plain' / ''。
   // 三处都要同形（encode 写、decode 读、saveLastRun 存），所以出口只有这一处。
   const recordEnd = (v) => CODE_END(END_CODE(v));
+  // v8 = v7 + **刻度戳**（2026-11-29 22:xx 加练 社交）：
+  //      46 层重排（5/8/13/20）之后，码里的 floor 是总进度号 1..46；而 `adopt` 的活儿是
+  //      「把老刻度的码折到当前刻度」，它认不出 v7 码是哪一边的（v7 出在 14:58，刻度换在 18:58，
+  //      同一版本号横跨两种刻度）。结果每一张新码贴给朋友都会被再折算一遍——floor 30 → 46、
+  //      floor 5 → 7，朋友的深度直接读错；更糟的是「贴自己的码」守卫（`View.sameRun` 逐字段比 floor）
+  //      从此永远比不上，自己刷自己的榜又通了。v8 把刻度写进码：解出来带 `fs: FLOOR_SCALE`，
+      //      `adopt` 一见就原样放行。v7 及更老的码仍按 22 刻度折算（那段窗口的码确实都是老刻度）。
   function encode(sum) {
     const s = sum || {};
     const raw = [
-      7,
+      8,
       END_CODE(s.ending),
       text(s.vow || 'none', 16).replace(/\./g, ''),
       clamp(s.floor, 0, 99),
@@ -99,6 +107,21 @@
     const raw = String(code == null ? '' : code).trim().replace(/\s+/g, '');
     if (!raw || raw.length > 400) return null;
     try {
+      // v8：v7 + 刻度戳（解出来就带 fs，adopt 不再折算）
+      if (raw.indexOf(PREFIX8) === 0) {
+        const p = base(raw, PREFIX8);
+        if (p.length !== 12 || Number(p[0]) !== 8) return null;
+        return {
+          version: 8, legacy: false, fs: FLOOR_SCALE,
+          ending: CODE_END(p[1]),
+          vow: text(p[2], 16) || 'none',
+          floor: clamp(p[3], 0, 99), level: clamp(p[4], 0, 99),
+          steps: clamp(p[5], 0, 999999), time: clamp(p[6], 0, 999999),
+          seal: CODE_SEAL[text(p[7], 1)] || '', goals: clamp(p[8], 0, 99),
+          margin: MARGIN_CODE[text(p[9], 1)] || '', daily: dayKey(p[10]),
+          name: nameOf(p[11]),
+        };
+      }
       // v7：v6 + 结局三态（t 真结局 / p 铁与霜 / d 没走到结局）
       if (raw.indexOf(PREFIX7) === 0) {
         const p = base(raw, PREFIX7);

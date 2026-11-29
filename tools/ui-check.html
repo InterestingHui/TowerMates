@@ -60,7 +60,11 @@ async function run() {
     out.gateEnabled = btn ? !btn.disabled : false;
     if (btn && !btn.disabled) { btn.click(); btn.click(); }
     var s2 = E.state();
-    out.afterFloor = s2.floor;
+    // 2026-11-29 四塔（46 层）后：s.floor 是**地图下标**，主塔从 M0 起；「跳到第 2 层」问的是
+    // 总进度号（1..46，见 data.js progressNo）。旧探针记下标，主塔下恒差 26。
+    // 键是按钮上那句「往前开一层 · 第 2 层」的**塔内层号**（floorNo）；总进度号另记一份备查
+    out.afterFloor = w.GAME_DATA.floorNo(s2.floor);
+    out.afterFloorProg = w.GAME_DATA.progressNo(s2.floor);
     out.gateForthUsed = s2.flags.gateForth === true;
     out.sealCount = ((s2.flags || {}).gateSeals || []).length;
 
@@ -139,8 +143,11 @@ async function run() {
     // 「名录里没有通关记录」（死在第 5 层的玩家也在这一支）。改为咬「名录」这条规则本身。
     out.hintAtPasteNone = !!out.hintAtPaste && out.hintAtPaste.indexOf('记进名录') >= 0;
     // 造一局比朋友更深的成绩（11 层 > 9 层），再开一次榜：同一句必须当场改口
+    // `myRun` 造的是**当前刻度**的存档（总进度号 f），所以必须一起盖 `fs` 戳——
+    // 不盖戳时 `migrateFloorRecs` 会把 11 读成 28（22 刻度第 11 层＝主塔第 2 层），
+    // 判定句据此算出「比他高 19 层」。
     var myRun = function (f) {
-      return JSON.stringify([{ floor: f, steps: 300, time: 240, ending: 'plain', vow: 'none', seal: 'ward', level: 12, goals: 3, margin: '' }]);
+      return JSON.stringify([{ floor: f, fs: w.View.FLOOR_SCALE, steps: 300, time: 240, ending: 'plain', vow: 'none', seal: 'ward', level: 12, goals: 3, margin: '' }]);
     };
     w.localStorage.setItem('towermates_board', myRun(11));
     w.__tm.openBoard();
@@ -353,13 +360,17 @@ async function run() {
 
     // 自己贴自己的码：不许当朋友进榜。
     // 贴的必须是「自己另一局」而不是名录第一局——旧实现只跟第一局比字符串，拿第一局测会假绿。
+    // 层号必须与下面那局「我自己」逐字段一致（`View.sameRun` 比的是 floor）：46 刻度下是 30，
+    // 老探针写 11 时两边一个读数老刻度一个读数新刻度，守卫静默失效、贴自己的码成了朋友。
     var selfCode = w.Challenge.encode({
-      ending: 'plain', vow: 'greed', floor: 11, level: 15, steps: 700, time: 900,
+      ending: 'plain', vow: 'greed', floor: 30, level: 15, steps: 700, time: 900,
       seal: 'name', goals: 2, margin: 'A',
     });
     w.localStorage.setItem('towermates_board', JSON.stringify([
-      { ending: 'true', vow: 'none', floor: 12, level: 18, steps: 1500, time: 3000, seal: 'clear', goals: 4, margin: 'S', daily: '' },
-      { ending: 'plain', vow: 'greed', floor: 11, level: 15, steps: 700, time: 900, seal: 'name', goals: 2, margin: 'A', daily: '' },
+      // 46 刻度 + fs 戳：12/11 是 22 刻度时代的塔顶层号，读到 46 刻度会被折成 29/28
+      // （名次与「贴自己的码」守卫都靠 floor 逐字段比，折错就全错）
+      { ending: 'true', vow: 'none', floor: 39, fs: 46, level: 18, steps: 1500, time: 3000, seal: 'clear', goals: 4, margin: 'S', daily: '' },
+      { ending: 'plain', vow: 'greed', floor: 30, fs: 46, level: 15, steps: 700, time: 900, seal: 'name', goals: 2, margin: 'A', daily: '' },
     ]));
     // 榜单要先按新名录重画一次，否则量到的是上一帧的 DOM（贴自己的码会被拒，界面不再重绘）
     var allTabX = d.querySelector('#boardTabs .btab[data-f="all"]');
