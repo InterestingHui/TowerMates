@@ -30,6 +30,7 @@
 |---|---|---|---|
 | 自动@17:30 | [已中断·18:0x 被四塔重排打断，遗留 tools/newplayer-check.html 未收] | 17:30 | — |
 | TowerMates@18:1x | [本轮·含部署] 开局 CG 等图：未就绪不露旧矢量（bd-wait）+ 预载分批 | 18:12 | js/backdrops.js / js/scenes.js / js/main.js / css/style.css / tools/{scene,motion,code-test} |
+| TowerMates@20:3x | [用户直令·含部署] 开局对白 BGM 重做（次低频/拍频 → 130–660Hz 纯律和声 + 对白 ducking） | 20:38 | js/main.js（仅 Sound 段 + playStory/closeDialog）/ tools/audio-probe.html |
 
 
 

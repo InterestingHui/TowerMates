@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="UTF-8"><title>audio-probe</title>
+<style>
+body{margin:0;background:#05070c;color:#8ef;font:12.5px/1.6 monospace}
+#f{width:430px;height:640px;border:0;display:block}
+#out{padding:10px;white-space:pre-wrap}
+</style>
+</head>
+<body>
+<iframe id="f"></iframe>
+<pre id="out">running…</pre>
+<script>
+// 开局音频体检：玩家报「开局对白时的 BGM 像白噪音」。
+// 无头环境听不见，但可以量「到底哪些频率在响」——把所有振荡器按频段归类，
+// 次低频（<80Hz）在手机小喇叭上放不出来，只剩纸盆的噗噗声，这就是白噪感的来源。
+// 跑法：chrome --headless --dump-dom "http://127.0.0.1:PORT/tools/audio-probe.html?gate=1"
+const f = document.getElementById('f');
+const out = document.getElementById('out');
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const R = [];
+function rec(name, ok, note) {
+  R.push({ name, ok: !!ok, note: note || '' });
+  out.textContent = R.map((r) => `${r.ok ? '✓' : '✗'} ${r.name}${r.note ? ' — ' + r.note : ''}`).join('\n');
+  document.title = (R.every((r) => r.ok) ? 'PASS|' : 'FAIL|') + R.map((r) => (r.ok ? '1' : '0')).join('');
+}
+async function waitFor(fn, timeout = 8000, step = 10) {
+  const t0 = performance.now();
+  while (performance.now() - t0 < timeout) {
+    let v = null;
+    try { v = fn(); } catch (e) {}
+    if (v) return v;
+    await wait(step);
+  }
+  return null;
+}
+
+// 记账版 AudioContext：不发声，只记下「谁在什么时候用什么频率响了、多大声」。
+const FAKE = `(function(){
+  const OSCS = [];
+  window.__audit = OSCS;
+  let OID = 0, GID = 0;
+  const GAINS = {};
+  const now = () => performance.now() / 1000;
+  function param(v){
+    return {
+      _v: v, _peak: 0,
+      get value(){ return this._v; },
+      set value(x){ this._v = x; if (x > this._peak) this._peak = x; },
+      setValueAtTime(x){ this.value = x; return this; },
+      exponentialRampToValueAtTime(x){ if (x > this._peak) this._peak = x; return this; },
+      linearRampToValueAtTime(x){ if (x > this._peak) this._peak = x; return this; },
+      setTargetAtTime(x){ if (x > this._peak) this._peak = x; return this; },
+      cancelScheduledValues(){ return this; },
+    };
+  }
+  class FakeCtx {
+    constructor(){ this.destination = { isDest: true }; this.state = 'running'; }
+    get currentTime(){ return now(); }
+    resume(){ this.state = 'running'; return Promise.resolve(); }
+    createGain(){
+      const g = { _id: ++GID, gain: param(1), _sink: null,
+        connect(n){ this._sink = n; return n; } };
+      GAINS[g._id] = g;
+      return g;
+    }
+    createOscillator(){
+      const o = { _id: ++OID, type: 'sine', frequency: param(440), _sink: null, _started: 0,
+        connect(n){ this._sink = n; return n; },
+        start(){ this._started = now(); } ,
+        stop(){},
+      };
+      // start 时把频率与最终增益记下来（代码里 gain 的 ramp 都在 start 之前设好）
+      const origStart = o.start.bind(o);
+      o.start = () => {
+        origStart();
+        const g = o._sink && o._sink.gain ? o._sink.gain : null;
+        OSCS.push({ at: +o._started.toFixed(2), f: +o.frequency.value.toFixed(2), type: o.type,
+          gain: g ? +g.value.toFixed(5) : null, peak: g ? +g._peak.toFixed(5) : null });
+      };
+      return o;
+    }
+  }
+  window.AudioContext = FakeCtx;
+  window.webkitAudioContext = FakeCtx;
+})();
+`;
+
+(async () => {
+  try {
+    await new Promise((res) => { f.onload = () => res(); f.src = '/index.html?dev=1'; });
+    const w = f.contentWindow;
+    const ok0 = await waitFor(() => w.__tm && w.Engine, 8000);
+    rec('P0 游戏载入', !!ok0, ok0 ? '' : '等不到 __tm');
+    await wait(200);
+
+    // 换成记账版的 AC（此刻还没有任何 AudioContext —— 玩家没点过任何东西）
+    w.__tm.sound.reset();
+    const inj = w.document.createElement('script');
+    inj.textContent = FAKE;
+    w.document.body.appendChild(inj);
+    const LOG = w.__audit;
+    rec('P0b 记账版 AC 已接管 · 新版音乐引擎', typeof w.__tm.sound.duck === 'function', 'duck=' + typeof w.__tm.sound.duck);
+
+    // 走玩家真实开局：选塔 → 立誓（无誓）→ 序章对白
+    const calls = [];
+    const oSM = w.__tm.sound.setMotif.bind(w.__tm.sound);
+    const oSP = w.__tm.sound.setPad.bind(w.__tm.sound);
+    w.__tm.sound.setMotif = (f) => { calls.push('motif:' + f); return oSM(f); };
+    w.__tm.sound.setPad = (f) => { calls.push('pad:' + f); return oSP(f); };
+    let step = '';
+    try {
+      w.__tm.openTower(null, { fresh: true });
+      await wait(120);
+      step = 'openTower ok, 卡片数=' + (w.document.querySelectorAll('#towerList .tw-card').length);
+      const picked = w.__tm.pickTower('rust');
+      await wait(160);
+      step += ' · pick=' + picked + ' vowOpen=' + w.document.getElementById('vowOverlay').classList.contains('show');
+      w.__tm.chooseVow('none');
+      await wait(3200);
+      step += ' · state=' + (w.Engine.state() ? '有' : '无');
+    } catch (e) { step += ' · 异常 ' + (e && e.message); }
+    const inDialog = !!(w.__tm.busyState && w.__tm.busyState().typing);
+    rec('P1 开局并进到序章对白', inDialog, `对白中=${inDialog} · ${step}`);
+
+    // 再等一会儿，让动机的第一次调度（gap*0.45）落到时钟上
+    await wait(3000);
+
+    // 用户说的「开局对白」是进塔后第 1 层的那段（序章在前面，那时还没有楼层音乐）。
+    // 点掉对白往下走，直到真的进层。
+    for (let i = 0; i < 24 && w.__tm.busyState().typing; i++) {
+      w.document.getElementById('dlgBox').click();
+      await wait(90);
+    }
+    await wait(1200);
+    let probeNote = '';
+    try {
+      probeNote = 'music=' + w.__tm.Settings.music + ' hidden=' + w.document.hidden
+        + ' floor=' + (w.Engine.state() ? w.Engine.state().floor : '—')
+        + ' calls=[' + calls.join(',') + '] typing=' + !!w.__tm.busyState().typing
+        + ' osc=' + LOG.length;
+    } catch (e) { probeNote += ' · 异常 ' + (e && e.message); }
+    const all = LOG.slice();
+    rec('P2 进塔后音乐层状态', true, probeNote);
+
+    const bands = { sub: 0, low: 0, mid: 0, high: 0 };
+    const subList = [];
+    all.forEach((o) => {
+      if (o.f < 80) { bands.sub++; subList.push(o.f + 'Hz@' + o.at + 's'); }
+      else if (o.f < 200) bands.low++;
+      else if (o.f < 800) bands.mid++;
+      else bands.high++;
+    });
+    rec('P2 进塔后确有声音', all.length > 0, `振荡器 ${all.length} 个（次低 ${bands.sub} / 低 ${bands.low} / 中 ${bands.mid} / 高 ${bands.high}）`);
+    // 音乐层的频段口径：本层动机 130–950Hz，和弦垫 130–700Hz。音效（talk 400 / 打击 <500）会混进来，
+    // 所以这里只守两条硬线：不许有次低频，且音乐层必须真的起来（和弦垫 6 根 + 动机若干）。
+    const musical = all.filter((o) => o.f >= 130 && o.f <= 1300);
+    rec('P3 次低频（<80Hz）不该出现在手机喇叭上', bands.sub === 0,
+      bands.sub ? '次低频：' + subList.slice(0, 12).join(' ') : '干净');
+    rec('P4 和弦垫 + 动机都在 130–1300Hz（小喇叭放得出来）', musical.length >= 6,
+      `该频段 ${musical.length} 个 · 全表 ${all.length} 个`);
+
+    // 明细：给人工看的前 24 条（放进最后一行的 note，免得被 rec 的重绘覆盖）
+    const detail = all.slice(0, 24).map((o) => `${String(o.at).padStart(6)}s ${String(o.f).padStart(8)}Hz ${o.type} peak=${o.peak}`).join(' / ');
+    rec('G 汇总', R.every((r) => r.ok), R.filter((r) => !r.ok).length + ' 项未过 / 共 ' + R.length + '\n\n--- 实际发声清单 ---\n' + detail);
+  } catch (e) {
+    rec('X 探针异常', false, String(e && e.message || e));
+  }
+})();
+</script>
+</body>
+</html>

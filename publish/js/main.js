@@ -509,6 +509,8 @@
   const Sound = (() => {
     let actx = null;
     let music = null;
+    let bus = null;
+    let ducked = false;
     function ctxOnly() {
       if (!actx) {
         const AC = window.AudioContext || window.webkitAudioContext;
@@ -540,70 +542,179 @@
       o.start(t0);
       o.stop(t0 + dur + 0.03);
     }
+    // ---------- 环境音乐：总线 + 和声垫 + 层动机 + Boss 张力 ----------
+    // 2026-11-29 整段重做。旧版的「环境音乐」实际是 29–55Hz 的次低频垫音，外加一对
+    // 55 / 55.7Hz 的振荡器（差 0.7Hz ⇒ 每 1.43 秒涌一次）。手机小喇叭放不出这个频段，
+    // 只剩纸盆的噗噗声——玩家报的「开局对白像白噪音」就是它：对白时音效全停，
+    // 这团嗡鸣单独露出来，最刺耳。
+    // 新版把和声整体搬到 130–660Hz（小喇叭的主工作区），音程改用纯律比值
+    // （3:2 纯五度、6:5 小三度）而不是十二平均律，从根上消掉慢速拍频。
+    function busOf(c) {
+      if (!c) return null;
+      if (bus && bus.c === c) return bus;
+      const master = c.createGain();
+      master.gain.value = ducked ? 0.3 : 0.6;
+      const lp = typeof c.createBiquadFilter === 'function' ? c.createBiquadFilter() : null;
+      if (lp) {
+        lp.type = 'lowpass';
+        lp.frequency.value = 2400;
+        lp.Q.value = 0.3;
+        master.connect(lp).connect(c.destination);
+      } else {
+        master.connect(c.destination);
+      }
+      bus = { c, master };
+      return bus;
+    }
+    // 对白时把整条音乐压下去：人说话的段落不需要和声抢注意力，
+    // 也让「对话时背景很吵」不用靠玩家手动关音乐来躲。
+    function duck(on) {
+      ducked = !!on;
+      if (!bus) return;
+      try {
+        const t = bus.c.currentTime;
+        bus.master.gain.cancelScheduledValues(t);
+        bus.master.gain.setTargetAtTime(ducked ? 0.3 : 0.6, t, 0.6);
+      } catch (e) {}
+    }
+
+    const TOWER_ROOT = { rust: 146.83, ash: 196.0, bell: 220.0, main: 174.61 };
+    // 每座塔一个根音（都在 130–220Hz），越深越沉；最多降两个全音——再降就掉进次低频，
+    // 那正是这一版要摆脱的东西。返回 0 表示「这一层不放和声」（开场/结算等非楼层状态）。
+    function keyFor(floor) {
+      if (typeof floor !== 'number' || floor < 0) return 0;
+      const t = D.towerOf(floor);
+      if (!t) return 0;
+      const n = D.floorNo(floor);
+      const base = TOWER_ROOT[t.id] || 174.61;
+      const len = (t.floors && t.floors.length) || 5;
+      const drop = Math.min(2, Math.floor((n - 1) * 3 / len));
+      return base * Math.pow(2, -drop * 2 / 12);
+    }
+    // Boss 层：一根低音柱 + 两声一组的心跳，而不是一根持续的嗡。
+    // 威胁感来自「有节奏地逼近」，不是来自「音量很大」。
     function startMusic() {
       stopMusic();
       if (!Settings.music) return;
       const c = ensure();
-      if (!c) return;
-      music = { oscs: [] };
-      [55, 55.7, 82.5].forEach((f, i) => {
-        const o = c.createOscillator();
-        const g = c.createGain();
-        o.type = i === 2 ? 'triangle' : 'sine';
-        o.frequency.value = f;
-        g.gain.value = i === 2 ? 0.006 : 0.011;
-        o.connect(g).connect(c.destination);
-        o.start();
-        music.oscs.push(o);
-      });
+      const b = busOf(c);
+      if (!c || !b) return;
+      let key = 146.83;
+      try { const st = Engine.state(); if (st) key = keyFor(st.floor) || key; } catch (e) {}
+      const root = Math.max(82, key * 0.5);
+      const t0 = c.currentTime;
+      const g = c.createGain();
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(0.011, t0 + 3);
+      g.connect(b.master);
+      const o = c.createOscillator();
+      o.type = 'triangle';
+      o.frequency.setValueAtTime(root, t0);
+      o.connect(g);
+      o.start(t0);
+      music = { root, g, oscs: [o], timer: null };
+      const beat = () => {
+        if (!music) return;
+        const cc = actx;
+        const bb = busOf(cc);
+        if (!cc || !bb) return;
+        [0, 0.24].forEach((d, i) => {
+          const tt = cc.currentTime + d;
+          const bo = cc.createOscillator();
+          const bg = cc.createGain();
+          bo.type = 'sine';
+          bo.frequency.setValueAtTime(root * 2.2, tt);
+          bo.frequency.exponentialRampToValueAtTime(root * 0.9, tt + 0.16);
+          bg.gain.setValueAtTime(0.0001, tt);
+          bg.gain.exponentialRampToValueAtTime(i ? 0.017 : 0.03, tt + 0.012);
+          bg.gain.exponentialRampToValueAtTime(0.0001, tt + 0.34);
+          bo.connect(bg).connect(bb.master);
+          bo.start(tt);
+          bo.stop(tt + 0.38);
+        });
+        music.timer = setTimeout(beat, 2600);
+      };
+      music.timer = setTimeout(beat, 1400);
     }
     function stopMusic() {
-      if (music) {
-        music.oscs.forEach((o) => { try { o.stop(); } catch (e) {} });
-        music = null;
-      }
+      if (!music) return;
+      clearTimeout(music.timer);
+      const cur = music;
+      music = null;
+      try {
+        const t = actx ? actx.currentTime : 0;
+        cur.g.gain.cancelScheduledValues(t);
+        cur.g.gain.setTargetAtTime(0.0001, t, 0.7);
+      } catch (e) {}
+      setTimeout(() => cur.oscs.forEach((o) => { try { o.stop(); } catch (e) {} }), 2600);
     }
+    // 和弦表：三个和弦轮转，比值都是纯律（4/3、6/5、3/2、8/5），
+    // 切换时音高彼此接近，听感是「和声在缓慢移动」，不是「换了一首歌」。
+    const CHORDS = [
+      [1, 1.2, 1.5],        // i   小三
+      [1.3333, 1.6, 2],     // iv  下属
+      [1.6, 2, 2.4],        // VI  大六
+    ];
     let pad = null;
+    function chordAt(c, b, root, notes, fadeIn) {
+      const t = c.currentTime;
+      const g = c.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.0072, t + fadeIn);
+      g.connect(b.master);
+      const oscs = [];
+      // 每个和弦音配一个八度上的弱泛音（gain ×0.16）：纯正弦三音会显得扁、
+      // 像测试音；一点八度泛音就有人味，而且不会产生拍频（整数倍频差 0）。
+      notes.forEach((ratio) => {
+        [[1, 1], [2, 0.16]].forEach(([mul, amp]) => {
+          const o = c.createOscillator();
+          const ga = c.createGain();
+          o.type = 'sine';
+          o.frequency.setValueAtTime(root * ratio * mul, t);
+          ga.gain.value = amp;
+          o.connect(ga).connect(g);
+          o.start(t);
+          oscs.push(o);
+        });
+      });
+      return { g, oscs };
+    }
+    function fadeOutVoice(c, v) {
+      try {
+        const t = c.currentTime;
+        v.g.gain.cancelScheduledValues(t);
+        v.g.gain.setTargetAtTime(0.0001, t, 1.2);
+      } catch (e) {}
+      setTimeout(() => v.oscs.forEach((o) => { try { o.stop(); } catch (e) {} }), 6200);
+    }
     function stopPad() {
       if (!pad) return;
       const cur = pad;
       pad = null;
-      try {
-        cur.g.gain.cancelScheduledValues(actx.currentTime);
-        cur.g.gain.setTargetAtTime(0.0001, actx.currentTime, 0.35);
-        setTimeout(() => cur.o.forEach((x) => { try { x.stop(); } catch (e) {} }), 1400);
-      } catch (e) {}
+      clearTimeout(cur.timer);
+      if (cur.voice) fadeOutVoice(cur.c, cur.voice);
     }
-    // 深层垫音：越往上基频越低，锁梁最沉
-    const PAD = [0, 0, 0, 55, 49, 43.65, 41.2, 38.9, 36.7, 34.65, 32.7, 30.87, 29.14,
-      46.2, 44.1, 41.2, 48.0, 45.9, 43.0, 50.5, 48.0, 45.2];   // 13–21 三座齿塔
-    // 四塔 46 层：PAD 只写到手写的那 22 层，其余按「塔的基音 × 越深越低」派生。
-    // 没有这一层派生，进第 24 层之后背景垫音整段消失（旧版 13–21 就踩过一次）。
-    const PAD_BASE = { rust: 46.2, ash: 44.1, bell: 41.2, main: 36.7 };
-    function padFor(floor) {
-      if (PAD[floor] !== undefined) return PAD[floor];
-      const t = D.towerOf(floor);
-      const n = D.floorNo(floor);
-      return (PAD_BASE[t.id] || 36.7) * Math.pow(0.94, n - 1);
-    }
+    // 换和弦不换振荡器是不行的（频率会滑音），但也不用重建整条链：
+    // 新和弦交叉淡入 3.2 秒、旧和弦淡出，中间有 4 秒的重叠 ⇒ 听起来像「呼吸」。
     function setPad(floor) {
-      const f = padFor(floor);
-      if (!Settings.music || !f) { stopPad(); return; }
-      if (pad && pad.freq === f) return;
+      const key = keyFor(floor);
+      if (!Settings.music || !key) { stopPad(); return; }
+      if (pad && pad.key === key) return;
       stopPad();
       const c = ensure();
-      if (!c) return;
-      const g = c.createGain();
-      g.gain.setValueAtTime(0.0001, c.currentTime);
-      g.gain.exponentialRampToValueAtTime(0.014, c.currentTime + 2.6);
-      g.connect(c.destination);
-      const o1 = c.createOscillator(); o1.type = 'sine'; o1.frequency.value = f;
-      const o2 = c.createOscillator(); o2.type = 'triangle'; o2.frequency.value = f * 1.5;
-      const g2 = c.createGain(); g2.gain.value = 0.3;
-      o1.connect(g);
-      o2.connect(g2).connect(g);
-      o1.start(); o2.start();
-      pad = { freq: f, o: [o1, o2], g };
+      const b = busOf(c);
+      if (!c || !b) return;
+      const cur = { c, key, idx: 0, voice: null, timer: null };
+      pad = cur;
+      const turn = (first) => {
+        if (pad !== cur) return;
+        const v = chordAt(c, b, cur.key, CHORDS[cur.idx % CHORDS.length], first ? 5.5 : 3.2);
+        if (cur.voice) fadeOutVoice(c, cur.voice);
+        cur.voice = v;
+        cur.idx++;
+        cur.timer = setTimeout(() => turn(false), 7600);
+      };
+      turn(true);
     }
 
     // ---------- 每层的旋律动机 ----------
@@ -668,30 +779,35 @@
         let acc = 0;
         cfg.steps.forEach(([semi, dur]) => {
           const f = cfg.root * Math.pow(2, semi / 12);
-          beepTone(f, dur, 0.013, acc);
-          beepTone(f * 2, dur * 0.8, 0.0035, acc + 0.02);
-          acc += dur * 0.92;
+          // 每个音之间留 25% 的空隙。旧版是 0.92（首尾相咬），四个音连成一根不停的嗡，
+          // 听不出「一个一个的音」，只剩一团持续的中频——这也是白噪感的一半来源。
+          bellTone(f, Math.max(0.9, dur * 1.7), 0.010, acc);
+          acc += dur * 1.25;
         });
         cur.timer = setTimeout(once, cfg.gap + acc * 1000);
       };
       cur.timer = setTimeout(once, cfg.gap * 0.45);
     }
 
-    // 动机用的音色：慢起、慢落，像远处有人在敲钟
-    function beepTone(freq, dur, gain, delay) {
+    // 动机音色：基音 + 2.76 倍的非整数泛音（钟的第二分音），快起音、长衰减。
+    // 旧版叠的是 f*2——正好八度，听起来像电子琴按了一下；2.76 才有「敲在金属上」的实体感。
+    function bellTone(freq, dur, gain, delay) {
       const c = ensure();
-      if (!c) return;
+      const b = busOf(c);
+      if (!c || !b) return;
       const t0 = c.currentTime + (delay || 0);
-      const o = c.createOscillator();
-      const g = c.createGain();
-      o.type = 'sine';
-      o.frequency.setValueAtTime(freq, t0);
-      g.gain.setValueAtTime(0.0001, t0);
-      g.gain.exponentialRampToValueAtTime(gain, t0 + Math.min(0.22, dur * 0.35));
-      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-      o.connect(g).connect(c.destination);
-      o.start(t0);
-      o.stop(t0 + dur + 0.05);
+      [[1, gain, 0.06, 1], [2.76, gain * 0.2, 0.04, 0.5]].forEach(([mul, amp, atk, tail]) => {
+        const o = c.createOscillator();
+        const g = c.createGain();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(freq * mul, t0);
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.exponentialRampToValueAtTime(amp, t0 + atk);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + Math.max(atk + 0.05, dur * tail));
+        o.connect(g).connect(b.master);
+        o.start(t0);
+        o.stop(t0 + dur + 0.05);
+      });
     }
 
     const map = {
@@ -736,8 +852,8 @@
       names: () => Object.keys(map),
       // 自检专用：停掉一切声音并丢掉 AudioContext，好让探针换上假 AC 从零计数。
       // 玩家路径不会调用它（无 UI 入口）。
-      reset() { stopMotif(); stopPad(); stopMusic(); actx = null; },
-      startMusic, stopMusic, setPad, setMotif, stopMotif,
+      reset() { stopMotif(); stopPad(); stopMusic(); bus = null; actx = null; },
+      startMusic, stopMusic, setPad, setMotif, stopMotif, duck,
     };
   })();
 
@@ -1821,6 +1937,12 @@
     if (Engine.state() && !covered()) { try { Renderer.draw(Engine.state()); } catch (e) {} }
     const script = Array.isArray(key) ? key : S[key];
     if (!script) { if (cb) cb(); return; }
+    const stStory = Engine.state();
+    // 序章那四幕发生在 enterFloor 之前，此刻还没有楼层和声——旧版在这里是彻底静音，
+    // 玩家听到的「开局对白」实际是下一层才起来的动机。这里补一层极淡的和声垫：
+    // 只有剧情脚本（不是数组形式的提示对白）才起，免得每次提示条都带一段音乐进来。
+    if (!Array.isArray(key) && stStory) Sound.setPad(stStory.floor);
+    Sound.duck(true);
     const lines = script.map((row) => {
       if (Array.isArray(row)) return { who: row[0] || '', text: row[1] || '', mood: row[2] || '' };
       return { who: '', text: String(row), mood: '' };
@@ -1912,6 +2034,7 @@
 
   function closeDialog() {
     el.dialogOverlay.classList.remove('show', 'hint-mode');
+    Sound.duck(false);
     clearTimeout(hintAuto);
     hintAuto = null;
     if (window.Scenes) Scenes.hide();
