@@ -142,6 +142,33 @@ if (!process.argv.includes('--no-shot')) {
         if (!good) failAt(true);
         console.log((good ? '✓' : '✗') + ` scene ${scene} ${(size / 1024).toFixed(0)}KB`);
       }
+      // 关键屏补一道「拍对了没有」（2026-11-29 08:0x 加练美术焦点C 的连带）：
+      // 体积只证明「画了东西」，证明不了「画的是这一屏」。实证——三张结算图曾经拍的都是立誓页
+      // （129KB，比真结算页还大），闸门天天绿。这里挑六屏再跑一次 --dump-dom 读 `SHOW=`（探针在
+      // shot.html 末尾回报「最后真正开着哪些浮层」），只查一次 DOM，代价约 2s/屏。
+      console.log('== 附加 · 关键屏拍对了没有 ==');
+      {
+        const os = require('os');
+        const EXPECT = {
+          death: 'endOverlay', death1: 'endOverlay', rustdeath: 'endOverlay', end: 'endOverlay',
+          collection: 'collectionOverlay', towers: 'towerOverlay',
+        };
+        for (const [scene, ov] of Object.entries(EXPECT)) {
+          const p = spawnSync(chrome, [
+            '--headless=new', '--disable-gpu', '--no-sandbox', '--no-first-run', '--disable-extensions',
+            '--user-data-dir=' + path.join(os.tmpdir(), 'tm-show-' + scene + '-' + process.pid),
+            '--virtual-time-budget=12000', '--dump-dom',
+            `http://127.0.0.1:${PORT}/tools/shot.html?scene=${scene}`,
+          ], { encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 });
+          const t = p.stdout || '';
+          const m = /data-show="([^"]*)"/.exec(t);
+          const open = m && m[1] ? m[1].split(',') : [];
+          const ok2 = !!m && open.indexOf(ov) >= 0;
+          if (!ok2) failAt(true);
+          console.log((ok2 ? '✓' : '✗') + ` ${scene} 开着 ${open.length ? open.join(',') : 'none'}`
+            + (ok2 ? '' : (m ? ` · 缺 ${ov}` : ' · 读不到 data-show（探针没跑完？）')));
+        }
+      }
       // 第八勇者线全链路：踩断剑 → 认剑变体 → 平结局三件（熔灯句/替川胶囊/执剑者成就）
       console.log('== 附加 · 第八勇者线全链路 ==');
       {

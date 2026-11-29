@@ -1444,6 +1444,17 @@
             + ' fullText=' + nm.textContent + ' @' + window.innerWidth);
         } else q2.push('chuanRow=MISSING rows=' + rows.length);
       }
+      // 闸门用：汇报「这一屏最后真正开着哪些浮层」。
+      // 为什么需要它：截图闸门只按文件体积判绿，而**拍到错屏**的图往往比正确的还大
+      // （2026-11-29 04:0x 实证：三张结算图拍的是立誓页，129KB，比真结算页还大，闸门一直绿）。
+      // 体积证明不了「拍对了」，只有 DOM 知道。
+      // 走 `<html data-show>` 而不是 errBox：errBox 是**画在画面左上角**的（fixed + z-index 99），
+      // 每屏多一行绿字会把 64 张截图全污染，而目检的正是这些图。
+      {
+        const openOv = Array.from(d.querySelectorAll('.overlay.show'))
+          .map((x) => x.id).filter(Boolean);
+        document.documentElement.dataset.show = openOv.join(',');
+      }
       // sword 场景：sword 分支内部已把全链路断言写进 errBox（out 数组），此处不再覆盖；
       // 若走到这里 errBox 仍是空的，说明分支中途抛错且未被捕获——补一行现场
       if (q.get('scene') === 'sword' && !errBox.textContent) {
