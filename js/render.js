@@ -141,27 +141,47 @@
   }
 
   // ---------- 楼层配置 ----------
-  // 光照明暗：沿塔身单调加深（6 层时代的数据在 12 层扩层后出现锯齿——
-  // 第 8 层比第 7 层亮、第 12 层突然最深，破坏"越爬越深"的心理暗示）
-  // 2026-11-28：末尾 9 位是三座齿塔（13–21）。齿塔在主塔脚下，光比主塔入口更浅，
-  // 不参与「越爬越深」那条单调线——它们是同一座塔的三枚齿，不是主塔的楼层。
-  const FLOOR_MOOD = [0.13, 0.16, 0.19, 0.22, 0.25, 0.28, 0.31, 0.34, 0.36, 0.38, 0.40, 0.42, 0.44,
-    0.15, 0.17, 0.19, 0.16, 0.18, 0.20, 0.17, 0.19, 0.21];
-  const WALL_MAT = ['brick', 'brick', 'stone', 'wet', 'stone', 'charred', 'wet', 'stone', 'wet', 'stone', 'charred', 'stone', 'wet',
-    'brick', 'wet', 'brick', 'stone', 'brick', 'stone', 'wet', 'stone', 'charred'];
-  // 每层地砖底色：锁梁六层各有自己的温度
-  const FLOOR_TINT = [
-    null, null, null, ['#12101c', '#0f0d18'], null, ['#1a1016', '#160e13'],
-    ['#101a22', '#0d161d'], ['#1a1712', '#161310'], ['#1b1510', '#17110d'],
-    ['#191a20', '#15161b'], ['#15131a', '#111016'], ['#1c1014', '#170d10'], ['#0d1420', '#0a111a'],
-    // 齿塔：锈 / 灰 / 钟，各一层温度
-    ['#1a1510', '#16120e'], ['#1a1712', '#161310'], ['#1b1410', '#17100c'],
-    ['#1a1816', '#161412'], ['#191715', '#151311'], ['#1b1815', '#171410'],
-    ['#12161c', '#0f1218'], ['#141820', '#111519'], ['#161a22', '#13161d'],
-  ];
+  // 每层的「看」＝光暗 / 墙材 / 地砖底色。
+  // 这三样原本是三张按层号排的字面量（22 条，对应 13 主塔 + 9 齿塔的旧世界）。
+  // 2026-11-29 重排成 46 层后整体错位：灰塔（第 6–13 层）分到 0.28–0.44，成了全程最深的一段；
+  // 无名塔 20 层全落在 `|| 0.24` 兜底上——同亮、同墙材、同地色，最后 43% 的「越爬越深」断线。
+  // 改成「按塔给区间、按塔内进度插值」：以后扩容只改这里的一行数字，层号怎么排都不会再错位。
+  // 四段区间首尾相接（锈 0.13–0.17 → 灰 0.17–0.22 → 钟 0.22–0.27 → 无名 0.27–0.42），
+  // 全程一条单调线：玩家从齿塔走到锁芯，光是匀速沉下去的，中途不会反亮。
+  const TOWER_LOOK = {
+    rust: { mood: [0.13, 0.17], wall: ['brick', 'wet'], tint: ['#1b1510', '#17130f'] },
+    ash: { mood: [0.17, 0.22], wall: ['charred', 'stone'], tint: ['#181518', '#141216'] },
+    bell: { mood: [0.22, 0.27], wall: ['stone', 'wet', 'stone'], tint: ['#101a23', '#0c151d'] },
+    main: { mood: [0.27, 0.42], wall: ['stone', 'brick', 'wet', 'stone', 'charred'], tint: ['#1a1a20', '#0e1016'] },
+  };
+  const LOOK_FALLBACK = { mood: 0.24, wall: 'stone', tint: null };
+
+  function mixHex(a, b, t) {
+    const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.substr(i, 2), 16));
+    const A = rgb(a), B = rgb(b);
+    return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join('');
+  }
+
+  const _lookCache = {};
+  function lookOf(i) {
+    if (_lookCache[i]) return _lookCache[i];
+    const tw = D.towerOf ? D.towerOf(i) : null;
+    const spec = (tw && TOWER_LOOK[tw.id]) || null;
+    if (!spec) return LOOK_FALLBACK;
+    const pos = i - tw.floors[0];
+    const span = Math.max(1, tw.floors.length - 1);
+    const t = Math.min(1, Math.max(0, pos / span));
+    const look = {
+      mood: +(spec.mood[0] + (spec.mood[1] - spec.mood[0]) * t).toFixed(3),
+      wall: spec.wall[pos % spec.wall.length],
+      tint: mixHex(spec.tint[0], spec.tint[1], t),
+    };
+    _lookCache[i] = look;
+    return look;
+  }
 
   // 塔皮肤（2026-11-28 主题轮）：塔对象上的 paint 决定这一层的墙 / 地 / 火光 / 地纹。
-  // 主塔没有 paint，继续走上面那三张按层的表（四章各有温度）；
+  // 主塔没有 paint，走上面 lookOf 的按塔派生（光 / 墙材 / 地色各有区间）；
   // 齿塔三座此前只有布局不同、材质是同一套石灰，远远看仍是同一座塔。
   function paintOf(floor) {
     const tw = D.towerOf ? D.towerOf(floor) : null;
@@ -221,7 +241,7 @@
   function drawFloorTile(px, py, x, y) {
     const h = hash(x, y);
     const paint = paintOf(lastFloor);
-    const tint = (paint && paint.floor) || FLOOR_TINT[lastFloor];
+    const tint = (paint && paint.floor) || lookOf(lastFloor).tint;
     let base = (x + y) % 2 === 0 ? (tint ? tint[0] : '#101622') : (tint ? tint[1] : '#0d121c');
     ctx.fillStyle = base;
     ctx.fillRect(px, py, TILE, TILE);
@@ -254,7 +274,7 @@
   // ---------- 墙 ----------
   function drawWall(px, py, x, y) {
     const paint = paintOf(lastFloor);
-    const mat = (paint && paint.wall) || WALL_MAT[lastFloor] || 'stone';
+    const mat = (paint && paint.wall) || lookOf(lastFloor).wall;
     const plates = mat === 'iron';           // 铁板墙：不画砖缝，画拼板与铆钉
     const h = hash(x, y);
     let face = C.stone, edge = '#1b2130', deep = C.stone2;
@@ -2118,7 +2138,7 @@
 
   // ---------- 光照 ----------
   function drawLighting() {
-    const mood = FLOOR_MOOD[lastFloor] || 0.24;
+    const mood = lookOf(lastFloor).mood;
     const cx = disp.x * TILE + TILE / 2;
     const cy = disp.y * TILE + TILE / 2;
     const r0 = TILE * 0.75;

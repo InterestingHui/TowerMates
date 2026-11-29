@@ -495,5 +495,36 @@ if (fs.existsSync(path.join(ROOT, 'wechat'))) {
   console.log('✓ 微信工程收在 wechat/，根目录保持纯 Web 结构');
 }
 
+// ---------- 塔的「看」：每座塔都得有光暗区间 ----------
+// 2026-11-29 踩过：光暗 / 墙材 / 地砖底色原是三张**按层号排**的字面量（22 条，旧世界）。
+// 46 层重排后整体错位——灰塔（第 6–13 层）分到 0.28–0.44 成了全程最深的一段，
+// 无名塔 20 层全走 `|| 0.24` 兜底（同亮、同墙、同地色）。改成按塔派生后，这条闸门守三件事：
+// ①每座塔在 render.js 有配方，②区间向深走，③相邻两座首尾相接（走进去不会「反亮」）。
+const renderSrc = fs.readFileSync(path.join(ROOT, 'js/render.js'), 'utf8');
+const lookBlock = (renderSrc.match(/const TOWER_LOOK = \{([\s\S]*?)\n  \};/) || [])[1] || '';
+const lookDefs = {};
+for (const m of lookBlock.matchAll(/^\s{4}(\w+):\s*\{\s*mood:\s*\[\s*([\d.]+),\s*([\d.]+)\s*\]/gm)) {
+  lookDefs[m[1]] = [+m[2], +m[3]];
+}
+if (!Object.keys(lookDefs).length) err('render.js 里找不到 TOWER_LOOK（光暗配方表），闸门失效');
+D.towers.forEach((t) => {
+  const d = lookDefs[t.id];
+  if (!d) { err(`塔「${t.name}」(${t.id}) 在 TOWER_LOOK 里没有配方——这一层会回落到兜底亮度`); return; }
+  if (!(d[0] >= 0 && d[1] <= 1)) err(`塔「${t.name}」的光暗区间 ${d[0]}–${d[1]} 越出 0–1`);
+  if (!(d[1] > d[0])) err(`塔「${t.name}」的光暗区间 ${d[0]}–${d[1]} 没有向深走（末层不比首层暗）`);
+});
+Object.keys(lookDefs).forEach((id) => {
+  if (!D.towers.some((t) => t.id === id)) err(`TOWER_LOOK 里有「${id}」但数据里没有这座塔（改名后忘同步）`);
+});
+for (let i = 1; i < D.towers.length; i++) {
+  const a = lookDefs[D.towers[i - 1].id], b = lookDefs[D.towers[i].id];
+  if (a && b && b[0] < a[1] - 1e-9) {
+    err(`「${D.towers[i].name}」首层 ${b[0]} 比「${D.towers[i - 1].name}」末层 ${a[1]} 更亮——走进去会看到光反着走`);
+  }
+}
+if (Object.keys(lookDefs).length === D.towers.length) {
+  console.log('✓ 四座塔的光暗配方齐备：' + D.towers.map((t) => `${t.name} ${lookDefs[t.id][0]}→${lookDefs[t.id][1]}`).join(' / '));
+}
+
 console.log(bad === 0 ? '✓ 闸门自检通过' : `✗ 共 ${bad} 个问题`);
 process.exit(bad === 0 ? 0 : 1);
