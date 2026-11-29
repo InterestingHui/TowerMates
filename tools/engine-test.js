@@ -1252,21 +1252,26 @@ const storyAll = JSON.stringify(S);
 ok(storyAll.indexOf('半路') < 0 && storyAll.indexOf('村里') < 0, '剧情无「半路/村里」类歧义词（登塔不是赶路，故事在灰港镇）');
 ok(S.eighthSword.some((l) => String(l[1]).includes('第五层')) && String(S.eighthSword[1][1]).includes('秦权'), '断剑小传点破第五层，且信息源锚定秦权（拾取在 第5层，此时玩家还没见到塔顶的薇拉）');
 ok(S.eighthSword.every((l) => !String(l[1]).includes('薇拉')), '断剑小传不得引用薇拉的话（时间线：她还没出场）');
-ok(String(S.princessPlain[1][1]).includes('第五层'), '薇拉台词与他死在第五层互证（主塔第 5 层 = 榜单进度号 14）');
+ok(String(S.princessPlain[1][1]).includes('第五层'), '薇拉台词与他死在第五层互证（主塔第 5 层 = 榜单进度号 31）');
 ok(String(S.princessPlain[3][1]).includes('窗台') && String(S.princessPlain[3][1]).includes('海崖'), '绣帕传递链在薇拉台词里点破（窗台 → 风 → 海崖 → 国王）');
 ok(Array.isArray(S.princessPlainSword) && S.princessPlainSword.length === S.princessPlain.length && /半截剑|断剑/.test(String(S.princessPlainSword[1][1])), 'princessPlainSword 变体存在：带断剑时薇拉认出剑，行数与原段一致');
 ok(String(S.merchant[2][1]).includes('死在了上面'), '秤的铺垫仍在（断剑小传引用它）');
-ok(S.shadowRivals.some((r) => r.name === '第八位勇者·川' && r.floor === 14), '榜单第八勇者·川 floor:14（进度号；= 主塔第 5 层，断剑层/薇拉台词互证）');
+// 影子勇者的坐标（2026-11-30 加练 社交）：这里只钉字面值——**本文件跑的是 22 层旧世界快照**
+// （fixtures-legacy-world.js），算不出 46 刻度的「主塔第 2/3/5 层」。派生闸门在 code-test
+// （那边 vm 载的是真 data.js + story.js），这里守的是「别被顺手改回 11/12/14」。
+const shadowAt = (n) => 26 + n;   // 46 刻度：无名塔从下标 26 起 ⇒ 主塔第 n 层 = 27 + (n-1)
+ok(S.shadowRivals.map((r) => r.floor).join(',') === [2, 3, 5].map(shadowAt).join(','),
+  `影子勇者停在主塔第 2/3/5 层（46 刻度 ${[2, 3, 5].map(shadowAt).join('/')}；22 刻度时代的 11/12/14 已废弃）`);
 // 第八勇者线终章锚点（2026-11-13）：结局剑去处 / 榜单脚注互证 / 小传呼应
 ok(String(S.eighthSword[1][1]).includes('第五层'), '断剑小传点破第五层');
-ok(S.shadowRivals.some((r) => r.name === '第二位勇者·鸦' && r.floor === 11) && S.shadowRivals.some((r) => r.name === '第五位勇者·岩' && r.floor === 12), '榜单鸦 floor:11 / 岩 floor:12（进度号；= 主塔第 2/3 层）');
-ok(String(S.relicLore.steel[0][1]).includes('第 11 层') && String(S.relicLore.vigor[0][1]).includes('第 12 层'), '鸦/岩遗物小传与榜单脚注呼应（第 11/12 层，进度号）');
+ok(S.shadowRivals.some((r) => r.name === '第二位勇者·鸦' && r.floor === shadowAt(2)) && S.shadowRivals.some((r) => r.name === '第五位勇者·岩' && r.floor === shadowAt(3)), '榜单鸦/岩停在主塔第 2/3 层（与脚注同一组数）');
+ok(String(S.relicLore.steel[0][1]).includes('第 ' + shadowAt(2) + ' 层') && String(S.relicLore.vigor[0][1]).includes('第 ' + shadowAt(3) + ' 层'), '鸦/岩遗物小传与榜单脚注呼应（小传里的层号同一组数）');
 ok(S.princessPlainSword && S.princessPlainSword.some((l) => String(l[1]).includes('第五层')), '薇拉认剑变体保留第五层互证');
 ok(JSON.stringify(S).indexOf('剑断在第五层') < 0, '榜单脚注文本属于 main.js（RIVAL_NOTE），story.js 不重复维护');
 // 影子勇者的「结局」必须与「层数」是同一件事：三人都没走到塔顶（2 / 3 / 5 层），结局只能是空的。
 // 11-25 之前这里填 'plain'，榜上就成了「第五位勇者·岩 / 停在第 3 层 / 铁与霜」——
 // 铁与霜是打完碑魔在塔顶选的普通结局，死在第 3 层拿不到它。脚注、小传、数据三处得说同一件事。
-ok(S.shadowRivals.every((r) => r.floor < D.floors.length && !r.ending),
+ok(S.shadowRivals.every((r) => r.floor > 0 && r.floor < 46 && !r.ending),
   '影子勇者没到塔顶就不挂结局（榜上「层」与「结局」同一行不许互相打脸）');
 
 // 生僻字闸门：文案里不再出现玩家基本不认识的字（2026-11-12 用户反馈「门闩」的「闩」；同日用户再次点名：

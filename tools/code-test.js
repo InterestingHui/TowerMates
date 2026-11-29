@@ -336,6 +336,73 @@ ok(tie.rows[2].time === '1分40秒', '用时 100 秒渲染成 1分40秒');
   ok(mainSrc.indexOf('topFloor: D.floors.length') >= 0, '塔友榜拿真实塔层数');
 }
 
+// 影子勇者的坐标必须是「主塔第 2/3/5 层」的现算值，不是手写进度号（2026-11-30 加练 社交）。
+// 这组数两次被换刻度落在后面：11-28 三齿塔上线（13→22）补过一次，11-29 四塔重排（22→46）又漏了，
+// 于是 11/12/14 在 46 层里指到灰塔·灰廊 / 灰塔·炉口 / 钟塔·钟摆——榜上三个「爬主塔的人」
+// 死在灰塔和钟塔，而他们的小传、薇拉的「第五层」、断剑三处互证全在主塔。
+// 这里载**真** data.js + story.js 现算（engine-test 跑的是 22 层旧世界快照，算不出 46 刻度）。
+{
+  const vm = require('vm'), fsx = require('fs'), pth = require('path');
+  const w = {};
+  vm.runInNewContext(fsx.readFileSync(pth.join(__dirname, '..', 'js', 'data.js'), 'utf8'), { window: w });
+  vm.runInNewContext(fsx.readFileSync(pth.join(__dirname, '..', 'js', 'story.js'), 'utf8'), { window: w });
+  const RD = w.GAME_DATA || {};
+  const RS = w.STORY || {};
+  const mainT = (RD.towers || []).find((t) => t.id === 'main') || { floors: [] };
+  const at = (n) => RD.progressNo(mainT.floors[0] + n - 1);
+  const want = [2, 3, 5].map(at);
+  ok((RS.shadowRivals || []).map((r) => r.floor).join(',') === want.join(','),
+    `影子勇者停在主塔第 2/3/5 层（现算 ${want.join('/')}，改刻度自动跟着走）`);
+  ok(want[0] === 28 && want[2] === 31, `46 层刻度自检：主塔第 2 层＝${want[0]} / 第 5 层＝${want[2]}`);
+  ok(String(RS.relicLore.steel[0][1]).indexOf('第 ' + want[0] + ' 层') >= 0
+    && String(RS.relicLore.vigor[0][1]).indexOf('第 ' + want[1] + ' 层') >= 0,
+    '鸦/岩小传里的层号与坐标同一组数（小传是最容易被漏改的第二份实现）');
+  // 榜单脚注在 main.js，也得跟同一组数走：三处（数据 / 小传 / 脚注）说同一件事
+  const noteOk = RS.shadowRivals.every((r) => {
+    const note = (/const RIVAL_NOTE = \{([\s\S]*?)\};/.exec(mainSrc) || [])[1] || '';
+    return note.indexOf(r.name + "': '") >= 0 && note.indexOf('第 ' + r.floor + ' 层') >= 0;
+  });
+  ok(noteOk, '榜单脚注（main.js RIVAL_NOTE）三层都与 shadowRivals 同数');
+}
+
+// 层号门槛不许写死旧世界的下标（2026-11-30 自检·条件与数值面）：本轮抓到两处同族
+// ①顶栏「💀 决战」徽记判 `s.floor >= 9 && s.floor <= 11`——13 层世界的「第 10–12 层」，
+//   22 层扩塔时没改、46 层重排后落在灰塔：徽记在灰塔亮着说「碑魔白打」，真到名墙→刻名室→
+//   第四道锁那三章一格都没有（玩家最需要算账的时候没有）。
+// ②成就「塔顶之上」判 `s.floor >= 11`（同为 13 层世界的塔顶），46 层里 11＝灰塔末层 ⇒
+//   在灰塔就发，文案还写着「第 12 层」。
+// 两处都改成按数据表末层派生；这里钉住「不许退回字面量」。
+{
+  const achSrc = require('fs').readFileSync(require('path').join(__dirname, '..', 'js', 'achievements.js'), 'utf8');
+  ok(mainSrc.indexOf('s.floor >= 9 && s.floor <= 11') < 0, '决战牌不再用 13 层世界的下标区间');
+  ok(/finalPip[\s\S]{0,600}?const topIdx = D\.floors\.length - 2/.test(mainSrc),
+    '决战牌判据从 D.floors.length 派生（塔顶及其前两章）');
+  ok(achSrc.indexOf('s.floor >= 11') < 0, '「塔顶之上」不再用 13 层世界的塔顶下标');
+  ok(/topIdx[\s\S]{0,200}?GAME_DATA && window\.GAME_DATA\.floors/.test(achSrc),
+    '「塔顶之上」判据从数据表派生（数据缺失时不发，而不是一律发）');
+}
+
+// 名册（CODEX_CHARS 那四把锁）里的层号必须等于 Boss 在地图上的实际进度号（2026-11-30 自检）：
+// 四个数是 13 层世界抄下来的（Boss 住 3/6/9/12），四塔重排后四把锁全搬到无名塔，
+// 于是图鉴里墨妖写着「第 3 层」、碑魔写着「第 12 层」——两句话都把人指到灰塔/别处去。
+{
+  const vm = require('vm'), fsx = require('fs'), pth = require('path');
+  const w = {};
+  vm.runInNewContext(fsx.readFileSync(pth.join(__dirname, '..', 'js', 'data.js'), 'utf8'), { window: w });
+  const RD = w.GAME_DATA;
+  // 'Z' 魔王 / 'N' 墨妖 / 'Y' 钟妖 / 'U' 碑魔（data.js 的怪字符表）
+  const at = (ch) => {
+    const i = RD.floors.findIndex((f) => f.map.join('').indexOf(ch) >= 0);
+    return i < 0 ? 0 : RD.progressNo(i);
+  };
+  const want = { 魔王: at('Z'), 沈砚: at('N'), 顾铎: at('Y'), 宋铭: at('U') };
+  const noOk = Object.keys(want).every((who) => {
+    const m = new RegExp(who + " · [^']*· 第 (\\d+) 层").exec(viewSrc);
+    return m && Number(m[1]) === want[who];
+  });
+  ok(noOk, `名册四把锁的层号＝Boss 实际进度号（${Object.keys(want).map((k) => k + want[k]).join(' / ')}）`);
+}
+
 // 10 行上限：总条数要如实报出来，页面上只画前 10 行（用朋友行测，自己只会占一行）
 const many = [];
 for (let i = 0; i < 12; i++) many.push({ code: 'f' + i, rival: true, floor: 12 - i, steps: i, time: 60 + i });
