@@ -102,6 +102,32 @@ const ACTS = ['王座厅', '授帕', '立誓', '塔门'];
     // ---------- 第四幕关键元素（停在第 4 幕时核对） ----------
     rec('第四幕有门缝光与崖雾', !!scene().querySelector('.sc-pulse') && !!scene().querySelector('.sc-fog'));
 
+    // ---------- CG 压暗等图（2026-11-29 用户报障「开局先出老的，几秒后才替换」）----------
+    // `.bd-shot` 是 background-image：图没到时这一层透明，露出的正是垫在下面的矢量底图——
+    // 那是上一版美术，读起来就是「画面变了」。修法＝未就绪先压暗（bd-wait），就绪/挂掉立刻摘。
+    // 这里量三件：①门控与真实就绪态一致 ②这个类真的把两层都藏住、摘掉能回来 ③只对有图源的场景生效。
+    {
+      const s = scene();
+      const ready = w.Backdrops.isReady('intro4');
+      rec('等图门控与就绪态一致', s.classList.contains('bd-wait') === !ready,
+        `ready=${ready} wait=${s.classList.contains('bd-wait')}`);
+      rec('就绪门 API 齐全', ['ensure', 'isReady', 'isFailed'].every((k) => typeof w.Backdrops[k] === 'function'));
+      // 纯矢量场景（SCENES 有、IMG 没有）不许等：白暗 1.8 秒比闪一下更糟
+      rec('纯矢量场景无图源不等待', !w.Backdrops.cgUrl('vow'), `cg=${w.Backdrops.cgUrl('vow') || '无'}`);
+      const svgN = s.querySelector('svg');
+      const shotN = s.querySelector('.bd-shot');
+      const op = (n) => (n ? Number(w.getComputedStyle(n).opacity) : -1);
+      s.classList.add('bd-wait');
+      rec('等图时压暗矢量底图', op(svgN) === 0, `opacity=${op(svgN)}`);
+      rec('等图时压暗 CG 层', !shotN || op(shotN) === 0, `opacity=${op(shotN)}`);
+      s.classList.remove('bd-wait');
+      // 用 animationName 判「回来了」而不是 opacity：headless 的虚拟时间不推进 CSS 动画，
+      // 读 opacity 只会读到 sceneIn 的第一帧（这正是本项目截图要禁动画的原因）。
+      await wait(60);
+      rec('摘掉压暗后动画回来', w.getComputedStyle(svgN).animationName !== 'none',
+        'animation=' + w.getComputedStyle(svgN).animationName);
+    }
+
     // ---------- 读完后：场景隐藏、遮罩恢复 ----------
     ov().dispatchEvent(new MouseEvent('click', { bubbles: true }));
     await wait(300);

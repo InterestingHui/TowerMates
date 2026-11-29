@@ -28,6 +28,8 @@
 ═══ 并行占用表（多会话必读 · 见手册【多会话并行协议】）═══
 | 会话 | 认领事项 | 时间 | 涉及文件 |
 |---|---|---|---|
+| 自动@17:30 | [执行中] 加练游戏性焦点D（齿塔可理解性）+ 变体2 校准 | 17:30 | PROGRESS.md / docs / js/story.js |
+| TowerMates@18:1x | [本轮·含部署] 开局 CG 等图：未就绪不露旧矢量（bd-wait）+ 预载分批 | 18:12 | js/backdrops.js / js/scenes.js / js/main.js / css/style.css / tools/{scene,motion,code-test} |
 
 
 

@@ -498,6 +498,8 @@
   const INTRO_SCENES = [abduct, palace, vow, door];
   let cur = null;   // 当前幕 id（含行号）
   let el = null;
+  let paintSeq = 0;     // 每次换屏 +1：等图的回调只认最后一次，连点不会把旧屏解冻
+  let holdTimer = null; // 「压暗等图」的兜底
 
   function node() {
     if (el && document.getElementById('dlgScene')) return el;
@@ -505,12 +507,22 @@
     return el || null;
   }
 
-  function paint(sceneId, svg) {
+  function paint(sceneId, svg, cgKey) {
     const box = node();
     if (!box) return;
     cur = sceneId;
+    const seq = ++paintSeq;
+    clearTimeout(holdTimer);
+    // 这一屏的 CG 还在路上 → 先压暗再等（2026-11-29 用户报障「开局先出老的，几秒后才替换」）：
+    // `.bd-shot` 是 background-image，图没到时这一层是透明的，露出的正是垫在下面的矢量底图——
+    // 上一版美术。就绪或挂掉都立刻放行；挂掉的照样露矢量（那是兜底，不是「旧版」）。
+    // 判据必须有图源：纯矢量场景（SCENES 有、IMG 没有）永远不等，否则白暗 1.8 秒。
+    const srcOf = cgKey && window.Backdrops && Backdrops.cgUrl ? Backdrops.cgUrl(cgKey) : '';
+    const hold = !!srcOf && !!window.Backdrops.ensure
+      && !Backdrops.isReady(cgKey) && !Backdrops.isFailed(cgKey);
     // 摘 class → 换内容 → 强制 reflow → 挂回：动画同步重启，不依赖 rAF（headless 也确定）
     box.classList.remove('on');
+    box.classList.toggle('bd-wait', hold);
     box.innerHTML = svg;
     // 2026-11-27：这一屏有 .bd-shot（不透明 CG）⇒ 底下那层矢量的 13 个动效类一秒也看不见，
     // 停掉（CSS `.dlg-scene.has-cg …`）。判据取**渲染完的 DOM**而不是拼串时的入参，
@@ -529,14 +541,22 @@
     }
     void box.offsetWidth;
     box.classList.add('on');
+    if (hold) {
+      Backdrops.ensure(cgKey).then(() => { if (seq === paintSeq) box.classList.remove('bd-wait'); });
+      // 网太慢时别一直暗着：1.8s 还没到就露矢量底图——读得出这一屏在哪儿，比对着暗屏强
+      holdTimer = setTimeout(() => { if (seq === paintSeq) box.classList.remove('bd-wait'); }, 1800);
+    }
   }
 
   function hide() {
     cur = null;
+    paintSeq++;
+    clearTimeout(holdTimer);
+    holdTimer = null;
     const box = node();
     // has-cg 一并摘掉：它是「这一屏有 CG」的判据，屏都空了还挂着就是一条假状态
     // （下一屏若没有 CG，paint 也会切回去，但别让容器在两次 paint 之间说谎）
-    if (box) { box.classList.remove('on'); box.classList.remove('has-cg'); box.innerHTML = ''; }
+    if (box) { box.classList.remove('on'); box.classList.remove('has-cg'); box.classList.remove('bd-wait'); box.innerHTML = ''; }
     const ov = document.getElementById('dialogOverlay');
     if (ov) ov.classList.remove('scene-on');
   }
@@ -559,8 +579,11 @@
       if (ov) ov.classList.add('scene-on');
       if (cur !== sceneId) {
         // 2026-11-25：CG 接管序章四幕——矢量分镜留在下面当兜底（图挂了就露出来）
-        const tag = window.Backdrops && Backdrops.imgTag ? Backdrops.imgTag('intro' + (idx + 1)) : '';
-        paint(sceneId, INTRO_SCENES[idx] + tag);
+        const key = 'intro' + (idx + 1);
+        const tag = window.Backdrops && Backdrops.imgTag ? Backdrops.imgTag(key) : '';
+        paint(sceneId, INTRO_SCENES[idx] + tag, key);
+        // 下一幕提前拉：四幕是连着读的，等它上场再下就晚了
+        if (window.Backdrops && Backdrops.prefetch) Backdrops.prefetch('intro' + (idx + 2));
       } else box.classList.add('on');
       return;
     }
@@ -578,7 +601,7 @@
       idTail = ':' + n;
     }
     if (ov) ov.classList.add('scene-on');
-    if (cur !== 'bd:' + bid + idTail) paint('bd:' + bid + idTail, Backdrops.layer(bid, opt));
+    if (cur !== 'bd:' + bid + idTail) paint('bd:' + bid + idTail, Backdrops.layer(bid, opt), bid);
     else box.classList.add('on');
     // 预取下两句的景：换景时那张图已经在缓存里，不会白一下
     if (Backdrops.prefetch) {

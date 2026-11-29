@@ -546,13 +546,16 @@ const STOCK = [
   { id: 'def', name: '护甲强化', emoji: '🛡', def: 2, price: 60, listPrice: 60 },
   { id: 'key', name: '黄铜钥匙', emoji: '🗝', key: 'y', price: 25, listPrice: 25 },
   { id: 'potion', name: '红药水', emoji: '🧪', hp: 300, price: 30, listPrice: 30 },
+  // 战备罗盘 2026-11-28 进了 SHOP_CORE，而这份手写货架一直没它 ⇒ 「首屏 5 行」这条断言
+  // 七轮都在测一个 8 件的假货架，真实的第 6 行（第 3 层 core 全在架上的时候）从没被量到。
+  { id: 'tactic', name: '战备罗盘', emoji: '🧭', relic: 'tactic', price: 160, listPrice: 160, once: true },
   { id: 'blockbook', name: '盾谱', emoji: '📕', block: true, once: true, price: 200, listPrice: 200 },
   { id: 'mirror', name: '镜子', emoji: '🔍', codex: true, once: true, relic: 'mirror', price: 150, listPrice: 150 },
   { id: 'shard', name: '塔心碎片', emoji: '💗', heartShard: true, once: true, price: 220, listPrice: 220 },
   { id: 'lamp', name: '长明灯芯', emoji: '🕯', once: true, price: 80, listPrice: 80 },
 ];
 const shop = V.shopModel({ s: { gold: 100, floor: 4, flags: {} }, stock: STOCK, dealId: 'key', fx: mkFx() });
-ok(shop.rows.length === 8 && shop.more === null, '不折叠时整架都摆出来、没有「更多货」');
+ok(shop.rows.length === 9 && shop.more === null, '不折叠时整架都摆出来、没有「更多货」');
 ok(shop.deal && shop.deal.name === '黄铜钥匙' && shop.deal.now === 25, '让价行报出货名与原价/现价');
 const keyRow = shop.rows.find((r) => r.id === 'key');
 ok(keyRow.tags.length === 1 && keyRow.tags[0].text === '让价', '让价那件挂「让价」小签');
@@ -564,7 +567,7 @@ const shardRow = poor.rows.find((r) => r.id === 'shard');
 ok(shardRow.gap === 120, '唯一货钱不够时差额 120 进价格列（220−100）');
 ok(shardRow.tip.indexOf('还差') < 0, '差额不再挤进副标题（副标题只留「这货给什么」）');
 ok(shardRow.tip.indexOf('这一层还剩') < 0, '刷钱指引不再逐行重复（收到货架下方那一行）');
-ok(poor.farm && poor.farm.text.indexOf('**5** 只怪可刷') >= 0 && poor.farm.count === 3, '货架下方挂一行「这一层还剩 5 只怪可刷」（三件缺钱的一次性货合计一行）');
+ok(poor.farm && poor.farm.text.indexOf('**5** 只怪可刷') >= 0 && poor.farm.count === 4, '货架下方挂一行「这一层还剩 5 只怪可刷」（四件缺钱的一次性货合计一行）');
 ok(shardRow.tip.indexOf('通关余烬 +8') >= 0, '副标题仍说清这件货给什么');
 const cleared = V.shopModel({ s: { gold: 100, floor: 4, flags: {} }, stock: STOCK, fx: mkFx({ floorsLeft: () => 0 }) });
 ok(cleared.farm && cleared.farm.text === '这一层已经清空，回下层找钱', '本层清空时那一行改口「回下层找钱」');
@@ -600,13 +603,16 @@ ok(hpStuck.rows.find((r) => r.id === 'def').tip.indexOf('买几个能少掉不�
 // 折叠：首屏只摆 4 件常用货；没学格挡时盾谱必须留在首屏（第 3 层是唯一补学机会）
 const folded = V.shopModel({ s: { gold: 100, floor: 2, flags: {} }, stock: STOCK, foldFirst: true, fx: mkFx() });
 ok(folded.rows.length === 5 && !!folded.rows.find((r) => r.id === 'blockbook'), '首进商店摆 4 件常用货 + 未学格挡时补上盾谱');
-ok(folded.more && folded.more.count === 3, '「更多货」如实报折进去 3 件');
+// 这条同时是「首屏预算」的守门：core 若再长一件、且货架里真有那件货，rows 会变 6 并当场红
+ok(!folded.rows.find((r) => r.id === 'key') && folded.more.names.indexOf('黄铜钥匙') >= 0,
+  '黄钥匙折进「更多货」，且摘要念得出它的名字');
+ok(folded.more && folded.more.count === 4, '「更多货」如实报折进去 4 件');
 ok(folded.more.names.split(' / ').length === 3, '摘要最多念 3 件货名');
 const foldedLearned = V.shopModel({ s: { gold: 100, floor: 2, flags: { hasBlock: true } }, stock: STOCK, foldFirst: true, fx: mkFx() });
-ok(foldedLearned.rows.length === 4 && foldedLearned.more.count === 4, '已学格挡后首屏只摆 4 件、盾谱折进「更多货」');
+ok(foldedLearned.rows.length === 4 && foldedLearned.more.count === 5, '已学格挡后首屏只摆 4 件、盾谱折进「更多货」');
 const foldedForbid = V.shopModel({ s: { gold: 100, floor: 2, flags: {} }, stock: STOCK, foldFirst: true, fx: mkFx({ forbidsBlock: () => true }) });
 ok(!foldedForbid.rows.find((r) => r.id === 'blockbook'), '禁挡誓约下盾谱不占首屏（买了也用不上）');
-ok(STOCK.length === 8, '模型不删减调用方的货架数组');
+ok(STOCK.length === 9, '模型不删减调用方的货架数组');
 
 // 药水回复量：干粮之环 ×1.3，货架上的数字必须走引擎同一个出口（potionHeal），不许写价目表原值
 const withRing = V.shopModel({
@@ -2542,15 +2548,18 @@ ok(mainSrc.indexOf("searchParams.set('rival'") < 0, 'main.js 不许自己拼链�
   const noComment = bd.replace(/\/\/[^\n]*/g, '');
   ok(/const ASSET_V = '[^']*';/.test(bd) && /const cgSrc = \(k\) => \{[^}]*'\?v=' \+ ASSET_V/.test(noComment),
     'CG 的 URL 带资产指纹（cgSrc 拼 ?v=ASSET_V）');
-  // 四个出图口子：序章 imgTag / 上屏 layer / 预热 preload / 对外 cgUrl（量图工具读它）
+  // 出图口子：序章 imgTag / 上屏 layer / 对外 cgUrl（量图工具读它）/ 唯一的加载点 ensure。
+  // 2026-11-29 起 preload / prefetch / 「压暗等图」三处共用 ensure——它是全库唯一把
+  // cgSrc 的结果塞进 Image.src 的地方，这一条改成守它，别再让每个调用方各拼一次 URL。
   const sites = [
     [/return `<div class="bd-shot" style="background-image:url\(\$\{src\}\)"><\/div>`;/, 'imgTag'],
     [/const src = cgSrc\(key\);/, 'layer'],
-    [/im\.src = cgSrc\(k\);/, 'preload'],
+    [/function ensure\(key\) \{\s*const src = cgSrc\(key\);/, 'ensure'],
+    [/im\.src = src;/, 'ensure 发请求'],
     [/cgUrl: cgSrc,/, 'cgUrl 导出'],
   ];
   const missed = sites.filter(([re]) => !re.test(noComment)).map(([, n]) => n);
-  ok(missed.length === 0, `四处出图口子都过 cgSrc（漏：${missed.join(' / ') || '无'}）`);
+  ok(missed.length === 0, `出图口子都过 cgSrc（漏：${missed.join(' / ') || '无'}）`);
   // 反例护栏：不许再出现「直接把 IMG[...] 拼进 URL / 塞进 Image.src」的裸用法
   ok(!/url\(\$\{IMG\[/.test(noComment) && !/\.src = IMG\[/.test(noComment),
     '没有裸拼 IMG[...] 的 URL（那样换图不会换地址，缓存永远不击穿）');

@@ -149,6 +149,10 @@ function motionInside(el) {
       continue;
     }
     el.classList.add(b.add);
+    // 2026-11-29：对白背景在「CG 还没解码完」时会挂 bd-wait（两层压暗、动画暂停）——
+    // 那是加载等待态，不是进场终态。量进场动效前先摘掉它，否则读到的是 animation:none，
+    // 一条好动画会被判成硬切。门控本身由 scene-check 的两条断言守（就绪态一致 / 压暗与恢复）。
+    if (b.sel === '.dlg-scene') el.classList.remove('bd-wait');
     const nm = motionInside(el);
     const shown = d.defaultView.getComputedStyle(el).display !== 'none';
     ok(!!nm && shown, `② ${b.name}`, shown ? (nm ? '进场 ' + nm : '硬切（display 直接跳变）') : 'class 加了但没显示出来');

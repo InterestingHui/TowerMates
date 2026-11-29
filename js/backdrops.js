@@ -813,22 +813,56 @@
   // 只是预热缓存，不挂 DOM、不改任何一屏的内容。
   // 单张预取（去重）：换句时提前拉下一张，避免「说到哪儿了、图还在转圈」。
   // 不做全量预加载——33 张 860×1800 是 4MB+，开屏就下完等于把首屏堵死。
-  const preloading = {};
-  function prefetch(key) {
-    const src = cgSrc(key);
-    if (!src || preloading[src]) return;
-    preloading[src] = true;
-    const im = new Image();
-    im.decoding = 'async';
-    im.src = src;
-  }
+  // CG 就绪门（2026-11-29）：背景图是 background-image，图没到的那几秒里露的是
+  // 垫在下面的矢量底图——那是上一版美术，玩家读到的就是「旧的换成新的」。
+  // 冷启动点开始最快，序章四幕正好撞上这段（每张 94–313KB，四张 570KB）。
+  // 所以这里把「发请求」升级成「解码完成」，并给 scenes.paint 一个可查询的就绪态：
+  // 没就绪的那一屏先压暗（不露旧图），图到了再淡入；图挂了立刻露出矢量兜底。
+  const decoded = {};   // src -> true(可显示) / false(挂了)
+  const pending = {};   // src -> Promise<boolean>
+  let preloaded = false;
 
-  function preload() {
-    const keys = Object.keys(IMG).sort((a, b) => (/^intro/.test(a) ? 0 : 1) - (/^intro/.test(b) ? 0 : 1));
-    keys.forEach((k) => {
+  function ensure(key) {
+    const src = cgSrc(key);
+    if (!src || typeof Image === 'undefined') return Promise.resolve(false);
+    if (Object.prototype.hasOwnProperty.call(decoded, src)) return Promise.resolve(decoded[src]);
+    if (pending[src]) return pending[src];
+    pending[src] = new Promise((resolve) => {
       const im = new Image();
       im.decoding = 'async';
-      im.src = cgSrc(k);
+      const done = (ok) => { decoded[src] = !!ok; resolve(!!ok); };
+      // decode() 只是把解码提前：它 reject 也说明图已经 onload（能显示），按成功记
+      im.onload = () => { (im.decode ? im.decode() : Promise.resolve()).then(() => done(true), () => done(true)); };
+      im.onerror = () => done(false);
+      im.src = src;
+    });
+    return pending[src];
+  }
+
+  const isReady = (key) => { const s = cgSrc(key); return !!s && decoded[s] === true; };
+  const isFailed = (key) => { const s = cgSrc(key); return !!s && decoded[s] === false; };
+
+  // 单张预取（去重）：换句时提前拉下一张，避免「说到哪儿了、图还在转圈」。
+  function prefetch(key) { ensure(key); }
+
+  // 全量预热分两段：序章四张先（开屏最先看到的就是它们），其余三张一批慢慢来。
+  // 2026-11-29 之前是一次性 new Image() 24 张：5.2MB 同时排队，浏览器的 6 个连接
+  // 被后 20 张占满，序章那四张反而排在队里——「点开始 → 序章第一幕」正好卡在最慢的位置。
+  function preload() {
+    if (preloaded) return 0;
+    preloaded = true;
+    const keys = Object.keys(IMG);
+    const intro = keys.filter((k) => /^intro/.test(k));
+    const rest = keys.filter((k) => !/^intro/.test(k));
+    intro.reduce((p, k) => p.then(() => ensure(k)), Promise.resolve()).then(() => {
+      let i = 0;
+      const next = () => {
+        if (i >= rest.length) return;
+        const batch = rest.slice(i, i + 3);
+        i += 3;
+        Promise.all(batch.map((k) => ensure(k))).then(() => setTimeout(next, 320));
+      };
+      next();
     });
     return keys.length;
   }
@@ -854,7 +888,7 @@
     return FLOOR_SCENE[Math.max(0, Math.min(FLOOR_SCENE.length - 1, f))] || 'gate';
   }
 
-  window.Backdrops = { svg, layer, pick, imgTag, preload, prefetch, cgUrl: cgSrc, assetV: ASSET_V, has: (k) => !!(SCENES[k] || IMG[k]), FLOOR_SCENE, KEY_SCENE, LINE_SCENE };
+  window.Backdrops = { svg, layer, pick, imgTag, preload, prefetch, ensure, isReady, isFailed, cgUrl: cgSrc, assetV: ASSET_V, has: (k) => !!(SCENES[k] || IMG[k]), FLOOR_SCENE, KEY_SCENE, LINE_SCENE };
 
   // 预热只跑一次：load 已过就直接排，否则等 load（once，避免重复挂监听）。
   if (typeof document !== 'undefined' && typeof window.Image === 'function') {

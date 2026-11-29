@@ -5205,8 +5205,17 @@
     setTimeout(arm, 450);
   }
 
+  // 序章四张 CG 提前拉（2026-11-29）：从点「开始游戏」到序章第一幕，中间隔着「选塔 + 立誓」
+  // 两屏，够下完 570KB。Backdrops.preload 的 idle 预热不一定已经轮到（冷启动点得快时它还在
+  // load 之后排队），这里是玩家一定会经过的那一拍。重复调用无成本：ensure 内部按 src 去重。
+  function warmIntro() {
+    if (!window.Backdrops || !Backdrops.prefetch) return;
+    for (let i = 1; i <= 4; i++) Backdrops.prefetch('intro' + i);
+  }
+
   function openTower(banner, opts) {
     const fresh = !!(opts && opts.fresh);
+    if (fresh) warmIntro();
     const s = Engine.state();
     if (!s && !fresh) return;
     const cleared = fresh ? Meta.towersEver.slice() : (s.flags.towersCleared || []);
@@ -5412,7 +5421,7 @@
       if (seenIntro) log('序章在读过了——设置里可以重看。');
     };
     if (seenIntro) begin();
-    else playStory('intro', begin);
+    else { warmIntro(); playStory('intro', begin); }
   }
 
   // ---------- 今日一塔 ----------

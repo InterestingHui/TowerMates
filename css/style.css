@@ -858,6 +858,15 @@ html.fx-low .sc-sway, html.fx-low .sc-pulse, html.fx-low .sc-tw { animation: non
   animation: sceneIn 0.9s ease-out both, sceneZoom 72s linear both;
 }
 
+/* 压暗等图（2026-11-29 用户报障「开局先出老的，几秒后才替换」）：
+   这一屏的 CG 还在解码时（`background-image` 没到 = 这一层透明），露出的就是垫在下面的
+   矢量底图——上一版美术。先把两层一起藏起来、只留一块深色，图到了由 scenes.js 摘掉
+   `.bd-wait`，`.bd-shot` 自带的 sceneIn 从头淡入；图挂了 ensure 立刻返回、矢量兜底照常露。
+   类由 scenes.js `paint()` 挂/摘，别在别处写这个类名。 */
+.dlg-scene.bd-wait { background: #060910; }
+.dlg-scene.bd-wait > svg,
+.dlg-scene.bd-wait > .bd-shot { opacity: 0; animation: none; }
+
 /* 与序章同一套动画语言：镜头缓推、火苗呼吸、雾对漂。类名前缀 bd- 以示分开，
    scenes.js 里两套共用同一个 .dlg-scene 容器。 */
 .bd-zoom { transform-origin: 52% 40%; animation: sceneZoom 72s linear both; }
