@@ -167,6 +167,32 @@ if (!process.argv.includes('--no-shot')) {
           if (!ok2) failAt(true);
           console.log((ok2 ? '✓' : '✗') + ` ${scene} 开着 ${open.length ? open.join(',') : 'none'}`
             + (ok2 ? '' : (m ? ` · 缺 ${ov}` : ' · 读不到 data-show（探针没跑完？）')));
+          // 结算页的码：2026-11-29 09:5x 起败局也有码，「#endCode 里是码还是占位符」由闸门判，
+          // 不再靠目检（占位符「—— 未达结局 ——」也长得像一行字，截图判不出来）。
+          // 只有结算屏（四张）断这条：collection / towers 没有码位，那里的 `——` 是元素初值不是缺陷。
+          const isEnd = scene === 'end' || scene.indexOf('death') >= 0;
+          const em = /data-endcode="([^"]*)"/.exec(t);
+          const code = em ? em[1] : '';
+          const okCode = isEnd ? /^TM6\.[A-Za-z0-9_-]{20,}$/.test(code) : code === '——';
+          if (!okCode) failAt(true);
+          console.log((okCode ? '✓' : '✗') + ` ${scene} 码 ${isEnd
+            ? (okCode ? code.slice(0, 12) + '…' : ('不是码：' + (code || '空')))
+            : (okCode ? '（无码位，照旧）' : '不该有码：' + code)}`);
+          // 码在行里不许溢出（scrollWidth > clientWidth＝被面板边缘切掉一截，
+          // 截图里看着像「码就短这样」，肉眼看不出）
+          const cw = /data-codew="([^"]*)"/.exec(t);
+          const pair = cw ? String(cw[1]).split('/').map(Number) : [];
+          const okFit = pair.length === 2 && pair[0] <= pair[1] + 1;
+          if (!okFit) failAt(true);
+          console.log((okFit ? '✓' : '✗') + ` ${scene} 码宽 ${pair.length === 2 ? pair[0] + '/' + pair[1] : '读不到'}`);
+          // 码旁边那行说明：败局必须出（不然一屏灰字里没人知道这串码干什么用），胜局必须藏
+          // （上一局死在半路留下的说明挂到通关页，就是把「我到了」读成「我倒了」）。
+          const hm = /data-endhint="([^"]*)"/.exec(t);
+          const hint = hm ? hm[1] : '';
+          const needHint = scene !== 'end' && scene !== 'collection' && scene !== 'towers';
+          const okHint = needHint ? hint.length > 12 : hint === '';
+          if (!okHint) failAt(true);
+          console.log((okHint ? '✓' : '✗') + ` ${scene} 说明 ${needHint ? (hint ? '有' : '缺') : (hint ? '不该有：' + hint.slice(0, 18) : '已撤')}`);
         }
       }
       // 第八勇者线全链路：踩断剑 → 认剑变体 → 平结局三件（熔灯句/替川胶囊/执剑者成就）

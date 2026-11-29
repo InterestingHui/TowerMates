@@ -1965,6 +1965,37 @@
     list.sort(cmpBoard);
     try { localStorage.setItem('towermates_board', JSON.stringify(list.slice(0, 30))); } catch (e) {}
   }
+  // 最近一局（胜或败）——只回答一个问题：「贴回来的这张码是不是我自己刚发出去的」。
+  // 名录 `towermates_board` 只收通关局（`saveBoard` 只在胜局调），所以败局码光靠 `isMine(rec, loadBoard())`
+  // 认不出来：玩家自己在两台设备上试一遍，榜上就多一行「挑战·自己」（同 11-24「自己刷自己的榜」那一族）。
+  // 存的形状与 `decodeChallenge` 解出来的记录逐字段对齐（含 ending 的 'true'/'plain' 与塔印的空串），
+  // 否则 `View.sameRun` 逐字段比会永远差一位——比不上的守卫等于没写。
+  const LAST_RUN_KEY = 'towermates_lastrun';
+  function saveLastRun(sum) {
+    try {
+      localStorage.setItem(LAST_RUN_KEY, JSON.stringify({
+        vow: sum.vow || 'none',
+        floor: sum.floor || 0,
+        level: sum.level || 0,
+        steps: sum.steps || 0,
+        time: sum.time || 0,
+        // 与 encode 同一道换算：SEAL_CODE 里没有的塔印（败局的 'fall'）在码里是空串
+        seal: (window.Challenge.SEAL_CODE || {})[sum.seal] ? sum.seal : '',
+        goals: sum.goals || 0,
+        margin: sum.margin || '',
+        daily: sum.daily || '',
+        ending: sum.ending === 'true' ? 'true' : 'plain',
+      }));
+    } catch (e) {}
+  }
+  function loadLastRun() {
+    try {
+      const r = JSON.parse(localStorage.getItem(LAST_RUN_KEY) || 'null');
+      return r && typeof r === 'object' ? [r] : [];
+    } catch (e) { return []; }
+  }
+  // 两处收码口共用的「这是不是我自己那一局」判据：名录 + 最近一局
+  const isMyRun = (rec) => View.isMine(rec, loadBoard().concat(loadLastRun()));
   const fmtTime = View.fmtTime;
   const endName = View.endName;
 
@@ -2094,7 +2125,7 @@
     if (!rec) { warn('这个码读不出来——让朋友复制完整的挑战码'); return; }
     // 「是不是我自己那一局」按码里的字段比，不重新编码比字符串——旧写法只跟「名录排第一的那一局」比，
     // 贴自己另一局（刚打完那局通常不是最好的那局）的码会被当成朋友进榜。规则在 view.js，单测在 code-test。
-    if (View.isMine(rec, loadBoard())) { warn('这是你自己打的成绩'); return; }
+    if (isMyRun(rec)) { warn('这是你自己打的成绩'); return; }
     const dup = loadRivals().some((x) => x.code === code);
     const saved = saveRival(code, rec);
     input.value = '';
@@ -2695,7 +2726,27 @@
       depth: D.depthText(s.floor), sealName: sealDef.name,
       kills: s.flags.killCount || 0, vowName: vowDef.name, time: sum.time,
     }));
-    $('endCode').textContent = '—— 未达结局 ——';
+    // 败局也给码（2026-11-29 09:5x 加练 社交）：这一格此前写死「—— 未达结局 ——」，
+    // 而全塔绝大多数局都死在半路——「我死在第 9 层」正是最想发出去的一句，社交口却只开在通关那一屏。
+    // 码里 `floor` 就是倒下的那一层，`ending` 落 'p'（线格式只有 t/p 两位，见 challenge.js 顶部）：
+    // 榜单读取侧 `endOf` 只认塔顶层成立结局，所以这张码贴到朋友那儿显示成「N层 · 未竟」，口径本来就对得上。
+    // 誓约/塔印/回响按败局实际值填：败局没有决战余裕、没有回响章；塔印 `fall` 不在 SEAL_CODE 里 → 编成空。
+    sum.vow = s.flags.vow || 'none';
+    sum.seal = seal;
+    sum.goals = 0;
+    sum.margin = null;
+    sum.daily = Daily.tagAtSettle((s.flags && s.flags.daily) || '') || null;
+    const deathCode = encodeChallenge(sum);
+    $('endCode').textContent = deathCode;
+    const codeHint = $('endCodeHint');
+    if (codeHint) {
+      codeHint.hidden = false;
+      codeHint.textContent = `这串码记的是你倒在第 ${sum.floor} 层——发给朋友，他贴进名录就看得见你走到哪儿。`;
+    }
+    // 自己贴自己的败局码：名录里只有通关局（`saveBoard` 只在胜局调），
+    // 光靠 `isMine(rec, loadBoard())` 认不出这一局 ⇒ 会被当成一位朋友进榜，
+    // 榜上多一行「挑战·自己」。最近一局单独存一份，两处收码口都按它再判一次。
+    saveLastRun(sum);
     if (window.__tm) window.__tm.lastRun = {
       ending: null, vow: s.flags.vow || 'none', floor: D.progressNo(s.floor), time: sum.time,
       steps: sum.steps, seal, goals: 0,
@@ -3753,6 +3804,11 @@
     }
     saveBoard(sum);
     $('endCode').textContent = encodeChallenge(sum);
+    // 胜局也记「最近一局」：胜局的码本来就被名录认得出，这一步只是让这一格的口径保持「永远是最后打完的那局」
+    saveLastRun(sum);
+    // 胜局的码不用解释（一眼就是成绩）：上局死在半路留下的那行说明必须撤掉
+    const winHint = $('endCodeHint');
+    if (winHint) { winHint.hidden = true; winHint.textContent = ''; }
     // 平台桥接读这份摘要上报，不用再从 DOM 里抠数字
     if (window.__tm) window.__tm.lastRun = {
       ending: sum.ending, vow: sum.vow, floor: sum.floor, time: sum.time,
@@ -5640,7 +5696,7 @@
     if (!demo && rivalCode) {
       const rrec = decodeChallenge(rivalCode);
       if (!rrec) warn('这个挑战链接读不出来，让朋友重新复制一次');
-      else if (View.isMine(rrec, loadBoard())) warn('这是你自己那一局的链接');
+      else if (isMyRun(rrec)) warn('这是你自己那一局的链接');
       else {
         const kept = saveRival(rivalCode, rrec);
         // 存不进去 / 名录满了把别人挤掉，都要在收下的那句话说清——那句提示是玩家唯一的信息来源

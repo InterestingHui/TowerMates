@@ -1865,10 +1865,30 @@ ok(mainSrc.indexOf("searchParams.set('rival'") < 0, 'main.js 不许自己拼链�
     '结算页那颗走的是与榜单同一条拼链接出口（不是又手写一份读码 + 拼链接）');
   ok(cssSrc.indexOf('#btnEndShare') > 0 && cssSrc.indexOf('#btnEndShare.done') >= 0,
     '结算页按钮有自己的外观与「已复制」态（不许落回 UA 默认白砖）');
-  ok(cssSrc.indexOf('.death-mode .code-acts') > 0,
-    '死亡局没有码：整块在 death-mode 下藏起来（不摆点了只会说「先打完一局」的死按钮）');
+  // 2026-11-29 09:5x 改口：死亡页此前整块藏起来是对的（那一格写死「—— 未达结局 ——」，
+  // 露出来就是一颗只会说「先打完一局」的死按钮）；现在败局真的给码，藏起来反而把唯一出口藏了。
+  // 三条一起守：不许再按 death-mode 藏 / 死亡页真写出码 / 自己贴回来能认出来。
+  ok(!/#endOverlay\.death-mode \.code-acts\s*\{[^}]*display:\s*none/.test(cssSrc),
+    '死亡页的分享出口不许再按 death-mode 藏起来（败局也有码）');
+  ok(mainSrc.indexOf("$('endCode').textContent = deathCode") > 0
+    && mainSrc.indexOf("const deathCode = encodeChallenge(sum)") > 0,
+    '败局的码与胜局同一条编码出口（不是又写一份拼码）');
+  ok(cssSrc.indexOf('.death-mode .code-acts .si-buy') > 0,
+    '死亡页那颗按钮跟着铁灰调去金（灰屏上亮一块金＝把败局读成胜局）');
+  ok(htmlSrc.indexOf('id="endCodeHint"') > 0 && mainSrc.indexOf("codeHint.hidden = false") > 0
+    && mainSrc.indexOf('winHint.hidden = true') > 0,
+    '败局码旁边有一句说明，且胜局会把这句撤掉（上一局死在半路，这一局通关时不能还挂着）');
+  // 自己贴回来的守卫：名录只收通关局，败局码光靠 isMine(rec, loadBoard()) 认不出自己 ⇒ 多一行「挑战·自己」
+  ok(mainSrc.indexOf('function saveLastRun(') > 0 && mainSrc.indexOf('const isMyRun =') > 0,
+    '「这是不是我自己那一局」收在一处（名录 + 最近一局）');
+  ok((mainSrc.match(/isMyRun\(/g) || []).length >= 2
+    && mainSrc.indexOf("if (isMyRun(rec)) { warn('这是你自己打的成绩')") > 0
+    && mainSrc.indexOf('else if (isMyRun(rrec))') > 0,
+    '两处收码口（贴码 / 链接落地）走的都是这个判据，不是各自再写一份');
+  ok(mainSrc.indexOf("ending: sum.ending === 'true' ? 'true' : 'plain'") > 0,
+    '「最近一局」存的形状与解码记录逐字段对齐（ending / 塔印空串），否则 sameRun 永远差一位＝守卫没写');
   ok(mainSrc.indexOf("if (raw.indexOf('——') === 0)") > 0,
-    '占位符（—— 通关后生成 —— / —— 未达结局 ——）不许被拼成链接发出去');
+    '占位符（—— 通关后生成 ——）不许被拼成链接发出去');
 }
 
 // 工匠位次一致性（2026-11-17 叙事加练）：
@@ -2205,8 +2225,10 @@ ok(mainSrc.indexOf("searchParams.set('rival'") < 0, 'main.js 不许自己拼链�
   const afterMid = new Date(2026, 2, 6, 0, 5, 0).getTime();
   ok(Daily.tagAtSettle(Daily.keyOf(lateOpen), afterMid) === '',
     '23:59 开的今日局在 00:05 结算时按普通局记账');
-  ok((stripComments(mainSrc).match(/Daily\.tagAtSettle\(/g) || []).length === 2,
-    '结算两条路（胜局落榜 / 败局上报）都过 tagAtSettle，没有哪条直写 flags.daily');
+  // 三条路：胜局落榜 / 败局上报 / 败局出码（2026-11-29 起败局也发码，日签必须同一道判定，
+  // 否则「今日一塔」死在半路的码贴到朋友那边进不了今日档）
+  ok((stripComments(mainSrc).match(/Daily\.tagAtSettle\(/g) || []).length === 3,
+    '结算三条路（胜局落榜 / 败局上报 / 败局出码）都过 tagAtSettle，没有哪条直写 flags.daily');
   // `sum` 整份塞进榜单存档（`saveBoard(sum)` 直接 push）：任何只为摘要服务的标记都不许挂上去，
   // 否则每次落榜都往 localStorage 多存一个没人读的字段——与同轮删掉的好友缓存同一个毛病。
   ok(stripComments(mainSrc).indexOf('sum.dailyCrossed') < 0,

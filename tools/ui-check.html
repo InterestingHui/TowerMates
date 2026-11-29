@@ -228,14 +228,15 @@ async function run() {
       await new Promise(function (r) { setTimeout(r, 20); });
       out.endLinkHasCode = !!copied && copied.indexOf('rival=' + code) > 0;
       out.endBtnDone = endBtn.textContent.indexOf('已复制') >= 0;
-      // 死亡局没有码：整块藏起来，不能摆一颗点了只会说「先打完一局」的死按钮
+      // 败局也有码（2026-11-29 09:5x）：这一对出口不再按 death-mode 藏——藏的前提是
+      // 「点了只会说先打完一局」，而现在死亡页真的给了码。这里量「灰调下仍然显示、仍然发得出去」。
       endOv.classList.add('death-mode');
-      endCodeEl.textContent = '—— 未达结局 ——';
-      out.endActsDeadHidden = actsEl ? w.getComputedStyle(actsEl).display === 'none' : false;
+      endCodeEl.textContent = code;
+      out.endActsDeadShown = actsEl ? w.getComputedStyle(actsEl).display !== 'none' : false;
       copied = null;
       endBtn.click();
       await new Promise(function (r) { setTimeout(r, 20); });
-      out.endDeadNoCopy = copied;
+      out.endDeadLinkHasCode = !!copied && copied.indexOf('rival=' + code) > 0;
       endOv.className = wasCls;
       endCodeEl.textContent = '——';
     }

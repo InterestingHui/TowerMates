@@ -1454,6 +1454,21 @@
         const openOv = Array.from(d.querySelectorAll('.overlay.show'))
           .map((x) => x.id).filter(Boolean);
         document.documentElement.dataset.show = openOv.join(',');
+        // 结算页那串码也一并回报（2026-11-29 09:5x 败局也给码）：闸门要能断言「死亡页真的写出了码」，
+        // 否则「`#endCode` 里是码还是占位符」只能靠人肉目检——而占位符恰好也长得像一行字。
+        // 走 data 属性不走 errBox：那一行会画在截图左上角，64 张目检图全被它污染。
+        const ecEl = d.getElementById('endCode');
+        document.documentElement.dataset.endcode = ecEl ? String(ecEl.textContent || '').trim() : '';
+        // 码在行里放不放得下：一枚真码 50~60 字符，320 屏去掉标签只剩 ~200px——
+        // 靠 `word-break: break-all` 折行，但万一哪天有人给它加了 `white-space: nowrap`，
+        // 表现就是「码被面板边缘切掉一截」，截图看着像码本来就短，闸门也就绿了。这里直接量。
+        document.documentElement.dataset.codew = ecEl
+          ? (ecEl.scrollWidth + '/' + ecEl.clientWidth) : '';
+        // 败局码旁边那行说明：胜局必须藏、败局必须出。这行字的可见性也只有 DOM 知道
+        // （截图里它和别的灰字一个样），所以一并回报。
+        const ehEl = d.getElementById('endCodeHint');
+        document.documentElement.dataset.endhint = (ehEl && !ehEl.hidden)
+          ? String(ehEl.textContent || '').trim() : '';
       }
       // sword 场景：sword 分支内部已把全链路断言写进 errBox（out 数组），此处不再覆盖；
       // 若走到这里 errBox 仍是空的，说明分支中途抛错且未被捕获——补一行现场

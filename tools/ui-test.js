@@ -157,8 +157,8 @@ const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'tm-ui-'));
     `胜利局面板里它真的看得见、有尺寸（实测 ${out.endBtnSize}）`);
   ok(out.endLinkHasCode === true && out.endBtnDone === true,
     '复制出去的是**屏幕上这串码**拼的链接（不是榜单里「历史最好一局」那份），按钮就地换字');
-  ok(out.endActsDeadHidden === true && out.endDeadNoCopy === null,
-    '死亡局没有码：整块藏起来，也不拼垃圾链接');
+  ok(out.endActsDeadShown === true && out.endDeadLinkHasCode === true,
+    '败局也有码：灰调面板里这颗出口仍然看得见、仍然把屏幕上这串码发得出去（2026-11-29 起不再藏）');
   // 摘要里的 ⓘ：整句不能只活在 title 里（触屏没有 hover，等于把那两句话锁了）
   ok(out.briefTipCount === 2 && out.briefTipHasTitle === true,
     `摘要里两处 ⓘ 都带着整句（实得 ${out.briefTipCount} 处）`);
