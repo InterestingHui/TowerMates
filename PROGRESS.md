@@ -37,7 +37,7 @@
 | 自动@02:2x | [已收] 货架分级按塔内层号 + 塔心碎片可达 + 今日一塔三句假话 + 变体 6 节奏审计 | 02:2x | js/{engine,data,main,view}.js / tools/{check,code-test,sim}.js / PROGRESS.md |
 | 自动@03:40 | [已收] 加练叙事：剧情锚点改「塔+塔内层号」派生（锁芯屏回锁芯层、长明五屏复活） | 03:40 | js/{main,story,backdrops}.js / tools/code-test.js / PROGRESS.md |
 | 自动@04:50 | [已收] 加练游戏性焦点C（缠斗卡补绝对经验）+ 变体2 校准 + 七张探针按 46 层重锚（第八勇者线 0/6→6/6、弹层 112→116） | 04:50 | js/{view,engine}.js / tools/{code-test,regress,shot,vp-modal-check,stuck-check,trait-check,decision-audit}.js/.html / PROGRESS.md |
-| 自动@06:18 | [执行中] 加练美术焦点D：三枚齿补脸与光色 + 变体3 收敛 | 06:18 | js/{portraits,render}.js / tools/{shot,regress,code-test} / PROGRESS.md |
+| 自动@06:18 | [已收] 加练美术焦点D：三枚齿补脸与光色（锈/灰/钟）+ 三条「角色必须有脸」闸门 + 变体3 收敛 | 06:18 | js/{portraits,render}.js / tools/{shot,regress,code-test} / PROGRESS.md |
 
 
 
