@@ -1798,7 +1798,9 @@
     const skipDeal = !!(opts && opts.noDeal);
     const step = (hasRing('chain') && (item.id === 'atk' || item.id === 'def')) ? 0 : (item.step || 0);
     let price = item.price + (s.flags['buy_' + item.id] || 0) * step;
-    // 行情：整层最便宜的那件，与遗物/锁环/誓约的折扣叠乘
+    // 行情：摊主随手挑的一件可重复货（按「本局种子 + 楼层」定，重进/重来都不重摇；
+    // 不是「最便宜的那件」——2026-11-30 05:xx 焦点C 改正这句老注释，代码从来是种子抽一件），
+    // 与遗物/锁环/誓约的折扣叠乘
     if (!skipDeal && !item.once && dealOf() === item.id) price = Math.max(1, Math.round(price * DEAL_FACTOR));
     if (hasRelic('thrift')) price = Math.max(1, Math.round(price * 0.75));
     if (hasRing('thrift2')) price = Math.max(1, Math.round(price * 0.75));

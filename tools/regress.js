@@ -766,11 +766,13 @@ if (!process.argv.includes('--no-shot')) {
         if (outR.indexOf('bsTangle=') < 0) outR = readR();
         const shown = outR.indexOf('bsTangle=') >= 0 && outR.indexOf('HIDDEN') < 0 && outR.indexOf('缠斗') >= 0;
         const saved = /"extra":(\d+)/.exec(outR);
-        // 2026-11-24：战前卡的缠斗文案是「多掉 N 血换经验 ×2」（差额 + 换到什么，一句说完）
+        // 2026-11-24：战前卡的缠斗文案是「多掉 N 血 · 经验 A→B」（差额 + 换到多少，一句说完）
         // 2026-11-25 06:5x 焦点D 前它是「多挨一轮 +N 血」——加号指向**掉的血**、且与卡右边的「−N」反向
+        // 2026-11-30 05:xx 焦点C：删掉「×2」只留绝对值——倍数没绝对量，玩家比不出值不值
+        // （实测兑换率跨层 0.20 → 3.46，17 倍）。端点从引擎 `tangleInfo` 的 JSON 里取，与卡面同源。
         const saveOk = !!saved && outR.indexOf('多掉 ' + saved[1] + ' 血') >= 0;
-        const multM = /"mult":(\d+)/.exec(outR);
-        const costOk = !!multM && outR.indexOf('经验 ×' + multM[1]) >= 0;
+        const expM = /"exp":(\d+),"expGain":(\d+)/.exec(outR);
+        const costOk = !!expM && outR.indexOf('经验 ' + expM[1] + '→' + expM[2]) >= 0;
         // 节奏守门（2026-11-15 21:5x）：缠斗在第 5 层，威胁读数在第 6 层——
         // 第 5 层这一战不许一次冒出两块，否则第 4 层拆出来的那块又塞回来了
         const paceOk = /threatAt5=off/.test(outR);

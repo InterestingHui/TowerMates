@@ -1113,7 +1113,7 @@ ok(V.guardModel({ offer: true, count: 0, heroHp: 100, guardDamage: 10 }).html.in
 // 缠斗：符号与「省下来的 −N%」相反，用「+N 血」；缠完剩多少血在 title
 const tm = V.tangleModel({ extra: 40, mult: 2, exp: 12, expGain: 24, damage: 130, heroHp: 400 });
 // 2026-11-25 06:5x：这条守的是**战斗面板那块**（`tangleModel.html`，11-24 起开战即收起、玩家看不到），
-// 战前卡不再抄这句话了——卡上写「多掉 N 血换经验 ×2」（见下方 prep 卡四条）。
+// 战前卡不再抄这句话了——卡上写「多掉 N 血 · 经验 A→B」（见下方 prep 卡四条）。
 // 两块屏的句子各自归各自，别再合流：合流正是这张卡原先带 emoji、重复卡名的原因。
 ok(tm.html.indexOf('多挨一轮 +40 血 · 经验 ×2') > 0, '战斗面板那块仍写「+N 血」（不与格挡的「省下 N%」共用一个符号）');
 ok(tm.title.indexOf('缠完还剩 270 血') >= 0 && tm.title.indexOf('12 → 24') > 0, '缠完剩多少血与经验收益都写出来');
@@ -1150,8 +1150,16 @@ const prep = V.prepOptions(prepF);
 ok(prep.length === 4 && prep[0].id === 'none', '战前卡：默认一张直接开打 + 三把打法');
 ok(prep[1].sub.indexOf('本层一次') >= 0 && prep[1].sub.indexOf('55%') >= 0, '格挡卡写明额度与压到 55%');
 ok(prep[2].sub.indexOf('此后 4 场') >= 0 && prep[2].sub.indexOf('−15%') >= 0, '架盾卡写清「此后 N 场」与比例');
-ok(prep[3].sub.indexOf('多掉 40 血换经验 ×2') >= 0,
-  `缠斗卡写清多掉多少、换到什么（实测「${prep[3].sub}」）`);
+ok(prep[3].sub.indexOf('多掉 40 血 · 经验 12→24') >= 0,
+  `缠斗卡写清多掉多少、换到多少经验（实测「${prep[3].sub}」）`);
+// 2026-11-30 05:xx 加练·游戏性焦点C：只给「×2」不够——倍数没有绝对量，玩家比不出这一场值不值
+// （实测兑换率跨层 0.20 → 3.46 经验/血，17 倍）。卡面必须同时给两端绝对值，纯倍数写法判红。
+ok(prep[3].sub.indexOf('×') < 0, '缠斗卡不再只给倍数（要 A→B 的绝对经验）');
+const prepWide = V.prepOptions(Object.assign({}, prepF, {
+  tangle: { extra: 1234, mult: 2, exp: 260, expGain: 520, damage: 3600 },
+}));
+ok(prepWide[3].sub.length <= 24,
+  `三位数经验 + 四位数血也单行放得下（实测 ${prepWide[3].sub.length} 字 / 上限 24：「${prepWide[3].sub}」）`);
 // 卡片副标题的统一口径（2026-11-25 06:5x 加练·游戏性焦点D）：四张卡里只有缠斗那张此前是
 // 「把战斗面板那一块剥掉标签当副标题」，于是它同时踩了三件事——emoji 与左侧线刻图标并存、
 // 卡名在副标题里又念一遍（剥标签还把 `<b>缠斗</b><span>多挨一轮` 粘成「缠斗多挨一轮」）、

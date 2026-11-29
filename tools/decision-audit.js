@@ -117,9 +117,12 @@ function tangleRows(stats) {
 }
 
 // ---------- 5. 立誓 ----------
-// reward 是结算倍率档（data.js 按实测难度升序给），不是分数本身
+// reward 是结算倍率档（data.js 按实测难度升序给），不是分数本身。
+// 2026-11-30 05:xx：助力五条（慈悲起）的 reward 是 0，✦ 只在「首通回本一半」领一次，
+// 而 ember 是**解锁价**（花 ✦ 买）。只打 reward 会让读数看着像「这五条白玩」，
+// 所以解锁价一起打出来——两栏各说各的事。
 function vowRows() {
-  return Object.values(D.vows || {}).map((v) => ({ name: v.name, reward: v.reward, desc: v.desc || '' }));
+  return Object.values(D.vows || {}).map((v) => ({ name: v.name, reward: v.reward, ember: v.ember, desc: v.desc || '' }));
 }
 
 // ---------- 输出 ----------
@@ -129,15 +132,19 @@ if (!stats.length) { console.log('未取到 sim 逐层状态（可用 --no-sim �
 console.log('=== 打法：架盾 vs 集中挡（正数 = 架盾更省血）===');
 console.log('层  名称        本层怪  全层承伤   架盾最优场景（当前这场）        省血   判读');
 const style = playStyleRows(stats);
-// 活按钮里的死按钮：引擎的 canGuard 只在「本层至少 2 只怪」时才把架盾摆出来，
-// 所以单怪层的「恒劣」是设计内的隐藏，不算问题。
+// 活按钮里的死按钮：架盾的实际上架闸门有两道——①引擎 canGuard 要本层至少 2 只怪；
+// ②战前面板 `prepOptions` 里 `o.floor >= 3`（map 下标，即进度号第 4 层起才摆这张卡）。
+// 2026-11-30 05:xx 加练·游戏性焦点C：此前只算第①道，于是「第 1 层（2 只）」被报成
+// 「按钮摆着只有教学意义」——那一屏根本没有这张卡，量具自己在说谎（读数会诱使下一轮去修
+// 一个不存在的教学问题）。两道闸门都要算。
+const GUARD_FROM_FLOOR = 4;   // 进度号：prepOptions 的 `o.floor >= 3` 是 map 下标 3 ⇒ 第 4 层
 let guardDead = [];
 for (const r of style) {
   if (r.note) { console.log(String(r.floor).padEnd(3) + r.name.padEnd(13) + '—'); continue; }
   const b = r.best;
-  const offered = r.ds.length >= 2;
+  const offered = r.ds.length >= 2 && r.floor >= GUARD_FROM_FLOOR;
   if (b.gain < 0 && offered) guardDead.push(r);
-  const verdict = b.gain < 0 ? (offered ? '架盾恒劣' : '架盾恒劣（单怪层，按钮本来就隐藏）')
+  const verdict = b.gain < 0 ? (offered ? '架盾恒劣' : '架盾恒劣（这一层不摆这张卡）')
     : b.gain === 0 ? '打平' : '架盾更优（当前这场：' + b.name + '）';
   console.log(
     String(r.floor).padEnd(3) + r.name.padEnd(14) +
@@ -163,8 +170,10 @@ for (const r of tangleRows(stats)) {
 }
 
 if (vowRows().length) {
-  console.log('\n=== 立誓（结算倍率档 reward，按实测难度升序）===');
-  for (const v of vowRows()) console.log(`${v.name}  reward ${v.reward}  ${v.desc.slice(0, 28)}`);
+  console.log('\n=== 立誓（结算余烬档 reward，按实测难度升序；解锁价 ember 另计）===');
+  for (const v of vowRows()) {
+    console.log(`${v.name}  reward ${v.reward}${v.ember ? `  解锁价 ${v.ember} ✦（首通回本 ${Math.round(v.ember / 2)}）` : '  免费'}  ${v.desc.slice(0, 28)}`);
+  }
 }
 
 console.log('\n=== 结论 ===');
