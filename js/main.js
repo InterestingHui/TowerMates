@@ -3089,15 +3089,14 @@
       vibrate(20);
       Renderer.flashTile(tx, ty, 'rgba(255,80,80,0.35)', 260);
       Renderer.shake(130, 2.5);
-      // 齿塔三座都没有秦权的摊子：任何「回第 N 层找秦权」在塔内都没有落点。
-      // 「去哪儿补」这件事由卡关条那一句（长明 · stuckDefTower）负责，这里不许再说第二遍——
-      // 同一个建议两个出口，玩家会照着走不通的那个去走（2026-11-29 三塔取景实拍抓到。
-      // 00:59 那轮修的是卡关条，提示条是同一事实的第二份实现，漏在这儿）。
-      const inTower = !D.towerOf(s.floor).main;
+      // 齿塔里没有秦权（他没进塔），只有他留下的一台旧秤（每座塔第 2 层）。
+      // 「去哪儿补」这件事由卡关条那一句（长明 · stuckDefTower）负责主建议，这里只说一句
+      // 「塔里也能补」的落点，不再给主塔那套「回第 N 层找秦权」——那在塔内没有落点。
+      const inTower = inGearTower();
       if (m.boss) {
         const shop = nearestShopFloor(s.floor);
         if (inTower) {
-          log(`打不过${m.name}——塔里没有摊子，这一层还有没清完的怪。`, 'warn');
+          log(`打不过${m.name}——塔里的旧秤在第 2 层，这一层也还有没清完的怪。`, 'warn');
         } else {
           if (Tips.mark('toostrong')) sayHint('tooStrongBoss', { n: shop });
           else warn(`长明：打不过，**回第 ${shop} 层找秦权**`);
@@ -3113,7 +3112,7 @@
       // 破不了防时给出可操作的数字：还差几点攻击、去哪儿补
       if (pred.reason === '攻击力不足，无法破防') {
         log(inTower
-          ? `破防要攻击 ≥ ${m.def + 1}（当前 ${s.atk}，还差 ${m.def + 1 - s.atk}）：塔里没有货摊，先清没打的怪、捡全药水，或者退到门厅踩塔门出去。`
+          ? `破防要攻击 ≥ ${m.def + 1}（当前 ${s.atk}，还差 ${m.def + 1 - s.atk}）：第 2 层那台旧秤能换 +2 攻；钱不够就先清没打的怪、捡全药水。`
           : `破防要攻击 ≥ ${m.def + 1}（当前 ${s.atk}，还差 ${m.def + 1 - s.atk}）：去这一层/第 ${nearestShopFloor(s.floor)} 层的货摊买力量训练，或先拿遗物。`, 'warn');
       }
       // 关键：把「差多少 + 去哪儿补」钉在顶栏，别让提示一闪而过、看着像卡死
@@ -3237,9 +3236,19 @@
   const ECHO_SCENE = ['market', 'throne', 'bell', 'namewall'];
 
   // ---------- 商店 ----------
+  // 「此刻是不是在一座齿塔里」——商店标题、让价主语、卡关条都要问这一句。
+  // 三处各写一遍 `!D.towerOf(...).main` 就是同一事实的三份实现（本项目的常见病灶），收成一个出口。
+  function inGearTower() {
+    const st = Engine.state();
+    return !!st && !D.towerOf(st.floor).main;
+  }
   function openShop() {
     shopOpen = true;
     Engine.openShopAt();      // 摊主开口才报价：这一层的行情到此刻才落定（见 engine.dealOf）
+    // 齿塔里没有商人：那台秤是秦权留在塔里的（见 data.js 三座塔第 2 层的 `M` 砖）。
+    // 标题跟着塔走，别让玩家在锈塔里读「流浪商人 · 秤」——他人不在，也不该「今天松口」。
+    const titleEl = $('shopTitle');
+    if (titleEl) titleEl.textContent = inGearTower() ? '⚖️ 塔里的旧秤' : '🏪 流浪商人 · 秤';
     // 摊子摆在集市/空廊里：背景跟着这一层走（第 3 层是集市，后面几层各有自己的场景）
     const sf = Engine.state();
     paintPanelScene(el.shopScene, (window.Backdrops && sf) ? Backdrops.pick({ key: null, floor: sf.floor }) : 'market');
@@ -3281,8 +3290,11 @@
     });
     const dealEl = $('shopDeal');
     if (dealEl) {
+      // 让价这句在齿塔里要换主语：旧秤不会「松口」，它只是压着一张旧价目
       dealEl.innerHTML = m.deal
-        ? `秦权今天松了口：<b>${m.deal.name}</b> <s>${m.deal.was}</s> → <b>${m.deal.now}</b>`
+        ? (inGearTower()
+          ? `旧秤上压着半张价目：<b>${m.deal.name}</b> <s>${m.deal.was}</s> → <b>${m.deal.now}</b>`
+          : `秦权今天松了口：<b>${m.deal.name}</b> <s>${m.deal.was}</s> → <b>${m.deal.now}</b>`)
         : '';
     }
     const list = $('shopList');

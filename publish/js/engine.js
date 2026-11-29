@@ -1743,9 +1743,16 @@
   }
 
   // 这一层的货摊摆什么：minFloor 是上架层——秤走一步，货跟一步
+  // 齿塔里的旧秤只卖三样（2026-11-29）：药水、力量训练、护甲强化。
+  // 理由不是「懒得摆」——齿塔每座都从头算，遗物/盾谱/罗盘/塔心碎片那类「买下即永久」的货
+  // 与「进塔清零」是两套账；而这三样是当场兑现的（血 / 攻 / 防），正好是卡住时最缺的那点。
+  const TOWER_SHOP_IDS = ['potion', 'atk', 'def'];
   function shopStock(floor) {
     const f = floor === undefined ? (s ? s.floor : 0) : floor;
-    return D.shop.filter((x) => !x.minFloor || f + 1 >= x.minFloor);
+    const list = D.shop.filter((x) => !x.minFloor || f + 1 >= x.minFloor);
+    const t = D.towerOf(f);
+    if (t && !t.main) return list.filter((x) => TOWER_SHOP_IDS.indexOf(x.id) >= 0);
+    return list;
   }
 
   // 本层还剩几只怪（商店的「还差多少金、还能刷几只」提示用；幽灵 NPC 不算）

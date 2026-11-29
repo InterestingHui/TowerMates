@@ -141,8 +141,9 @@ const gEv = E.tryMove(1, 0);
 ok(gEv.type === 'pickup' && s.flags.hasBlock === true, '拾取盾谱 → 学会格挡');
 ok(gEv.blockLearned === true, '首次拾取带教学标记');
 ok(gEv.story === 'blockLore' && !!global.STORY.blockLore, '拾取盾谱带小传 blockLore');
-// 商店铺开：每 ~5 层一副（第 3/8/11/13 层），全部可达且不焊死在唯一通路上（check.js 已验）
-ok(D.floors.filter((f) => f.map.join('').includes('M')).length === 4, '全塔 4 副货摊（3/8/11/13 层）');
+// 商店铺开：主塔每 ~5 层一副（第 3/8/11/13 层），三座齿塔各一台旧秤（第 2 层）——合计 7
+// 2026-11-29：齿塔的金币原先没有出口（144/268/380 的死资源），旧秤就是那条出口。
+ok(D.floors.filter((f) => f.map.join('').includes('M')).length === 7, '全塔 7 处货摊（主塔 4 副 + 三座齿塔各一台旧秤）');
 // 无遗物线的经济救济：9 层钟楼铎之前有一袋金币（+400），位置在 Boss 之前的半场
 E.newGame(null, { tower: 'main' });
 s = E.state();

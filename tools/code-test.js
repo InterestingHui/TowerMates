@@ -3471,7 +3471,8 @@ ok(/busyState: \(\) => \(\{ battle: battleBusy/.test(mainSrc),
   ok(!!defT && defT.text.indexOf('塔门') >= 0 && defT.text.indexOf('{monster}') >= 0,
     '齿塔台词给的是塔里做得到的路（踩塔门出去 · 按 {monster} 说话）');
   ok(!!hpT && hpT.who === '长明', '齿塔血量型卡关也有专用台词');
-  ok(/const inTower = !D\.towerOf\(s\.floor\)\.main;/.test(mainSrc), '卡关条按当前所在塔选说话人');
+  ok(/const inTower = inGearTower\(\);/.test(mainSrc) && /function inGearTower\(\)/.test(mainSrc),
+    '卡关条按当前所在塔选说话人（判据只有一个出口 inGearTower）');
   ok(/const lineKey = inTower \? key \+ 'Tower' : key;/.test(mainSrc), '齿塔走 stuckDefTower/stuckHpTower');
   ok(/sayHint\(stuckInfo\.lineKey \|\| stuckInfo\.key/.test(mainSrc),
     '点开条子重播的是同一个说话人（不能条上说长明、点开是秦权）');
@@ -3496,17 +3497,38 @@ ok(/busyState: \(\) => \(\{ battle: battleBusy/.test(mainSrc),
     '地砖色是完整的 #rrggbb（少一位会在 canvas 里被当透明）');
 }
 
+// 齿塔里那台「旧秤」（2026-11-29 12:xx）：金币在这三座塔里是唯一的死资源
+// （清完锈/灰/钟各 144/268/380 金，全塔零个 `$`、零个摊子），而重进一座塔攻防血金币全归零
+// ⇒ 卡在第 3 层打不过时没有任何数值积累可依。每座塔第 2 层给一台 `M` 砖：
+// 卖的东西进 engine.shopStock 收紧成三样（当场兑现的血/攻/防），不摆「买下即永久」的货。
+{
+  const gearShops = GD.towers.filter((t) => !t.main).map((t) => {
+    const mid = t.floors[1];                       // 每座塔的第 2 层
+    const hits = [];
+    GD.floors[mid].map.forEach((row, y) => { const x = row.indexOf('M'); if (x >= 0) hits.push([x, y]); });
+    return { id: t.id, floor: mid, n: hits.length, floorNo: GD.floorNo(mid), hits };
+  });
+  ok(gearShops.every((g) => g.n === 1), `三座齿塔各有且只有一台旧秤（${gearShops.map((g) => g.id + ':' + g.n).join(' ')}）`);
+  ok(gearShops.every((g) => g.floorNo === 2), '旧秤都摆在每座塔的第 2 层（不是门厅：新局前 3 分钟的预算不动）');
+  const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'js', 'engine.js'), 'utf8');
+  ok(/TOWER_SHOP_IDS = \['potion', 'atk', 'def'\]/.test(src), '塔内旧秤的货架是三样：药水 / 力量训练 / 护甲强化');
+  ok(/if \(t && !t\.main\) return list\.filter/.test(src), 'shopStock 按塔收紧货架（主塔照旧全货架）');
+  ok(/旧秤/.test(mainSrc), '商店面板在塔里换主语（秦权没进塔，旧秤不「松口」）');
+  ok(htmlSrc.indexOf('三座矮塔里没有商人') >= 0 && htmlSrc.indexOf('三座矮塔里没有摊子') < 0,
+    '玩法页跟着改口：塔里没有商人、只有旧秤（旧文案「没有摊子」已不存在）');
+}
+
 // 22 层口径（2026-11-28）之后，`s.floor + 1` 只在主塔上等于「第几层」——齿塔的 s.floor 是 13..21，
 // 读出来是「第 14 层」这种既不是塔内层号、也不是进度号的第三个数。G-14 ⑪ 只许两种刻度，
 // 展示端唯一换算口是 D.floorNo()。三塔取景第一张图上就撞见了（底栏日志「第 14 层」与顶栏「第 1 层」同屏）。
 ok(!/\$\{(?:s\.floor|floor0) \+ 1\} 层/.test(mainSrc),
   '层号文案一律走 D.floorNo（齿塔里 s.floor+1 会读出「第 14 层」）');
-// 齿塔三座零商店：撞 Boss 打不过时那条「回第 N 层找秦权」在塔内没有落点，
-// 00:59 修的是卡关条，提示条是同一事实的第二份实现——塔内只留一句「塔里没有摊子」。
-ok(/if \(inTower\) \{[\s\S]{0,120}?塔里没有摊子/.test(mainSrc),
-  '齿塔里撞 Boss 打不过，提示条不再指「回第 N 层找秦权」');
-ok(/log\(inTower[\s\S]{0,80}?塔里没有货摊/.test(mainSrc),
-  '破不了防时塔内给的是塔里做得到的事（无货摊 → 清怪/捡药/退塔）');
+// 齿塔里撞 Boss 打不过，提示条不许指「回第 N 层找秦权」——秦权没进塔，那条路在塔内没有落点。
+// 2026-11-29 12:xx：塔里有了旧秤（每座塔第 2 层的 `M` 砖），所以提示条改成指那台秤。
+ok(/if \(inTower\) \{[\s\S]{0,140}?旧秤在第 2 层/.test(mainSrc),
+  '齿塔里撞 Boss 打不过，提示条指塔里的旧秤，不指主塔的秦权');
+ok(/log\(inTower[\s\S]{0,90}?旧秤能换/.test(mainSrc),
+  '破不了防时塔内给的是塔里做得到的事（旧秤换攻 / 清怪 / 捡药）');
 
 console.log(`挑战码 / 触控 / 桥接 / 视图模型单测：${pass} 项通过${bad ? `，${bad} 项失败` : ''}`);
 
