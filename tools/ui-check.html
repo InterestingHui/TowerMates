@@ -1369,6 +1369,16 @@ async function run() {
         await new Promise(function (r) { setTimeout(r, 500); });
         rec.shop = d.getElementById('shopOverlay').classList.contains('show');
         rec.rows = d.querySelectorAll('#shopList .shop-item').length;
+        // 这座塔的**第一台秤**会折叠长货单（foldFirst，教「更多货」这个交互）：点开再数一次。
+        // 两档都要留证——折叠态是首屏预算，展开态是「货其实给够了」。
+        var more9 = d.getElementById('shopMore');
+        rec.folded = !!more9;
+        if (more9) {
+          more9.click();
+          await new Promise(function (r) { setTimeout(r, 160); });
+          rec.rowsAfter = d.querySelectorAll('#shopList .shop-item').length;
+        }
+        rec.rowsAll = rec.rowsAfter || rec.rows;
         var cl9 = d.getElementById('shopClose');
         if (cl9) cl9.click();
         await new Promise(function (r) { setTimeout(r, 150); });

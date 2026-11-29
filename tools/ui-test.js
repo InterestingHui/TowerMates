@@ -233,9 +233,13 @@ const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'tm-ui-'));
   if (!out.shopChain.every((r) => r.reached && r.dialog && r.shop)) console.log('   商店链诊断：' + JSON.stringify(out.shopChain));
   ok(out.shopChain.every((r) => r.reached), '单击商店格一次就走到商人跟前（不再被教学对白打断寻路）');
   // 齿塔的旧秤只卖三样（药水/力量训练/护甲强化，12:2x 收窄），主塔那副才是满列
-  ok(out.shopChain.every((r) => r.dialog && r.shop && r.rows >= (r.main ? 9 : 3)),
+  // 2026-11-30：这座塔的**第一台秤**会折叠长货单（foldFirst，教「更多货」）——折叠态是首屏预算，
+  // 展开态才是「货给够了」。两档一起断，否则修好折叠反而把探针顶红（本轮就是这么红的）。
+  ok(out.shopChain.every((r) => r.dialog && r.shop && r.rowsAll >= (r.main ? 9 : 3)),
     '每座塔的第一副摊子都有首会对白，之后面板打开且货架按塔给够（' +
-    (out.shopChain || []).map((r) => r.tower + ':' + r.rows).join(' / ') + '）');
+    (out.shopChain || []).map((r) => r.tower + ':' + r.rows + '→' + r.rowsAll).join(' / ') + '）');
+  ok(out.shopChain.filter((r) => r.main).every((r) => r.folded === true && r.rows < r.rowsAll),
+    '主塔第一台秤会折叠长货单（「更多货」入口在，展开后货变多）');
   ok(out.shard && out.shard.poorGap === true, '锁芯碎片：钱不够时报「还差多少金」');
   ok(out.shard && out.shard.poorFarm === true, '锁芯碎片：告诉玩家本层还剩几只怪可刷（清空时指路下层）');
   ok(out.shard && out.shard.poorNoRawMark === true && out.shard.poorDisabled === true, '商店小字加粗真渲染（无裸星号）且买不起时按钮置灰');

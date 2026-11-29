@@ -3422,7 +3422,12 @@
     $('shopGold').textContent = s.gold;
     // 货架 / 让价 / 折叠 / 每一句「明码取舍」的文案都归 View.shopModel（纯函数，Node 可测）；
     // 本函数只剩「把模型画成 DOM」与「点了买之后放什么特效」
-    const foldFirst = s.floor === 2 && !s.flags.shopExpanded;
+    // 首次开秤折叠长货单（教会「更多货」这个交互）：判据原是写死的第 2 层（下标），
+    // 那是 13 层世界里「主塔第 3 层」——46 层重排后第 2 层是锈塔第 3 层、那儿没有摊子，
+    // 所以这条自上线起一次都没触发过。改成**这座塔的第一台秤**（按地图里的 M 砖现算，四座塔通用）。
+    const stallTower = D.towerOf(s.floor);
+    const firstStall = stallTower.floors.filter((f) => D.floors[f].map.join('').indexOf('M') >= 0)[0];
+    const foldFirst = s.floor === firstStall && !s.flags.shopExpanded;
     const m = View.shopModel({
       s,
       stock: Engine.shopStock(),
