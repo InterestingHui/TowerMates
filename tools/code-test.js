@@ -2650,6 +2650,53 @@ ok(mainSrc.indexOf("searchParams.set('rival'") < 0, 'main.js 不许自己拼链�
     `每个场景键都有底（用了 ${usedKeys.length} 个，无底：${noBed.join('/') || '无'}——无底=整屏纯黑）`);
 }
 
+// ---------- 「上场的角色都有脸」契约（2026-11-30 加练美术焦点D）----------
+// 病根同 CG 那一族，但更隐蔽：三枚齿（锈齿/灰齿/钟齿）有台词、有 midLines、有战前大立绘位，
+// 而 `portraits.js KEY` 里没有它们的键 ⇒ `Portraits.render()` 返回 '' ⇒
+// `.dlg-portrait:empty{display:none}` 让那一行对白**悄悄少一张脸**（前一行烛还有脸），
+// 棋盘上 `BOSS_LIGHT[ch] || BOSS_LIGHT.Z` 又把三座塔的守门人都画成同一只红炎魔。
+// 两条都不报错、不红任何闸门——只有逐行读数据表才发现，所以改成现算两边再比。
+{
+  const fs7 = require('fs');
+  const path7 = require('path');
+  const vm7 = require('vm');
+  const root7 = path7.join(__dirname, '..');
+  const pt7 = fs7.readFileSync(path7.join(root7, 'js', 'portraits.js'), 'utf8');
+  const rd7 = fs7.readFileSync(path7.join(root7, 'js', 'render.js'), 'utf8');
+  const st7 = fs7.readFileSync(path7.join(root7, 'js', 'story.js'), 'utf8');
+
+  const keyBlock = (pt7.match(/const KEY = \{([\s\S]*?)\n  \};/) || [])[1] || '';
+  const keyNames = [...keyBlock.matchAll(/([\u4e00-\u9fa5]+):/g)].map((m) => m[1]);
+
+  // ① 剧情里说过的每一句话，说话人都要取得到一张脸。
+  //    「手记」「碑文」是纸与石头（文本载体）本来就没有人，显式豁免；其余一律必须有键。
+  const speakers = [...new Set([...st7
+    .replace(/\/\*[\s\S]*?\*\//g, '')            // 文档注释里写了「行格式：['角色', '台词']」，那不是一句台词
+    .replace(/^\s*\/\/.*$/gm, '')
+    .matchAll(/\['([\u4e00-\u9fa5]{1,6})',\s*'/g)].map((m) => m[1]))];
+  const NO_FACE = new Set(['手记', '碑文']);
+  const faceless = speakers.filter((s) => !keyNames.includes(s) && !NO_FACE.has(s));
+  ok(speakers.length >= 8 && faceless.length === 0,
+    `剧情说话人都有立绘（${speakers.length} 位，没脸：${faceless.join('/') || '无'}）`);
+
+  // ② 每只 Boss 在棋盘上都要有自己的一束光（否则全落到 `|| BOSS_LIGHT.Z` 的炎魔红）
+  const ctx7 = { window: {} };
+  vm7.createContext(ctx7);
+  vm7.runInContext(fs7.readFileSync(path7.join(root7, 'js', 'data.js'), 'utf8'), ctx7);
+  const D7 = ctx7.window.GAME_DATA;
+  const lightBlock = (rd7.match(/const BOSS_LIGHT = \{([\s\S]*?)\n  \};/) || [])[1] || '';
+  const litKeys = [...lightBlock.matchAll(/(?:^|\n)\s*'?(\w)'?:\s*\['/g)].map((m) => m[1]);
+  const bossKeys = Object.keys(D7.monsters).filter((k) => D7.monsters[k].boss);
+  const unlit = bossKeys.filter((k) => !litKeys.includes(k));
+  ok(bossKeys.length >= 6 && unlit.length === 0,
+    `每只 Boss 都有地图光色（${bossKeys.length} 只，落回炎魔红：${unlit.join('/') || '无'}）`);
+
+  // ③ 光色两两不同——撞色等于没有 identity（三枚齿曾与炎魔同色）
+  const colors7 = [...lightBlock.matchAll(/\['(#[0-9a-fA-F]{6})'/g)].map((m) => m[1].toLowerCase());
+  ok(colors7.length === bossKeys.length && new Set(colors7).size === colors7.length,
+    `BOSS_LIGHT 的 ${colors7.length} 个光色互不相同且与 Boss 数一致（${bossKeys.length}）`);
+}
+
 // ---------- 风格复现基线 & 闸门遍历表（2026-11-27 加练美术焦点D）----------
 // 病根两条，同一种形状——「表」和「真源」不是同一份，于是没人发现它们分叉了：
 //   ① `assets/cg/manifest.json` 是手写的，停在 SDXL 那一版（18 条 / `model: sd_xl_base_1.0` /

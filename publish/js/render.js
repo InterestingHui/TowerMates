@@ -1420,11 +1420,16 @@
   }
 
   // 章节 Boss 地图标 identity：四位锁匠共用「炎魔」的剪影，只换光色（与 portraits.js 同源）
+  // 三枚齿（2026-11-30 美术焦点D）此前落到 `|| BOSS_LIGHT.Z` ⇒ 锈/灰/钟三座塔的守门人
+  // 全是同一只红炎魔，与「四锁匠各一色」的立论相反。光色取塔的材料，与立绘三键同值。
   const BOSS_LIGHT = {
     N: ['#b9a6ff', 'rgba(185,166,255,'], // 墨妖：紫
     Z: ['#ff7d7d', 'rgba(255,125,125,'], // 炎魔/魔王：红
     Y: ['#e8c46a', 'rgba(232,196,106,'], // 钟妖：金
     U: ['#9fd8ff', 'rgba(159,216,255,'], // 碑魔：蓝
+    7: ['#b07a4a', 'rgba(176,122,74,'],  // 锈齿：铁锈
+    8: ['#9aa3ad', 'rgba(154,163,173,'], // 灰齿：灰烬
+    9: ['#8fd8c8', 'rgba(143,216,200,'], // 钟齿：铜绿
   };
 
   // 章节 Boss 画法 v2：**站姿**持物锁匠。v1 的坐姿剪影+膝上书被用户评「丑、还是像书」——
@@ -1509,15 +1514,25 @@
     ctx.fill();
 
     // 冠饰：三尖冠（锁匠身份感），光色实心，随呼吸微亮
+    // 三枚齿走**锯齿轮冠**（五尖等高）：它们是锁上的齿、不是戴冠的工匠，
+    // 与锁匠的三尖冠在 48px 下一眼分开，不只靠光色认人。
     ctx.fillStyle = light[1] + (0.78 + breathe * 0.18).toFixed(2) + ')';
     ctx.beginPath();
-    ctx.moveTo(-4.6, -38.2);
-    ctx.lineTo(-3.1, -42.5);
-    ctx.lineTo(-1.6, -38.8);
-    ctx.lineTo(0, -43.6);
-    ctx.lineTo(1.6, -38.8);
-    ctx.lineTo(3.1, -42.5);
-    ctx.lineTo(4.6, -38.2);
+    if (ch === '7' || ch === '8' || ch === '9') {
+      ctx.moveTo(-5.8, -37.4);
+      ctx.lineTo(-4.3, -43.6); ctx.lineTo(-2.7, -38.6);
+      ctx.lineTo(-1.2, -44.4); ctx.lineTo(0.3, -38.8);
+      ctx.lineTo(1.8, -44.4); ctx.lineTo(3.2, -38.6);
+      ctx.lineTo(4.6, -43.6); ctx.lineTo(5.8, -37.4);
+    } else {
+      ctx.moveTo(-4.6, -38.2);
+      ctx.lineTo(-3.1, -42.5);
+      ctx.lineTo(-1.6, -38.8);
+      ctx.lineTo(0, -43.6);
+      ctx.lineTo(1.6, -38.8);
+      ctx.lineTo(3.1, -42.5);
+      ctx.lineTo(4.6, -38.2);
+    }
     ctx.closePath();
     ctx.fill();
 

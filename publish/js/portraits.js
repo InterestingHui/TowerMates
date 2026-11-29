@@ -13,6 +13,7 @@
     长明: 'candle', 秦权: 'scale', 沈砚: 'yan', 裴炬: 'torch', 顾铎: 'duo', 宋铭: 'heng',
     烛: 'candle', 秤: 'scale', 炎魔: 'torch', 魔王: 'mowang', 墨妖: 'yan', 钟妖: 'duo', 碑魔: 'heng',
     薇拉: 'vera', 勇者: 'hero',
+    锈齿: 'rustfang', 灰齿: 'ashfang', 钟齿: 'bellfang',
   };
 
   // 每个角色的基准光色 + 情绪偏移
@@ -53,6 +54,20 @@
     heng: {
       base: '#9fd8ff',
       warm: '#cfeaff', sad: '#7fa8c8', hard: '#7fb8e0', tired: '#9ab0c4', firm: '#bfe4ff', calm: '#9fd8ff',
+    },
+    // 三枚齿：光色取各自那座塔的材料，不与四位锁匠的紫/红/金/蓝撞色
+    // （锈=铁锈褐、灰=灰烬中性、钟=铜绿；三只同时在塔群面板上相邻，色相必须拉开）
+    rustfang: {
+      base: '#b07a4a',
+      warm: '#d99a5e', sad: '#8a6140', hard: '#cf7a3e', tired: '#96795f', firm: '#c98a52', calm: '#b07a4a',
+    },
+    ashfang: {
+      base: '#9aa3ad',
+      warm: '#c5ccd4', sad: '#79818c', hard: '#b0b8c2', tired: '#8b929b', firm: '#c0c7cf', calm: '#9aa3ad',
+    },
+    bellfang: {
+      base: '#8fd8c8',
+      warm: '#b4ecdf', sad: '#6fa89c', hard: '#7fd2be', tired: '#87a8a1', firm: '#a4e4d4', calm: '#8fd8c8',
     },
   };
 
@@ -274,6 +289,81 @@
       <rect x="46" y="43" width="9" height="3" rx="1.5" fill="currentColor" opacity="1"/>
       <rect x="64" y="43" width="9" height="3" rx="1.5" fill="currentColor" opacity="1"/>
       <path d="M60 12l9 7-9 7-9-7z" fill="${INK2}" opacity=".6"/>`,
+    // ---- 三枚齿（2026-11-30 美术焦点D）：三座矮塔的守门兽 ----
+    // 它们不是工匠、是锁上的齿，所以三只共用一套「机器不修边」的语言：
+    //   ① 头是硬边（方盔 / 破口圆盔 / 钟面），与四位锁匠的兜帽、钟形、双角、方块都不同；
+    //   ② 各有一只**贯穿轮廓的异物**（背后齿环 / 前伸的手 / 头顶摆杆），32px 靠它认人；
+    //   ③ 眼睛窄（缝 / 余烬 / 轴承点），不用锁匠那两粒大圆瞳——那是「人在看你」，这里是「东西在看你」。
+    // 锈齿：背后半圈齿轮 + 方盔 + 下摆三枚吊齿（缺一枚）
+    rustfang: `
+      <path d="M104 57V67M99 30l7-6M99 98l7 6" stroke="currentColor" stroke-opacity=".3" stroke-width="4" stroke-linecap="round"/>
+      <path class="pt-main" d="M60 40c-18 0-30 10-33 24l-6 36-4 18 9 4 8-11 5 11 42 0 5-11 8 11 9-4-4-18-6-36c-3-14-15-24-33-24z" fill="${INK}"/>
+      <path d="M60 40c-11 0-19 4-25 12 4 12 6 27 7 44l3 44H27l-6-36c3-14 15-24 33-24z" fill="${INK2}"/>
+      <path d="M84 51c6 8 9 20 11 35l5 38h-9l-4-37c-2-15-5-27-11-35z" fill="${LIT}"/>
+      <path d="M29 116l19 0-9 17zM49 116l18 0-8 13zM69 116l19 0-10 17z" fill="${INK}"/>
+      <path d="M29 116l19 0-4 7-15 0zM69 116l19 0-4 7-15 0z" fill="${LIT}" opacity=".45"/>
+      <path class="pt-main" d="M37 21l4-15 6 10 5-14 7 13 6-13 6 14 5-10 4 15z" fill="${INK}"/>
+      <path class="pt-main" d="M60 13c-13 0-23 8-23 20 0 8 4 14 10 17l26 0c6-3 10-9 10-17 0-12-10-20-23-20z" fill="${INK}"/>
+      <path d="M60 13c-8 0-14 3-18 9 3 6 4 13 5 20l3 8h10l-3-14c0-9 1-17 3-23z" fill="#03050a"/>
+      <path d="M74 18c5 4 8 9 8 15 0 7-3 13-9 17l-2-3c4-3 6-8 6-14 0-5-1-10-3-15z" fill="${LIT}"/>
+      <rect x="45" y="30" width="30" height="13" rx="2.5" fill="#03050a"/>
+      <rect x="52" y="33" width="3.4" height="8" rx="1.7" fill="currentColor" opacity=".95"/>
+      <rect x="64.6" y="33" width="3.4" height="8" rx="1.7" fill="currentColor" opacity=".95"/>
+      <path d="M43 53c5 3 9 4 14 4M74 56c3-1 5-2 7-4" fill="none" stroke="currentColor" stroke-opacity=".55" stroke-width="1.6" stroke-linecap="round"/>
+      <path d="M60 72l-7 14 8 9-9 15" fill="none" stroke="currentColor" stroke-opacity=".34" stroke-width="1.8"/>
+      <circle cx="42" cy="66" r="1.6" fill="currentColor" opacity=".45"/>
+      <circle cx="78" cy="66" r="1.6" fill="currentColor" opacity=".45"/>
+      <circle cx="38" cy="96" r="1.4" fill="currentColor" opacity=".4"/>
+      <circle cx="82" cy="96" r="1.4" fill="currentColor" opacity=".4"/>`,
+    // 灰齿：上半身还是人，下半身已经化成灰堆；右手向前伸（唯一向观众的手）
+    ashfang: `
+      <path class="pt-main" d="M60 32c-13 0-22 9-23 20-1 9-5 17-9 24-3 6-5 13-6 20h76c-1-7-3-14-6-20-4-7-8-15-9-24-1-11-10-20-23-20z" fill="${INK}"/>
+      <path d="M60 32c-9 0-16 4-20 11 4 10 6 22 7 34l3 39H30c1-7 3-14 6-20 4-7 8-15 9-24 1-11 9-20 12-20z" fill="${INK2}"/>
+      <path d="M76 40c6 7 9 16 9 26 0 9 3 18 7 26l-8 1c-3-7-5-15-6-23 0-10-3-19-9-26z" fill="${LIT}"/>
+      <path class="pt-main" d="M34 96h52c12 2 21 10 24 20 2 7 0 13-4 18l-9-6-7 9-8-10-7 7-8-8-7 8-7-7-9 9-6-10-9 6c-4-5-6-11-4-18 3-10 12-18 24-20z" fill="${INK}"/>
+      <path d="M34 96h26v40l-7 7-7-8-7 8-7-7-9 9-6-10-9 6c-4-5-6-11-4-18 3-10 8-16 14-19z" fill="${INK2}" opacity=".85"/>
+      <path class="pt-main" d="M60 12c-12 0-21 8-21 19 0 6 3 11 7 15l28 0c4-4 7-9 7-15 0-11-9-19-21-19z" fill="${INK}"/>
+      <path d="M60 12c-7 0-13 3-17 8 4 5 6 12 6 19l5 7 4-2-2-12c0-8 2-15 4-20z" fill="#03050a"/>
+      <path d="M74 16c4 4 7 9 7 15 0 6-2 11-6 14l-2-3c3-2 4-6 4-11 0-5-1-10-3-15z" fill="${LIT}"/>
+      <path d="M66 8l9 5 5-3-2 8-7 1z" fill="#05070c"/>
+      <ellipse cx="55" cy="30" rx="2.6" ry="2.9" fill="currentColor" opacity=".95"/>
+      <ellipse cx="66" cy="30" rx="2.6" ry="2.9" fill="currentColor" opacity=".4"/>
+      <path d="M52 40c3 2 6 2 9 .5" fill="none" stroke="currentColor" stroke-opacity=".3" stroke-width="1.4"/>
+      <path d="M45 58l9 4-17 24-3 9-7-3 4-11z" fill="${INK}"/>
+      <path d="M46 60l6 3-15 22" fill="none" stroke="currentColor" stroke-opacity=".26" stroke-width="1.2" stroke-linecap="round"/>
+      <path d="M24 90l-7-2M24 90l-6 5M26 92l-3 9" stroke="${INK}" stroke-width="2.6" stroke-linecap="round"/>
+      <!-- 灰在掉：从右肩一直落到灰堆的一串碎屑（唯一有「粒子」的立绘） -->
+      <circle cx="82" cy="62" r="1.9" fill="currentColor" opacity=".5"/>
+      <circle cx="86" cy="72" r="1.4" fill="currentColor" opacity=".42"/>
+      <circle cx="80" cy="80" r="2.2" fill="currentColor" opacity=".34"/>
+      <circle cx="88" cy="90" r="1.3" fill="currentColor" opacity=".4"/>
+      <circle cx="84" cy="99" r="1.7" fill="currentColor" opacity=".3"/>
+      <circle cx="30" cy="72" r="1.8" fill="currentColor" opacity=".4"/>
+      <circle cx="22" cy="82" r="1.3" fill="currentColor" opacity=".32"/>
+      <circle cx="74" cy="120" r="1.2" fill="currentColor" opacity=".25"/>
+      <!-- 身上的裂：三道自上而下的缝，越往下越淡（烧完的东西先裂再散） -->
+      <path d="M48 56l4 14-5 12 3 12M66 58l-3 12 4 10-2 12" fill="none" stroke="currentColor" stroke-opacity=".3" stroke-width="1.3"/>`,
+    // 钟齿：细长柱 + 胸前一只大摆轮 + 头顶一根摆杆（唯一斜出顶部的直线）
+    bellfang: `
+      <path class="pt-main" d="M60 42c-9 0-16 3-21 8l-5 30-3 60h58l-3-60-5-30c-5-5-12-8-21-8z" fill="${INK}"/>
+      <path d="M60 42c-6 0-11 2-15 5 3 10 4 22 5 35l2 58H31l3-60 5-30c5-5 12-8 21-8z" fill="${INK2}"/>
+      <path d="M75 46c4 3 6 8 6 14l3 84h-6l-2-58c-1-14-2-26-5-36z" fill="${LIT}"/>
+      <path class="pt-main" d="M60 14c-10 0-18 8-18 17 0 10 8 17 18 17s18-7 18-17c0-9-8-17-18-17z" fill="${INK}"/>
+      <path d="M60 14c-6 0-11 3-14 8 3 6 4 13 4 20l2 6h8l-1-14c0-8 1-15 1-20z" fill="#03050a"/>
+      <path d="M72 17c4 3 6 8 6 14 0 7-4 13-10 16l-2-3c5-2 8-7 8-13 0-4-1-9-2-14z" fill="${LIT}"/>
+      <path d="M60 13V4l22-3" fill="none" stroke="${INK}" stroke-width="3.4" stroke-linecap="round"/>
+      <path d="M60 12V5l20-3" fill="none" stroke="currentColor" stroke-opacity=".35" stroke-width="1.2" stroke-linecap="round"/>
+      <circle cx="83" cy="1" r="3.4" fill="${INK}" stroke="currentColor" stroke-opacity=".45" stroke-width="1.1"/>
+      <path d="M48 27h24" stroke="${INK2}" stroke-width="1.6" opacity=".8"/>
+      <ellipse cx="55" cy="32" rx="1.9" ry="2.4" fill="currentColor" opacity=".9"/>
+      <ellipse cx="65" cy="32" rx="1.9" ry="2.4" fill="currentColor" opacity=".9"/>
+      <circle cx="60" cy="84" r="24" fill="none" stroke="${INK}" stroke-width="7"/>
+      <circle cx="60" cy="84" r="24" fill="none" stroke="currentColor" stroke-opacity=".55" stroke-width="2.4"/>
+      <circle cx="60" cy="84" r="15" fill="none" stroke="${INK}" stroke-width="3"/>
+      <path d="M60 64v40M42 73l36 22M42 95l36-22" stroke="${INK2}" stroke-width="2.6" opacity=".9"/>
+      <circle cx="60" cy="84" r="5.4" fill="${INK}" stroke="currentColor" stroke-opacity=".7" stroke-width="1.4"/>
+      <path d="M60 108v20" stroke="${INK}" stroke-width="3"/>
+      <path d="M54 128h12l-2 6H56z" fill="${INK}"/>`,
   };
 
   // 薇拉的「锁中」形态：王冠换成垂纱，光色转雾紫冷调（plain 线对白用）
@@ -319,8 +409,8 @@
     秤: 'cheng', 墨妖: 'yan', 钟妖: 'duo', 碑魔: 'heng', 勇者: 'hero',
   };
 
-  // 四位锁匠：rim 2px + 眼神提亮（普通怪 1.2px）
-  const BOSS = { 墨妖: 1, 魔王: 1, 钟妖: 1, 碑魔: 1, 沈砚: 1, 裴炬: 1, 顾铎: 1, 宋铭: 1 };
+  // 四位锁匠 + 三枚齿：rim 2px + 眼神提亮（普通怪 1.2px）
+  const BOSS = { 墨妖: 1, 魔王: 1, 钟妖: 1, 碑魔: 1, 沈砚: 1, 裴炬: 1, 顾铎: 1, 宋铭: 1, 锈齿: 1, 灰齿: 1, 钟齿: 1 };
 
   // 每个 <svg> 用独立 id：同页可能同时存在 9 张立绘（对白 + 图鉴八格）
   let uid = 0;

@@ -1328,6 +1328,37 @@
         }
         T.refreshHud();
         await wait(500);
+      } else if (scene === 'fangs') {
+        // 三枚齿（2026-11-30 加练美术焦点D）：一个画面里同时问两件事——
+        // ① 棋盘上三只同框：`BOSS_LIGHT` 补键之前三座塔的守门人全是同一只红炎魔；
+        // ② 立绘条：三枚齿此前 `Portraits.render()` 返回 ''，对白槽 `.dlg-portrait:empty` 直接消失，
+        //    截图里它们「说话没有脸」。并排放三位锁匠，判据＝84px 下两两可分、齿组不许再空。
+        await startRun();
+        await wait(200);
+        const _vcf = d.querySelector('#vowCards .vow-card[data-vow="' + VOWPICK + '"]');
+        if (_vcf) _vcf.click();
+        await wait(260);
+        const dlF = d.getElementById('dialogOverlay');
+        for (let i = 0; i < 8; i++) { dlF.dispatchEvent(new MouseEvent('click', { bubbles: true })); await wait(50); }
+        const sF = E.state();
+        sF.atk = 999; sF.def = 99; sF.hp = 9999; sF.maxHp = 9999;
+        sF.flags = sF.flags || {}; sF.flags.codex = false;
+        const rowF = sF.maps[sF.floor][4];
+        for (let x = 0; x < 11; x++) rowF[x] = (x >= 4 && x <= 6) ? '789'[x - 4] : '.';
+        outerF: for (let y = 10; y > 0; y--) {
+          for (let x = 0; x < 11; x++) {
+            if (sF.maps[sF.floor][y][x] === '.') { sF.x = x; sF.y = y; break outerF; }
+          }
+        }
+        T.refreshHud();
+        const stripF = d.createElement('div');
+        stripF.id = 'fangsStrip';
+        stripF.style.cssText = 'position:fixed;left:0;right:0;bottom:0;display:flex;gap:3px;justify-content:center;align-items:flex-end;background:rgba(5,7,12,.94);padding:8px 0 4px;z-index:60';
+        stripF.innerHTML = ['锈齿', '灰齿', '钟齿', '墨妖', '钟妖', '碑魔'].map((who) =>
+          '<div style="width:62px;text-align:center">' + w.Portraits.render(who, 'calm') +
+          '<div style="color:#9aa3ad;font:10px/1.4 sans-serif">' + who + '</div></div>').join('');
+        d.body.appendChild(stripF);
+        await wait(500);
       } else if (scene === 'bossdef') {
         // 窥探之镜对「破不了防的 Boss」也要有话说的验证：攻击压到防线以下
         await startRun();
