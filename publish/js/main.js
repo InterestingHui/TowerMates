@@ -4428,46 +4428,53 @@
       if (tw.enter && S[tw.enter]) { playStory(tw.enter); return; }
     }
 
-    // 章节入口 + 关键剧情。F4 是第二章开头，接长明的第二段。
+    // 章节入口 + 关键剧情（2026-11-30 加练·叙事：全部改成「塔 + 塔内层号」派生）。
+    // 旧写法拿 s.floor 直接比层号（3 / 6 / 9 / 12），那是 13 层世界的绝对索引；四塔重排（5/8/13/20）后
+    // 它们指向完全不相干的地方——最刺眼的是第 12 层：那是灰塔末层、第二枚齿的门口，
+    // 长明却在那儿念「你带下来几道锁」的锁芯台词（锁芯在第 46 层）。
+    // 长明的五个幽灵屏（candle1/3/4/5）只有踩到地图上的 `G` 格才会播，而 46 张新图里一枚 `G` 都没有
+    // ⇒ 五屏全成了「写了没播」。这里改由楼层锚点接住（地图不动、sim 不受影响）。
+    const twNow = D.towerOf(s.floor);
+    const pos = D.floorNo(s.floor);
+    const at = (id, p) => twNow.id === id && pos === p;
     const seq = [];
-    if (s.floor === 3) {
-      if (!s.flags.ch2) { s.flags.ch2 = true; seq.push('ch2'); }
-      if (!s.flags.candle2) { s.flags.candle2 = true; s.flags.secret1 = true; seq.push('candle2'); }
-      if (seq.length) {
-        Engine.save();
-        Achievements.evaluate('floor', s, notifyAchievement);
-        playSequence(seq);
-        return;
+    if (at('rust', 4) && !s.flags.ch2) { s.flags.ch2 = true; seq.push('ch2'); }
+    if (at('ash', 2) && !s.flags.ch3) { s.flags.ch3 = true; seq.push('ch3'); }
+    // candle2 讲的是「右边那扇红门后面是账房」——红门在灰塔才有（锈塔只有黄门），
+    // 旧锚点把它和 ch2 一起塞在锈塔秤房，画面里根本没有那扇门。挪到灰塔第 5 层「余温」（屋门是红的）。
+    if (at('ash', 5) && !s.flags.candle2) { s.flags.candle2 = true; s.flags.secret1 = true; seq.push('candle2'); }
+    // 主塔门厅：长明的「又见面了。这回你站在主塔里头，脚底下就是那把锁」本来就是为这一屏写的。
+    if (at('main', 1) && !s.flags.candle1) { s.flags.candle1 = true; seq.push('candle1'); }
+    // 锁身中段（第二道锁后）/ 刻名室前 / 宋铭的房间在下一层
+    if (at('main', 11) && !s.flags.candle4) { s.flags.candle4 = true; seq.push('candle4'); }
+    if (at('main', 15) && !s.flags.candle3) { s.flags.candle3 = true; seq.push('candle3'); }
+    if (at('main', 17) && !s.flags.candle5) { s.flags.candle5 = true; seq.push('candle5'); }
+    if (at('main', 18)) {
+      if (!s.flags.ch4) { s.flags.ch4 = true; seq.push('ch4'); }
+      // 塔顶：一件遗物都没拿的人——告诉这条路真的走得通（4.6% 极限通关），但只有一次机会。
+      // 碑魔在下一层（主塔第 19 层），这句话必须在那之前说；旧锚点在第 12 层（灰塔），听众还没见过碑魔。
+      if (!s.flags.noRelicTip && Engine.ownedRelics().length === 0) {
+        s.flags.noRelicTip = true;
+        warn('**长明**：一件遗物都没拿，你也走到这儿了。碑魔不给第二次机会——把它当最后一战打。');
+        log('长明：这条路走得通，我只见过一次。', 'good');
       }
     }
-    if (s.floor === 6 && !s.flags.ch3) {
-      s.flags.ch3 = true;
+    if (seq.length) {
       Engine.save();
-      playStory('ch3');
+      Achievements.evaluate('floor', s, notifyAchievement);
+      playSequence(seq);
       return;
     }
-    if (s.floor === 9 && !s.flags.ch4) {
-      s.flags.ch4 = true;
-      Engine.save();
-      playStory('ch4');
-      return;
-    }
-    if (s.floor === 12 && !s.flags.core) {
+    // 锁芯（主塔第 20 层）：收尾一句「你带下来几道锁」。
+    // 脚下那四道章色弧是锁环系统唯一的现场读数，而锁环的篇目到这一屏才真正收口——
+    // 所以这句必须按真实数目念，不能写死在 story.js 里。
+    if (at('main', 20) && !s.flags.core) {
       s.flags.core = true;
       Engine.save();
-      // 收尾一句「你带下来几道锁」（2026-11-26 加练·叙事）：脚下那四道章色弧是锁环系统唯一的现场读数，
-      // 而 lock 环的篇目到这一屏才真正收口——所以这句必须按真实数目念，不能写死在 story.js 里。
       playStory(S.core.concat([['', View.coreRingLine(Engine.rings().length), 'think']]));
       return;
     }
-    // 塔顶：一件遗物都没拿的人——告诉这条路真的走得通（4.6% 极限通关），但只有一次机会
-    if (s.floor === 11 && !s.flags.noRelicTip && Engine.ownedRelics().length === 0) {
-      s.flags.noRelicTip = true;
-      Engine.save();
-      warn('**长明**：一件遗物都没拿，你也走到这儿了。碑魔不给第二次机会——把它当最后一战打。');
-      log('长明：这条路走得通，我只见过一次。', 'good');
-    }
-    if (s.floor === 4 && !s.flags.solo5) {
+    if (at('rust', 5) && !s.flags.solo5) {
       s.flags.solo5 = true;
       Engine.save();
       playStory('solitude');
