@@ -3320,6 +3320,32 @@ ok(mainSrc.indexOf("searchParams.set('rival'") < 0, 'main.js 不许自己拼链�
   ok(badDup.length === 0, `台词不跨段复读（复读：${badDup.map(([t]) => t.slice(0, 10)).join(' / ') || '无'}）`);
 }
 
+// ---------- 长明的自我介绍必须跟着「玩家第一次听见他」的位置（2026-11-29 加练·叙事）----------
+// 多塔改造换了玩家路径：新局从锈塔起，主塔要三枚齿全拔才开 ⇒ 玩家第一次听见长明是在
+// 锈塔门口（towerRust），不是主塔门厅（candle1，全塔第 10 层）。此前「站住。……活的」与
+// 「我叫长明」还留在门厅：他在三座齿塔里说了九层的话，玩家从没被告知他是谁，等到门厅那句
+// 自我介绍时两人已经同行九层。契约三条：①先开口那一段必须自报家门（且只有一份）；
+// ②门厅那一段不许再报一次（那是重逢，得明说「又见面」）；③旁白开场保留在锈塔第一句
+// （玩家先看见的是塔群，不是人）。
+{
+  const vm2 = require('vm');
+  const ctx2 = { console };
+  ctx2.window = ctx2;
+  vm2.createContext(ctx2);
+  vm2.runInContext(storySrcTop, ctx2);
+  const S2 = ctx2.window.STORY;
+  const flat2 = (arr) => (arr || []).map((x) => (Array.isArray(x) ? x[1] : x)).join('');
+  const rustTxt = flat2(S2.towerRust), hallTxt = flat2(S2.candle1);
+  ok(/我叫长明/.test(rustTxt), '长明第一次开口（锈塔门口）就自报家门');
+  ok((storySrcTop.match(/我叫长明/g) || []).length === 1, '「我叫长明」全库只有一份（第二份就是两处介绍）');
+  ok(/又见面/.test(hallTxt) && !/我叫长明/.test(hallTxt), '主塔门厅是重逢，不再自报家门');
+  const firstRust = (S2.towerRust || [])[0];
+  ok(Array.isArray(firstRust) && !firstRust[0], '锈塔那一段从旁白起手（玩家先看见塔群，不是人）');
+  // 人数守恒的另一面：这一屏是玩家第一次还动不了的时候读的，每多一句就多约 4 秒首动词时间。
+  // 上限 5 句＝开局最长的单人段落，再多就该并句或挪到塔门厅（那里已经在走了）。
+  ok((S2.towerRust || []).length <= 5, `开局第一段 ≤5 句（实测 ${(S2.towerRust || []).length} 句）`);
+}
+
 // ---------- 齿印 ≠ 塔印：两个刻度不许共用一个词（2026-11-28 叙事加练）----------
 // 齿塔通关发的那枚成长印（锈印/灰印/钟印，加攻/防/上限）与 sealOf 的四档评价
 // （粗印/留名/守灯/无痕，只看这一局做到了什么）在 2026-11-28 之前**都叫「塔印」**：

@@ -653,7 +653,10 @@
   // （tools/code-test.js 有断言：表长 ≠ 剧本行数 = 红，防止改剧本后错位）。
   // 原则：① 说哪里就画哪里；② 同段内不连续三句同景（视觉会腻）；③ 转折句换景当「翻页」。
   const LINE_SCENE = {
-    candle1: ['corridor', 'corridor', 'corridor', 'stairs'],
+    // candle1 首句已改成「又见面了。这回你站在主塔里头」——玩家此刻在「塔之入口」（门厅，
+    // FLOOR_SCENE[0]='gate'），段级回退 KEY_SCENE 也是 gate；原先首句配 corridor 是旧台词的余留
+    // （那句只说「站住」，不指地方）。首句对齐 gate，后三句按原样。
+    candle1: ['gate', 'corridor', 'corridor', 'stairs'],
     ch2: ['passage', 'stairs', 'passage', 'core'],
     candle2: ['passage', 'roof', 'core', 'reddoor'],
     candle3: ['stairs', 'town', 'core', 'throne'],
