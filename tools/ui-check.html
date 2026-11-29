@@ -37,6 +37,8 @@ async function run() {
   var out = {};
   try {
     var f = document.getElementById('f');
+    // 探针的「等开屏」：hintQueue 的一条要跨一拍才上屏，直接 setTimeout(fn) 会量到空屏
+    function afterScreen(fn) { setTimeout(fn, 320); }
     var w = f.contentWindow, d = f.contentDocument;
     var E = w.Engine, s = E.state();
     // 2026-11-28 多塔：UI 用例验的是主塔的旧坐标（第 1/5 层等），
@@ -1339,7 +1341,10 @@ async function run() {
     (function () {})();
     E.newGame(null, { tower: 'main' });
     var sS = E.state();
-    sS.floor = 12;
+    // 2026-11-29 四塔（46 层）后：锁芯是**最后一层**（进度 46），不再是旧世界的 12
+    // （12 现在是灰塔末层——写死 12 时量到的是「灰塔能买锁芯货」这件事，而不是碎片提示）。
+    var LOCKCORE = w.GAME_DATA.floors.length - 1;
+    sS.floor = LOCKCORE;
     out.shard.left = E.floorMonsterCount();
     var pullShardRow = function () {
       var rows = d.querySelectorAll('#shopList .shop-item');
@@ -1387,9 +1392,9 @@ async function run() {
     // C. 本层清空 → 指路回下层
     E.newGame(null, { tower: 'main' });
     var sS3 = E.state();
-    sS3.floor = 12;
+    sS3.floor = LOCKCORE;
     sS3.gold = 0;
-    sS3.maps[12] = sS3.maps[12].map(function (row) {
+    sS3.maps[LOCKCORE] = sS3.maps[LOCKCORE].map(function (row) {
       return row.map(function (ch) {
         var mm = w.GAME_DATA.monsters[ch];
         return mm && !mm.ghost ? '.' : ch;
@@ -1441,7 +1446,9 @@ async function run() {
     // 开局引导已预标记已读；先点掉残留对白，再单独测提示系统
     d.getElementById('dlgSkip').click();
     w.__tm.say([['烛', '这条**测试提示**不会一闪而过', 'calm']], { autoMs: 5000 });
-    setTimeout(function () {
+    // `say` 只是把台词推进 hintQueue，真正开屏在下一拍（19:2x 的老教训：探针采样早于开屏
+    // 会把「没开」当成「没实现」）。量具等到开屏再加一点余量。
+    afterScreen(function () {  // `say` 只是入队，等开屏（见 afterScreen 定义）
       var dl = d.getElementById('dialogOverlay');
       out.hintDialog = dl.classList.contains('show') && dl.classList.contains('hint-mode')
         && d.getElementById('dlgText').querySelectorAll('strong').length >= 1
@@ -1811,14 +1818,38 @@ async function run() {
           // 判据不是「数据里有 story 字段」（那是 check.js 的契约），而是**玩家真走上去以后对白会开**。
           E.newGame(null, { tower: 'main' });
           var sW = E.state();
-          sW.floor = 3;              // 密道 = floors[3]，首行 #n....Q..O#
-          sW.x = 8; sW.y = 1;
+          // 2026-11-29 四塔（46 层）后：盾搬去了钟塔「回声」（进度 21），旧坐标 floor=3/(9,1) 指向
+          // 的是现在的锈塔第 4 层。改成**按内容找**：扫全图找 `O`，再挑一格四邻可走的落脚点——
+          // 写死坐标在每次重排地图后都会静默指错层（这条待办挂了三天）。
+          var wardAt = (function () {
+            var fs2 = w.GAME_DATA.floors;
+            for (var fi = 0; fi < fs2.length; fi++) {
+              for (var wy = 0; wy < fs2[fi].map.length; wy++) {
+                var wx = String(fs2[fi].map[wy]).indexOf('O');
+                if (wx >= 0) return { floor: fi, x: wx, y: wy };
+              }
+            }
+            return null;
+          })();
+          out.wardSpot = wardAt;
+          if (!wardAt) return;   // 盾不在任何地图上：直接进「找不到」，由断言报红
+          var dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+          var from = null;
+          dirs.forEach(function (dv) {
+            if (from) return;
+            var px = wardAt.x + dv[0], py = wardAt.y + dv[1];
+            var row = sW.maps[wardAt.floor] && sW.maps[wardAt.floor][py];
+            if (row && row[px] === '.') from = { x: px, y: py, dx: -dv[0], dy: -dv[1] };
+          });
+          out.wardFrom = from;
+          sW.floor = wardAt.floor;
+          sW.x = from.x; sW.y = from.y;
           w.__tm.refreshHud();
           var dlgW = d.getElementById('dialogOverlay');
           dlgW.classList.remove('show');
-          w.__tm.act(1, 0);
+          w.__tm.act(from.dx, from.dy);
           out.wardGot = sW.flags.relic_ward === true;
-          out.wardStepped = sW.x === 9 && sW.y === 1;
+          out.wardStepped = sW.x === wardAt.x && sW.y === wardAt.y;
           out.wardDialog = dlgW.classList.contains('show');
           // 打字机是按字往 dlgText 里写的，同一时刻读到的可能是半句：
           // 每一步点一下（补全 / 进下一句）各存一份快照，断言只看「所有快照里出现过什么」，
