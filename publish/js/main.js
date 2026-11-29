@@ -4616,9 +4616,13 @@
         openEvent(ev.eventId);
         break;
       case 'shop': {
-        // 每副货摊的首次对白：层号 → 剧情键（merchant = 第 3 层起，往后每 5 层一副）
-        const firstMeet = { 2: 'merchant', 7: 'merchant2', 10: 'merchant3', 12: 'merchant4' };
-        const intro = firstMeet[s.floor];
+        // 每座塔的**第一副摊子**各有一段首会（按塔发，不按层号）。
+        // 老写法是 `{2:'merchant',7:'merchant2',10:'merchant3',12:'merchant4'}`——13 层世界的下标，
+        // 46 层重排后那四个数全落在锈塔/灰塔（锈塔 1 副 + 灰塔 3 副），于是秦权四段在头 12 层一口气播完，
+        // 而主塔三副摊与三座齿塔的旧秤走的是「沉默」那条分支（实测 rec.dialog 三处全 false）。
+        // 四段本来就按「往上」递进（活人 → 空摊纸条 → 越往上越贵 → 最后一副），所以一座塔一段最贴原意。
+        const SHOP_INTRO_BY_TOWER = { rust: 'merchant', ash: 'merchant2', bell: 'merchant3', main: 'merchant4' };
+        const intro = SHOP_INTRO_BY_TOWER[D.towerOf(s.floor).id];
         if (intro && !s.flags[intro]) {
           s.flags[intro] = true;
           Engine.save();

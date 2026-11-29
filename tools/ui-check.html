@@ -1265,13 +1265,16 @@ async function run() {
     d.querySelectorAll('.overlay.show').forEach(function (o) { o.classList.remove('show'); });
     out.shopChain = [];
     // 2026-11-29 46 层重排：商人不再住在 8/11/13 层（旧索引 7/10/12 现在落在灰塔、钟塔的地图上）。
-    // 按内容找「无名塔里有 M 的那三层」，判据仍是「三层商人链整条跑通」。
-    var shopFloors = [];
+    // 现在的口径是「每座塔的第一副摊子各有一段首会」（main.js SHOP_INTRO_BY_TOWER）——
+    // 老探针只取无名塔那三副，只能量到主塔那一段，别的塔的摊子一句都没有也照样绿。
+    // 改成四座塔各取一副，判据仍是「单击就走过去 → 首会对白 → 面板满列」。
+    var shopsByTower = {};
     for (var sfi = 0; sfi < w.GAME_DATA.floors.length; sfi++) {
-      if ((w.GAME_DATA.floors[sfi].map || []).some(function (row) { return row.indexOf('M') >= 0; })) shopFloors.push(sfi);
+      if (!(w.GAME_DATA.floors[sfi].map || []).some(function (row) { return row.indexOf('M') >= 0; })) continue;
+      var twS = w.GAME_DATA.towerOf(sfi);
+      (shopsByTower[twS.id] = shopsByTower[twS.id] || []).push(sfi);
     }
-    var mainFirst = w.GAME_DATA.towers[3].floors[0];
-    shopFloors = shopFloors.filter(function (f) { return f >= mainFirst; }).slice(0, 3);
+    var shopFloors = Object.keys(shopsByTower).map(function (k) { return shopsByTower[k][0]; });
     for (var si = 0; si < shopFloors.length; si++) {
       var fi = shopFloors[si];
       // 每一轮自己清一次浮层：上一轮末尾可能留下 echoOverlay（章末回响）这类整屏面板，
@@ -1292,10 +1295,34 @@ async function run() {
           if (Math.abs(xx2 - mx) + Math.abs(yy2 - my) < 2) continue;
           ss.x = xx2; ss.y = yy2;
           var pp2 = E.pathTo(mx, my);
-          if (pp2 && pp2.length >= 2) start = { x: xx2, y: yy2 };
+          // 单击寻路（walkAlong）踩到楼梯就换层收工；量「走到商人跟前」必须挑一条**不穿楼梯**的路。
+          // 第 33 层（无名塔·环廊）的商人横廊被 `u` 隔开，第一版挑到 (1,1)：走一步就上楼，
+          // rec.reached 永远 false，而且不报错（静默红了一整轮）。
+          var crosses = false, cxp = xx2, cyp = yy2;
+          (pp2 || []).forEach(function (o) {
+            cxp += o[0]; cyp += o[1];
+            var chC = ss.maps[fi][cyp][cxp];
+            if (chC === 'u' || chC === 'n') crosses = true;
+          });
+          if (pp2 && pp2.length >= 2 && !crosses) start = { x: xx2, y: yy2 };
         }
       }
-      var rec = { floor: w.GAME_DATA.progressNo(fi), hasM: mx >= 0, hasStart: !!start };
+      if (!start) {
+        // 摊子被怪守着（钟塔·摆轮那间屋子唯一的门是一只怪）：`pathTo` 不肯穿怪，
+        // 于是退一步——站到摊子旁边再点它。「走过去 → 首会 → 面板」整条链照样跑，只是起点不是下楼点。
+        var nextTo = [[0, -1], [0, 1], [-1, 0], [1, 0]];
+        for (var nj = 0; nj < nextTo.length && !start; nj++) {
+          var ax = mx + nextTo[nj][0], ay = my + nextTo[nj][1];
+          var ach = ss.maps[fi][ay] && ss.maps[fi][ay][ax];
+          if (!ach || ach === '#' || ach === '!' || ach === 'u' || ach === 'n' || w.GAME_DATA.monsters[ach]) continue;
+          start = { x: ax, y: ay, near: true };
+        }
+      }
+      var rec = {
+        floor: w.GAME_DATA.progressNo(fi), hasM: mx >= 0, hasStart: !!start,
+        tower: w.GAME_DATA.towerOf(fi).id, main: !!w.GAME_DATA.towerOf(fi).main,
+        near: !!(start && start.near),
+      };
       if (mx >= 0 && start) {
         ss.x = start.x; ss.y = start.y;
         w.__tm.refreshHud();
@@ -1304,12 +1331,26 @@ async function run() {
         w.__tm.clickMove(mx, my);
         // 走到商人跟前是逐格动画（路可能十几格），固定等 1.8s 在多会话并发时不够——
         // 改成轮询到「到站」为止（上限 8s）；路上若弹出首会对白就点掉，继续走。
-        var tSh = Date.now(), dlgSeen = false;
+        var tSh = Date.now(), dlgSeen = false, tookAltar = 0;
         while (Date.now() - tSh < 14000) {
           var dlN = d.getElementById('dialogOverlay');
           if (dlN.classList.contains('show')) {
             dlgSeen = true;
             dlN.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+          }
+          // 路上踩到「墙角的行李」这类要挑一件的祭坛：真玩家挑完再补点一次目的地，
+          // 探针照此重开寻路（否则 walkAlong 停在祭坛格上，「没走到」会冒充成寻路坏了）。
+          var alN = d.getElementById('altarOverlay');
+          if (alN.classList.contains('show') && tookAltar < 2) {
+            var acN = alN.querySelector('#altarCards .altar-card');
+            if (acN) acN.click();
+            tookAltar++;
+            // 拿遗物有 260ms 的收面板过渡 + 700ms 后的小传对白，等它们走完再补点一次目的地
+            await new Promise(function (r) { setTimeout(r, 1000); });
+            var skN = d.getElementById('dlgSkip');
+            if (skN) skN.click();
+            await new Promise(function (r) { setTimeout(r, 120); });
+            w.__tm.clickMove(mx, my);
           }
           var sN = E.state();
           if (sN.x === mx && sN.y === my) break;
@@ -1318,6 +1359,7 @@ async function run() {
         var s9 = E.state();
         var dlS = d.getElementById('dialogOverlay');
         rec.reached = s9.x === mx && s9.y === my;
+        if (!rec.reached) rec.stuckAt = s9.x + ',' + s9.y;  // 诊断：走到哪儿停住了
         rec.dialog = dlgSeen || dlS.classList.contains('show');
         for (var ci = 0; ci < 12; ci++) {
           if (!dlS.classList.contains('show')) break;
@@ -1408,29 +1450,77 @@ async function run() {
     d.getElementById('shopClose').click();
     await new Promise(function (r) { setTimeout(r, 120); });
 
-    // 第 3 层关键通道：商店不再焊在「打墨妖 → 上楼」的唯一立足格上
-    // 种子 0 锁定原版布局（连拾取物都原位）：盯固定坐标的探针永不因随机换位假红。
-    E.newGame(null, { tower: 'main', seed: 0 });
-    var s5 = E.state();
-    s5.floor = 2; s5.x = 5; s5.y = 9;
-    out.f3Ledge = E.tile(5, 6);
-    // 第 2–3 层散落物每局换位：立足格上可能正好摆了药水/金币（都是可走格），不能只认 '.'
-    out.f3Walkable = ['.', 'p', '$'].indexOf(out.f3Ledge) >= 0;
-    var p5 = E.pathTo(5, 6);
-    out.f3ReachLedge = !!(p5 && p5.length);
-    var qx = 5, qy = 9, hitShop = false;
-    (p5 || []).forEach(function (o) {
-      qx += o[0]; qy += o[1];
-      if (E.tile(qx, qy) === 'M') hitShop = true;
-    });
-    out.f3ShopOnPath = hitShop;
-    // 2026-11-24 门禁修正：第 3 层的黄门不再绕开红门（原来那条「支路」让红钥匙形同虚设）。
-    // 现在上楼的唯一正门是 (9,2) 的红门，所以这里必须带着红钥匙量通路——
-    // 否则量到的是「红门可绕过」这个 bug 本身。
-    s5.keys.r = Math.max(1, s5.keys.r || 0);
-    out.f3UpPath = !!E.pathThrough(1, 1);
-    s5.keys.r = 0;
-    out.f3NoKeyBlocked = !E.pathThrough(1, 1);
+    // 八副货摊都得走得到（2026-11-29 重锚）：旧探针盯的是「第 3 层的商店不焊在打墨妖的立足格上」，
+    // 而 46 层世界里第 3 层（锈塔·锁孔）根本没有商人——那条断言绿得毫无意义。
+    // 换成横跨四塔的真不变量：从本层下楼点出发，每一副摊子都要有一条**不穿楼梯**的路。
+    // （第 33 层环廊的商人横廊被 `u` 隔开，走一步就上楼，这条正是从那次静默红里长出来的。）
+    out.shopReach = [];
+    E.newGame(null, { tower: 'main' });
+    var sSh = E.state();
+    for (var rsi = 0; rsi < sSh.maps.length; rsi++) {
+      var mSh = sSh.maps[rsi];  // 引擎层的格子数组（`GAME_DATA.floors[i].map` 是字符串，别混用）
+      var smx = -1, smy = -1, snx = -1, sny = -1;
+      mSh.forEach(function (row, yy) {
+        row.forEach(function (ch, xx) {
+          if (ch === 'M') { smx = xx; smy = yy; }
+          if (ch === 'n') { snx = xx; sny = yy; }
+        });
+      });
+      if (smx < 0) continue;
+      sSh.floor = rsi;
+      sSh.x = snx < 0 ? 1 : snx; sSh.y = sny < 0 ? 1 : sny;
+      sSh.keys = { y: 9, r: 9 };
+      // 量「摊子旁边至少有一格站得到人，且不靠楼梯」。四邻逐个试：环廊那副摊子左边的 (4,1)
+      // 是从上楼口那边过来的一格死袋，只有右邻 (6,1) 站得到人——而玩家本来就从右边走过去。
+      var reachOk = false;
+      for (var nk = 0; nk < 4 && !reachOk; nk++) {
+        var nd = [[0, -1], [0, 1], [-1, 0], [1, 0]][nk];
+        var ax = smx + nd[0], ay = smy + nd[1];
+        var ach = mSh[ay] && mSh[ay][ax];
+        if (!ach || ach === '#' || ach === '!' || ach === 'u' || ach === 'n') continue;
+        // 用 `pathThrough`：怪可以打过去（钟塔那副摊子的门本身就是一只怪），
+        // 但楼梯不许当途经格——这条量的始终是「不靠换层能不能走到」。
+        var pSh = E.pathThrough(ax, ay);
+        if (!pSh || !pSh.length) continue;
+        reachOk = true;
+      }
+      out.shopReach.push({
+        floor: w.GAME_DATA.progressNo(rsi),
+        ok: reachOk,
+      });
+    }
+
+    // 红门真的挡住上楼（2026-11-29 重锚）：旧写「第 3 层」+ 固定坐标，可第 3 层现在是锈塔·锁孔，
+    // 那道门是**黄**门（`gate-audit` 实证），拿红钥匙去量量到的是「这层没有红门」。
+    // 改成全表扫：找一层「带红钥匙能到上楼点、不带就到不了」的楼层，那才是真门禁。
+    out.f3NoKeyBlocked = false;
+    out.f3UpPath = false;
+    out.redGateScan = [];
+    for (var rfi = 0; rfi < sSh.maps.length; rfi++) {
+      var mR = sSh.maps[rfi];
+      if (!mR.some(function (row) { return row.indexOf('R') >= 0; })) continue;
+      var uxR = -1, uyR = -1, nxR = -1, nyR = -1;
+      mR.forEach(function (row, yy) {
+        row.forEach(function (ch, xx) {
+          if (ch === 'u') { uxR = xx; uyR = yy; }
+          if (ch === 'n') { nxR = xx; nyR = yy; }
+        });
+      });
+      if (uxR < 0 || nxR < 0) continue;
+      var sR = sSh;  // 循环里不能再 newGame：那会换掉 s 对象，正在遍历的 maps 就成旧的了
+      sR.floor = rfi;
+      sR.x = nxR; sR.y = nyR;
+      sR.keys = { y: 9, r: 1 };
+      var withKey = !!E.pathThrough(uxR, uyR);
+      sR.keys = { y: 9, r: 0 };
+      var noKey = !!E.pathThrough(uxR, uyR);
+      out.redGateScan.push({ floor: w.GAME_DATA.progressNo(rfi), withKey: withKey, noKey: noKey });
+      if (withKey && !noKey) {
+        out.f3UpPath = true;
+        out.f3NoKeyBlocked = true;
+        break;
+      }
+    }
 
     // 提示系统自检：加粗渲染、角色台词、挂够时间自己收起
     var probe = d.createElement('div');
@@ -1447,14 +1537,32 @@ async function run() {
     d.getElementById('dlgSkip').click();
     w.__tm.say([['烛', '这条**测试提示**不会一闪而过', 'calm']], { autoMs: 5000 });
     // `say` 只是把台词推进 hintQueue，真正开屏在下一拍（19:2x 的老教训：探针采样早于开屏
-    // 会把「没开」当成「没实现」）。量具等到开屏再加一点余量。
-    afterScreen(function () {  // `say` 只是入队，等开屏（见 afterScreen 定义）
+    // 会把「没开」当成「没实现」）。
+    // 2026-11-29 再修一层：固定 320ms 不够——`canSay()` 还要求「对白/战斗/商店/整屏浮层都不占着」，
+    // 而新局 350ms 的开场轮询正好在这条提示之后抢屏，量到的是**普通对白**（`.hint-mode` 为假），
+    // 整条红了一轮。改成「等到 hint-mode 真的挂上」，等的时候把挡路的普通对白点掉。
+    async function waitHint(ms) {
+      const t0 = Date.now();
+      while (Date.now() - t0 < ms) {
+        const dlH = d.getElementById('dialogOverlay');
+        if (dlH.classList.contains('show')) {
+          if (dlH.classList.contains('hint-mode')) return true;
+          d.getElementById('dlgSkip').click();  // 开场/残局对白：点掉好让提示放行
+        }
+        await new Promise(function (r) { setTimeout(r, 60); });
+      }
+      return false;
+    }
+    afterScreen(async function () {
+      out.hintShown = await waitHint(5000);
       var dl = d.getElementById('dialogOverlay');
       out.hintDialog = dl.classList.contains('show') && dl.classList.contains('hint-mode')
         && d.getElementById('dlgText').querySelectorAll('strong').length >= 1
         && d.getElementById('dlgCue').textContent.indexOf('点击收起') >= 0;
       document.getElementById('out').textContent = JSON.stringify(out);
-      // 用短时长验证提示自动收起，不用真等 7 秒
+      // 用短时长验证提示自动收起，不用真等 7 秒。
+      // 900→1400ms：autoMs 从**开屏那一刻**起算，开屏本身还要等 canSay() 放行，
+      // 300ms 的采样点会抢在开屏之前（先读成「没收起」的假红）。
       d.getElementById('dlgSkip').click();
       w.__tm.say([['烛', '**自动收起**测试', 'calm']], { autoMs: 300 });
       setTimeout(function () {
@@ -1520,6 +1628,10 @@ async function run() {
         out.lampLit = M.lamps === lampsBefore + 1 && M.ember === emberBefore - 20;
         // 收藏图鉴：拿过的东西跨局留档，面板按全表渲染（遗物 11 + 锁环 24）
         d.querySelectorAll('.overlay.show').forEach(function (o) { o.classList.remove('show'); });
+        // 先把跨局收集记忆清空：这条断言量的是「本局拿的两件进档」，前面探针在祭坛上
+        // 真拿过遗物（钟塔那副摊子要穿过祭坛），不清就会多出一件、把「恰好 4 件」撞红。
+        M.memory.seenRelics = [];
+        M.memory.seenRings = [];
         E.newGame(null, { tower: 'main' });
         var s8 = E.state();
         s8.flags.relic_steel = true;   // 模拟本局拿过两件
@@ -1920,7 +2032,7 @@ async function run() {
         }, 400);
         document.getElementById('out').textContent = JSON.stringify(out);
       }, 1000);
-    }, 600);
+    }, 1400);
 
     // 余烬经济四项放在最后一段定时回调里跑，避免 showEnd 干扰提示系统的对白时序
   } catch (e) { out.error = String(e && e.stack || e); }

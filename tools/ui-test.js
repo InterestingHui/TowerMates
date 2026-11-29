@@ -225,20 +225,24 @@ const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'tm-ui-'));
   ok(bol.found === true && bol.killed === true, '造出一场真实的 Boss 战（第 3 层墨妖）并打完');
   ok(bol.says === 1, `整场 Boss 战只在中途说一句（实测横幅亮起 ${bol.says} 次）`);
   ok(!!bol.title && bol.title.length <= 14, `那一次说的是真台词（实测「${bol.title}」）`);
-  ok(out.f3Walkable === true && out.f3ReachLedge === true, '第 3 层打墨妖的立足格可直达');
-  ok(Array.isArray(out.shopChain) && out.shopChain.length === 3, '三层商人（8/11/13）都跑过单击流程');
+  const badReach = (out.shopReach || []).filter((r) => !r.ok).map((r) => r.floor + (r.stair ? '(穿楼梯)' : '(无路)'));
+  ok(Array.isArray(out.shopReach) && out.shopReach.length >= 4 && badReach.length === 0,
+    `八副货摊旁边都有一格「不穿楼梯」站得到人（实测 ${(out.shopReach || []).length} 副${badReach.length ? '，坏的：' + badReach.join(' / ') : ''}）`);
+  ok(Array.isArray(out.shopChain) && out.shopChain.length === 4, '四座塔各取一副摊子，都跑过单击流程');
   ok(out.shopChain.every((r) => r.hasM && r.hasStart), '每层商人与可走到的起点都找得到');
   if (!out.shopChain.every((r) => r.reached && r.dialog && r.shop)) console.log('   商店链诊断：' + JSON.stringify(out.shopChain));
   ok(out.shopChain.every((r) => r.reached), '单击商店格一次就走到商人跟前（不再被教学对白打断寻路）');
-  ok(out.shopChain.every((r) => r.dialog && r.shop && r.rows >= 9), '首会对白后商店面板打开且货架满列（回调不再被覆盖丢弃）');
+  // 齿塔的旧秤只卖三样（药水/力量训练/护甲强化，12:2x 收窄），主塔那副才是满列
+  ok(out.shopChain.every((r) => r.dialog && r.shop && r.rows >= (r.main ? 9 : 3)),
+    '每座塔的第一副摊子都有首会对白，之后面板打开且货架按塔给够（' +
+    (out.shopChain || []).map((r) => r.tower + ':' + r.rows).join(' / ') + '）');
   ok(out.shard && out.shard.poorGap === true, '锁芯碎片：钱不够时报「还差多少金」');
   ok(out.shard && out.shard.poorFarm === true, '锁芯碎片：告诉玩家本层还剩几只怪可刷（清空时指路下层）');
   ok(out.shard && out.shard.poorNoRawMark === true && out.shard.poorDisabled === true, '商店小字加粗真渲染（无裸星号）且买不起时按钮置灰');
   ok(out.shard && out.shard.anyRawMark === false, '整张货架的小字都不漏裸星号（重点走富文本渲染）');
   ok(out.shard && out.shard.richEnabled === true && out.shard.bought === true && out.shard.goldAfter === 40, '钱够可以买下碎片并扣 260（唯一）');
   ok(out.shard && out.shard.ownedDisabled === true && out.shard.emptyHint === true, '买完变「已拥有」置灰；清空层提示回下层找钱');
-  ok(out.f3ShopOnPath === false, '通往墨妖的自动寻路不再踩到商店');
-  ok(out.f3UpPath === true, '带红钥匙时入口到上楼有通路（墨妖已倒）');
+  ok(out.f3UpPath === true, '带红钥匙时能走到上楼点（红门那层）');
   ok(out.f3NoKeyBlocked === true, '没有红钥匙时红门真的挡住上楼（门禁不再是摆设）');
   ok(out.firstWinBonus > 0 && out.firstWinBonus === Math.round(out.asceticEmber / 2), '解锁誓约首通额外 = 解锁成本一半（第二次不再给）');
   ok(out.avgEmber === 20 && out.avgFallback === 18, '余烬估算走近 3 局平均，无记录回退 18');

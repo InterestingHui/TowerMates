@@ -32,6 +32,7 @@
 | TowerMates@18:1x | [本轮·含部署] 开局 CG 等图：未就绪不露旧矢量（bd-wait）+ 预载分批 | 18:12 | js/backdrops.js / js/scenes.js / js/main.js / css/style.css / tools/{scene,motion,code-test} |
 | 自动@21:17 | [已收] 探针按 46 层新世界重锚（ui-test 战斗簇）——51 红 → 22 红 | 21:17 | tools/ui-check.html / PROGRESS.md |
 | 自动@22:2x | [已收] 挑战码 v8 带刻度戳 + 榜单/碎片/盾三组探针重锚（ui-test 22→4 红） | 22:2x | js/challenge.js / tools/{ui-check,ui-test,code-test}.js / PROGRESS.md |
+| 自动@23:43 | [执行中] 吃掉 ui-test 剩 4 红（商店链/红门/提示对白）+ 收 17:30 遗留 newplayer G4 | 23:43 | tools/{ui-check,code-test}.js / tools/newplayer-check.html / PROGRESS.md |
 
 
 
