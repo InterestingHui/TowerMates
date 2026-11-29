@@ -810,6 +810,7 @@
     bossIntroOverlay: $('bossIntroOverlay'),
     boardOverlay: $('boardOverlay'), codexOverlay: $('codexOverlay'),
     cfgOverlay: $('cfgOverlay'), choiceOverlay: $('choiceOverlay'),
+    devOverlay: $('devOverlay'), devBody: $('devBody'),
     heartOverlay: $('heartOverlay'), heartTake: $('heartTake'), heartLeave: $('heartLeave'),
     vowOverlay: $('vowOverlay'), vowCards: $('vowCards'), vowTag: $('vowTag'), vowFlash: $('vowFlash'),
     vowTower: $('vowTower'), vowBack: $('vowBack'),
@@ -4641,6 +4642,7 @@
       }
       if (endShown) return;
       if (shopOpen) { if (e.key === 'Escape') closeShop(); return; }
+      if (el.devOverlay.classList.contains('show')) { if (e.key === 'Escape') closeDev(); return; }
       if (el.cfgOverlay.classList.contains('show')) { if (e.key === 'Escape') closeCfg(); return; }
       if (el.boardOverlay.classList.contains('show')) { if (e.key === 'Escape') closeBoard(); return; }
       if (el.codexOverlay.classList.contains('show')) { if (e.key === 'Escape') el.codexOverlay.classList.remove('show'); return; }
@@ -4885,6 +4887,22 @@
     });
     $('btnCfg').addEventListener('click', openCfg);
     $('cfgClose').addEventListener('click', closeCfg);
+    $('btnDev').addEventListener('click', openDev);
+    $('cfgDev').addEventListener('click', () => { closeCfg(); openDev(); });
+    $('devClose').addEventListener('click', closeDev);
+    el.devBody.addEventListener('click', (e) => {
+      const b = e.target.closest && e.target.closest('.dev-floor');
+      if (!b) return;
+      const fi = Number(b.getAttribute('data-f'));
+      const r = Engine.devJump(fi);
+      if (!r || r.type !== 'floor') { warn((r && r.msg) || '跳不过去'); return; }
+      closeDev();
+      const s = Engine.state();
+      Renderer.setAmbient(s.floor);
+      Renderer.fade(420);
+      refreshHud();
+      log(r.msg, 'gold');
+    });
     $('btnHelp').addEventListener('click', () => { openCfg(); });
     $('cfgClearSave').addEventListener('click', () => {
       Engine.reset();
@@ -5048,6 +5066,26 @@
   }
 
   function closeCfg() { el.cfgOverlay.classList.remove('show'); }
+
+  // ---------- 测试版 · 跳层（2026-11-29）----------
+  // 右上角 🧪：四座塔的每一层一个按钮，点了直接过去。
+  // 存在的理由是这一版地图 46 层全换，靠「从第一层开始玩」验证一层要几分钟。
+  function openDev() {
+    const s = Engine.state();
+    el.devBody.innerHTML = D.towers.map((t) => {
+      const first = D.progressNo(t.floors[0]);
+      const last = D.progressNo(t.floors[t.floors.length - 1]);
+      const cells = t.floors.map((fi) => {
+        const now = s && s.floor === fi ? ' now' : '';
+        return `<button class="dev-floor${now}" data-f="${fi}">${D.progressNo(fi)}</button>`;
+      }).join('');
+      return `<div class="dev-tower"><div class="dev-tower-head"><span class="dev-tower-name">${t.name}</span>`
+        + `<span class="dev-tower-meta">${t.floors.length} 层 · ${first}–${last}</span></div>`
+        + `<div class="dev-floors">${cells}</div></div>`;
+    }).join('');
+    el.devOverlay.classList.add('show');
+  }
+  function closeDev() { el.devOverlay.classList.remove('show'); }
   function refreshCfg() {
     applyFxClass(); // 画面特效开关：CSS 循环动效跟着一起停/恢复（见 applyFxClass 的注释）
     $('cfgFxVal').textContent = Settings.fx === 'low' ? '减弱' : '全开';
@@ -5087,7 +5125,9 @@
     // 走了的路一条都进不了档（进度丢失）。加新浮层一律先看这份名单。
     'tabOverlay',
     // 2026-11-28 塔群：开局/塔门结算都在这一层，方向键绝不能替玩家走
-    'towerOverlay'];
+    'towerOverlay',
+    // 2026-11-29 测试版跳层：开了它还能用方向键走，跳完人就飘了
+    'devOverlay'];
   function covered() {
     for (const id of FULL_OVERLAYS) {
       if (el[id] && el[id].classList.contains('show')) return true;
@@ -5742,6 +5782,17 @@
     // 分享直达：?play=1 自动开局并跳过序章，落地即是可操作的地图
     // 不带此参数时仍走正常流程（开始界面 → 四选一誓约 → 序章）
     const qs = new URLSearchParams(location.search);
+    // 本地调试：?at=<进度号> 直接落到那一层（配合右上角 🧪 与截图套件）。
+    // 线上域名上无效——和 demo hash 同一道门（DevGate.local）。
+    const atQ = window.DevGate && DevGate.local() ? Number(qs.get('at')) : 0;
+    if (atQ > 0 && atQ <= D.floors.length && !demo) {
+      const target = atQ - 1;
+      Engine.newGame(null, { tower: D.towerOf(target).id });
+      Engine.devJump(target);
+      document.body.classList.remove('at-start');
+      document.getElementById('startOverlay').classList.remove('show');
+      RefreshFloorDirect();
+    }
     quickStart = qs.get('play') === '1';
     if (qs.get('funnel') === '1') showFunnelView();
 

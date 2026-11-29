@@ -1317,6 +1317,63 @@
     return sealed;
   }
 
+  // ---------- 测试版跳层（2026-11-29）----------
+  // 与 jumpTo 的区别：不看层阶之钥、不看走过没走过、可以跨塔。
+  // 跨塔时按那座塔的起始属性重开（带已得齿印）——否则拿塔一的 10/10 进塔四，
+  // 一进层就被第一只怪带走，测出来的东西全是假的。
+  function devJump(target) {
+    if (!s) return { type: 'refuse', msg: '没有进行游戏' };
+    const t = D.towerOf(target);
+    if (!t || target < 0 || target >= D.floors.length) return { type: 'refuse', msg: '没有那一层' };
+    const changing = t.id !== s.flags.tower;
+    if (changing) {
+      // 先定「哪些齿已经拔过」，再算齿印——顺序反了会让塔四按无印的 22/20 开局
+      const pre = D.towers.filter((x) => !x.main && x.order < t.order).map((x) => x.id);
+      s.flags.towersCleared = t.main ? D.towers.filter((x) => !x.main).map((x) => x.id) : pre;
+      s.flags.marks = D.towers.filter((x) => !x.main && s.flags.towersCleared.indexOf(x.id) >= 0).map((x) => x.mark.id);
+      const b = markBonus();
+      s.atk = t.start.atk + b.atk;
+      s.def = t.start.def + b.def;
+      s.hp = s.maxHp = t.start.maxHp + b.maxHp;
+      s.gold = 0; s.exp = 0; s.level = 1;
+      s.keys = { y: t.main ? 1 : 0, r: 0 };
+      s.flags.hasBlock = false;
+      s.flags.rings = [];
+      Object.keys(s.flags).forEach((k) => {
+        if (k.indexOf('relic_') === 0 || k.indexOf('buy_') === 0) delete s.flags[k];
+      });
+      // 该塔的地图整份重置（上一次来打掉的怪不该留在这个世界里）
+      t.floors.forEach((fi) => {
+        s.maps[fi] = D.floors[fi].map.map((row) => row.split(''));
+        Object.keys(s.flags).forEach((k) => { if (k.endsWith('_f' + fi)) delete s.flags[k]; });
+      });
+      s.flags.tower = t.id;
+    }
+    s.floor = target;
+    s.flags.tower = t.id;
+    s.flags.towerMax = s.flags.towerMax || {};
+    s.flags.towerMax[t.id] = Math.max(s.flags.towerMax[t.id] || 0, target);
+    s.flags.maxFloor = Math.max(s.flags.maxFloor || 0, target);
+    // 落点：优先下楼砖，其次上楼砖，再其次起点，最后任意可站格
+    const map = s.maps[target];
+    let pos = null;
+    const scan = (ch) => {
+      for (let y = 0; y < SIZE && !pos; y++) for (let x = 0; x < SIZE; x++) if (map[y][x] === ch) { pos = { x, y }; return; }
+    };
+    scan('n'); if (!pos) scan('@'); if (!pos) scan('u');
+    if (!pos) {
+      for (let y = 0; y < SIZE && !pos; y++) {
+        for (let x = 0; x < SIZE; x++) if ('.unMX?TK!'.indexOf(map[y][x]) >= 0) { pos = { x, y }; break; }
+      }
+    }
+    s.x = pos ? pos.x : 1; s.y = pos ? pos.y : 1;
+    s.over = false; s.won = false; s.ending = null;
+    s.snap = null; s.floorEnter = null;
+    save();
+    emit('newgame');
+    return { type: 'floor', floor: target, tower: t, msg: `跳到 ${D.depthText(target)}` };
+  }
+
   function jumpTo(target) {
     if (!s) return { type: 'refuse', msg: '没有进行游戏' };
     if (!hasRelic('gate')) return { type: 'refuse', msg: '你没有层阶之钥' };
@@ -2177,7 +2234,7 @@
     },
     tryMove, fight, lastTactic, canBlock, canGuard, blockLimit, blockLeft, blockUsedAt, grantBlock, blockSpreadAt, blockSpreadActive, blockSpreadScale, BLOCK_SPREAD, BLOCK_BASE, BLOCK_BASE2, buy, priceOf, shopStock, dealOf, openShopAt, floorMonsterCount, floorPickupCount, floorThreat, battleMargin, potionHeal, finish, altarChoices, pickRelic, pathTo, pathThrough, pathToNear, pathsTo,
     nextLevelExp, margin, keyName, summary, accrueActive, ACTIVE_CAP, hasRelic, ownedRelics, beginFloor, restoreFloor, revealCore, heartState, heartTake, heartLeave, vow, pickEvent, eventPool, eventCost, eventShortfall, resolveEvent, applyEffect, jumpTo, visitedMax, gateForth, sealPlan,
-    enterTower, canEnterTower, towerClear, towerExit, marks, markBonus, towerById, nextFloorOf, prevFloorOf,
+    enterTower, canEnterTower, towerClear, towerExit, marks, markBonus, towerById, nextFloorOf, prevFloorOf, devJump,
     rings, hasRing, ringBlockScale, zealScale, zealNext, zealNeed, finalLedger, cleanEmber, fightDamage, tangleInfo, bossLine, settleChapter, ringChoices, pendingRing, pickRing,
   };
 })();
