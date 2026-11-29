@@ -1826,14 +1826,17 @@
     return { grade, pct: Math.round(pct * 100), label };
   }
 
-  // 这一层的货摊摆什么：minFloor 是上架层——秤走一步，货跟一步
+  // 这一层的货摊摆什么：minFloor 是上架层——秤走一步，货跟一步。
+  // 2026-11-30 修：判据此前是 `f + 1`（f 是**地图下标**）。单塔时代 f+1 等于层号，四塔后它等于
+  // **总进度号**（1..46）⇒ 主塔任何一层都 ≥27，四档货在塔内第 4 层一次全开，后 16 层货架一模一样。
+  // 现在按**塔内层号**判（四座塔各自从 1 数）：塔内第 4/7/12 三台秤各上一档。
   // 齿塔里的旧秤只卖三样（2026-11-29）：药水、力量训练、护甲强化。
   // 理由不是「懒得摆」——齿塔每座都从头算，遗物/盾谱/罗盘/塔心碎片那类「买下即永久」的货
   // 与「进塔清零」是两套账；而这三样是当场兑现的（血 / 攻 / 防），正好是卡住时最缺的那点。
   const TOWER_SHOP_IDS = ['potion', 'atk', 'def'];
   function shopStock(floor) {
     const f = floor === undefined ? (s ? s.floor : 0) : floor;
-    const list = D.shop.filter((x) => !x.minFloor || f + 1 >= x.minFloor);
+    const list = D.shop.filter((x) => !x.minFloor || D.floorNo(f) >= x.minFloor);
     const t = D.towerOf(f);
     if (t && !t.main) return list.filter((x) => TOWER_SHOP_IDS.indexOf(x.id) >= 0);
     return list;

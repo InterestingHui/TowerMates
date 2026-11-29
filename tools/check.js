@@ -526,5 +526,43 @@ if (Object.keys(lookDefs).length === D.towers.length) {
   console.log('✓ 四座塔的光暗配方齐备：' + D.towers.map((t) => `${t.name} ${lookDefs[t.id][0]}→${lookDefs[t.id][1]}`).join(' / '));
 }
 
+// ---------- 货架分级：秤走一步，货跟一步 ----------
+// 2026-11-30 踩过：判据原写 `f + 1`（地图下标）。单塔时代 f+1 等于层号，四塔后它等于**总进度号**（1..46）
+// ⇒ 主塔任何一层都 ≥27，四档货（罗盘/蓝药/圣水/塔心碎片）在塔内第 4 层一次全开，后 16 层货架一模一样，
+// 「秤走一步、货跟一步」在主塔上一条都没生效。判据改成塔内层号后，用这条闸门钉住三件事：
+// ①每台秤的货架只增不减（走进下一台秤不会发现货少了）②货架真的在长（否则分级又是空转）
+// ③每件带 minFloor 的货都够得着（最后一台秤的塔内层号必须 ≥ 它的 minFloor，否则是件死货）。
+const GEAR_IDS = ['potion', 'atk', 'def'];
+const stockAt = (fi) => {
+  const t = D.towerOf(fi);
+  const list = D.shop.filter((x) => !x.minFloor || D.floorNo(fi) >= x.minFloor);
+  return t.main ? list : list.filter((x) => GEAR_IDS.indexOf(x.id) >= 0);
+};
+const stallFloors = (t) => t.floors.filter((fi) => D.floors[fi].map.join('').indexOf('M') >= 0);
+D.towers.forEach((t) => {
+  const stalls = stallFloors(t);
+  if (!stalls.length) { err(`塔「${t.name}」一台秤都没有（玩家在这座塔里没有花钱的口）`); return; }
+  const lastNo = D.floorNo(stalls[stalls.length - 1]);
+  // 齿塔的旧秤是**白名单**（只摆药水/训练/强化三样），不进分级——minFloor 四档货本来就不许在齿塔出现。
+  if (t.main) {
+    D.shop.forEach((x) => {
+      if (!x.minFloor) return;
+      if (x.minFloor > lastNo) err(`「${x.name}」minFloor=${x.minFloor} 超过「${t.name}」最后一台秤（塔内第 ${lastNo} 层）——这件货在这座塔里买不到`);
+    });
+  }
+  let prev = -1;
+  const sizes = [];
+  stalls.forEach((fi) => {
+    const n = stockAt(fi).length;
+    sizes.push(`${D.floorNo(fi)}层:${n}`);
+    if (n < prev) err(`「${t.name}」塔内第 ${D.floorNo(fi)} 层的货架比上一层还少（${prev}→${n}）——货不许撤下架`);
+    prev = n;
+  });
+  if (t.main && stalls.length > 1 && new Set(sizes.map((s) => s.split(':')[1])).size === 1) {
+    err(`「${t.name}」${stalls.length} 台秤的货架一模一样（${sizes.join(' / ')}）——分级没生效`);
+  }
+  console.log(`✓ 「${t.name}」货架 ${sizes.join(' / ')}`);
+});
+
 console.log(bad === 0 ? '✓ 闸门自检通过' : `✗ 共 ${bad} 个问题`);
 process.exit(bad === 0 ? 0 : 1);

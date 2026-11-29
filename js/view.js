@@ -116,7 +116,7 @@
     return !!(v && v.ember);
   };
   const BOARD_CAP = 10;
-  const NOTE_DAILY = '这一座塔每天零点换一次：同一天走进来的人遇到的是同一座，所以「今天谁走得远」是能比的。贴进来的朋友码只要也是今天这座，就会进这一档。';
+  const NOTE_DAILY = '今日一塔每天零点换一套：同一天进来的人，拾取、路遇、锁环、Boss 台词都一样；塔各选各的，层号按总进度算，所以「今天谁走得远」仍能比。';
   // 数字由影子勇者的实际层数算出来（boardModel 的 shadowBest）：写死「前五层」时换刻度后它就成了假话，
   // 而这句话与 story.js 的 shadowRivals 是同一件事的两处硬编码（同 C 段「同一阈值多处硬编码」）。
   const NOTE_CRUSHED = (deepest) => `影子勇者最远只走到第 ${deepest} 层。你已经走到他们没到过的地方。`;

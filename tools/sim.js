@@ -224,9 +224,10 @@ function priceOf(item) {
   if (USE_RELIC && s.flags.relic_thrift) price = Math.max(1, Math.round(price * 0.75));
   return price;
 }
-// 这一层的货摊摆什么（与引擎 shopStock 同口径）：minFloor 是上架层
+// 这一层的货摊摆什么（与引擎 shopStock 同口径）：minFloor 是**塔内层号**的上架层
+// （2026-11-30 同步引擎：此前两处都写 `f + 1`，那是单塔时代的层号，四塔后等于总进度号）
 function shopStock(fi) {
-  return D.shop.filter((x) => !x.minFloor || fi + 1 >= x.minFloor);
+  return D.shop.filter((x) => !x.minFloor || D.floorNo(fi) >= x.minFloor);
 }
 // 补药：优先大瓶（单价回血更划算），阶梯价计入
 function healAtShop() {

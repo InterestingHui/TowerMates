@@ -3584,6 +3584,22 @@ ok(/busyState: \(\) => \(\{ battle: battleBusy/.test(mainSrc),
   const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'js', 'engine.js'), 'utf8');
   ok(/TOWER_SHOP_IDS = \['potion', 'atk', 'def'\]/.test(src), '塔内旧秤的货架是三样：药水 / 力量训练 / 护甲强化');
   ok(/if \(t && !t\.main\) return list\.filter/.test(src), 'shopStock 按塔收紧货架（主塔照旧全货架）');
+  // 2026-11-30：minFloor 的判据曾写成 `f + 1`（地图下标）。单塔时代它等于层号，四塔后等于总进度号（1..46）
+  // ⇒ 主塔任何一层都 ≥27，四档货在塔内第 4 层一次全开，后 16 层货架一模一样。
+  // 现在两处（引擎 + sim）都按**塔内层号**判，且必须是同一个函数出口——所以这条钉的是「同形」。
+  ok(/!x\.minFloor \|\| D\.floorNo\(f\) >= x\.minFloor/.test(src),
+    '引擎货架分级按塔内层号判（不是地图下标 f+1）');
+  const simSrc0 = require('fs').readFileSync(require('path').join(__dirname, 'sim.js'), 'utf8');
+  ok(/!x\.minFloor \|\| D\.floorNo\(fi\) >= x\.minFloor/.test(simSrc0),
+    'sim 的货架分级与引擎同形（同一个判据两处写、必须一起改）');
+  ok(src.indexOf('f + 1 >= x.minFloor') < 0, '旧的 `f + 1` 判据一处都不剩');
+  // 2026-11-30：三处文案说「今天走进来的人都是同一座塔」，而 `startDaily` 传的第一参是**誓约 id**
+  // （`startGame(vow, opts)`），`opts.tower` 为空 ⇒ 走塔群面板、塔由玩家自己选。
+  // 同一天的同一套是「拾取换位 + 路遇 + 锁环 + Boss 台词 + 誓约」，不是同一座塔。
+  ok(mainSrc.indexOf('都是同一座塔') < 0 && mainSrc.indexOf('遇到的都是同一座') < 0,
+    '今日一塔不再说「同一座塔」（塔各选各的，同一套的是内容不是塔）');
+  ok(/塔各选各的/.test(viewSrc) && /塔各选各的/.test(mainSrc),
+    '今日档说明与开局提示都说清「塔各选各的」');
   ok(/旧秤/.test(mainSrc), '商店面板在塔里换主语（秦权没进塔，旧秤不「松口」）');
   ok(htmlSrc.indexOf('三座矮塔里没有商人') >= 0 && htmlSrc.indexOf('三座矮塔里没有摊子') < 0,
     '玩法页跟着改口：塔里没有商人、只有旧秤（旧文案「没有摊子」已不存在）');
