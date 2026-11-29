@@ -16,7 +16,7 @@ const CHROME_CANDIDATES = [
   'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
   'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
 ];
-const SCENES = ['start', 'play', 'bossintro', 'codexzoom', 'critters', 'minions', 'dialog', 'hint', 'stuck', 'battle', 'battleblock', 'prep', 'prep4', 'bossphase', 'bossyan', 'bossdef', 'probecard', 'altar', 'choice', 'end', 'board', 'challenge', 'codex', 'cfg', 'hud', 'tower', 'core', 'heart', 'stoneidle', 'vow', 'vowfirst', 'vowflash', 'event', 'eventdeep', 'gate', 'echo', 'goal', 'flow', 'showcase', 'death', 'death1', 'rustdeath', 'collection', 'adsdeath', 'adsend', 'sword', 'daily', 'dailyboard', 'dailyend', 'floor2', 'floor3', 'shop', 'echo2', 'battletwice', 'zeal', 'final', 'tanglebattle', 'guardbattle', 'threatbattle', 'hudmax', 'towers', 'rust', 'ash', 'bell', 'rustshop'];
+const SCENES = ['start', 'play', 'bossintro', 'codexzoom', 'critters', 'minions', 'dialog', 'hint', 'stuck', 'battle', 'battleblock', 'prep', 'prep4', 'bossphase', 'bossyan', 'bossdef', 'probecard', 'altar', 'choice', 'end', 'endplain', 'board', 'challenge', 'codex', 'cfg', 'hud', 'tower', 'core', 'heart', 'stoneidle', 'vow', 'vowfirst', 'vowflash', 'event', 'eventdeep', 'gate', 'echo', 'goal', 'flow', 'showcase', 'death', 'death1', 'rustdeath', 'collection', 'adsdeath', 'adsend', 'sword', 'daily', 'dailyboard', 'dailyend', 'floor2', 'floor3', 'shop', 'echo2', 'battletwice', 'zeal', 'final', 'tanglebattle', 'guardbattle', 'threatbattle', 'hudmax', 'towers', 'rust', 'ash', 'bell', 'rustshop'];
 
 function run(cmd, args) {
   const r = spawnSync(cmd, args, { cwd: ROOT, encoding: 'utf8' });
@@ -150,7 +150,7 @@ if (!process.argv.includes('--no-shot')) {
       {
         const os = require('os');
         const EXPECT = {
-          death: 'endOverlay', death1: 'endOverlay', rustdeath: 'endOverlay', end: 'endOverlay',
+          death: 'endOverlay', death1: 'endOverlay', rustdeath: 'endOverlay', end: 'endOverlay', endplain: 'endOverlay',
           collection: 'collectionOverlay', towers: 'towerOverlay',
         };
         for (const [scene, ov] of Object.entries(EXPECT)) {
@@ -170,7 +170,7 @@ if (!process.argv.includes('--no-shot')) {
           // 结算页的码：2026-11-29 09:5x 起败局也有码，「#endCode 里是码还是占位符」由闸门判，
           // 不再靠目检（占位符「—— 未达结局 ——」也长得像一行字，截图判不出来）。
           // 只有结算屏（四张）断这条：collection / towers 没有码位，那里的 `——` 是元素初值不是缺陷。
-          const isEnd = scene === 'end' || scene.indexOf('death') >= 0;
+          const isEnd = scene === 'end' || scene === 'endplain' || scene.indexOf('death') >= 0;
           const em = /data-endcode="([^"]*)"/.exec(t);
           const code = em ? em[1] : '';
           // 前缀跟着版本走（v7 起三态结局）：写死 TM6 的话，码一升版这条闸门就整排红，
@@ -192,7 +192,7 @@ if (!process.argv.includes('--no-shot')) {
           // （上一局死在半路留下的说明挂到通关页，就是把「我到了」读成「我倒了」）。
           const hm = /data-endhint="([^"]*)"/.exec(t);
           const hint = hm ? hm[1] : '';
-          const needHint = scene !== 'end' && scene !== 'collection' && scene !== 'towers';
+          const needHint = scene !== 'end' && scene !== 'endplain' && scene !== 'collection' && scene !== 'towers';
           const okHint = needHint ? hint.length > 12 : hint === '';
           if (!okHint) failAt(true);
           console.log((okHint ? '✓' : '✗') + ` ${scene} 说明 ${needHint ? (hint ? '有' : '缺') : (hint ? '不该有：' + hint.slice(0, 18) : '已撤')}`);

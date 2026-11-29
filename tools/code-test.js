@@ -3401,6 +3401,27 @@ ok(storySrcTop.split('停过一次').length - 1 === 1, '「钟停过一次」只
 }
 ok(storySrcTop.indexOf('又松了一寸') < 0, '松的刻度一条线（半寸 → 又半寸 → 锁开），不许半寸之后跳一寸');
 
+// ---------- 叙事文本与机制/数据的对账（2026-11-29 加练·叙事）----------
+// 这一族此前完全没有闸门：code-test 对 story.js 的断言全是「唯一性 / 存在性」（自我介绍只有一份、
+// 「停过三次」零命中、台词不跨段复读），**没有一条断「文本说的和机制做的是同一件事」**。
+// 本轮两处缺陷都是这一类，且都只能靠人读出来：①拔完齿长明说「不是力气，是塔记住你的那一点」，
+// 而紧跟这一屏的塔门横幅写着「攻 +2 / 防 +2 / 上限 +150」——同一屏两句话互斥；②三座齿塔是
+// 玩家的前九层（占全流程四成），两个结局此前一个字都没回过它们，灰塔「烧掉的名字」这条母题
+// 反面更是零回收。断言读的是**执行后的 STORY 对象**（注释不算台词），故注释里可以放心写原句。
+{
+  const vm3 = require('vm');
+  const ctx3 = { console };
+  ctx3.window = ctx3;
+  vm3.createContext(ctx3);
+  vm3.runInContext(storySrcTop, ctx3);
+  const S3 = ctx3.window.STORY;
+  const flat3 = (arr) => (arr || []).map((x) => (Array.isArray(x) ? x[1] : x)).join('');
+  ok(!/不是力气/.test(flat3(S3.afterRust)),
+    '拔齿后的台词不说「不是力气」（齿印＝攻 +2 / 防 +2 / 上限 +150，横幅同一屏就写着）');
+  ok(/矮塔/.test(S3.endingPlain.body), '冷结局回过三座齿塔（此前两个结局一个字没提它们）');
+  ok(/灰/.test(S3.endingTrue.body), '真结局回过灰塔「烧掉的名字」（本作母题的反面）');
+}
+
 // ---------- 移动闸门只看「对白框在不在屏幕上」（2026-11-28 18:xx 探查闸门红时挖出来的）----------
 // 旧写法是 `if (typing || dialogOverlay.show) { advanceDialog(); return; }`：`typing` 是**对白会话对象**
 // （playStory 建的，closeDialog 才置空），它对「玩家眼前有没有一堵对白墙」这件事没有任何保证。

@@ -503,6 +503,20 @@
         s.flags.hasBlock = true; s.flags.hasBlock2 = true;
         T.showEnd();
         await wait(1600);
+      } else if (scene === 'endplain') {
+        // 2026-11-29 加练·叙事：「铁与霜」是绝大多数玩家唯一会看到的结局，却从来没有取景——
+        // 上一屏（end）拍的是真结局。两个结局的正文长度差一截（冷结局多一段塔基收尾），
+        // 只拍一屏等于让另一屏的排版完全靠猜。
+        await startRun();
+        await wait(200);
+        const _vc2 = d.querySelector('#vowCards .vow-card[data-vow="' + VOWPICK + '"]');
+        if (_vc2) _vc2.click();
+        await wait(260);
+        const sp = E.state();
+        sp.ending = 'plain'; sp.won = true; sp.startedAt = Date.now() - 360000;
+        sp.flags.journal = false;
+        T.showEnd();
+        await wait(1600);
       } else if (scene === 'daily') {
         // 老玩家回来看开始页：今日一塔入口应带日期 + 今天那条誓约，只占一行、不与「继续/开新局」抢位置
         T.refreshStartBadges();
