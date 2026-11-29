@@ -228,6 +228,15 @@ const SCENES = {
   // ③ 人群必须有反应：侍卫后仰、丢矛、抬臂挡脸，朝臣往侧门退，所有脸朝上看、张嘴——
   //    上一版写的是 frozen and watching，模型照字面画了一排站军姿的卫兵。
   // ④ 体型按用户要求改成丰满的成熟女性：只写结构词 full bust / curvy figure，不堆形容词。
+  // 2026-11-29 20:0x 用户验收后又提两条（「其他都很好」⇒ 只许改这两处，构图/脸/背景都不许动）：
+  //   ① 要露出过膝白丝 ② 礼服改成高贵的红色。
+  // 做法不是重抽卡，是拿 20:0x 那版（intro1_20261401）走 Qwen-Image-Edit：
+  //   `node tools/cg-edit.js tools/art-test/intro1_20261401.png intro1 "<只改裙子的指令>" 20261412 0.9 896 1792`
+  // 指令要点：写死 keep composition/pose/background/face/bust；裙子写 crimson red velvet + 金绣 +
+  // 珠宝胸片；裙摆写 blown back by the wind and lifted above the knee + 白丝要 lace tops 与
+  // 袜口上方一段大腿（光写 white stockings 会画成连裤袜）。
+  // **盘上的 intro1.webp 现在出自 20261412，不是下面这段 txt2img 提示词**——那段只作底稿，
+  // 蓝裙/旅行感的描述已经过时；照它重跑会退回蓝裙版本。
   intro1: 'interior of a grand royal palace hall at night, high vaulted ceiling, low camera angle looking up, '
     + 'rows of white marble columns with gilded capitals, tall arched windows open to a dark blue night sky, '
     + 'a long crimson carpet down the centre, warm golden light from iron chandeliers, '
