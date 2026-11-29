@@ -235,7 +235,9 @@ const SCENES = {
   // 指令要点：写死 keep composition/pose/background/face/bust；裙子写 crimson red velvet + 金绣 +
   // 珠宝胸片；裙摆写 blown back by the wind and lifted above the knee + 白丝要 lace tops 与
   // 袜口上方一段大腿（光写 white stockings 会画成连裤袜）。
-  // **盘上的 intro1.webp 现在出自 20261412，不是下面这段 txt2img 提示词**——那段只作底稿，
+  // 20:3x 第三轮（用户：布料太多 / 要腰细腿长 / 魔王得真抓着手腕）：从 20261420 再编辑一次
+  // （denoise 0.88，只改握持），得 20261426——无袖高开衩、细腰长腿、他整只拳头包住她的手腕。
+  // **盘上的 intro1.webp 现在出自 20261426，不是下面这段 txt2img 提示词**——那段只作底稿，
   // 蓝裙/旅行感的描述已经过时；照它重跑会退回蓝裙版本。
   intro1: 'interior of a grand royal palace hall at night, high vaulted ceiling, low camera angle looking up, '
     + 'rows of white marble columns with gilded capitals, tall arched windows open to a dark blue night sky, '
