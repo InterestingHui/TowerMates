@@ -1940,7 +1940,7 @@
   }
 
   // ---------- 对白 ----------
-  function playStory(key, cb, cue, variant) {
+  function playStory(key, cb, cue, variant, opts) {
     // 对白期间画面暂停重绘，这里先补一帧，避免遮罩后面是空画布
     if (Engine.state() && !covered()) { try { Renderer.draw(Engine.state()); } catch (e) {} }
     const script = Array.isArray(key) ? key : S[key];
@@ -1972,7 +1972,11 @@
       lines, idx: 0, cb: chainedCb, cue: cue || '', variant: variant || null,
       key: Array.isArray(key) ? null : key,
       floor: stNow ? stNow.floor : null,
+      // inmap：画面内小对话（2026-11-30 长公主）。不铺全屏背景、不打 0.78 暗幕，
+      // 只把对话框压在底部——玩家仍然看得见站在道心的那个人，像魔塔 24 层的精灵。
+      inmap: !!(opts && opts.inmap),
     };
+    el.dialogOverlay.classList.toggle('inmap', typing.inmap);
     el.dialogOverlay.classList.add('show');
     if (window.Scenes) Scenes.sync(typing);
     renderLine();
@@ -2000,7 +2004,8 @@
           : line.who === '墨妖' || line.who === '沈砚' ? 'yan'
             : line.who === '钟妖' || line.who === '顾铎' ? 'duo'
               : line.who === '碑魔' || line.who === '宋铭' ? 'heng'
-                : line.who === '秦权' ? 'merchant' : '');
+                : line.who === '薇洛' ? 'sister'
+                  : line.who === '秦权' ? 'merchant' : '');
     $('dlgWho').style.display = line.who ? '' : 'none';
     const text = $('dlgText');
     renderRich(text, line.text);
@@ -2041,7 +2046,7 @@
   }
 
   function closeDialog() {
-    el.dialogOverlay.classList.remove('show', 'hint-mode');
+    el.dialogOverlay.classList.remove('show', 'hint-mode', 'inmap');
     Sound.duck(false);
     clearTimeout(hintAuto);
     hintAuto = null;
@@ -3178,6 +3183,24 @@
       </button>`).join('');
     el.altarCards.querySelectorAll('.altar-card').forEach((b) => {
       b.addEventListener('click', () => chooseAltar(b.dataset.id));
+    });
+  }
+
+  // ---------- 广告演示条（?adsdemo=1） ----------
+  // 验收用的「这是假的」标记：放一条细带在屏幕底部，四个卡点在演示模式下还会多一个「演示」角标。
+  // 验收最容易卡住的是「今日次数用完了 → 按钮不见了、以为坏了」，所以带一个当场重置额度的出口。
+  function mountAdDemo() {
+    if (!window.Ads || typeof Ads.demo !== 'function' || !Ads.demo()) return;
+    document.body.classList.add('ad-demo');
+    const bar = document.createElement('div');
+    bar.className = 'ad-demo-bar';
+    bar.innerHTML = '<span>演示广告 · 视频是假的，只验位置与流程</span>'
+      + '<button type="button" id="adDemoReset">重置额度</button>';
+    document.body.appendChild(bar);
+    const reset = bar.querySelector('#adDemoReset');
+    if (reset) reset.addEventListener('click', () => {
+      Ads.resetQuota();
+      warn('演示：今日额度已重置，四个卡点都回来了。', null, 'info');
     });
   }
 
@@ -4842,6 +4865,21 @@
         }
         break;
       }
+      case 'npc': {
+        // 长公主薇洛（2026-11-30）：第一次撞上她 = 整段教学；说完她把 `&` 从道心挪进凹龛。
+        // 之后在凹龛里再撞到，只留一句她自己的口气，不再重复教学。
+        const npc = D.npcOn ? D.npcOn(s.floor) : null;
+        if (!npc) break;
+        const first = !s.flags[npc.flag];
+        playStory(first ? npc.story : npc.again, first ? () => {
+          const r = Engine.npcStepAside(npc.id);
+          if (!r) return;
+          Sound.play('door');
+          Renderer.flashTile(r.to[0], r.to[1], 'rgba(255,224,176,0.34)', 420);
+          log('薇洛侧过身，退进墙上的凹龛。窄道通了。', 'gold');
+        } : null, null, null, { inmap: true });
+        break;
+      }
       case 'princess':
         if (ev.hasJournal) playStory('princessTrue', () => showEndingChoice());
         // 带着第八位勇者的断剑走到塔顶：薇拉会认出它（变体段；没捡过剑走原段，不剧透）
@@ -6102,6 +6140,7 @@
     buildFloorDots();
     bindInput();
     refreshStartBadges();
+    mountAdDemo(); // ?adsdemo=1 才有动作；正常玩家身上是空操作
 
     refreshStartActions();
     $('btnNew').addEventListener('click', () => openTower(null, { fresh: true }));
