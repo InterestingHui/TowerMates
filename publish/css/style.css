@@ -326,9 +326,16 @@ html, body {
   image-rendering: auto;
 }
 
-/* 楼层卡片 */
+/* 舞台内的层级契约（2026-11-30 修「第二章标题被盖」）：
+   棋盘 `#game` 为了让 `#stage::before` 的雾垫在底下拿了 z-index:1，于是所有
+   舞台里的浮层都必须自己声明层级，否则会被画布整块压住。实测病状：
+   375×667 / 360×640 / 横屏 900×430 上，楼层卡 116px 高**整张**落在棋盘背后——
+   「第二章 · 灰 · 第 1 层」那行连同楼层名、tip 一个都看不见；430×900 只露出顶上 36px。
+   定层：棋盘 1 ＜ 楼层卡/引导条 3 ＜ 战备罗盘 4 ＜ 新手标注 6/7 ＜ 整屏浮层 20+。
+   战备罗盘是开关，得压在楼层卡上面（卡片 pointer-events:none，压住也不挡点）。 */
 .floor-card {
   position: absolute;
+  z-index: 3;
   left: 50%;
   top: 14%;
   transform: translate(-50%, -14px);
@@ -352,9 +359,11 @@ html, body {
 }
 .fc-tip { font-size: var(--fs-aux); line-height: 1.6; color: var(--muted); }
 
-/* 新手引导条 */
+/* 新手引导条。同一条契约：舞台里的浮层必须自己声明层级（见 .floor-card 上方那段）。
+   667 高的屏上它和棋盘只擦 3px，横屏 900×430 擦掉整条 32px —— 不声明就一起沉到画布底下。 */
 .guide {
   position: absolute;
+  z-index: 3;
   left: 50%;
   bottom: 12px;
   transform: translate(-50%, 12px);
@@ -666,6 +675,12 @@ html, body {
 .ad-cta b { color: var(--gold-bright); }
 .ad-cta-inline { display: block; margin: 8px 0 0; }
 .ad-done { display: block; margin-top: 8px; font-size: var(--fs-aux); color: var(--success); }
+/* 广告槽：空着时零高度（提审前线上看到的每个面板与从前一字不差），填了才占位。
+   槽内的按钮与「已赊过」那行灰字都走这里，别在面板各自的样式里再写一遍。 */
+.ad-slot:empty { display: none; }
+.ad-slot { margin-top: 10px; }
+.ad-note { display: block; margin-top: 3px; font-size: var(--fs-tag); color: var(--dim); letter-spacing: 0.2px; }
+.ad-note-line { margin: 0; font-size: var(--fs-tag); color: var(--dim); text-align: center; }
 #endOverlay.death-mode .ad-cta { border-color: rgba(174, 184, 198, 0.45); color: #aeb8c6; background: rgba(174, 184, 198, 0.06); }
 
 .icon-btn {

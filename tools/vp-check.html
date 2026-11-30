@@ -46,6 +46,18 @@ function measure(frame) {
       clipped: b ? b.scrollWidth > b.clientWidth + 1 : false,
     };
   });
+  // 舞台浮层的层级（2026-11-30 修「第二章标题被盖」）：
+  // `#game` 为了让 `#stage::before` 的雾垫在底下拿了 z-index:1，凡是没有自己声明层级的
+  // 舞台浮层都会被画布整块压住。实测 375×667 上楼层卡 116px 高**整张**藏进棋盘背后。
+  // 这里读计算值比大小——不读命中测试：卡片 pointer-events:none，射线根本打不到它。
+  const zOf = (el) => {
+    if (!el) return null;
+    const v = win.getComputedStyle(el).zIndex;
+    const n = parseInt(v, 10);
+    return isNaN(n) ? null : n;
+  };
+  const card = doc.getElementById('floorCard');
+  const guide = doc.getElementById('guide');
   return {
     win: win, stage: stage, cv: cv, top: top, bot: bot, log: log,
     rs: R(stage), rc: R(cv), rt: R(top), rb: R(bot),
@@ -53,6 +65,7 @@ function measure(frame) {
     logHidden: log ? win.getComputedStyle(log).display === 'none' : false,
     hpClipped: hpText ? hpText.scrollWidth > hpText.clientWidth + 1 : true,
     chips: chips,
+    zGame: zOf(cv), zCard: zOf(card), zGuide: zOf(guide),
   };
 }
 
@@ -108,6 +121,12 @@ function measure(frame) {
       check(vpTag + ' 日志让位（极矮时隐藏）', m.logHidden, m.logHidden ? 'display:none' : '仍占位');
       check(vpTag + ' 棋盘格够点（≥24px）', m.tile >= 24, m.tile + 'px/格');
     }
+    // 浮层层级（每个视口都量）：楼层卡与引导条必须压在画布之上。
+    // 它们会跟棋盘重叠——楼层卡 116px 高、竖屏顶在棋盘上沿，横屏引导条整条压在棋盘下沿；
+    // z-index 缺失时这两处不是「叠了一点」，是整块看不见。auto 也判红（那就是病根本身）。
+    const zTag = ' 层级 z 棋盘/卡/条=' + m.zGame + '/' + m.zCard + '/' + m.zGuide;
+    check(vpTag + ' 楼层卡压在画布之上', m.zCard !== null && m.zGame !== null && m.zCard > m.zGame, zTag);
+    check(vpTag + ' 引导条压在画布之上', m.zGuide !== null && m.zGame !== null && m.zGuide > m.zGame, zTag);
     f.remove();
     await wait(100);
   }

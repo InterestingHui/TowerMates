@@ -71,6 +71,9 @@
     // 钟塔第 7 层的新叙事屏（2026-11-30）：13 层里此前只有进塔那一屏，这屏是唯一的例外。
     // 站位就落在锚点那一层（19），只为拍它自己——背景取景按塔自动选，验证「说到哪、站着的是哪」。
     belltalk: base + '?dev=1#demo=19,4,9',
+    // 楼层卡（第 6 层＝灰塔第 1 层，第二章那张「第二章 · 灰 · 第 1 层」）：
+    // 它必须浮在棋盘**之上**——卡高 116px，竖屏顶在棋盘上沿，被压住就等于整张看不见。
+    floorcard: base + '?dev=1#demo=5,4,5',
     // 齿塔里的旧秤（2026-11-29 12:2x 落地，上线起零截图零断言）：三座齿塔第 2 层各一台 `M` 砖，
     // 货架收紧成药水/力量训练/护甲强化三样，标题与让价句都换了主语。
     // 站位＝锈塔第 2 层 (6,5) 就是那台秤；金币取「清完第 1 层」的真实量（48），
@@ -474,6 +477,22 @@
         // 真渲染一遍：台词、立绘槽、背景取景同帧（不点跳过，停在第 1 句）
         T.playStory('bellCount');
         await wait(600);
+      } else if (scene === 'floorcard') {
+        // 楼层卡（2026-11-30 用户报障「进入第二章时章节标题有遮挡」）：
+        // 这张卡此前 67 张场景里**一张都没拍过**——`tower` 拍的是塔层，而直跳用的
+        // `RefreshFloorDirect` 根本不走 showFloorCard，截图套件从来没有「卡在屏上」这一刻。
+        // 病根是 `.floor-card` 没声明 z-index，被 z-index:1 的画布整块压住（375×667 上整张消失）。
+        // 这里钉住「已展示」态：虚拟时间会把 0.45s 淡入冻在第一帧，定时器又会把卡收掉，
+        // 不钉的话拍到的永远是 opacity:0 或已经收场的那一帧。
+        T.showFloorCard(5);
+        await wait(200);
+        {
+          const stC = d.createElement('style');
+          stC.textContent = '.floor-card{opacity:1!important;transform:translate(-50%,0)!important}';
+          d.head.appendChild(stC);
+          d.getElementById('floorCard').classList.add('show');
+        }
+        await wait(120);
       } else if (scene === 'dialog') {
         await startRun();
         await wait(200);

@@ -3860,6 +3860,54 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
   ok(!!a && a === b, 'view.js 与 challenge.js 的 22→46 刻度表逐字相同（改一处必须改两处）');
 }
 
+// 舞台浮层的层级契约（2026-11-30 用户报障「进入第二章时章节标题有遮挡」）。
+// 病根：`#game` 为了让 `#stage::before` 的雾垫在底下拿了 z-index:1，而 `.floor-card` / `.guide`
+// 是绝对定位却**没有** z-index —— 同为舞台子元素，画布把它们整块压住。实测（去掉 z-index 复现）：
+//   375×667 / 360×640 / 横屏 900×430 → 楼层卡 116px 高整张藏进棋盘，一个像素都看不见；
+//   390×844 / 430×900 → 只露出顶部 36px 的「第二章 · 灰 · 第 N 层」，楼层名与 tip 全在棋盘背后。
+// 这条报障之所以长期没人抓到：截图套件 67 张场景里**没有一张**拍过楼层卡（`tower` 拍的是塔层，
+// `RefreshFloorDirect` 不走 showFloorCard），`vp-check` 只量画布与顶栏、不问「谁压在谁上面」。
+// 契约（举一反三）：`#stage` 里凡绝对定位的浮层，必须在 CSS 里声明一个**比画布大**的数值 z-index。
+// 新增浮层忘了写 → 这里直接红，不用等玩家在小屏上撞见。
+{
+  const i0 = htmlSrc.indexOf('<main id="stage">');
+  const i1 = i0 < 0 ? -1 : htmlSrc.indexOf('</main>', i0);
+  const stageHtml = i0 < 0 || i1 < 0 ? '' : htmlSrc.slice(i0, i1);
+  ok(stageHtml.length > 0, '读得到 #stage 的子元素（层级契约的取样范围）');
+  // 同名选择器可能有多条规则（基样式 + 章节主色覆盖），全部拼起来再读声明
+  const declOf = (sel) => {
+    const esc = sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const re = new RegExp('(^|[}\\s,])' + esc + '\\s*\\{([^}]*)\\}', 'g');
+    const out = [];
+    let m;
+    while ((m = re.exec(cssSrc))) out.push(m[2]);
+    return out.join(';');
+  };
+  const zIn = (decl) => {
+    const m = /z-index:\s*(-?\d+)\s*;/.exec(decl);
+    return m ? Number(m[1]) : null;
+  };
+  const zGame = zIn(declOf('#game'));
+  ok(zGame !== null, `画布的层读数得到（#game z-index=${zGame}）`);
+  const layers = [];
+  const tags = stageHtml.match(/<(canvas|div|svg)\b[^>]*>/g) || [];
+  tags.forEach((tag) => {
+    const idM = /id="([A-Za-z0-9_-]+)"/.exec(tag);
+    if (!idM) return;
+    const clsM = /class="([^"]*)"/.exec(tag);
+    const sels = ['#' + idM[1]].concat(clsM ? clsM[1].trim().split(/\s+/).map((c) => '.' + c) : []);
+    const decl = sels.map(declOf).join(';');
+    if (!/position:\s*absolute/.test(decl)) return;   // 参与普通文档流的（画布）不归这条管
+    const z = zIn(decl);
+    layers.push({ id: idM[1], z });
+  });
+  ok(layers.length >= 4, `舞台里读得出浮层清单（实测 ${layers.length} 个：${layers.map((l) => l.id).join('/')}）`);
+  const naked = layers.filter((l) => l.z === null).map((l) => l.id);
+  ok(naked.length === 0, `舞台浮层都声明了 z-index（漏写＝会被画布整块盖住：${naked.join(' / ') || '无'}）`);
+  const sunk = layers.filter((l) => l.z !== null && zGame !== null && l.z <= zGame).map((l) => l.id + '=' + l.z);
+  ok(sunk.length === 0, `舞台浮层都压在画布之上（≤${zGame} 的：${sunk.join(' / ') || '无'}）`);
+}
+
 console.log(`挑战码 / 触控 / 桥接 / 视图模型单测：${pass} 项通过${bad ? `，${bad} 项失败` : ''}`);
 
 process.exit(bad ? 1 : 0);
