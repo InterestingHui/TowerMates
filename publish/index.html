@@ -7,8 +7,37 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="build" content="4c96a538c2">
+<meta name="build" content="528f44fbac">
 <title>TowerMates · 魔塔</title>
+<!-- 稳定链接自更新（2026-11-30 用户要求：不要再发带版本参数的链接）。
+     手机（尤其微信 webview）会把整页缓存住，换了图/换了码仍看旧版；这里每次启动
+     用 no-store 拉一次 version.json 对 build，不一致就带 v 参数重载一次，重载后
+     把地址栏里的 v 参数摘掉——收藏的永远是同一个干净链接。
+     注意：注释里不许出现「问号 v 等号」的字面量——sync-publish 的正则会把它后面
+     一路吃到引号，内联脚本会被吃断（2026-11-30 踩过）。 -->
+<script>
+(function () {
+  try {
+    var u = new URL(location.href);
+    var meta = document.querySelector('meta[name="build"]');
+    var cur = meta ? meta.content : '';
+    if (cur && u.searchParams.get('v') === cur) {
+      u.searchParams.delete('v');
+      history.replaceState(null, '', u.toString());
+    }
+    if (!cur || cur === 'dev') return;
+    fetch('version.json?t=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        if (!d || !d.build || d.build === cur) return;
+        var n = new URL(location.href);
+        n.searchParams.set('v', d.build);
+        location.replace(n.toString());
+      })
+      .catch(function () {});
+  } catch (e) {}
+})();
+</script>
 <!-- 分享卡：挑战链接（?rival=）是全作唯一传播路径，没有这几条时粘进微信是一条裸链接 + 灰占位图，
      点开前看不出是什么。图是 tools/sharecard.html 用无头 Chrome 渲的 1200×1200 正方卡（1:1 裁切不丢字）。
      URL 带 sharecode：裸路径在本站是 403，爬虫也得走同一个门槛。 -->
@@ -22,7 +51,7 @@
 <meta property="og:image:height" content="1200">
 <meta property="og:url" content="https://towermates.app.workbuddy.host/?sharecode=U7XMLC2NKJ">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="css/style.css?v=4c96a538c2">
+<link rel="stylesheet" href="css/style.css?v=528f44fbac">
 </head>
 <body>
 <div id="app">
@@ -632,24 +661,24 @@
   </div>
 </div>
 
-<script src="js/data.js?v=4c96a538c2"></script>
-<script src="js/vow-icons.js?v=4c96a538c2"></script>
-<script src="js/story.js?v=4c96a538c2"></script>
-<script src="js/portraits.js?v=4c96a538c2"></script>
-<script src="js/backdrops.js?v=4c96a538c2"></script>
-<script src="js/scenes.js?v=4c96a538c2"></script>
-<script src="js/achievements.js?v=4c96a538c2"></script>
-<script src="js/daily.js?v=4c96a538c2"></script>
-<script src="js/view.js?v=4c96a538c2"></script>
-<script src="js/engine.js?v=4c96a538c2"></script>
-<script src="js/render.js?v=4c96a538c2"></script>
-<script src="js/devgate.js?v=4c96a538c2"></script>
-<script src="js/ads.js?v=4c96a538c2"></script>
-<script src="js/main.js?v=4c96a538c2"></script>
-<script src="js/challenge.js?v=4c96a538c2"></script>
-<script src="js/wxbridge.js?v=4c96a538c2"></script>
-<script src="js/touch.js?v=4c96a538c2"></script>
-<script src="js/gate-forth.js?v=4c96a538c2"></script>
-<script src="js/wxwire.js?v=4c96a538c2"></script>
+<script src="js/data.js?v=528f44fbac"></script>
+<script src="js/vow-icons.js?v=528f44fbac"></script>
+<script src="js/story.js?v=528f44fbac"></script>
+<script src="js/portraits.js?v=528f44fbac"></script>
+<script src="js/backdrops.js?v=528f44fbac"></script>
+<script src="js/scenes.js?v=528f44fbac"></script>
+<script src="js/achievements.js?v=528f44fbac"></script>
+<script src="js/daily.js?v=528f44fbac"></script>
+<script src="js/view.js?v=528f44fbac"></script>
+<script src="js/engine.js?v=528f44fbac"></script>
+<script src="js/render.js?v=528f44fbac"></script>
+<script src="js/devgate.js?v=528f44fbac"></script>
+<script src="js/ads.js?v=528f44fbac"></script>
+<script src="js/main.js?v=528f44fbac"></script>
+<script src="js/challenge.js?v=528f44fbac"></script>
+<script src="js/wxbridge.js?v=528f44fbac"></script>
+<script src="js/touch.js?v=528f44fbac"></script>
+<script src="js/gate-forth.js?v=528f44fbac"></script>
+<script src="js/wxwire.js?v=528f44fbac"></script>
 </body>
 </html>

@@ -81,6 +81,13 @@ JS_FILES.forEach((f) => fs.writeFileSync(path.join(OUT, 'js', f), js[f]));
 fs.writeFileSync(path.join(OUT, 'css', 'style.css'), css);
 fs.writeFileSync(path.join(OUT, 'index.html'), outHtml);
 
+// 稳定链接自更新（2026-11-30）：index.html 里那段内联脚本每次启动会 no-store 拉这个文件，
+// 拿 build 和页面里写死的 build 对一次；不一致就带 ?v= 重载。根目录/ publish/ / 实验场镜像
+// 三份都要写，否则镜像入口永远追不上。
+const versionJson = JSON.stringify({ build }) + '\n';
+fs.writeFileSync(path.join(ROOT, 'version.json'), versionJson);
+fs.writeFileSync(path.join(OUT, 'version.json'), versionJson);
+
 // 静态资产（立绘等）：整目录同步，避免 publish/ 缺图导致回落成 SVG
 function copyDir(src, dst) {
   if (!fs.existsSync(src)) return;
@@ -113,6 +120,7 @@ if (fs.existsSync(MIRROR)) {
   for (const f of JS_FILES) fs.writeFileSync(path.join(MIRROR, 'js', f), js[f]);
   fs.writeFileSync(path.join(MIRROR, 'css', 'style.css'), css);
   fs.writeFileSync(path.join(MIRROR, 'index.html'), outHtml);
+  fs.writeFileSync(path.join(MIRROR, 'version.json'), versionJson);
   copyDir(path.join(ROOT, 'assets'), path.join(MIRROR, 'assets'));
   console.log('mirror:', MIRROR);
 }
