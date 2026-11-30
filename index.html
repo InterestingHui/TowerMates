@@ -103,6 +103,14 @@
       <span class="sb-text" id="stuckText"></span>
       <span class="sb-more">点开看办法 ›</span>
     </div>
+    <!-- 楼层卡（2026-12-01 换宿主：原来浮在舞台里，见 CSS 里那段量数）。
+         放在顶栏内 = 几何上不可能压到棋盘：顶栏与棋盘是上下两块，任何视口都互不重叠。
+         卡 pointer-events:none，盖住的顶栏按钮照样点得到。 -->
+    <div class="floor-card" id="floorCard">
+      <div class="fc-num" id="fcNum"></div>
+      <div class="fc-name" id="fcName"></div>
+      <div class="fc-tip" id="fcTip"></div>
+    </div>
   </header>
 
   <main id="stage">
@@ -113,11 +121,6 @@
       <div class="coach-title" id="coachTitle"></div>
       <div class="coach-text" id="coachText"></div>
       <button class="coach-ok" id="coachOk">知道了，开始走</button>
-    </div>
-    <div class="floor-card" id="floorCard">
-      <div class="fc-num" id="fcNum"></div>
-      <div class="fc-name" id="fcName"></div>
-      <div class="fc-tip" id="fcTip"></div>
     </div>
     <div class="guide" id="guide"><span class="g-ico">✦</span><span id="guideText"></span></div>
     <!-- 战备罗盘（2026-11-28）：撞怪不再每场弹「选打法」面板。买了商店里那件神器，

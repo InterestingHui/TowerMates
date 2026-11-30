@@ -58,6 +58,15 @@ function measure(frame) {
   };
   const card = doc.getElementById('floorCard');
   const guide = doc.getElementById('guide');
+  // 楼层卡的宿主是顶栏（2026-12-01）：这条量的是「卡和棋盘的重叠像素」——
+  // 卡搬进顶栏之前，四档屏实测重叠 116px（3.2–4.3 行），卡把上台楼的楼阶盖住。
+  const rcard = card ? card.getBoundingClientRect() : null;
+  // 按二维算重叠：横屏顶栏在棋盘右侧，纵坐标必然重叠，横坐标不重叠就是零遮挡。
+  const rcv = R(cv);
+  const hx = rcard ? Math.max(0, Math.min(rcard.right, rcv.right) - Math.max(rcard.left, rcv.left)) : 0;
+  const cardOverlap = rcard && hx > 0
+    ? Math.max(0, Math.min(rcard.bottom, rcv.bottom) - Math.max(rcard.top, rcv.top))
+    : (rcard ? 0 : -1);
   return {
     win: win, stage: stage, cv: cv, top: top, bot: bot, log: log,
     rs: R(stage), rc: R(cv), rt: R(top), rb: R(bot),
@@ -66,6 +75,9 @@ function measure(frame) {
     hpClipped: hpText ? hpText.scrollWidth > hpText.clientWidth + 1 : true,
     chips: chips,
     zGame: zOf(cv), zCard: zOf(card), zGuide: zOf(guide),
+    cardOverlap: Math.round(cardOverlap),
+    cardClip: card ? card.scrollHeight - card.clientHeight : -1,
+    cardInTopbar: !!(card && top && top.contains(card)),
   };
 }
 
@@ -82,6 +94,10 @@ function measure(frame) {
       // 保证量的是布局本身而不是时序。
       try { f.contentWindow.Renderer.layout(f.contentDocument.getElementById('stage')); } catch (e) {}
       await wait(60);
+      // 把楼层卡真的摆出来（空卡只有 31px 高，量到的重叠会小一半以上）；卡一淡出就量不到，
+      // 所以先等它上屏再量，量完不管。
+      try { f.contentWindow.__tm.showFloorCard(5); } catch (e) {}
+      await wait(90);
       m = measure(f);
     } catch (e) {
       check(c.tag + ' 探针可读', false, String(e && e.message));
@@ -128,12 +144,16 @@ function measure(frame) {
       // 极矮横屏（844×320）：两栏布局下 stage 只有 ~300 高，15 行 ⇒ 14px 上下。
       check(vpTag + ' 棋盘格够点（≥14px）', m.tile >= 14, m.tile + 'px/格');
     }
-    // 浮层层级（每个视口都量）：楼层卡与引导条必须压在画布之上。
-    // 它们会跟棋盘重叠——楼层卡 116px 高、竖屏顶在棋盘上沿，横屏引导条整条压在棋盘下沿；
-    // z-index 缺失时这两处不是「叠了一点」，是整块看不见。auto 也判红（那就是病根本身）。
+    // 浮层层级（每个视口都量）：引导条必须压在画布之上（横屏它是整条压在棋盘下沿，
+    // z-index 缺失时不是「叠了一点」，是整块看不见。auto 也判红——那就是病根本身）。
     const zTag = ' 层级 z 棋盘/卡/条=' + m.zGame + '/' + m.zCard + '/' + m.zGuide;
-    check(vpTag + ' 楼层卡压在画布之上', m.zCard !== null && m.zGame !== null && m.zCard > m.zGame, zTag);
     check(vpTag + ' 引导条压在画布之上', m.zGuide !== null && m.zGame !== null && m.zGuide > m.zGame, zTag);
+    // 楼层卡（2026-12-01）：宿主必须是顶栏，且与棋盘零重叠。
+    // 旧版浮在舞台上，四档屏实测重叠 116px = 3.2–4.3 行，上台楼的楼阶被盖住 4.8 秒；
+    // 竖屏棋盘 9×15 几乎占满舞台（上方只剩 4–36px 留白），贴留白塞不下才换的宿主。
+    check(vpTag + ' 楼层卡住在顶栏（不许回舞台）', m.cardInTopbar, 'host=' + (m.cardInTopbar ? 'topbar' : 'stage'));
+    check(vpTag + ' 楼层卡与棋盘零重叠', m.cardOverlap === 0, '重叠 ' + m.cardOverlap + 'px');
+    check(vpTag + ' 楼层卡文字不撑破卡片（横屏窄栏会折行）', m.cardClip <= 2, '溢出 ' + m.cardClip + 'px');
     f.remove();
     await wait(100);
   }

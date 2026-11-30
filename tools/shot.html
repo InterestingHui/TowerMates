@@ -495,7 +495,7 @@
         await wait(200);
         {
           const stC = d.createElement('style');
-          stC.textContent = '.floor-card{opacity:1!important;transform:translate(-50%,0)!important}';
+          stC.textContent = '.floor-card{opacity:1!important;transform:none!important}';
           d.head.appendChild(stC);
           d.getElementById('floorCard').classList.add('show');
         }
