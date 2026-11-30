@@ -513,6 +513,12 @@ function floorLoop(fi) {
       take = Math.round(take * t.zeal);
       console.log(`  ⚔ 战意：击杀 ${s.flags.killCount || 0} 只，决战承伤 ${before} → ${take}`);
     }
+    // 决战前血量：和「打完的血」一起报，否则读数会被误读。
+    // 2026-11-30 实测：9×15 那张图收尾三层太健康（末血 92%/79%/85%），进最终 Boss 层是满血 ⇒
+    // 「Boss 层进门补到 90%」那条不触发，一路清完杂兵只剩 34% 就直接磕碑魔，
+    // 于是 35.9% → 20.4% 的差额全在「没补药」上，而同期总承伤反而少了 2433（43066 vs 45498）。
+    // 不带这行，下一轮会把量具的补药时点当成数值崩了去改怪。
+    if (m.finalBoss && !s.preBoss) s.preBoss = { hp: s.hp, maxHp: s.maxHp };
     s.hp -= take;
     s.damageTaken += take;
     // 真实终局血：最后一场战斗（碑魔）打完时的血量——玩家看到的结算血就是这个，
@@ -616,6 +622,13 @@ function report() {
   if (s.lastBattle) {
     const lp = (s.lastBattle.hp / s.lastBattle.maxHp * 100).toFixed(1);
     console.log(`真实终局（打完碑魔）：${Math.round(s.lastBattle.hp)}/${s.lastBattle.maxHp}（${lp}%）← 难度基准`);
+    // 战前血量与「这一战本身吃掉多少」一起报：两者读起来是两件事——
+    // 战前低 = 前一段路太紧（或没补药），这一战贵 = Boss 本身太重。混成一个数必被误读。
+    if (s.preBoss) {
+      const pp = (s.preBoss.hp / s.preBoss.maxHp * 100).toFixed(1);
+      const cost = ((s.preBoss.hp - s.lastBattle.hp) / s.preBoss.maxHp * 100).toFixed(1);
+      console.log(`　　决战前 HP ${Math.round(s.preBoss.hp)}/${s.preBoss.maxHp}（${pp}%），碑魔本身吃掉 ${cost}% 上限`);
+    }
   }
   console.log(`遗物：${USE_RELIC ? Object.keys(D.relics).filter((k) => s.flags['relic_' + k]).join(' ') || '无' : '（已关闭）'}`);
   const quillEmber = hasRing('quill') ? 2 + Math.min(4, Math.floor(s.gold / 100)) : 0;
