@@ -68,6 +68,9 @@
     rust: base + '?dev=1#demo=13,5,5',
     ash: base + '?dev=1#demo=16,4,4',
     bell: base + '?dev=1#demo=19,4,9',
+    // 钟塔第 7 层的新叙事屏（2026-11-30）：13 层里此前只有进塔那一屏，这屏是唯一的例外。
+    // 站位就落在锚点那一层（19），只为拍它自己——背景取景按塔自动选，验证「说到哪、站着的是哪」。
+    belltalk: base + '?dev=1#demo=19,4,9',
     // 齿塔里的旧秤（2026-11-29 12:2x 落地，上线起零截图零断言）：三座齿塔第 2 层各一台 `M` 砖，
     // 货架收紧成药水/力量训练/护甲强化三样，标题与让价句都换了主语。
     // 站位＝锈塔第 2 层 (6,5) 就是那台秤；金币取「清完第 1 层」的真实量（48），
@@ -467,6 +470,10 @@
         q2push('vowFlash=' + (vf && vf.classList.contains('show') ? 'ON' : 'off')
           + '|' + (vf ? vf.textContent.replace(/\s+/g, ' ').trim() : '缺')
           + '|' + vfDiag);
+      } else if (scene === 'belltalk') {
+        // 真渲染一遍：台词、立绘槽、背景取景同帧（不点跳过，停在第 1 句）
+        T.playStory('bellCount');
+        await wait(600);
       } else if (scene === 'dialog') {
         await startRun();
         await wait(200);

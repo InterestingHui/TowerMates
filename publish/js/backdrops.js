@@ -648,6 +648,9 @@
     towerBell: 'bell', bossBell: 'bell', afterBell: 'bell', clearBell: 'bell',
     // 2026-11-30 加练·叙事：ch2 落在锈塔秤房（market）、ch3 落在灰塔冷炉（empty），不再是『密道/塔脊』
     ch2: 'market', ch3: 'empty', ch4: 'namewall', core: 'core',
+    // 钟塔中段的「这一层挂满了钟」：按层取景会落到钟塔第 7 层，那层是**货摊**（钟塔唯一的 `M` 砖），
+    // 于是台词说满墙是钟、背景是一座秤——句句都对、画面全错。按键钉死在钟楼。
+    bellCount: 'bell',
     heartTake: 'core', heartLeave: 'core',
     princessPlain: 'roof', princessPlainSword: 'roof', princessTrue: 'roof',
     afterChoicePlain: 'dawn', afterChoiceTrue: 'dawn',

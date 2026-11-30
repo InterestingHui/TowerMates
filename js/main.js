@@ -40,9 +40,11 @@
   const HINT_SPEED_NAME = { fast: '快', normal: '标准', slow: '慢' };
   // 战斗演出速度档：0.55 慢（看得清每一刀）/ 1 标准 / 1.9 快（刷层党）
   const BATTLE_SPEED = { slow: 1.55, normal: 1, fast: 0.55 };
-  // 首遇特性那一战收层前多留的一拍：25 字规则行实测停留 2.26s 读不完，加到 3.16s
-  // （随 BATTLE_SPEED 一起缩放，快速战斗下自动变短；点击跳过仍然立刻收层）
-  const TEACH_HOLD = 900;
+  // 首遇特性那一战收层前要留够读完规则行的时间：按 120ms/字（≈8 字/秒）算，
+  // **从面板亮起算起**、按真实时钟扣掉已经过去的部分——短规则不必硬等，长规则也不许读一半。
+  // 旧写法是拍一个固定 900ms 的拍子：25 字的【先攻】规则实测只停 2.26s，读到最后半句就收层了；
+  // 而规则行只在首遇那一场出现一次，没读到就是永久漏掉（trait-check 那条红就是它）。
+  const TEACH_MS_PER_CHAR = 120;
   const BATTLE_SPEED_NAME = { slow: '慢', normal: '标准', fast: '快' };
   // 设置写盘失败要说的话（与存档那条同一个口径：提示条 nowrap，92vw ≈ 27 汉字，《设置存不下…》够短）
   const CFG_TIPS = '设置存不下：这台设备不让写存储，刷新会回到上次的样子。';
@@ -2485,6 +2487,8 @@
     prepHandoff = false;
     el.battleScene.classList.toggle('nofade', fromPrep);
     el.battleScene.classList.add('show');
+    // 首遇特性的「阅读计时」起点：从面板真正亮起那一刻算，不按刀数推算（见 TEACH_MS_PER_CHAR）
+    const panelT0 = Date.now();
     el.battleScene.classList.remove('hero-win');
     el.bsPhase.classList.remove('show');
     el.bsPanel.classList.remove('said');
@@ -2645,9 +2649,13 @@
       el.bsFoe.classList.add('ko');
       el.battleScene.classList.add('hero-win');
       Sound.play(m.boss ? 'hitBig' : 'hit');
-      // 首遇特性那一战：规则行只在这一场出现，收层前多留一拍给它读完
-      // （实测自然停留 2.26s，而 25 个汉字的规则行要 ~3s；点一下跳过仍立刻收层——wait() 认 skipped）
-      await wait(370 + (firstMeet ? TEACH_HOLD : 0));
+      // 首遇特性那一战：规则行只在这一场出现，收层前补足「整行读完」的剩余时间。
+      // wait(ms) 会按战斗速度缩放，所以传进去的是「按速度折算后的拍子」，真实停留仍等于剩余时间。
+      // 点一下跳过仍然立刻收层（wait 认 skipped）。
+      const teachLeft = firstMeet
+        ? Math.max(0, Math.ceil((View.traitNote(bTrait) || '').length * TEACH_MS_PER_CHAR - (Date.now() - panelT0)))
+        : 0;
+      await wait(370 + teachLeft / speed);
       el.battleScene.classList.remove('show');
       el.battleScene.classList.remove('hero-win', 'phasing');
       el.bsFoe.classList.remove('ko', 'hit');
@@ -4448,6 +4456,11 @@
     // candle2 讲的是「右边那扇红门后面是账房」——红门在灰塔才有（锈塔只有黄门），
     // 旧锚点把它和 ch2 一起塞在锈塔秤房，画面里根本没有那扇门。挪到灰塔第 5 层「余温」（屋门是红的）。
     if (at('ash', 5) && !s.flags.candle2) { s.flags.candle2 = true; s.flags.secret1 = true; seq.push('candle2'); }
+    // 钟塔中段：十三层里此前只有进塔那一屏，中段十二层零叙事。这一屏埋「有人在数步子」，
+    // 钟齿（塔内第 13 层）那句「四千三百二十一步」是它的回收点——一埋一收，隔九层。
+    // 锚点取钟塔第 4 层：那层的楼层取景本来就是钟楼（`bell`），说「满墙是钟」时背景对得上；
+    // 第 7 层是钟塔唯一的货摊层（`M` 砖），挪过去就成了「台词说钟、画面是秤」。
+    if (at('bell', 4) && !s.flags.bellCount) { s.flags.bellCount = true; seq.push('bellCount'); }
     // 主塔门厅：长明的「又见面了。这回你站在主塔里头，脚底下就是那把锁」本来就是为这一屏写的。
     if (at('main', 1) && !s.flags.candle1) { s.flags.candle1 = true; seq.push('candle1'); }
     // 锁身中段（第二道锁后）/ 刻名室前 / 宋铭的房间在下一层

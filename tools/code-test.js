@@ -3360,6 +3360,7 @@ ok(mainSrc.indexOf("searchParams.set('rival'") < 0, 'main.js 不许自己拼链�
   // ③ 锚点表本身：每一屏都要落在真实存在的塔内层，且这一层在那一座塔里（不是别的塔的第 18 层）
   const ANCHORS = [
     ['rust', 4, 'ch2'], ['ash', 2, 'ch3'], ['ash', 5, 'candle2'],
+    ['bell', 4, 'bellCount'],
     ['main', 1, 'candle1'], ['main', 11, 'candle4'], ['main', 15, 'candle3'],
     ['main', 17, 'candle5'], ['main', 18, 'ch4'], ['main', 20, 'core'],
   ];
@@ -3371,6 +3372,10 @@ ok(mainSrc.indexOf("searchParams.set('rival'") < 0, 'main.js 不许自己拼链�
   ok(bad.length === 0, `剧情锚点表齐备且落在真实层号（缺/错：${bad.map((x) => x.join(':')).join('、') || '无'}）`);
   const dupFloor = ANCHORS.length - new Set(ANCHORS.map(([id, p]) => id + p)).size;
   ok(dupFloor === 0, '一屏一处，没有两块剧情挤在同一层（挤了就会串成一长串朗读）');
+  // ④ 每座塔至少一屏剧情。钟塔 13 层（全塔 28%）此前只有进塔那一屏，中段十二层零叙事——
+  // 「少写一屏」不是错误，只是没有人写，所以没有任何闸门会红。按塔点名，缺哪座报哪座。
+  const noScreen = GD.towers.map((t) => t.id).filter((id) => !ANCHORS.some(([tid]) => tid === id));
+  ok(noScreen.length === 0, `每座塔至少一屏剧情（不含进塔/Boss 屏；缺：${noScreen.join('、') || '无'}）`);
 }
 // 第 5 面 · 同一阈值的第二份：余烬单价有唯一常量 EMBER_KILL_STEP，但三条余烬环的 desc 是手写字符串。
 // 常量 10→8 时真值会变、三张卡上的数字纹丝不动，玩家按卡面算账就永远算不平。两边现算再比。
