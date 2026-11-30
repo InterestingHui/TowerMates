@@ -260,17 +260,18 @@
   <!-- 白绣帕：钉在告示右下角，垂下来 —— 全屏唯一亮白 ---------------------------------- -->
   <g class="sc-sway">
     <!-- 帕影（贴纸面的一层） -->
-    <path d="M282 576 q26 10 30 34 q-4 34 -10 58 q-16 -10 -26 -34 z" fill="#000" opacity=".4"/>
-    <!-- 帕身：被钉住的那角在上，下摆自然垂、末梢收尖 -->
-    <path d="M280 574 q28 12 32 36 q-2 34 -12 62 q-14 -6 -22 -26 q-8 -22 -6 -50 z" fill="${PAL}"/>
+    <path d="M280 576 L318 586 L322 664 q-18 12 -36 -2 z" fill="#000" opacity=".4"/>
+    <!-- 帕身：钉住的一角在上，向下展开成一方垂布，底边带一道松垂的弧
+         （前两版画成窄长条，读成「一个小袋子」；方巾的读法靠**宽度**，不靠褶皱） -->
+    <path d="M276 572 L314 582 L318 660 q-18 12 -34 -2 z" fill="${PAL}"/>
     <!-- 内层最亮（唯一一份） -->
-    <path d="M284 580 q22 12 25 32 q-2 26 -10 48 q-11 -8 -15 -24 q-6 -22 0 -56 z" fill="#eef1f7" opacity=".92"/>
-    <!-- 褶两道 -->
-    <path d="M292 588 q4 32 -2 58 M302 594 q2 26 -4 46" fill="none" stroke="#aab3c6" stroke-width="1" opacity=".6"/>
+    <path d="M281 578 L309 586 L313 652 q-15 10 -27 -2 z" fill="#eef1f7" opacity=".92"/>
+    <!-- 褶两道（从钉点往下岔开） -->
+    <path d="M288 590 q2 34 -2 62 M302 594 q2 30 -2 54" fill="none" stroke="#aab3c6" stroke-width="1" opacity=".55"/>
     <!-- 帕上绣塔一针（近读彩蛋） -->
-    <path d="M296 606 l4 6 h-8 z M294 612 h4 v5 h-4 z" fill="#8a92a6" opacity=".55"/>
+    <path d="M294 612 l4 6 h-8 z M292 618 h4 v5 h-4 z" fill="#8a92a6" opacity=".55"/>
     <!-- 钉住它的那枚钉（压在帕上角） -->
-    <circle cx="296" cy="572" r="3" fill="#20283a"/>
+    <circle cx="296" cy="576" r="3" fill="#20283a"/>
   </g>
   <!-- 落在石板上的一张残页（被踩过、被雨泡过） -->
   <path d="M322 812 l34 4 -3 26 -32 -5 z" fill="#8e8878" opacity=".5"/>
@@ -378,8 +379,8 @@
   <g>
     <path d="M132 378 L288 372 L298 606 L124 612 Z" fill="#000" opacity=".5"/>
     <path d="M128 372 L284 366 L294 600 L120 606 Z" fill="#aea792"/>
-    <path d="M128 372 L182 370 L176 604 L120 606 Z" fill="#c6bb9f" opacity=".9"/>
-    <path d="M128 372 L146 371 L142 605 L120 606 Z" fill="#d6c9a9" opacity=".45"/>
+    <path d="M128 372 L182 370 L176 604 L120 606 Z" fill="#c6bb9f" opacity=".45"/>
+    <path d="M128 372 L146 371 L142 605 L120 606 Z" fill="#d6c9a9" opacity=".28"/>
     <!-- 纸的横折痕（被折起来塞进过怀里） -->
     <path d="M124 486 L292 480" stroke="#8b8371" stroke-width="1.6" opacity=".55"/>
     <path d="M124 486 L292 480" stroke="${EDGE}" stroke-width=".8" opacity=".2"/>
@@ -397,37 +398,43 @@
   </g>
   <!-- 白绣帕：从告示右下角垂到桌面外沿 —— 全屏唯一亮白 ------------------------------ -->
   <g class="sc-sway">
-    <path d="M282 584 q30 12 34 40 q-2 38 -14 70 q-16 -8 -24 -30 q-8 -24 -6 -56 z" fill="#000" opacity=".45"/>
-    <path d="M280 580 q30 14 34 42 q-2 38 -14 72 q-16 -8 -24 -30 q-8 -24 -4 -84 z" fill="${PAL}"/>
-    <path d="M284 586 q24 14 27 38 q-2 30 -12 56 q-12 -8 -16 -26 q-7 -24 1 -68 z" fill="#eef1f7" opacity=".92"/>
-    <path d="M292 596 q4 36 -2 66 M300 602 q2 30 -4 52" fill="none" stroke="#aab3c6" stroke-width="1" opacity=".6"/>
-    <path d="M294 616 l4 6 h-8 z M292 622 h4 v5 h-4 z" fill="#8a92a6" opacity=".55"/>
+    <path d="M272 578 L320 588 L326 670 q-22 14 -42 -2 z" fill="#000" opacity=".45"/>
+    <path d="M268 572 L316 582 L322 664 q-22 14 -42 -2 z" fill="${PAL}"/>
+    <path d="M274 578 L310 586 L315 654 q-18 11 -33 -2 z" fill="#eef1f7" opacity=".92"/>
+    <path d="M284 590 q2 36 -2 64 M300 594 q2 32 -2 56" fill="none" stroke="#aab3c6" stroke-width="1" opacity=".55"/>
+    <path d="M294 614 l4 6 h-8 z M292 620 h4 v5 h-4 z" fill="#8a92a6" opacity=".55"/>
   </g>
   <!-- 短剑：横在桌面左下，刃上两个缺口（捡来的东西，不是家传的） -->
   <g>
-    <path d="M58 726 L196 656 L206 674 L66 744 Z" fill="#000" opacity=".45"/>
-    <path d="M52 712 L190 642 L198 660 L58 730 Z" fill="#8f96a6"/>
-    <path d="M52 712 L190 642 L193 649 L54 719 Z" fill="#b9c0cf" opacity=".7"/>
+    <path d="M60 730 L186 652 L196 668 L70 746 Z" fill="#000" opacity=".45"/>
+    <!-- 刃：近端宽、往剑尖收（第一版只有 8px 宽，整支读成一根钉了钉子的木条） -->
+    <path d="M50 700 L178 640 L188 656 L62 726 Z" fill="#8f96a6"/>
+    <path d="M50 700 L178 640 L181 648 L53 708 Z" fill="#b9c0cf" opacity=".75"/>
+    <!-- 剑尖（三角收尖，让「刃」有方向） -->
+    <path d="M50 700 L38 714 L62 726 Z" fill="#8f96a6"/>
     <!-- 两个崩口 -->
-    <path d="M130 682 l7 -1 -3 8 z" fill="#0d1119"/>
-    <path d="M158 668 l6 -2 -2 8 z" fill="#0d1119"/>
-    <!-- 护手 + 柄 + 圆首 -->
-    <path d="M188 646 l14 6 -6 12 -14 -6 z" fill="#2a3040"/>
-    <path d="M198 652 l10 4 -14 30 -10 -4 z" fill="#3a2f22"/>
-    <circle cx="194" cy="688" r="5" fill="#2a3040"/>
+    <path d="M112 680 l9 -4 -3 11 z" fill="#0d1119"/>
+    <path d="M146 658 l8 -4 -2 10 z" fill="#0d1119"/>
+    <!-- 护手：横过剑身的一道（宽度必须超过刃宽，否则读不出「剑」） -->
+    <path d="M176 632 L202 620 L208 636 L182 648 Z" fill="#2a3040"/>
+    <path d="M176 632 L202 620 L203 625 L177 637 Z" fill="${EDGE}" opacity=".6"/>
+    <!-- 柄 + 圆首 -->
+    <path d="M198 620 L224 608 L230 624 L204 636 Z" fill="#3a2f22"/>
+    <circle cx="226" cy="612" r="6.2" fill="#2a3040"/>
+    <circle cx="226" cy="612" r="2.4" fill="#12161f"/>
     <!-- 刃口受光（灯在左远，光顺着刃走） -->
-    <path d="M62 712 L186 646" fill="none" stroke="${WARM}" stroke-width="1.2" opacity=".38"/>
+    <path d="M58 706 L176 646" fill="none" stroke="${WARM}" stroke-width="1.2" opacity=".35"/>
   </g>
   <!-- 豁口陶碗：碗底一点冷粥 -->
   <g>
-    <ellipse cx="352" cy="748" rx="40" ry="15" fill="#000" opacity=".45"/>
-    <path d="M312 726 q0 26 40 28 q40 -2 40 -28 q-40 10 -80 0 z" fill="#3d3a32"/>
-    <ellipse cx="352" cy="726" rx="40" ry="14" fill="#4a463c"/>
-    <ellipse cx="352" cy="726" rx="35" ry="11" fill="#14161c"/>
-    <ellipse cx="350" cy="728" rx="22" ry="6" fill="#5b5133" opacity=".55"/>
+    <ellipse cx="352" cy="726" rx="40" ry="15" fill="#000" opacity=".45"/>
+    <path d="M312 704 q0 26 40 28 q40 -2 40 -28 q-40 10 -80 0 z" fill="#3d3a32"/>
+    <ellipse cx="352" cy="704" rx="40" ry="14" fill="#4a463c"/>
+    <ellipse cx="352" cy="704" rx="35" ry="11" fill="#14161c"/>
+    <ellipse cx="350" cy="706" rx="22" ry="6" fill="#5b5133" opacity=".55"/>
     <!-- 豁口（左上缺一块，缺口的边亮一档） -->
-    <path d="M316 722 l10 -4 5 6 -9 5 z" fill="#0a0e15"/>
-    <path d="M316 722 l10 -4" stroke="${EDGE}" stroke-width="1.2" opacity=".5"/>
+    <path d="M316 700 l10 -4 5 6 -9 5 z" fill="#0a0e15"/>
+    <path d="M316 700 l10 -4" stroke="${EDGE}" stroke-width="1.2" opacity=".5"/>
   </g>
   <!-- 冷光柱落在桌面右上的那一角（很淡，只让桌角不再是死黑） -->
   <path d="M300 340 L408 340 L430 470 L286 470 z" fill="${COLD}" opacity=".05"/>
