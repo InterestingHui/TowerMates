@@ -1062,8 +1062,11 @@ html.fx-low .bd-shot { animation: sceneIn 0.9s ease-out both; }
 /* 列宽与列间距都只有一处定义（--bd-cols / --bd-gap），表头与数据行共用：
    改宽窄不会出现「头是头、行是行」的错位，窄屏降间距也只改一个数。
    （2026-11-28 之前 gap 在 .bd-head 与 .bd-row 各写了一份 4px —— 三档断点里只有一处能改到，
-   320 屏「用时」溢出 4px 吃掉列间距时才发现这两个字面量是两份。） */
-.board-panel { max-width: 384px; --bd-cols: 20px 1fr 76px 30px 36px 54px; --bd-gap: 4px; }
+   320 屏「用时」溢出 4px 吃掉列间距时才发现这两个字面量是两份。）
+   「步」列 36→44（2026-11-30）：影子勇者的步数按主塔刻度等比放大后成了四位数（1019步 实测 40px），
+   三档里 36/30 两档都装不下——这类列宽是按「当时最长的那行」定的，任何一条读数变长都要重量。
+   这 8px 从「结局」挪（76→68：「第六个名字」60px 放得下），名字列一 px 没少。 */
+.board-panel { max-width: 384px; --bd-cols: 20px 1fr 68px 30px 44px 54px; --bd-gap: 4px; }
 /* 1px 透明边 + 同样的左右内边距 = 与 .bd-row 的**内容盒**同宽，右对齐的层/步/用时才对得上。 */
 .bd-head {
   display: grid;
@@ -1732,8 +1735,10 @@ html.fx-low .bd-shot { animation: sceneIn 0.9s ease-out both; }
   #bottom { min-height: 80px; }
   #dpad { grid-template-columns: repeat(3, 34px); grid-template-rows: repeat(3, 34px); }
   /* 名字列在 341–380 之间只剩 41px（320 档反而有 68px——它丢了「步」列）：
-     结局 64→58（「第六个名字」实测正好 58）、层 26→24（「13层」实测 24 够），把这 8px 全给名字。 */
-  .board-panel { --bd-cols: 18px 1fr 58px 24px 30px 50px; }
+     结局 64→58（「第六个名字」实测正好 58）、层 26→24（「13层」实测 24 够），把这 8px 全给名字。
+     2026-11-30：字数变大后「1019步」要 37px 而这一档只有 30 —— 补到 40（这 10px 从名字列出，
+     341–380 的名字列仍比 320 档宽，且脚注本来就会折行）。 */
+  .board-panel { --bd-cols: 18px 1fr 58px 24px 40px 50px; }
   .bd-row { font-size: var(--fs-tag); }
   .dlg-portrait { width: 68px; }
   .dlg-text { font-size: var(--fs-body); }

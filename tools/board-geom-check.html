@@ -18,7 +18,9 @@ const out = document.getElementById('out');
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const BOARD = [
   { ending: 'true', floor: 13, level: 19, steps: 520, time: 905, seal: 'clear', goals: 13, vow: 'greed' },
-  { ending: 'plain', floor: 11, level: 16, steps: 610, time: 1100, seal: 'name', goals: 8, vow: 'guard' },
+  // r1 的步数故意设成四位数（1019）：影子勇者按主塔刻度放大后本来就是四位数，
+  // 而「步」列曾按三位数（520/610）定宽 36/30px —— 2026-11-30 实测两档溢出 40/36、37/30。
+  { ending: 'plain', floor: 11, level: 16, steps: 1019, time: 1100, seal: 'name', goals: 8, vow: 'guard' },
   // 边界：用时 99分59秒（玩家长挂机才会到），「用时」列按 6 字量；这条不进就永远只验到 5 字
   { ending: 'plain', floor: 12, level: 18, steps: 999, time: 5999, seal: '', goals: 0, vow: 'none' },
 ];
@@ -50,7 +52,7 @@ const BOARD = [
     cellRows.forEach((row, i) => {
       Array.from(row.children).forEach((c) => {
         if (c.classList.contains('bd-name')) return;
-        if (c.scrollWidth > c.clientWidth + 1) bad.push(`r${i}.${c.className.split(' ')[0]} ${c.scrollWidth}/${c.clientWidth}`);
+        if (c.scrollWidth > c.clientWidth + 1) bad.push(`r${i}.${c.className.split(' ')[0]}「${c.textContent.trim()}」 ${c.scrollWidth}/${c.clientWidth}`);
       });
     });
     one(bad.length === 0, '其余各格不溢出（名字列除外，它按省略号收）', bad.join(' ') || 'ok');

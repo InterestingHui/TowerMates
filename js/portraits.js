@@ -351,9 +351,12 @@
       <path class="pt-main" d="M60 14c-10 0-18 8-18 17 0 10 8 17 18 17s18-7 18-17c0-9-8-17-18-17z" fill="${INK}"/>
       <path d="M60 14c-6 0-11 3-14 8 3 6 4 13 4 20l2 6h8l-1-14c0-8 1-15 1-20z" fill="#03050a"/>
       <path d="M72 17c4 3 6 8 6 14 0 7-4 13-10 16l-2-3c5-2 8-7 8-13 0-4-1-9-2-14z" fill="${LIT}"/>
-      <path d="M60 13V4l22-3" fill="none" stroke="${INK}" stroke-width="3.4" stroke-linecap="round"/>
-      <path d="M60 12V5l20-3" fill="none" stroke="currentColor" stroke-opacity=".35" stroke-width="1.2" stroke-linecap="round"/>
-      <circle cx="83" cy="1" r="3.4" fill="${INK}" stroke="currentColor" stroke-opacity=".45" stroke-width="1.1"/>
+      <path d="M60 13V9l19-3.5" fill="none" stroke="${INK}" stroke-width="3.4" stroke-linecap="round"/>
+      <path d="M60 12V9.2l18-3.4" fill="none" stroke="currentColor" stroke-opacity=".35" stroke-width="1.2" stroke-linecap="round"/>
+      <!-- 摆锤下移 4.6：原来 cy=1 / r=3.4 ⇒ 顶到 y=-2.4，SVG 按 viewBox 裁掉上半——
+           84px 对白槽里只剩一条横线，而「唯一斜出顶部的直线 + 一颗球」正是钟齿 32px 认人的记号。
+           现在 cy=5.6 ⇒ 顶到 2.2，与四位锁匠留的余量同档（他们都在 6 以上，这里头顶还有摆杆，2 已够）。 -->
+      <circle cx="82" cy="5.6" r="3.4" fill="${INK}" stroke="currentColor" stroke-opacity=".45" stroke-width="1.1"/>
       <path d="M48 27h24" stroke="${INK2}" stroke-width="1.6" opacity=".8"/>
       <ellipse cx="55" cy="32" rx="1.9" ry="2.4" fill="currentColor" opacity=".9"/>
       <ellipse cx="65" cy="32" rx="1.9" ry="2.4" fill="currentColor" opacity=".9"/>

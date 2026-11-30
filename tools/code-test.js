@@ -2762,6 +2762,33 @@ ok(mainSrc.indexOf("searchParams.set('rival'") < 0, 'main.js 不许自己拼链�
   const colors7 = [...lightBlock.matchAll(/\['(#[0-9a-fA-F]{6})'/g)].map((m) => m[1].toLowerCase());
   ok(colors7.length === bossKeys.length && new Set(colors7).size === colors7.length,
     `BOSS_LIGHT 的 ${colors7.length} 个光色互不相同且与 Boss 数一致（${bossKeys.length}）`);
+
+  // ④ 立绘几何不许越出 viewBox（2026-11-30 加练美术焦点A）
+  //    病根是「新画的那只没在真机上被量过」：钟齿的摆锤 `<circle cy="1" r="3.4">` 顶到 y=-2.4，
+  //    SVG 默认把越界部分裁掉 ⇒ 84px 对白槽里那颗球只剩一条横线，而它正是钟齿「唯一斜出顶部的直线」
+  //    这个身份记号（三枚齿 32px 认人全靠它）。三只齿是新画的，四位锁匠都留了 6px 以上余量。
+  //    只量 <circle>：它是立绘里唯一「顶端可解析」的形状（path 的 d 要真排版才知道边界，
+  //    在 Node 里算不了；圆能直接 cy-r 判，且摆锤/齿轮/瞳点全是圆）。
+  const bodyBlock = (pt7.match(/const BODY = \{([\s\S]*?)\n  \};/) || [])[1] || '';
+  const circles7 = [...bodyBlock.matchAll(/<circle[^>]*>/g)].map((m) => m[0]);
+  const num = (c, k) => { const m = new RegExp(k + '="(-?[0-9.]+)"').exec(c); return m ? +m[1] : null; };
+  const out7 = circles7.filter((c) => {
+    const cx = num(c, 'cx'), cy = num(c, 'cy'), r = num(c, 'r');
+    if (cx == null || cy == null || r == null) return false;
+    return cy - r < 1.5 || cy + r > 148.5 || cx - r < 1.5 || cx + r > 118.5;
+  }).map((c) => `(${num(c, 'cx')},${num(c, 'cy')} r${num(c, 'r')})`);
+  ok(circles7.length >= 30 && out7.length === 0,
+    `立绘的圆都在 120×150 画布内（${circles7.length} 个，越界：${out7.join('/') || '无'}）`);
+
+  // ⑤ 「读一行规则要多久」只许有一个数（2026-11-30：闸门自己漂了）
+  //    main.js 用 TEACH_MS_PER_CHAR 补停留，trait-check 用 READ_MS_PER_CHAR 判够不够——
+  //    两处各写一个数，改了一边另一边就成了假话（这次是闸门比实现严 100ms，代码没变、红绿翻面）。
+  const mj7 = fs7.readFileSync(path7.join(root7, 'js', 'main.js'), 'utf8');
+  const tr7 = fs7.readFileSync(path7.join(root7, 'tools', 'trait-check.html'), 'utf8');
+  const teach7 = +(/(?:TEACH_MS_PER_CHAR|READ_MS_PER_CHAR)\s*=\s*(\d+)/.exec(mj7) || [])[1];
+  const read7 = +(/(?:TEACH_MS_PER_CHAR|READ_MS_PER_CHAR)\s*=\s*(\d+)/.exec(tr7) || [])[1];
+  ok(teach7 > 0 && teach7 === read7,
+    `首遇规则的读速契约两处同值（main.js ${teach7 || '缺'}ms/字 · trait-check ${read7 || '缺'}ms/字）`);
 }
 
 // ---------- 风格复现基线 & 闸门遍历表（2026-11-27 加练美术焦点D）----------

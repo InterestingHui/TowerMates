@@ -19,6 +19,10 @@ body{margin:0;background:#05070c;color:#8ef;font:12.5px/1.6 monospace}
 const f = document.getElementById('f');
 const out = document.getElementById('out');
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+// 读一行规则要多久：与 main.js 的 TEACH_MS_PER_CHAR 是同一条契约（那边按它补停留，这边按它判够不够）。
+// 两处必须是同一个数——code-test 现算两边比对，改一处不改另一处会红。
+const READ_MS_PER_CHAR = 120;
+let shownAt = 0;
 const R = [];
 const NOTE = [];
 function rec(name, ok, note) {
@@ -83,6 +87,7 @@ f.onload = async () => {
       w.__tm.act(0, -1);
       const shown = await waitFor(() => bs().classList.contains('show'), 5000);
       if (!shown) return null;
+      shownAt = performance.now();   // 面板亮起的那一刻：留出多少「读」的时间要从这里开始算
       await wait(150);
       return floor;
     };
@@ -136,11 +141,18 @@ f.onload = async () => {
     rec('规则行不可点', n1.tagName !== 'BUTTON' && !n1.onclick && cs.cursor !== 'pointer' && !n1.getAttribute('tabindex'),
       `${n1.tagName} cursor=${cs.cursor}`);
 
-    // 读数：这一战面板**自然**停留多久（不点跳过）——25 字规则行要 ~3s，低于 2.6s 就回去重留一拍
+    // 读数：这一战面板**自然**停留多久（不点跳过）。
+    // 判据不是「几毫秒」，而是「够不够按 8 字/秒读完这一行」——这行字的长短逐条不同
+    // （先攻 20 字 / 魔攻 21 字），写死 2600ms 会在 20 字那条上**只差 100ms**，红绿随机器快慢翻面
+    // （2026-11-30 实测 2500ms：上一轮绿、这一轮红，同一个代码）。
+    // 现在两段一起算：面板亮起到这里已经过去了多久 + 从这里到收层还有多久 ≥ 字数 × 120ms。
     const tOpen = performance.now();
+    const head = Math.max(0, tOpen - shownAt);
     await waitFor(() => !bs().classList.contains('show'), 12000);
     const dur = Math.round(performance.now() - tOpen);
-    rec('首遇面板留够读完的时间', dur >= 2600, `${dur}ms（不点跳过）`);
+    const need = txt1.length * READ_MS_PER_CHAR;
+    rec('首遇面板留够读完的时间', need >= 2000 && head + dur >= need,
+      `${txt1.length} 字需 ${need}ms · 亮起到现在 ${Math.round(head)}ms + 剩余 ${dur}ms = ${Math.round(head + dur)}ms`);
     await wait(250);
 
     // ---------- ④ 换一种特性：只念它自己的 ----------
