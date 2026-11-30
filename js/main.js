@@ -2854,7 +2854,8 @@
         killCount: ember.killCount, killStep: ember.killStep,
       });
     }
-    $('endTag').textContent = score.tag;
+    const adUsedDeath = s.flags.adsUsed || 0;
+    $('endTag').textContent = score.tag + (adUsedDeath ? ` · 视频助力 ${adUsedDeath} 次` : '');
     // 首局没立过誓（面板只给确认卡）：结算页给一张「下一局预告」卡
     renderNextVow((Meta.memory.runs || 0) === 0);
     Meta.recordRun({ ending: null, won: false, vow: s.flags.vow || 'none', fullChapters: 0, heart: null, floor: D.progressNo(s.floor), time: sum.time, seal, ember: emberGain });
@@ -2931,23 +2932,39 @@
   // 接 SDK 只改 ads.js；这里的领奖动作在 mock 模式下也可完整走通（回归可测）。
   function adOfferRevive() {
     if (!window.Ads || !Ads.available()) return;
+    // 先把上一轮留下的按钮摘掉，再判要不要生成新的。
+    // 顺序反过来的那次事故：复活后只关了面板、按钮还挂在 DOM 里，第二次死亡时
+    // 「每局一次」提前 return，旧按钮却还在——玩家点它还能再复活一次（无限续命）。
+    const old = el.endOverlay.querySelector('#btnAdRevive');
+    if (old) old.remove();
+    const s0 = Engine.state();
+    if (!s0) return;
+    // 每局一次，不是抠门：无限续命会让「死」不再是一条信息，后面的层也不必再算了。
+    // 平衡基准（sim 全清 3.4 万承伤 / 终局 62.6%）跑的就是「死一次就结束」这条线。
+    if ((s0.flags.adRevived || 0) >= 1) return;
+    const left = Ads.left('revive');
+    if (!Ads.ready('revive') || left <= 0) return;
     const actions = el.endOverlay.querySelector('.actions');
     if (!actions) return;
-    const old = el.endOverlay.querySelector('#btnAdRevive');
-    if (old) old.remove(); // 重开一局后再死：别叠第二个按钮
     const btn = document.createElement('button');
     btn.className = 'btn ad-cta';
     btn.id = 'btnAdRevive';
-    btn.innerHTML = '📺 看一段视频 · 从这一层重来';
+    const label = '📺 看一段视频 · 从这一层重来';
+    const note = `<small class="ad-note">${Ads.SLOTS.revive.note} · 今日还剩 ${left} 次 · 塔里的怪也会回来</small>`;
+    btn.innerHTML = label + note;
     btn.onclick = () => {
       if (btn.disabled) return;
       btn.disabled = true;
       btn.textContent = '视频播放中…';
-      Ads.show('revive', (ok) => {
+      Ads.show('revive', (ok, why) => {
         if (!ok) {
           btn.disabled = false;
-          btn.innerHTML = '📺 看一段视频 · 从这一层重来';
-          warn('视频没看完，这次不算——塔还在等。');
+          btn.innerHTML = label + note;
+          // 「没看完」与「这会儿没广告」是两件事，说法必须分开：
+          // 前者是玩家的选择（不罚），后者是系统没货（更不该让玩家以为自己看漏了）。
+          warn(why === 'unfilled'
+            ? '这会儿没有视频可放——塔还在等，走原路吧。'
+            : '视频没看完，这次不算——塔还在等。');
           return;
         }
         reviveFromAd();
@@ -2961,6 +2978,11 @@
     const s0 = Engine.state();
     if (!s0 || !s0.over) return;
     const floor0 = s0.floor;
+    // 广告相关计数必须跨过快照回滚：restoreFloor 会用本层入口的 flags 整份覆盖，
+    // 记在 flags 里的「本局已复活」会被抹回 0 —— 那就成了无限复活（每次死都从快照重来）。
+    // 这里先把所有 ad* 字段捞出来，恢复后原样写回，再各自 +1。
+    const keep = {};
+    Object.keys(s0.flags || {}).forEach((k) => { if (k.indexOf('ad') === 0) keep[k] = s0.flags[k]; });
     const okSnap = Engine.restoreFloor();
     const s = Engine.state();
     s.over = false;
@@ -2971,7 +2993,10 @@
     } else {
       s.hp = Math.max(1, Math.round((s.maxHp || 1000) * 0.4));
     }
-    s.flags.adRevived = (s.flags.adRevived || 0) + 1;
+    Object.keys(keep).forEach((k) => { s.flags[k] = keep[k]; });
+    s.flags.adRevived = (keep.adRevived || 0) + 1;
+    s.flags.adsUsed = (keep.adsUsed || 0) + 1;
+    Ads.spend('revive');
     Engine.save();
     deathShown = false;
     endShown = false;
@@ -2982,22 +3007,35 @@
     warn(`**从第 ${D.floorNo(floor0)} 层重新站起来**：生命回到四成，这一层的怪也回来了。`, null, 'info');
   }
 
-  // 结算页「余烬翻倍」：只在通关结算用
+  // 结算页「余烬翻倍」：只在通关结算用。
+  // 为什么是余烬而不是金币/属性：余烬只解锁誓约，是跨局收集，不碰本局数值——
+  // 让它成为广告的主要去处，榜单的「这一局打得怎么样」才是干净的。
   function adOfferDouble(emberGain, host) {
     if (!window.Ads || !Ads.available() || !emberGain || !host) return;
+    const s0 = Engine.state();
+    if (!s0 || (s0.flags.adEmber || 0) >= 1) return;
+    const left = Ads.left('ember');
+    if (!Ads.ready('ember') || left <= 0) return;
     const btn = document.createElement('button');
     btn.className = 'ad-cta ad-cta-inline';
-    btn.innerHTML = `📺 看一段视频 · 这一局余烬翻倍 <b>+${emberGain} ✦</b>`;
+    const label = `📺 看一段视频 · 这一局余烬翻倍 <b>+${emberGain} ✦</b>`;
+    btn.innerHTML = `${label}<small class="ad-note">${Ads.SLOTS.ember.note} · 今日还剩 ${left} 次</small>`;
     btn.onclick = () => {
       if (btn.disabled) return;
       btn.disabled = true;
       btn.textContent = '视频播放中…';
-      Ads.show('ember', (ok) => {
-        if (!ok) {
+      Ads.show('ember', (ok, why) => {
+        const s = Engine.state();
+        if (!ok || !s) {
           btn.disabled = false;
-          btn.innerHTML = `📺 看一段视频 · 这一局余烬翻倍 <b>+${emberGain} ✦</b>`;
+          btn.innerHTML = `${label}<small class="ad-note">视频没放完就不发奖</small>`;
+          if (why === 'unfilled') warn('这会儿没有视频可放——这一局的余烬就按原样收了。', null, 'info');
           return;
         }
+        Ads.spend('ember');
+        s.flags.adEmber = 1;
+        s.flags.adsUsed = (s.flags.adsUsed || 0) + 1;
+        Engine.save();
         Meta.add(emberGain);
         const done = document.createElement('span');
         done.className = 'ad-done';
@@ -3007,6 +3045,138 @@
       });
     };
     host.insertAdjacentElement('afterend', btn);
+  }
+
+  // ---------- 商店「秤上赊一笔」 ----------
+  // 唯一直接给资源的卡点，所以闸最紧：每层一次 / 每局两次 / 每日三次（每日量在 ads.js）。
+  // 金额随层数微涨但封顶 80 金——够补一件小货或两把钥匙，不够堆出一套攻防。
+  function supplyGold(floor) { return Math.min(80, 30 + 3 * Math.max(0, floor | 0)); }
+
+  function renderShopAd() {
+    const host = $('shopAdSlot');
+    if (!host) return;
+    host.innerHTML = '';
+    if (!window.Ads || !Ads.available()) return;
+    const s = Engine.state();
+    if (!s) return;
+    const f = s.floor;
+    // 已赊过：留一行灰字而不是凭空消失——玩家刚点完就没了会以为没成功。
+    if (s.flags['adSupply_f' + f]) {
+      const p = document.createElement('p');
+      p.className = 'ad-note-line';
+      p.textContent = '这一层的账已经赊过一次了，出层再来。';
+      host.appendChild(p);
+      return;
+    }
+    if ((s.flags.adSupply || 0) >= 2) return;
+    const left = Ads.left('supply');
+    if (!Ads.ready('supply') || left <= 0) return;
+    const gold = supplyGold(f);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'ad-cta';
+    btn.id = 'btnAdSupply';
+    const label = `📺 看一段视频 · 秤上赊 <b>${gold} 金</b>`;
+    btn.innerHTML = `${label}<small class="ad-note">${Ads.SLOTS.supply.note} · 今日还剩 ${left} 次</small>`;
+    btn.onclick = () => {
+      if (btn.disabled) return;
+      btn.disabled = true;
+      btn.textContent = '视频播放中…';
+      Ads.show('supply', (ok, why) => {
+        const st = Engine.state();
+        if (!ok || !st) {
+          btn.disabled = false;
+          btn.innerHTML = `${label}<small class="ad-note">视频没放完就不记账</small>`;
+          if (why === 'unfilled') warn('这会儿没有视频可放——货还是那些货。', null, 'info');
+          return;
+        }
+        Ads.spend('supply');
+        st.gold += gold;
+        st.flags['adSupply_f' + f] = true;
+        st.flags.adSupply = (st.flags.adSupply || 0) + 1;
+        st.flags.adsUsed = (st.flags.adsUsed || 0) + 1;
+        Engine.save();
+        Sound.play('buy');
+        log(`秤上赊了 **${gold} 金**——记在账上，出塔前还。`, 'gold');
+        refreshHud();
+        renderShop();
+      });
+    };
+    host.appendChild(btn);
+  }
+
+  // ---------- 祭坛「把行李再翻一遍」 ----------
+  // 三选一抽到全不合用是真实的挫败（这一层的行李本来就只有一次），换一批是补救，不是变强。
+  // 每座祭坛一次，且换出来的那批至少有一件是新的——「换了个寂寞」比不给换更伤。
+  let curAltar = null; // { floor, count, ids }：当前这批，重抽时用来避开
+
+  function renderAltarAd() {
+    const host = $('altarAdSlot');
+    if (!host) return;
+    host.innerHTML = '';
+    if (!window.Ads || !Ads.available()) return;
+    const s = Engine.state();
+    if (!s) return;
+    const f = s.floor;
+    if (s.flags['adReroll_f' + f]) return;
+    const left = Ads.left('reroll');
+    if (!Ads.ready('reroll') || left <= 0) return;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'ad-cta ad-cta-inline';
+    btn.id = 'btnAdReroll';
+    const label = '📺 看一段视频 · 把行李再翻一遍';
+    btn.innerHTML = `${label}<small class="ad-note">${Ads.SLOTS.reroll.note} · 今日还剩 ${left} 次</small>`;
+    btn.onclick = () => {
+      if (btn.disabled) return;
+      btn.disabled = true;
+      btn.textContent = '视频播放中…';
+      Ads.show('reroll', (ok, why) => {
+        const st = Engine.state();
+        if (!ok || !st) {
+          btn.disabled = false;
+          btn.innerHTML = `${label}<small class="ad-note">视频没放完就不翻</small>`;
+          if (why === 'unfilled') warn('这会儿没有视频可放——这批就这批吧。', null, 'info');
+          return;
+        }
+        Ads.spend('reroll');
+        st.flags['adReroll_f' + f] = true;
+        st.flags.adsUsed = (st.flags.adsUsed || 0) + 1;
+        Engine.save();
+        rerollAltar();
+      });
+    };
+    host.appendChild(btn);
+  }
+
+  // 重抽一次：最多试 3 次，取「至少有一件与上一批不同」的那批；池子太小（快拿光了）时接受重复。
+  function rerollAltar() {
+    if (!curAltar) return;
+    const s = Engine.state();
+    const old = new Set(curAltar.ids);
+    let choices = Engine.altarChoices(curAltar.count);
+    for (let i = 0; i < 2; i++) {
+      if (choices.some((id) => !old.has(id))) break;
+      choices = Engine.altarChoices(curAltar.count);
+    }
+    const m = View.altarModel({ floor: s.floor, choices, relics: D.relics });
+    if (m.empty) return;
+    curAltar.ids = choices.slice();
+    paintAltarCards(m.cards);
+    Sound.play('door');
+    warn('行李底下的东西翻了个面——**还是只能带走一件**。', null, 'info');
+    renderAltarAd();
+  }
+
+  function paintAltarCards(cards) {
+    el.altarCards.innerHTML = cards.map((r) => `<button class="altar-card" data-id="${r.id}">
+        <span class="ac-emoji">${r.emoji}</span>
+        <span class="ac-name">${r.name}</span>
+        <span class="ac-desc">${r.desc}</span>
+      </button>`).join('');
+    el.altarCards.querySelectorAll('.altar-card').forEach((b) => {
+      b.addEventListener('click', () => chooseAltar(b.dataset.id));
+    });
   }
 
   // ---------- 章末回响：击败章末锁匠 → 锁环三选一 ----------
@@ -3554,12 +3724,14 @@
         }
       });
     });
+    renderShopAd(); // 广告槽跟着货架一起重画：买完一件后次数/状态必须是新的
   }
 
   // ---------- 祭坛：三选一 ----------
   function openAltar() {
     const s = Engine.state();
-    const choices = Engine.altarChoices(s.floor >= 4 ? 2 : 3);
+    const count = s.floor >= 4 ? 2 : 3;
+    const choices = Engine.altarChoices(count);
     const m = View.altarModel({ floor: s.floor, choices, relics: D.relics });
     if (m.empty) {
       s.flags.altar = true;
@@ -3573,15 +3745,10 @@
     // 行李堆在墙角：背景用这一层的场景，跟玩家此刻站的地方对齐
     paintPanelScene(el.altarScene, window.Backdrops ? Backdrops.pick({ key: null, floor: s.floor }) : '');
     document.querySelector('#altarOverlay .altar-desc').innerHTML = m.desc;
-    el.altarCards.innerHTML = m.cards.map((r) => `<button class="altar-card" data-id="${r.id}">
-        <span class="ac-emoji">${r.emoji}</span>
-        <span class="ac-name">${r.name}</span>
-        <span class="ac-desc">${r.desc}</span>
-      </button>`).join('');
-    el.altarCards.querySelectorAll('.altar-card').forEach((b) => {
-      b.addEventListener('click', () => chooseAltar(b.dataset.id));
-    });
+    curAltar = { floor: s.floor, count, ids: choices.slice() };
+    paintAltarCards(m.cards);
     el.altarOverlay.classList.add('show');
+    renderAltarAd();
   }
 
   function chooseAltar(id) {
@@ -3910,7 +4077,10 @@
         killCount: ember.killCount, killStep: ember.killStep,
       });
     }
-    $('endTag').textContent = score.tag;
+    // 诚实标注：这一局用过视频助力就写出来。榜单排序不动（广告不该脏了「这一局打得多好」），
+    // 但玩家自己得看得见——否则「同样打到这儿，他怎么比我高」的错觉会先于任何解释产生。
+    const adUsedWin = s.flags.adsUsed || 0;
+    $('endTag').textContent = score.tag + (adUsedWin ? ` · 视频助力 ${adUsedWin} 次` : '');
     renderNextVow((Meta.memory.runs || 0) === 1);
     const margin = Engine.battleMargin();
     // 摘要条目与折叠全在 View 里定：顺序、几件算超、提示挂在哪一档，都不许在渲染层再判断一次
@@ -6100,6 +6270,8 @@
     sound: Sound,
     Settings, hintMs, readMs, hintAutoMs, openHintBook, showStuck, clearStuck,
     openMonsterProbe, showDeath, reviveFromAd, adOfferRevive, adOfferDouble,
+    // 祭坛的广告槽（换一批）要能被无头探针走到：openAltar 与玩家踩上 X 格同一条入口
+    openAltar, adOfferSupply: renderShopAd, adOfferReroll: renderAltarAd,
     // 自动化专用：清死亡防重入标记再重弹——shot.html 折戟成就链路要连死多次
     deathAgain: (m, dmg) => { deathShown = false; showDeath(m, dmg); },
     resetDeath: () => { deathShown = false; },

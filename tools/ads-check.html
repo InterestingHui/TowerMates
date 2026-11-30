@@ -47,6 +47,15 @@ function clickEl(el) { el.dispatchEvent(new MouseEvent('click', { bubbles: true,
     await wait(500);
     rec('A1 Ads 门面已加载', !!w.Ads, w.Ads ? 'slots=' + w.Ads.slots().join(',') : '缺失');
     rec('A2 默认不可用', w.Ads && w.Ads.available() === false, 'available()=' + (w.Ads && w.Ads.available()));
+    // A4：四个卡点齐全且每个都写了「换什么 / 每天几次」——按钮文案全靠这张表，
+    // 少一个 note 就会出现「看视频」后面的小字是 undefined。
+    {
+      const need = ['revive', 'ember', 'supply', 'reroll'];
+      const bad = need.filter((k) => !w.Ads || !w.Ads.SLOTS[k]
+        || !(w.Ads.SLOTS[k].daily > 0) || !w.Ads.SLOTS[k].note || !w.Ads.SLOTS[k].label);
+      rec('A4 四个卡点配置齐全', bad.length === 0, bad.join(',') || '4/4');
+      rec('A5 未接 SDK 时每格都拿不到奖', need.every((k) => w.Ads.left(k) === 0 && !w.Ads.ready(k)), '');
+    }
 
     {
       const s = w.Engine.state();
@@ -83,6 +92,19 @@ function clickEl(el) { el.dispatchEvent(new MouseEvent('click', { bubbles: true,
         rec('B5 血量回到四成', s2.hp === Math.max(1, Math.round((s2.maxHp || 1000) * 0.4)), `hp=${s2.hp} max=${s2.maxHp}`);
         rec('B6 记下复活次数', s2.flags.adRevived >= 1, 'adRevived=' + s2.flags.adRevived);
         rec('B7 重开一局按钮还在（不叠按钮）', d.querySelectorAll('#btnAdRevive').length <= 1, 'count=' + d.querySelectorAll('#btnAdRevive').length);
+        // B8：每局一次。这条同时守着「快照回滚」那个坑——restoreFloor 会整份覆盖 flags，
+        // 复活次数若被抹回 0，这里就会冒出第二个按钮（无限复活）。
+        {
+          const s3 = w.Engine.state();
+          s3.over = true; s3.hp = 0;
+          w.__tm.deathAgain({ name: '测试怪', def: 9 }, 99);
+          await wait(300);
+          const btn2 = d.querySelector('#btnAdRevive');
+          rec('B8 每局只能复活一次', !btn2, btn2 ? '又出现了！' : '已拦下');
+          rec('B8b 复活次数没被本层快照抹掉', w.Engine.state().flags.adRevived === 1,
+            'adRevived=' + w.Engine.state().flags.adRevived);
+          d.getElementById('endOverlay').classList.remove('show', 'death-mode');
+        }
       }
     }
 
@@ -127,6 +149,83 @@ function clickEl(el) { el.dispatchEvent(new MouseEvent('click', { bubbles: true,
         rec('D2 切平结局后纸条不残留', !stale, stale ? '残留：' + stale.textContent.slice(0, 16) : '已清');
         rec('D2b 断剑去处不残留', !d.getElementById('endEpi').textContent.includes('断剑'), d.getElementById('endEpi').textContent.slice(-20));
       }
+
+      // C4：余烬翻倍每局一次——同一局再结算一次，按钮不许再出现
+      w.__tm.resetEndShown();
+      {
+        const s3 = w.Engine.state();
+        s3.won = true; s3.ending = 'plain';
+        w.__tm.showEnd();
+        await wait(400);
+        const b2 = d.querySelector('.ad-cta-inline');
+        rec('C4 余烬翻倍每局一次', !b2, b2 ? '又出现了！' : '已拦下');
+        rec('C5 结算页标注视频助力', /视频助力/.test(d.getElementById('endTag').textContent),
+          d.getElementById('endTag').textContent.trim().slice(0, 28));
+      }
+    }
+
+    // ---------- F. ?ads=1：商店赊金（每层一次 / 每局两次） ----------
+    {
+      w.__tm.openShop();
+      await wait(350);
+      const btn = d.querySelector('#btnAdSupply');
+      rec('F1 商店出现赊金按钮', !!btn, btn ? btn.textContent.trim().slice(0, 26) : '没有');
+      if (btn) {
+        const g0 = w.Engine.state().gold;
+        clickEl(btn);
+        await wait(700);
+        const st = w.Engine.state();
+        rec('F2 看完入账', st.gold > g0, `${g0} → ${st.gold}`);
+        rec('F3 记下本层已赊', st.flags['adSupply_f' + st.floor] === true, 'floor=' + st.floor);
+        const line = d.querySelector('#shopAdSlot .ad-note-line');
+        rec('F4 按钮换成已赊的灰字', !!line, line ? line.textContent.trim().slice(0, 18) : '没有');
+        rec('F5 赊金也记进本局助力次数', (st.flags.adsUsed || 0) >= 1, 'adsUsed=' + st.flags.adsUsed);
+      }
+      d.getElementById('shopOverlay').classList.remove('show');
+    }
+
+    // ---------- G. ?ads=1：祭坛换一批（每座一次） ----------
+    {
+      w.__tm.openAltar();
+      await wait(350);
+      const btn = d.querySelector('#btnAdReroll');
+      rec('G1 祭坛出现换一批按钮', !!btn, btn ? btn.textContent.trim().slice(0, 24) : '没有');
+      if (btn) {
+        const ids0 = Array.from(d.querySelectorAll('#altarCards .altar-card')).map((x) => x.dataset.id).join(',');
+        clickEl(btn);
+        await wait(800);
+        const ids1 = Array.from(d.querySelectorAll('#altarCards .altar-card')).map((x) => x.dataset.id).join(',');
+        rec('G2 换出来的是另一批', ids1 !== ids0, `${ids0} → ${ids1}`);
+        rec('G3 每座祭坛一次（按钮消失）', !d.querySelector('#btnAdReroll'), '');
+        rec('G4 换完仍然只能选一件', d.querySelectorAll('#altarCards .altar-card').length >= 2,
+          'cards=' + d.querySelectorAll('#altarCards .altar-card').length);
+      }
+      d.getElementById('altarOverlay').classList.remove('show');
+    }
+
+    // ---------- H. 每日配额：单类上限与总量闸一起压住 ----------
+    {
+      w.Ads.resetQuota();
+      for (let i = 0; i < 8; i++) w.Ads.spend('supply');
+      rec('H1 单类上限压到 0', w.Ads.left('supply') === 0, 'left=' + w.Ads.left('supply'));
+      rec('H2 总量闸同时压住别的卡点', w.Ads.left('ember') === 0 && w.Ads.left('revive') === 0,
+        `ember=${w.Ads.left('ember')} revive=${w.Ads.left('revive')}`);
+      w.__tm.openShop();
+      await wait(300);
+      rec('H3 额度用尽后按钮不再出现', !d.querySelector('#btnAdSupply'), '');
+      d.getElementById('shopOverlay').classList.remove('show');
+    }
+
+    // ---------- I. 配额跨刷新保留（不能靠重开页面刷额度） ----------
+    {
+      w.Ads.resetQuota();
+      w.Ads.spend('revive');
+      await load('/index.html?ads=1&dev=1&p=i#demo=0,2,5');
+      w = f.contentWindow; d = f.contentDocument;
+      await waitFor(() => w.__tm && w.Engine && w.Engine.state());
+      await wait(400);
+      rec('I1 刷新后今日用量还在', w.Ads.used('revive') === 1, 'used=' + w.Ads.used('revive'));
+      rec('I2 刷新不重置每日余量', w.Ads.left('revive') === 2, 'left=' + w.Ads.left('revive'));
     }
 
     // ---------- E. 调试入口总门：?ads=1 只在本地预览生效 ----------
