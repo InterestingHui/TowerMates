@@ -1236,11 +1236,19 @@ ok(chainOk, '主塔每一层都能正常上楼（含隐藏门）');
 const S = global.STORY;
 const need = ['intro', 'candle1', 'candle2', 'candle3', 'candle4', 'candle5', 'journal', 'merchant', 'merchant2', 'merchant3', 'merchant4', 'blockLore', 'blockLore2', 'coinBagLore', 'eighthSword', 'solitude', 'ch2', 'ch3', 'ch4', 'bossYan', 'afterYan', 'bossJu', 'afterJu', 'bossDuo', 'afterDuo', 'bossHeng', 'afterHeng', 'core', 'princessPlain', 'princessTrue', 'afterChoicePlain', 'afterChoiceTrue', 'stele'];
 ok(need.every((k) => Array.isArray(S[k]) && S[k].length), '所有剧情段都存在且非空');
-ok(S.intro.length === 4, '序章 4 句（魔王掳人 → 国王恳求 → 立誓 → 独自进塔）');
+ok(S.intro.length === 4, '序章 4 句（魔王掳人 → 悬赏 → 我是谁 → 独自进塔）');
 const introAll = S.intro.join('');
-ok(introAll.indexOf('塔在叫我') < 0 && introAll.indexOf('失踪') < 0 && introAll.indexOf('悬赏') < 0 && introAll.indexOf('她自己走上') < 0, '序章是简单的「被抓 → 去救」框架：不搞「塔在叫我 / 失踪悬赏 / 自己上来」的绕弯（反转留给塔里的对白）');
-ok(introAll.indexOf('魔王把薇拉公主抓进了') >= 0 && introAll.indexOf('一个人推开了塔门') >= 0 && introAll.indexOf('绣帕') >= 0, '序章第一句写明「魔王掳人」、有进塔动作与绣帕信物');
-ok(introAll.indexOf('你还要去') < 0 && introAll.indexOf('求你') >= 0, '国王身为父亲只能恳求不能劝阻（2026-11-12 用户点名：劝阻不符合父爱逻辑）');
+ok(introAll.indexOf('塔在叫我') < 0 && introAll.indexOf('失踪') < 0 && introAll.indexOf('她自己走上') < 0, '序章不搞「塔在叫我 / 失踪 / 自己上来」的绕弯（反转留给塔里的对白）');
+ok(introAll.indexOf('魔王把薇拉公主抓进了') >= 0 && introAll.indexOf('一个人推开了塔门') >= 0 && introAll.indexOf('帕') >= 0, '序章第一句写明「魔王掳人」、有独自进塔的动作与帕子信物');
+// 2026-11-30：序章第二幕由「国王私下递帕」改成**公开悬赏**（用户当日口径）。
+// 旧口径「不许出现悬赏」作废——那条是 2026-11-12 为压掉「失踪悬案」的绕弯写的，
+// 悬赏本身不是绕弯，反而是「全镇没人敢去」的最短写法。
+// 现在要守的三件事：价码写明（娶公主）、冷场写明（没人敢揭）、「我」是卑微的第一人称。
+ok(introAll.indexOf('嫁给他') >= 0 && introAll.indexOf('没人敢揭') >= 0, '悬赏写明「公主许配」的价码与「没人敢揭」的冷场（衬托第九位勇者的分量）');
+ok(introAll.indexOf('我没有名字') >= 0 && introAll.indexOf('我揭下了那张告示') >= 0, '第一人称：先交代「我没有名字」的卑微身份，再自己揭榜（不是被国王选中）');
+// 这条替掉原来的「国王只能恳求不能劝阻」（国王不再出场）：守的是同一个意图——
+// 没有人劝「我」去，也没人拦，「我」是自己揭的榜。
+ok(introAll.indexOf('你还要去') < 0 && introAll.indexOf('别去' ) < 0 && introAll.indexOf('不值得') < 0, '序章没有人劝阻也没有人怂恿（榜是「我」自己揭的）');
 ok(S.bossJu.some((l) => String(l[1]).includes('肩上')), '魔王提到薇拉小时候');
 ok(S.bossJu.some((l) => String(l[1]).includes('懒得辩')), '反转在第二章 Boss 对白才揭开：魔王亲口否认掳人');
 ok(S.princessPlain.some((l) => String(l[1]).includes('魔王没抓我')) && S.princessTrue.some((l) => String(l[1]).includes('抢走我的魔王')), '公主对白补完反转');

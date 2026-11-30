@@ -70,7 +70,7 @@ const ACTS = ['王座厅', '悬赏告示', '破屋桌面', '塔门'];
         // ?nocg=1：这一屏有 CG 位图时它会盖住矢量底图，看底图就看不见了。
         // 是给「重画矢量」时目检用的调试开关，正式路径不带这个参数。
         st.textContent = '*{animation:none!important;transition:none!important}'
-          + (new URLSearchParams(location.search).get('nocg') ? '.bd-shot{display:none!important}' : '');
+          + (new URLSearchParams(location.search).get('nocg') === '1' ? '.bd-shot{display:none!important}' : '');
         d.head.appendChild(st);
         document.title = 'STAY|' + i + '|shapes=' + n;
         out.textContent = 'act ' + i + ' shapes=' + n;
