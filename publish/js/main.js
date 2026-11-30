@@ -1669,6 +1669,8 @@
     }
     const vars = { need, atk: s.atk, gap, dmg: pred.damage || 0, hp: s.hp,
       monster: m.name,
+      // 齿塔台词里的「回第几层的旧秤」——写死「第 2 层」会把玩家指到一层空屋（见 stallFloorInTower）
+      stall: stallFloorInTower(s.floor),
       defNow: s.def, defGap: defNeed ? defNeed.to - defNeed.from : 0, per: pred.per || 0, rounds: pred.rounds || 0 };
     const key = defBreak ? 'stuckDef' : 'stuckHp';
     // 齿塔里没有秦权的摊子：照原话说「我这摊上买训练」「先清怪攒钱」——
@@ -3450,14 +3452,14 @@
       vibrate(20);
       Renderer.flashTile(tx, ty, 'rgba(255,80,80,0.35)', 260);
       Renderer.shake(130, 2.5);
-      // 齿塔里没有秦权（他没进塔），只有他留下的一台旧秤（每座塔第 2 层）。
+      // 齿塔里没有秦权（他没进塔），只有他留下的一台旧秤（**本塔**某一层，见 stallFloorInTower）。
       // 「去哪儿补」这件事由卡关条那一句（长明 · stuckDefTower）负责主建议，这里只说一句
       // 「塔里也能补」的落点，不再给主塔那套「回第 N 层找秦权」——那在塔内没有落点。
       const inTower = inGearTower();
       if (m.boss) {
         const shop = nearestShopFloor(s.floor);
         if (inTower) {
-          log(`打不过${m.name}——塔里的旧秤在第 2 层，这一层也还有没清完的怪。`, 'warn');
+          log(`打不过${m.name}——塔里的旧秤在第 ${stallFloorInTower(s.floor)} 层，这一层也还有没清完的怪。`, 'warn');
         } else {
           if (Tips.mark('toostrong')) sayHint('tooStrongBoss', { n: shop });
           else warn(`长明：打不过，**回第 ${shop} 层找秦权**`);
@@ -3473,7 +3475,7 @@
       // 破不了防时给出可操作的数字：还差几点攻击、去哪儿补
       if (pred.reason === '攻击力不足，无法破防') {
         log(inTower
-          ? `破防要攻击 ≥ ${m.def + 1}（当前 ${s.atk}，还差 ${m.def + 1 - s.atk}）：第 2 层那台旧秤能换 +2 攻；钱不够就先清没打的怪、捡全药水。`
+          ? `破防要攻击 ≥ ${m.def + 1}（当前 ${s.atk}，还差 ${m.def + 1 - s.atk}）：第 ${stallFloorInTower(s.floor)} 层那台旧秤能换 +2 攻；钱不够就先清没打的怪、捡全药水。`
           : `破防要攻击 ≥ ${m.def + 1}（当前 ${s.atk}，还差 ${m.def + 1 - s.atk}）：去这一层/第 ${nearestShopFloor(s.floor)} 层的货摊买力量训练，或先拿遗物。`, 'warn');
       }
       // 关键：把「差多少 + 去哪儿补」钉在顶栏，别让提示一闪而过、看着像卡死
@@ -3603,10 +3605,22 @@
     const st = Engine.state();
     return !!st && !D.towerOf(st.floor).main;
   }
+  // 「回哪台秤上补」在本塔里的落点（按**塔内层号**说，与塔内其它日志同一个刻度）。
+  // 2026-12-01：四处文案写死「第 2 层」——那是「每座齿塔的秤都在第 2 层」这个假设，
+  // 而地图上的 `M` 逐塔不同（锈塔第 4 / 灰塔第 2·4·7 / 钟塔第 7），玩家被指去的是一层空屋。
+  // 判据：本塔内、当前层及以下最近的那台秤；下面一台都没有就用本塔第一台（往上走也得给落点）。
+  function stallFloorInTower(floor) {
+    const t = D.towerOf(floor);
+    const has = (f) => D.floors[f].map.join('').indexOf('M') >= 0;
+    const inT = t.floors.filter(has);
+    const below = inT.filter((f) => f <= floor);
+    const target = below.length ? below[below.length - 1] : inT[0];
+    return target == null ? 0 : D.floorNo(target);
+  }
   function openShop() {
     shopOpen = true;
     Engine.openShopAt();      // 摊主开口才报价：这一层的行情到此刻才落定（见 engine.dealOf）
-    // 齿塔里没有商人：那台秤是秦权留在塔里的（见 data.js 三座塔第 2 层的 `M` 砖）。
+    // 齿塔里没有商人：那台秤是秦权留在塔里的（`M` 砖，位置逐塔不同，见 data.js 的 towers[].floors）。
     // 标题跟着塔走，别让玩家在锈塔里读「流浪商人 · 秤」——他人不在，也不该「今天松口」。
     const titleEl = $('shopTitle');
     if (titleEl) titleEl.textContent = inGearTower() ? '⚖️ 塔里的旧秤' : '🏪 流浪商人 · 秤';
@@ -3627,6 +3641,9 @@
   }
   function renderShop() {
     const s = Engine.state();
+    // 新局之前把面板开出来（探针路径 `__tm.openShop()`）会崩在 s.gold 上——面板只由踩 M 唤出时够不着，
+    // 但任何「先开面板再开局」的新探针都会炸在这里。空局直接不画，别让一条探针路径把整个开局面板带下水。
+    if (!s) return;
     $('shopGold').textContent = s.gold;
     // 货架 / 让价 / 折叠 / 每一句「明码取舍」的文案都归 View.shopModel（纯函数，Node 可测）；
     // 本函数只剩「把模型画成 DOM」与「点了买之后放什么特效」
