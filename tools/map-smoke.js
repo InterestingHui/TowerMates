@@ -91,5 +91,28 @@ D.chapters.forEach((ch, i) => {
     `${ch.title} 覆盖 ${t.name}（${ch.from}–${ch.to}）`);
 });
 
+// 6) 路遇内容不许有「死档」（2026-12-01 新增）
+// 旧口径按绝对层号分档（第 3/6 层起），扩到 46 层后六个 '?' 全在第 9 层以后 ⇒
+// a、b 两档 16 条事件一条也抽不到。池子分得再对，没人抽得到就是死内容。
+// 判据：每个 '?' 的池子非空 + 三档都有 '?' 落点 + 全部事件都至少被一个 '?' 覆盖到。
+{
+  const qFloors = D.floors.map((f, i) => (f.map.join('').indexOf('?') >= 0 ? i : -1)).filter((i) => i >= 0);
+  ok(qFloors.length >= 3, `有路遇点（${qFloors.length} 层：第 ${qFloors.map((i) => i + 1).join('/')} 层）`);
+  const hit = {};
+  const covered = new Set();
+  qFloors.forEach((i) => {
+    const t = E.eventTier(i);
+    hit[t] = (hit[t] || 0) + 1;
+    const pool = E.eventPool(i);
+    if (!pool.length) { fail++; console.log(`✗ 第 ${i + 1} 层的路遇池是空的`); }
+    pool.forEach((e) => covered.add(e.id));
+    console.log(`· 第 ${i + 1} 层 '?' → ${t} 档，${pool.length} 条可选（例：${pool[0].name}）`);
+  });
+  ok(hit.a > 0 && hit.b > 0 && hit.c > 0,
+    `三档路遇都排得进（a=${hit.a || 0} / b=${hit.b || 0} / c=${hit.c || 0} 个 '?' 层）`);
+  const dead = D.events.filter((e) => !covered.has(e.id)).map((e) => e.name);
+  ok(dead.length === 0, `没有抽不到的路遇事件（抽不到的：${dead.join('、') || '无'}）`);
+}
+
 console.log(fail ? `\n✗ ${fail} 项失败` : '\n✓ 46 层冒烟通过');
 process.exit(fail ? 1 : 0);

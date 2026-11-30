@@ -468,13 +468,20 @@ ok(rNm.type === 'fight' && s.maxHp === nmMax + 200, '无名之誓：锁匠倒下
 ok(s.atk === 402 && s.def === 302, '无名之誓：同一刻攻防各 +2');
 ok(rNm.heal === Math.round((nmMax + 200) * 0.25), '无名之誓：同一刻回复 25% 生命');
 
-// ---------- 9j. 路遇：按层分池 / 深层事件 / 钥匙门槛 ----------
-ok(E.eventPool(0).every((e) => (e.tier || 'a') === 'a'), '浅层只出温和事件');
-ok(E.eventPool(5).every((e) => e.tier === 'b'), '第 6 层只出深层事件');
-ok(E.eventPool(6).every((e) => e.tier === 'c'), '第 7 层只出锁梁事件');
+// ---------- 9j. 路遇：按进度分池 / 深层事件 / 钥匙门槛 ----------
+// 2026-12-01：分档从「绝对层号」改成「进度比」（floor / 最后一层），所以这里的取样点
+// 也用比例算——本文件跑在 22 层旧世界夹具上，写死层号会在换世界时假红（旧断言
+// `eventPool(5)=b / eventPool(6)=c` 正是这么来的）。「三个档位都真的有 '?' 能抽到」
+// 是**地图问题**，由 map-smoke 在 46 层真地图上守。
+const _N = D.floors.length;
+const _at = (r) => Math.round(r * (_N - 1));
+ok(E.eventTier(0) === 'a' && E.eventTier(_N - 1) === 'c', '分档两端钉住：首层 a、末层 c');
+ok(E.eventPool(0).every((e) => (e.tier || 'a') === 'a'), '开局只出温和事件');
+ok(E.eventPool(_at(0.45)).every((e) => e.tier === 'b'), '走了四成半只出换命事件');
+ok(E.eventPool(_at(0.85)).every((e) => e.tier === 'c'), '走了八成半只出锁梁事件');
 // 数量从数据表算，别写死：以后往任何一层加路遇都不会把这条测试弄飘
 const tierCount = (t) => D.events.filter((e) => (e.tier || 'a') === t).length;
-ok(E.eventPool(0).length === tierCount('a') && E.eventPool(5).length === tierCount('b') && E.eventPool(6).length === tierCount('c'), '三个池子的数量与数据表一致');
+ok(E.eventPool(0).length === tierCount('a') && E.eventPool(_at(0.45)).length === tierCount('b') && E.eventPool(_at(0.85)).length === tierCount('c'), '三个池子的数量与数据表一致');
 ok(D.events.length === tierCount('a') + tierCount('b') + tierCount('c'), '事件池总数等于分池之和');
 ok(new Set(D.events.map((e) => e.id)).size === D.events.length, '路遇 id 不重复');
 // 池子厚度：三层各不少于 6 条（11-14 扩容后 a/b 各 8 条、c 8 条）。
