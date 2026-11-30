@@ -4759,11 +4759,28 @@
       case 'battle':
         resolveBattle(dx, dy);
         return;
-      case 'locked':
+      case 'locked': {
         Sound.play('lock');
         Renderer.flashTile(s.x + dx, s.y + dy, 'rgba(255,255,255,0.25)', 200);
         log(ev.msg, 'warn');
+        // 红钥匙是**零余量**资源：地图上 6 把对 6 道门、一把不多（黄钥匙有富余，红钥匙没有）。
+        // 于是「先开了可绕的那道，回头撞上必开的」就是**真的**卡住——而全作没有一处告诉玩家
+        // 「秤上还能再买一把」（`rkey` 45 金、每次 +8，`D.shop` 里一直有货）。
+        // 只在四个条件同时成立时说：缺的是红钥匙、手里一把都没有、**在主塔**（齿塔的货架只上
+        // `potion/atk/def`，红钥匙在那儿根本买不到）、本塔下面还够得着一台秤。
+        // 同一座塔只说一次（存进 flags）；没秤的塔不出声——那儿确实没有第二次机会，说「回去买」才是骗人。
+        if (!(s.keys.r > 0) && /红钥匙/.test(ev.msg)) {
+          const tw = D.towerOf(s.floor);
+          const hasM = (f) => D.floors[f].map.join('').indexOf('M') >= 0;
+          const below = tw.main ? tw.floors.filter((f) => f <= s.floor && hasM(f)) : [];
+          if (below.length && !s.flags['rkeyTip_' + tw.id]) {
+            s.flags['rkeyTip_' + tw.id] = 1;
+            const rk = D.shop.find((x) => x.id === 'rkey');
+            log(`红钥匙用完了——往回走，${D.depthText(below[below.length - 1])}的秤上还有一把（${Engine.priceOf(rk)} 金）。`, 'warn');
+          }
+        }
         return;
+      }
       case 'open':
         Sound.play('door');
         Renderer.burst((s.x + dx) * T + T / 2, (s.y + dy) * T + T / 2, {
