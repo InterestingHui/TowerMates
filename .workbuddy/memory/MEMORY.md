@@ -94,3 +94,11 @@
 - 变现结构：IAP 占 68% 主导；IAP 必须版号（审核极慢），纯 IAA 目前免版号。
 - 版权：玩法机制不受版权保护，但"魔塔"中文商标名难申请（V2EX 开发者实测）、美术/关卡素材有版权；自创塔+原创美术+自有名 = 干净。原作者渡边直（日）对二创开放。
 - 给用户的建议：纯复刻别做商业化；可行路径 A=IAA情怀版（零买量验证）、B=混变版（内核+养成，唯一现实盈利模型）、C=社交UGC塔（微信独有差异位，h5mota 社区验证过 UGC 需求）。
+
+## 稳定链接与自更新（2026-11-30，commit bbe9a28）
+- 对用户只给一个链接：`https://towermates.app.workbuddy.host/?sharecode=U7XMLC2NKJ`，**不带 `?v=`**。
+- `index.html` 顶部内联脚本：启动 `no-store` 拉 `version.json` 比对 build → 不一致带 v 重载一次 →
+  `history.replaceState` 把地址栏参数摘掉。`tools/sync-publish.js` 生成 `version.json`（根/publish/镜像三份）。
+- 游戏实验场（starlot-homestead…/）大堂的魔塔卡片已改成外链到上面的稳定域名，
+  换版只需部署魔塔，不用重发大堂（`publish_games.js` 的 registry 支持 `url` 字段）。
+- 坑：`(?v=)` 正则会把注释里「问号 v 等号」后的内容吃到引号，内联脚本会被吃断——注释别写那个字面量。
