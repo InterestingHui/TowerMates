@@ -2789,6 +2789,31 @@ ok(mainSrc.indexOf("searchParams.set('rival'") < 0, 'main.js 不许自己拼链�
   const read7 = +(/(?:TEACH_MS_PER_CHAR|READ_MS_PER_CHAR)\s*=\s*(\d+)/.exec(tr7) || [])[1];
   ok(teach7 > 0 && teach7 === read7,
     `首遇规则的读速契约两处同值（main.js ${teach7 || '缺'}ms/字 · trait-check ${read7 || '缺'}ms/字）`);
+
+  // ⑥ 「说过话的人都要进得了名册」（2026-11-30 10:3x 收口 06:18 的半成品）
+  //    06:18 给三枚齿补了脸，`Meta.metChar` 从此开始把 锈齿/灰齿/钟齿 写进 `metChars`，
+  //    而 `CODEX_CHARS` 只有 8 位 ⇒ 三只塔里话最多的守门人在「人物」区查不到，
+  //    metChars 里那三条是没有 UI 认领的死数据。闸门①（说话人都有立绘）管的是「有没有脸」，
+  //    这条管的是「这张脸进不进得了名册」——两件事，漏一件都不报错。
+  //    「同一个人」不写别名表，用 `IMG` 现算：共用同一张立绘 id 的名字是同一张脸
+  //    （烛＝长明、墨妖＝沈砚、钟妖＝顾铎、碑魔＝宋铭、炎魔＝裴炬都是这么对上的），
+  //    这么写的好处是别名不用维护第二份——新增别称只要指向同一张图就自动归组。
+  //    唯一豁免：勇者＝玩家自己，不是名册里的 NPC。
+  const vw7 = fs7.readFileSync(path7.join(root7, 'js', 'view.js'), 'utf8');
+  const codexBlock = (vw7.match(/const CODEX_CHARS = \[([\s\S]*?)\n  \];/) || [])[1] || '';
+  const codexWho = [...codexBlock.matchAll(/who:\s*'([^']+)'/g)].map((m) => m[1]);
+  const imgBlock = (pt7.match(/const IMG = \{([\s\S]*?)\n  \};/) || [])[1] || '';
+  const faceOf = {};
+  for (const m of imgBlock.matchAll(/([\u4e00-\u9fa5]+):\s*'([a-z]+)'/g)) faceOf[m[1]] = m[2];
+  const groups = {};
+  for (const s of speakers) {
+    if (!keyNames.includes(s) || s === '勇者') continue;
+    const id = faceOf[s] || ('?' + s);     // 没有位图的（三枚齿）按各自一个组算
+    (groups[id] = groups[id] || []).push(s);
+  }
+  const missingCodex = Object.keys(groups).filter((id) => !groups[id].some((n) => codexWho.includes(n)));
+  ok(codexWho.length >= 8 && missingCodex.length === 0,
+    `说过话的人都在名册里占一格（名册 ${codexWho.length} 位，${Object.keys(groups).length} 张脸，缺：${missingCodex.map((id) => groups[id].join('=')).join('/') || '无'}）`);
 }
 
 // ---------- 风格复现基线 & 闸门遍历表（2026-11-27 加练美术焦点D）----------
