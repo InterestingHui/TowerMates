@@ -135,6 +135,31 @@ D.floors.forEach((f, fi) => {
   if (choke.length) err(`第 ${fi + 1} 层：会弹遮罩的格子焊死在唯一通路上 ${choke.join(' ')}`);
 });
 
+// ---------- 剧情 NPC：必须是「必经」，不能是「可绕」 ----------
+// 用户 2026-11-30 口径：第一层做成单行道，公主的姐姐挡在唯一通路上。
+// 判据：把她的格子当成墙——入口仍能上楼 = 她可以被绕过，单行道不成立。
+// 让路后的凹龛也不许压在通路上：她侧身让开之后，那条道必须真的通。
+(D.npcs || []).forEach((npc) => {
+  const f = D.floors[npc.floor];
+  if (!f) return;
+  const tw = D.towerOf(npc.floor);
+  const isFirst = npc.floor === tw.floors[0];
+  const entryCh = (isFirst && tw.main) ? '@' : 'n';
+  let from = null; let to = null;
+  f.map.forEach((row, y) => {
+    const a = row.indexOf(entryCh); const b = row.indexOf('u');
+    if (a >= 0) from = [a, y];
+    if (b >= 0) to = [b, y];
+  });
+  if (!from || !to) return;
+  if (bfsReach(f, from, to, npc.at)) {
+    err(`第 ${npc.floor + 1} 层：剧情 NPC ${npc.name}(${npc.at}) 可被绕过——单行道不成立`);
+  }
+  if (!bfsReach(f, from, to, npc.aside)) {
+    err(`第 ${npc.floor + 1} 层：${npc.name} 让路后的凹龛 ${npc.aside} 堵住了单行道`);
+  }
+});
+
 // ---------- 门禁有效性：每一扇门都得真的挡在「主路」或「值得拿的东西」前面 ----------
 // 2026-11-24 用户报障「第 2 层黄钥匙门可以绕过去」：黄门开在中央死胡同口上，
 // 绕左侧走廊照样上楼梯，门后的金/盾从另一头也进得去——一把钥匙换了个空气。

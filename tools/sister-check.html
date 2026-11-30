@@ -3,7 +3,7 @@
 <head><meta charset="UTF-8"><title>sister-check</title>
 <style>
 body{margin:0;background:#05070c;color:#8ef;font:12.5px/1.6 monospace}
-#f{width:430px;height:760px;border:0;display:block}
+#f{width:430px;height:900px;border:0;display:block}
 #out{padding:10px;white-space:pre-wrap}
 </style>
 </head>
@@ -51,6 +51,11 @@ const click = (d, sel) => {
     let w = f.contentWindow, d = f.contentDocument;
     await waitFor(() => w.__tm && w.Engine && w.Engine.state && w.__tm.openVow);
     await wait(400);
+    // 无头截图用：虚拟时间会把 .overlay.show 的 fadeIn 冻在第一帧（真实浏览器无此问题），
+    // 半透明的遮罩会让底下的日志透上来，看起来像对话框漏水。探针里统一停掉动画。
+    const noAnim = d.createElement('style');
+    noAnim.textContent = '*{animation:none!important;transition:none!important}';
+    d.head.appendChild(noAnim);
     w.localStorage.removeItem('towermates_meta');
     w.localStorage.removeItem('towermates_save_v3');
     w.localStorage.removeItem('towermates_save_v5');
@@ -97,6 +102,12 @@ const click = (d, sel) => {
       // 截图档：停在薇洛的第一句（第 2 句），让立绘和小对话框都上屏
       dlg.dispatchEvent(new MouseEvent('click', { bubbles: true }));
       await wait(300);
+      const box = d.getElementById('dlgBox');
+      const cs = w.getComputedStyle(box);
+      const hit = d.elementFromPoint(100, 690);
+      out.textContent += `\nBOX bg=${cs.backgroundColor} bgImg=${cs.backgroundImage.slice(0, 60)} opacity=${cs.opacity} z=${cs.zIndex}`;
+      out.textContent += `\nHIT=${hit ? (hit.id || hit.className || hit.tagName) : 'null'}`;
+      out.style.display = 'none';
       document.title = 'SHOT|' + R.map((r) => (r.ok ? '1' : '0')).join('');
       return;
     }
