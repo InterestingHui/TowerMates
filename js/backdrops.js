@@ -651,6 +651,10 @@
     // 钟塔中段的「这一层挂满了钟」：按层取景会落到钟塔第 7 层，那层是**货摊**（钟塔唯一的 `M` 砖），
     // 于是台词说满墙是钟、背景是一座秤——句句都对、画面全错。按键钉死在钟楼。
     bellCount: 'bell',
+    // 断供预告（2026-11-30 打磨）：台词说的是「这条脊一直通到塔顶」，而第 40 层按层取景是 `bell`
+    // （无名塔塔内第 13/14 层在表里都是钟楼）——不钉就会变成「说脊、画面是钟」。
+    // 和 bellCount 同一个坑：**先说哪、再看 FLOOR_SCENE[那层] 是什么**，对不上就按键钉死。
+    drySupply: 'ridge',
     heartTake: 'core', heartLeave: 'core',
     princessPlain: 'roof', princessPlainSword: 'roof', princessTrue: 'roof',
     afterChoicePlain: 'dawn', afterChoiceTrue: 'dawn',
