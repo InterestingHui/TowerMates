@@ -106,6 +106,23 @@ const FOCUS = {
   intro2: { cx: 0.50, cy: 0.48, r0: 0.30, r1: 0.95, amt: 0.42 },
 };
 
+// 立绘的定点调色（2026-11-30 20:5x，用户第二次报障「姐姐的脸还是很亮，小图看不清」）。
+// 先说清楚为什么不是重出：这一幕试过三版近景 txt2img + 一版 Qwen-Image-Edit（以薇拉为参考），
+// 近景下 FLUX 一律滑向写实厚涂（皮肤有体积高光和毛孔），与全作赛璐璐立绘断裂得更厉害。
+// 病根于是拆成两条，各用对症的工具：
+//   ① 「脸太小」＝构图问题 ⇒ CSS 换取景（style.css 里 `.pt[data-char="weiluo"]` 放大 270%，只这一张）；
+//   ② 「脸太亮」＝像素问题 ⇒ 这里做高光压缩，把挤在 235–255 的皮肤拉回可读的层次。
+// 实测这张的皮肤区 p50=192、p95=251、27.9% 的像素 >235（就是一块死白的来源）。
+// 参数：hl=压缩起点，k=高光段保留比例，c=压完补一点对比。
+const PT_GRADE = {
+  // 2026-11-30 21:0x 实测定论：**这张图不该做高光压缩**。
+  // 试过 hl=190/k=0.55（把 27.9% 的 >235 皮肤压到 0%），脸反而更平——
+  // 它的问题不是过曝，是**正面平光本身没有结构**：亮部里根本没有信息，
+  // 压下来只会从「白」变「灰」，提对比又立刻顶回死白（p95 251 起步）。
+  // 所以这张的处置只有一条：CSS 换取景放大（让五官线条占更多像素），像素层面不动。
+  // 机制留着，以后有哪张立绘真的色偏（不是「平」）再往里加。
+};
+
 const py = String.raw`
 import sys, os, json
 from PIL import Image, ImageFilter
@@ -120,6 +137,7 @@ DIM_SOFT = json.loads(sys.argv[8]) if len(sys.argv) > 8 else {}
 HUE_FIX = json.loads(sys.argv[10]) if len(sys.argv) > 10 else {}
 DIM_ANIME = json.loads(sys.argv[11]) if len(sys.argv) > 11 else {}
 FOCUS = json.loads(sys.argv[12]) if len(sys.argv) > 12 else {}
+PT_GRADE = json.loads(sys.argv[13]) if len(sys.argv) > 13 else {}
 KNOWN = set(json.loads(sys.argv[9])) if len(sys.argv) > 9 else None
 
 os.makedirs(out_cg, exist_ok=True)
@@ -185,6 +203,19 @@ for key, (p, soft) in sorted(cands.items()):
     if key.startswith('portrait_'):
         who = key[len('portrait_'):]
         im2 = fit_crop(im, 768, 960)
+        # 定点调色（见 JS 侧 PT_GRADE 注释）：只压高光，不动中间调与色相
+        g = PT_GRADE.get(who)
+        if g:
+            a0 = np.asarray(im2).astype(np.float32)
+            L = a0[:,:,0]*0.2126 + a0[:,:,1]*0.7152 + a0[:,:,2]*0.0722
+            hi = float(g['hl']); k = float(g['k'])
+            m = L > hi
+            scaleL = np.where(m, (hi + (L - hi) * k) / np.maximum(L, 1e-3), 1.0)
+            a0 = np.where(m[:,:,None], a0 * scaleL[:,:,None], a0)
+            c = float(g.get('c', 0) or 0)
+            if c:
+                a0 = (a0 - 128.0) * (1.0 + c) + 128.0
+            im2 = Image.fromarray(np.clip(a0, 0, 255).astype(np.uint8))
         a = np.asarray(im2).astype(np.float32)
         # 边缘 alpha 渐隐：左右各 9%、上 6%、下 12%（人物基本在中间，吃不到）
         hh, ww = a.shape[:2]
@@ -276,7 +307,7 @@ print('---', len(report), 'files', tot, 'KB total')
 const tmp = path.join(ROOT, 'tools', '_cg_post.py');
 fs.writeFileSync(tmp, py.replace(/^\n/, ''), 'utf8');
 try {
-  const out = execFileSync('python', [tmp, SRC, OUT_CG, OUT_PT, SEED, String(W), String(H), JSON.stringify(DIM), JSON.stringify(DIM_SOFT), JSON.stringify(KNOWN), JSON.stringify(HUE_FIX), JSON.stringify(DIM_ANIME), JSON.stringify(FOCUS)], {
+  const out = execFileSync('python', [tmp, SRC, OUT_CG, OUT_PT, SEED, String(W), String(H), JSON.stringify(DIM), JSON.stringify(DIM_SOFT), JSON.stringify(KNOWN), JSON.stringify(HUE_FIX), JSON.stringify(DIM_ANIME), JSON.stringify(FOCUS), JSON.stringify(PT_GRADE)], {
     encoding: 'utf8',
   });
   process.stdout.write(out);

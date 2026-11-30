@@ -1085,6 +1085,30 @@ html.fx-low .bd-shot { animation: sceneIn 0.9s ease-out both; }
 @keyframes ptIn { from { opacity: 0; transform: translateY(6px) scale(0.96); } }
 @keyframes ptBreath { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
 
+/* ================= 薇洛的取景（2026-11-30） =================
+   用户报障：「姐姐的脸还是很亮，小图看不清」。
+   诊断下来主因是**构图**：这张立绘是 3/4 全身，84px 的对白槽里脸只有 10px 高，
+   五官必然糊成一个白点——脸越亮越糊，因为亮部本身没有结构。
+   近景重画试过四版（三版 txt2img + 一版以薇拉为参考的 Qwen-Image-Edit），
+   近景下 FLUX 一律滑向写实厚涂（皮肤体积光 + 毛孔），与全作的赛璐璐立绘断裂得更厉害，作废；
+   像素级的高光压缩也试过（p95 251→227，>235 的像素从 27.9% 压到 0%），脸反而更平——
+   它的问题不是过曝，是正面平光本身没有信息。
+   所以最后只做一件事：**换取景**。同一张图按 270% 铺进来、对准头肩，
+   脸在 84px 里占约 43px，虹膜/睫毛/唇线/鼻影都读得出来；像素一个都没改。
+   用 absolute + 显式尺寸而不是 transform —— .pt-img 的呼吸动画独占 transform，
+   静态 scale 会被 ptBreath 覆盖掉。
+   作用域只到**对白槽**（.dlg-portrait）：图鉴里她该和别人同一种全身取景，
+   点击放大（.pt-zoom，320px）也是整张——那两处本来就看得很清，不该跟着变。 */
+.overlay.dialog .dlg-portrait .pt[data-char="weiluo"] { overflow: hidden; }
+.overlay.dialog .dlg-portrait .pt[data-char="weiluo"] .pt-img {
+  position: absolute;
+  width: 270%;
+  height: 270%;
+  left: -85%;
+  top: -1%;
+  object-fit: cover;
+}
+
 /* ================= 商店 ================= */
 .shop-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; gap: 10px; }
 .shop-title { font-size: var(--fs-sub); font-weight: 700; }
