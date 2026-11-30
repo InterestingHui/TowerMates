@@ -3749,6 +3749,19 @@ ok(/busyState: \(\) => \(\{ battle: battleBusy/.test(mainSrc),
   const sc = require('fs').readFileSync(require('path').join(__dirname, '..', 'tools', 'check.js'), 'utf8');
   ok(/塔门四周全是墙/.test(sc),
     'check.js 验「门砖四邻有路」（人落在门上，四邻全墙就一落地动不了）');
+  // 2026-11-30：门禁的两把尺子（check.js 与 gate-audit.js）都必须认得「隐藏门层」。
+  // 第 45 层的上楼砖由脚本在 Boss 倒下后生成，地图里根本没有 u——两处 up 只找 u 就恒为 null，
+  // 「这道门是不是卡在主路上」这一问永远答成「可绕过」，凭空长出一条假待办（连挂两轮）。
+  {
+    const ga = require('fs').readFileSync(require('path').join(__dirname, '..', 'tools', 'gate-audit.js'), 'utf8');
+    const need = /if \(f\.hiddenGate && Array\.isArray\(f\.gate\)\) up = f\.gate;/;
+    ok(need.test(ga) && need.test(sc),
+      '两把门禁尺子都把隐藏门层的窄梯口当判据目标（旧的只找 u ⇒ 第 45 层的门永远判成「可绕过」）');
+    ok(/f\.hiddenGate \? onPath : \(onPath \|\| loot\.length > 0\)/.test(ga),
+      '隐藏门层只认「门是唯一通路」，不许靠「门后有收益」放行（第四道锁不许退化成可选支路）');
+    ok(/f\.hiddenGate && upOk/.test(sc),
+      'check.js 对隐藏门层有硬断言：窄梯口可绕过 = 红');
+  }
   const mn = require('fs').readFileSync(require('path').join(__dirname, '..', 'js', 'main.js'), 'utf8');
   ok(/塔门就在你脚下/.test(mn) && /你退出了「/.test(mn),
     '进出这道门各有一句话（进塔 log + 出塔 banner），不作静默处理');

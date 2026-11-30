@@ -42,6 +42,11 @@ D.floors.forEach((f, fi) => {
     if (a >= 0) entry = [a, y];
     if (b >= 0) up = [b, y];
   });
+  // 隐藏门层（第 45 层）：上楼砖由脚本在 Boss 倒下后生成，地图里根本没有 u。
+  // 判据必须盯 plan 声明的落点 f.gate，否则 up 恒为 null ⇒ 「门还在不在主路上」
+  // 这一问永远答成「可绕过」（2026-11-30：因此凭空长出一条假待办，挂了两轮）。
+  if (f.hiddenGate && Array.isArray(f.gate)) up = f.gate;
+  const upName = f.hiddenGate ? '窄梯口' : '上楼';
   if (!entry) return;
   const doors = [];
   f.map.forEach((row, y) => {
@@ -49,6 +54,11 @@ D.floors.forEach((f, fi) => {
   });
   if (!doors.length) return;
   const base = bfs(f, entry);
+  // 隐藏门层的落点必须本来就在连通区里（门开着都走不到 = 这层进不了下一层）
+  if (f.hiddenGate && up && !base[up[1]][up[0]]) {
+    bad++;
+    console.log(`  ✗ ${upName}(${up}) 不可达——隐藏门的落点不在这一层的连通区里`);
+  }
   const keys = { y: 0, r: 0 };
   f.map.forEach((row) => { for (const ch of row) { if (ch === 'k') keys.y++; if (ch === 'L') keys.r++; } });
   console.log(`\n== 第 ${fi + 1} 层 ${f.name} == 门 ${doors.map((d) => d.ch + '(' + d.x + ',' + d.y + ')').join(' ')} 图内钥匙 黄${keys.y}/红${keys.r}`);
@@ -68,9 +78,10 @@ D.floors.forEach((f, fi) => {
     });
     const loot = behind.filter((s) => REWARD.has(s[0]));
     const onPath = !upOk;
-    const ok = onPath || loot.length > 0;
+    // 隐藏门层只有一种合格形态：门就是通往窄梯口的唯一通路（不能靠「门后有收益」放行）
+    const ok = f.hiddenGate ? onPath : (onPath || loot.length > 0);
     if (!ok) bad++;
-    console.log(`  ${ok ? '✓' : '✗'} ${DOORS[d.ch]}(${d.x},${d.y}) ${onPath ? '挡在上楼唯一通路上' : '可绕过'} · 门后 ${behind.length} 格（收益 ${loot.length}）：${behind.join(' ') || '—'}`);
+    console.log(`  ${ok ? '✓' : '✗'} ${DOORS[d.ch]}(${d.x},${d.y}) ${onPath ? `挡在${upName}唯一通路上` : '可绕过'} · 门后 ${behind.length} 格（收益 ${loot.length}）：${behind.join(' ') || '—'}`);
   });
 });
 console.log(bad === 0 ? '\n✓ 门禁审计通过' : `\n✗ ${bad} 扇门后面什么都没有`);

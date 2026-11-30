@@ -178,11 +178,17 @@ D.floors.forEach((f, fi) => {
     if (a >= 0) entry = [a, y];
     if (b >= 0) up = [b, y];
   });
+  // 隐藏门层（第 45 层）：上楼砖由脚本在 Boss 倒下后生成，地图里没有 u。
+  // 判据必须盯 plan 声明的落点 f.gate，否则 up 恒为 null ⇒ 这层的门永远判成「可绕过」。
+  if (f.hiddenGate && Array.isArray(f.gate)) up = f.gate;
   f.map.forEach((row) => { for (const ch of row) { if (ch === 'k') keyCount.y++; if (ch === 'L') keyCount.r++; } });
   if (!entry) return;
   f.map.forEach((row, y) => {
     for (let x = 0; x < COLS; x++) {
       if (!DOOR_DEF[row[x]]) continue;
+      // 判据不许「找不到上楼目标就放行」：这层既然有门，就必须有可判的落点
+      // （隐藏门层已由上面的 f.gate 补上；其余层由「应有且仅有 1 个 u」保证）。
+      if (!up) { err(`第 ${fi + 1} 层有门却找不到上楼/窄梯口可判——门禁会静默放行`); return; }
       doorCount[row[x]]++;
       const seen = Array.from({ length: ROWS }, () => new Array(COLS).fill(false));
       const q = [entry];
@@ -210,6 +216,9 @@ D.floors.forEach((f, fi) => {
           if (REWARD_TILES.has(row2[xx])) loot++;
         }
       });
+      if (f.hiddenGate && upOk) {
+        err(`第 ${fi + 1} 层隐藏门层的窄梯口(${up}) 可绕过门——通往锁芯的那道门必须是唯一通路`);
+      }
       if (upOk && loot === 0) {
         err(`第 ${fi + 1} 层 ${DOOR_DEF[row[x]]}(${x},${y}) 可绕过，且门后 ${behind} 格没有任何收益——这把钥匙白花`);
       }
