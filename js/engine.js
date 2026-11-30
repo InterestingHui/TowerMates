@@ -1046,7 +1046,7 @@
       const v = Math.min(Math.round((s.maxHp || s.hp) * pct), Math.max(0, s.maxHp - s.hp));
       s.hp += v; heal += v;
     };
-    if (dir > 0 && firstVisit && vow() === 'mercy') gain(0.12);
+    if (dir > 0 && firstVisit && vow() === 'mercy') gain(D.vows.mercy.healPct);
     // 锁环「借灯 / 回廊 / 长明」：只在往上走时生效，跳层不回血，防止来回刷
     if (dir > 0 && firstVisit) {
       const pct = (hasRing('lamp') ? 0.05 : 0) + (hasRing('stair') ? 0.04 : 0) + (hasRing('lamp2') ? 0.04 : 0);

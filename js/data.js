@@ -1505,7 +1505,8 @@ window.GAME_DATA = (function () {
     },
     mercy: {
       name: '慈悲之誓', emoji: '🕊️', tag: '轻羽', tier: 't-easy', accent: '#7ec9a2',
-      desc: '每上一层回复 12% 生命', reward: 0, ember: 6,
+      // healPct 是这一条誓约唯一的数：引擎与 sim 都读它（sim 曾自己抄一份 12%，改 8% 时才炸出来）
+      healPct: 0.06, desc: '每上一层回复 6% 生命', reward: 0, ember: 6,
       echo: '你立过慈悲：每次上楼，伤口先替你收一寸。',
     },
     greed: {

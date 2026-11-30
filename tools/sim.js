@@ -596,7 +596,7 @@ function climb() {
       if (r === 'fake-win') { console.log('\n✗ 假通关（未击败最终 Boss）'); process.exitCode = 1; return; }
       if (r === false) { console.log(`\n✗ 卡住（${t.name} 第 ${i + 1} 层）`); return; }
       if (r === 'win') { console.log('\n✓ 通关成功'); report(); return; }
-      if (VOW === 'mercy') s.hp = Math.min(s.maxHp, s.hp + Math.round(s.maxHp * 0.12));
+      if (VOW === 'mercy') s.hp = Math.min(s.maxHp, s.hp + Math.round(s.maxHp * D.vows.mercy.healPct));
       const ringPct = (hasRing('lamp') ? 0.05 : 0) + (hasRing('stair') ? 0.04 : 0);
       if (ringPct > 0) s.hp = Math.min(s.maxHp, s.hp + Math.round(s.maxHp * ringPct));
       if (i + 1 >= t.floors.length) break;

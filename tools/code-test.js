@@ -4106,6 +4106,29 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
     '界面把「换版救回」说清楚（否则杀过的怪又活了会被当成死档）');
 }
 
+// 慈悲之誓的覆盖面（2026-12-01 07:47 自动轮）：✦6 最便宜的一条却是最宽裕的一局（真实终局 64.6%，
+// 而铁壁 ✦36 只有 44.2%），付费梯度是反的。根因有两层：①`gain(0.12)` 每层回 12% ≈ 5.4 条血，
+// 与「每场承伤 −12%」不是一个量级 ②`tools/sim.js` 自己抄了一份 12%——只改引擎，sim 读数一分不动
+// （实测 0.08 / 0.04 / 0.12 全是 64.6%，假绿了一整轮）。行为由 engine-test 守（按 data 取值），
+// 这里守四件源码契约：这一个数只能有一个来源。
+{
+  const fs = require('fs'), p = require('path');
+  const dataSrc = fs.readFileSync(p.join(__dirname, '..', 'js', 'data.js'), 'utf8');
+  const engineSrcM = fs.readFileSync(p.join(__dirname, '..', 'js', 'engine.js'), 'utf8');
+  const simSrcM = fs.readFileSync(p.join(__dirname, 'sim.js'), 'utf8');
+  const mercy = (dataSrc.match(/mercy:\s*\{[\s\S]{0,400}?echo:/) || [''])[0];
+  const pct = Number((mercy.match(/healPct:\s*([0-9.]+)/) || [])[1]);
+  ok(pct > 0 && pct <= 0.08,
+    `慈悲的 healPct 落在 (0, 0.08]（实际 ${pct || '缺'}——✦6 最便宜一条不许再是最强续航；改完须重跑八个 --vow）`);
+  const dm = mercy.match(/desc:\s*'每上一层回复 (\d+)% 生命'/);
+  ok(!!dm && Number(dm[1]) === Math.round(pct * 100),
+    `誓约卡说明的百分比与 healPct 同源（说明写 ${dm ? dm[1] : '?'}%，healPct 是 ${pct}）`);
+  ok(/vow\(\) === 'mercy'\)\s*gain\(D\.vows\.mercy\.healPct\)/.test(stripComments(engineSrcM)),
+    '引擎的回血量读 data，不写字面量');
+  ok(/VOW === 'mercy'\)[\s\S]{0,90}?D\.vows\.mercy\.healPct/.test(stripComments(simSrcM)),
+    'sim 的回血量同样读 data（不许在量具里再抄一份——抄了就改引擎也测不出来）');
+}
+
 console.log(`挑战码 / 触控 / 桥接 / 视图模型单测：${pass} 项通过${bad ? `，${bad} 项失败` : ''}`);
 
 process.exit(bad ? 1 : 0);

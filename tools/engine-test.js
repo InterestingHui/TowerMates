@@ -757,8 +757,8 @@ s = E.state();
 ok(E.vow() === 'mercy' && s.atk === 10, '慈悲之誓：开局攻击不再扣（10）');
 s.hp = 500; s.x = 8; s.y = 8;
 ev = E.tryMove(0, 1);
-ok(ev.type === 'floor' && ev.at.heal === Math.round(s.maxHp * 0.12), '慈悲之誓：上一层回 12% 生命');
-ok(s.hp === 500 + Math.round(s.maxHp * 0.12), '回血真的加到了生命上');
+ok(ev.type === 'floor' && ev.at.heal === Math.round(s.maxHp * D.vows.mercy.healPct), '慈悲之誓：上一层回 healPct（data 单源）');
+ok(s.hp === 500 + Math.round(s.maxHp * D.vows.mercy.healPct), '回血真的加到了生命上');
 const hpAfterUp = s.hp;
 // 现在在第 2 层 (1,9)=n。下楼回去：踩 n（脚下）不行，走出去再踩回：
 s.x = 1; s.y = 9;
@@ -775,7 +775,7 @@ s.x = 1; s.y = 1;
 E.tryMove(0, 1);
 s.hp = 500;
 const evNew = E.tryMove(0, -1);
-ok(evNew.type === 'floor' && evNew.at.heal === Math.round(s.maxHp * 0.12), '新的一层照常回血');
+ok(evNew.type === 'floor' && evNew.at.heal === Math.round(s.maxHp * D.vows.mercy.healPct), '新的一层照常回血');
 
 // ---------- 9h+. 锁环「借灯/回廊/长明」同样受首访标记约束（防同款刷血回归） ----------
 E.newGame(null, { tower: 'main', seed: 0 });

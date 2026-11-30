@@ -4322,6 +4322,24 @@
     } else if (!cfgFail && cfgHint) {
       cfgHint.remove();
     }
+    // 灰字并排会把主按钮推出首屏（2026-12-01 08:xx 加练美术焦点B 实测）：真实最坏是**三条**
+    // （存档坏 + 成就档坏 + 设置档坏；`noStore` 与这三条互斥——存储整块不可用时 ach/cfg 的
+    // `getItem` 直接抛，压根没有 loadFail）。320×480 下三条并排量到 `panel.scrollHeight` 比可视区
+    // 多 133px，「开始游戏」整颗落在首屏之外——玩家第一眼看到一块面板，就是这么一回事。
+    // 折法：按「进度 > 存不了 > 成就 > 设置」留一条，其余收进一句括注（坏的东西说全，但只占一段）。
+    // 单条坏时一个字都不动——四条各自的文案与探针（`storage-check` S12–S15 / `code-test`）都按单条写的。
+    {
+      const ORDER = [['brokenSaveHint', '进度'], ['noStoreHint', '存档'], ['achBrokenHint', '成就'], ['cfgBrokenHint', '设置']];
+      const live = ORDER.map(([id, label]) => ({ el: $(id), label })).filter((x) => x.el);
+      live.forEach((x) => { x.el.hidden = false; });
+      if (live.length > 1) {
+        const keep = live[0];
+        const others = live.slice(1).map((x) => x.label);
+        keep.el.textContent = keep.el.textContent.replace(/\s*（另有[^）]*）$/, '')
+          + `（另有${others.join('、')}记录也读不出来）`;
+        live.slice(1).forEach((x) => { x.el.hidden = true; });
+      }
+    }
   }
 
   // 通用二次确认（不放参数＝原来的「重置这一局」文案）：今日一塔要覆盖进度时也走这里

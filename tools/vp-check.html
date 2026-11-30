@@ -157,6 +157,72 @@ function measure(frame) {
     f.remove();
     await wait(100);
   }
+  // 首页「读不出来」灰字并排（2026-12-01 08:xx 加练美术焦点B，收待办「320 窄屏没实拍过」）：
+  // 真实最坏是**三条**——存档坏 + 成就档坏 + 设置档坏（四个来源里 `noStore` 与这三条互斥：
+  // 存储整块不可用时 ach/cfg 的 getItem 直接抛，压根没有 loadFail）。上一轮记的是「最坏两条」，
+  // 漏了 brokenSave 不与 ach/cfg 互斥。这里不用假 DOM，直接把三条键写成半截 JSON 让游戏自己长出来，
+  // 判据只取一条：**不滚动就能看见整颗主按钮**（可滚但不该要求玩家滚）。
+  {
+    const KEYS = ['towermates_save_v3', 'towermates_ach_v1', 'towermates_cfg_v2'];
+    const backup = {};
+    KEYS.forEach((k) => { backup[k] = localStorage.getItem(k); localStorage.setItem(k, '{'); });
+    try {
+      for (const vp of [{ w: 320, h: 480, tag: '320×480 极矮' }, { w: 390, h: 844, tag: '390×844 基准' }]) {
+        const f = document.createElement('iframe');
+        f.style.cssText = 'width:' + vp.w + 'px;height:' + vp.h + 'px;border:0;display:block';
+        f.src = '/index.html?dev=1';
+        document.getElementById('host').appendChild(f);
+        // 固定等待在虚拟时间下不够（面板没排好时按钮 rect 是 0，会把「按钮看不见」量成假红）
+        for (let i = 0; i < 40; i++) {
+          const b = f.contentDocument && f.contentDocument.getElementById('btnNew');
+          if (b && b.offsetHeight > 0) break;
+          await wait(100);
+        }
+        await wait(200);
+        let rd = null;
+        try {
+          const doc = f.contentDocument;
+          const win = f.contentWindow;
+          const ember = doc.getElementById('startEmber');
+          const panel = ember && ember.closest('.panel');
+          // 同源共享存档，这一屏可能给的是「继续游戏」——取真正可见的那颗主按钮
+          const seen = (b) => !!b && win.getComputedStyle(b).display !== 'none' && b.getBoundingClientRect().height > 0;
+          const btn = [doc.getElementById('btnContinue'), doc.getElementById('btnNew')].filter(seen)[0] || null;
+          const hints = Array.from(doc.querySelectorAll('.start-broken')).filter((h) => !h.hidden && h.offsetHeight > 0);
+          if (panel && btn) {
+            panel.scrollTop = 0;
+            await wait(120);
+            const rb = btn.getBoundingClientRect(), rp = panel.getBoundingClientRect();
+            rd = {
+              id: btn.id,
+              n: hints.length,
+              hintH: Math.round(hints.reduce((a, h) => a + h.getBoundingClientRect().height, 0)),
+              needScroll: Math.round(panel.scrollHeight - panel.clientHeight),
+              visible: rb.top >= rp.top - 0.5 && rb.bottom <= Math.min(rp.bottom, vp.h) + 0.5,
+              hScroll: doc.documentElement.scrollWidth > vp.w + 1,
+            };
+          }
+        } catch (e) {
+          check(vp.tag + ' 首页灰字探针可读', false, String(e && e.message));
+          f.remove();
+          continue;
+        }
+        if (!rd) {
+          check(vp.tag + ' 首页灰字探针找到面板与按钮', false, 'startEmber / .start-broken / 主按钮 缺一');
+        } else {
+          check(vp.tag + ' 三项读不出来时主按钮仍在首屏（' + rd.id + '）', rd.visible,
+            `${rd.n} 条灰字 ${rd.hintH}px · 需滚 ${rd.needScroll}px`);
+          check(vp.tag + ' 灰字收成一条（并排会把按钮挤下去）', rd.n === 1, rd.n + ' 条');
+          check(vp.tag + ' 灰字不引出横向滚动', !rd.hScroll);
+        }
+        f.remove();
+        await wait(100);
+      }
+    } finally {
+      KEYS.forEach((k) => { if (backup[k] === null) localStorage.removeItem(k); else localStorage.setItem(k, backup[k]); localStorage.removeItem(k + '_bad'); });
+    }
+  }
+
   const all = bits.every((b) => b === '1');
   out.textContent = detail.join('\n') + '\n'
     + (all ? 'ALLPASS|' : 'HASFAIL|') + bits.join('') + '\n';
