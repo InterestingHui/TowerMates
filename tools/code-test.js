@@ -2252,6 +2252,11 @@ ok(mainSrc.indexOf("searchParams.set('rival'") < 0, 'main.js 不许自己拼链�
   const mainForDoor = stripComments(fs.readFileSync(p.join(__dirname, '..', 'js', 'main.js'), 'utf8'));
   ok(/firstDoor: \[/.test(src) && /playStory\(S\.firstDoor/.test(mainForDoor),
     '挪走的「钥匙只有几把」真挂在第一次开门的那个分支上（有稿没人放＝孤儿）');
+  // 2026-12-01：这句原写「**黄**钥匙只有几把」，与地图相反——黄钥匙满地（22 把）对 5 道黄门，
+  // 真正零余量的是红钥匙（6 对 6，一把不多）。教 scarcity 教错了对象比不教更坏：玩家会去攒黄钥匙。
+  const cntCh = (ch) => GD.floors.reduce((n, f) => n + (f.map.join('').split(ch).length - 1), 0);
+  ok(cntCh('k') > cntCh('y') + 8, `黄钥匙远多于黄门（k=${cntCh('k')} / y=${cntCh('y')}）`);
+  ok(src.indexOf('黄钥匙只有几把') < 0, '第一次开门不再说「黄钥匙只有几把」（与地图相反）');
 }
 
 // 塔心石「放下」那一屏的灯不许无因变化（2026-11-27 加练·叙事）。
@@ -3860,6 +3865,21 @@ ok(/busyState: \(\) => \(\{ battle: battleBusy/.test(mainSrc),
 // 玩家路径够不着（面板只由踩 M 唤出），但任何「先开面板再开局」的探针都会崩在 s.gold 上。
 ok(/function renderShop\(\) \{[\s\S]{0,400}?if \(!s\) return;/.test(mainSrc),
   'renderShop 空局直接返回（先开面板再开局不会崩在 s.gold）');
+
+// 红钥匙零余量的兜底提示（2026-12-01 03:2x 收敛轮第 2 轮）：
+// 地图上 6 把红钥匙对 6 道红门、一把不多（黄钥匙有富余），先开了可绕的那道就会**真卡住**，
+// 而全作没有一处告诉玩家「秤上还能再买一把」。兜底那句话必须同时守住四件事，缺一条就是骗人。
+{
+  const lockBlk = mainSrc.slice(mainSrc.indexOf("case 'locked':"), mainSrc.indexOf("case 'open':"));
+  ok(/红钥匙用完了/.test(lockBlk), '红钥匙耗尽时给一句兜底（原来只有「需要红钥匙才能打开」）');
+  ok(/tw\.main \?/.test(lockBlk), '只在主塔提示（齿塔货架只上 potion/atk/def，红钥匙在那儿买不到）');
+  ok(/D\.depthText\(/.test(lockBlk) && !/第 \d+ 层/.test(lockBlk), '落点层号现算（depthText），不写死');
+  ok(/flags\[\s*'rkeyTip_'\s*\+/.test(lockBlk), '同一座塔只提示一次（flags 带塔 id）');
+  ok(!!GD.shop.find((x) => x.id === 'rkey'), '货价表里有红钥匙（rkey）——上面那句「秤上有」才有落点');
+  const engSrc = require('fs').readFileSync(require('path').join(__dirname, '..', 'js', 'engine.js'), 'utf8');
+  ok(/TOWER_SHOP_IDS = \['potion', 'atk', 'def'\]/.test(engSrc),
+    '齿塔货架只有 potion/atk/def（红钥匙不在齿塔卖 ⇒「只在主塔提示」这条判断有依据）');
+}
 
 // 三座齿塔的皮肤（2026-11-28 主题轮）必须是三种材质，不是同一套石灰换名字。
 // 此前没有任何闸门管这件事：`shot.html` 里 `tower` 拍的是烛的塔层 + 楼层卡、`towers` 拍的是选塔面板，
