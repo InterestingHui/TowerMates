@@ -233,9 +233,23 @@ ok(emptyAll.note === '' && emptyAll.total === 0, '空榜不出脚注');
   // 接线也要咬住：`boardModel` 本身能分辨，但只有把 Meta.has 注进去才分得出锁没锁。
   // 断言必须限定在 `View.boardModel({...})` 那次调用里——`hasVow` 在 main.js 另有一处（誓约面板），
   // 全库搜一遍会「匹配到别人」而永远绿（本条第一版就是这么假绿的）。
-  const bmCall = (mainSrc.match(/View\.boardModel\(\{([\s\S]{0,700}?)\}\)/) || [])[1] || '';
+  // 窗口给到 1600：这条调用点会随功能加字段长，700 那档在 12-01 加「今日之约三态」时当场假红
+  // （不是接线坏了，是截断——量具的窗口本身也是会过期的东西）。
+  const bmCall = (mainSrc.match(/View\.boardModel\(\{([\s\S]{0,1600}?)\}\)/) || [])[1] || '';
   ok(bmCall.length > 100 && /hasVow: \(id\) => Meta\.has\(id\)/.test(bmCall),
     'main.js 把 Meta.has 注进 boardModel 那次调用（不然空态永远说「去立」）');
+  // 2026-12-01 加练社交：今日之约三态。旧实现把「今天不立誓」与「今天那条我没解锁」并成同一个空串，
+  // 于是锁着的玩家在「今日」档看到一个没有任何难度说明的榜，也不知道自己跟别人不是同一条。
+  const dailyBase = { mine: [], rivals: [], shadows: [], filter: 'daily', todayKey: '2026-12-01', vows: VV };
+  const dVow = V.boardModel(Object.assign({ dayVowName: '重压之誓' }, dailyBase));
+  ok(/今日之约：重压之誓——同一天走进塔的人守的都是这一条/.test(dVow.note), '今日之约：已解锁 → 说出名字与「同一条」');
+  const dNone = V.boardModel(dailyBase);
+  ok(dNone.note.indexOf('今日之约') < 0, '今日之约：今天本就是不立誓 → 不写（默认状态不占字）');
+  const dLocked = V.boardModel(Object.assign({ dayVowLocked: true, dayVowWant: '重压之誓' }, dailyBase));
+  ok(/今日之约：重压之誓——你还没解锁，这一局你按「不立誓」在走/.test(dLocked.note),
+    '今日之约：那条还没解锁 → 说清「你这一局例外」（旧实现此时整段沉默）');
+  ok(dLocked.note.indexOf('同一天走进塔的人守的都是这一条') < 0, '今日之约：锁着时不许再说「守的都是这一条」（假话）');
+  ok(/dayVowLocked: dailyTie\(\)\.locked/.test(mainSrc), 'main.js 把「今日那条锁没锁」交给 view（别在渲染层重算日期）');
 }
 
 // 每局 8 层 > 影子最高 3 层 → 「你已经走到他们没到过的地方」那句必须出，且自己排第一
@@ -380,6 +394,21 @@ ok(tie.rows[2].time === '1分40秒', '用时 100 秒渲染成 1分40秒');
   ok(achSrc.indexOf('s.floor >= 11') < 0, '「塔顶之上」不再用 13 层世界的塔顶下标');
   ok(/topIdx[\s\S]{0,200}?GAME_DATA && window\.GAME_DATA\.floors/.test(achSrc),
     '「塔顶之上」判据从数据表派生（数据缺失时不发，而不是一律发）');
+}
+
+// 2026-12-01 自检（数据面）：成就档坏 JSON 原先只有一个空的 `catch (e) {}`——unlocked 停在 {}，
+// 玩家攒的徽记无声清零，下一次 unlock() 再把空表覆盖回主键，原档永久没了、零提示。
+// 钉住「备份原串 / 导出原因 / 首页说一句」三件套，防止下一次重构顺手把它退回一行式。
+{
+  const fsx = require('fs'), pth = require('path');
+  const achSrc2 = fsx.readFileSync(pth.join(__dirname, '..', 'js', 'achievements.js'), 'utf8');
+  ok(/localStorage\.setItem\(KEY \+ '_bad', String\(rawAch\)\)/.test(achSrc2),
+    '成就坏档：原串必须逐字备份到 <KEY>_bad');
+  ok(/loadFail:\s*\(\)\s*=>\s*loadFail/.test(achSrc2), '成就坏档：失败原因必须导出（loadFail()）');
+  ok(!/JSON\.parse\(localStorage\.getItem\(KEY\) \|\| '\{\}'\)/.test(achSrc2),
+    '成就坏档：不许退回「parse 失败就当空档」的一行式写法');
+  ok(/achBrokenHint/.test(mainSrc) && /Achievements\.loadFail\(\)/.test(mainSrc),
+    '成就坏档：首页必须补一行灰字说清（不能只写进 console）');
 }
 
 // 名册（CODEX_CHARS 那四把锁）里的层号必须等于 Boss 在地图上的实际进度号（2026-11-30 自检）：

@@ -2231,11 +2231,15 @@
       dayLabel: Daily.label(todayKey),
       // 结局列只在塔顶层成立（view.js 里做判定）：塔共有几层只有 data.js 知道，所以由这里注进去
       topFloor: D.floors.length,
-      // 「今日之约」当天是不立誓时不写——那本来是默认状态，写出来只是噪音
+      // 「今日之约」当天是不立誓时不写——那本来是默认状态，写出来只是噪音。
       dayVowName: dailyVowDef().name === '不立誓' ? '' : dailyVowDef().name,
       vows: D.vows,
       // 空档的说法要看这条誓约买没买下（`EMPTY_OTHER` 喊「去立一条誓约」，锁着时那是做不到的动作）
       hasVow: (id) => Meta.has(id),
+      // 但「今天轮到我还没解锁的那条」不等于「今天不立誓」：我的这一局按不立誓走，
+      // 别人守的是那一条，榜必须说出来（三态措辞在 View.boardModel 里，这里只交事实）。
+      dayVowLocked: dailyTie().locked,
+      dayVowWant: dailyTie().locked ? (D.vows[dailyTie().want] || {}).name || '' : '',
       rivalNotes: RIVAL_NOTE,
     });
     boardFilter = m.filter;
@@ -4259,6 +4263,26 @@
       }
     } else if (STORAGE_OK && noStore) {
       noStore.remove();
+    }
+    // 成就档读不出来（坏 JSON）：原串已被 achievements.js 备份，但玩家攒的徽记这一次是空的——
+    // 必须说一句，否则「成就怎么全没了」只能被归因成随手一个 bug（同 11-27「存档坏了」那条口径）。
+    // 一行不可点的灰字，与上面两条共用一个宿主，不进开局可交互元素预算。
+    let achHint = $('achBrokenHint');
+    const achFail = (window.Achievements && Achievements.loadFail) ? Achievements.loadFail() : '';
+    if (achFail && !achHint) {
+      const anchor3 = $('startEmber');
+      if (anchor3 && anchor3.parentNode) {
+        achHint = document.createElement('p');
+        achHint.id = 'achBrokenHint';
+        achHint.className = 'start-broken';
+        achHint.textContent = (Achievements.badKept && Achievements.badKept())
+          ? '成就记录读不出来（原串已备份在浏览器里）——徽记得从头再攒，其余不受影响。'
+          : '成就记录读不出来——徽记得从头再攒，其余不受影响。';
+        anchor3.parentNode.insertBefore(achHint, anchor3.nextSibling);
+        try { Funnel.push('err', { kind: 'ach_load', mode: achFail }); } catch (e) {}
+      }
+    } else if (!achFail && achHint) {
+      achHint.remove();
     }
   }
 

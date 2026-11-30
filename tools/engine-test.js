@@ -2914,6 +2914,45 @@ ok(Array.isArray(E.load().flags.rings), 'rings 不是数组：归一成空列表
   window.Achievements = A0;
 }
 
+// 2026-12-01 自检（数据面 · 坏 JSON 静默清零）：线上玩家的档会被「写入中途被关掉」弄成半截 JSON，
+// 旧实现 `catch (e) {}` 之后 unlocked 停在 {}，玩家攒的徽记无声清零，而下一次 unlock() 又把空表
+// 覆盖回主键——原档永久丢失且零提示。契约：①原串逐字备份到 `<KEY>_bad` ②失败原因挂得出来
+// ③新记录照常写入主键 ④好档一个字段都不受影响（不能把「能读」也判成坏档）。
+{
+  const A0 = window.Achievements;
+  const ACH_KEY = "towermates_ach_v1";
+  const ap = require.resolve("../js/achievements.js");
+  const reload = () => { delete require.cache[ap]; require(ap); return window.Achievements; };
+
+  const badRaw = '{"first_blood":1,"slayer10":';   // 写到一半被关掉：JSON 半截
+  store[ACH_KEY] = badRaw;
+  delete store[ACH_KEY + "_bad"];
+  const A1 = reload();
+  ok(A1.loadFail() === "json", "坏 JSON：loadFail 报 json（旧实现静默清零、无痕迹）");
+  ok(A1.count() === 0, "坏 JSON：这一版从零起算，不抛错");
+  ok(store[ACH_KEY + "_bad"] === badRaw, "坏 JSON：原串逐字备份到 _bad（还能捞回来）");
+  ok(A1.badKept() === true, "坏 JSON：badKept 报「真备成了」（首页那句「已备份」不许在没备成时说）");
+  ok(A1.unlock("first_blood", null) === true, "坏 JSON：之后的解锁照常成立");
+  ok(JSON.parse(store[ACH_KEY]).first_blood > 0, "坏 JSON：新记录照常写进主键");
+  ok(store[ACH_KEY + "_bad"] === badRaw, "覆盖主键不冲掉备份");
+
+  // 形状不对（数组）也算读不出来：数组在旧实现里能过 typeof，Object.keys 会把它数成「N 个成就」
+  store[ACH_KEY] = "[1,2,3]";
+  const A2 = reload();
+  ok(A2.loadFail() === "shape", "数组档判 shape（不是对象）");
+  ok(A2.count() === 0, "数组档不从下标起算");
+
+  // 好档必须一字不差：坏档路径不许把正常档也吃成空的
+  store[ACH_KEY] = JSON.stringify({ first_blood: 12345 });
+  const A3 = reload();
+  ok(A3.loadFail() === "" && A3.count() === 1 && A3.isUnlocked("first_blood"), "好档：loadFail 空、条数与内容照旧");
+
+  delete store[ACH_KEY];
+  delete store[ACH_KEY + "_bad"];
+  reload();
+  window.Achievements = A0;
+}
+
 // ---------- 齿塔的门：进得去，也出得来（2026-11-29 加练游戏性） ----------
 // 齿塔第 1 层的 `n` 同时是「进来的门」与「出塔的门」。原先两份落点实现都把它清成 `.`，
 // 于是进塔那一刻出口就没了：守门的齿打不动时唯一的出路是送死（整局结束）。

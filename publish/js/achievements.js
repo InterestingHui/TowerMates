@@ -46,10 +46,25 @@
     { id: 'tooth3', name: '三齿皆松', emoji: '⏱️', desc: '拔掉三座齿塔的齿，主塔的门认了你' },
   ];
 
+  // 2026-12-01 自检（数据面 · 坏 JSON 静默清零）：parse 失败原先只留一个空的 `catch (e) {}`，
+  // `unlocked` 停在 {}——玩家攒的成就无声清零，而下一次 `unlock()` 会把这个空表**覆盖回磁盘**，
+  // 原档就永久没了，全程连一句提示都没有（与 11-27「存储写不进去」那一族同一个病：数据没了玩家不知道）。
+  // 现在两件事：①读不出来的原串原样备份到 `<KEY>_bad`（至少捞得回来）
+  // ②把失败原因挂出去（`loadFail()`），由 main 在首页补一行灰字——不弹窗、不改流程，只让这件事可见。
   let unlocked = {};
-  try {
-    unlocked = JSON.parse(localStorage.getItem(KEY) || '{}');
-  } catch (e) {}
+  let loadFail = '';   // '' 正常 / 'json' 解析失败 / 'shape' 解出来不是对象（数组、null、数字）
+  let badKept = false; // 备份是否真的写进去了——首页那句话不许在备不成的时候也宣称「已备份」
+  let rawAch = null;
+  try { rawAch = localStorage.getItem(KEY); } catch (e) { rawAch = null; }
+  if (rawAch) {
+    let parsed = null;
+    try { parsed = JSON.parse(rawAch); } catch (e) { loadFail = 'json'; }
+    if (!loadFail && (!parsed || typeof parsed !== 'object' || Array.isArray(parsed))) loadFail = 'shape';
+    if (loadFail) {
+      // 备份在清洗之前：即使下面 unlocked 被当空档，玩家那一串原始记录仍然躺在另一个键里
+      try { localStorage.setItem(KEY + '_bad', String(rawAch)); badKept = true; } catch (e) {}
+    } else unlocked = parsed;
+  }
   // 2026-11-28 自检（数据与存档 · 删项没迁移）：11-12 拆塔规时删掉了 `echo_perfect` /
   // `echo_master` 两项，但老档里这两个键还在（在线玩家真赚到过）。`count()` 是
   // `Object.keys` 计数 ⇒ 老玩家会读到「成就 37/35」这种不可能的数，比 35 还多。
@@ -152,5 +167,11 @@
     persist();
   }
 
-  window.Achievements = { DEFS, isUnlocked, unlock, count, evaluate, reset };
+  window.Achievements = {
+    DEFS, isUnlocked, unlock, count, evaluate, reset,
+    // 载入失败的原因（'' = 没事）。main 在首页据此补一行灰字；测试也读它。
+    loadFail: () => loadFail,
+    badKept: () => badKept,
+    badKey: KEY + '_bad',
+  };
 })();

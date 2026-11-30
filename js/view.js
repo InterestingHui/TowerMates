@@ -159,7 +159,8 @@
   }
 
   // 榜单模型
-  // input: { mine, rivals, shadows, filter, todayKey, dayLabel, vows, rivalNotes, cap }
+  // input: { mine, rivals, shadows, filter, todayKey, dayLabel, vows, rivalNotes, cap,
+  //          dayVowName, dayVowLocked, dayVowWant }
   //   mine / rivals / shadows 都是存档里的原始记录（对象），filter 是当前档位 id
   // 输出：{ filter, tabs, note, empty, rows, total }，rows 只含「画出来要用的字段」
   function boardModel(input) {
@@ -240,8 +241,18 @@
     const noMineNote = rows.length
       ? (!mine.length ? NOTE_NO_RUN : (myIdx < 0 ? NOTE_NO_MINE_TAB : ''))
       : '';
+    // 「今日之约」三态（2026-12-01 加练社交）：①今天轮到的誓约已经买下 → 说出它的名字
+    // ②今天就是不立誓 → 不写（默认状态，写出来只是噪音）③**今天轮到的那条我还没解锁**
+    //   → 我的这一局按「不立誓」在走，而榜上别人守的是那条。旧实现把 ②③并成「不写」，
+    //   于是锁着的玩家在「今日」档里看到一个没有任何难度说明的榜，且不知道自己跟别人不是同一条。
+    //   名单与「同一条」的立论都还在（那是别处买下之后的事实），这里只补「你这一局例外」。
+    const vowNote = o.dayVowName
+      ? `<br>今日之约：${o.dayVowName}——同一天走进塔的人守的都是这一条。`
+      : (o.dayVowLocked
+        ? `<br>今日之约：${o.dayVowWant || '那一条誓约'}——你还没解锁，这一局你按「不立誓」在走。`
+        : '');
     const note = filter === 'daily'
-      ? NOTE_DAILY + (o.dayVowName ? `<br>今日之约：${o.dayVowName}——同一天走进塔的人守的都是这一条。` : '')
+      ? NOTE_DAILY + vowNote
         + (staleRivals ? `<br>${NOTE_STALE(staleRivals)}` : '')
         + (offBoard ? `<br>${offBoard}` : '')
         + (noMineNote ? `<br>${noMineNote}` : '')
