@@ -3131,6 +3131,46 @@ ok(mainSrc.indexOf("searchParams.set('rival'") < 0, 'main.js 不许自己拼链�
   ok(ghost.length === 0, `名单里没有页面已删的浮层（多余：${ghost.join(' / ') || '无'}）`);
   const noGuard = EXEMPT.filter((id) => mainSrc.indexOf(`if (el.${id}.classList.contains('show'))`) < 0);
   ok(noGuard.length === 0, `免登记的两条必须自己接管键盘（缺分支：${noGuard.join(' / ') || '无'}）`);
+  // 免登记的**第二根支柱**：这两张卡不靠 modalBlocksMove 挡人，就得靠「自己是整屏的、把指针全吃掉」。
+  // 判据要现算——.overlay 基础规则必须 fixed + inset:0，且两条自己的规则块不许开 pointer-events:none
+  // （一开＝点得到底下的画布与方向键，而 keydown 那两段只拦键盘 ⇒ 又能隔着卡走人）。
+  const ruleOf = (sel) => {
+    const p = cssSrc.indexOf(sel + ' {');
+    if (p < 0) return null;
+    const e = cssSrc.indexOf('}', p);
+    return e < 0 ? null : cssSrc.slice(p, e);
+  };
+  const base = ruleOf('.overlay');
+  ok(!!base && /position:\s*fixed/.test(base) && /inset:\s*0/.test(base),
+    '`.overlay` 基础规则是 position:fixed + inset:0（免登记项靠它吃指针）');
+  const clsOf = (id) => {
+    const mt = htmlSrc.match(new RegExp(`class="overlay\\s+([\\w-]+)[^"]*"\\s+id="${id}"`));
+    return mt ? mt[1] : null;
+  };
+  const leaky = [];
+  const lost = [];
+  EXEMPT.forEach((id) => {
+    const cls = clsOf(id);
+    const r = cls ? ruleOf('.overlay.' + cls) : null;
+    if (!r) lost.push(id + (cls ? `(.overlay.${cls})` : '(页面 class 读不出)'));
+    else if (/pointer-events:\s*none/.test(r)) leaky.push(id + `(.overlay.${cls})`);
+  });
+  ok(lost.length === 0, `免登记的两条读得出自己的 CSS 规则块（读不到＝下面那条在空转：${lost.join(' / ') || '无'}）`);
+  ok(leaky.length === 0, `免登记的两条不许开指针穿透（开了＝能隔着卡走人：${leaky.join(' / ') || '无'}）`);
+}
+
+// 画布点击的「浮层开着就别接」只许有一份判据（2026-11-30 22:2x 自检第 1 面）。
+// 这里原本手抄了五个浮层 id，与 act() 的 covered()/modalBlocksMove() 是同一件事的两份实现：
+// 加新浮层漏登记时，act() 挡住键盘、这份名单却放鼠标过去（或反过来）——11-27 速查卡就是这么漏的。
+// 契约：这段里只许调 covered()，不许再出现 el.<某个>Overlay.classList 的枚举。
+{
+  const i = mainSrc.indexOf("el.canvas.addEventListener('click'");
+  const j = i < 0 ? -1 : mainSrc.indexOf('clickMove(x, y)', i);
+  const seg = i < 0 || j < 0 ? '' : mainSrc.slice(i, j);
+  ok(seg.length > 0, '读得出画布点击处理器（找不到＝断言在空转）');
+  ok(seg.indexOf('covered()') >= 0, '画布点击用 covered() 统一判浮层');
+  const dup = (seg.match(/el\.\w+Overlay\.classList/g) || []);
+  ok(dup.length === 0, `画布点击不再手抄浮层名单（还写着的：${dup.join(' / ') || '无'}）`);
 }
 
 // CG 在手时，垫在下面的矢量层循环动效必须停（2026-11-27 10:4x 加练美术焦点C）。
