@@ -823,6 +823,23 @@ ok(mainSrc.indexOf('if (!saved.ok)') >= 0 && mainSrc.indexOf('if (!kept.ok)') >=
 //（2026-11-26 01:2x 加练·社交修的就是这个——旧写法两条入口各写一次 textContent）。
 const mainCode = stripComments(mainSrc);
 ok(!/爬得比他更高|爬得比他深/.test(mainCode), 'main.js 不许再写死「爬得比他更高」（注释里提到不算）');
+
+// 2026-12-01 自检（错误处理面 · 设置档）：v1（`towermates_cfg`，只用于迁移）与 v2（现行）原先挤在
+// 同一个 try 且 v1 先解析——v1 是坏 JSON 就会抛在 v2 之前，现行设置完好也被无视，data 停在默认，
+// 紧接着初始化那句 `save(true)` 把**默认值写回 v2**：音效/音乐/速度一次全回出厂，零提示。
+// 与 05:5x 修的成就档是同一族（「读失败静默 + 下一笔写回覆盖面」），一并钉住。
+{
+  const iV2 = mainCode.indexOf("JSON.parse(localStorage.getItem('towermates_cfg_v2')");
+  const iV1 = mainCode.indexOf("JSON.parse(localStorage.getItem('towermates_cfg')");
+  ok(iV2 > 0 && (iV1 < 0 || iV2 < iV1),
+    '设置档：v2 必须先于 v1 解析（v1 是只读来迁移的历史键，坏了不许连累现行设置）');
+  ok(/towermates_cfg_v2_bad/.test(mainCode), '设置档坏 JSON：原串必须先备份到 <KEY>_bad');
+  ok(/if \(!cfgBad\) save\(true\)/.test(mainCode),
+    '设置档坏 JSON：初始化那一次不许自动落盘（否则默认值当场覆盖掉读不出来的原档）');
+  ok(/else if \(!cur\)/.test(mainCode), 'v1 只在「没有 v2」时才读（有 v2 就不该碰历史键）');
+  ok(/loadFail\(\) \{ return cfgBad; \}/.test(mainCode) && /cfgBrokenHint/.test(mainCode),
+    '设置档坏 JSON：失败原因必须导出，首页补一行灰字（不能只写进 console）');
+}
 ok(/function rivalHint\(/.test(mainCode) && (mainCode.match(/View\.rivalVerdict\(/g) || []).length === 1,
   '判定句只在 rivalHint 里取一次，别处不许自造一份「谁更远」');
 ok(/function refreshBoardHint\(/.test(mainCode) && (mainCode.match(/rivalHint\(/g) || []).length === 2,

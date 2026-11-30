@@ -50,12 +50,29 @@
   const CFG_TIPS = '设置存不下：这台设备不让写存储，刷新会回到上次的样子。';
   const Settings = (() => {
     let data = { fx: 'full', sfx: true, music: true, vib: true, fast: false, critters: true, dpad: false, hintSpeed: 'normal', battleSpeed: 'normal', fullRounds: false, autoPrep: true };
-    try {
-      const old = JSON.parse(localStorage.getItem('towermates_cfg') || 'null');
-      const cur = JSON.parse(localStorage.getItem('towermates_cfg_v2') || 'null');
-      if (cur) data = Object.assign(data, cur);
-      else if (old) data = { fx: old.reduceFx ? 'low' : 'full', sfx: !old.mute, music: !old.mute, vib: true };
-    } catch (e) {}
+    // 2026-12-01 自检（错误处理面 · 旧键坏了会把现行设置打回出厂）：原先两条键挤在同一个 try 里、
+    // 且 v1（`towermates_cfg`，只用来迁移）排在 v2 前面解析——v1 一旦是坏 JSON 就抛在 `cur` 那行之前，
+    // 现行 v2 明明完好也被无视，data 停在默认，紧接着下面那句初始化 `save(true)` 把**默认值写回 v2**
+    // ⇒ 音效/音乐/战斗速度/方向键一次全回出厂，全程零提示（与 05:5x 修的成就档是同一族病）。
+    // 现在：v2 单独解析并 priority 独占；v1 只在「没有 v2」时才惰性读；v2 坏了先备份原串、不自动落盘，
+    // 等玩家下次真改设置时才覆盖（读不出来的那份仍在 `_bad` 里躺着）。
+    let cfgBad = '';
+    let cur = null;
+    try { cur = JSON.parse(localStorage.getItem('towermates_cfg_v2') || 'null'); }
+    catch (e) { cfgBad = 'json'; }
+    if (!cfgBad && cur && typeof cur === 'object' && !Array.isArray(cur)) {
+      data = Object.assign(data, cur);
+    } else if (!cfgBad && cur) {
+      cfgBad = 'shape';           // 数组 / 数字 / 字符串：能 parse 但不是对象
+    }
+    if (cfgBad) {
+      try { localStorage.setItem('towermates_cfg_v2_bad', String(localStorage.getItem('towermates_cfg_v2'))); } catch (e) {}
+    } else if (!cur) {
+      // 只有从没写过 v2 的老设备才需要 v1；v1 坏了＝这台设备本来就没设置过，静默跳过即可
+      let old = null;
+      try { old = JSON.parse(localStorage.getItem('towermates_cfg') || 'null'); } catch (e) { old = null; }
+      if (old && typeof old === 'object') data = { fx: old.reduceFx ? 'low' : 'full', sfx: !old.mute, music: !old.mute, vib: true };
+    }
     let cfgFailTold = false;
     const save = (quiet) => {
       try { localStorage.setItem('towermates_cfg_v2', JSON.stringify(data)); }
@@ -73,7 +90,8 @@
       }
       window.__tmCfg = data; // 渲染层读开关用（critters）
     };
-    save(true);   // 初始化这一次静默（提示层还没就绪，首页「存不了」那行已经说过）
+    if (!cfgBad) save(true);   // 初始化这一次静默（提示层还没就绪，首页「存不了」那行已经说过）；坏档时不写，留着原串
+    else { window.__tmCfg = data; }
     return {
       get fx() { return data.fx; },
       get sfx() { return data.sfx; },
@@ -109,6 +127,9 @@
       toggleVib() { data.vib = !data.vib; save(); return data.vib; },
       toggleCritters() { data.critters = data.critters === false; save(); return data.critters !== false; },
       toggleDpad() { data.dpad = !(data.dpad === true); save(); return data.dpad; },
+      // 设置档读不出来（坏 JSON / 形状不对）：首页补一行灰字用。读不出来时**不自动落盘**，
+      // 原串另存 `towermates_cfg_v2_bad`，玩家下次真改设置才会覆盖（见上面的初始化段）。
+      loadFail() { return cfgBad; },
     };
   })();
   const REDUCED = () => Settings.fx === 'low';
@@ -4283,6 +4304,23 @@
       }
     } else if (!achFail && achHint) {
       achHint.remove();
+    }
+    // 设置档读不出来（2026-12-01 自检 · 与上一条同族）：回到出厂设置本身玩家一眼能看出来，
+    // 但「为什么」看不出来——补一行灰字，和前两条共用宿主、不进开局可交互元素预算。
+    let cfgHint = $('cfgBrokenHint');
+    const cfgFail = Settings.loadFail ? Settings.loadFail() : '';
+    if (cfgFail && !cfgHint) {
+      const anchor4 = $('startEmber');
+      if (anchor4 && anchor4.parentNode) {
+        cfgHint = document.createElement('p');
+        cfgHint.id = 'cfgBrokenHint';
+        cfgHint.className = 'start-broken';
+        cfgHint.textContent = '设置记录读不出来——声音与速度已回到默认（原串已备份在浏览器里）。';
+        anchor4.parentNode.insertBefore(cfgHint, anchor4.nextSibling);
+        try { Funnel.push('err', { kind: 'cfg_load', mode: cfgFail }); } catch (e) {}
+      }
+    } else if (!cfgFail && cfgHint) {
+      cfgHint.remove();
     }
   }
 
