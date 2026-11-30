@@ -92,10 +92,13 @@ function load(url) {
       // 检查点仍是「序章没重播」——认序章的开头（魔王把薇拉公主抓进海崖上的黑塔），
       // 而不是笼统地看有没有对白，否则进塔对白会被误判成序章。
       const dlg = d.getElementById('dialogOverlay');
+      // 六版地图后开局多了一段「进塔」对白的排队，700ms 有时只等到遮罩、还没等到字。
+      // 等到真有字再断言，别把时序当回归。
+      await waitFor(() => dlg.classList.contains('show') && (dlg.textContent || '').trim().length > 6, 5000);
       const dlgTextB = (dlg.textContent || '');
       rec('B1 老玩家开局不重播序章（播的是进塔对白）',
         dlg.classList.contains('show') && dlgTextB.indexOf('魔王把薇拉') < 0 && /矮塔|齿|锈/.test(dlgTextB),
-        dlgTextB.slice(0, 30).replace(/\s+/g, ' '));
+        `show=${dlg.classList.contains('show')} len=${dlgTextB.length} txt=${dlgTextB.slice(0, 24).replace(/\s+/g, ' ')}`);
       const firstFloorB = w.GAME_DATA.towers[0].floors[0];
       const towerShownB = d.getElementById('towerOverlay').classList.contains('show');
       // 同上：塔已在立誓页之前选好，老玩家开局也直接落在锈塔第 1 层

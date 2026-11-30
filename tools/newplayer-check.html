@@ -22,6 +22,21 @@ function rec(name, ok, note) {
   out.textContent = R.map((r) => `${r.ok ? '✓' : '✗'} ${r.name}${r.note ? ' — ' + r.note : ''}`).join('\n');
   document.title = (R.every((r) => r.ok) ? 'ALLPASS|' : 'HASFAIL|') + R.map((r) => (r.ok ? '1' : '0')).join('');
 }
+// 六版地图：第 1 层的元素会被 shuffleFloor1 换位，坐标不能写死。
+// 现找当前图上第一只普通怪，返回它和「从哪边站过去」的方向。
+function findFoe(st, M) {
+  const mp = st.maps[st.floor];
+  for (let y = 0; y < mp.length; y++) {
+    for (let x = 0; x < mp[y].length; x++) {
+      if (!M[mp[y][x]]) continue;
+      for (const [dx, dy] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) {
+        const nx = x + dx; const ny = y + dy;
+        if (mp[ny] && mp[ny][nx] !== undefined && mp[ny][nx] !== '#') return { x, y, dx, dy };
+      }
+    }
+  }
+  return null;
+}
 async function waitFor(fn, timeout = 8000, step = 25) {
   const t0 = performance.now();
   while (performance.now() - t0 < timeout) {
@@ -92,7 +107,12 @@ function load(url) {
       // 砚在第 3 层 (5,5)——但这里在第 1 层，先打同行右侧普通怪 B(6,5) 看普通怪不吃战意。
       // resolveBattle 收的是「相对玩家的格子偏移」：2026-11-30 棋盘改 9×15 后，
       // 锈塔·门厅的普通怪在 (9,1)，玩家站 (8,1)，偏移 +1 正对它（11 列版：中央脊 x4..6，右上耳房到 x9）。
-      w.__tm.resolveBattle(1, 0);
+      {
+        const _f = findFoe(st, w.GAME_DATA.monsters);
+        if (_f) { st.x = _f.x + _f.dx; st.y = _f.y + _f.dy; }
+        w.__tm.refreshHud();
+        w.__tm.resolveBattle(_f ? -_f.dx : 1, _f ? -_f.dy : 0);
+      }
       await wait(400);
       const bsLine = d.getElementById('battleScene');
       const panelShown = !!bsLine && bsLine.classList.contains('show');
@@ -486,7 +506,12 @@ function load(url) {
       w.__prepPanel = true;      // 2026-11-28：正式流程不弹面板，探针显式打开（这一段要看到面板本身）
       w.__prepAuto = false;      // 且不自动选卡（格挡卡在不在）
       w.__tm.refreshHud();
-      w.__tm.resolveBattle(1, 0);
+      {
+        const _f = findFoe(st, w.GAME_DATA.monsters);
+        if (_f) { st.x = _f.x + _f.dx; st.y = _f.y + _f.dy; }
+        w.__tm.refreshHud();
+        w.__tm.resolveBattle(_f ? -_f.dx : 1, _f ? -_f.dy : 0);
+      }
       await wait(450);
       const prep2 = d.getElementById('prepOverlay');
       const prepOn2 = !!prep2 && prep2.classList.contains('show');

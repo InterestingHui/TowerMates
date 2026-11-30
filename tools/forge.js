@@ -41,7 +41,7 @@ function build(id) {
   L.rooms.forEach(([x, y, w, h]) => {
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) carve(x + i, y + j);
   });
-  L.halls.forEach(([x1, y1, x2, y2]) => {
+  (L.halls || []).forEach(([x1, y1, x2, y2]) => {
     if (x1 !== x2 && y1 !== y2) throw new Error(`走廊不是横平竖直：${[x1, y1, x2, y2]}`);
     const dx = Math.sign(x2 - x1); const dy = Math.sign(y2 - y1);
     let x = x1; let y = y1;
@@ -51,7 +51,116 @@ function build(id) {
       x += dx; y += dy;
     }
   });
+  // pillars：房间中间的柱子。魔塔不该有 3×3 以上的空地——柱把大厅切成「绕柱子走」的小空间，
+  // 比整片空地看着有设计感，也真的改变动线（绕柱 = 多两步）。柱只落在房间内部，不影响连通性。
+  (L.pillars || []).forEach(([x, y]) => { g[y][x] = '#'; });
+  (L.links || []).forEach(([i, j]) => {
+    try { linkRooms(g, L.rooms, i, j); } catch (e) { throw new Error(`[${id}] ${e.message}`); }
+  });
+  if (L.autoLink) autoLink(g, L.rooms);
   return g;
+}
+
+// 声明式连接：`links: [[0,1],[1,2]]` = 房间 0 连房间 1、房间 1 连房间 2。
+//
+// 为什么不用手写走廊坐标：46 层、300 多条线段，写错一个 x 就整块地板不可达（第一稿断了 19 层）。
+// 房间是设计（人在管），走廊是琐事（机在管）。
+// 规则：在两间房的所有格子里找曼哈顿距离最近的一对，挖一条 L 形 1 格走廊；
+// 先走较长的那条边（少拐一次弯）；只挖墙，不覆盖已有地板——走廊永远 1 格宽，不会把两间房并成空地。
+function linkRooms(g, rooms, i, j) {
+  const A = roomCells(rooms[i]); const B = roomCells(rooms[j]);
+  let best = null;
+  for (const [ax, ay] of A) for (const [bx, by] of B) {
+    const d = Math.abs(ax - bx) + Math.abs(ay - by);
+    if (d === 0) continue;
+    if (!best || d < best.d) best = { d, ax, ay, bx, by };
+  }
+  if (!best) return;
+  // 距离守卫：两个房间最短距离超过 5 格，说明 links 的索引写错了（连的不是想连的那两间）。
+  // 这个坑真实发生过：r3 的 rooms 顺序是 [颈,顶厅,底厅,…]，links 却按 [顶厅,底厅,颈,…] 写，
+  // 结果「连颈和顶厅」变成了「连底厅和顶厅」，在 x1 挖出一条 11 格的长走廊，
+  // 黄门直接被绕过。距离守卫让这类错误在 build 时就炸，而不是等 check 半天。
+  if (best.d > 5) throw new Error(`link ${i}-${j} 距离 ${best.d} 格，索引可能写反了`);
+  const { ax, ay, bx, by } = best;
+  const carveWall = (x, y) => {
+    if (x >= 1 && x < COLS - 1 && y >= 1 && y < ROWS - 1) g[y][x] = '.';
+  };
+  if (Math.abs(ax - bx) >= Math.abs(ay - by)) {
+    for (let x = Math.min(ax, bx); x <= Math.max(ax, bx); x++) carveWall(x, by);
+    for (let y = Math.min(ay, by); y <= Math.max(ay, by); y++) carveWall(ax, y);
+  } else {
+    for (let y = Math.min(ay, by); y <= Math.max(ay, by); y++) carveWall(bx, y);
+    for (let x = Math.min(ax, bx); x <= Math.max(ax, bx); x++) carveWall(x, ay);
+  }
+}
+
+function roomCells([x, y, w, h]) {
+  const out = [];
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) out.push([x + i, y + j]);
+  return out;
+}
+
+// 自动连线：房间是我设计的，房间之间怎么接交给算法。
+//
+// 为什么：手写 halls 连接 46 层，300 多条线段，漏一条就整块地板不可达（五版第一稿断了 19 层）。
+// 算法规则只有三条，读得懂也猜得到：
+//   ① 连通块之间找最近的一对格（房间边缘到房间边缘）；
+//   ② 挖一条 L 形 1 格走廊，先沿较长的那个方向走（少拐一次弯）；
+//   ③ 只挖墙，不覆盖已有地板——走廊不会把两间房并成一片空地。
+// 走廊天然细，正好是迷宫感要的那种「一条缝」。
+function autoLink(g, rooms) {
+  const H = ROWS; const W = COLS;
+  const open = (x, y) => y >= 0 && y < H && x >= 0 && x < W && g[y][x] !== '#';
+  const blocks = () => {
+    const seen = Array.from({ length: H }, () => new Array(W).fill(false));
+    const out = [];
+    for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+      if (!open(x, y) || seen[y][x]) continue;
+      const cells = []; const q = [[x, y]]; seen[y][x] = true;
+      while (q.length) {
+        const [cx, cy] = q.shift(); cells.push([cx, cy]);
+        [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dy]) => {
+          const nx = cx + dx; const ny = cy + dy;
+          if (nx < 1 || ny < 1 || nx >= W - 1 || ny >= H - 1 || seen[ny][nx] || g[ny][nx] === '#') return;
+          seen[ny][nx] = true; q.push([nx, ny]);
+        });
+      }
+      out.push(cells);
+    }
+    return out;
+  };
+  let guard = 0;
+  for (;;) {
+    if (guard++ > 40) throw new Error('autoLink 收敛失败');
+    const bs = blocks();
+    if (bs.length <= 1) return;
+    // 主块：面积最大；同面积取更靠下的（入口在底部）
+    bs.sort((a, b) => b.length - a.length || Math.max(...b.map(([, y]) => y)) - Math.max(...a.map(([, y]) => y)));
+    const main = new Set(bs[0].map(([x, y]) => x + ',' + y));
+    let best = null;
+    for (let i = 1; i < bs.length; i++) {
+      for (const [ax, ay] of bs[i]) {
+        for (const [bx, by] of bs[0]) {
+          const d = Math.abs(ax - bx) + Math.abs(ay - by);
+          if (!best || d < best.d) best = { d, ax, ay, bx, by };
+        }
+      }
+    }
+    if (!best) return;
+    // L 形：先走较长的那一段（拐弯少），只挖墙
+    const { ax, ay, bx, by } = best;
+    const carveWall = (x, y) => {
+      if (x >= 1 && x < COLS - 1 && y >= 1 && y < ROWS - 1 && g[y][x] === '#') g[y][x] = '.';
+    };
+    if (Math.abs(ax - bx) >= Math.abs(ay - by)) {
+      for (let x = Math.min(ax, bx); x <= Math.max(ax, bx); x++) carveWall(x, by);
+      for (let y = Math.min(ay, by); y <= Math.max(ay, by); y++) carveWall(ax, y);
+    } else {
+      for (let y = Math.min(ay, by); y <= Math.max(ay, by); y++) carveWall(bx, y);
+      for (let x = Math.min(ax, bx); x <= Math.max(ax, bx); x++) carveWall(x, ay);
+    }
+    void main;
+  }
 }
 
 // 连通性：从 (fx,fy) 出发，返回可达集合
@@ -121,6 +230,21 @@ function render(plan, opts) {
   // 先放入口/出口，再放元素（元素不许覆盖出入口）
   if (plan.entry) put(o.main ? '@' : 'n', plan.entry[0], plan.entry[1]);
   if (plan.exit) put('u', plan.exit[0], plan.exit[1]);
+  // at：按房间索引放，取房间中心。46 层手算坐标必错，房间是设计单位，中心由布局算出来。
+  // 想放房间的角上就用 put 写死坐标；想放「那间屋」就写 at。
+  Object.keys(plan.at || {}).forEach((ch) => {
+    (plan.at[ch] || []).forEach((ri) => {
+      const r = LAYOUTS[plan.layout].rooms[ri];
+      if (!r) { errs.push(`${ch} 指向不存在的房间 ${ri}`); return; }
+      const x = r[0] + Math.floor((r[2] - 1) / 2);
+      const y = r[1] + Math.floor((r[3] - 1) / 2);
+      if (g[y] && (g[y][x] === 'n' || g[y][x] === '@' || g[y][x] === 'u')) {
+        errs.push(`${ch} 房间 ${ri} 中心压住了出入口`);
+        return;
+      }
+      put(ch, x, y);
+    });
+  });
   Object.keys(plan.put || {}).forEach((ch) => {
     (plan.put[ch] || []).forEach(([x, y]) => {
       if (g[y] && (g[y][x] === 'n' || g[y][x] === '@' || g[y][x] === 'u')) {
@@ -167,6 +291,23 @@ function autoPlace(g, plan, errs) {
     g[y][x] = old;
     return !seen[exit[1]][exit[0]];
   };
+  // 袋口检查（2026-11-30 加）：删掉这格后，只要有一个邻格回不到入口，它就是「通向某个袋的唯一出口」。
+  // 怪站在这儿 = 玩家进了袋就出不来：sim 在第 15 层读到「到不了上楼」，玩家在真机上同样会困死。
+  // 走廊中段的格子不算（删掉后两侧都还通），所以怪仍然可以守走廊，只是不能封袋。
+  const isPocketMouth = (x, y) => {
+    if (!entry) return false;
+    const old = g[y][x];
+    g[y][x] = '#';
+    const seen = reachMap(g, entry[0], entry[1]);
+    g[y][x] = old;
+    let stuck = 0;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nx = x + dx; const ny = y + dy;
+      if (!g[ny] || g[ny][nx] === '#' || g[ny][nx] === undefined) continue;
+      if (!seen[ny][nx]) stuck++;
+    }
+    return stuck > 0;
+  };
   const cand = [];
   for (let y = 1; y <= ROWS - 2; y++) {
     for (let x = 1; x <= COLS - 2; x++) {
@@ -179,7 +320,13 @@ function autoPlace(g, plan, errs) {
       cand.push({ x, y, walls });
     }
   }
-  cand.sort((a, b) => b.walls - a.walls || a.y - b.y || a.x - b.x);
+  // 排序：先贴墙（像在守），再「离出入口越远越优先」。
+  // 原来第二键是 y 升序——怪全挤在顶部，把上楼门口堵死，sim 直接卡住。
+  const far = (c) => Math.min(
+    Math.abs(c.x - entry[0]) + Math.abs(c.y - entry[1]),
+    exit ? Math.abs(c.x - exit[0]) + Math.abs(c.y - exit[1]) : 99,
+  );
+  cand.sort((a, b) => b.walls - a.walls || far(b) - far(a) || a.y - b.y);
   const taken = new Set();
   const place = (x, y, ch) => {
     if (x < 1 || x > COLS - 2 || y < 1 || y > ROWS - 2) return false;
@@ -187,6 +334,7 @@ function autoPlace(g, plan, errs) {
     if (taken.has(x + ',' + y)) return false;
     if (near(x, y)) return false;
     if (isCut(x, y)) return false;
+    if (isPocketMouth(x, y)) return false;
     g[y][x] = ch;
     for (let yy = y - 1; yy <= y + 1; yy++) {
       for (let xx = x - 1; xx <= x + 1; xx++) {
@@ -330,7 +478,20 @@ if (require.main === module) {
       });
     });
     if (bad) { console.error(`✗ ${bad} 层有问题，未输出`); process.exit(1); }
-    console.log(`  const floors = [\n${out.join('\n')}\n  ];`);
+    const block = `  const floors = [\n${out.join('\n')}\n  ];`;
+    // --write：直接把新 floors 段替换进 js/data.js（跨平台，别再让 python 拼路径）
+    if (argv.includes('--write')) {
+      const fs = require('fs');
+      const p = require('path').join(__dirname, '..', 'js', 'data.js');
+      const src = fs.readFileSync(p, 'utf8');
+      const start = src.indexOf('  const floors = [');
+      if (start < 0) { console.error('data.js 里找不到 floors 段'); process.exit(1); }
+      const end = src.indexOf('\n  ];\n', start) + '\n  ];'.length;
+      fs.writeFileSync(p, src.slice(0, start) + block + src.slice(end), 'utf8');
+      console.log(`✓ 已写入 js/data.js（${out.length} 层）`);
+      process.exit(0);
+    }
+    console.log(block);
     process.exit(0);
   }
   if (argv.includes('--all')) Object.keys(LAYOUTS).forEach(show);

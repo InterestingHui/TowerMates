@@ -52,8 +52,10 @@ f.onload = async () => {
     const noteEl = () => d.querySelector('#bsName .bs-why');
     const logTxt = () => (d.getElementById('log').textContent || '').replace(/\s+/g, ' ');
 
-    // 2026-11-28 多塔：探针只验战斗特性行，直接以主塔基线开局（第 1 层有先攻怪）。
-    w.Engine.newGame(null, { tower: 'main' });
+    // 2026-11-28 多塔：探针只验战斗特性行。
+    // 2026-11-30 六版地图：改名塔开局——「先攻」怪是锈鼠 't'，它只在锈塔（1–5 层）出现，
+    // 无名塔第 1 层现在是塔基（僵尸/石像鬼，没有 first 特性），用 main 开局会整节找不到目标、静默归零。
+    w.Engine.newGame(null, { tower: 'rust' });
     d.querySelectorAll('.overlay.show').forEach(function (o) { o.classList.remove('show'); });
     w.__tm.refreshHud();
     await wait(300);
@@ -62,14 +64,19 @@ f.onload = async () => {
     delete s.flags.traitSeen_first;
     delete s.flags.traitSeen_magic;
 
-    // 找某一层里的某个字符，返回「下方可站立」的坐标
+    // 找某一层里的某个字符，返回「任一相邻可站立」的坐标 + 该方向。
+    // 2026-11-30 六版地图：原来只认「下方可站立」（玩家从南边撞上去），
+    // 但新图的怪多数贴着上墙或侧墙，整节因此静默归零（trait-check 0 项）。四个方向都试。
     const findMob = (ch, floor) => {
       s.floor = floor;
       const map = s.maps[floor];
       for (let y = 0; y < map.length; y++) {
         for (let x = 0; x < map[y].length; x++) {
           if (map[y][x] !== ch) continue;
-          if (map[y + 1] && map[y + 1][x] !== '#') return { x, y };
+          for (const [dx, dy] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) {
+            const nx = x + dx; const ny = y + dy;
+            if (map[ny] && map[ny][nx] !== undefined && map[ny][nx] !== '#') return { x, y, dx, dy };
+          }
         }
       }
       return null;
@@ -81,10 +88,10 @@ f.onload = async () => {
         if (p) { floor = i; spot = p; break; }
       }
       if (!spot) return null;
-      s.floor = floor; s.x = spot.x; s.y = spot.y + 1;
+      s.floor = floor; s.x = spot.x + spot.dx; s.y = spot.y + spot.dy;
       w.__tm.refreshHud();
       await wait(80);
-      w.__tm.act(0, -1);
+      w.__tm.act(-spot.dx, -spot.dy);
       const shown = await waitFor(() => bs().classList.contains('show'), 5000);
       if (!shown) return null;
       shownAt = performance.now();   // 面板亮起的那一刻：留出多少「读」的时间要从这里开始算
@@ -190,17 +197,23 @@ f.onload = async () => {
       delete s2.flags.traitSeen_first;
       s2.floor = 0;
       const map2 = s2.maps[0];
+      // 同上：四个方向都试，别只认「下方可站立」
       let spot = null;
       for (let y = 0; y < map2.length && !spot; y++) {
         for (let x = 0; x < map2[y].length; x++) {
-          if (map2[y][x] === 't' && map2[y + 1] && map2[y + 1][x] !== '#') { spot = { x, y }; break; }
+          if (map2[y][x] !== 't') continue;
+          for (const [dx, dy] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) {
+            const nx = x + dx; const ny = y + dy;
+            if (map2[ny] && map2[ny][nx] !== undefined && map2[ny][nx] !== '#') { spot = { x, y, dx, dy }; break; }
+          }
+          if (spot) break;
         }
       }
       if (spot) {
-        s2.x = spot.x; s2.y = spot.y + 1;
+        s2.x = spot.x + spot.dx; s2.y = spot.y + spot.dy;
         w2.__tm.refreshHud();
         await wait(80);
-        w2.__tm.act(0, -1);
+        w2.__tm.act(-spot.dx, -spot.dy);
         await waitFor(() => d2.getElementById('battleScene').classList.contains('show'), 5000);
         await wait(150);
         const why = d2.querySelector('#bsName .bs-why');

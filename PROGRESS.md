@@ -44,6 +44,7 @@
 | 自动@11:36 | [已收] 加练游戏性焦点A（战斗收层停留手感核对·只读）+ 变体3 收敛（待办台账去谎：钟塔叙事屏/首遇停留两条已做未勾） | 11:36 | PROGRESS.md |
 | 自动@14:18 | [已收] 加练社交：影子勇者川的三方互证落地（断剑从钟塔·暗面挪回主塔第一道锁）+ 待办去谎（商人首会/名册三齿两条已做未勾） | 14:18 | js/data.js / tools/{plans,shot} / PROGRESS.md |
 | 自动@15:29 | [已收] 加练叙事（体检·只读）+ 变体 4 自检六面深挖（谨慎模式：零代码改动） | 15:29 | PROGRESS.md / 工作日志 |
+| 用户@16:35 | [已收·含部署] **46 层地图重做**：布局改为「房间 + 声明式连接」，密度 0.66→0.51、房间 2.8→5.1、空地 22→10、死路 0.4→0.8，空间分 11→70（38/46 及格）；新增 spatial-audit/draft/rooms-view/door-audit 四把尺子；终局血量 62.6%→40.4% | 17:20 | tools/{layouts,plans,forge,spatial-audit,draft,rooms-view,door-audit}.js / js/data.js / tools/{shot,trait-check,newplayer-check,vp-modal-check}.html |
 
 
 

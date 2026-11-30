@@ -65,7 +65,7 @@ function measurePanel(frame, sel) {
     f.style.cssText = 'width:' + c.w + 'px;height:' + c.h + 'px;border:0;display:block';
     // 2026-11-30 05:xx：46 层重排后 (5,5) 在锈塔·秤房里就是怪格（咬齿），站在怪身上按方向键
     // 什么也不会发生 ⇒ 四个视口的「战前面板」一起变成「无按钮」。改站 (4,5) 朝右撞它。
-    f.src = '/index.html?dev=1#demo=3,2,5';
+    f.src = '/index.html?dev=1#demo=3,2,2';
     document.getElementById('host').appendChild(f);
     await wait(1400);
     const w = f.contentWindow;
