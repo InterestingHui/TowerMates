@@ -2232,6 +2232,28 @@ ok(mainSrc.indexOf("searchParams.set('rival'") < 0, 'main.js 不许自己拼链�
     '战前面板提示行写明键盘入口，且键位上限与卡片数同源（写死数字会教出一个按不出反应的键）');
 }
 
+// 首屏对白墙（2026-11-30 自动轮 · 变体 6 节奏审计的收口闸门）。
+// 薇洛那段是玩家前 90 秒里最长的一堵墙：改前 9 句 293 字 ≈ 35 秒「只听不说」，
+// 而其中三句各有更该在的地方（方向键 / 黄钥匙 / 三枚齿）。判据钉在「量」与「去处」上，不抄句子：
+// ①说话行 ≤5、总字 ≤200（16–24 秒）；②不再教「方向键一步」（它默认收起＝屏幕上看不见的控件）；
+// ③旧刻度的「第四层有秦权的秤」零命中；④挪走的那句必须真的挂在开门那个分支上（有稿没人放＝孤儿）。
+{
+  const fs = require('fs'), p = require('path');
+  const src = stripComments(fs.readFileSync(p.join(__dirname, '..', 'js', 'story.js'), 'utf8'));
+  const seg = /sisterTalk: \[([\s\S]*?)\n  \],/.exec(src);
+  ok(!!seg, '读得到薇洛首屏那一段（读不到＝假绿，下面三条跟着失效）');
+  const body = seg ? seg[1] : '';
+  const rows = body.match(/\['[^']+', '([^']*)'/g) || [];
+  const chars = rows.reduce((n, r) => n + (r.match(/'([^']*)'$/)[1] || '').length, 0);
+  ok(rows.length <= 5 && chars <= 200,
+    `薇洛首屏 ≤5 句 ≤200 字（实得 ${rows.length} 句 ${chars} 字；超了就是首分钟又变回「只听不动」）`);
+  ok(!/方向键一步/.test(src), '首屏不再教「方向键一步」——方向键默认收起，教的是屏幕上看不见的控件');
+  ok(src.indexOf('第四层有秦权的秤') < 0, '「第四层有秦权的秤」不再出现（46 层之后这句话指哪一层都是错的）');
+  const mainForDoor = stripComments(fs.readFileSync(p.join(__dirname, '..', 'js', 'main.js'), 'utf8'));
+  ok(/firstDoor: \[/.test(src) && /playStory\(S\.firstDoor/.test(mainForDoor),
+    '挪走的「钥匙只有几把」真挂在第一次开门的那个分支上（有稿没人放＝孤儿）');
+}
+
 // 塔心石「放下」那一屏的灯不许无因变化（2026-11-27 加练·叙事）。
 // 原句「三盏灯重新亮起来的时候」——可这三盏灯从 `core` 第一句起就一直亮着，全篇没有一处写它们灭过；
 // 「重新」需要一个「灭」当前提，玩家读到的是一个没发生过的动作（自审第⑦项「文案与代码/画面一致」）。

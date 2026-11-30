@@ -4753,6 +4753,13 @@
           count: 9, colors: ['#c9a23a', '#e8d27d', '#8a6a18'], speed: 90, life: [300, 620], size: [1.5, 3],
         });
         log(ev.msg, 'good');
+        // 第一次开出门才交代「钥匙是有限的」（2026-11-30 拆句）：这句原先塞在薇洛首屏第 6 句里，
+        // 她当时已经退进凹龛说不着话，而这句话真正有用的时刻正是玩家刚花掉第一把钥匙这一秒。
+        // 只放一次（`flag` 落在存档里），且用 inmap 小对话——不铺全屏背景、不晾着玩家。
+        if (!s.flags.doorTip) {
+          s.flags.doorTip = 1;
+          playStory(S.firstDoor, null, null, null, { inmap: true });
+        }
         break;
       case 'floor':
         Sound.play('door');
