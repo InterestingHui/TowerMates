@@ -65,7 +65,7 @@ function measurePanel(frame, sel) {
     f.style.cssText = 'width:' + c.w + 'px;height:' + c.h + 'px;border:0;display:block';
     // 2026-11-30 05:xx：46 层重排后 (5,5) 在锈塔·秤房里就是怪格（咬齿），站在怪身上按方向键
     // 什么也不会发生 ⇒ 四个视口的「战前面板」一起变成「无按钮」。改站 (4,5) 朝右撞它。
-    f.src = '/index.html?dev=1#demo=3,4,5';
+    f.src = '/index.html?dev=1#demo=3,2,5';
     document.getElementById('host').appendChild(f);
     await wait(1400);
     const w = f.contentWindow;
@@ -86,7 +86,7 @@ function measurePanel(frame, sel) {
         // 「要不要这一屏」，__prepAuto 控制的是「这屏自动选哪张」）。这里要量的是那一屏，
         // 必须先把开关打开，否则量到的是「无按钮」的空面板（四个视口各红一条）。
         w.__prepPanel = true; w.__prepAuto = false; w.__battleSpeed = 30;
-        w.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'ArrowRight' }));
+        w.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'ArrowLeft' }));
         await wait(400);
         const pm = measurePanel(f, '#prepOverlay .prep-panel');
         const prepShown = d.getElementById('prepOverlay').classList.contains('show');

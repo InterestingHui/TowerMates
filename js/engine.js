@@ -4,7 +4,20 @@
   const D = window.GAME_DATA;
   const SAVE_KEY = 'towermates_save_v3';
   const LEGACY_KEY = 'towermates_save_v2';
-  const SIZE = 11;
+
+  // 地图尺寸（2026-11-30 竖屏长方形化）：不再假定 11×11。
+  // 每张图自带宽高，访问它之前先 useMap()，之后 MW（列）/ MH（行）就是这张图的边界。
+  let MW = 11;
+  let MH = 11;
+  function useMap(m) {
+    if (m && m.length) {
+      MH = m.length;
+      MW = (m[0] && m[0].length) || 11;
+    }
+    return m;
+  }
+  const mapW = (m) => (m && m[0] ? m[0].length : 11);
+  const mapH = (m) => (m ? m.length : 11);
 
   let s = null;
   let hooks = {};
@@ -53,22 +66,23 @@
   }
 
   function shufflePickups(map, seed) {
+    useMap(map);
     if (!seed || !map) return false;
     // 有起点的那层（第 1 层）起点周围 3×3 保持原样：开局 60 秒的教学节奏（教练卡→首战）不跟着变。
     // 第 2–3 层没有 '@'，把排除中心放到图外，等于不排除——否则左上角会被白白扣掉 9 格候选。
     let sx = -9, sy = -9;
-    for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) if (map[y][x] === '@') { sx = x; sy = y; }
+    for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) if (map[y][x] === '@') { sx = x; sy = y; }
     const cells = [];
-    for (let y = 1; y < SIZE - 1; y++) {
-      for (let x = 1; x < SIZE - 1; x++) {
+    for (let y = 1; y < MH - 1; y++) {
+      for (let x = 1; x < MW - 1; x++) {
         if (map[y][x] !== '.') continue;
         if (Math.abs(x - sx) <= 1 && Math.abs(y - sy) <= 1) continue;
         cells.push([x, y]);
       }
     }
     const from = [];
-    for (let y = 0; y < SIZE; y++) {
-      for (let x = 0; x < SIZE; x++) {
+    for (let y = 0; y < MH; y++) {
+      for (let x = 0; x < MW; x++) {
         if (FREE_PICKUPS.indexOf(map[y][x]) >= 0) from.push({ x: x, y: y, ch: map[y][x] });
       }
     }
@@ -157,9 +171,10 @@
   // 左右都是墙、头上就是怪，等于把第一次移动变成强制战斗）。
   // `walkAlong` 的寻路本来就不许踩楼梯（engine 1896 行），所以只有玩家自己往回走才会踩到门。
   function standAtEntry(map, entryCh, keepDoor) {
+    useMap(map);
     let ex = -1, ey = -1;
-    for (let y = 0; y < SIZE && ey < 0; y++) {
-      for (let x = 0; x < SIZE; x++) if (map[y][x] === entryCh) { ex = x; ey = y; break; }
+    for (let y = 0; y < MH && ey < 0; y++) {
+      for (let x = 0; x < MW; x++) if (map[y][x] === entryCh) { ex = x; ey = y; break; }
     }
     if (ey < 0) return { x: 1, y: 1, door: false };
     if (keepDoor) return { x: ex, y: ey, door: true };
@@ -276,15 +291,18 @@
   // 其余数值（金币/经验/等级/步数/生命上限）缺失按默认补齐即可，不因此丢档。
   const NEED_NUM = ['hp', 'atk', 'def', 'floor'];
 
-  // maps 是三层结构：[楼层][y][x]，每格一个字符
+  // maps 是三层结构：[楼层][y][x]，每格一个字符。
+  // 宽高按**这一层的标准图**核（旧世界 11×11、新世界 9×15 并存，不能拿一个常数套所有层）——
+  // 尺寸不对的老档/手改档仍然整份拒收，行为与从前一致。
   function okMaps(maps) {
     if (!Array.isArray(maps) || maps.length !== D.floors.length) return false;
     for (let i = 0; i < maps.length; i++) {
       const grid = maps[i];
-      if (!Array.isArray(grid) || grid.length !== SIZE) return false;
+      const ref = D.floors[i].map;
+      if (!Array.isArray(grid) || grid.length !== ref.length) return false;
       for (let y = 0; y < grid.length; y++) {
         const row = grid[y];
-        if (!Array.isArray(row) || row.length !== SIZE) return false;
+        if (!Array.isArray(row) || row.length !== ref[0].length) return false;
         for (let x = 0; x < row.length; x++) {
           if (typeof row[x] !== 'string' || row[x].length !== 1) return false;
         }
@@ -351,14 +369,14 @@
     // 上下楼后脚在楼梯格（u/n）、逛完商店在摊位上（M）、选完祭坛（X）、路遇（?）、
     // 石座（K）、公主格（T）。早先只认 '.'，于是**在这些格子上存档、下次进来人物被挪到
     // 本层左上角**（上楼后关掉页面＝几乎必然发生）。实测：站 (8,9) 楼梯存档，读档落到 (1,1)。
-    const map = p.maps[p.floor];
+    const map = useMap(p.maps[p.floor]);
     const STANDABLE = '.unMX?TK@';
     const stand = (x, y) => Number.isInteger(x) && Number.isInteger(y)
-      && x >= 0 && y >= 0 && x < SIZE && y < SIZE && STANDABLE.indexOf(map[y][x]) >= 0;
+      && x >= 0 && y >= 0 && x < MW && y < MH && STANDABLE.indexOf(map[y][x]) >= 0;
     if (!stand(p.x, p.y)) {
       let found = false;
-      for (let y = 0; y < SIZE && !found; y++) {
-        for (let x = 0; x < SIZE && !found; x++) {
+      for (let y = 0; y < MH && !found; y++) {
+        for (let x = 0; x < MW && !found; x++) {
           if (map[y][x] === '.') { p.x = x; p.y = y; found = true; }
         }
       }
@@ -551,7 +569,12 @@
   }
 
   const state = () => s;
-  const tile = (x, y) => (s && s.maps[s.floor][y] ? s.maps[s.floor][y][x] : '#');
+  const tile = (x, y) => {
+    const m = s && s.maps[s.floor];
+    if (!m) return '#';
+    useMap(m);
+    return m[y] ? m[y][x] : '#';
+  };
   const setTile = (x, y, ch) => { s.maps[s.floor][y][x] = ch; };
   const hasRelic = (id) => !!(s && s.flags && s.flags['relic_' + id]);
   const ownedRelics = () => (s ? Object.keys(D.relics).filter(hasRelic) : []);
@@ -910,12 +933,12 @@
     const target = dir > 0 ? nextFloorOf(from) : prevFloorOf(from);
     if (target < 0 || target >= D.floors.length) return null;
     s.floor = target;
-    const map = s.maps[target];
+    const map = useMap(s.maps[target]);
     const mark = dir > 0 ? 'n' : 'u';
     let nx = s.x, ny = s.y;
     let found = false;
-    for (let y = 0; y < SIZE && !found; y++) {
-      for (let x = 0; x < SIZE; x++) {
+    for (let y = 0; y < MH && !found; y++) {
+      for (let x = 0; x < MW; x++) {
         if (map[y][x] === mark) { nx = x; ny = y; found = true; break; }
       }
     }
@@ -923,8 +946,8 @@
     // 那边可能正好站着一只怪（fuzz 实测从锁芯下楼踩到第 12 层的「3」）。找一块能站的地。
     if (!found) {
       nx = -1; ny = -1;
-      for (let y = 0; y < SIZE && nx < 0; y++) {
-        for (let x = 0; x < SIZE; x++) {
+      for (let y = 0; y < MH && nx < 0; y++) {
+        for (let x = 0; x < MW; x++) {
           if ('.unMX?TK@'.indexOf(map[y][x]) >= 0) { nx = x; ny = y; break; }
         }
       }
@@ -1143,7 +1166,7 @@
     if (!s || s.over || s.won) return { type: 'idle' };
     const nx = s.x + dx;
     const ny = s.y + dy;
-    if (nx < 0 || ny < 0 || nx >= SIZE || ny >= SIZE) return { type: 'blocked' };
+    if (nx < 0 || ny < 0 || nx >= MW || ny >= MH) return { type: 'blocked' };
     const ch = tile(nx, ny);
     if (ch === '#') return { type: 'blocked', msg: '石墙挡住了去路' };
 
@@ -1245,9 +1268,9 @@
   // ---------- 本层快照：软锁兜底 ----------
 
   function floorHasMonster() {
-    const map = s.maps[s.floor];
-    for (let y = 0; y < SIZE; y++) {
-      for (let x = 0; x < SIZE; x++) {
+    const map = useMap(s.maps[s.floor]);
+    for (let y = 0; y < MH; y++) {
+      for (let x = 0; x < MW; x++) {
         const m = D.monsters[map[y][x]];
         if (m && !m.ghost) return true;
       }
@@ -1277,10 +1300,10 @@
   const SEALABLE = ['hp', 'atk', 'def', 'both', 'key'];
   function sealPlan(target) {
     if (!s || !s.maps[target]) return [];
-    const map = s.maps[target];
+    const map = useMap(s.maps[target]);
     const found = [];
-    for (let y = 0; y < SIZE; y++) {
-      for (let x = 0; x < SIZE; x++) {
+    for (let y = 0; y < MH; y++) {
+      for (let x = 0; x < MW; x++) {
         const ch = map[y][x];
         const it = D.items[ch];
         if (!it || SEALABLE.indexOf(it.type) < 0) continue;
@@ -1355,15 +1378,15 @@
     s.flags.towerMax[t.id] = Math.max(s.flags.towerMax[t.id] || 0, target);
     s.flags.maxFloor = Math.max(s.flags.maxFloor || 0, target);
     // 落点：优先下楼砖，其次上楼砖，再其次起点，最后任意可站格
-    const map = s.maps[target];
+    const map = useMap(s.maps[target]);
     let pos = null;
     const scan = (ch) => {
-      for (let y = 0; y < SIZE && !pos; y++) for (let x = 0; x < SIZE; x++) if (map[y][x] === ch) { pos = { x, y }; return; }
+      for (let y = 0; y < MH && !pos; y++) for (let x = 0; x < MW; x++) if (map[y][x] === ch) { pos = { x, y }; return; }
     };
     scan('n'); if (!pos) scan('@'); if (!pos) scan('u');
     if (!pos) {
-      for (let y = 0; y < SIZE && !pos; y++) {
-        for (let x = 0; x < SIZE; x++) if ('.unMX?TK!'.indexOf(map[y][x]) >= 0) { pos = { x, y }; break; }
+      for (let y = 0; y < MH && !pos; y++) {
+        for (let x = 0; x < MW; x++) if ('.unMX?TK!'.indexOf(map[y][x]) >= 0) { pos = { x, y }; break; }
       }
     }
     s.x = pos ? pos.x : 1; s.y = pos ? pos.y : 1;
@@ -1395,26 +1418,26 @@
     const tid = D.towerOf(target);
     s.flags.towerMax = s.flags.towerMax || {};
     s.flags.towerMax[tid.id] = Math.max(towerMaxOf(tid), target);
-    const map = s.maps[target];
+    const map = useMap(s.maps[target]);
     let pos = null;
-    for (let y = 0; y < SIZE && !pos; y++) {
-      for (let x = 0; x < SIZE; x++) if (map[y][x] === 'n') { pos = { x, y }; break; }
+    for (let y = 0; y < MH && !pos; y++) {
+      for (let x = 0; x < MW; x++) if (map[y][x] === 'n') { pos = { x, y }; break; }
     }
     if (!pos) {
-      for (let y = 0; y < SIZE && !pos; y++) {
-        for (let x = 0; x < SIZE; x++) if (map[y][x] === 'u') { pos = { x, y }; break; }
+      for (let y = 0; y < MH && !pos; y++) {
+        for (let x = 0; x < MW; x++) if (map[y][x] === 'u') { pos = { x, y }; break; }
       }
     }
     // 主塔第 1 层既没有 n 也没有 u（只有 @）：跳过去时必须另找一块能站的地，
     // 否则人物保留原坐标，可能正好落在怪物格上（fuzz 实测踩到「3」）。
     if (!pos) {
-      for (let y = 0; y < SIZE && !pos; y++) {
-        for (let x = 0; x < SIZE; x++) if (map[y][x] === '@') { pos = { x, y }; break; }
+      for (let y = 0; y < MH && !pos; y++) {
+        for (let x = 0; x < MW; x++) if (map[y][x] === '@') { pos = { x, y }; break; }
       }
     }
     if (!pos) {
-      for (let y = 0; y < SIZE && !pos; y++) {
-        for (let x = 0; x < SIZE; x++) if ('.unMX?TK'.indexOf(map[y][x]) >= 0) { pos = { x, y }; break; }
+      for (let y = 0; y < MH && !pos; y++) {
+        for (let x = 0; x < MW; x++) if ('.unMX?TK'.indexOf(map[y][x]) >= 0) { pos = { x, y }; break; }
       }
     }
     if (pos) { s.x = pos.x; s.y = pos.y; }
@@ -1848,11 +1871,11 @@
   function floorMonsterCount(floor) {
     if (!s) return 0;
     const f = floor === undefined ? s.floor : floor;
-    const map = s.maps[f];
+    const map = useMap(s.maps[f]);
     if (!map) return 0;
     let n = 0;
-    for (let y = 0; y < SIZE; y++) {
-      for (let x = 0; x < SIZE; x++) {
+    for (let y = 0; y < MH; y++) {
+      for (let x = 0; x < MW; x++) {
         const m = D.monsters[map[y][x]];
         if (m && !m.ghost) n++;
       }
@@ -1871,13 +1894,13 @@
   function floorThreat(floor, skip) {
     if (!s) return null;
     const f = floor === undefined ? s.floor : floor;
-    const map = s.maps[f];
+    const map = useMap(s.maps[f]);
     if (!map) return null;
     let count = 0;
     let worst = null;   // 白打承伤最高的那只
     let wall = null;    // 第一只打不穿的
-    for (let y = 0; y < SIZE; y++) {
-      for (let x = 0; x < SIZE; x++) {
+    for (let y = 0; y < MH; y++) {
+      for (let x = 0; x < MW; x++) {
         if (skip && skip.x === x && skip.y === y) continue;
         const ch = map[y][x];
         const m = D.monsters[ch];
@@ -1903,11 +1926,11 @@
   function floorPickupCount(floor) {
     if (!s) return 0;
     const f = floor === undefined ? s.floor : floor;
-    const map = s.maps[f];
+    const map = useMap(s.maps[f]);
     if (!map) return 0;
     let n = 0;
-    for (let y = 0; y < SIZE; y++) {
-      for (let x = 0; x < SIZE; x++) {
+    for (let y = 0; y < MH; y++) {
+      for (let x = 0; x < MW; x++) {
         const ch = map[y][x];
         if (ch === '$') { n++; continue; }
         const it = D.items[ch];
@@ -2003,7 +2026,7 @@
 
   function pathTo(tx, ty) {
     if (!s || s.over || s.won) return null;
-    if (tx < 0 || ty < 0 || tx >= SIZE || ty >= SIZE) return null;
+    if (tx < 0 || ty < 0 || tx >= MW || ty >= MH) return null;
     if (tx === s.x && ty === s.y) return [];
     const targetCh = tile(tx, ty);
     if (targetCh === '#' || targetCh === '!' || D.monsters[targetCh]) return null;
@@ -2019,7 +2042,7 @@
         const ny = y + dy;
         const key = nx + ',' + ny;
         if (prev.has(key)) continue;
-        if (nx < 0 || ny < 0 || nx >= SIZE || ny >= SIZE) continue;
+        if (nx < 0 || ny < 0 || nx >= MW || ny >= MH) continue;
         const isTarget = nx === tx && ny === ty;
         if (!isTarget && !passableForPath(nx, ny)) continue;
         if (isTarget && tile(nx, ny) === '#') continue;
@@ -2044,7 +2067,7 @@
   // 把怪物当成可通行，用来判断"路被哪只怪挡住"
   function pathThrough(tx, ty) {
     if (!s || s.over || s.won) return null;
-    if (tx < 0 || ty < 0 || tx >= SIZE || ty >= SIZE) return null;
+    if (tx < 0 || ty < 0 || tx >= MW || ty >= MH) return null;
     if (tx === s.x && ty === s.y) return [];
     if (tile(tx, ty) === '#') return null;
     const prev = new Map();
@@ -2057,7 +2080,7 @@
         const ny = y + dy;
         const key = nx + ',' + ny;
         if (prev.has(key)) continue;
-        if (nx < 0 || ny < 0 || nx >= SIZE || ny >= SIZE) continue;
+        if (nx < 0 || ny < 0 || nx >= MW || ny >= MH) continue;
         const ch = tile(nx, ny);
         if (ch === '#') continue;
         if (ch === 'M') continue; // 同上：不把商店塞进自动寻路的途经格
@@ -2096,7 +2119,7 @@
         const ny = y + dy;
         const key = nx + ',' + ny;
         if (visited.has(key)) continue;
-        if (nx < 0 || ny < 0 || nx >= SIZE || ny >= SIZE) continue;
+        if (nx < 0 || ny < 0 || nx >= MW || ny >= MH) continue;
         if (!passableForPath(nx, ny)) continue;
         visited.set(key, { prev: [x, y], depth: info.depth + 1 });
         q.push([nx, ny]);
@@ -2123,7 +2146,7 @@
   // 目标非法（墙/怪/没钥匙的门）返回 null；最短路唯一时四个方向里恰有一个非空。
   function pathsTo(tx, ty) {
     if (!s || s.over || s.won) return null;
-    if (tx < 0 || ty < 0 || tx >= SIZE || ty >= SIZE) return null;
+    if (tx < 0 || ty < 0 || tx >= MW || ty >= MH) return null;
     if (tx === s.x && ty === s.y) return { junction: null, up: null, down: null, left: null, right: null };
     const targetCh = tile(tx, ty);
     if (targetCh === '#' || targetCh === '!' || D.monsters[targetCh]) return null;
@@ -2141,7 +2164,7 @@
         const ny = y + dy;
         const key = nx + ',' + ny;
         if (dist.has(key)) continue;
-        if (nx < 0 || ny < 0 || nx >= SIZE || ny >= SIZE) continue;
+        if (nx < 0 || ny < 0 || nx >= MW || ny >= MH) continue;
         // 楼梯不能当中间格，但可以当目标（与 pathTo 口径一致）
         if (!passableForPath(nx, ny) && !(nx === tx && ny === ty)) continue;
         dist.set(key, d + 1);
@@ -2157,7 +2180,7 @@
     let junction = null;
     const defaultCells = [[s.x, s.y]];
     let cx = s.x, cy = s.y;
-    for (let guard = SIZE * SIZE; guard-- > 0 && !(cx === tx && cy === ty);) {
+    for (let guard = MW * MH; guard-- > 0 && !(cx === tx && cy === ty);) {
       const cur = dist.get(cx + ',' + cy);
       const opts = [];
       for (const [dx, dy] of ORDER) {
@@ -2174,8 +2197,8 @@
     function buildRoute(x, y, dx0, dy0) {
       const cells = [[x, y]];
       let px = x + dx0, py = y + dy0;
-      for (let guard = SIZE * SIZE; guard-- > 0;) {
-        if (px < 0 || py < 0 || px >= SIZE || py >= SIZE) return null;
+      for (let guard = MW * MH; guard-- > 0;) {
+        if (px < 0 || py < 0 || px >= MW || py >= MH) return null;
         cells.push([px, py]);
         if (px === tx && py === ty) break;
         const cur = dist.get(px + ',' + py);

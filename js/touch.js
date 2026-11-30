@@ -67,10 +67,11 @@
       const R = renderer();
       if (!routes || !R || typeof R.setRoutePreview !== 'function') return;
       const TILE = (typeof R.getTile === 'function') ? R.getTile() : 48;
-      const W = TILE * 11;
+      const BW = TILE * ((typeof R.getCols === 'function') ? R.getCols() : 11);
+      const BH = TILE * ((typeof R.getRows === 'function') ? R.getRows() : 11);
       const RAD = TILE * 1.42;
-      const cx = Math.max(RAD + 4, Math.min(W - RAD - 4, pad ? pad.x : W / 2));
-      const cy = Math.max(RAD + 4, Math.min(W - RAD - 4, pad ? pad.y : W / 2));
+      const cx = Math.max(RAD + 4, Math.min(BW - RAD - 4, pad ? pad.x : BW / 2));
+      const cy = Math.max(RAD + 4, Math.min(BH - RAD - 4, pad ? pad.y : BH / 2));
       const now = performance.now();
       const avail = {};
       const groups = [];
@@ -103,10 +104,13 @@
       if (e.pointerType === 'mouse' || covered()) return;
       if (press) return; // 已有一根手指在处理
       const rect = canvas.getBoundingClientRect();
-      const size = rect.width / 11;
+      const R = renderer();
+      const cols = (R && typeof R.getCols === 'function') ? R.getCols() : 11;
+      const rows = (R && typeof R.getRows === 'function') ? R.getRows() : 11;
+      const size = rect.width / cols;
       const tx = Math.floor((e.clientX - rect.left) / size);
       const ty = Math.floor((e.clientY - rect.top) / size);
-      if (tx < 0 || ty < 0 || tx > 10 || ty > 10) return;
+      if (tx < 0 || ty < 0 || tx >= cols || ty >= rows) return;
       press = {
         id: e.pointerId, sx: e.clientX, sy: e.clientY,
         tx, ty, t: performance.now(), steps: 0,

@@ -4,7 +4,8 @@
 (function () {
   const D = window.GAME_DATA;
   const C = D.PALETTE;
-  const SIZE = 11;
+  let COLS = 11;
+  let ROWS = 11;
   let canvas, ctx, TILE = 48, dpr = 1;
 
   let simT = 0;
@@ -42,8 +43,24 @@
   }
 
   let lastBox = { w: 0, h: 0 };
+  let lastBoardKey = '';
+  let lastContainer = null;
+  // 棋盘尺寸（2026-11-30 竖屏长方形化）：格子仍是正方形（剪影/光效不变形），
+  // 棋盘整体按 列×行 长出来。主流竖屏 390×844 下 stage 约 370×600 ⇒ 9×15 的
+  // 每格 40px，棋盘 360×600，上下不再留出两百多像素的空。
+  function setBoardSize(map) {
+    const w = map && map[0] ? map[0].length : 11;
+    const h = map ? map.length : 11;
+    if (w === COLS && h === ROWS) return false;
+    COLS = w; ROWS = h;
+    bgKey = ''; beamKey = ''; dirty = true;
+    // 尺寸变了当场重排：否则这一帧会拿旧 TILE 画新棋盘（越界或缩在一角）
+    if (lastContainer) layout(lastContainer);
+    return true;
+  }
   function layout(container) {
-    if (!canvas) return;
+    if (!canvas || !container) return;
+    lastContainer = container;
     const w = container.clientWidth;
     const h = container.clientHeight;
     // 尺寸只由容器决定。原先是 Math.max(240, min(w,h))——那个 240 下限在矮容器里会把画布
@@ -51,14 +68,16 @@
     // 下限本来是为了防「容器还没定型时算出 0 尺寸」，改成提前返回更准：保留上一次的尺寸。
     if (w < 60 || h < 60) return;
     lastBox = { w: w, h: h };
-    const size = Math.min(w, h);
-    const px = Math.max(1, Math.floor(size / SIZE));
+    lastBoardKey = COLS + 'x' + ROWS;
+    // 格子始终正方形：取「横向塞得下」与「纵向塞得下」里更小的那个。
+    // 长方形地图因此只在棋盘外留一条窄边（旧实现按 min(w,h) 取，竖屏必然上下空一大截）。
+    const px = Math.max(1, Math.floor(Math.min(w / COLS, h / ROWS)));
     TILE = px;
     dpr = Math.min(2.5, window.devicePixelRatio || 1);
-    canvas.width = Math.floor(px * SIZE * dpr);
-    canvas.height = Math.floor(px * SIZE * dpr);
-    canvas.style.width = px * SIZE + 'px';
-    canvas.style.height = px * SIZE + 'px';
+    canvas.width = Math.floor(px * COLS * dpr);
+    canvas.height = Math.floor(px * ROWS * dpr);
+    canvas.style.width = px * COLS + 'px';
+    canvas.style.height = px * ROWS + 'px';
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     bgKey = '';
     beamKey = '';
@@ -68,11 +87,12 @@
   // 布局自愈：容器尺寸变了但没收到 resize / ResizeObserver 时（实测 320×568 下首帧按
   // 未定型的容器算出 242，之后 stage 长到 300 却一直不重排，棋盘白白小一圈），
   // 由主循环隔几帧喊一次。尺寸没变时只读两个数、不做任何绘制，代价可以忽略。
+  // 换层换了棋盘尺寸（旧世界 11×11 → 新世界 9×15）也算「变了」，必须重排。
   function ensureLayout(container) {
     if (!canvas || !container) return false;
     const w = container.clientWidth;
     const h = container.clientHeight;
-    if (w === lastBox.w && h === lastBox.h) return false;
+    if (w === lastBox.w && h === lastBox.h && COLS + 'x' + ROWS === lastBoardKey) return false;
     layout(container);
     return true;
   }
@@ -199,8 +219,8 @@
       map = st.maps[floorIndex];
     }
     if (!map) return;
-    for (let y = 0; y < SIZE; y++) {
-      for (let x = 0; x < SIZE; x++) {
+    for (let y = 0; y < ROWS; y++) {
+      for (let x = 0; x < COLS; x++) {
         if (map[y][x] !== '#') continue;
         const nearFloor = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => {
           const ch = map[y + dy] && map[y + dy][x + dx];
@@ -457,13 +477,12 @@
   function drawTowerMotif(map) {
     const paint = paintOf(lastFloor) || mainMotifOf(lastFloor);
     if (!paint || !paint.motif) return;
-    const W = TILE * SIZE;
-    const cx = W / 2, cy = W / 2;
+    const cx = TILE * COLS / 2, cy = TILE * ROWS / 2;
     const col = paint.motifColor || 'rgba(255,255,255,0.06)';
     ctx.save();
     ctx.beginPath();
-    for (let y = 0; y < SIZE; y++) {
-      for (let x = 0; x < SIZE; x++) {
+    for (let y = 0; y < ROWS; y++) {
+      for (let x = 0; x < COLS; x++) {
         if (map[y][x] !== '#') ctx.rect(x * TILE, y * TILE, TILE, TILE);
       }
     }
@@ -489,13 +508,13 @@
         ctx.fillRect(TILE, TILE * (1 + i), TILE * 9, Math.max(1, TILE * 0.05));
       }
       for (let i = 0; i < 5; i++) {
-        ctx.fillRect(TILE * (1 + i * 2), TILE, Math.max(1, TILE * 0.04), TILE * 9);
+        ctx.fillRect(TILE * (1 + i * 2), TILE, Math.max(1, TILE * 0.04), TILE * (ROWS - 2));
       }
     } else if (paint.motif === 'clock') {
       // 钟面顺着外圈走廊画成一个方盘（这张图的外圈本来就是方的）：
       // 方框压在走道中线上，十二个刻度朝里指——圆盘在方走廊里会被墙吃掉大半，
       // 只剩下四段孤弧，读不出「钟」。
-      const r = TILE * 4;                       // 走道中线：中心到边距 4 格
+      const r = TILE * ((COLS - 3) / 2);        // 走道中线：中心到外墙内侧
       const half = r;
       ctx.strokeRect(cx - half, cy - half, half * 2, half * 2);
       for (let i = 0; i < 12; i++) {
@@ -516,8 +535,8 @@
       // 刻痕：按格子取确定性的伪随机（同一层每次画得一模一样，静态层才缓存得住）。
       // 一小簇＝四竖一斜，就是墙上数数的那道记法；只落在大约四分之一的格子上，
       // 零散分布读得出「这层石头被人一遍遍刻过」，密了就成了噪点。
-      for (let y = 0; y < SIZE; y++) {
-        for (let x = 0; x < SIZE; x++) {
+      for (let y = 0; y < ROWS; y++) {
+        for (let x = 0; x < COLS; x++) {
           if (map[y][x] === '#') continue;
           const h = (x * 73 + y * 41 + ((x * y) % 11) * 17) % 100;
           if (h % 4 !== 0) continue;
@@ -547,10 +566,11 @@
     if (!stage) return;
     const isMid = stage === 'mid';
     const isTop = stage === 'top';
-    for (let y = 1; y < SIZE; y++) {
-      for (let x = 4; x <= 6; x++) {
+    const c0 = (COLS >> 1) - 1;   // 中央三列：11 列→4..6，9 列→3..5
+    for (let y = 1; y < ROWS; y++) {
+      for (let x = c0; x <= c0 + 2; x++) {
         if (map[y][x] === '#') continue;
-        const edge = x === 4 || x === 6;
+        const edge = x === c0 || x === c0 + 2;
         const g = ctx.createLinearGradient(x * TILE, 0, (x + 1) * TILE, 0);
         if (isTop) {
           // 第四章塔顶：冷灰石道 + 紫色细线，呼应本章主色，不与中点王座的红毯撞语义
@@ -566,7 +586,7 @@
         ctx.fillRect(x * TILE, y * TILE, TILE, TILE);
         if (edge) {
           ctx.fillStyle = isTop ? 'rgba(185,164,255,0.24)' : 'rgba(200,160,80,0.26)';
-          ctx.fillRect(x * TILE + (x === 4 ? 0 : TILE - 1), y * TILE, 1, TILE);
+          ctx.fillRect(x * TILE + (x === c0 ? 0 : TILE - 1), y * TILE, 1, TILE);
         }
       }
     }
@@ -578,20 +598,20 @@
     const key = state.floor + '|' + TILE + '|' + dpr;
     if (key === bgKey && bgCanvas) return;
     if (!bgCanvas) bgCanvas = document.createElement('canvas');
-    bgCanvas.width = Math.floor(TILE * SIZE * dpr);
-    bgCanvas.height = Math.floor(TILE * SIZE * dpr);
+    bgCanvas.width = Math.floor(TILE * COLS * dpr);
+    bgCanvas.height = Math.floor(TILE * ROWS * dpr);
     const prev = ctx;
     ctx = bgCanvas.getContext('2d');
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, TILE * SIZE, TILE * SIZE);
+    ctx.clearRect(0, 0, TILE * COLS, TILE * ROWS);
 
-    for (let y = 0; y < SIZE; y++) {
-      for (let x = 0; x < SIZE; x++) {
+    for (let y = 0; y < ROWS; y++) {
+      for (let x = 0; x < COLS; x++) {
         drawFloorTile(x * TILE, y * TILE, x, y);
       }
     }
-    for (let y = 0; y < SIZE; y++) {
-      for (let x = 0; x < SIZE; x++) {
+    for (let y = 0; y < ROWS; y++) {
+      for (let x = 0; x < COLS; x++) {
         if (map[y][x] === '#') drawWall(x * TILE, y * TILE, x, y);
         else drawAO(x * TILE, y * TILE, map, x, y);
       }
@@ -1637,8 +1657,8 @@
     let kx = 5;
     let ky = 5;
     let found = false;
-    for (let y = 0; y < SIZE && !found; y++) {
-      for (let x = 0; x < SIZE; x++) {
+    for (let y = 0; y < ROWS && !found; y++) {
+      for (let x = 0; x < COLS; x++) {
         if (map[y][x] === 'K') { kx = x; ky = y; found = true; break; }
       }
     }
@@ -1773,16 +1793,15 @@
   let crittersEnabled = () => !(window.__tmCfg && window.__tmCfg.critters === false);
   function pickEdgeTarget(x, y) {
     // 选一个屏幕外的离场点，返回归一化方向
-    const S = TILE * SIZE;
     const edge = (Math.random() * 4) | 0;
-    const tx = edge === 0 ? -TILE : edge === 1 ? S + TILE : x;
-    const ty = edge === 2 ? -TILE : edge === 3 ? S + TILE : y;
+    const tx = edge === 0 ? -TILE : edge === 1 ? TILE * COLS + TILE : x;
+    const ty = edge === 2 ? -TILE : edge === 3 ? TILE * ROWS + TILE : y;
     const d = Math.max(1, Math.hypot(tx - x, ty - y));
     return [(tx - x) / d, (ty - y) / d];
   }
 
   function spawnCritter(kindForce) {
-    const S = TILE * SIZE;
+    const SW = TILE * COLS, SH = TILE * ROWS;
     const mode = ambient.mode;
     let kind = 'firefly';
     if (mode === 'core') kind = 'wisp'; // 锁芯：逆时针慢转的尘埃幽灵
@@ -1794,8 +1813,8 @@
     const m = TILE * 0.4;
     const c = {
       kind,
-      x: edge === 0 ? -m : edge === 1 ? S + m : Math.random() * S,
-      y: edge === 0 || edge === 1 ? Math.random() * S : (edge === 2 ? -m : S + m),
+      x: edge === 0 ? -m : edge === 1 ? SW + m : Math.random() * SW,
+      y: edge === 0 || edge === 1 ? Math.random() * SH : (edge === 2 ? -m : SH + m),
       vx: 0, vy: 0,
       born: simT,
       seed: Math.random() * 100,
@@ -1808,7 +1827,7 @@
       speed: kind === 'bat' ? 150 : kind === 'moth' ? 40 : kind === 'wisp' ? 14 : 24,
     };
     // 朝屏幕内一个随机点飞
-    const tx = S * (0.2 + Math.random() * 0.6), ty = S * (0.2 + Math.random() * 0.6);
+    const tx = SW * (0.2 + Math.random() * 0.6), ty = SH * (0.2 + Math.random() * 0.6);
     const d = Math.max(1, Math.hypot(tx - c.x, ty - c.y));
     c.vx = (tx - c.x) / d; c.vy = (ty - c.y) / d;
     ambient.critters.push(c);
@@ -1830,8 +1849,7 @@
         spawnCritter();
       }
     }
-    const S = TILE * SIZE;
-    const px = (disp._tx != null ? disp._tx : disp.x) * TILE + TILE / 2;
+        const px = (disp._tx != null ? disp._tx : disp.x) * TILE + TILE / 2;
     const py = (disp._ty != null ? disp._ty : disp.y) * TILE + TILE / 2;
     const moving = disp._moving === true; // 玩家正在走路 → 附近生物立刻惊飞
     const s = dt / 1000;
@@ -2002,22 +2020,22 @@
         const p = m[1].split(',').map(Number);
         const a = (p[3] || 0.05) * (0.82 + Math.sin(performance.now() / 2600) * 0.18);
         ctx.fillStyle = `rgba(${p[0]},${p[1]},${p[2]},${a.toFixed(3)})`;
-        ctx.fillRect(0, 0, TILE * SIZE, TILE * SIZE);
+        ctx.fillRect(0, 0, TILE * COLS, TILE * ROWS);
       }
     }
     if (ambient.mode === 'boss') {
       const a = 0.05 + Math.sin(performance.now() / 900) * 0.03;
-      const g = ctx.createRadialGradient(TILE * SIZE / 2, TILE * SIZE / 2, TILE * 2, TILE * SIZE / 2, TILE * SIZE / 2, TILE * SIZE * 0.75);
+      const g = ctx.createRadialGradient(TILE * COLS / 2, TILE * ROWS / 2, TILE * 2, TILE * COLS / 2, TILE * ROWS / 2, TILE * Math.max(COLS, ROWS) * 0.75);
       g.addColorStop(0, 'rgba(255,40,40,0)');
       g.addColorStop(1, `rgba(255,30,30,${a.toFixed(3)})`);
       ctx.fillStyle = g;
-      ctx.fillRect(0, 0, TILE * SIZE, TILE * SIZE);
+      ctx.fillRect(0, 0, TILE * COLS, TILE * ROWS);
     } else if (ambient.mode === 'mist') {
-      const g = ctx.createRadialGradient(TILE * SIZE / 2, TILE * SIZE / 2, TILE * 2, TILE * SIZE / 2, TILE * SIZE / 2, TILE * SIZE * 0.72);
+      const g = ctx.createRadialGradient(TILE * COLS / 2, TILE * ROWS / 2, TILE * 2, TILE * COLS / 2, TILE * ROWS / 2, TILE * Math.max(COLS, ROWS) * 0.72);
       g.addColorStop(0, 'rgba(120,90,255,0)');
       g.addColorStop(1, 'rgba(120,90,255,0.07)');
       ctx.fillStyle = g;
-      ctx.fillRect(0, 0, TILE * SIZE, TILE * SIZE);
+      ctx.fillRect(0, 0, TILE * COLS, TILE * ROWS);
     }
   }
 
@@ -2214,7 +2232,7 @@
     g.addColorStop(0.55, `rgba(4,6,10,${(mood * 0.55).toFixed(3)})`);
     g.addColorStop(1, `rgba(3,5,9,${mood})`);
     ctx.fillStyle = g;
-    ctx.fillRect(0, 0, TILE * SIZE, TILE * SIZE);
+    ctx.fillRect(0, 0, TILE * COLS, TILE * ROWS);
   }
 
   function drawTorches() {
@@ -2267,7 +2285,7 @@
     if (!beamCanvas) buildBeam();
     if (!beamCanvas) return;
     const w = TILE * 4;
-    const x = TILE * 5 - w / 2 + TILE / 2;
+    const x = TILE * COLS / 2 - w / 2;
     const h = isTop ? TILE * 3.6 : TILE * 5;
     const pulse = 0.82 + Math.sin(simT / 5200) * 0.18;
     ctx.globalAlpha = (isTop ? 0.78 : 1) * pulse;
@@ -2276,13 +2294,14 @@
   }
 
   // 暗角 + 低血脉冲
+  // 暗角 + 低血脉冲（按棋盘实际宽高，不再拿宽度当高度）
   function drawVignette(state) {
-    const W = TILE * SIZE;
-    const g = ctx.createRadialGradient(W / 2, W * 0.46, W * 0.34, W / 2, W * 0.5, W * 0.78);
+    const W = TILE * COLS, H = TILE * ROWS;
+    const g = ctx.createRadialGradient(W / 2, H * 0.46, Math.min(W, H) * 0.34, W / 2, H * 0.5, Math.max(W, H) * 0.78);
     g.addColorStop(0, 'rgba(0,0,0,0)');
     g.addColorStop(1, 'rgba(0,0,0,0.52)');
     ctx.fillStyle = g;
-    ctx.fillRect(0, 0, W, W);
+    ctx.fillRect(0, 0, W, H);
 
     if (!state) return;
     const maxHp = state.maxHp || Math.max(state.hp, 1);
@@ -2290,18 +2309,18 @@
     if (ratio > 0.25) return;
     const beat = 0.5 + 0.5 * Math.sin(performance.now() / 320);
     const a = (0.1 + beat * 0.16) * (1 - ratio / 0.25);
-    const rg = ctx.createRadialGradient(W / 2, W / 2, W * 0.22, W / 2, W / 2, W * 0.72);
+    const rg = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.22, W / 2, H / 2, Math.max(W, H) * 0.72);
     rg.addColorStop(0, 'rgba(140,10,16,0)');
     rg.addColorStop(1, `rgba(150,12,18,${a.toFixed(3)})`);
     ctx.fillStyle = rg;
-    ctx.fillRect(0, 0, W, W);
+    ctx.fillRect(0, 0, W, H);
   }
 
   function drawBadges(state) {
     if (!state.flags || !state.flags.codex || !window.Engine) return;
     const maxHp = state.maxHp || Math.max(state.hp, 1000);
-    for (let y = 0; y < SIZE; y++) {
-      for (let x = 0; x < SIZE; x++) {
+    for (let y = 0; y < ROWS; y++) {
+      for (let x = 0; x < COLS; x++) {
         const ch = state.maps[state.floor][y][x];
         const m = D.monsters[ch];
         if (!m || m.ghost) continue;
@@ -2338,6 +2357,9 @@
 
     if (now >= freezeUntil) simT += lastDt;
 
+    // 棋盘尺寸跟着这一层走：旧世界 11×11、新世界 9×15（换层时可能变，必须重排）
+    setBoardSize(state.maps[state.floor]);
+
     if (state.floor !== lastFloor) {
       setAmbient(state.floor, state.maps[state.floor]);
       disp.x = state.x;
@@ -2346,7 +2368,7 @@
 
     updateFx();
 
-    ctx.clearRect(0, 0, TILE * SIZE, TILE * SIZE);
+    ctx.clearRect(0, 0, TILE * COLS, TILE * ROWS);
     ctx.save();
 
     if (performance.now() < shakeUntil) {
@@ -2357,15 +2379,15 @@
 
     // 静态层
     buildStatic(state);
-    ctx.drawImage(bgCanvas, 0, 0, TILE * SIZE, TILE * SIZE);
+    ctx.drawImage(bgCanvas, 0, 0, TILE * COLS, TILE * ROWS);
 
     // 实体层
     const map = state.maps[state.floor];
     // 锁芯：塔心石四周的锁环按「已得几枚」点亮（2026-11-24）。
     // 这是本层唯一的进度可视化——四个锁匠各一枚环，走到这里的人一眼能看出自己带了几道锁。
     if (state.floor === D.floors.length - 1) drawCoreRings(state, map);
-    for (let y = 0; y < SIZE; y++) {
-      for (let x = 0; x < SIZE; x++) {
+    for (let y = 0; y < ROWS; y++) {
+      for (let x = 0; x < COLS; x++) {
         const ch = map[y][x];
         if (ch === '#') continue;
         const px = x * TILE;
@@ -2589,7 +2611,7 @@
     const pp = (now - pulseStart) / 430;
     if (pp >= 0 && pp < 1) {
       ctx.fillStyle = `rgba(255,244,214,${(0.72 * (1 - pp)).toFixed(3)})`;
-      ctx.fillRect(-TILE, -TILE, TILE * (SIZE + 2), TILE * (SIZE + 2));
+      ctx.fillRect(-TILE, -TILE, TILE * (COLS + 2), TILE * (ROWS + 2));
     }
 
     // 高光星芒：十字光束（竖光柱冲天 + 横光带扫屏 + 收束光斑），1.15 秒
@@ -2602,7 +2624,7 @@
         const red = !!relicBeam.red;
         const bx = relicBeam.tx * TILE + TILE / 2;
         const by = relicBeam.ty * TILE + TILE / 2;
-        const H = TILE * SIZE;
+        const H = TILE * ROWS;
         const fadeIn = Math.min(1, rp / 0.12);
         const fadeOut = rp < 0.55 ? 1 : 1 - (rp - 0.55) / 0.45;
         const a = fadeIn * fadeOut;
@@ -2623,7 +2645,7 @@
         ctx.fillStyle = gv;
         ctx.fillRect(bx - vw / 2, -TILE, vw, by + TILE);
         // 横光带：沿拾取点高度向两侧展开
-        const hw = TILE * SIZE * Math.min(1, rp * 2.1);
+        const hw = TILE * COLS * Math.min(1, rp * 2.1);
         const hh = TILE * (0.2 + 0.32 * Math.sin(Math.min(1, rp * 1.2) * Math.PI));
         const gh = ctx.createRadialGradient(bx, by, 1, bx, by, Math.max(1, hw / 2));
         if (red) {
@@ -2662,7 +2684,7 @@
     if (now < fadeUntil) {
       const p = (fadeUntil - now) / fadeDur;
       ctx.fillStyle = `rgba(5,7,12,${Math.min(1, p)})`;
-      ctx.fillRect(-TILE, -TILE, TILE * (SIZE + 2), TILE * (SIZE + 2));
+      ctx.fillRect(-TILE, -TILE, TILE * (COLS + 2), TILE * (ROWS + 2));
     }
 
     ctx.restore();
@@ -2744,6 +2766,9 @@
     setAmbient, setTarget, setRoutePreview,
     needsDraw: () => dirty,
     getTile: () => TILE,
+    // 棋盘列/行（触摸取格、教练高亮都要用它换像素坐标，不能再写死 11）
+    getCols: () => COLS,
+    getRows: () => ROWS,
     __debugRoute: () => routePreview,
     // 调试/测试：强制生成一只指定种类的小生物并放慢出生节奏
     __spawnCritter(kind) {
@@ -2769,10 +2794,10 @@
     __placeCritters() {
       ambient.critters.length = 0;
       ambient.spawnAcc = -99999;
-      const S = TILE * SIZE;
+      const SW = TILE * COLS, SH = TILE * ROWS;
       const mk = (kind, fx, fy) => {
         const c = {
-          kind, x: S * fx, y: S * fy,
+          kind, x: SW * fx, y: SH * fy,
           vx: 0.7, vy: -0.3,
           born: simT, seed: 42, state: 'hover', hoverT: 0,
           hoverDur: 999, wing: 1.2, glowT: 0.8, speed: kind === 'bat' ? 150 : kind === 'moth' ? 40 : 24,

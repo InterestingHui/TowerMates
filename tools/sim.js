@@ -15,7 +15,9 @@ Math.random = () => {
 };
 require('../js/data.js');
 const D = global.GAME_DATA;
-const SIZE = 11;
+// 2026-11-30 竖屏长方形化：棋盘 9×15（列 × 行）
+const COLS = 9;
+const ROWS = 15;
 const USE_RELIC = !process.argv.includes('--no-relic');
 const USE_BLOCK = !process.argv.includes('--no-block');
 // 避战流：只打「为了上楼/见公主必经」的怪，其余绕开——用来验证决战余裕 S 档是否真的可达
@@ -74,7 +76,7 @@ const NO_EVENT = false;
 function placeEntry(t) {
   const m = s.maps[t.floors[0]];
   const ch = t.main ? '@' : 'n';
-  for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) {
+  for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
     if (m[y][x] === ch) { s.x = x; s.y = y; return; }
   }
   s.x = 1; s.y = 1;
@@ -292,21 +294,21 @@ function shop() {
 function unavoidableMonsters() {
   const map = s.maps[s.floor];
   const goals = [];
-  for (let y = 0; y < SIZE; y++) {
-    for (let x = 0; x < SIZE; x++) {
+  for (let y = 0; y < ROWS; y++) {
+    for (let x = 0; x < COLS; x++) {
       if (map[y][x] === 'u' || map[y][x] === 'T') goals.push([x, y]);
     }
   }
   if (!goals.length) return new Set();
   const INF = 1e9;
-  const dist = Array.from({ length: SIZE }, () => new Array(SIZE).fill(INF));
-  const prev = Array.from({ length: SIZE }, () => new Array(SIZE).fill(null));
-  const seen = Array.from({ length: SIZE }, () => new Array(SIZE).fill(false));
+  const dist = Array.from({ length: ROWS }, () => new Array(COLS).fill(INF));
+  const prev = Array.from({ length: ROWS }, () => new Array(COLS).fill(null));
+  const seen = Array.from({ length: ROWS }, () => new Array(COLS).fill(false));
   dist[s.y][s.x] = 0;
-  for (let iter = 0; iter < SIZE * SIZE; iter++) {
+  for (let iter = 0; iter < COLS * ROWS; iter++) {
     let bx = -1, by = -1, bd = INF;
-    for (let y = 0; y < SIZE; y++) {
-      for (let x = 0; x < SIZE; x++) {
+    for (let y = 0; y < ROWS; y++) {
+      for (let x = 0; x < COLS; x++) {
         if (!seen[y][x] && dist[y][x] < bd) { bd = dist[y][x]; bx = x; by = y; }
       }
     }
@@ -314,7 +316,7 @@ function unavoidableMonsters() {
     seen[by][bx] = true;
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
       const nx = bx + dx, ny = by + dy;
-      if (nx < 0 || ny < 0 || nx >= SIZE || ny >= SIZE) continue;
+      if (nx < 0 || ny < 0 || nx >= COLS || ny >= ROWS) continue;
       const ch = map[ny][nx];
       if (ch === '#') continue;
       if ((ch === 'y' || ch === 'r') && s.keys[ch] <= 0) continue;
@@ -342,7 +344,7 @@ function unavoidableMonsters() {
   while (cur) {
     const [x, y] = cur;
     const ch = map[y][x];
-    if (D.monsters[ch] && !D.monsters[ch].ghost) set.add(y * SIZE + x);
+    if (D.monsters[ch] && !D.monsters[ch].ghost) set.add(y * COLS + x);
     cur = prev[y][x];
   }
   return set;
@@ -351,7 +353,7 @@ function unavoidableMonsters() {
 function bfs() {
   const must = SKIP_FIGHTS ? unavoidableMonsters() : null;
   const map = s.maps[s.floor];
-  const seen = Array.from({ length: SIZE }, () => new Array(SIZE).fill(false));
+  const seen = Array.from({ length: ROWS }, () => new Array(COLS).fill(false));
   const q = [[s.x, s.y]];
   seen[s.y][s.x] = true;
   const cells = [];
@@ -360,12 +362,12 @@ function bfs() {
     cells.push([x, y]);
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
       const nx = x + dx, ny = y + dy;
-      if (nx < 0 || ny < 0 || nx >= SIZE || ny >= SIZE || seen[ny][nx]) continue;
+      if (nx < 0 || ny < 0 || nx >= COLS || ny >= ROWS || seen[ny][nx]) continue;
       const ch = map[ny][nx];
       if (ch === '#') continue;
       if (D.monsters[ch] && !D.monsters[ch].ghost) {
         // 避战流：不在「最少穿怪路径」上的怪一律绕开（拾取也走不到那一片）
-        if (must && !must.has(ny * SIZE + nx)) continue;
+        if (must && !must.has(ny * COLS + nx)) continue;
         if (!predict(ch).win) {
           const mb = D.monsters[ch];
           const canBlockBoss = mb.boss && s.flags.hasBlock && !s.flags['block_f' + s.floor] && Math.round(predict(ch).damage * (s.flags.hasBlock2 ? 0.42 : 0.55)) < s.hp;
@@ -588,8 +590,8 @@ function climb() {
       if (ringPct > 0) s.hp = Math.min(s.maxHp, s.hp + Math.round(s.maxHp * ringPct));
       if (i + 1 >= t.floors.length) break;
       const next = s.maps[t.floors[i + 1]];
-      outer: for (let y = 0; y < SIZE; y++) {
-        for (let x = 0; x < SIZE; x++) {
+      outer: for (let y = 0; y < ROWS; y++) {
+        for (let x = 0; x < COLS; x++) {
           if (next[y][x] === 'n') { s.x = x; s.y = y; break outer; }
         }
       }

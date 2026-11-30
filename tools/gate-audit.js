@@ -7,20 +7,21 @@
 global.window = global;
 require('../js/data.js');
 const D = global.GAME_DATA;
-const SIZE = 11;
+
 const DOORS = { y: '黄门', r: '红门' };
 const REWARD = new Set(['p', 'P', 's', 'd', 'm', 'a', 'b', 'c', 'h', 'k', 'L', '$', 'O', 'S', 'X', 'K', 'Q', 'j', 'v', 'o', '!', '?',
   'M', 'T', 'J', 'u', 'n', '@']);
 
 function bfs(f, from, ban) {
-  const seen = Array.from({ length: SIZE }, () => new Array(SIZE).fill(false));
+  const H = f.map.length, W = f.map[0].length;   // 按这一层的图核（9×15）
+  const seen = Array.from({ length: H }, () => new Array(W).fill(false));
   const q = [from];
   seen[from[1]][from[0]] = true;
   while (q.length) {
     const [x, y] = q.shift();
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
       const nx = x + dx; const ny = y + dy;
-      if (nx < 0 || ny < 0 || nx >= SIZE || ny >= SIZE) continue;
+      if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
       if (seen[ny][nx]) continue;
       if (f.map[ny][nx] === '#') continue;
       if (ban && ban.has(nx + ',' + ny)) continue;
@@ -44,7 +45,7 @@ D.floors.forEach((f, fi) => {
   if (!entry) return;
   const doors = [];
   f.map.forEach((row, y) => {
-    for (let x = 0; x < SIZE; x++) if (DOORS[row[x]]) doors.push({ ch: row[x], x, y });
+    for (let x = 0; x < row.length; x++) if (DOORS[row[x]]) doors.push({ ch: row[x], x, y });
   });
   if (!doors.length) return;
   const base = bfs(f, entry);
@@ -58,7 +59,7 @@ D.floors.forEach((f, fi) => {
     // 门后（不含门本身）的可达收益
     const behind = [];
     f.map.forEach((row, y) => {
-      for (let x = 0; x < SIZE; x++) {
+      for (let x = 0; x < row.length; x++) {
         if (x === d.x && y === d.y) continue;
         if (seen[y][x]) continue;
         const ch = row[x];

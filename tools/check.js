@@ -2,7 +2,9 @@
 global.window = global;
 require('../js/data.js');
 const D = global.GAME_DATA;
-const SIZE = 11;
+// 2026-11-30 竖屏长方形化：11×11 → 9×15。工具只认这套尺寸；旧世界由 engine-test 的 fixtures 管。
+const COLS = 9;
+const ROWS = 15;
 let bad = 0;
 
 function err(msg) {
@@ -12,9 +14,9 @@ function err(msg) {
 
 D.floors.forEach((f, fi) => {
   console.log(`\n== 第 ${fi + 1} 层 ${f.name} ==`);
-  if (f.map.length !== SIZE) err(`行数 ${f.map.length} != ${SIZE}`);
+  if (f.map.length !== ROWS) err(`行数 ${f.map.length} != ${ROWS}`);
   f.map.forEach((row, y) => {
-    if (row.length !== SIZE) err(`第 ${y} 行长度 ${row.length} != ${SIZE}: "${row}"`);
+    if (row.length !== COLS) err(`第 ${y} 行长度 ${row.length} != ${COLS}: "${row}"`);
   });
   const flat = f.map.join('');
   const counts = {};
@@ -51,7 +53,7 @@ D.floors.forEach((f, fi) => {
     f.map.forEach((row, y) => { const x = row.indexOf('n'); if (x >= 0 && ny < 0) { nx = x; ny = y; } });
     const spots = [[0, -1], [-1, 0], [1, 0], [0, 1]].filter(([dx, dy]) => {
       const x = nx + dx, y = ny + dy;
-      return y >= 0 && y < SIZE && x >= 0 && x < SIZE && f.map[y][x] !== '#';
+      return y >= 0 && y < ROWS && x >= 0 && x < COLS && f.map[y][x] !== '#';
     });
     if (ny >= 0 && !spots.length) err(`${tw.name} 第一层的塔门四周全是墙（人一落地就动不了）`);
   }
@@ -60,14 +62,14 @@ D.floors.forEach((f, fi) => {
   const entryCh = isFirst ? (tw.main ? '@' : 'n') : 'n';
   const start = f.map.findIndex((r) => r.includes(entryCh));
   const sx = f.map[start].indexOf(entryCh);
-  const seen = Array.from({ length: SIZE }, () => new Array(SIZE).fill(false));
+  const seen = Array.from({ length: ROWS }, () => new Array(COLS).fill(false));
   const q = [[sx, start]];
   seen[start][sx] = true;
   while (q.length) {
     const [x, y] = q.shift();
     [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dy]) => {
       const nx = x + dx, ny = y + dy;
-      if (nx < 0 || ny < 0 || nx >= SIZE || ny >= SIZE) return;
+      if (nx < 0 || ny < 0 || nx >= COLS || ny >= ROWS) return;
       if (seen[ny][nx]) return;
       if (f.map[ny][nx] === '#') return;
       seen[ny][nx] = true;
@@ -76,7 +78,7 @@ D.floors.forEach((f, fi) => {
   }
   let isolated = 0;
   f.map.forEach((row, y) => {
-    for (let x = 0; x < SIZE; x++) {
+    for (let x = 0; x < COLS; x++) {
       const ch = row[x];
       if (ch === '#') continue;
       if (!seen[y][x]) {
@@ -95,14 +97,14 @@ D.floors.forEach((f, fi) => {
 const OVERLAY_TILES = new Set(['M', 'X', '?', 'J', 'K', 'T']);
 function bfsReach(f, from, to, ban) {
   if (!from || !to) return false;
-  const seen = Array.from({ length: SIZE }, () => new Array(SIZE).fill(false));
+  const seen = Array.from({ length: ROWS }, () => new Array(COLS).fill(false));
   const q = [from];
   seen[from[1]][from[0]] = true;
   while (q.length) {
     const [x, y] = q.shift();
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
       const nx = x + dx, ny = y + dy;
-      if (nx < 0 || ny < 0 || nx >= SIZE || ny >= SIZE) continue;
+      if (nx < 0 || ny < 0 || nx >= COLS || ny >= ROWS) continue;
       if (seen[ny][nx] || f.map[ny][nx] === '#') continue;
       if (ban && nx === ban[0] && ny === ban[1]) continue;
       if (nx === to[0] && ny === to[1]) return true;
@@ -123,8 +125,8 @@ D.floors.forEach((f, fi) => {
   if (!to) return; // 顶层 / 隐藏层没有上楼
   if (!bfsReach(f, from, to)) { err(`第 ${fi + 1} 层：入口到上楼不连通`); return; }
   const choke = [];
-  for (let y = 0; y < SIZE; y++) {
-    for (let x = 0; x < SIZE; x++) {
+  for (let y = 0; y < ROWS; y++) {
+    for (let x = 0; x < COLS; x++) {
       const ch = f.map[y][x];
       if (ch === '#' || ch === 'u' || ch === entryCh) continue;
       if (OVERLAY_TILES.has(ch) && !bfsReach(f, from, to, [x, y])) choke.push(`${ch}(${x},${y})`);
@@ -154,17 +156,17 @@ D.floors.forEach((f, fi) => {
   f.map.forEach((row) => { for (const ch of row) { if (ch === 'k') keyCount.y++; if (ch === 'L') keyCount.r++; } });
   if (!entry) return;
   f.map.forEach((row, y) => {
-    for (let x = 0; x < SIZE; x++) {
+    for (let x = 0; x < COLS; x++) {
       if (!DOOR_DEF[row[x]]) continue;
       doorCount[row[x]]++;
-      const seen = Array.from({ length: SIZE }, () => new Array(SIZE).fill(false));
+      const seen = Array.from({ length: ROWS }, () => new Array(COLS).fill(false));
       const q = [entry];
       seen[entry[1]][entry[0]] = true;
       while (q.length) {
         const [cx, cy] = q.shift();
         for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
           const nx = cx + dx; const ny = cy + dy;
-          if (nx < 0 || ny < 0 || nx >= SIZE || ny >= SIZE) continue;
+          if (nx < 0 || ny < 0 || nx >= COLS || ny >= ROWS) continue;
           if (seen[ny][nx]) continue;
           if (f.map[ny][nx] === '#') continue;
           if (nx === x && ny === y) continue;   // 这扇门当墙
@@ -175,7 +177,7 @@ D.floors.forEach((f, fi) => {
       const upOk = up ? !!seen[up[1]][up[0]] : true;
       let loot = 0; let behind = 0;
       f.map.forEach((row2, yy) => {
-        for (let xx = 0; xx < SIZE; xx++) {
+        for (let xx = 0; xx < COLS; xx++) {
           if (xx === x && yy === y) continue;
           if (seen[yy][xx]) continue;
           if (row2[xx] === '#') continue;

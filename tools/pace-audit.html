@@ -62,7 +62,10 @@ function snap(tag, note) {
   const ov = overlays.length ? overlays[overlays.length - 1] : null;
   const scope = ov || d.getElementById('app');
   const all = Array.from(scope.querySelectorAll('button, input, a[href], [role="button"]'))
-    .filter((el) => shown(el) && (ov || !el.closest('.overlay')));
+    .filter((el) => shown(el) && (ov || !el.closest('.overlay')))
+    // 2026-11-30：dev 模式多出来的「试」按钮（顶栏 #btnDev / 棋盘角 .dev-fab）不是玩家
+    // 视野里的元素，却一直在把「第 1 层可操作」多算 1（4 > 预算 3）。度量口径＝玩家能看到的屏。
+    .filter((el) => el.id !== 'btnDev' && !el.closest('.dev-fab'));
   const clickable = all.filter((el) => !all.some((o) => o !== el && o.contains(el)))
     // 空遗物位不是按钮，但 gate 遗物是 span 可点——单独补
     ;

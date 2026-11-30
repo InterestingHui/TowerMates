@@ -47,7 +47,7 @@ const fin = (v) => typeof v === 'number' && isFinite(v);
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 // 地图里第一个指定字符的坐标（fuzz 用它找上楼楼梯）
 function findTile(map, ch) {
-  for (let y = 0; y < 11; y++) for (let x = 0; x < 11; x++) if (map[y][x] === ch) return [x, y];
+  for (let y = 0; y < map.length; y++) for (let x = 0; x < map[0].length; x++) if (map[y][x] === ch) return [x, y];
   return null;
 }
 
@@ -65,7 +65,8 @@ function invariants(s, seed, step, where) {
   if (s.atk < 1 || s.def < 0) return bad(`${tag}攻防异常 ${s.atk}/${s.def}`, seed, step);
   if (s.level < 1 || s.exp < 0) return bad(`${tag}等级/经验异常 ${s.level}/${s.exp}`, seed, step);
   if (s.floor < 0 || s.floor >= D.floors.length) return bad(`${tag}楼层越界 ${s.floor}`, seed, step);
-  if (s.x < 0 || s.x > 10 || s.y < 0 || s.y > 10) return bad(`${tag}坐标越界 ${s.x},${s.y}`, seed, step);
+  const mm = s.maps[s.floor];
+  if (s.x < 0 || s.x >= mm[0].length || s.y < 0 || s.y >= mm.length) return bad(`${tag}坐标越界 ${s.x},${s.y}`, seed, step);
   const map = s.maps[s.floor];
   if (!map) return bad(`${tag}第 ${s.floor} 层地图缺失`, seed, step);
   // 站位必须是「人能站的格子」——'.'、楼梯、货摊、祭坛、路遇、石座、公主格。

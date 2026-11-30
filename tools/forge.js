@@ -9,9 +9,13 @@
 //   node tools/forge.js --audit             对 data.js 现有 floors 跑结构审计
 //   node tools/forge.js --emit              输出 floors 源码（写入 js/floors-table.js）
 //
-// 坐标一律 1..9（外墙之外）。房间 [x,y,w,h]；走廊 [x1,y1,x2,y2] 必须水平或垂直且 1 格宽。
+// 坐标一律 1..7 × 1..13（外墙之外）。房间 [x,y,w,h]；走廊 [x1,y1,x2,y2] 必须水平或垂直且 1 格宽。
 global.window = global;
-const SIZE = 11;
+// 2026-11-30 竖屏长方形化：11×11 → 9×15。
+// 为什么是 9×15：主流竖屏 390×844 下 stage 约 370×600，9 列 × 15 行刚好每格 40px、
+// 棋盘 360×600 把上下那两百多像素的空白吃干净；格子数 135 与旧 121 接近，单层节奏不变。
+const COLS = 9;
+const ROWS = 15;
 
 // ---------- 布局库 ----------
 // 每个布局就是「哪些格子是地」。房间矩形 + 走廊线段，重叠无所谓（并集）。
@@ -23,264 +27,16 @@ const SIZE = 11;
 //   **organic（有机）**：不照镜子，靠体块大小与走廊转折造节奏，适合资源层与抉择层。
 // 一版的问题是 16 种布局在 46 层里循环（中庭用了 7 次、十字 6 次），玩家走到第四座塔还在同一张图上。
 // 二版扩到 40 种，并给每种打上 sym 标签；每座塔按自己的性格选（锈=对称多、灰=有机多、钟=交替、主塔=混合）。
-const LAYOUTS = {
-  // ==================== mirror：对称族 ====================
-  // 双翼三廊：左右两列长厅，三条横廊。
-  wings: {
-    sym: 'mirror',
-    rooms: [[1, 1, 3, 9], [7, 1, 3, 9]],
-    halls: [[4, 2, 6, 2], [4, 5, 6, 5], [4, 8, 6, 8]],
-  },
-  // 回字：外环 + 中央厅，上下两条竖井。
-  ring: {
-    sym: 'mirror',
-    rooms: [[1, 1, 9, 2], [1, 8, 9, 2], [1, 1, 2, 6], [8, 1, 2, 6], [4, 4, 3, 3]],
-    halls: [[5, 3, 5, 3], [5, 7, 5, 7], [2, 7, 2, 7], [8, 7, 8, 7]],
-  },
-  // 九宫：九个 2×2 小间 + 井字走廊。
-  grid: {
-    sym: 'mirror',
-    rooms: [[1, 1, 2, 2], [4, 1, 2, 2], [7, 1, 2, 2], [1, 4, 2, 2], [4, 4, 2, 2], [7, 4, 2, 2], [1, 7, 2, 2], [4, 7, 2, 2], [7, 7, 2, 2]],
-    halls: [[3, 1, 4, 1], [6, 1, 7, 1], [3, 2, 4, 2], [6, 2, 7, 2],
-      [3, 4, 4, 4], [6, 4, 7, 4], [3, 5, 4, 5], [6, 5, 7, 5],
-      [3, 7, 4, 7], [6, 7, 7, 7], [3, 8, 4, 8], [6, 8, 7, 8],
-      [1, 3, 1, 4], [2, 3, 2, 4], [4, 3, 4, 4], [5, 3, 5, 4], [7, 3, 7, 4], [8, 3, 8, 4],
-      [1, 6, 1, 7], [2, 6, 2, 7], [4, 6, 4, 7], [5, 6, 5, 7], [7, 6, 7, 7], [8, 6, 8, 7]],
-  },
-  // 十字：中央 5×5 大厅 + 四臂。
-  cross: {
-    sym: 'mirror',
-    rooms: [[3, 3, 5, 5]],
-    halls: [[1, 4, 3, 4], [1, 5, 3, 5], [7, 4, 9, 4], [7, 5, 9, 5], [4, 1, 4, 3], [5, 1, 5, 3], [4, 7, 4, 9], [5, 7, 5, 9]],
-  },
-  // 中庭：外圈四边 + 中央 5×5。
-  atrium: {
-    sym: 'mirror',
-    rooms: [[1, 1, 9, 1], [1, 9, 9, 1], [1, 1, 1, 9], [9, 1, 1, 9], [3, 3, 5, 5]],
-    halls: [[5, 2, 5, 2], [5, 8, 5, 8]],
-  },
-  // 四室：四角房间 + 十字走廊。
-  quad: {
-    sym: 'mirror',
-    rooms: [[1, 1, 3, 4], [7, 1, 3, 4], [1, 6, 3, 4], [7, 6, 3, 4]],
-    halls: [[4, 1, 4, 9], [1, 5, 9, 5], [6, 1, 6, 9]],
-  },
-  // 脊：中央竖脊 + 四角耳房。
-  spine: {
-    sym: 'mirror',
-    rooms: [[4, 1, 3, 9], [1, 1, 2, 2], [8, 1, 2, 2], [1, 8, 2, 2], [8, 8, 2, 2]],
-    halls: [[3, 2, 4, 2], [7, 2, 8, 2], [3, 8, 4, 8], [7, 8, 8, 8]],
-  },
-  // 双环：外环 + 内环 + 两条竖井。
-  doubleRing: {
-    sym: 'mirror',
-    rooms: [[1, 1, 9, 1], [1, 9, 9, 1], [1, 1, 1, 9], [9, 1, 1, 9],
-      [3, 3, 5, 1], [3, 7, 5, 1], [3, 3, 1, 5], [7, 3, 1, 5], [4, 4, 3, 3]],
-    halls: [[5, 2, 5, 2], [5, 8, 5, 8], [2, 2, 2, 2], [8, 2, 8, 2], [2, 8, 2, 8], [8, 8, 8, 8]],
-  },
-  // 中轴：中央竖厅 + 左右各两间（严格左右对称）。
-  axis: {
-    sym: 'mirror',
-    rooms: [[4, 1, 3, 9], [1, 1, 2, 3], [7, 1, 2, 3], [1, 6, 2, 3], [7, 6, 2, 3]],
-    halls: [[3, 2, 4, 2], [7, 2, 6, 2], [3, 7, 4, 7], [7, 7, 6, 7]],
-  },
-  // 梯级：三条横厅 + 中央竖廊（上下对称）。
-  ladder: {
-    sym: 'mirror',
-    rooms: [[1, 1, 9, 2], [1, 4, 9, 2], [1, 7, 9, 2]],
-    halls: [[5, 3, 5, 3], [5, 6, 5, 6]],
-  },
-  // 礼拜堂：一条长竖殿 + 一条横廊（拉丁十字）。
-  chapel: {
-    sym: 'mirror',
-    rooms: [[4, 1, 3, 9], [1, 5, 9, 1]],
-    halls: [],
-  },
-  // 前后院：上下两座大厅 + 中间小院。
-  court: {
-    sym: 'mirror',
-    rooms: [[1, 1, 9, 3], [1, 7, 9, 3], [4, 4, 3, 3]],
-    halls: [[5, 5, 5, 5]],
-  },
-  // 六格：两列 × 三行的大间 + 十字廊。
-  mosaic: {
-    sym: 'mirror',
-    rooms: [[1, 1, 4, 2], [6, 1, 4, 2], [1, 4, 4, 2], [6, 4, 4, 2], [1, 7, 4, 2], [6, 7, 4, 2]],
-    halls: [[5, 1, 5, 9], [1, 3, 9, 3], [1, 6, 9, 6]],
-  },
-  // 中殿：长殿 + 两侧四龛。
-  nave: {
-    sym: 'mirror',
-    rooms: [[3, 1, 5, 9], [1, 3, 2, 2], [1, 7, 2, 2], [8, 3, 2, 2], [8, 7, 2, 2]],
-    halls: [[3, 4, 3, 4], [7, 4, 7, 4], [3, 8, 3, 8], [7, 8, 7, 8]],
-  },
-  // 镜厅：两座竖厅 + 中间一道隔墙 + 三条短廊。
-  mirror: {
-    sym: 'mirror',
-    rooms: [[1, 1, 4, 9], [6, 1, 4, 9]],
-    halls: [[5, 2, 5, 2], [5, 5, 5, 5], [5, 8, 5, 8]],
-  },
-  // 双塔：左右两座塔 + 顶部天桥 + 底部横厅。
-  twinTower: {
-    sym: 'mirror',
-    rooms: [[1, 1, 3, 7], [7, 1, 3, 7], [1, 8, 9, 2]],
-    halls: [[4, 2, 7, 2], [4, 3, 7, 3]],
-  },
-  // 连拱：三条横廊 + 两条竖廊（像柱廊）。
-  arcade: {
-    sym: 'mirror',
-    rooms: [[1, 1, 9, 1], [1, 4, 9, 1], [1, 9, 9, 1]],
-    halls: [[2, 2, 2, 8], [8, 2, 8, 8], [2, 2, 2, 3], [8, 6, 8, 7]],
-  },
-  // 钟室：中央大房 + 四角小耳。
-  belfry: {
-    sym: 'mirror',
-    rooms: [[2, 2, 7, 7], [1, 1, 2, 2], [8, 1, 2, 2], [1, 8, 2, 2], [8, 8, 2, 2]],
-    halls: [[3, 3, 3, 3], [7, 3, 7, 3], [3, 7, 3, 7], [7, 7, 7, 7]],
-  },
-  // 玫瑰：中央五边形房 + 上下左右四条短臂。
-  rosette: {
-    sym: 'mirror',
-    rooms: [[3, 3, 5, 5], [4, 1, 3, 2], [4, 8, 3, 2], [1, 4, 2, 3], [8, 4, 2, 3]],
-    halls: [],
-  },
-  // 双层：上下两条大厅 + 左右两条竖廊（像双层巴士）。
-  duplex: {
-    sym: 'mirror',
-    rooms: [[1, 1, 9, 3], [1, 7, 9, 3], [1, 1, 2, 9], [8, 1, 2, 9]],
-    halls: [[5, 4, 5, 4], [5, 5, 5, 5], [5, 6, 5, 6]],
-  },
+// 布局库已拆到 tools/layouts.js（9×15 的 40 种平面，见那边的口径说明）。
+const LAYOUTS = require('./layouts.js').LAYOUTS;
 
-  // ==================== organic：有机族 ====================
-  // 哑铃：上下两个大厅 + 一条窄颈。
-  dumbbell: {
-    sym: 'organic',
-    rooms: [[1, 1, 9, 3], [1, 7, 9, 3]],
-    halls: [[5, 4, 5, 6]],
-  },
-  // 梳齿：左侧长廊 + 右侧三间。
-  comb: {
-    sym: 'organic',
-    rooms: [[1, 1, 2, 9], [4, 1, 6, 2], [4, 4, 6, 2], [4, 7, 6, 2]],
-    halls: [[3, 2, 4, 2], [3, 5, 4, 5], [3, 8, 4, 8]],
-  },
-  // 螺旋：一条走到底的环。
-  spiral: {
-    sym: 'organic',
-    rooms: [[1, 1, 3, 3], [7, 1, 3, 3], [7, 7, 3, 3], [1, 7, 3, 3], [1, 4, 3, 3]],
-    halls: [[4, 2, 6, 2], [8, 4, 8, 6], [4, 8, 6, 8], [2, 4, 2, 6]],
-  },
-  // 叉：Y 形。
-  fork: {
-    sym: 'organic',
-    rooms: [[1, 1, 3, 4], [7, 1, 3, 4], [4, 6, 3, 4]],
-    halls: [[4, 2, 7, 2], [5, 3, 5, 6]],
-  },
-  // L 厅：一个大 L + 一间小屋。
-  bend: {
-    sym: 'organic',
-    rooms: [[1, 1, 4, 9], [6, 6, 4, 4]],
-    halls: [[5, 2, 6, 2], [5, 3, 6, 3], [5, 8, 6, 8]],
-  },
-  // 楔：上宽下窄的三级台阶。
-  wedge: {
-    sym: 'organic',
-    rooms: [[1, 1, 9, 2], [1, 4, 7, 2], [1, 7, 5, 2]],
-    halls: [[2, 3, 2, 4], [2, 6, 2, 7], [8, 3, 8, 4]],
-  },
-  // 长廊：一条横贯的大走廊 + 上下两排耳室。
-  gallery: {
-    sym: 'organic',
-    rooms: [[1, 4, 9, 3], [1, 1, 2, 2], [4, 1, 2, 2], [8, 1, 2, 2], [1, 8, 2, 2], [4, 8, 2, 2], [8, 8, 2, 2]],
-    halls: [[2, 3, 2, 4], [5, 3, 5, 4], [9, 3, 9, 4], [2, 6, 2, 7], [5, 6, 5, 7], [9, 6, 9, 7]],
-  },
-  // 错位：一个大 L + 一个小 L，拼成错位。
-  offset: {
-    sym: 'organic',
-    rooms: [[1, 1, 6, 5], [4, 6, 6, 4]],
-    halls: [[5, 6, 5, 6], [6, 6, 6, 6]],
-  },
-  // 钩：一条长臂折回来。
-  hook: {
-    sym: 'organic',
-    rooms: [[1, 1, 3, 4], [4, 2, 2, 2], [6, 2, 4, 3], [6, 5, 4, 4]],
-    halls: [[3, 4, 4, 4]],
-  },
-  // 之字：五个体块交替折。
-  zigzag: {
-    sym: 'organic',
-    rooms: [[1, 1, 4, 2], [4, 2, 3, 2], [3, 4, 4, 2], [4, 6, 3, 2], [5, 8, 4, 2]],
-    halls: [[3, 3, 3, 3], [3, 3, 4, 3], [4, 5, 5, 5], [5, 7, 5, 8]],
-  },
-  // 口袋：一个大房 + 一个小口 + 一条底廊。
-  pocket: {
-    sym: 'organic',
-    rooms: [[1, 1, 6, 6], [7, 3, 3, 2], [1, 8, 9, 2]],
-    halls: [[6, 4, 7, 4], [5, 7, 5, 8]],
-  },
-  // 台地：三级偏心台阶。
-  terrace: {
-    sym: 'organic',
-    rooms: [[1, 1, 9, 2], [2, 4, 8, 2], [4, 7, 6, 2]],
-    halls: [[2, 3, 2, 4], [4, 6, 4, 7]],
-  },
-  // 偏心环：环不在正中，东北角缺一块。
-  loop: {
-    sym: 'organic',
-    rooms: [[1, 1, 9, 1], [1, 1, 1, 4], [1, 4, 6, 1], [6, 2, 1, 6], [3, 9, 7, 1], [3, 6, 1, 3], [3, 6, 4, 1]],
-    halls: [[2, 2, 2, 3], [7, 4, 7, 4], [5, 7, 5, 7]],
-  },
-  // 枝杈：一条主枝 + 三根分叉。
-  branch: {
-    sym: 'organic',
-    rooms: [[1, 1, 3, 9], [4, 3, 3, 2], [6, 3, 3, 2], [7, 5, 3, 3]],
-    halls: [[3, 4, 4, 4], [5, 4, 6, 4], [7, 6, 7, 6]],
-  },
-  // 壁龛：大房 + 右侧两龛 + 底部长廊。
-  alcove: {
-    sym: 'organic',
-    rooms: [[1, 1, 5, 5], [6, 1, 4, 2], [6, 4, 4, 2], [1, 7, 9, 3]],
-    halls: [[5, 2, 6, 2], [5, 5, 6, 5], [5, 6, 5, 8]],
-  },
-  // 漂流：六块散落的小房，靠短廊勉强连起来。
-  drift: {
-    sym: 'organic',
-    rooms: [[1, 2, 3, 2], [4, 1, 2, 3], [6, 4, 3, 2], [1, 5, 2, 3], [4, 7, 3, 2], [7, 7, 3, 3]],
-    halls: [[2, 3, 2, 4], [4, 3, 4, 4], [5, 4, 6, 4], [2, 6, 2, 7], [3, 7, 4, 7], [6, 8, 7, 8]],
-  },
-  // 角房：一条竖廊 + 右上角一整块大房。
-  nook: {
-    sym: 'organic',
-    rooms: [[1, 1, 2, 9], [3, 5, 4, 4], [6, 1, 4, 5]],
-    halls: [[2, 6, 3, 6], [6, 6, 7, 6], [2, 3, 6, 3]],
-  },
-  // 蔓延：六块不等大的房，靠一条折线串起来。
-  sprawl: {
-    sym: 'organic',
-    rooms: [[1, 1, 4, 3], [5, 1, 5, 2], [1, 4, 3, 3], [6, 4, 4, 3], [3, 7, 4, 3], [7, 8, 3, 2]],
-    halls: [[4, 2, 5, 2], [2, 3, 2, 4], [3, 5, 6, 5], [5, 6, 5, 7], [6, 8, 7, 8]],
-  },
-  // 阶梯：一级一级往下折。
-  stair: {
-    sym: 'organic',
-    rooms: [[1, 1, 4, 2], [3, 3, 4, 2], [5, 5, 4, 2], [3, 7, 4, 2], [1, 9, 4, 2]],
-    halls: [[3, 2, 3, 3], [5, 4, 5, 5], [4, 7, 4, 8]],
-  },
-  // 爬道：一条低矮的主廊 + 四角耳室。
-  crawl: {
-    sym: 'organic',
-    rooms: [[1, 4, 9, 3], [1, 1, 2, 2], [8, 1, 2, 2], [1, 8, 2, 2], [8, 8, 2, 2]],
-    halls: [[2, 3, 2, 4], [9, 3, 9, 4], [2, 6, 2, 7], [9, 6, 9, 7]],
-  },
-};
-
-// 渲染：9×9 全墙 → 房间/走廊填地 → 包一圈外墙
+// 渲染：COLS×ROWS 全墙 → 房间/走廊填地 → 包一圈外墙
 function build(id) {
   const L = LAYOUTS[id];
   if (!L) throw new Error('没有这个布局：' + id);
-  const g = Array.from({ length: SIZE }, () => new Array(SIZE).fill('#'));
+  const g = Array.from({ length: ROWS }, () => new Array(COLS).fill('#'));
   const carve = (x, y) => {
-    if (x >= 1 && x <= 9 && y >= 1 && y <= 9) g[y][x] = '.';
+    if (x >= 1 && x <= COLS - 2 && y >= 1 && y <= ROWS - 2) g[y][x] = '.';
   };
   L.rooms.forEach(([x, y, w, h]) => {
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) carve(x + i, y + j);
@@ -300,14 +56,14 @@ function build(id) {
 
 // 连通性：从 (fx,fy) 出发，返回可达集合
 function reach(g, fx, fy) {
-  const seen = Array.from({ length: SIZE }, () => new Array(SIZE).fill(false));
+  const seen = Array.from({ length: ROWS }, () => new Array(COLS).fill(false));
   const q = [[fx, fy]];
   seen[fy][fx] = true;
   while (q.length) {
     const [x, y] = q.shift();
     [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dy]) => {
       const nx = x + dx; const ny = y + dy;
-      if (nx < 0 || ny < 0 || nx >= SIZE || ny >= SIZE) return;
+      if (nx < 0 || ny < 0 || nx >= COLS || ny >= ROWS) return;
       if (seen[ny][nx] || g[ny][nx] === '#') return;
       seen[ny][nx] = true;
       q.push([nx, ny]);
@@ -321,12 +77,12 @@ function layoutAudit() {
   Object.keys(LAYOUTS).forEach((id) => {
     const g = build(id);
     let start = null; let floors = 0;
-    for (let y = 1; y <= 9; y++) for (let x = 1; x <= 9; x++) {
+    for (let y = 1; y <= ROWS - 2; y++) for (let x = 1; x <= COLS - 2; x++) {
       if (g[y][x] !== '#') { floors++; if (!start) start = [x, y]; }
     }
     const seen = reach(g, start[0], start[1]);
     let unreachable = 0;
-    for (let y = 1; y <= 9; y++) for (let x = 1; x <= 9; x++) {
+    for (let y = 1; y <= ROWS - 2; y++) for (let x = 1; x <= COLS - 2; x++) {
       if (g[y][x] !== '#' && !seen[y][x]) unreachable++;
     }
     const ok = unreachable === 0;
@@ -358,7 +114,7 @@ function render(plan, opts) {
     else errs.push(`wall(${x},${y}) 本来就是墙`);
   });
   const put = (ch, x, y) => {
-    if (y < 0 || y >= SIZE || x < 0 || x >= SIZE) { errs.push(`${ch}(${x},${y}) 越界`); return; }
+    if (y < 0 || y >= ROWS || x < 0 || x >= COLS) { errs.push(`${ch}(${x},${y}) 越界`); return; }
     if (g[y][x] !== '.') { errs.push(`${ch}(${x},${y}) 落在墙上（该布局这里是 '${g[y][x]}'）`); return; }
     g[y][x] = ch;
   };
@@ -391,12 +147,12 @@ function autoPlace(g, plan, errs) {
   if (!keys.length) return;
   const KEYCH = 'un@yrkLOQSXMKJTv!';
   const anchor = [];
-  for (let y = 0; y < SIZE; y++) {
-    for (let x = 0; x < SIZE; x++) if (KEYCH.indexOf(g[y][x]) >= 0) anchor.push([x, y]);
+  for (let y = 0; y < ROWS; y++) {
+    for (let x = 0; x < COLS; x++) if (KEYCH.indexOf(g[y][x]) >= 0) anchor.push([x, y]);
   }
   const near = (x, y) => anchor.some(([ax, ay]) => Math.abs(ax - x) <= 1 && Math.abs(ay - y) <= 1);
   const findCh = (ch) => {
-    for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) if (g[y][x] === ch) return [x, y];
+    for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) if (g[y][x] === ch) return [x, y];
     return null;
   };
   const entry = findCh('n') || findCh('@');
@@ -410,8 +166,8 @@ function autoPlace(g, plan, errs) {
     return !seen[exit[1]][exit[0]];
   };
   const cand = [];
-  for (let y = 1; y <= 9; y++) {
-    for (let x = 1; x <= 9; x++) {
+  for (let y = 1; y <= ROWS - 2; y++) {
+    for (let x = 1; x <= COLS - 2; x++) {
       if (g[y][x] !== '.') continue;
       if (near(x, y)) continue;
       let walls = 0;
@@ -424,7 +180,7 @@ function autoPlace(g, plan, errs) {
   cand.sort((a, b) => b.walls - a.walls || a.y - b.y || a.x - b.x);
   const taken = new Set();
   const place = (x, y, ch) => {
-    if (x < 1 || x > 9 || y < 1 || y > 9) return false;
+    if (x < 1 || x > COLS - 2 || y < 1 || y > ROWS - 2) return false;
     if (g[y][x] !== '.') return false;
     if (taken.has(x + ',' + y)) return false;
     if (near(x, y)) return false;
@@ -445,7 +201,7 @@ function autoPlace(g, plan, errs) {
       if (!place(c.x, c.y, ch)) continue;
       left--;
       if (plan.sym && left > 0) {
-        const mx = 10 - c.x;
+        const mx = COLS - 1 - c.x;
         if (mx !== c.x && place(mx, c.y, ch)) left--;
       }
     }
@@ -471,7 +227,7 @@ function audit(plan, map) {
   // 连通：从入口走到上楼（把门当墙时也必须可达，除非门就是唯一路——那也算连通）
   let from = null; let to = null;
   map.forEach((row, y) => {
-    for (let x = 0; x < SIZE; x++) {
+    for (let x = 0; x < COLS; x++) {
       if (row[x] === 'n' || row[x] === '@') from = [x, y];
       if (row[x] === 'u') to = [x, y];
     }
@@ -480,7 +236,7 @@ function audit(plan, map) {
   if (from) {
     const seen = reachMap(map, from[0], from[1]);
     let iso = 0;
-    map.forEach((row, y) => { for (let x = 0; x < SIZE; x++) if (row[x] !== '#' && !seen[y][x]) iso++; });
+    map.forEach((row, y) => { for (let x = 0; x < COLS; x++) if (row[x] !== '#' && !seen[y][x]) iso++; });
     if (iso) errs.push(`${iso} 格不可达`);
     if (to && !seen[to[1]][to[0]]) errs.push('入口到上楼不连通');
   }
@@ -488,14 +244,15 @@ function audit(plan, map) {
 }
 
 function reachMap(map, fx, fy) {
-  const seen = Array.from({ length: SIZE }, () => new Array(SIZE).fill(false));
+  const H = map.length, W = map[0].length;   // 按图自身尺寸（旧世界 11×11 也能审）
+  const seen = Array.from({ length: H }, () => new Array(W).fill(false));
   const q = [[fx, fy]];
   seen[fy][fx] = true;
   while (q.length) {
     const [x, y] = q.shift();
     [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dy]) => {
       const nx = x + dx; const ny = y + dy;
-      if (nx < 0 || ny < 0 || nx >= SIZE || ny >= SIZE) return;
+      if (nx < 0 || ny < 0 || nx >= W || ny >= H) return;
       if (seen[ny][nx] || map[ny][nx] === '#') return;
       seen[ny][nx] = true;
       q.push([nx, ny]);
@@ -504,7 +261,7 @@ function reachMap(map, fx, fy) {
   return seen;
 }
 
-module.exports = { LAYOUTS, build, reach, layoutAudit, render, audit, reachMap, SIZE };
+module.exports = { LAYOUTS, build, reach, layoutAudit, render, audit, reachMap, COLS, ROWS };
 
 if (require.main === module) {
   const argv = process.argv.slice(2);

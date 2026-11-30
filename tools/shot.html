@@ -31,26 +31,26 @@
   const src = {
     // 首局立誓页（runs=0）：只有「不立誓」可选，其余五条锁着但内容全可见——不带 dev=1，正是用户看到的形态
     vowfirst: base,
-    floor5: base + '?dev=1#demo=4,2,8',
-    battle: base + '?dev=1#demo=0,2,3',
-    battletwice: base + '?dev=1#demo=0,2,3',
-    battleblock: base + '?dev=1#demo=0,2,3',
+    floor5: base + '?dev=1#demo=4,4,8',
+    battle: base + '?dev=1#demo=0,7,2',
+    battletwice: base + '?dev=1#demo=0,7,2',
+    battleblock: base + '?dev=1#demo=0,7,2',
     // 2026-11-30 05:xx：站位 (5,5) 在 46 层新图里本身就是怪格（咬齿），改站 (4,5) 朝右
-    prep: base + '?dev=1#demo=3,4,5',
+    prep: base + '?dev=1#demo=3,2,5',
     // 战前面板的四张卡（第 5 层起）：三张打法 + 直接开打同屏。第 4 层只有三张（缠斗要 s.floor ≥ 4），
     // 所以 `prep` 那张截图从来拍不到缠斗卡——2026-11-25 焦点D 修的那处（副标题抄了战斗面板整块、
     // 带 emoji、重复卡名、「+40 血」用加号指向掉的血）在 57 张截图里一张都没露过脸。
-    prep4: base + '?dev=1#demo=4,3,4',
+    prep4: base + '?dev=1#demo=4,3,6',
     // 缠斗：第 5 层（map 下标 4）战前面板上的第三把打法。2026-11-30 05:xx 重锚：
     // 46 层重排后 (6,5) 不再是吸血鬼 'V'（旧 13 层世界的怪），这张卡在截图里"面板 缺"了三轮。
     // 新落点＝锈塔·第一枚齿（idx 4）的 咬齿 'z'(3,3)，站 (3,4) 朝上；血池下调到 900，
     // 让这一战的承伤（51）过 5% 门槛（45）——否则"小架不弹面板"，卡永远不出现。
-    tanglebattle: base + '?dev=1#demo=4,3,4',
+    tanglebattle: base + '?dev=1#demo=4,3,6',
     // 架盾：第 4 层（idx 3）的 咬齿 'z'(5,5)，站 (4,5) 朝右（(5,4) 与 (5,6) 都是墙，只有左右两格可站）
-    guardbattle: base + '?dev=1#demo=3,4,5',
+    guardbattle: base + '?dev=1#demo=3,2,5',
     // 本层威胁读数：第 6 层起才有（信息类元素排在两把打法之后）。灰塔·炉底（idx 5）的 炉壳 'q'(1,3)，
     // 站 (2,3) 朝左——同层另有 3 只灰蛾，抹掉目标后「还剩 4 只」的读数才立得住
-    threatbattle: base + '?dev=1#demo=5,2,3',
+    threatbattle: base + '?dev=1#demo=5,6,3',
     // 主塔的秦权摊（2026-11-30 自检）：`#demo=2` 是 13 层旧世界的「主塔第 3 层」，
     // 46 层重排后第 2 层是**锈塔第 3 层** ⇒ 这张「主塔摊」取景其实一直开着齿塔的旧秤，
     // regress 的「主塔 vs 齿塔」两档比较也因此在比两个齿塔（`note` 两边都是 SHOWN，常红）。
@@ -67,10 +67,10 @@
     // 三张并排才比得出「材质语言」差在哪儿。先拍再评，别先改颜色。
     rust: base + '?dev=1#demo=13,5,5',
     ash: base + '?dev=1#demo=16,4,4',
-    bell: base + '?dev=1#demo=19,4,9',
+    bell: base + '?dev=1#demo=19,2,10',
     // 钟塔第 7 层的新叙事屏（2026-11-30）：13 层里此前只有进塔那一屏，这屏是唯一的例外。
     // 站位就落在锚点那一层（19），只为拍它自己——背景取景按塔自动选，验证「说到哪、站着的是哪」。
-    belltalk: base + '?dev=1#demo=19,4,9',
+    belltalk: base + '?dev=1#demo=19,2,10',
     // 楼层卡（第 6 层＝灰塔第 1 层，第二章那张「第二章 · 灰 · 第 1 层」）：
     // 它必须浮在棋盘**之上**——卡高 116px，竖屏顶在棋盘上沿，被压住就等于整张看不见。
     floorcard: base + '?dev=1#demo=5,4,5',
@@ -89,7 +89,7 @@
     adsend: base + '?ads=1&dev=1',
     // 第八勇者线全链路：开局落在钟塔·暗面（下标 23）的 (7,8)，右移一步踩 (8,8) 的断裂佩剑
     // （2026-11-30 05:xx：旧世界是第 5 层 (6,1)/(7,1)，46 层重排后那张图里全是墙）
-    sword: base + '?dev=1#demo=23,7,8',
+    sword: base + '?dev=1#demo=23,5,12',
     // 第 2–3 层散落物换位后的样子：固定种子，截图可复现（换位只挪 p/$，骨架不变）
     floor2: base + '?dev=1#demo=1,3,1,424242',
     floor3: base + '?dev=1#demo=2,3,1,424242',
@@ -273,10 +273,10 @@
           sP.atk = 40; sP.def = 20; sP.hp = 800; sP.maxHp = 1000;
           sP.flags.hasBlock = true;
           // 造一条「上次对这只用过格挡」的记忆，截图上能看到面板脚下那行
-          const above = E.tile(5, 5);
+          const above = E.tile(1, 5);
           if (above) sP.flags['tac_' + above] = { p: 'b', d: 176 };
           T.refreshHud();
-          w.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'ArrowRight' }));
+          w.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'ArrowLeft' }));
           await wait(520);
           q2push('prepOpts=' + Array.prototype.slice.call(d.querySelectorAll('#prepOpts .prep-opt'))
             .map((x) => x.dataset.pick).join(','));
@@ -360,7 +360,7 @@
           sTh.flags.hasBlock = true;
           T.refreshHud();
           w.__battleSpeed = 30;
-          w.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'ArrowLeft' }));
+          w.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'ArrowRight' }));
           await wait(320);
           // 同一屏上「架盾 此后 N 场」与「这一层还剩 N 只」必须是同一个数（差 1 会被读成算错）
           q2push('bsGuardSame=' + prepText('guard'));
@@ -368,7 +368,7 @@
           await wait(300);
           const tb = d.getElementById('bsThreat');
           q2push('bsThreat=' + (tb && !tb.hidden ? tb.textContent.replace(/\s+/g, ' ').trim() : 'HIDDEN')
-            + ' threat=' + JSON.stringify(E.floorThreat(undefined, { x: 1, y: 3 }))
+            + ' threat=' + JSON.stringify(E.floorThreat(undefined, { x: 7, y: 3 }))
             + ' ' + panelBudget(d));
         }
         if (scene === 'guardbattle') {
@@ -386,7 +386,7 @@
           const cnt = E.floorMonsterCount();
           const canG = E.canGuard();
           w.__battleSpeed = 30;
-          w.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'ArrowRight' }));
+          w.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'ArrowLeft' }));
           await wait(320);
           q2push('bsGuard=' + prepText('guard')
             + ' guard=' + guardDmg + ' plain=' + plainG + ' count=' + cnt + ' can=' + canG);
@@ -652,7 +652,7 @@
         q2push('achEdge=' + (w.Achievements && w.Achievements.isUnlocked('edge') ? 'in' : 'MISS'));
         // 传送塔顶（无名塔·塔顶＝下标 44；公主 T 在 (2,4)，站 (3,4) 左移一步踩上。
         // 2026-11-30 05:xx：旧世界是第 12 层 (5,2) → (5,1)，46 层重排后那套坐标全落空。）
-        sw2.floor = 44; sw2.x = 3; sw2.y = 4;
+        sw2.floor = 44; sw2.x = 3; sw2.y = 7;
         sw2.flags.relic_edge = true;
         T.refreshHud();
         await wait(150);

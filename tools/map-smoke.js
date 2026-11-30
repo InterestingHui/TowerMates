@@ -14,7 +14,7 @@ require('../js/story.js');
 require('../js/engine.js');
 const D = global.GAME_DATA;
 const E = window.Engine;
-const SIZE = 11;
+const COLS = 9, ROWS = 15;
 
 let fail = 0;
 const ok = (c, m) => { if (c) console.log('✓ ' + m); else { fail++; console.log('✗ ' + m); } };
@@ -40,7 +40,7 @@ D.towers.forEach((t) => {
     const map = s.maps[fi];
     let n = null; let u = null;
     map.forEach((row, y) => {
-      for (let x = 0; x < SIZE; x++) {
+      for (let x = 0; x < COLS; x++) {
         if (row[x] === 'n' || row[x] === '@') n = n || [x, y];
         if (row[x] === 'u') u = [x, y];
       }
@@ -53,7 +53,7 @@ D.towers.forEach((t) => {
     let moved = false;
     for (const [dx, dy] of dirs) {
       const nx = n[0] + dx; const ny = n[1] + dy;
-      if (ny < 1 || ny > 9 || nx < 1 || nx > 9) continue;
+      if (ny < 1 || ny > ROWS - 2 || nx < 1 || nx > COLS - 2) continue;
       const c = map[ny][nx];
       if (c === '#' || c === 'u' || D.monsters[c] || c === 'y' || c === 'r') continue;
       s.x = n[0]; s.y = n[1];

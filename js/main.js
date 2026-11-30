@@ -1064,9 +1064,10 @@
       const spot = def.spot(s);
       let cx, cy, T;
       T = Renderer.getTile();
-      const board = T * 11;
-      const ox = (rect.width - board) / 2;   // 棋盘在 stage 里的横向起点
-      const oy = (rect.height - board) / 2;
+      const boardW = T * Renderer.getCols();   // 棋盘不一定是正方形（竖屏 9×15）
+      const boardH = T * Renderer.getRows();
+      const ox = (rect.width - boardW) / 2;    // 棋盘在 stage 里的横向起点
+      const oy = (rect.height - boardH) / 2;
       cx = ox + spot.x * T + T / 2;
       cy = oy + spot.y * T + T / 2;
       // 卡片摆位：目标在左半→卡片放右侧；在上半→卡片放下方；反之亦然
@@ -2337,9 +2338,10 @@
     if (probeIcon && !Renderer.paintIcon(probeIcon, ch, ICON_CARD)) probeIcon.remove();
     // 定位：贴着怪物格下方（棋盘在 stage 里居中，需要算出棋盘起点），屏幕边缘时往回缩
     const T = Renderer.getTile ? Renderer.getTile() : 48;
-    const board = T * 11;
-    const ox = (el.stage.clientWidth - board) / 2;
-    const oy = (el.stage.clientHeight - board) / 2;
+    const boardW = T * (Renderer.getCols ? Renderer.getCols() : 11);
+    const boardH = T * (Renderer.getRows ? Renderer.getRows() : 11);
+    const ox = (el.stage.clientWidth - boardW) / 2;
+    const oy = (el.stage.clientHeight - boardH) / 2;
     let cx = ox + (tx + 0.5) * T;
     let cy = oy + (ty + 1.35) * T;
     requestAnimationFrame(() => {
@@ -5074,10 +5076,12 @@
           el.cfgOverlay.classList.contains('show') || el.choiceOverlay.classList.contains('show') ||
           el.echoOverlay.classList.contains('show')) return;
       const rect = el.canvas.getBoundingClientRect();
-      const size = rect.width / 11;
+      const cols = Renderer.getCols ? Renderer.getCols() : 11;
+      const rows = Renderer.getRows ? Renderer.getRows() : 11;
+      const size = rect.width / cols;
       const x = Math.floor((e.clientX - rect.left) / size);
       const y = Math.floor((e.clientY - rect.top) / size);
-      if (x < 0 || y < 0 || x > 10 || y > 10) return;
+      if (x < 0 || y < 0 || x >= cols || y >= rows) return;
       clickMove(x, y);
     });
 
@@ -5088,10 +5092,12 @@
       const s = Engine.state();
       if (!s || covered()) return;
       const rect = el.canvas.getBoundingClientRect();
-      const size = rect.width / 11;
+      const cols = Renderer.getCols ? Renderer.getCols() : 11;
+      const rows = Renderer.getRows ? Renderer.getRows() : 11;
+      const size = rect.width / cols;
       const x = Math.floor((e.clientX - rect.left) / size);
       const y = Math.floor((e.clientY - rect.top) / size);
-      if (x < 0 || y < 0 || x > 10 || y > 10) return;
+      if (x < 0 || y < 0 || x >= cols || y >= rows) return;
       const ch = Engine.tile(x, y);
       const m = D.monsters[ch];
       if (!m || m.ghost) return;

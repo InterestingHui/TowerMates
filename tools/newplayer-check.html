@@ -79,7 +79,7 @@ function load(url) {
     }
 
     // ===== B. 战意：战斗中首见能不能自解释 =====
-    await load('/index.html?dev=1&p=d3#demo=0,4,5');
+    await load('/index.html?dev=1&p=d3#demo=0,6,1');
     w = f.contentWindow; d = f.contentDocument;
     await waitFor(() => { try { return w.__tm && w.Engine && w.Engine.state && w.Engine.state(); } catch (e) { return null; } }, 10000);
     await wait(500);
@@ -90,8 +90,9 @@ function load(url) {
       st.flags['traitSeen_double'] = 1;
       w.__tm.refreshHud();
       // 砚在第 3 层 (5,5)——但这里在第 1 层，先打同行右侧普通怪 B(6,5) 看普通怪不吃战意。
-      // resolveBattle 收的是「相对玩家的格子偏移」，x=4 时 B 在 +2；写 +1 会指向空格子、面板根本不开（假绿）
-      w.__tm.resolveBattle(2, 0);
+      // resolveBattle 收的是「相对玩家的格子偏移」：2026-11-30 棋盘改 9×15 后，
+      // 锈塔·门厅的普通怪在 (7,1)，玩家站 (6,1)，偏移 +1 正对它（旧图是 (6,5) 的 +2）。
+      w.__tm.resolveBattle(1, 0);
       await wait(400);
       const bsLine = d.getElementById('battleScene');
       const panelShown = !!bsLine && bsLine.classList.contains('show');
@@ -113,7 +114,7 @@ function load(url) {
       const raw = JSON.parse(w.localStorage.getItem('towermates_meta') || '{}');
       raw.memory = Object.assign({}, raw.memory || {}, { runs: 2, marginCounts: { A: 1 }, marginBest: 'A' });
       w.localStorage.setItem('towermates_meta', JSON.stringify(raw));
-      await load('/index.html?dev=1&p=d5#demo=0,4,5');
+      await load('/index.html?dev=1&p=d5#demo=0,6,1');
       w = f.contentWindow; d = f.contentDocument;
       await waitFor(() => { try { return w.__tm && w.Engine && w.Engine.state && w.Engine.state(); } catch (e) { return null; } }, 10000);
       await wait(500);
@@ -130,7 +131,7 @@ function load(url) {
     }
 
     // ===== D. 结算摘要折叠：新玩家能不能发现被折叠的信息 =====
-    await load('/index.html?dev=1&p=d4#demo=0,4,5');
+    await load('/index.html?dev=1&p=d4#demo=0,6,1');
     w = f.contentWindow; d = f.contentDocument;
     const st0 = await waitFor(() => { try { return w.__tm && w.Engine && w.Engine.state && w.Engine.state(); } catch (e) { return null; } }, 10000);
     if (!st0) { rec('D0 游戏未就绪', false, 'Engine.state 为空'); throw new Error('engine not ready'); }
@@ -155,7 +156,7 @@ function load(url) {
 
     // ===== F. 最近两轮新内容：图鉴分区签 / 折戟预告 / 罗盘徽记 / 第七格条件 =====
     // F1/F2 图鉴分区签可辨识可跳转（新玩家要知道「成就」在下面）
-    await load('/index.html?dev=1&p=f1#demo=0,4,5');
+    await load('/index.html?dev=1&p=f1#demo=0,6,1');
     w = f.contentWindow; d = f.contentDocument;
     await waitFor(() => { try { return w.__tm && w.__tm.openCollection && w.Engine.state(); } catch (e) { return null; } }, 10000);
     await wait(400);
@@ -176,7 +177,7 @@ function load(url) {
       const raw = JSON.parse(w.localStorage.getItem('towermates_meta') || '{}');
       raw.memory = Object.assign({}, raw.memory || {}, { runs: 3, falls: 1, lastFallFloor: 5 });
       w.localStorage.setItem('towermates_meta', JSON.stringify(raw));
-      await load('/index.html?dev=1&p=f3#demo=0,4,5');
+      await load('/index.html?dev=1&p=f3#demo=0,6,1');
       w = f.contentWindow; d = f.contentDocument;
       await waitFor(() => { try { return w.__tm && w.__tm.showDeath && w.Engine.state(); } catch (e) { return null; } }, 10000);
       await wait(400);
@@ -190,7 +191,7 @@ function load(url) {
       rec('F3 第 2 次折戟预告「再折戟 1 次」', briefTxt.indexOf('再折戟 1 次') >= 0, briefTxt.match(/再折戟[^；。<]*/)?.[0].slice(0, 28) || '未出现');
     }
     // F4 罗盘徽记：触屏没有 hover，点一下要能念出含义（新玩家看到「🧭 3」不会知道是什么）
-    await load('/index.html?dev=1&p=f4#demo=0,4,5');
+    await load('/index.html?dev=1&p=f4#demo=0,6,1');
     w = f.contentWindow; d = f.contentDocument;
     await waitFor(() => { try { return w.__tm && w.Engine.state(); } catch (e) { return null; } }, 10000);
     await wait(500);
@@ -246,7 +247,7 @@ function load(url) {
       }
     }
     // E5 死亡面板折戟行：新玩家第一次死，能从结算页看懂「折戟 ×N · 上次倒在第 M 层」吗
-    await load('/index.html?dev=1&p=e5#demo=0,4,5');
+    await load('/index.html?dev=1&p=e5#demo=0,6,1');
     w = f.contentWindow; d = f.contentDocument;
     await waitFor(() => { try { return w.__tm && w.__tm.showDeath && w.Engine.state(); } catch (e) { return null; } }, 10000);
     await wait(400);
@@ -417,7 +418,9 @@ function load(url) {
     }
 
     // ===== G. 商店折叠不藏能力（焦点 C 三轮）=====
-    await load('/index.html?dev=1&p=g1#demo=2,4,6');
+    // 2026-11-30：折叠首屏只发生在**这座塔的第一台秤**上。锈塔货单只有三样（无盾谱/无钥匙），
+    // 旧探针在第 3 层永远量不到折叠——改到主塔第一台秤（无名塔·前厅，idx 29）。
+    await load('/index.html?dev=1&p=g1#demo=29,1,5');
     w = f.contentWindow; d = f.contentDocument;
     await waitFor(() => { try { return w.__tm && w.__tm.openShop && w.Engine.state(); } catch (e) { return null; } }, 10000);
     await wait(500);
@@ -448,12 +451,15 @@ function load(url) {
       const hasBook1 = items1.some((n) => /半部盾谱/.test(n.textContent || ''));
       rec('G3 已学格挡时盾谱退回折叠', !hasBook1 && items1.length > 0, `首屏 ${items1.length} 行 · 含盾谱 ${hasBook1 ? 'Y' : 'N'}`);
       const more = d.querySelector('.si-more, #shopMore, .shop-more');
-      rec('G4 有「更多货」展开入口', !!more, more ? (more.textContent || '').trim().slice(0, 28) : '缺失');
+      // G4 断言的是「折起来的那件东西必须还念得出名字」——2026-11-29 把黄钥匙折出首屏换回 5 行预算，
+      // 若摘要不点名，玩家就只剩「更多货 · N 件」这句，等于把一件商品藏成未知数。
+      rec('G4 折叠摘要点名被藏起的货（含黄钥匙）', !!more && /黄钥匙/.test(more.textContent || ''),
+        more ? (more.textContent || '').trim().slice(0, 28) : '缺失');
     }
 
     // ===== H. 漏斗补口径：逐层到达 + 打法使用（真人数据漏斗的前置，2026-11-15）=====
     // run_end 只说「死在第几层」，看不出中间在哪掉队；打法计数回答「三个按钮有没有人按」。
-    await load('/index.html?dev=1&p=h1#demo=0,4,5');
+    await load('/index.html?dev=1&p=h1#demo=0,6,1');
     w = f.contentWindow; d = f.contentDocument;
     await waitFor(() => { try { return w.__tm && w.Engine && w.Engine.state(); } catch (e) { return null; } }, 10000);
     await wait(500);
@@ -472,7 +478,7 @@ function load(url) {
       const reachAfter = w.__tm.funnel().filter((x) => x.ev === 'floor_reach').length;
       rec('H1 进层记 floor_reach（连进两次只记一条）', reachAfter - reachBefore === 1, `增 ${reachAfter - reachBefore} 条（应为 1）`);
 
-      // 打法：第一层 x=4 时 B 在 x=6（同一行隔一格），resolveBattle 直接算目标格、不要求贴脸。
+      // 打法：第一层玩家站 (6,1)、锈鼠在 (7,1)，resolveBattle 直接算目标格、不要求贴脸。
       // 2026-11-24：格挡的选择挪到战前面板——先让这一战「值得挡」（承伤 ≥5% 上限），
       // 否则小架根本不弹面板，测到的是「没得选」而不是「选了要记账」。
       st.hp = 400; st.maxHp = 400;
@@ -480,7 +486,7 @@ function load(url) {
       w.__prepPanel = true;      // 2026-11-28：正式流程不弹面板，探针显式打开（这一段要看到面板本身）
       w.__prepAuto = false;      // 且不自动选卡（格挡卡在不在）
       w.__tm.refreshHud();
-      w.__tm.resolveBattle(2, 0);
+      w.__tm.resolveBattle(1, 0);
       await wait(450);
       const prep2 = d.getElementById('prepOverlay');
       const prepOn2 = !!prep2 && prep2.classList.contains('show');
