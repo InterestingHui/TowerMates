@@ -3908,6 +3908,21 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
   ok(sunk.length === 0, `舞台浮层都压在画布之上（≤${zGame} 的：${sunk.join(' / ') || '无'}）`);
 }
 
+// forge --emit --write 的段尾锚（2026-11-30 18:5x 踩的坑）。
+// data.js 在 Windows 上是 CRLF，而旧锚写死 '\n  ];\n' ⇒ indexOf 返回 -1 ⇒ end=4 ⇒
+// src.slice(end) 把整份旧段又抄了一遍（1761 → 3212 行、两份 `const floors`，页面直接 SyntaxError）。
+// 契约三条：①data.js 只许有一份 floors 段 ②锚不许带尾随 \n ③找不到结尾必须报错退出、不许拿 -1 往下走。
+{
+  const dataSrc2 = require('fs').readFileSync(require('path').join(__dirname, '..', 'js', 'data.js'), 'utf8');
+  const forgeSrc = require('fs').readFileSync(require('path').join(__dirname, 'forge.js'), 'utf8');
+  const cnt = (dataSrc2.match(/const floors = \[/g) || []).length;
+  ok(cnt === 1, `data.js 只有一份 floors 段（实际 ${cnt} 份——多份＝写入时锚点没命中，整段被抄了两遍）`);
+  ok(forgeSrc.indexOf("src.indexOf('\\n  ];\\n', start)") < 0,
+    "forge 的段尾锚不带尾随 \\n（CRLF 文件下会 miss 成 -1）");
+  ok(/endIdx\s*<\s*0[\s\S]{0,80}process\.exit\(1\)/.test(forgeSrc),
+    'forge 找不到段尾时报错退出，不拿 -1 去 slice');
+}
+
 console.log(`挑战码 / 触控 / 桥接 / 视图模型单测：${pass} 项通过${bad ? `，${bad} 项失败` : ''}`);
 
 process.exit(bad ? 1 : 0);

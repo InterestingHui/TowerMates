@@ -486,8 +486,16 @@ if (require.main === module) {
       const src = fs.readFileSync(p, 'utf8');
       const start = src.indexOf('  const floors = [');
       if (start < 0) { console.error('data.js 里找不到 floors 段'); process.exit(1); }
-      const end = src.indexOf('\n  ];\n', start) + '\n  ];'.length;
-      fs.writeFileSync(p, src.slice(0, start) + block + src.slice(end), 'utf8');
+      // 段尾锚不能带尾随 \n：data.js 在 Windows 上是 CRLF（2026-11-30 实测 1761 行全 CRLF），
+      // 原先写死 '\n  ];\n' 找不到 ⇒ indexOf 返回 -1 ⇒ end=4，把整份旧段又抄了一遍（data.js 3212 行）。
+      // 用不带尾行的锚 + 找不到就报错，绝不带着 -1 往下走。
+      const endIdx = src.indexOf('\n  ];', start);
+      if (endIdx < 0) { console.error('data.js 的 floors 段找不到结尾（\n  ];）'); process.exit(1); }
+      const end = endIdx + '\n  ];'.length;
+      // 写回时跟随原文件行尾，别制造混合行尾
+      const eol = src.indexOf('\r\n') >= 0 ? '\r\n' : '\n';
+      const outBlock = eol === '\n' ? block : block.replace(/\n/g, eol);
+      fs.writeFileSync(p, src.slice(0, start) + outBlock + src.slice(end), 'utf8');
       console.log(`✓ 已写入 js/data.js（${out.length} 层）`);
       process.exit(0);
     }

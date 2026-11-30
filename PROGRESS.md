@@ -46,6 +46,7 @@
 | 自动@15:29 | [已收] 加练叙事（体检·只读）+ 变体 4 自检六面深挖（谨慎模式：零代码改动） | 15:29 | PROGRESS.md / 工作日志 |
 | 用户@16:35 | [已收·含部署] **46 层地图重做**：布局改为「房间 + 声明式连接」，密度 0.66→0.51、房间 2.8→5.1、空地 22→10、死路 0.4→0.8，空间分 11→70（38/46 及格）；新增 spatial-audit/draft/rooms-view/door-audit 四把尺子；终局血量 62.6%→40.4% | 17:20 | tools/{layouts,plans,forge,spatial-audit,draft,rooms-view,door-audit}.js / js/data.js / tools/{shot,trait-check,newplayer-check,vp-modal-check}.html |
 | 自动@17:45 | [已收] 六版地图落地核数（check/engine/code/sim/spatial 五件对齐账本）+ 变体1 换视角诊断（楼层卡 tip vs 新几何，查出 4 硬 1 弱）+ 加练游戏性焦点B（首分钟 12 步 / 40.2 秒对白·只读） | 18:13 | PROGRESS.md |
+| 自动@18:53 | [执行中] 楼层卡 tip/note 按七版几何重写（4/8/12/15/18 + 42 弱）+ 加练社交 + 变体2 校准 | 18:53 | tools/plans.js / js/data.js / PROGRESS.md |
 
 
 
