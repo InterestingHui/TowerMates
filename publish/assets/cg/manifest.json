@@ -39,7 +39,7 @@
       "size": "860x1800",
       "bytes": 213176,
       "sha1": "d50624230f",
-      "mtime": "2026-11-29"
+      "mtime": "2026-11-30"
     },
     {
       "file": "assets/cg/carve.webp",
@@ -48,7 +48,7 @@
       "size": "860x1800",
       "bytes": 218016,
       "sha1": "0495c83b7d",
-      "mtime": "2026-11-29"
+      "mtime": "2026-11-30"
     },
     {
       "file": "assets/cg/core.webp",
@@ -57,7 +57,7 @@
       "size": "860x1800",
       "bytes": 203086,
       "sha1": "659385b49e",
-      "mtime": "2026-11-29"
+      "mtime": "2026-11-30"
     },
     {
       "file": "assets/cg/corridor.webp",
@@ -66,7 +66,7 @@
       "size": "860x1800",
       "bytes": 216310,
       "sha1": "c3541b1ee3",
-      "mtime": "2026-11-29"
+      "mtime": "2026-11-30"
     },
     {
       "file": "assets/cg/dawn.webp",
@@ -75,7 +75,7 @@
       "size": "860x1800",
       "bytes": 125806,
       "sha1": "045351b5ce",
-      "mtime": "2026-11-29"
+      "mtime": "2026-11-30"
     },
     {
       "file": "assets/cg/empty.webp",
@@ -84,7 +84,7 @@
       "size": "860x1800",
       "bytes": 216244,
       "sha1": "9edcfb1ef4",
-      "mtime": "2026-11-29"
+      "mtime": "2026-11-30"
     },
     {
       "file": "assets/cg/forge.webp",
@@ -93,7 +93,7 @@
       "size": "860x1800",
       "bytes": 292740,
       "sha1": "fdeb4db460",
-      "mtime": "2026-11-29"
+      "mtime": "2026-11-30"
     },
     {
       "file": "assets/cg/gate.webp",
@@ -102,7 +102,7 @@
       "size": "860x1800",
       "bytes": 312862,
       "sha1": "3ea1cb17ea",
-      "mtime": "2026-11-29"
+      "mtime": "2026-11-30"
     },
     {
       "file": "assets/cg/intro1.webp",
@@ -111,34 +111,34 @@
       "size": "860x1800",
       "bytes": 275544,
       "sha1": "2f492898a4",
-      "mtime": "2026-11-29"
+      "mtime": "2026-11-30"
     },
     {
       "file": "assets/cg/intro2.webp",
       "scene": "intro2",
       "prompt": "a cold moonlit throne hall at midnight, a king in his mid-forties standing before his high throne, a strong broad-shouldered build, a heavy dark iron crown on his head, thick fur lined robes with an ermine collar over a plain dark tunic, a weathered strong face tight with grief, jaw clenched, tears on his cheeks, short dark hair with grey at the temples, a close trimmed dark beard, he holds out a small folded white embroidered handkerchief toward the camera with one trembling hand, his other hand half raised in a silent plea, shot from the eye level of the person standing in front of him, at arm's length, the white handkerchief catches the soft light, torn banners hanging from tall columns behind him, moonlight pouring down through broken windows high above, warm golden candlelight on his hands and the handkerchief, cold blue shadow behind, dust motes drifting",
       "size": "860x1800",
-      "bytes": 191144,
-      "sha1": "493ffa1c26",
-      "mtime": "2026-11-29"
+      "bytes": 234758,
+      "sha1": "a225784080",
+      "mtime": "2026-11-30"
     },
     {
       "file": "assets/cg/intro3.webp",
       "scene": "intro3",
       "prompt": "a young man kneeling on one knee in a dark stone chapel, both hands stacked on the pommel of a short iron sword planted point-down between the flagstones, his head bowed low over his hands, shoulders set, back straight, a small white embroidered handkerchief tied around his sword hand, one corner hanging loose, a taller iron candle stand beside his knee, the flame at the height of his hands, the flame is the single brightest point in the whole frame, lighting his hands and the sword hilt, the flagstones around him stay in deep shadow, no bright floor, no light pool on the ground, seen from a low three-quarter angle behind him, a rough wooden shield leaning against his knee, bare stone walls and a low vault above, cold air, dust, no throne, no chair, no dais, no statue, no idol, one figure only",
       "size": "860x1800",
-      "bytes": 113666,
-      "sha1": "abe7a91e20",
-      "mtime": "2026-11-29"
+      "bytes": 186464,
+      "sha1": "a08e9bf24b",
+      "mtime": "2026-11-30"
     },
     {
       "file": "assets/cg/intro4.webp",
       "scene": "intro4",
       "prompt": "the gate of a black tower at dawn seen from outside, one small hooded figure rendered as a pure black silhouette walking toward the open gate, warm light spilling from the doorway, cold mist on the ground",
       "size": "860x1800",
-      "bytes": 94184,
-      "sha1": "41c313e6be",
-      "mtime": "2026-11-29"
+      "bytes": 94864,
+      "sha1": "7cbbf39129",
+      "mtime": "2026-11-30"
     },
     {
       "file": "assets/cg/ledger.webp",
@@ -147,7 +147,7 @@
       "size": "860x1800",
       "bytes": 238920,
       "sha1": "acfc6d432b",
-      "mtime": "2026-11-29"
+      "mtime": "2026-11-30"
     },
     {
       "file": "assets/cg/market.webp",
@@ -156,7 +156,7 @@
       "size": "860x1800",
       "bytes": 234832,
       "sha1": "0a8edabcd6",
-      "mtime": "2026-11-29"
+      "mtime": "2026-11-30"
     },
     {
       "file": "assets/cg/namewall.webp",
@@ -165,7 +165,7 @@
       "size": "860x1800",
       "bytes": 215824,
       "sha1": "7ff78c4738",
-      "mtime": "2026-11-29"
+      "mtime": "2026-11-30"
     },
     {
       "file": "assets/cg/passage.webp",
@@ -174,7 +174,7 @@
       "size": "860x1800",
       "bytes": 227952,
       "sha1": "aaf42faef6",
-      "mtime": "2026-11-29"
+      "mtime": "2026-11-30"
     },
     {
       "file": "assets/cg/reddoor.webp",
@@ -183,7 +183,7 @@
       "size": "860x1800",
       "bytes": 309860,
       "sha1": "82c9d405d1",
-      "mtime": "2026-11-29"
+      "mtime": "2026-11-30"
     },
     {
       "file": "assets/cg/ridge.webp",
@@ -192,7 +192,7 @@
       "size": "860x1800",
       "bytes": 276880,
       "sha1": "22d986e877",
-      "mtime": "2026-11-29"
+      "mtime": "2026-11-30"
     },
     {
       "file": "assets/cg/roof.webp",
@@ -201,7 +201,7 @@
       "size": "860x1800",
       "bytes": 181942,
       "sha1": "c87264ead2",
-      "mtime": "2026-11-29"
+      "mtime": "2026-11-30"
     },
     {
       "file": "assets/cg/stairs.webp",
@@ -210,7 +210,7 @@
       "size": "860x1800",
       "bytes": 257260,
       "sha1": "895fedb470",
-      "mtime": "2026-11-29"
+      "mtime": "2026-11-30"
     },
     {
       "file": "assets/cg/throne.webp",
@@ -219,7 +219,7 @@
       "size": "860x1800",
       "bytes": 260206,
       "sha1": "12b8dc5f18",
-      "mtime": "2026-11-29"
+      "mtime": "2026-11-30"
     },
     {
       "file": "assets/cg/town.webp",
@@ -228,7 +228,7 @@
       "size": "860x1800",
       "bytes": 323194,
       "sha1": "1705c52c0e",
-      "mtime": "2026-11-29"
+      "mtime": "2026-11-30"
     },
     {
       "file": "assets/cg/window.webp",
@@ -237,7 +237,7 @@
       "size": "860x1800",
       "bytes": 219352,
       "sha1": "f1539920e7",
-      "mtime": "2026-11-29"
+      "mtime": "2026-11-30"
     },
     {
       "file": "assets/cg/wolfhall.webp",
@@ -246,7 +246,7 @@
       "size": "860x1800",
       "bytes": 246558,
       "sha1": "55f2a1e63c",
-      "mtime": "2026-11-29"
+      "mtime": "2026-11-30"
     }
   ],
   "portraits": [
@@ -257,7 +257,7 @@
       "size": "768x960",
       "bytes": 112150,
       "sha1": "6757749cd7",
-      "mtime": "2026-11-29"
+      "mtime": "2026-11-30"
     },
     {
       "file": "assets/portraits/cheng.webp",
@@ -266,7 +266,7 @@
       "size": "768x960",
       "bytes": 117506,
       "sha1": "a62366a7a3",
-      "mtime": "2026-11-29"
+      "mtime": "2026-11-30"
     },
     {
       "file": "assets/portraits/duo.webp",
@@ -275,7 +275,7 @@
       "size": "768x960",
       "bytes": 90394,
       "sha1": "23c877ed10",
-      "mtime": "2026-11-29"
+      "mtime": "2026-11-30"
     },
     {
       "file": "assets/portraits/heng.webp",
@@ -284,7 +284,7 @@
       "size": "768x960",
       "bytes": 108914,
       "sha1": "621ee4e6bd",
-      "mtime": "2026-11-29"
+      "mtime": "2026-11-30"
     },
     {
       "file": "assets/portraits/hero.webp",
@@ -293,7 +293,7 @@
       "size": "768x960",
       "bytes": 78752,
       "sha1": "31c0de9331",
-      "mtime": "2026-11-29"
+      "mtime": "2026-11-30"
     },
     {
       "file": "assets/portraits/mowang.webp",
@@ -302,7 +302,7 @@
       "size": "768x960",
       "bytes": 110816,
       "sha1": "59c233405f",
-      "mtime": "2026-11-29"
+      "mtime": "2026-11-30"
     },
     {
       "file": "assets/portraits/vera.webp",
@@ -311,7 +311,7 @@
       "size": "768x960",
       "bytes": 109706,
       "sha1": "a46466f380",
-      "mtime": "2026-11-29"
+      "mtime": "2026-11-30"
     },
     {
       "file": "assets/portraits/weiluo.webp",
@@ -329,7 +329,7 @@
       "size": "768x960",
       "bytes": 112076,
       "sha1": "be7dceef0f",
-      "mtime": "2026-11-29"
+      "mtime": "2026-11-30"
     },
     {
       "file": "assets/portraits/yanmo.webp",
@@ -338,7 +338,7 @@
       "size": "768x960",
       "bytes": 102084,
       "sha1": "baa2d97a83",
-      "mtime": "2026-11-29"
+      "mtime": "2026-11-30"
     }
   ]
 }

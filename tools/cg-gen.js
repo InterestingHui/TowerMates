@@ -270,6 +270,11 @@ const SCENES = {
     + 'another thrown off balance against a column, courtiers fleeing toward the side doors, '
     + 'every face turned up in fear, hands raised, mouths open, '
     + 'warm palace light on the demon and the princess, the fleeing crowd falling into shadow, not dancing',
+  // 2026-11-30 用户报障：「国王那页背景跟第一幕不一样，应该是一样的」。
+  // 病根：两幕是各自 txt2img 抽的，建筑语言全不同（哥特黑殿 vs 皇宫）。
+  // 做法：拿**第一幕当参考图**走 Qwen-Image-Edit（denoise 0.96），指令写死
+  // 「same royal palace hall as the reference」＋同一批构件（白柱/金柱头/红毯/吊灯/碎彩窗），
+  // 再把魔王公主换成国王。盘上资产出自 20261522（手帕举到胸口，避开对白框）。
   // 旁白第 2 句：「国王把绣帕塞进我手里，他的手一直在抖，只说了一句：求你。」
   // 上一版是空镜（石台上放着一方布）——STYLE 带 no people 的锅，人是被提示词禁掉的。
   // 现在改成**勇者第一人称**：国王朝镜头递帕子。一个人 + 一只手 + 一个物件，
@@ -296,6 +301,10 @@ const SCENES = {
   // 2026-11-28：语义用「骑士立誓」（剑尖抵地 + 双手按剑柄 + 绣帕缠手），这是全世界都认得的图形；
   // 上一版「跪 + 捧帕 + 背后王座」读出来是哀悼或受封，用户说「不知道在表达什么」。
   // 画风现在由 anime LoRA 给，这里只描述动作与光。
+  // 2026-11-30 用户报障：「勇者出发那页人物一致性不一样，进游戏后的头像也不像同一个人」。
+  // 病根：这一幕是独立 txt2img，抽出了黑发红眼的另一个人；而游戏里的头像是 assets/portraits/hero.webp
+  //（银灰发、琥珀眼、尖兜帽、围巾、交叉皮带）。⇒ 拿**那张立绘当参考图**重出（denoise 0.92），
+  // 盘上资产出自 20261502。以后改勇者只能改立绘再派生，别再单独抽这一幕。
   intro3: 'a young man kneeling on one knee in a dark stone chapel, '
     + 'both hands stacked on the pommel of a short iron sword planted point-down between the flagstones, '
     + 'his head bowed low over his hands, shoulders set, back straight, '
@@ -309,6 +318,8 @@ const SCENES = {
     + 'a rough wooden shield leaning against his knee, '
     + 'bare stone walls and a low vault above, cold air, dust, '
     + 'no throne, no chair, no dais, no statue, no idol, one figure only',
+  // 2026-11-30：同轮把剪影改成勇者那套装束（尖兜帽 + 背圆盾 + 腰挂短剑 + 破斗篷），
+  // 与 intro3 / hero.webp 对齐；盘上资产出自 20261520。剪影不给脸，靠轮廓认人。
   intro4: 'the gate of a black tower at dawn seen from outside, one small hooded figure rendered as a pure black '
     + 'silhouette walking toward the open gate, warm light spilling from the doorway, cold mist on the ground',
 };
