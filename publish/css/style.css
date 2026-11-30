@@ -910,7 +910,8 @@ body.ad-demo .ad-cta::after {
 .overlay.dialog.inmap .dlg-box {
   min-height: 96px;
   padding: 11px 13px 7px;
-  background: linear-gradient(180deg, rgba(21, 27, 38, 0.94), rgba(10, 14, 22, 0.97));
+  /* 不透明：棋盘上还压着楼层卡 tip / 日志，半透明会把那两行读成对话框里的字 */
+  background: linear-gradient(180deg, #151b26, #0a0e16);
   border-color: rgba(255, 224, 176, 0.28);
   box-shadow: 0 12px 36px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.05);
 }
@@ -918,7 +919,11 @@ body.ad-demo .ad-cta::after {
   background: linear-gradient(180deg, transparent, #ffe0b0, transparent);
   opacity: 0.55;
 }
-.overlay.dialog.inmap .dlg-portrait { width: 76px; }
+.overlay.dialog.inmap .dlg-portrait { width: 92px; }
+.overlay.dialog.inmap .pt[data-char="weiluo"] .pt-img {
+  /* 这一张是暗甲 + 铁锈，84px 下会糊成一块；只提她这一张，不动全作的立绘口径 */
+  filter: brightness(1.22) contrast(1.05) drop-shadow(0 4px 10px rgba(0, 0, 0, 0.7));
+}
 .overlay.dialog.inmap .dlg-text { min-height: 42px; }
 
 /* ================= 序章分镜场景 ================= */
