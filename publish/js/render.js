@@ -782,6 +782,17 @@
   // 形状语言对齐 portraits.js 八角色（圆=亲和/方=稳固/三角=危险），48px 下必须两两可辨。
   // ghost 烛（G）同属此库。未被收录的怪字符走 emoji 兜底（测试注入的怪不炸渲染）。
   const MINION_INK = '#0a0d14';
+  // 本体明暗三停（2026-11-30 美术加练「图标不够精美」）：
+  // 之前整只平涂成一色近黑，30px 格上就是一块没有厚度的死黑——形状对，但不"立"。
+  // 改成竖直三停：顶部受光 → 中段 → 底部沉暗，亮度差 3.6 倍，缩略时读得出体积。
+  // 三档全部满足 minion-check 的近黑掩膜口径（r+g+b < 130），IoU 判据不受影响。
+  const MINION_BODY_BOARD = ['#1a2030', '#0d1220', '#06090e'];
+  const MINION_BODY_ICON  = ['#1e2636', '#161d2b', '#0b0f18'];
+  // 剪影分层状态：
+  //   minionRim   —— 正在画「亮边底版」那一遍。这一遍只贡献轮廓，不许画眼睛/灯芯/余烬，
+  //                  否则那些亮件会被偏移复制一份，在本体之外留下重影（旧版眼睛柔光就有这毛病）。
+  //   minionBlink —— 0..1 眨眼强度，eyes()/eyeSocket() 读它把瞳孔压成一条缝。
+  let minionRim = false, minionBlink = 0;
   const MINION_KIND_COLOR = {
     '兽': ['#ffb06e', 'rgba(255,176,110,'],   // 琥珀
     '亡': ['#8cc8ff', 'rgba(140,200,255,'],   // 霜蓝
@@ -804,32 +815,32 @@
   // 身体大致落在 y∈[-14,12]。每只一个「一眼特征」，禁堆零件。
   // noRim: true 的造型以描边为主（rim 底版会重影），由 drawMinion 跳过亮边层。
   const MINION_ART = {
-    A: { c: '兽', f: batShape },          // 蝙蝠：双翼三角
+    A: { c: '兽', f: batShape, idle: ['flutter', 'hop'] },   // 蝙蝠：双翼三角
     B: { c: '异', f: slimeShape },        // 史莱姆：半圆水滴
     C: { c: '亡', f: skullShape },        // 骷髅兵：圆颅
     D: { c: '亡', f: zombieShape },       // 僵尸：方肩歪头
     E: { c: '构', f: gargoyleShape },     // 石像鬼：蹲兽方翼
-    W: { c: '亡', f: wraithShape },       // 怨灵：波浪下摆
+    W: { c: '亡', f: wraithShape, idle: ['drift', 'flicker'] },   // 怨灵：波浪下摆
     F: { c: '兽', f: wolfShape },         // 狼人：立耳尖吻
     H: { c: '亡', f: captainShape },      // 骷髅队长：颅+盔缨
     V: { c: '亡', f: vampireShape },      // 吸血鬼：立领披风
     I: { c: '兽', f: houndShape },        // 锈犬：低身猎犬
     R: { c: '亡', f: lanternMonkShape },  // 提灯僧：灯钩僧身
-    '1': { c: '构', f: shieldShape },     // 空甲：立盾
-    '2': { c: '异', f: wormShape, noRim: true },      // 锁虫：环节弓身
-    '3': { c: '魂', f: facelessShape },   // 无面者：垂纱直影
+    '1': { c: '构', f: shieldShape, idle: ['shudder', 'sink'] },   // 空甲：立盾
+    '2': { c: '异', f: wormShape, noRim: true, idle: ['crawl', 'squash'] },   // 锁虫：环节弓身
+    '3': { c: '魂', f: facelessShape, idle: ['drift'] },   // 无面者：垂纱直影
     '4': { c: '亡', f: priestShape },     // 灰烬祭司：尖帽长袍
     '5': { c: '兽', f: rustKingShape },   // 锈王：宽体 + 王冠
-    '6': { c: '构', f: wardenShape },     // 守名人：巨碑方身
+    '6': { c: '构', f: wardenShape, idle: ['shudder', 'sink'] },   // 守名人：巨碑方身
     // 三座齿塔的住户（2026-11-28 主题轮）：每只一个母题零件，别堆细节
     t: { c: '兽', f: ratShape },          // 锈鼠：低身大耳长尾
-    i: { c: '异', f: swarfShape },        // 铁屑虫：三段刨花串成的 S
-    z: { c: '构', f: gearToothShape },    // 咬齿：崩下来的齿，下缘一排咬口
-    e: { c: '异', f: mothShape },         // 灰蛾：两片垂翅
-    q: { c: '构', f: huskShape },         // 炉壳：塌炉膛带烟囱口
-    w: { c: '构', f: pendulumShape },     // 摆锤：吊杆 + 偏一侧的锤
-    g: { c: '亡', f: ravenShape },        // 停摆鸦：回头看的鸟
-    G: { c: '魂', f: candleShape },       // 烛：烛台光焰（ghost 不画瞳）
+    i: { c: '异', f: swarfShape, idle: ['crawl', 'squash'] },   // 铁屑虫：三段刨花串成的 S
+    z: { c: '构', f: gearToothShape, idle: ['shudder', 'hop'] },   // 咬齿：崩下来的齿，下缘一排咬口
+    e: { c: '异', f: mothShape, idle: ['flutter'] },   // 灰蛾：两片垂翅
+    q: { c: '构', f: huskShape, idle: ['shudder', 'sink'] },   // 炉壳：塌炉膛带烟囱口
+    w: { c: '构', f: pendulumShape, idle: ['swing'] },   // 摆锤：吊杆 + 偏一侧的锤
+    g: { c: '亡', f: ravenShape, idle: ['tilt', 'hop'] },   // 停摆鸦：回头看的鸟
+    G: { c: '魂', f: candleShape, idle: ['flicker'] },   // 烛：烛台光焰（ghost 不画瞳）
   };
   function batShape(c, s, L) {
     c.beginPath();
@@ -891,8 +902,10 @@
     roundBlob(c, s, -3.4 * s, -9.5 * s, 5.4 * s, 5 * s, -0.13);
     // 双臂前伸（一高一低）：僵尸的招牌姿势，比任何细节都先被读到
     c.save(); c.rotate(0.16);
-    c.fillRect(4 * s, -4.2 * s, 11.5 * s, 3.2 * s);
-    c.fillRect(5 * s, 0.4 * s, 10.5 * s, 3 * s);
+    // 双臂贴近成一块（2026-11-30）：原先是两条相距 1.4 单位的横条，rim 会把每条的上缘+下缘
+    // 都勾亮，128px 图标上读成"抱着一块发光板"。缝隙压到 0.2，rim 只勾外廓，手还是两只。
+    c.fillRect(4 * s, -4.2 * s, 11.5 * s, 3.4 * s);
+    c.fillRect(4.6 * s, -0.6 * s, 10.5 * s, 3.4 * s);
     c.restore();
     // 前腿直立、后腿拖成一截破布
     c.fillRect(-3.5 * s, 9 * s, 4 * s, 5.5 * s);
@@ -951,7 +964,7 @@
     // 玩家在图鉴格与棋盘上却分不出。圣经 §1「任何角色先过纯黑形状测试」、
     // §3.5「每处细节必须改变轮廓才算数」——族色毛不算数。改成两处**轮廓级**差异：
     // 墨色三尖羽冠（头顶变高变破）+ 方肩甲（体宽出一圈），32px 也读得出"这只更壮"。
-    c.fillStyle = MINION_INK;                    // eyeSocket 会把 fillStyle 改成亮色，这里必须显式压回墨色
+    c.fillStyle = bodyPaint();                   // 羽冠 + 肩甲跟身体同一档明暗（纯墨色会在渐变身上留两块补丁）
     c.beginPath();
     c.moveTo(-4.6 * s, -8.4 * s);
     c.lineTo(-5.6 * s, -14.2 * s);               // 左羽尖
@@ -1014,8 +1027,10 @@
     c.beginPath(); c.moveTo(5.5 * s, -8 * s); c.quadraticCurveTo(10 * s, -7 * s, 11.5 * s, -4 * s); c.stroke();
     c.fillStyle = L[1] + '0.95)';
     roundRectPath(c, 9.4 * s, -4.2 * s, 7 * s, 8 * s, 1.8 * s); c.fill();
-    c.fillStyle = 'rgba(255,240,200,0.95)';
-    c.fillRect(10.8 * s, -2.6 * s, 4.2 * s, 4.6 * s);
+    if (!minionRim) {                       // 灯芯是焦点层，底版层不复制（否则本体会套一圈偏移的亮框）
+      c.fillStyle = 'rgba(255,240,200,0.95)';
+      c.fillRect(10.8 * s, -2.6 * s, 4.2 * s, 4.6 * s);
+    }
     eyes(c, -1.8, 1.8, -12, 1.05, L);
   }
   function shieldShape(c, s, L) {
@@ -1034,19 +1049,22 @@
     c.moveTo(-6.5 * s, 3 * s); c.lineTo(6.5 * s, 3 * s);
     c.stroke();
     // 竖缝亮瞳
-    c.fillStyle = L[1] + '1)';
-    roundRectPath(c, -1.1 * s, -8 * s, 2.2 * s, 7 * s, 1.1 * s); c.fill();
+    if (!minionRim) {
+      c.fillStyle = L[1] + '1)';
+      roundRectPath(c, -1.1 * s, -8 * s, 2.2 * s, 7 * s, 1.1 * s); c.fill();
+    }
   }
   function wormShape(c, s, L) {
     // 弓身环节虫：三段弧体，头端一点绿光
     c.lineCap = 'round';
-    c.strokeStyle = MINION_INK;
+    c.strokeStyle = bodyPaint();           // 主体是描边不是填充——渐变也要盖到它，否则这只永远是平的黑管子
     c.lineWidth = 7.5 * s;
     c.beginPath();
     c.moveTo(-11 * s, 7 * s);
     c.quadraticCurveTo(-4 * s, -9 * s, 3 * s, -3 * s);
     c.quadraticCurveTo(8 * s, 1 * s, 12 * s, -4 * s);
     c.stroke();
+    if (minionRim) return;                 // 环节/头点都是焦点层
     // 环节亮边：沿背脊三条短弧
     c.strokeStyle = L[1] + '0.65)';
     c.lineWidth = 1;
@@ -1067,6 +1085,7 @@
     c.arc(0, -12 * s, 4 * s, Math.PI, 0, false);
     c.quadraticCurveTo(7.5 * s, -6 * s, 7 * s, 12 * s);
     c.closePath(); c.fill();
+    if (minionRim) return;                 // 竖缝/纱纹是焦点层
     c.strokeStyle = L[1] + '0.85)';
     c.lineWidth = 1.3;
     c.beginPath(); c.moveTo(0, -9 * s); c.lineTo(0, -2 * s); c.stroke();
@@ -1094,8 +1113,10 @@
     c.lineWidth = 1;
     c.beginPath(); c.moveTo(-6.2 * s, -11.2 * s); c.lineTo(6.2 * s, -11.2 * s); c.stroke();
     // 胸前余烬（单焦点）
-    c.fillStyle = L[1] + '0.95)';
-    c.beginPath(); c.arc(0, -1 * s, 1.7 * s, 0, Math.PI * 2); c.fill();
+    if (!minionRim) {
+      c.fillStyle = L[1] + '0.95)';
+      c.beginPath(); c.arc(0, -1 * s, 1.7 * s, 0, Math.PI * 2); c.fill();
+    }
   }
   function rustKingShape(c, s, L) {
     // 宽体王：矮胖身形 + 三尖锈冠（光色实心，冠是唯一亮部 + 眼）
@@ -1116,6 +1137,7 @@
     c.moveTo(-10 * s, -13 * s); c.lineTo(-6.5 * s, -16.5 * s); c.lineTo(6.5 * s, -16.5 * s); c.lineTo(10 * s, -13 * s);
     c.closePath(); c.fill();
     // 碑面裂纹（暗缝，让石头有岁数）
+    if (minionRim) return;                 // 裂纹是内部细节，底版层不复制
     c.strokeStyle = 'rgba(0,0,0,0.55)';
     c.lineWidth = 1;
     c.beginPath();
@@ -1264,6 +1286,7 @@
   function candleShape(c, s, L) {    // 烛（ghost，NPC）：细烛台 + 摇曳焰。不画瞳，光就是它的脸
     c.fillRect(-2.2 * s, -1 * s, 4.4 * s, 12 * s);            // 烛身
     c.fillRect(-6 * s, 9.5 * s, 12 * s, 2.6 * s);            // 托盘
+    if (minionRim) return;                                    // 焰是焦点层（底版复制会变双层火苗）
     // 焰：双层光焰，随时间轻摆
     const sway = Math.sin(simT / 260) * 1.6 * s;
     c.fillStyle = L[1] + '0.55)';
@@ -1283,33 +1306,51 @@
   // ---- 剪影基元 ----
   // 圆亮瞳两粒（x1/x2 各自定位，支持不对称布局），满亮 + 白芯
   function eyes(c, x1, x2, y, r, L) {
-    // 瞳外一圈柔光（2026-11-24）：缩到 30px 时，两粒亮点的「有生物感」比形状本身更早被读到。
+    if (minionRim) return;                       // 亮边底版层只画轮廓，不复制瞳
+    if (minionBlink > 0.18) {                    // 眨眼：亮瞳收成一条族色细缝（直接消失会读成掉帧）
+      c.fillStyle = L[1] + '0.62)';
+      c.beginPath();
+      c.ellipse(x1, y, r * 0.95, r * 0.2, 0, 0, Math.PI * 2);
+      c.ellipse(x2, y, r * 0.95, r * 0.2, 0, 0, Math.PI * 2);
+      c.fill();
+      return;
+    }
+    // 瞳外两圈柔光（2026-11-24 起一层、2026-11-30 补中环）：缩到 30px 时，
+    // 两粒亮点的「有生物感」比形状本身更早被读到。两圈才有「从瞳心往外衰减」的梯度，
+    // 一层大圆斑在缩略档读起来像贴了两枚亮片。
     // 只加在瞳上、不加在身体上——身体一亮就从剪影变成贴图了。
-    c.fillStyle = L[1] + '0.20)';
+    c.fillStyle = L[1] + '0.13)';
     c.beginPath();
-    c.arc(x1, y, r * 2.6, 0, Math.PI * 2);
-    c.arc(x2, y, r * 2.6, 0, Math.PI * 2);
+    c.arc(x1, y, r * 2.7, 0, Math.PI * 2);
+    c.arc(x2, y, r * 2.7, 0, Math.PI * 2);
+    c.fill();
+    c.fillStyle = L[1] + '0.24)';
+    c.beginPath();
+    c.arc(x1, y, r * 1.6, 0, Math.PI * 2);
+    c.arc(x2, y, r * 1.6, 0, Math.PI * 2);
     c.fill();
     c.fillStyle = L[1] + '1)';
     c.beginPath();
     c.arc(x1, y, r, 0, Math.PI * 2);
     c.arc(x2, y, r, 0, Math.PI * 2);
     c.fill();
-    c.fillStyle = 'rgba(255,255,255,0.6)';
+    c.fillStyle = 'rgba(255,255,255,0.72)';
     c.beginPath();
-    c.arc(x1, y - r * 0.3, r * 0.34, 0, Math.PI * 2);
-    c.arc(x2, y - r * 0.3, r * 0.34, 0, Math.PI * 2);
+    c.arc(x1, y - r * 0.3, r * 0.36, 0, Math.PI * 2);
+    c.arc(x2, y - r * 0.3, r * 0.36, 0, Math.PI * 2);
     c.fill();
   }
   // 眼窝：先挖深洞再点光——骷髅族专用的「洞里有光」
   function eyeSocket(c, s, x, y, rx, ry, L) {
+    if (minionRim) return;
     c.fillStyle = '#04060b';
     c.beginPath();
     c.ellipse(x * s, y * s, rx * s, ry * s, 0, 0, Math.PI * 2);
     c.fill();
+    const bs = 1 - Math.min(1, minionBlink) * 0.72;   // 眨眼时瞳光缩成一点
     c.fillStyle = L[1] + '0.95)';
     c.beginPath();
-    c.arc(x * s, y * s, Math.min(rx, ry) * s * 0.52, 0, Math.PI * 2);
+    c.arc(x * s, y * s, Math.min(rx, ry) * s * 0.52 * bs, 0, Math.PI * 2);
     c.fill();
   }
   function noseDot(c, s, L) {
@@ -1374,7 +1415,46 @@
     c.closePath(); c.fill();
   }
 
-  // 小怪统一画法：族色底光（保留旧版「一眼分辨威胁类型」）→ 亮边底版 → 近黑剪影 → 焦点层
+  // ---- 偶发 idle 动作（2026-11-30 美术加练「怪兽要偶尔能动一动」）----
+  // 旧实现每只怪跑同一条正弦（bob/breathe）⇒ 整屏一起上下，读起来等于都没动。
+  // 这里改成「按 epoch 抽签」：每只怪用 字符+坐标 哈希出自己的周期（3.2~7s）与相位，
+  // 每个 epoch 的头 0.3~0.65s 抽一个小动作，其余时间静着。动作由确定性哈希决定 ——
+  // 同一帧同一只怪永远算出同一个动作（截图/回归可复现），同屏十几只却永远错峰。
+  function mhash(a, b) {
+    let h = Math.imul((a | 0) ^ 0x9e3779b9, 0x85ebca6b);
+    h ^= Math.imul(((b | 0) + 0x27d4eb2d) | 0, 0xc2b2ae35);
+    h ^= h >>> 15;
+    h = Math.imul(h, 0x2545f491);
+    return ((h ^ (h >>> 13)) >>> 0) / 4294967296;
+  }
+  // 族默认动作池；只有一套招牌动作的（摆锤/蛾/蝙蝠/烛）在 MINION_ART 上用 idle 覆盖
+  const MINION_IDLE_POOL = {
+    '兽': ['hop', 'lunge', 'flutter'],
+    '亡': ['drift', 'blink', 'tilt'],
+    '构': ['shudder', 'sink', 'blink'],
+    '异': ['squash', 'crawl', 'blink'],
+    '魂': ['drift', 'flicker'],
+  };
+  function minionAct(ch, px, py, t) {
+    if (iconMode) return null;              // 图标档定格：卡面不该在打开的一瞬歪着头
+    const art = MINION_ART[ch];
+    const pool = art.idle || MINION_IDLE_POOL[art.c] || MINION_IDLE_POOL['构'];
+    const seed = ch.charCodeAt(0) * 131 + px * 7 + py * 13;
+    const period = 3200 + mhash(seed, 1) * 3800;
+    const tt = t + mhash(seed, 2) * period;
+    const ep = Math.floor(tt / period);
+    const local = tt - ep * period;
+    const dur = 300 + mhash(seed, (ep & 4095) + 3) * 350;
+    if (local >= dur) return null;          // 这个 epoch 大部分时间是静止的
+    const pick = pool[Math.min(pool.length - 1, Math.floor(mhash(seed, (ep & 4095) + 11) * pool.length))];
+    const p = local / dur;
+    return { kind: pick, p, env: Math.sin(p * Math.PI) };
+  }
+  // 身体填充：本体层是竖直渐变；亮边底版层没有渐变 ⇒ 回落到纯墨（与旧版那张底版一致）
+  let minionBody = null;
+  function bodyPaint() { return minionBody || MINION_INK; }
+
+  // 小怪统一画法：族色底光（保留旧版「一眼分辨威胁类型」）→ 双层亮边 → 明暗渐变本体 → 焦点层
   function drawMinion(ch, m, px, py, t) {
     const art = MINION_ART[ch];
     const pal = m.deep ? MINION_KIND_COLOR_DEEP : MINION_KIND_COLOR;
@@ -1385,14 +1465,38 @@
     const bob = Math.sin(t / 420 + px * 0.11) * TILE * 0.035;
     const breathe = 1 + Math.sin(t / 560 + py * 0.09) * 0.02;
 
-    groundShadow(px, py, TILE * 0.3, 0.4);
+    // 动作量：位移走世界像素、形变走 scale、转动走 rotate（变换序 translate → rotate → scale）
+    const act = minionAct(ch, px, py, t);
+    let dx = 0, dy = 0, rot = 0, kx = 1, ky = 1, dim = 1;
+    minionBlink = 0;
+    if (act) {
+      const e = act.env, p = act.p;
+      switch (act.kind) {
+        case 'hop':     dy = -e * TILE * 0.13; ky = 1 + e * 0.05; kx = 1 - e * 0.03; break;
+        case 'lunge':   dx = e * TILE * 0.045; rot = e * 0.07; break;
+        case 'flutter': kx = 1 - e * 0.12; ky = 1 + e * 0.05; break;
+        case 'drift':   dx = Math.sin(p * Math.PI * 2) * TILE * 0.042; rot = Math.sin(p * Math.PI * 2) * 0.06; break;
+        case 'blink':   minionBlink = e; break;
+        case 'tilt':    rot = e * 0.1; break;
+        case 'shudder': dx = Math.sin(p * Math.PI * 12) * TILE * 0.012 * e; break;
+        case 'sink':    dy = e * TILE * 0.035; ky = 1 - e * 0.045; break;
+        case 'squash':  kx = 1 + e * 0.13; ky = 1 - e * 0.11; break;
+        case 'crawl':   dx = Math.sin(p * Math.PI * 2) * TILE * 0.035; ky = 1 + Math.sin(p * Math.PI * 4) * 0.03 * e; break;
+        case 'swing':   rot = Math.sin(p * Math.PI * 2) * 0.15 * e; break;
+        case 'flicker': dim = 1 - e * 0.2; break;
+      }
+    }
+
+    // 起跳/下沉时影子跟着收放，不然「跳起来的怪脚下还压着一团不动的大黑影」
+    groundShadow(px, py, TILE * 0.3 * (1 - Math.abs(dy) / TILE * 1.4), 0.4);
     // 族色底光（沿用旧 kindColor 语义：同族同色，威胁类型一眼分）
-    const kg = ctx.createRadialGradient(cx, py + TILE * 0.6, 1, cx, py + TILE * 0.6, TILE * 0.56);
-    kg.addColorStop(0, L[1] + '0.24)');
+    // 族色底光（2026-11-30 压到 0.16）：0.24 时每只脚下都是一盏灯，缩略档的剪影被光晕吃掉
+    const kg = ctx.createRadialGradient(cx, py + TILE * 0.6, 1, cx, py + TILE * 0.6, TILE * 0.5);
+    kg.addColorStop(0, L[1] + '0.16)');
     kg.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = kg;
     ctx.beginPath();
-    ctx.arc(cx, py + TILE * 0.6, TILE * 0.52, 0, Math.PI * 2);
+    ctx.arc(cx, py + TILE * 0.6, TILE * 0.46, 0, Math.PI * 2);
     ctx.fill();
     // 深色变体：脚下一圈细环（同族同色，只是多一道「更靠后」的读数）
     if (m.deep) {
@@ -1404,29 +1508,58 @@
     }
 
     ctx.save();
-    ctx.translate(cx, cy + bob);
+    ctx.translate(cx + dx, cy + bob + dy);
+    if (rot) ctx.rotate(rot);
     // 2026-11-24 用户报障「看不出是怪物」：18 只的造型本身没错，问题是**太小**——
     // 原来造型只占格子高度的 55%（48 单位里 y∈[-14,12]），棋盘上一格 30px，
     // 落到屏幕上每只只有 16px 高，眼睛和角全糊成暗点。
-    // 这里统一放大 1.24 倍（占格 ~68%），并把 rim 加粗到 1.7px、族色底光提一档；
-    // 造型坐标一个没动——放大不改变任何两只之间的形状关系（minion-check 的 IoU 口径不变）。
+    // 这里统一放大 1.24 倍（占格 ~68%），造型坐标一个没动——放大不改变任何两只之间的
+    // 形状关系（minion-check 的 IoU 口径不变）。
     const GROW = 1.24;
-    ctx.scale(s * breathe * GROW, s * breathe * GROW);
-    if (m.ghost) ctx.globalAlpha = 0.92;   // 烛是灵体，微透明
-    // ① 亮边底版：同形状外扩 1.7px 画一遍族色，再盖近黑本体 → 右上 rim 的暗色等效实现
-    //    （描边为主的造型 noRim，避免重影）
+    ctx.scale(s * breathe * GROW * kx, s * breathe * GROW * ky);
+    ctx.globalAlpha = (m.ghost ? 0.92 : 1) * dim;
+    // ① 亮边底版（2026-11-30 由单层改双层）：外圈宽而淡、内圈亮。
+    //    单层硬边 rim 在缩略档读起来像塑料描边；两层才有「光从右上打过来、越往外越散」的衰减。
+    //    两层渐变都是上头满亮、脚下只剩一线 —— 下缘不该和头顶一样亮，那是探照灯不是光。
     if (!art.noRim) {
-      ctx.fillStyle = L[1] + '0.95)';
+      const rimSoft = ctx.createLinearGradient(0, -17, 0, 12);
+      rimSoft.addColorStop(0, L[1] + '0.14)');
+      rimSoft.addColorStop(1, L[1] + '0.03)');
+      const rimHard = ctx.createLinearGradient(0, -17, 0, 12);
+      rimHard.addColorStop(0, L[1] + '0.92)');
+      rimHard.addColorStop(0.55, L[1] + '0.4)');
+      rimHard.addColorStop(1, L[1] + '0.1)');
+      // 亮边宽度按**屏幕像素**给（2026-11-30）：原来给的是造型单位常量，于是 400px 的图标上
+      // 2.1 单位 = 17px，比僵尸前伸的手臂（3.4 单位厚）还宽 —— rim 直接铺满整条手臂，
+      // 读成"抱着一块发光的板"。改成 1.1~3.4 屏幕像素后，任何尺寸下光晕都薄于最细的部件。
+      const kk = s * breathe * GROW;
+      const rimPx = Math.min(3.4, Math.max(1.1, TILE * 0.035));
+      const oH = rimPx / kk, oS = oH * 1.9;
+      minionBody = null;
+      minionRim = true;                    // 这一遍只画轮廓：不复制瞳 / 灯芯 / 火焰 / 裂纹
       ctx.save();
-      ctx.translate(1.7, -1.7);
-      art.f(ctx, 1, L);
+      ctx.translate(oS, -oS);
+      ctx.fillStyle = rimSoft; art.f(ctx, 1, L);
       ctx.restore();
+      ctx.save();
+      ctx.translate(oH, -oH);
+      ctx.fillStyle = rimHard; art.f(ctx, 1, L);
+      ctx.restore();
+      minionRim = false;
     }
-    // ② 剪影本体：棋盘上用近黑（要浮在石板上）；图标档（图鉴 / 战前卡）背后是纯黑面板，
-    //    近黑会糊成一块，所以提一阶到 #151b28——只改图标档，不改棋盘上的形体关系。
-    ctx.fillStyle = iconMode ? '#151b28' : MINION_INK;
+    // ② 本体：竖直三停渐变（顶光 → 中段 → 沉底）。
+    //    图标档（图鉴 / 战前卡）背后是纯黑面板，整档提亮一级，否则渐变下半段会糊进背景。
+    const ink = iconMode ? MINION_BODY_ICON : MINION_BODY_BOARD;
+    const body = ctx.createLinearGradient(0, -18, 0, 13);
+    body.addColorStop(0, ink[0]);
+    body.addColorStop(0.42, ink[1]);
+    body.addColorStop(1, ink[2]);
+    ctx.fillStyle = body;
+    minionBody = body;
     art.f(ctx, 1, L);
+    minionBody = null;
     ctx.restore();
+    ctx.globalAlpha = 1;
 
     // ghost 烛保留旧版呼吸光环（灵体语言）
     if (m.ghost) {
@@ -2933,6 +3066,8 @@
     getCols: () => COLS,
     getRows: () => ROWS,
     __debugRoute: () => routePreview,
+    // 调试/测试：取某只怪在时刻 t 的 idle 动作（纯函数，探针可直接量「多久动一次 / 会不会同时动」）
+    __minionAct: (ch, px, py, t) => minionAct(ch, px, py, t),
     // 调试/测试：强制生成一只指定种类的小生物并放慢出生节奏
     __spawnCritter(kind) {
       if (kind === 'slow') { ambient.spawnAcc = -99999; return 'spawn slowed'; }
