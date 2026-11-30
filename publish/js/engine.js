@@ -1503,9 +1503,17 @@
   }
 
   // ---------- 路遇：踩到 '?' 从池子里随机抽一个 ----------
-  // 浅层温和；第 4 层起换「换命」的深层；第 7 层起换与名字/时间有关的锁梁事件
+  // 浅层温和；中段换「换命」；后段换与名字/时间有关的锁梁事件。
+  // 2026-12-01：分档口径从「绝对层号」改成「进度比」。旧写法 `floor >= 6 ? 'c' : floor >= 3 ? 'b' : 'a'`
+  // 是 22 层时代的尺子——扩到 46 层后六个 '?' 全落在第 9 层以后（8/15/20/23/32/37），
+  // 于是 a、b 两档共 16 条事件从来没被抽到过（24 条里三分之二是死内容）。
+  // 现在按「走了整座塔的几成」切，以后再加层也不会失配。
+  function eventTier(floor) {
+    const t = floor / Math.max(1, D.floors.length - 1);
+    return t < 0.3 ? 'a' : t < 0.65 ? 'b' : 'c';
+  }
   function eventPool(floor) {
-    const tier = floor >= 6 ? 'c' : floor >= 3 ? 'b' : 'a';
+    const tier = eventTier(floor);
     const pool = D.events.filter((e) => (e.tier || 'a') === tier);
     return pool.length ? pool : D.events;
   }
@@ -2310,7 +2318,7 @@
       return D.monsters[ch] ? predict(ch) : null;
     },
     tryMove, fight, lastTactic, canBlock, canGuard, blockLimit, blockLeft, blockUsedAt, grantBlock, blockSpreadAt, blockSpreadActive, blockSpreadScale, BLOCK_SPREAD, BLOCK_BASE, BLOCK_BASE2, buy, priceOf, shopStock, dealOf, openShopAt, floorMonsterCount, floorPickupCount, floorThreat, battleMargin, potionHeal, finish, altarChoices, pickRelic, pathTo, pathThrough, pathToNear, pathsTo,
-    nextLevelExp, margin, keyName, summary, accrueActive, ACTIVE_CAP, hasRelic, ownedRelics, beginFloor, restoreFloor, npcStepAside, revealCore, heartState, heartTake, heartLeave, vow, pickEvent, eventPool, eventCost, eventShortfall, resolveEvent, applyEffect, jumpTo, visitedMax, gateForth, sealPlan,
+    nextLevelExp, margin, keyName, summary, accrueActive, ACTIVE_CAP, hasRelic, ownedRelics, beginFloor, restoreFloor, npcStepAside, revealCore, heartState, heartTake, heartLeave, vow, pickEvent, eventPool, eventTier, eventCost, eventShortfall, resolveEvent, applyEffect, jumpTo, visitedMax, gateForth, sealPlan,
     enterTower, canEnterTower, towerClear, towerExit, marks, markBonus, towerById, nextFloorOf, prevFloorOf, devJump,
     rings, hasRing, ringBlockScale, zealScale, zealNext, zealNeed, finalLedger, cleanEmber, fightDamage, tangleInfo, bossLine, settleChapter, ringChoices, pendingRing, pickRing,
   };

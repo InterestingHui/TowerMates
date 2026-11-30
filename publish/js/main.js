@@ -5122,9 +5122,10 @@
     el.canvas.addEventListener('click', (e) => {
       const s = Engine.state();
       if (!s || shopOpen || endShown || battleBusy) return;
-      if (el.dialogOverlay.classList.contains('show') || el.codexOverlay.classList.contains('show') ||
-          el.cfgOverlay.classList.contains('show') || el.choiceOverlay.classList.contains('show') ||
-          el.echoOverlay.classList.contains('show')) return;
+      // 盖住整屏就别接点击。这里原先自己抄了一份小名单（对白/图鉴/设置/抉择/回响），
+      // 和 act() 里的 modalBlocksMove() 是同一判据的第二份实现——加新浮层时只改一处，
+      // 另一处照旧漏（11-27 速查卡就这么漏的）。归一成 covered()：名单只许长在 FULL_OVERLAYS。
+      if (covered()) return;
       const rect = el.canvas.getBoundingClientRect();
       const cols = Renderer.getCols ? Renderer.getCols() : 11;
       const rows = Renderer.getRows ? Renderer.getRows() : 11;
