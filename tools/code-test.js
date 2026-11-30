@@ -3833,6 +3833,34 @@ ok(/busyState: \(\) => \(\{ battle: battleBusy/.test(mainSrc),
   ok(len <= 150, `齿塔卡关台词压在一屏内（${len} 字 ≤ 150）`);
 }
 
+// ---------- 「回哪台秤上补」不许写死层号（2026-12-01 收敛轮）----------
+// 病：四处文案都说「旧秤在第 2 层」——那是「每座齿塔的秤都在第 2 层」这个假设。
+// 实测地图上 `M` 逐塔不同（锈塔第 4 / 灰塔第 2·4·7 / 钟塔第 7 / 主塔第 4·7·12·14），
+// 于是卡关条把站在钟塔中段的玩家指向一层空屋。改法：塔内层号由 stallFloorInTower 现算，台词走 {stall}。
+{
+  ok(/function stallFloorInTower\(floor\)[\s\S]{0,700}?D\.floorNo\(target\)/.test(mainSrc),
+    '齿塔「回哪儿补」的秤按塔内层号现算（stallFloorInTower → D.floorNo）');
+  ok(!/旧秤在第 2 层/.test(mainSrc) && !/第 2 层那台旧秤/.test(mainSrc),
+    'main.js 不再写死「旧秤在第 2 层」');
+  ok(!/第 2 层旧秤|第 2 层那台/.test(storySrcTop), 'story.js 的卡关台词不再写死层号');
+  ok(/\{stall\}/.test(storySrcTop) && /stall: stallFloorInTower\(s\.floor\)/.test(mainSrc),
+    '卡关台词用 {stall} 占位，由 showStuck 现算');
+  // 尺子自身要有牙：现点一遍地图，四座塔的秤首落点不能是同一个层号（否则这条风险不成立）
+  const stalls = GD.towers.map((t) => {
+    const inT = t.floors.filter((f) => GD.floors[f].map.join('').indexOf('M') >= 0);
+    return inT.length ? inT.map((f) => f - t.floors[0] + 1) : [];
+  });
+  const firsts = stalls.map((a) => a[0] || 0);
+  ok(new Set(firsts).size >= 2,
+    `四座塔的秤首落点不是同一个层号（实测 ${firsts.join(' / ')}；写死一个数必错）`);
+  ok(stalls.every((a) => a.length > 0), '四座塔都有秤（stallFloorInTower 的 0 兜底不可达）');
+}
+
+// openShop 在空局（Engine.state() === null）不许抛（2026-12-01 待办收口）：
+// 玩家路径够不着（面板只由踩 M 唤出），但任何「先开面板再开局」的探针都会崩在 s.gold 上。
+ok(/function renderShop\(\) \{[\s\S]{0,400}?if \(!s\) return;/.test(mainSrc),
+  'renderShop 空局直接返回（先开面板再开局不会崩在 s.gold）');
+
 // 三座齿塔的皮肤（2026-11-28 主题轮）必须是三种材质，不是同一套石灰换名字。
 // 此前没有任何闸门管这件事：`shot.html` 里 `tower` 拍的是烛的塔层 + 楼层卡、`towers` 拍的是选塔面板，
 // 两张都不画棋盘 ⇒ 三套 paint 从上线起没见过一张图（2026-11-29 补了 rust/ash/bell 三个取景）。
@@ -3904,10 +3932,11 @@ ok(/busyState: \(\) => \(\{ battle: battleBusy/.test(mainSrc),
 ok(!/\$\{(?:s\.floor|floor0) \+ 1\} 层/.test(mainSrc),
   '层号文案一律走 D.floorNo（齿塔里 s.floor+1 会读出「第 14 层」）');
 // 齿塔里撞 Boss 打不过，提示条不许指「回第 N 层找秦权」——秦权没进塔，那条路在塔内没有落点。
-// 2026-11-29 12:xx：塔里有了旧秤（每座塔第 2 层的 `M` 砖），所以提示条改成指那台秤。
-ok(/if \(inTower\) \{[\s\S]{0,140}?旧秤在第 2 层/.test(mainSrc),
-  '齿塔里撞 Boss 打不过，提示条指塔里的旧秤，不指主塔的秦权');
-ok(/log\(inTower[\s\S]{0,90}?旧秤能换/.test(mainSrc),
+// 2026-11-29 12:xx：塔里有了旧秤（`M` 砖），所以提示条改成指那台秤；
+// 2026-12-01：层号不许再写死（M 逐塔不同），改由 stallFloorInTower 现算塔内层号。
+ok(/if \(inTower\) \{[\s\S]{0,140}?旧秤在第 \$\{stallFloorInTower\(s\.floor\)\} 层/.test(mainSrc),
+  '齿塔里撞 Boss 打不过，提示条指塔里的旧秤（层号现算），不指主塔的秦权');
+ok(/log\(inTower[\s\S]{0,120}?旧秤能换/.test(mainSrc),
   '破不了防时塔内给的是塔里做得到的事（旧秤换攻 / 清怪 / 捡药）');
 
 // 主塔的「场地层」与地纹（2026-11-30 加练美术）：红毯 / 天光 / 地纹三处都按 13 层旧世界的
