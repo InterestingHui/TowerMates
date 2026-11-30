@@ -28,7 +28,7 @@
 ═══ 并行占用表（多会话必读 · 见手册【多会话并行协议】）═══
 | 会话 | 认领事项 | 时间 | 涉及文件 |
 |---|---|---|---|
-| 自动@04:20 | [执行中] 旧档被地图重画整份拒收 → 换版救回（保留数值/层号，放回本层入口）+ 加练叙事 + 变体 6 节奏审计 | 04:20 | js/{engine,main}.js / tools/{engine-test,code-test}.js / PROGRESS.md |
+| 自动@04:20 | [已收] 旧档被地图重画整份拒收 → 换版救回（保留数值/层号，放回本层入口）+ 加练叙事（两条老待办去谎）+ 变体 6 节奏审计 | 05:12 | js/{engine,main}.js / tools/{engine-test,code-test}.js / PROGRESS.md |
 | 自动@17:30 | [已中断·18:0x 被四塔重排打断，遗留 tools/newplayer-check.html 未收] | 17:30 | — |
 | TowerMates@18:1x | [本轮·含部署] 开局 CG 等图：未就绪不露旧矢量（bd-wait）+ 预载分批 | 18:12 | js/backdrops.js / js/scenes.js / js/main.js / css/style.css / tools/{scene,motion,code-test} |
 | 自动@21:17 | [已收] 探针按 46 层新世界重锚（ui-test 战斗簇）——51 红 → 22 红 | 21:17 | tools/ui-check.html / PROGRESS.md |
