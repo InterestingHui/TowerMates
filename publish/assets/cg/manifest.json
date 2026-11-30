@@ -116,19 +116,19 @@
     {
       "file": "assets/cg/intro2.webp",
       "scene": "intro2",
-      "prompt": "a cold moonlit throne hall at midnight, a king in his mid-forties standing before his high throne, a strong broad-shouldered build, a heavy dark iron crown on his head, thick fur lined robes with an ermine collar over a plain dark tunic, a weathered strong face tight with grief, jaw clenched, tears on his cheeks, short dark hair with grey at the temples, a close trimmed dark beard, he holds out a small folded white embroidered handkerchief toward the camera with one trembling hand, his other hand half raised in a silent plea, shot from the eye level of the person standing in front of him, at arm's length, the white handkerchief catches the soft light, torn banners hanging from tall columns behind him, moonlight pouring down through broken windows high above, warm golden candlelight on his hands and the handkerchief, cold blue shadow behind, dust motes drifting",
+      "prompt": "a royal bounty notice nailed to a heavy wooden board beside a dark stone gate at night, a single sheet of pale parchment, a broken dark red wax seal at its lower centre, a small royal crest stamped above lines of faint illegible handwriting, a small white embroidered handkerchief pinned to the lower right corner of the parchment, hanging down, one iron lantern hanging from a bracket above the board as the only light, warm amber light falling across the left half of the parchment, the right half of the frame sinking into cold blue darkness, the stone wall and the gate behind falling into cold blue darkness, no sky, wet cobblestones below the board, scraps of older torn notices nailed beside it, the lower corner of the parchment curling up in the wind, empty scene, no people, no hands",
       "size": "860x1800",
-      "bytes": 234758,
-      "sha1": "a225784080",
+      "bytes": 138684,
+      "sha1": "e9c8647953",
       "mtime": "2026-11-30"
     },
     {
       "file": "assets/cg/intro3.webp",
       "scene": "intro3",
-      "prompt": "a young man kneeling on one knee in a dark stone chapel, both hands stacked on the pommel of a short iron sword planted point-down between the flagstones, his head bowed low over his hands, shoulders set, back straight, a small white embroidered handkerchief tied around his sword hand, one corner hanging loose, a taller iron candle stand beside his knee, the flame at the height of his hands, the flame is the single brightest point in the whole frame, lighting his hands and the sword hilt, the flagstones around him stay in deep shadow, no bright floor, no light pool on the ground, seen from a low three-quarter angle behind him, a rough wooden shield leaning against his knee, bare stone walls and a low vault above, cold air, dust, no throne, no chair, no dais, no statue, no idol, one figure only",
+      "prompt": "a view looking down at a rough wooden table in a windowless corner of a shabby hut at night, an old unfolded bounty notice lying on the table, its handwriting faint and illegible, a dark red wax seal at its lower edge, a small plain white handkerchief with a tiny embroidered tower motif hanging off the corner of the notice, a plain iron short sword with two notches in its blade and a worn leather grip lying beside the notice, a small chipped clay bowl, almost empty, one small oil lamp at the far left corner of the table as the only light, the oil lamp is the only light source in the whole frame, warm amber light on the parchment and the handkerchief, everything beyond the lamp falls into deep shadow, worn wooden boards with cracks, the near edge of the table in darkness, empty scene, no people, no hands, no arms",
       "size": "860x1800",
-      "bytes": 186464,
-      "sha1": "a08e9bf24b",
+      "bytes": 133078,
+      "sha1": "cecde50f1f",
       "mtime": "2026-11-30"
     },
     {
