@@ -102,3 +102,17 @@ console.log('assetV:', assetV, `(${cgFiles.length} 张 CG)`);
 console.log('versioned refs:', refs.length);
 console.log('synced files:', JS_FILES.length + 2);
 if (refs.some((r) => !r.includes(build))) throw new Error('version injection failed');
+
+// ---------- 实验场镜像（2026-11-30）----------
+// 玩家是从「游戏实验场」（starlot-homestead.app.workbuddy.host/towermates/）进游戏的，
+// 那里是 _publish 目录下的一份拷贝，**不是**这个仓库的 publish/ —— 只部署 towermates 域名时
+// 实验场那份一直停在旧版（实测差了一整天：build d001ea9138 vs 本地 e905240eb4）。
+// 每次 sync 完顺手覆盖一次，两个入口不再分叉；目录不存在就跳过（换机器/没这个工程时不报错）。
+const MIRROR = 'C:/Users/admin/WorkBuddy/游戏调研/05_游戏开发/_publish/towermates';
+if (fs.existsSync(MIRROR)) {
+  for (const f of JS_FILES) fs.writeFileSync(path.join(MIRROR, 'js', f), js[f]);
+  fs.writeFileSync(path.join(MIRROR, 'css', 'style.css'), css);
+  fs.writeFileSync(path.join(MIRROR, 'index.html'), outHtml);
+  copyDir(path.join(ROOT, 'assets'), path.join(MIRROR, 'assets'));
+  console.log('mirror:', MIRROR);
+}
