@@ -304,7 +304,13 @@ const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'tm-ui-'));
   ok(out.wardClosed === true, '跳过之后对白真的收起（别把玩家按在这一屏）');
   // 激励视频（IAA 红线）：默认关闭是硬要求——线上不允许出现任何广告按钮
   ok(out.adDefaultOff === true, '激励视频接口默认恒不可用（提审前不接 SDK）');
-  ok(Array.isArray(out.adSlots) && out.adSlots.length === 2 && out.adSlots.indexOf('revive') >= 0 && out.adSlots.indexOf('ember') >= 0, '只留两个卡点槽位（复活 / 余烬翻倍），不做插屏横幅');
+  // 槽位表＝设计本身：四个卡点全在玩家自己打开的面板里（死亡页/结算/商店/祭坛），
+  // 一条插屏、一个横幅都不许有。这条断言随 2026-11-30 的广告体系一起扩到四格，
+  // 扩的时候只许在这四个 id 里加，别把「进楼层弹一个」这类东西塞进来。
+  const AD_SLOTS = ['revive', 'ember', 'supply', 'reroll'];
+  ok(Array.isArray(out.adSlots) && out.adSlots.length === AD_SLOTS.length
+    && AD_SLOTS.every((k) => out.adSlots.indexOf(k) >= 0),
+  `四个卡点槽位齐全（复活/余烬/赊金/换一批），不做插屏横幅——实得 ${JSON.stringify(out.adSlots || [])}`);
   ok(out.adImmediateFalse === true && out.adBadSlot === true, '不可用或非法槽位时立刻回调 false，不挂起调用方');
   ok(out.deathEmberDetail === true, '败局结算逐项展示本局余烬来源（不再只给一个总数）');
   ok(out.deathEmberNum === '✦4余烬', `败局余烬总数 = 明细合计（40 只 → +4，实测 ${out.deathEmberNum}）`);
@@ -316,7 +322,7 @@ const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'tm-ui-'));
   ok(out.devGateLocal === true, '本地预览（localhost / 127.0.0.1 / file://）判为可调试');
   ok(out.devGateProd === true, '上线域名 / 相似域名 / 反代域名一律判为不可调试');
   ok(out.devGateHere === true, '本机探针自身跑在本地（门没把自家闸门关掉）');
-  ok(out.renderErrors === 0, '整轮 UI 自检零渲染异常（rAF 兜底探针）');
+  ok(out.renderErrors === 0, `整轮 UI 自检零渲染异常（rAF 兜底探针）——实得 ${out.renderErrors}${out.renderErrorSample && out.renderErrorSample.length ? '：' + JSON.stringify(out.renderErrorSample) : ''}`);
   // 顶栏徽记预算（规格卡「顶栏徽记预算」行）：一组读数格最多 3 格同场，且不许把钥匙挤变形
   const hb = out.hudBudget || {};
   const hbKeys = Object.keys(hb);
