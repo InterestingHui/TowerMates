@@ -23,7 +23,7 @@
     { id: 'boss_duo', name: '钟停', emoji: '🔔', desc: '击败守钟人钟妖' },
     { id: 'boss_heng', name: '刻刀放下', emoji: '🪶', desc: '击败刻名者碑魔' },
     { id: 'all_boss', name: '四把锁', emoji: '🔐', desc: '一局内击败四位章节 Boss' },
-    { id: 'floor12', name: '塔顶之上', emoji: '🗼', desc: '抵达第 12 层「塔顶·无名」' },
+    { id: 'floor12', name: '塔顶之上', emoji: '🗼', desc: '抵达无名塔的塔顶' },
     { id: 'end_true', name: '同伴之塔', emoji: '🕯️', desc: '达成真结局「第六个名字」' },
     { id: 'end_plain', name: '铁与霜', emoji: '🗡️', desc: '达成普通结局「铁与霜」' },
     { id: 'heart_take', name: '心跳在身', emoji: '💗', desc: '带走锁芯的塔心石' },
@@ -107,7 +107,11 @@
     if (f.bossKilled_Y) unlock('boss_duo', notify);
     if (f.bossKilled_U) unlock('boss_heng', notify);
     if (f.bossKilled_N && f.bossKilled_Z && f.bossKilled_Y && f.bossKilled_U) unlock('all_boss', notify);
-    if (s.floor >= 11) unlock('floor12', notify);
+    // 「塔顶之上」（2026-11-30 自检·条件与数值面）：判据原来是「下标不小于 11」——那是 13 层世界
+    // 的下标（11 = 塔顶），46 层重排后 11 是灰塔末层 ⇒ 这枚成就在灰塔就发，文案却写着「第 12 层」。
+    // 改成按数据表末层派生：塔顶＝主塔倒数第二层（锁芯在其上一层，`>=` 一并收进来）。
+    const topIdx = ((window.GAME_DATA && window.GAME_DATA.floors) || []).length - 2;
+    if (topIdx > 0 && s.floor >= topIdx) unlock('floor12', notify);
     if (s.ending === 'true') unlock('end_true', notify);
     if (s.ending === 'plain') unlock('end_plain', notify);
     if (f.heart === 'taken') unlock('heart_take', notify);
