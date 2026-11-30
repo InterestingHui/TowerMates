@@ -3,7 +3,7 @@ global.window = global;
 require('../js/data.js');
 const D = global.GAME_DATA;
 // 2026-11-30 竖屏长方形化：11×11 → 9×15。工具只认这套尺寸；旧世界由 engine-test 的 fixtures 管。
-const COLS = 9;
+const COLS = 11;
 const ROWS = 15;
 let bad = 0;
 

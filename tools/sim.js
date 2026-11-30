@@ -16,7 +16,7 @@ Math.random = () => {
 require('../js/data.js');
 const D = global.GAME_DATA;
 // 2026-11-30 竖屏长方形化：棋盘 9×15（列 × 行）
-const COLS = 9;
+const COLS = 11;
 const ROWS = 15;
 const USE_RELIC = !process.argv.includes('--no-relic');
 const USE_BLOCK = !process.argv.includes('--no-block');

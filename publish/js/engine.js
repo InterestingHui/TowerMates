@@ -861,9 +861,50 @@
     if (hasRing('notch') && s.steps > 0 && s.steps % 100 === 0) s.gold += 30;
   }
 
+  // 剧情 NPC 的落位：说过话的退在凹龛，没说话的站在道心。
+  // 出塔再进 / 从本层重来都会按 data.js 的原始 map 重建地图，这一步保证
+  // 「地图上的格子」与「flags 里的说过话」永远说的是同一件事——否则读档后会撞上一个
+  // 不会说话、也不会让路的哑巴 NPC，把唯一通路焊死。
+  function settleNpcs() {
+    if (!s || !D.npcs) return;
+    D.npcs.forEach((n) => {
+      if (n.floor !== s.floor) return;
+      const map = useMap(s.maps[n.floor]);
+      const at = map[n.at[1]] && map[n.at[1]][n.at[0]];
+      const aside = map[n.aside[1]] && map[n.aside[1]][n.aside[0]];
+      // 旧世界夹具 / 别的尺寸的地图里没有这个 NPC，别拿 9×15 的坐标去改它
+      if (at !== n.ch && aside !== n.ch) return;
+      if (s.flags[n.flag]) {
+        if (at === n.ch) {
+          map[n.at[1]][n.at[0]] = '.';
+          map[n.aside[1]][n.aside[0]] = n.ch;
+        }
+      } else if (aside === n.ch) {
+        map[n.aside[1]][n.aside[0]] = '.';
+        map[n.at[1]][n.at[0]] = n.ch;
+      }
+    });
+  }
+
+  // 说完话侧身让开：道心 → 凹龛。只动这一格，不碰别的状态。
+  function npcStepAside(id) {
+    if (!s || !D.npcs) return null;
+    const n = D.npcs.find((x) => x.id === id) || null;
+    if (!n || n.floor !== s.floor) return null;
+    const map = useMap(s.maps[n.floor]);
+    // 只在「她真的还站在道心」时让路；重复调用 / 已经让开过都直接返回，不写坏别的格子
+    if (!map[n.at[1]] || map[n.at[1]][n.at[0]] !== n.ch) return null;
+    map[n.at[1]][n.at[0]] = '.';
+    map[n.aside[1]][n.aside[0]] = n.ch;
+    s.flags[n.flag] = true;
+    save();
+    return { id: n.id, from: n.at.slice(), to: n.aside.slice() };
+  }
+
   // ---------- 本层快照：软锁兜底 ----------
   function beginFloor() {
     if (!s) return;
+    settleNpcs();
     s.floorEnter = {
       floor: s.floor,
       kills: s.flags.killCount || 0,
@@ -1178,6 +1219,14 @@
         return { type: 'story', story: 'stele', good: true };
       }
       return { type: 'blocked', msg: '碑上的字你已经读过了' };
+    }
+
+    // 剧情 NPC（2026-11-30）：不可通行，撞上去说话；说完由 npcStepAside 把 `&` 从道心挪进凹龛。
+    // 不放进 D.monsters：它不是怪，不参战、不算击杀，也不进「这一层还剩几只怪」的读数。
+    if (ch === '&') {
+      const npc = D.npcOn ? D.npcOn(s.floor) : null;
+      if (npc && npc.ch === ch) return { type: 'npc', id: npc.id, again: !!s.flags[npc.flag] };
+      return { type: 'blocked', msg: '她挡在路中间' };
     }
 
     if (D.monsters[ch]) {
@@ -2261,7 +2310,7 @@
       return D.monsters[ch] ? predict(ch) : null;
     },
     tryMove, fight, lastTactic, canBlock, canGuard, blockLimit, blockLeft, blockUsedAt, grantBlock, blockSpreadAt, blockSpreadActive, blockSpreadScale, BLOCK_SPREAD, BLOCK_BASE, BLOCK_BASE2, buy, priceOf, shopStock, dealOf, openShopAt, floorMonsterCount, floorPickupCount, floorThreat, battleMargin, potionHeal, finish, altarChoices, pickRelic, pathTo, pathThrough, pathToNear, pathsTo,
-    nextLevelExp, margin, keyName, summary, accrueActive, ACTIVE_CAP, hasRelic, ownedRelics, beginFloor, restoreFloor, revealCore, heartState, heartTake, heartLeave, vow, pickEvent, eventPool, eventCost, eventShortfall, resolveEvent, applyEffect, jumpTo, visitedMax, gateForth, sealPlan,
+    nextLevelExp, margin, keyName, summary, accrueActive, ACTIVE_CAP, hasRelic, ownedRelics, beginFloor, restoreFloor, npcStepAside, revealCore, heartState, heartTake, heartLeave, vow, pickEvent, eventPool, eventCost, eventShortfall, resolveEvent, applyEffect, jumpTo, visitedMax, gateForth, sealPlan,
     enterTower, canEnterTower, towerClear, towerExit, marks, markBonus, towerById, nextFloorOf, prevFloorOf, devJump,
     rings, hasRing, ringBlockScale, zealScale, zealNext, zealNeed, finalLedger, cleanEmber, fightDamage, tangleInfo, bossLine, settleChapter, ringChoices, pendingRing, pickRing,
   };

@@ -228,6 +228,52 @@ function clickEl(el) { el.dispatchEvent(new MouseEvent('click', { bubbles: true,
       rec('I2 刷新不重置每日余量', w.Ads.left('revive') === 2, 'left=' + w.Ads.left('revive'));
     }
 
+    // ---------- J. ?adsdemo=1：线上验收口（演示条 + 假播放器） ----------
+    {
+      rec('J0 ?ads=1 不算演示模式', w.Ads.demo() === false, 'demo=' + w.Ads.demo());
+      await load('/index.html?adsdemo=1&dev=1&p=j#demo=0,2,5');
+      w = f.contentWindow; d = f.contentDocument;
+      await waitFor(() => w.__tm && w.Engine && w.Engine.state());
+      await wait(500);
+      w.Ads.resetQuota();
+      rec('J1 演示模式开启', w.Ads.demo() === true && w.Ads.available() === true, 'provider=' + w.Ads.provider());
+      rec('J2 演示条挂上了', !!d.querySelector('.ad-demo-bar') && d.body.classList.contains('ad-demo'), '');
+      w.__tm.openShop();
+      await wait(300);
+      const btn = d.querySelector('#btnAdSupply');
+      rec('J3 商店按钮出现', !!btn, '');
+      if (btn) {
+        const g0 = w.Engine.state().gold;
+        clickEl(btn);
+        // 假播放器是同步挂上去的，这里必须同步查——虚拟时间会把 2 秒倒计时瞬间走完
+        const popped = !!d.querySelector('#adFake');
+        rec('J4 点了先弹假播放器', popped, popped ? '已弹出' : '没有');
+        await wait(2500);
+        rec('J5 播放器自己收起', !d.querySelector('#adFake'), '');
+        rec('J6 看完发奖', w.Engine.state().gold > g0, `${g0} → ${w.Engine.state().gold}`);
+      }
+      // J7：中途关掉不发奖（与真实广告「没看完」同一口径）
+      {
+        const st = w.Engine.state();
+        st.flags['adSupply_f' + st.floor] = false;
+        d.getElementById('shopOverlay').classList.remove('show');
+        w.__tm.openShop();
+        await wait(300);
+        const btn2 = d.querySelector('#btnAdSupply');
+        if (btn2) {
+          const g1 = w.Engine.state().gold;
+          clickEl(btn2);
+          const x = d.querySelector('#adFake .ad-fake-close');
+          rec('J7a 播放器有关闭出口', !!x, '');
+          if (x) clickEl(x);
+          await wait(300);
+          rec('J7b 中途关掉不发奖', w.Engine.state().gold === g1, `${g1} → ${w.Engine.state().gold}`);
+          rec('J7c 关闭后播放器已收', !d.querySelector('#adFake'), '');
+        }
+        d.getElementById('shopOverlay').classList.remove('show');
+      }
+    }
+
     // ---------- E. 调试入口总门：?ads=1 只在本地预览生效 ----------
     // 背景：此前 ads.js 裸判查询串，上线域名上带 ?ads=1 就能把门面切到桩模式，
     // 死亡页出现「看视频复活」、桩 200ms 后直接发奖 → 免费无限复活 + 余烬翻倍。

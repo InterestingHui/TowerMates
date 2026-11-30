@@ -1,12 +1,12 @@
 {
-  "generatedAt": "2026-11-29",
+  "generatedAt": "2026-11-30",
   "generatedBy": "node tools/cg-manifest.js（本文件为派生文件，勿手改；改提示词/参数请改 tools/cg-gen.js 后重跑）",
   "pipeline": "local ComfyUI 0.42.0 @ 127.0.0.1:8188 (D:/personal-video-pipline/pipeline, venv-comfy, RTX 5090 D)",
   "model": "flux-2-klein-9b-Q4_K_M.gguf",
   "textEncoder": "qwen_3_8b_fp8mixed.safetensors",
   "vae": "flux2-vae.safetensors",
   "batch": {
-    "date": "2026-11-29",
+    "date": "2026-11-30",
     "art": "anime",
     "lora": "klein9b_anime_v3_refined.safetensors:0.9",
     "scenes": "ANIME_SCENE（日系动画背景：线稿+赛璐璐）+ LoRA，CFG 5.0；场景不吃 --art",
@@ -312,6 +312,15 @@
       "bytes": 109706,
       "sha1": "a46466f380",
       "mtime": "2026-11-29"
+    },
+    {
+      "file": "assets/portraits/weiluo.webp",
+      "id": "weiluo",
+      "prompt": "an adult woman of twenty-eight, the elder princess Weiluo, the older sister of princess Vera, heart-shaped face with a firm tapered jawline and high cheekbones, striking grey-blue eyes, straight fine brows with a thin old scar through the left one, full lips closed in a hard calm line, luminous pale skin with fine real texture, long pale wheat-blonde hair swept back and falling straight over her left shoulder, a slim tarnished silver circlet on her brow, a dark midnight-blue royal guard coat with a high collar, a worn silver breastplate, a rust-stained ivory cloak thrown back over her right shoulder, both hands resting on the shaft of a long spear planted point-down beside her, standing at the threshold of a dark rusted tower corridor, warm torchlight from the upper right, regal, unyielding, protective, not smiling, head lifted, no gown, no dress",
+      "size": "768x960",
+      "bytes": 107370,
+      "sha1": "f42bb1a7af",
+      "mtime": "2026-11-30"
     },
     {
       "file": "assets/portraits/yan.webp",

@@ -59,7 +59,9 @@ function audit() {
   const declared = new Set();
   // 2026-11-28 多塔：塔群的 enter / clear 也是 data 字段代播（main.js 按 tw.enter / tw.clear 取），
   // 和 Boss 的 story/after 同一种弱引用，别把它们误判成孤儿。
-  for (const m of dataSrc.matchAll(/\b(?:story|after|enter|clear):\s*'([A-Za-z_][A-Za-z0-9_]*)'/g)) declared.add(m[1]);
+  // 2026-11-30：again 是 NPC 第二次搭话的稿件（data.js 的 npcs[].again，main.js 按字段取），
+  // 和 after / enter 同一种弱引用——不加进来，sisterAgain 会被判成孤儿。
+  for (const m of dataSrc.matchAll(/\b(?:story|after|again|enter|clear):\s*'([A-Za-z_][A-Za-z0-9_]*)'/g)) declared.add(m[1]);
 
   function refsOf(k) {
     const pats = [

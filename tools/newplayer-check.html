@@ -79,7 +79,7 @@ function load(url) {
     }
 
     // ===== B. 战意：战斗中首见能不能自解释 =====
-    await load('/index.html?dev=1&p=d3#demo=0,6,1');
+    await load('/index.html?dev=1&p=d3#demo=0,8,1');
     w = f.contentWindow; d = f.contentDocument;
     await waitFor(() => { try { return w.__tm && w.Engine && w.Engine.state && w.Engine.state(); } catch (e) { return null; } }, 10000);
     await wait(500);
@@ -91,7 +91,7 @@ function load(url) {
       w.__tm.refreshHud();
       // 砚在第 3 层 (5,5)——但这里在第 1 层，先打同行右侧普通怪 B(6,5) 看普通怪不吃战意。
       // resolveBattle 收的是「相对玩家的格子偏移」：2026-11-30 棋盘改 9×15 后，
-      // 锈塔·门厅的普通怪在 (7,1)，玩家站 (6,1)，偏移 +1 正对它（旧图是 (6,5) 的 +2）。
+      // 锈塔·门厅的普通怪在 (9,1)，玩家站 (8,1)，偏移 +1 正对它（11 列版：中央脊 x4..6，右上耳房到 x9）。
       w.__tm.resolveBattle(1, 0);
       await wait(400);
       const bsLine = d.getElementById('battleScene');
@@ -114,7 +114,7 @@ function load(url) {
       const raw = JSON.parse(w.localStorage.getItem('towermates_meta') || '{}');
       raw.memory = Object.assign({}, raw.memory || {}, { runs: 2, marginCounts: { A: 1 }, marginBest: 'A' });
       w.localStorage.setItem('towermates_meta', JSON.stringify(raw));
-      await load('/index.html?dev=1&p=d5#demo=0,6,1');
+      await load('/index.html?dev=1&p=d5#demo=0,8,1');
       w = f.contentWindow; d = f.contentDocument;
       await waitFor(() => { try { return w.__tm && w.Engine && w.Engine.state && w.Engine.state(); } catch (e) { return null; } }, 10000);
       await wait(500);
@@ -131,7 +131,7 @@ function load(url) {
     }
 
     // ===== D. 结算摘要折叠：新玩家能不能发现被折叠的信息 =====
-    await load('/index.html?dev=1&p=d4#demo=0,6,1');
+    await load('/index.html?dev=1&p=d4#demo=0,8,1');
     w = f.contentWindow; d = f.contentDocument;
     const st0 = await waitFor(() => { try { return w.__tm && w.Engine && w.Engine.state && w.Engine.state(); } catch (e) { return null; } }, 10000);
     if (!st0) { rec('D0 游戏未就绪', false, 'Engine.state 为空'); throw new Error('engine not ready'); }
@@ -156,7 +156,7 @@ function load(url) {
 
     // ===== F. 最近两轮新内容：图鉴分区签 / 折戟预告 / 罗盘徽记 / 第七格条件 =====
     // F1/F2 图鉴分区签可辨识可跳转（新玩家要知道「成就」在下面）
-    await load('/index.html?dev=1&p=f1#demo=0,6,1');
+    await load('/index.html?dev=1&p=f1#demo=0,8,1');
     w = f.contentWindow; d = f.contentDocument;
     await waitFor(() => { try { return w.__tm && w.__tm.openCollection && w.Engine.state(); } catch (e) { return null; } }, 10000);
     await wait(400);
@@ -177,7 +177,7 @@ function load(url) {
       const raw = JSON.parse(w.localStorage.getItem('towermates_meta') || '{}');
       raw.memory = Object.assign({}, raw.memory || {}, { runs: 3, falls: 1, lastFallFloor: 5 });
       w.localStorage.setItem('towermates_meta', JSON.stringify(raw));
-      await load('/index.html?dev=1&p=f3#demo=0,6,1');
+      await load('/index.html?dev=1&p=f3#demo=0,8,1');
       w = f.contentWindow; d = f.contentDocument;
       await waitFor(() => { try { return w.__tm && w.__tm.showDeath && w.Engine.state(); } catch (e) { return null; } }, 10000);
       await wait(400);
@@ -191,7 +191,7 @@ function load(url) {
       rec('F3 第 2 次折戟预告「再折戟 1 次」', briefTxt.indexOf('再折戟 1 次') >= 0, briefTxt.match(/再折戟[^；。<]*/)?.[0].slice(0, 28) || '未出现');
     }
     // F4 罗盘徽记：触屏没有 hover，点一下要能念出含义（新玩家看到「🧭 3」不会知道是什么）
-    await load('/index.html?dev=1&p=f4#demo=0,6,1');
+    await load('/index.html?dev=1&p=f4#demo=0,8,1');
     w = f.contentWindow; d = f.contentDocument;
     await waitFor(() => { try { return w.__tm && w.Engine.state(); } catch (e) { return null; } }, 10000);
     await wait(500);
@@ -247,7 +247,7 @@ function load(url) {
       }
     }
     // E5 死亡面板折戟行：新玩家第一次死，能从结算页看懂「折戟 ×N · 上次倒在第 M 层」吗
-    await load('/index.html?dev=1&p=e5#demo=0,6,1');
+    await load('/index.html?dev=1&p=e5#demo=0,8,1');
     w = f.contentWindow; d = f.contentDocument;
     await waitFor(() => { try { return w.__tm && w.__tm.showDeath && w.Engine.state(); } catch (e) { return null; } }, 10000);
     await wait(400);
@@ -459,7 +459,7 @@ function load(url) {
 
     // ===== H. 漏斗补口径：逐层到达 + 打法使用（真人数据漏斗的前置，2026-11-15）=====
     // run_end 只说「死在第几层」，看不出中间在哪掉队；打法计数回答「三个按钮有没有人按」。
-    await load('/index.html?dev=1&p=h1#demo=0,6,1');
+    await load('/index.html?dev=1&p=h1#demo=0,8,1');
     w = f.contentWindow; d = f.contentDocument;
     await waitFor(() => { try { return w.__tm && w.Engine && w.Engine.state(); } catch (e) { return null; } }, 10000);
     await wait(500);

@@ -1785,6 +1785,168 @@
     ctx.restore();
   }
 
+  // 长公主薇洛（2026-11-30）：棋盘上的剧情 NPC，不是怪。
+  // 与勇者必须 30px 下两两可分——勇者是歪尖兜帽 + 斜挎短剑 + 金瞳；
+  // 她是**没有兜帽**的长发、一侧垂到腰、手边立着一杆比她高的长枪（唯一贯穿头顶的竖线）。
+  // 光是暖象牙而不是勇者的烛金：两人都是活人，但她不是这局的主角。
+  const SISTER_LIGHT = ['#ffe0b0', 'rgba(255,224,176,'];
+  function drawSister(px, py, t) {
+    const cx = px + TILE / 2;
+    const cy = py + TILE / 2;
+    const s = TILE / 48;
+    const SL = SISTER_LIGHT;
+    const ink = '#0b0e16';
+    const bob = Math.sin(t / 620 + px * 0.05) * 0.7;
+
+    groundShadow(px, py, TILE * 0.3, 0.4);
+    // 友军环：整圈、暖象牙、慢呼吸——与 Boss 的红色威胁环是两套语言
+    const p = 0.86 + Math.sin(t / 700) * 0.14;
+    ctx.strokeStyle = 'rgba(255,224,176,' + (0.18 + p * 0.18).toFixed(2) + ')';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.ellipse(cx, py + TILE * 0.84, TILE * 0.32 * p, TILE * 0.12 * p, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    // 身后一层很淡的暖光，把她从暗墙上剥出来（不是威胁光）
+    const hg = ctx.createRadialGradient(cx, py + TILE * 0.44, 1, cx, py + TILE * 0.44, TILE * 0.56);
+    hg.addColorStop(0, 'rgba(255,224,176,0.16)');
+    hg.addColorStop(1, 'rgba(255,224,176,0)');
+    ctx.fillStyle = hg;
+    ctx.fillRect(px - TILE * 0.12, py - TILE * 0.12, TILE * 1.24, TILE * 1.24);
+
+    ctx.save();
+    ctx.translate(cx, cy + bob);
+    ctx.scale(s, s);
+
+    // 长氅：肩到脚一整块，下摆三道开口（负空间，和勇者的短斗篷区分）
+    const cloak = (g) => {
+      ctx.beginPath();
+      ctx.moveTo(-10 - g, 14);
+      ctx.lineTo(-9 - g, 2);
+      ctx.quadraticCurveTo(-8 - g, -7, -5 - g, -10);
+      ctx.quadraticCurveTo(-2 - g, -12, 0, -12);
+      ctx.quadraticCurveTo(3 + g, -12, 5 + g, -10);
+      ctx.quadraticCurveTo(8 + g, -7, 9 + g, 2);
+      ctx.lineTo(10 + g, 14);
+      ctx.lineTo(4 + g, 14);
+      ctx.lineTo(2.4 + g, 10.4);
+      ctx.lineTo(1 + g, 14);
+      ctx.lineTo(-3 - g, 14);
+      ctx.closePath();
+      ctx.fill();
+    };
+    // 长发：从左肩垂到腰（她没有兜帽，这是 30px 下最快认出「不是勇者」的一条）
+    const hair = (g) => {
+      ctx.beginPath();
+      ctx.moveTo(-4.6 - g, -19);
+      ctx.quadraticCurveTo(-9.2 - g, -13, -8.2 - g, -2);
+      ctx.quadraticCurveTo(-7.6 - g, 4, -5.4 - g, 8.5);
+      ctx.lineTo(-2.5 - g, 7.4);
+      ctx.quadraticCurveTo(-4.1 - g, 0, -3.3 - g, -8);
+      ctx.quadraticCurveTo(-3 - g, -14.5, -1 + g, -18.5);
+      ctx.closePath();
+      ctx.fill();
+    };
+    const head = (g) => {
+      ctx.beginPath();
+      ctx.ellipse(0, -16, 4.9 + g, 5.3 + g, 0, 0, Math.PI * 2);
+      ctx.fill();
+    };
+
+    // ① 亮边底版（右上偏移 1.1）② 近黑本体
+    ctx.fillStyle = SL[1] + '0.8)';
+    ctx.save(); ctx.translate(1.1, -1.1); cloak(0); hair(0); head(0); ctx.restore();
+    ctx.fillStyle = ink;
+    cloak(0); hair(0); head(0);
+
+    // 脸洞 + 暖瞳（比勇者低半格、更静）
+    ctx.fillStyle = '#04060b';
+    ctx.beginPath();
+    ctx.ellipse(0, -15.4, 3.3, 3.4, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = SL[1] + '0.95)';
+    ctx.beginPath();
+    ctx.arc(-1.4, -15.6, 0.95, 0, Math.PI * 2);
+    ctx.arc(1.4, -15.6, 0.95, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.55)';
+    ctx.beginPath();
+    ctx.arc(-1.4, -15.9, 0.34, 0, Math.PI * 2);
+    ctx.arc(1.4, -15.9, 0.34, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 额上的细冠：一条横带 + 中央一颗小菱形（不是 Boss 的三尖冠）
+    ctx.strokeStyle = SL[1] + '0.9)';
+    ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    ctx.moveTo(-4.6, -19.4);
+    ctx.quadraticCurveTo(0, -20.6, 4.6, -19.4);
+    ctx.stroke();
+    ctx.fillStyle = SL[1] + '0.95)';
+    ctx.beginPath();
+    ctx.moveTo(0, -21.4); ctx.lineTo(1.2, -20.1); ctx.lineTo(0, -18.9); ctx.lineTo(-1.2, -20.1);
+    ctx.closePath();
+    ctx.fill();
+
+    // 肩甲：右肩一块外挑的板（剪影多一个锐角，与勇者的软肩分开）
+    ctx.fillStyle = SL[1] + '0.7)';
+    ctx.beginPath();
+    ctx.moveTo(4.4, -10.6);
+    ctx.lineTo(9.4, -9.2);
+    ctx.lineTo(8.6, -5.2);
+    ctx.lineTo(4.2, -6.6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = ink;
+    ctx.beginPath();
+    ctx.moveTo(5.2, -10.2);
+    ctx.lineTo(8.8, -9.1);
+    ctx.lineTo(8.2, -5.9);
+    ctx.lineTo(5, -7);
+    ctx.closePath();
+    ctx.fill();
+
+    // 领口一圈淡粉（薇拉的绣帕色）：姐妹关系的唯一颜色暗号
+    ctx.fillStyle = 'rgba(255,196,224,0.58)';
+    ctx.fillRect(-3.6, -11.2, 3.4, 1.2);
+
+    // 长枪：比她高、立在地上，唯一贯穿头顶的竖线
+    ctx.strokeStyle = SL[1] + '0.8)';
+    ctx.lineWidth = 3.4;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(7.4, 14); ctx.lineTo(7.4, -24);
+    ctx.stroke();
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(7.4, 14); ctx.lineTo(7.4, -24);
+    ctx.stroke();
+    // 枪头
+    ctx.fillStyle = SL[1] + '0.9)';
+    ctx.beginPath();
+    ctx.moveTo(7.4, -27.2);
+    ctx.lineTo(9.1, -23.6);
+    ctx.lineTo(7.4, -22.2);
+    ctx.lineTo(5.7, -23.6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = ink;
+    ctx.beginPath();
+    ctx.moveTo(7.4, -26.3);
+    ctx.lineTo(8.4, -23.6);
+    ctx.lineTo(7.4, -22.8);
+    ctx.lineTo(6.4, -23.6);
+    ctx.closePath();
+    ctx.fill();
+    // 握枪的手
+    ctx.fillStyle = ink;
+    ctx.beginPath();
+    ctx.ellipse(7.2, -3.2, 1.5, 1.1, -0.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  }
+
   // ---------- 氛围：低频小生物（萤火虫/飞蛾/蝙蝠/锁芯尘埃） ----------
   // 取代旧「余烬粒子」：那是每 0.5s 一颗的静止黄点，看着像屏幕脏了。
   // 现在：同屏最多 2~3 只、十几秒才来一只；进场 → 悬停漫游 → 离场；
@@ -2418,6 +2580,7 @@
         if (ch === 'y' || ch === 'r') drawDoor(ch, px, py);
         else if (ch === 'u' || ch === 'n') drawStairs(ch, px, py);
         else if (ch === 'M') drawMerchant(px, py);
+        else if (ch === '&') drawSister(px, py, simT);
         else if (ch === 'T') {
           groundShadow(px, py, TILE * 0.26, 0.35);
           glow('rgba(255,240,150,0.5)', TILE * 0.52);

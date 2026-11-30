@@ -14,7 +14,7 @@ require('../js/story.js');
 require('../js/engine.js');
 const D = global.GAME_DATA;
 const E = window.Engine;
-const COLS = 9, ROWS = 15;
+const COLS = 11, ROWS = 15;
 
 let fail = 0;
 const ok = (c, m) => { if (c) console.log('✓ ' + m); else { fail++; console.log('✗ ' + m); } };

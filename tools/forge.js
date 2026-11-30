@@ -12,9 +12,9 @@
 // 坐标一律 1..7 × 1..13（外墙之外）。房间 [x,y,w,h]；走廊 [x1,y1,x2,y2] 必须水平或垂直且 1 格宽。
 global.window = global;
 // 2026-11-30 竖屏长方形化：11×11 → 9×15。
-// 为什么是 9×15：主流竖屏 390×844 下 stage 约 370×600，9 列 × 15 行刚好每格 40px、
-// 棋盘 360×600 把上下那两百多像素的空白吃干净；格子数 135 与旧 121 接近，单层节奏不变。
-const COLS = 9;
+// 为什么是 11×15（2026-11-30 用户定稿）：保留 11 列的横向布局语言，只把行数从 11 加到 15——
+// 竖屏 390×844 下 stage 约 370×600，每格 33px、棋盘 363×495，上下各留 ~50px（旧正方形是 120px×2）。
+const COLS = 11;
 const ROWS = 15;
 
 // ---------- 布局库 ----------
@@ -145,7 +145,9 @@ function autoPlace(g, plan, errs) {
   const specs = plan.auto || {};
   const keys = Object.keys(specs);
   if (!keys.length) return;
-  const KEYCH = 'un@yrkLOQSXMKJTv!';
+  // & = 剧情 NPC（长公主薇洛）：自动摆杂兵时要当成「交互点」一起避开，
+  // 否则凹龛里会先站一只锈鼠，薇洛说完话没地方退。
+  const KEYCH = 'un@yrkLOQSXMKJTv!&';
   const anchor = [];
   for (let y = 0; y < ROWS; y++) {
     for (let x = 0; x < COLS; x++) if (KEYCH.indexOf(g[y][x]) >= 0) anchor.push([x, y]);

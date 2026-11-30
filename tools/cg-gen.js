@@ -479,7 +479,8 @@ const LORA = (() => {
 // ART_STYLES 只在 genPortrait 里用。所以 20 张场景的二次元观感是**LoRA 带来的**，不是 anime 档；
 // 照 art-pipeline.md 敲 `node tools/cg-gen.js corridor --art=anime` 得到的仍是油画 STYLE，别以为没生效。
 const BATCH = {
-  date: '2026-11-29',
+  // 2026-11-30：新增薇洛立绘；日期跟盘上资产走，否则 code-test 的「BATCH 跟得上资产」会红。
+  date: '2026-11-30',
   art: 'anime',                                  // 立绘走 ART_STYLES.anime（cfg 3.0）
   lora: 'klein9b_anime_v3_refined.safetensors:0.9', // 全批都挂（场景/立绘同一条工作流）
   // 2026-11-29：上一版这里还写着「STYLE（油画厚涂）」，而 11-28 起场景实际走 ANIME_SCENE
@@ -526,6 +527,20 @@ const PORTRAITS = {
     + 'dark leather ankle boots with a low heel, '
     + 'a small white embroidered handkerchief knotted around her left wrist, both hands relaxed and empty, '
     + 'head lifted, regal poised bearing, calm resolute gaze',
+  // 2026-11-30 新增：薇洛（薇拉的长姐 / 门厅守门人）。
+  // 与薇拉同族的脸骨与灰蓝眼，但年龄 +6 岁、发色更冷、穿的是守门人的长氅与肩甲，
+  // 手里一杆立地的长枪——她不是「另一个公主」，是「本来该继承王位、却先一步进塔的人」。
+  weiluo: 'an adult woman of twenty-eight, the elder princess Weiluo, the older sister of princess Vera, '
+    + 'heart-shaped face with a firm tapered jawline and high cheekbones, striking grey-blue eyes, '
+    + 'straight fine brows with a thin old scar through the left one, '
+    + 'full lips closed in a hard calm line, luminous pale skin with fine real texture, '
+    + 'long pale wheat-blonde hair swept back and falling straight over her left shoulder, '
+    + 'a slim tarnished silver circlet on her brow, '
+    + 'a dark midnight-blue royal guard coat with a high collar, a worn silver breastplate, '
+    + 'a rust-stained ivory cloak thrown back over her right shoulder, '
+    + 'both hands resting on the shaft of a long spear planted point-down beside her, '
+    + 'standing at the threshold of a dark rusted tower corridor, warm torchlight from the upper right, '
+    + 'regal, unyielding, protective, not smiling, head lifted, no gown, no dress',
   mowang: 'a tall adult male demon king with a heavy masculine build, broad shoulders and a strong jaw, massive curved horns, rusted armour, '
     + 'cracked iron plates, embers glowing in the cracks, one hand resting on a sword hilt, '
     + 'sorrowful weary posture, deep red ember light',
@@ -560,10 +575,10 @@ const PORTRAITS = {
 
 // semi 那档是照女性写的（beauty dish / 淡妆 / editorial beauty），套到男性身上会直接变性。
 // 这里登记女性角色，其余一律自动落到 semiM。
-const PORTRAIT_FEMALE = new Set(['vera']);
+const PORTRAIT_FEMALE = new Set(['vera', 'weiluo']);
 
 // 露脸版立绘名单（其余角色继续保持低头/压阴影，别一起改）
-const PORTRAIT_FACE = new Set(['vera']);
+const PORTRAIT_FACE = new Set(['vera', 'weiluo']);
 
 function post(body) {
   return new Promise((resolve, reject) => {
@@ -734,13 +749,18 @@ async function genPortrait(key, seed) {
     const artKey = (ART === 'semi' && !PORTRAIT_FEMALE.has(key)) ? 'semiM' : ART;
     const a = ART_STYLES[artKey];
     const shot = clear ? 'three-quarter body, from head to mid-thigh' : 'half body';
+    // anime 档的负面里有一组「female, woman, girl...」是给男性角色防变性的；
+    // 画女性角色时必须摘掉，否则提示词和负面互相打架（2026-11-30 薇洛实测）。
+    const styleNeg = (ART === 'anime' && PORTRAIT_FEMALE.has(key))
+      ? a.neg.replace('female, woman, girl, feminine face, long eyelashes, lipstick, makeup, ', '')
+      : a.neg;
     const artNeg = 'text, letters, numbers, watermark, signature, logo, ui, hud, frame, border, '
       + 'blurry, jpeg artifacts, oversaturated, cluttered, busy background, '
       + 'two people, multiple people, another person, crowd, second figure, '
       + 'extra limbs, deformed hands, distorted face, child, teenager, underage, '
       + 'plastic skin, airbrushed, doll-like, over-smoothed, waxy, heavy makeup'
       + (clear ? ageNeg : '')
-      + a.neg;
+      + styleNeg;
     return run(
       buildWorkflow(`${a.style}, ${shot}, ${text}`, artNeg, PORTRAIT_W, PORTRAIT_H, seed, 'tm_pt_' + key, a.cfg),
       'portrait_' + key + '_' + artKey, seed,

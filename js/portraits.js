@@ -6,13 +6,13 @@
   // 立绘的缓存版本（2026-11-26）：CG 那边靠 backdrops.js 的 ASSET_V 刷缓存，
   // 但立绘的 img src 一直是裸路径 ⇒ 换一张 assets/portraits/*.webp，老玩家浏览器照用旧图。
   // 这个值由 tools/sync-publish.js 按 assets/portraits 目录内容指纹重写，源码里是 'dev'。
-  const PT_V = '2bad4c45';
+  const PT_V = '35c0f2f9';
   // 2026-11-28 起角色用真名（长明/秦权/沈砚/裴炬/顾铎/宋铭）；旧名留作别名——
   // 老存档的 metChars 存的是旧名，读档迁移前还要靠它渲染一次。
   const KEY = {
     长明: 'candle', 秦权: 'scale', 沈砚: 'yan', 裴炬: 'torch', 顾铎: 'duo', 宋铭: 'heng',
     烛: 'candle', 秤: 'scale', 炎魔: 'torch', 魔王: 'mowang', 墨妖: 'yan', 钟妖: 'duo', 碑魔: 'heng',
-    薇拉: 'vera', 勇者: 'hero',
+    薇拉: 'vera', 勇者: 'hero', 薇洛: 'weiluo',
     锈齿: 'rustfang', 灰齿: 'ashfang', 钟齿: 'bellfang',
   };
 
@@ -34,6 +34,12 @@
     vera: {
       base: '#ffc4e0',
       warm: '#ffd6c8', sad: '#c79bc0', hard: '#ff8fb0', tired: '#cba8bb', firm: '#ff9ec4', calm: '#ffc4e0',
+    },
+    // 薇洛（薇拉的长姐）：暖象牙 + 极淡的玫瑰底——和薇拉的粉同族，但压掉甜味，
+    // 往「守门人」那边推；与勇者的烛金也要拉开，否则两人同框认不出谁是谁。
+    weiluo: {
+      base: '#ffe0b0',
+      warm: '#fff0d0', sad: '#d8b8a0', hard: '#ffd27d', tired: '#cbb49a', firm: '#ffe8c0', calm: '#ffe0b0',
     },
     scale: {
       base: '#e8c46a',
@@ -188,6 +194,48 @@
       <circle cx="68.5" cy="27.5" r="1.2" fill="currentColor" opacity=".7"/>
       <path d="M47 32l-2 8" fill="none" stroke="currentColor" stroke-opacity=".4" stroke-width="1.2"/>
       <path d="M73 32l2 8" fill="none" stroke="currentColor" stroke-opacity=".4" stroke-width="1.2"/>`,
+    // 薇洛（2026-11-30）：薇拉的长姐 / 门厅的守门人。
+    // 半身像的识别记号：**没有兜帽**（与勇者分开）、左侧一整片直发垂到腰（与薇拉的
+    // 蓬松瀑发同族但更硬）、身后一杆贯穿整幅的竖枪（全作唯一）、高领 + 单侧肩甲。
+    weiluo: `
+      <!-- 长枪：竖在身后，唯一贯穿整幅的竖线（84px 对白槽里最快认人的一笔） -->
+      <path d="M92 18v126" stroke="${INK}" stroke-width="3.2" stroke-linecap="round"/>
+      <path d="M92 18v126" stroke="currentColor" stroke-opacity=".3" stroke-width="1" stroke-linecap="round"/>
+      <path d="M92 6l5 12-5 7-5-7z" fill="${INK}"/>
+      <path d="M92 8l3 10-3 4-3-4z" fill="currentColor" opacity=".55"/>
+      <!-- 长氅 -->
+      <path class="pt-main" d="M60 52c-19 0-29 13-31 30l-6 68h74l-6-68c-2-17-12-30-31-30z" fill="${INK}"/>
+      <path d="M60 52c-11 0-19 5-24 14 5 11 7 25 8 42l2 42H25l6-68c2-17 12-30 29-30z" fill="${INK2}"/>
+      <path d="M82 66c8 8 11 21 12 34l5 50h-9l-5-48c-1-15-4-28-10-36z" fill="${LIT}"/>
+      <!-- 左侧一整片直发 -->
+      <path class="pt-main" d="M47 30c-10 4-15 15-16 28-1 18 2 38 5 54l11-2c-4-18-6-36-4-52 1-11 4-21 8-26z" fill="${INK}"/>
+      <path d="M47 30c-8 6-12 16-13 28-1 16 1 33 4 48l5-1c-3-16-5-32-4-47 1-12 3-22 8-28z" fill="${INK2}"/>
+      <path d="M74 32c6 4 10 12 10 22" fill="none" stroke="${LIT}" stroke-width="2" opacity=".6"/>
+      <!-- 头 -->
+      <path class="pt-main" d="M60 22c-9 0-15 7-15 17 0 8 3 13 7 16l8 4 8-4c4-3 7-8 7-16 0-10-6-17-15-17z" fill="${INK}"/>
+      <path d="M60 22c-5 0-9 2-12 6 2-8 7-12 12-12s10 4 12 12c-3-4-7-6-12-6z" fill="#03050a"/>
+      <ellipse cx="60" cy="44" rx="10.6" ry="12" fill="#03050a"/>
+      <!-- 眼 + 左眉上的旧疤 -->
+      <ellipse cx="54" cy="44" rx="2.2" ry="2.6" fill="currentColor" opacity=".95"/>
+      <ellipse cx="66" cy="44" rx="2.2" ry="2.6" fill="currentColor" opacity=".95"/>
+      <circle cx="54.7" cy="43.1" r=".8" fill="#fff" opacity=".85"/>
+      <circle cx="66.7" cy="43.1" r=".8" fill="#fff" opacity=".85"/>
+      <path d="M49 37l5 3" fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width="1.2" stroke-linecap="round"/>
+      <path d="M57 52c2 1 4 1 6 0" fill="none" stroke="currentColor" stroke-opacity=".45" stroke-width="1.3" stroke-linecap="round"/>
+      <!-- 细冠：一条横带 + 中央小菱形 -->
+      <path d="M47 28c8-3 18-3 26 0" fill="none" stroke="currentColor" stroke-opacity=".9" stroke-width="1.8" stroke-linecap="round"/>
+      <path d="M60 22l2.4 4-2.4 4-2.4-4z" fill="currentColor" opacity=".9"/>
+      <!-- 高领 + 右肩甲 -->
+      <path d="M50 58l10 4 10-4 3 9-13 5-13-5z" fill="${INK}"/>
+      <path d="M50 58l10 4 10-4" fill="none" stroke="currentColor" stroke-opacity=".45" stroke-width="1.3"/>
+      <path class="pt-main" d="M76 64l16 4-4 16-16-5z" fill="${INK}"/>
+      <path d="M78 66l12 3-3 11-12-4z" fill="${LIT}" opacity=".8"/>
+      <path d="M79 67l9 2.5" fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width="1.2"/>
+      <!-- 领口的淡粉：薇拉绣帕的同色，姐妹关系唯一的颜色暗号 -->
+      <path d="M55 62l5 2.5 5-2.5 1 4-6 3-6-3z" fill="rgba(255,196,224,.55)"/>
+      <!-- 披风下摆的锈迹 -->
+      <path d="M32 132c4 2 8 2 12 0M70 140c3 1 6 1 9 0" fill="none" stroke="currentColor" stroke-opacity=".16" stroke-width="2"/>
+      <path d="M38 118l-2 12M78 112l3 14" fill="none" stroke="${INK2}" stroke-width="2" opacity=".7"/>`,
     // 秤：圆帽、货包、手提天平（唯一水平长线）
     scale: `
       <path class="pt-main" d="M60 44c-19 0-31 15-33 36l-4 54h74l-4-54c-2-21-14-36-33-36z" fill="${INK}"/>
@@ -408,7 +456,7 @@
   // 文件名与 tools/cg-gen.js 的 PORTRAITS 键一致（yan/duo/heng），别再另起一套拼音缩写。
   const IMG = {
     长明: 'candle', 秦权: 'cheng', 沈砚: 'yan', 裴炬: 'yanmo', 顾铎: 'duo', 宋铭: 'heng',
-    烛: 'candle', 炎魔: 'yanmo', 魔王: 'mowang', 薇拉: 'vera',
+    烛: 'candle', 炎魔: 'yanmo', 魔王: 'mowang', 薇拉: 'vera', 薇洛: 'weiluo',
     秤: 'cheng', 墨妖: 'yan', 钟妖: 'duo', 碑魔: 'heng', 勇者: 'hero',
   };
 

@@ -573,6 +573,9 @@
     if (!t) { hide(); return; }
     const ovOn = ov && ov.classList.contains('show');
     if (!ovOn) { hide(); return; }
+    // 画面内小对话（2026-11-30 长公主）：不取景、不铺全屏背景——
+    // 玩家必须看得见棋盘上站在道心的那个人。CSS 的 .overlay.dialog.inmap 负责底部接管。
+    if (t.inmap) { hide(); return; }
     if (t.key === 'intro') {
       const idx = Math.min(Math.max(t.idx | 0, 0), INTRO_SCENES.length - 1);
       const sceneId = 'intro' + idx;
