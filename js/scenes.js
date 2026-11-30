@@ -1,8 +1,8 @@
 // TowerMates · 序章分镜场景（js/scenes.js，零依赖）
 // 四幕纯 SVG 程序化画面，跟着 STORY.intro 的四行走：
 //   0 abduct 魔王抓走薇拉（塔内王座厅，火盆暖光）
-//   1 palace 国王授帕（王宫大厅，帕子是唯一亮色）
-//   2 vow    灯下立誓（「我说：那我就做第一个」，烛光暖光）
+//   1 bounty 城门下的悬赏告示（王城石墙，提灯暖光，帕子是唯一亮白）
+//   2 hovel  破屋桌面·第一人称（揭下来的告示 + 白帕 + 缺口的剑 + 豁口的碗，油灯暖光）
 //   3 door   天没亮推开塔门（海崖黑塔外观，门缝暖光）
 // 风格约束见 assets/style-bibles/TowerMates.md §1/§3.5/§4：
 //   剪影优先 / 每屏一个暖光源 / 雾用径向+线性渐变（禁 blur）/ 无位图。
@@ -171,217 +171,268 @@
   </g>
 </svg>`;
 
-  // ---------- 第二幕：王宫授帕 ----------
-  // 2026-11-20 重绘 v3：v2 的国王是一坨、勇者是团、帕子小得像图标。v3——
-  // 国王（恳求动人）：大幅前倾弯腰、双手捧帕递出、冠冕三尖可读、披风拖地、头低垂；
-  // 勇者（接帕）：单膝点地低头双手接——「受命」的郑重感；背剑轮廓在背后可读；
-  // 绣帕放大到 44px（全屏唯一亮焦点），帕上绣纹近读可辨（塔形一针）。
-  const palace = `
+  // ---------- 第二幕：城门下的悬赏告示 ----------
+  // 2026-11-30 重绘（整幕换掉旧的「国王授帕」）——序章改成公开悬赏之后，这一幕要交代三件事：
+  // ① 这是官家的告示：王家火漆、三尖冠纹章、纸上一排条款线；
+  // ② 挂了三天没人敢接：纸角被风掀起、旁边钉着被撕剩的旧告示边条、地上落着一张被踩过的残页；
+  // ③ 公主的信物就在上面：右下角钉着一方白绣帕，垂下来——全屏唯一亮白，
+  //   也就是第四句「我把告示角上那方帕子系在腰上」的那一方。
+  // 光：左侧铁架提灯是唯一暖光，把纸的左缘照亮，右半沉进夜色（与第一幕火盆同一套语言）。
+  const bounty = `
 <svg viewBox="0 0 430 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
   <defs>
     <linearGradient id="scB-sky" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#151c29"/><stop offset=".6" stop-color="#0f141e"/><stop offset="1" stop-color="#0a0e15"/>
+      <stop offset="0" stop-color="#1a2233"/><stop offset=".58" stop-color="#0e131e"/><stop offset="1" stop-color="#080b12"/>
     </linearGradient>
     <radialGradient id="scB-glow" cx=".5" cy=".5" r=".5">
-      <stop offset="0" stop-color="${PAL}" stop-opacity=".38"/><stop offset=".5" stop-color="${PAL}" stop-opacity=".12"/><stop offset="1" stop-color="${PAL}" stop-opacity="0"/>
+      <stop offset="0" stop-color="${WARM_HI}" stop-opacity=".6"/><stop offset=".42" stop-color="${WARM}" stop-opacity=".18"/><stop offset="1" stop-color="${WARM}" stop-opacity="0"/>
     </radialGradient>
-    <radialGradient id="scB-vig" cx=".5" cy=".42" r=".75">
-      <stop offset=".55" stop-color="#04060a" stop-opacity="0"/><stop offset="1" stop-color="#04060a" stop-opacity=".6"/>
+    <radialGradient id="scB-vig" cx=".5" cy=".42" r=".76">
+      <stop offset=".52" stop-color="#04060a" stop-opacity="0"/><stop offset="1" stop-color="#04060a" stop-opacity=".62"/>
     </radialGradient>
-    <linearGradient id="scB-shaft" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="${COLD}" stop-opacity=".10"/><stop offset="1" stop-color="${COLD}" stop-opacity="0"/>
+    <linearGradient id="scB-cold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="${COLD}" stop-opacity=".09"/><stop offset="1" stop-color="${COLD}" stop-opacity="0"/>
     </linearGradient>
   </defs>
   <g class="sc-zoom">
   <rect width="430" height="900" fill="url(#scB-sky)"/>
-  <!-- 大厅立柱三根（第三根只在远端，进深） -->
-  <rect x="14" y="56" width="36" height="706" fill="#0b101b"/>
-  <rect x="46" y="56" width="4" height="706" fill="${EDGE}" opacity=".4"/>
-  <rect x="380" y="56" width="36" height="706" fill="#0b101b"/>
-  <rect x="378" y="56" width="4" height="706" fill="${EDGE}" opacity=".4"/>
-  <rect x="210" y="120" width="16" height="300" fill="#0b111d" opacity=".8"/>
-  <!-- 柱头 -->
-  <rect x="8" y="48" width="48" height="12" rx="3" fill="#0d1320"/>
-  <rect x="374" y="48" width="48" height="12" rx="3" fill="#0d1320"/>
-  <!-- 残旧挂毯（缺角 + 绣纹近读） -->
-  <path d="M120 92 h80 v234 l-17 24 -13 -15 -14 19 -15 -17 -21 15 z" fill="#0c1120"/>
-  <path d="M133 105 h54 v204" fill="none" stroke="${EDGE}" stroke-width="1" opacity=".35"/>
-  <path d="M146 150 l18 -22 18 22 M146 200 h36" fill="none" stroke="#131a28" stroke-width="2" opacity=".9"/>
-  <!-- 高窗冷光斜柱 -->
-  <path d="M300 36 L430 36 L360 420 L256 420 z" fill="url(#scB-shaft)"/>
-  <!-- 王座台阶残影（国王从王座走下来了——台阶空着） -->
-  <rect x="150" y="700" width="130" height="10" fill="#0b101a"/>
-  <rect x="140" y="710" width="150" height="10" fill="#090e17"/>
-  <!-- 地面 -->
-  <rect x="0" y="748" width="430" height="152" fill="#070a12"/>
-  <rect x="0" y="746" width="430" height="3" fill="${EDGE}" opacity=".35"/>
-  <!-- 国王 v3（恳求动人）：从王座走下、大幅前倾弯腰、双手捧帕递向右侧、头低垂 -->
-  <g fill="${INK}">
-    <!-- 冠冕三尖（压在头上，随弯腰前倾） -->
-    <path d="M148 498 l-10 -26 8 4 6 -13 8 11 8 -15 8 13 6 -12 8 5 6 13 -10 26 z"/>
-    <!-- 头：低垂（前倾 30°，冠后仰） -->
-    <path d="M150 528 q2 -24 24 -26 q22 2 24 24 l-2 14 q-22 10 -44 0 z"/>
-    <!-- 躯干：弯腰前倾，背部拱起 -->
-    <path d="M128 560 q10 -26 44 -28 q34 2 44 28 l10 40 -14 6 -12 -30 q-26 -10 -54 0 l-10 30 -12 -6 z"/>
-    <!-- 双臂前伸捧帕（两只手都伸向右前方的帕） -->
-    <path d="M204 552 q28 6 44 24 l-8 12 q-16 -14 -40 -20 z"/>
-    <path d="M196 574 q30 6 48 22 l-7 12 q-20 -14 -44 -18 z"/>
-    <!-- 大袍+拖地披风：下摆撕边 -->
-    <path d="M118 600 q-14 60 -10 148 h104 q4 -88 -10 -148 q-40 -16 -84 0 z"/>
-    <path d="M108 748 l10 -22 9 22 z M140 748 l11 -16 10 16 z M176 748 l9 -24 12 24 z M204 748 l7 -14 9 14 z"/>
-    <path d="M138 620 q-4 52 -3 96 M168 612 v106 M196 622 q4 50 3 92" fill="none" stroke="#0e1520" stroke-width="2"/>
+  <!-- 城墙：大块砌石。只给「砌缝 + 三块亮一阶的石面」，不做满墙细节 -->
+  <rect x="0" y="120" width="430" height="640" fill="#0b1018"/>
+  <rect x="18" y="150" width="96" height="52" fill="#0d131d"/>
+  <rect x="250" y="196" width="120" height="46" fill="#0c121b"/>
+  <rect x="40" y="540" width="86" height="54" fill="#0c121c"/>
+  <path d="M0 206 h430 M0 274 h430 M0 346 h430 M0 424 h430 M0 508 h430 M0 598 h430 M0 696 h430"
+        stroke="#0d1420" stroke-width="2" opacity=".85"/>
+  <path d="M104 120 v86 M236 120 v86 M352 120 v86 M72 206 v68 M196 206 v68 M300 206 v68 M420 206 v68 M126 274 v72 M264 274 v72 M330 346 v78 M92 346 v78"
+        stroke="#0a0f18" stroke-width="1.6" opacity=".7"/>
+  <!-- 右侧城门券洞（外城门的黑口，冷雾从里头漫出来） -->
+  <path d="M330 756 V430 q0 -62 50 -62 q50 0 50 62 V756 z" fill="#04060a"/>
+  <path d="M330 756 V430 q0 -62 50 -62 q50 0 50 62 V756" fill="none" stroke="${EDGE}" stroke-width="1.6" opacity=".32"/>
+  <path d="M338 756 V432 q0 -52 42 -52 q42 0 42 52 V756" fill="none" stroke="#070b12" stroke-width="2" opacity=".9"/>
+  <rect x="330" y="700" width="100" height="56" fill="url(#scB-cold)"/>
+  <!-- 地面：湿石板 -->
+  <rect x="0" y="756" width="430" height="144" fill="#06080f"/>
+  <rect x="0" y="754" width="430" height="3" fill="${EDGE}" opacity=".32"/>
+  <path d="M0 796 h430 M0 844 h430" stroke="#0a0f18" stroke-width="1.6" opacity=".8"/>
+  <path d="M96 756 v40 M210 756 v40 M286 844 v56 M132 796 v48" stroke="#0a0f18" stroke-width="1.4" opacity=".6"/>
+  <!-- 告示牌：两根立柱 + 拼接背板（背板比墙暗一档，纸才浮得出来） -->
+  <rect x="120" y="292" width="12" height="380" fill="#0a0e16"/>
+  <rect x="300" y="292" width="12" height="380" fill="#0a0e16"/>
+  <rect x="122" y="292" width="4" height="380" fill="${EDGE}" opacity=".22"/>
+  <rect x="302" y="292" width="4" height="380" fill="${EDGE}" opacity=".22"/>
+  <rect x="126" y="300" width="180" height="348" fill="#0c1120"/>
+  <path d="M126 386 h180 M126 472 h180 M126 558 h180" stroke="#080c14" stroke-width="2.4" opacity=".9"/>
+  <path d="M126 300 h180 M126 648 h180" stroke="#141b28" stroke-width="1.6" opacity=".7"/>
+  <!-- 被撕剩的旧告示边条（三张，一条只剩半截——挂了三天，风先动的手） -->
+  <path d="M136 312 l30 4 -2 22 -28 -3 z" fill="#2b2c30" opacity=".9"/>
+  <path d="M268 316 l22 3 -1 16 -23 -2 z" fill="#30302f" opacity=".8"/>
+  <path d="M296 496 l16 2 -1 14 -15 -2 z" fill="#2a2b2e" opacity=".85"/>
+  <!-- 悬赏告示（本幕主体）：微微左倾，四角铁钉，右下被风掀起一角 -->
+  <g transform="rotate(-2 216 456)">
+    <!-- 纸背投影（贴墙的一层接触影） -->
+    <path d="M152 330 L294 326 L300 596 L146 600 Z" fill="#000" opacity=".45"/>
+    <!-- 纸面 -->
+    <path d="M148 322 L290 318 L296 590 L142 594 Z" fill="#b3ab99"/>
+    <!-- 受光面（左缘吃灯）：亮一阶，硬边不渐变 -->
+    <path d="M148 322 L196 320 L192 592 L142 594 Z" fill="#c9bfa5" opacity=".85"/>
+    <path d="M148 322 L164 321 L161 593 L142 594 Z" fill="#d8ccae" opacity=".5"/>
+    <!-- 折痕：一道竖的（被折起来贴过） -->
+    <path d="M232 319 L236 592" stroke="#8f8877" stroke-width="1.4" opacity=".55"/>
+    <!-- 王家纹章：三尖冠 + 环（近读彩蛋，故意压得不亮，不跟帕抢） -->
+    <circle cx="214" cy="366" r="19" fill="none" stroke="#6d6555" stroke-width="1.6" opacity=".85"/>
+    <path d="M202 372 l2 -14 6 9 4 -13 4 13 6 -9 2 14 z" fill="#6d6555" opacity=".9"/>
+    <path d="M206 376 h16" stroke="#6d6555" stroke-width="1.4" opacity=".8"/>
+    <!-- 条款线：七行（长短不齐，读作「一大段官话」） -->
+    <path d="M162 404 h92 M162 428 h104 M162 452 h74 M162 476 h100 M162 500 h86 M162 524 h96 M162 548 h58"
+          stroke="#6b6353" stroke-width="2.6" opacity=".72"/>
+    <!-- 右下角被风掀起：纸角翻起，露出背面 -->
+    <path d="M296 590 L296 540 q-26 18 -34 50 z" fill="#8f8776"/>
+    <path d="M296 590 L262 590 q10 -30 34 -50 z" fill="#c3b79b" opacity=".55"/>
   </g>
-  <!-- 国王受光层：拱背右缘 + 冠亮一阶 -->
-  <path d="M216 534 q6 10 8 26 l-6 2 q-2 -14 -6 -24 z" fill="${LIT}"/>
-  <path d="M186 480 l6 8 -2 8 -8 -8 z" fill="${LIT}" opacity=".8"/>
-  <path d="M216 560 q28 8 42 24" fill="none" stroke="${EDGE}" stroke-width="1.6" opacity=".6"/>
-  <path d="M150 522 q4 -18 20 -22" fill="none" stroke="${WARM}" stroke-width="1.4" opacity=".3"/>
-  <!-- 绣帕 v3（全屏唯一亮焦点）：放大 + 绣塔纹 + 光晕 -->
+  <!-- 四角铁钉（钉头一点亮，证明它是被钉死的、不是随手放的） -->
+  <circle cx="154" cy="326" r="3.2" fill="#20283a"/><circle cx="153.2" cy="325" r="1.1" fill="${PAL}" opacity=".5"/>
+  <circle cx="286" cy="322" r="3.2" fill="#20283a"/><circle cx="285.2" cy="321" r="1.1" fill="${PAL}" opacity=".42"/>
+  <circle cx="148" cy="590" r="3.2" fill="#20283a"/><circle cx="147.2" cy="589" r="1" fill="${PAL}" opacity=".3"/>
+  <!-- 火漆封印（盖在纸下方正中） -->
+  <circle cx="218" cy="566" r="9.2" fill="#5e211f"/>
+  <circle cx="218" cy="566" r="6.4" fill="#732a25"/>
+  <path d="M214 567 l2 -5 2 4 2 -5 2 6 z" fill="#3f1514" opacity=".9"/>
+  <!-- 白绣帕：钉在告示右下角，垂下来 —— 全屏唯一亮白 ---------------------------------- -->
   <g class="sc-sway">
-    <circle cx="266" cy="546" r="44" fill="url(#scB-glow)"/>
-    <path d="M266 520 l24 26 -24 26 -24 -26 z" fill="${PAL}"/>
-    <path d="M266 528 l15 18 -15 18 -15 -18 z" fill="#eef1f7" opacity=".85"/>
-    <!-- 帕上绣纹：小塔一针（近读彩蛋） -->
-    <path d="M266 538 l5 8 h-10 z M264 546 h4 v6 h-4 z" fill="#8a92a6" opacity=".7"/>
-    <!-- 帕角流苏两根 -->
-    <path d="M244 546 l-5 3 M288 546 l5 3" stroke="${PAL}" stroke-width="1.4" opacity=".6"/>
+    <!-- 帕影（贴纸面的一层） -->
+    <path d="M282 576 q26 10 30 34 q-4 34 -10 58 q-16 -10 -26 -34 z" fill="#000" opacity=".4"/>
+    <!-- 帕身：被钉住的那角在上，下摆自然垂、末梢收尖 -->
+    <path d="M280 574 q28 12 32 36 q-2 34 -12 62 q-14 -6 -22 -26 q-8 -22 -6 -50 z" fill="${PAL}"/>
+    <!-- 内层最亮（唯一一份） -->
+    <path d="M284 580 q22 12 25 32 q-2 26 -10 48 q-11 -8 -15 -24 q-6 -22 0 -56 z" fill="#eef1f7" opacity=".92"/>
+    <!-- 褶两道 -->
+    <path d="M292 588 q4 32 -2 58 M302 594 q2 26 -4 46" fill="none" stroke="#aab3c6" stroke-width="1" opacity=".6"/>
+    <!-- 帕上绣塔一针（近读彩蛋） -->
+    <path d="M296 606 l4 6 h-8 z M294 612 h4 v5 h-4 z" fill="#8a92a6" opacity=".55"/>
+    <!-- 钉住它的那枚钉（压在帕上角） -->
+    <circle cx="296" cy="572" r="3" fill="#20283a"/>
   </g>
-  <!-- 国王捧帕的手（压在帕下沿） -->
-  <path d="M244 566 q10 2 16 8 l-4 8 q-8 -4 -14 -6 z" fill="${INK}"/>
-  <!-- 勇者 v3：单膝点地、低头、双手接帕，背后铁剑+木盾轮廓可读 -->
-  <g fill="${INK2}">
-    <!-- 头低垂 -->
-    <path d="M300 584 q0 -18 16 -21 q17 3 17 21 l-2 10 q-15 8 -29 0 z"/>
-    <!-- 躯干：微躬 -->
-    <path d="M288 612 q6 -18 28 -20 q22 2 28 20 l4 30 -10 3 -6 -24 q-16 -8 -32 0 l-6 24 -10 -3 z"/>
-    <!-- 双臂前伸接帕 -->
-    <path d="M300 600 q-14 6 -20 20 l8 6 q6 -12 16 -16 z"/>
-    <!-- 前腿弓、后腿膝点地 -->
-    <path d="M296 642 q-12 30 -14 106 h20 q0 -72 8 -100 z"/>
-    <path d="M330 642 q14 10 18 34 l14 30 q-8 6 -14 2 l-14 -26 q-6 -22 -10 -30 z"/>
-    <!-- 后膝与脚 -->
-    <path d="M356 700 q10 2 12 10 l-2 8 h-16 z"/>
+  <!-- 落在石板上的一张残页（被踩过、被雨泡过） -->
+  <path d="M322 812 l34 4 -3 26 -32 -5 z" fill="#8e8878" opacity=".5"/>
+  <path d="M330 818 h18 M328 826 h16" stroke="#5d5749" stroke-width="1.6" opacity=".6"/>
+  <!-- 铁架提灯（本幕唯一暖光） -->
+  <g>
+    <ellipse cx="74" cy="306" rx="176" ry="196" fill="url(#scB-glow)"/>
+    <!-- 铁架：从墙上伸出的弯臂 + 环 -->
+    <path d="M40 258 q34 -10 40 10" fill="none" stroke="${INK}" stroke-width="4"/>
+    <path d="M74 264 v14" fill="none" stroke="${INK}" stroke-width="3"/>
+    <circle cx="74" cy="282" r="4.6" fill="none" stroke="${INK}" stroke-width="2.4"/>
+    <!-- 灯体：上盖 + 玻璃罩 + 底盘 -->
+    <path d="M62 288 h24 l-3 6 h-18 z" fill="${INK}"/>
+    <path d="M64 294 h20 v34 h-20 z" fill="${INK2}"/>
+    <path d="M66 296 h16 v30 h-16 z" fill="#1b2436"/>
+    <path d="M60 328 h28 l-3 8 h-22 z" fill="${INK}"/>
+    <g class="sc-flick">
+      <path d="M74 298 q-8 12 -3 20 q2 5 3 9 q8 -4 6 -13 q6 2 4 11 q7 -10 0 -21 q-4 -8 -10 -6 z" fill="${WARM}"/>
+      <path d="M74 306 q-3 7 -1 11 q1 3 1 5 q4 -2 2 -7 q3 1 2 6 q4 -6 0 -11 q-2 -4 -4 -4 z" fill="${WARM_HI}"/>
+    </g>
+    <!-- 挂在灯下的铁链两节 -->
+    <path d="M70 336 l-2 8 M78 336 l2 8" stroke="${INK}" stroke-width="2"/>
   </g>
-  <!-- 背后铁剑（剑柄露在肩上）与木盾（背后圆盾露一弧） -->
-  <path d="M338 540 l14 -66 5 1 -11 68 z" fill="${INK2}"/>
-  <path d="M350 546 l9 4 -3 10 -9 -4 z" fill="${INK2}"/>
-  <path d="M290 600 a26 26 0 0 1 8 -14" fill="none" stroke="${INK2}" stroke-width="5"/>
-  <!-- 勇者受光层 -->
-  <path d="M318 566 q6 8 8 24 l-5 2 q-2 -14 -6 -22 z" fill="${LIT}"/>
-  <path d="M312 590 q8 4 12 12" fill="none" stroke="${EDGE}" stroke-width="1.2" opacity=".5"/>
-  <!-- 尘埃缓浮 -->
-  <g fill="${PAL}" opacity=".14">
-    <circle class="sc-fog" cx="150" cy="420" r="1.6"/>
-    <circle cx="210" cy="360" r="1.2"/>
-    <circle class="sc-fog2" cx="290" cy="470" r="1.5"/>
-    <circle cx="250" cy="300" r="1"/>
-    <circle cx="330" cy="380" r="1.1"/>
-  </g>
-  <ellipse class="sc-fog" cx="120" cy="720" rx="240" ry="56" fill="#151c2b" opacity=".45"/>
-  <ellipse class="sc-fog2" cx="320" cy="780" rx="220" ry="46" fill="#100e1a" opacity=".4"/>
+  <!-- 雾两层（渐变，禁 blur） -->
+  <ellipse class="sc-fog" cx="120" cy="712" rx="240" ry="56" fill="#151c2b" opacity=".5"/>
+  <ellipse class="sc-fog2" cx="330" cy="782" rx="220" ry="46" fill="#100e1a" opacity=".45"/>
   <rect width="430" height="900" fill="url(#scB-vig)"/>
   </g>
 </svg>`;
 
-  // ---------- 第三幕：灯下立誓 ----------
-  // 2026-11-20 重绘 v3：v2 人形太散、烛太弱。v3——
-  // 勇者（帅气）：站姿挺拔侧影、一手举帕对烛光端详、一手按在剑柄上（即将上路的不回头）；
-  //   肩线/腰线/腿部分块（4 阶近黑），轮廓破口在披风与下摆；
-  // 烛台换成黄铜烛台（有足有碟），光晕更聚焦；桌上多一把短匕与绣帕的针线卷（近读彩蛋）。
-  const vow = `
+  // ---------- 第三幕：破屋桌面（第一人称） ----------
+  // 2026-11-30 整幕重画（替换旧的「灯下立誓」）。旧幕是一张勇者跪着抱剑的正面像，
+  // 三处不对：① 那是一张漂亮的日系脸，跟「一个连名字都没有的剖鱼杂工」不是同一个人；
+  // ② 「跪 + 抱剑」读成祈祷或哀悼，跟「我揭下了那张告示」这个动作毫无关系；
+  // ③ 玩家在第三人称看一个陌生人摆姿势，代入感为零。
+  // 现在这一幕是**第一人称俯视**：镜头就是「我」的眼睛，看的是自己那张桌子——
+  //   桌上一张揭下来的告示（火漆还在）、告示角垂着一方白帕（全屏唯一亮白）、
+  //   一把刃上有缺口的短剑、一只豁口的陶碗（碗底一点冷粥）、一盏快见底的油灯。
+  // 「卑微」不靠形容词：靠豁口的碗、缺口的刃、卷边的纸、桌角用箱子改的补钉。
+  // 光：左远角的油灯是唯一暖光；右上的小窗只给一条冷光柱（别跟灯抢）。
+  const hovel = `
 <svg viewBox="0 0 430 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
   <defs>
     <linearGradient id="scC-sky" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#121824"/><stop offset=".6" stop-color="#0d1119"/><stop offset="1" stop-color="#090c13"/>
+      <stop offset="0" stop-color="#0f1521"/><stop offset=".55" stop-color="#0a0e17"/><stop offset="1" stop-color="#070a10"/>
     </linearGradient>
     <radialGradient id="scC-glow" cx=".5" cy=".5" r=".5">
-      <stop offset="0" stop-color="${WARM_HI}" stop-opacity=".6"/><stop offset=".45" stop-color="${WARM}" stop-opacity=".18"/><stop offset="1" stop-color="${WARM}" stop-opacity="0"/>
+      <stop offset="0" stop-color="${WARM_HI}" stop-opacity=".62"/><stop offset=".42" stop-color="${WARM}" stop-opacity=".19"/><stop offset="1" stop-color="${WARM}" stop-opacity="0"/>
     </radialGradient>
-    <radialGradient id="scC-vig" cx=".5" cy=".42" r=".78">
-      <stop offset=".5" stop-color="#04060a" stop-opacity="0"/><stop offset="1" stop-color="#04060a" stop-opacity=".62"/>
+    <radialGradient id="scC-vig" cx=".5" cy=".45" r=".78">
+      <stop offset=".5" stop-color="#04060a" stop-opacity="0"/><stop offset="1" stop-color="#04060a" stop-opacity=".66"/>
     </radialGradient>
+    <linearGradient id="scC-win" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="${COLD}" stop-opacity=".13"/><stop offset="1" stop-color="${COLD}" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="scC-desk" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#131a26"/><stop offset=".55" stop-color="#0e141d"/><stop offset="1" stop-color="#080c12"/>
+    </linearGradient>
   </defs>
   <g class="sc-zoom">
   <rect width="430" height="900" fill="url(#scC-sky)"/>
-  <!-- 夜窗（冷环境光，极淡，不与烛争） -->
-  <rect x="40" y="80" width="96" height="180" fill="#0c1422"/>
-  <rect x="84" y="80" width="6" height="180" fill="${INK}"/>
-  <rect x="40" y="166" width="96" height="6" fill="${INK}"/>
-  <rect x="40" y="80" width="96" height="180" fill="none" stroke="#141c2c" stroke-width="3"/>
-  <!-- 窗外残星一粒（呼应第四幕的黎明前） -->
-  <circle class="sc-tw" cx="66" cy="120" r="1.2" fill="${PAL}" opacity=".4"/>
-  <!-- 墙上圆盾 + 挂钩（安静的 70%） -->
-  <circle cx="290" cy="296" r="32" fill="#0a0e16"/>
-  <circle cx="290" cy="296" r="32" fill="none" stroke="#141a26" stroke-width="3"/>
-  <circle cx="290" cy="296" r="8" fill="#10151f"/>
-  <path d="M290 264 l3 8 h-6 z" fill="#141a26"/>
-  <!-- 桌与桌腿 -->
-  <rect x="60" y="648" width="196" height="15" rx="3" fill="${INK}"/>
-  <rect x="80" y="663" width="12" height="75" fill="${INK}"/>
-  <rect x="226" y="663" width="12" height="75" fill="${INK}"/>
-  <!-- 桌沿受光线（烛光近侧） -->
-  <rect x="60" y="648" width="70" height="2.4" fill="${WARM}" opacity=".28"/>
-  <!-- 铁剑靠桌（即将带走的剑） -->
-  <path d="M94 646 l26 -98 6 2 -22 98 z" fill="${INK2}"/>
-  <path d="M114 568 l10 3 -3 9 -10 -3 z" fill="${INK}"/>
-  <!-- 桌上近读彩蛋：短匕 + 针线卷（绣帕是妹妹辈的人缝的） -->
-  <path d="M196 640 l18 -12 3 4 -18 12 z" fill="${INK2}"/>
-  <rect x="216" y="636" width="14" height="8" rx="3" fill="${INK2}"/>
-  <!-- 黄铜烛台 v3（有足有碟）+ 蜡烛（本幕唯一暖光） -->
+  <!-- 后墙：竖向板壁，缝里透黑；两处钉子（住的是个不留东西的人） -->
+  <rect x="0" y="0" width="430" height="340" fill="#0b1018"/>
+  <path d="M44 0 v340 M96 0 v340 M150 0 v340 M204 0 v340 M258 0 v340 M312 0 v340 M366 0 v340"
+        stroke="#070b12" stroke-width="2.2" opacity=".85"/>
+  <path d="M96 0 v340 M204 0 v340 M312 0 v340" stroke="${EDGE}" stroke-width="1" opacity=".18"/>
+  <circle cx="176" cy="126" r="1.6" fill="#1a2230"/>
+  <circle cx="240" cy="228" r="1.6" fill="#1a2230"/>
+  <!-- 小窗（右上）：月光 + 一条斜落到桌面的冷光柱 -->
+  <rect x="298" y="52" width="92" height="150" fill="#0c1422"/>
+  <path d="M298 52 h92 v150 h-92 z" fill="none" stroke="#141c2c" stroke-width="3"/>
+  <rect x="342" y="52" width="5" height="150" fill="${INK}"/>
+  <rect x="298" y="120" width="92" height="5" fill="${INK}"/>
+  <circle class="sc-tw" cx="318" cy="86" r="1.2" fill="${PAL}" opacity=".38"/>
+  <path d="M300 190 L392 190 L430 340 L262 340 z" fill="url(#scC-win)"/>
+  <!-- 桌面：近大远小的梯形，板缝向消失点发散 -->
+  <path d="M22 336 L408 336 L430 900 L0 900 z" fill="url(#scC-desk)"/>
+  <path d="M22 336 L408 336" stroke="${EDGE}" stroke-width="1.6" opacity=".3"/>
+  <path d="M96 336 L46 900 M180 336 L164 900 M264 336 L286 900 M348 336 L404 900"
+        stroke="#060a10" stroke-width="2" opacity=".9"/>
+  <path d="M96 336 L46 900 M348 336 L404 900" stroke="${EDGE}" stroke-width="1" opacity=".12"/>
+  <!-- 桌子是箱子改的：右下角一块补钉 + 四枚钉 -->
+  <path d="M300 800 l86 -10 14 70 -88 8 z" fill="#0a0e16"/>
+  <path d="M300 800 l86 -10 14 70 -88 8 z" fill="none" stroke="#151d2a" stroke-width="1.4" opacity=".8"/>
+  <circle cx="312" cy="812" r="1.8" fill="#1a2230"/><circle cx="386" cy="806" r="1.8" fill="#1a2230"/>
+  <circle cx="316" cy="856" r="1.8" fill="#1a2230"/><circle cx="390" cy="850" r="1.8" fill="#1a2230"/>
+  <!-- 桌角的刻痕记数（住在这儿的人一天一天划的，近读彩蛋） -->
+  <path d="M52 442 v14 M58 442 v14 M64 442 v14 M70 442 v14 M55 448 l13 -7" stroke="#1b2434" stroke-width="1.6" opacity=".9"/>
+  <!-- 油灯（左远角，本幕唯一暖光）：铁碟 + 灯芯 + 快见底的油 -->
   <g>
-    <ellipse cx="146" cy="616" rx="92" ry="92" fill="url(#scC-glow)"/>
-    <ellipse cx="146" cy="648" rx="20" ry="5" fill="${INK}"/>
-    <path d="M138 648 l3 -14 h10 l3 14 z" fill="${INK}"/>
-    <ellipse cx="146" cy="633" rx="12" ry="3.4" fill="${EDGE}"/>
-    <rect x="141" y="606" width="10" height="26" rx="2" fill="${EDGE}"/>
+    <ellipse cx="86" cy="316" rx="196" ry="212" fill="url(#scC-glow)"/>
+    <ellipse cx="86" cy="330" rx="30" ry="12" fill="#000" opacity=".5"/>
+    <ellipse cx="86" cy="324" rx="28" ry="11" fill="${INK}"/>
+    <ellipse cx="86" cy="318" rx="24" ry="9.4" fill="${INK2}"/>
+    <ellipse cx="86" cy="316" rx="19" ry="7" fill="#3a2c18" opacity=".9"/>
+    <path d="M86 312 v-6" stroke="#241a0e" stroke-width="2.4"/>
     <g class="sc-flick">
-      <path d="M146 578 q-9 13 -3 24 q3 7 3 12 q10 -4 8 -15 q8 2 5 13 q10 -12 0 -27 q-5 -10 -13 -7 z" fill="${WARM}"/>
-      <path d="M146 590 q-4 8 -1 13 q1 4 1 7 q5 -3 3 -8 q4 1 2 7 q5 -7 0 -14 q-3 -5 -5 -5 z" fill="${WARM_HI}"/>
+      <path d="M86 292 q-8 11 -3 18 q2 5 3 8 q8 -4 6 -12 q5 2 3 10 q6 -9 0 -18 q-4 -8 -9 -6 z" fill="${WARM}"/>
+      <path d="M86 299 q-3 6 -1 10 q1 3 1 4 q4 -2 2 -6 q3 1 2 5 q3 -5 0 -10 q-2 -3 -4 -3 z" fill="${WARM_HI}"/>
     </g>
-    <!-- 烛泪一道（近读） -->
-    <path d="M141 612 q-2 8 0 14" fill="none" stroke="${WARM_HI}" stroke-width="1" opacity=".4"/>
+    <!-- 灯碟外沿的一道受光 -->
+    <path d="M62 320 q10 -8 24 -9" fill="none" stroke="${WARM}" stroke-width="1.2" opacity=".5"/>
   </g>
-  <!-- 勇者 v4（帅气）：站在桌右，侧身对烛，把帕举到烛光边端详——一手举帕、一手按剑柄。
-       他的左缘迎着烛光（暖 rim 1.6px），所以从暗底里读得出轮廓；身体走 LIT/INK 分块，
-       不再用 INK2 整块（v3 在暗背景上几乎不可见）。 -->
+  <!-- 揭下来的悬赏告示：摊在桌上，右下角被风卷起；火漆还在，四角有钉孔 -->
   <g>
-    <!-- 头：侧影朝向左侧烛光，鼻梁一道、发尾一缕 -->
-    <path d="M258 464 q-2 -24 18 -28 q20 3 22 26 l-2 16 q-16 9 -34 1 z" fill="${INK}"/>
-    <path d="M258 454 q-4 6 -3 14 l4 2 q-1 -8 1 -14 z" fill="${INK}"/>
-    <path d="M276 440 q10 -4 15 2 q-5 7 -13 8 z" fill="${INK}"/>
-    <!-- 躯干：肩宽腰收 + 长外套下摆（撕口 3 处） -->
-    <path d="M252 500 q6 -18 22 -20 q18 2 24 20 l3 38 q2 24 -2 50 l-4 32 -40 0 -5 -32 q-4 -26 -2 -50 z" fill="${INK}"/>
-    <path d="M248 614 l8 -14 6 14 z M266 614 l7 -10 7 10 z M284 614 l6 -16 8 16 z" fill="${INK}"/>
-    <!-- 左臂：从肩伸向烛焰上沿，手托着帕（袖子比手臂宽）——帕要落在光里 -->
-    <path d="M252 502 q-16 -2 -30 -8 l-5 20 q16 8 32 8 z" fill="${INK}"/>
-    <path d="M222 494 q-8 -3 -13 -8 l6 -8 q7 5 11 7 z" fill="${INK}"/>
-    <!-- 右臂：垂到腰侧按剑柄 -->
-    <path d="M298 502 q8 12 9 28 l-9 3 q-2 -14 -8 -24 z" fill="${INK}"/>
-    <!-- 双腿：站姿开立，前脚略出（腿长收短、加深色靴，避免高跷感） -->
-    <path d="M254 616 q-8 44 -6 88 l-2 14 h20 l-1 -14 q-4 -44 2 -88 z" fill="${INK}"/>
-    <path d="M282 616 q8 46 10 88 l1 14 h20 l-3 -14 q-5 -46 -12 -88 z" fill="${INK}"/>
-    <!-- 左缘受光（烛光侧）：LIT 面 + 暖 rim -->
-    <path d="M256 468 q-6 10 -6 26 l4 0 q1 -14 6 -22 z" fill="${LIT}"/>
-    <path d="M252 502 q-16 -6 -30 -14" fill="none" stroke="${WARM}" stroke-width="1.7" opacity=".55"/>
-    <path d="M258 470 q-6 12 -6 30 l-4 34 q-3 26 0 52" fill="none" stroke="${WARM}" stroke-width="1.5" opacity=".4"/>
-    <path d="M264 620 q-5 40 -4 92" fill="none" stroke="${COLD}" stroke-width="1.1" opacity=".16"/>
-    <!-- 腰间剑：柄朝上、首圆扣，鞘垂到腿侧 -->
-    <path d="M302 540 l-5 20 -9 -3 5 -20 z" fill="${INK}"/>
-    <circle cx="295" cy="562" r="3.6" fill="${INK}"/>
-    <path d="M293 566 q-3 36 -6 62" fill="none" stroke="${INK}" stroke-width="5" opacity=".95"/>
+    <path d="M132 378 L288 372 L298 606 L124 612 Z" fill="#000" opacity=".5"/>
+    <path d="M128 372 L284 366 L294 600 L120 606 Z" fill="#aea792"/>
+    <path d="M128 372 L182 370 L176 604 L120 606 Z" fill="#c6bb9f" opacity=".9"/>
+    <path d="M128 372 L146 371 L142 605 L120 606 Z" fill="#d6c9a9" opacity=".45"/>
+    <!-- 纸的横折痕（被折起来塞进过怀里） -->
+    <path d="M124 486 L292 480" stroke="#8b8371" stroke-width="1.6" opacity=".55"/>
+    <path d="M124 486 L292 480" stroke="${EDGE}" stroke-width=".8" opacity=".2"/>
+    <!-- 条款线六行（比幕二短：这是摊在桌上被灯贴着照的那半张） -->
+    <path d="M146 408 h96 M146 430 h108 M146 452 h78 M146 474 h100 M146 516 h106 M146 538 h72"
+          stroke="#6a6252" stroke-width="2.4" opacity=".72"/>
+    <!-- 火漆（红）与钉孔 -->
+    <circle cx="206" cy="562" r="8.6" fill="#5e211f"/>
+    <circle cx="206" cy="562" r="5.8" fill="#732a25"/>
+    <circle cx="132" cy="376" r="2.6" fill="#3a3226" opacity=".9"/>
+    <circle cx="286" cy="370" r="2.6" fill="#3a3226" opacity=".9"/>
+    <!-- 卷起的右下角：纸背面朝上 -->
+    <path d="M294 600 L294 546 q-30 20 -40 58 z" fill="#8d8573"/>
+    <path d="M294 600 L254 604 q6 -34 40 -58 z" fill="#c0b496" opacity=".6"/>
   </g>
-  <!-- 举起的绣帕：正在烛焰上方——托在左手，帕角朝下垂（被举着看的样子），帕面吃满烛光 -->
+  <!-- 白绣帕：从告示右下角垂到桌面外沿 —— 全屏唯一亮白 ------------------------------ -->
   <g class="sc-sway">
-    <circle cx="198" cy="492" r="30" fill="url(#scC-glow)" opacity=".6"/>
-    <path d="M198 476 l16 16 -16 17 -16 -17 z" fill="${PAL}"/>
-    <path d="M198 481 l10 11 -10 12 -10 -12 z" fill="#f4ecd8" opacity=".94"/>
-    <!-- 帕上绣塔一针（近读） -->
-    <path d="M198 485 l4 6 h-8 z" fill="#8a92a6" opacity=".7"/>
-    <path d="M183 493 h-6 M213 493 h6" stroke="${WARM_HI}" stroke-width="1.6" opacity=".75"/>
+    <path d="M282 584 q30 12 34 40 q-2 38 -14 70 q-16 -8 -24 -30 q-8 -24 -6 -56 z" fill="#000" opacity=".45"/>
+    <path d="M280 580 q30 14 34 42 q-2 38 -14 72 q-16 -8 -24 -30 q-8 -24 -4 -84 z" fill="${PAL}"/>
+    <path d="M284 586 q24 14 27 38 q-2 30 -12 56 q-12 -8 -16 -26 q-7 -24 1 -68 z" fill="#eef1f7" opacity=".92"/>
+    <path d="M292 596 q4 36 -2 66 M300 602 q2 30 -4 52" fill="none" stroke="#aab3c6" stroke-width="1" opacity=".6"/>
+    <path d="M294 616 l4 6 h-8 z M292 622 h4 v5 h-4 z" fill="#8a92a6" opacity=".55"/>
   </g>
-  <!-- 脚下接触影（AO） -->
-  <ellipse cx="276" cy="734" rx="36" ry="6" fill="#000" opacity=".5"/>
-  <ellipse class="sc-fog2" cx="140" cy="800" rx="260" ry="52" fill="#100e1a" opacity=".42"/>
+  <!-- 短剑：横在桌面左下，刃上两个缺口（捡来的东西，不是家传的） -->
+  <g>
+    <path d="M58 726 L196 656 L206 674 L66 744 Z" fill="#000" opacity=".45"/>
+    <path d="M52 712 L190 642 L198 660 L58 730 Z" fill="#8f96a6"/>
+    <path d="M52 712 L190 642 L193 649 L54 719 Z" fill="#b9c0cf" opacity=".7"/>
+    <!-- 两个崩口 -->
+    <path d="M130 682 l7 -1 -3 8 z" fill="#0d1119"/>
+    <path d="M158 668 l6 -2 -2 8 z" fill="#0d1119"/>
+    <!-- 护手 + 柄 + 圆首 -->
+    <path d="M188 646 l14 6 -6 12 -14 -6 z" fill="#2a3040"/>
+    <path d="M198 652 l10 4 -14 30 -10 -4 z" fill="#3a2f22"/>
+    <circle cx="194" cy="688" r="5" fill="#2a3040"/>
+    <!-- 刃口受光（灯在左远，光顺着刃走） -->
+    <path d="M62 712 L186 646" fill="none" stroke="${WARM}" stroke-width="1.2" opacity=".38"/>
+  </g>
+  <!-- 豁口陶碗：碗底一点冷粥 -->
+  <g>
+    <ellipse cx="352" cy="748" rx="40" ry="15" fill="#000" opacity=".45"/>
+    <path d="M312 726 q0 26 40 28 q40 -2 40 -28 q-40 10 -80 0 z" fill="#3d3a32"/>
+    <ellipse cx="352" cy="726" rx="40" ry="14" fill="#4a463c"/>
+    <ellipse cx="352" cy="726" rx="35" ry="11" fill="#14161c"/>
+    <ellipse cx="350" cy="728" rx="22" ry="6" fill="#5b5133" opacity=".55"/>
+    <!-- 豁口（左上缺一块，缺口的边亮一档） -->
+    <path d="M316 722 l10 -4 5 6 -9 5 z" fill="#0a0e15"/>
+    <path d="M316 722 l10 -4" stroke="${EDGE}" stroke-width="1.2" opacity=".5"/>
+  </g>
+  <!-- 冷光柱落在桌面右上的那一角（很淡，只让桌角不再是死黑） -->
+  <path d="M300 340 L408 340 L430 470 L286 470 z" fill="${COLD}" opacity=".05"/>
+  <!-- 雾与暗角（俯视，雾只压最下沿） -->
+  <ellipse class="sc-fog2" cx="210" cy="880" rx="280" ry="46" fill="#0b0f16" opacity=".5"/>
   <rect width="430" height="900" fill="url(#scC-vig)"/>
   </g>
 </svg>`;
@@ -495,7 +546,7 @@
 </svg>`;
 
   // intro 四行 → 四幕
-  const INTRO_SCENES = [abduct, palace, vow, door];
+  const INTRO_SCENES = [abduct, bounty, hovel, door];
   let cur = null;   // 当前幕 id（含行号）
   let el = null;
   let paintSeq = 0;     // 每次换屏 +1：等图的回调只认最后一次，连点不会把旧屏解冻

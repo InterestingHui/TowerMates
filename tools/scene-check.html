@@ -36,7 +36,9 @@ function load(url) {
   return new Promise((res) => { f.onload = () => res(); f.src = url; });
 }
 // 序章四行名（scenes.js INTRO_SCENES 顺序一致）
-const ACTS = ['王座厅', '授帕', '立誓', '塔门'];
+// 2026-11-30：第二幕「授帕」→「悬赏告示」，第三幕「立誓」→「破屋桌面」（第一人称）。
+// 名字只用来在报告里认幕，断言本身看的是 DOM。
+const ACTS = ['王座厅', '悬赏告示', '破屋桌面', '塔门'];
 
 (async () => {
   try {
@@ -65,7 +67,10 @@ const ACTS = ['王座厅', '授帕', '立誓', '塔门'];
         // 截图模式：关首屏浮层 + 禁动画（headless 虚拟时间会把淡入冻在第一帧，与 shot.html 同惯例）
         d.getElementById('startOverlay').classList.remove('show');
         const st = d.createElement('style');
-        st.textContent = '*{animation:none!important;transition:none!important}';
+        // ?nocg=1：这一屏有 CG 位图时它会盖住矢量底图，看底图就看不见了。
+        // 是给「重画矢量」时目检用的调试开关，正式路径不带这个参数。
+        st.textContent = '*{animation:none!important;transition:none!important}'
+          + (new URLSearchParams(location.search).get('nocg') ? '.bd-shot{display:none!important}' : '');
         d.head.appendChild(st);
         document.title = 'STAY|' + i + '|shapes=' + n;
         out.textContent = 'act ' + i + ' shapes=' + n;

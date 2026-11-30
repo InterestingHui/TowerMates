@@ -270,54 +270,40 @@ const SCENES = {
     + 'another thrown off balance against a column, courtiers fleeing toward the side doors, '
     + 'every face turned up in fear, hands raised, mouths open, '
     + 'warm palace light on the demon and the princess, the fleeing crowd falling into shadow, not dancing',
-  // 2026-11-30 用户报障：「国王那页背景跟第一幕不一样，应该是一样的」。
-  // 病根：两幕是各自 txt2img 抽的，建筑语言全不同（哥特黑殿 vs 皇宫）。
-  // 做法：拿**第一幕当参考图**走 Qwen-Image-Edit（denoise 0.96），指令写死
-  // 「same royal palace hall as the reference」＋同一批构件（白柱/金柱头/红毯/吊灯/碎彩窗），
-  // 再把魔王公主换成国王。盘上资产出自 20261522（手帕举到胸口，避开对白框）。
-  // 旁白第 2 句：「国王把绣帕塞进我手里，他的手一直在抖，只说了一句：求你。」
-  // 上一版是空镜（石台上放着一方布）——STYLE 带 no people 的锅，人是被提示词禁掉的。
-  // 现在改成**勇者第一人称**：国王朝镜头递帕子。一个人 + 一只手 + 一个物件，
-  // 比「两人交接」稳得多（FLUX 画多人互动的失败率很高，intro1 已经验过一次）。
-  // 柔和版修正：`his eyes red` 被画成发光的红眼（恐怖片标配），第二版写 `red rimmed from weeping` 依然发光。
-  // 干脆不提眼睛颜色——只写「脸上有泪痕」，发光眼直接进负向。
-  // 2026-11-28：国王改中年（锚图已同步改）。其余不动——这一幕的「递帕 + 泪 + 手抖」是准的。
-  intro2: 'a cold moonlit throne hall at midnight, a king in his mid-forties standing before his high throne, '
-    + 'a strong broad-shouldered build, a heavy dark iron crown on his head, '
-    + 'thick fur lined robes with an ermine collar over a plain dark tunic, '
-    + 'a weathered strong face tight with grief, jaw clenched, tears on his cheeks, '
-    + 'short dark hair with grey at the temples, a close trimmed dark beard, '
-    + 'he holds out a small folded white embroidered handkerchief toward the camera with one trembling hand, '
-    + 'his other hand half raised in a silent plea, '
-    + 'shot from the eye level of the person standing in front of him, at arm\'s length, '
-    + 'the white handkerchief catches the soft light, '
-    + 'torn banners hanging from tall columns behind him, moonlight pouring down through broken windows high above, '
-    + 'warm golden candlelight on his hands and the handkerchief, cold blue shadow behind, dust motes drifting',
-  // 旁白第 3 句：「我说：那我就做第一个。」
-  // 上一版也是空镜（祭坛上摆着布和短剑）。改成勇者单人背影：跪在阶下、攥紧绣帕、剑盾搁在膝边。
-  // 用背影是刻意的——既不跟第 2 页的国王抢脸，也避开「正脸崩」。
-  // 柔和版修正：`empty throne dais` 在柔光下被画成椅背上嵌一张巨脸浮雕（像神殿雕像），
-  // 明确写成「空的高背椅 + 石阶」，把「神像」这条路堵掉。
-  // 2026-11-28：语义用「骑士立誓」（剑尖抵地 + 双手按剑柄 + 绣帕缠手），这是全世界都认得的图形；
-  // 上一版「跪 + 捧帕 + 背后王座」读出来是哀悼或受封，用户说「不知道在表达什么」。
-  // 画风现在由 anime LoRA 给，这里只描述动作与光。
-  // 2026-11-30 用户报障：「勇者出发那页人物一致性不一样，进游戏后的头像也不像同一个人」。
-  // 病根：这一幕是独立 txt2img，抽出了黑发红眼的另一个人；而游戏里的头像是 assets/portraits/hero.webp
-  //（银灰发、琥珀眼、尖兜帽、围巾、交叉皮带）。⇒ 拿**那张立绘当参考图**重出（denoise 0.92），
-  // 盘上资产出自 20261502。以后改勇者只能改立绘再派生，别再单独抽这一幕。
-  intro3: 'a young man kneeling on one knee in a dark stone chapel, '
-    + 'both hands stacked on the pommel of a short iron sword planted point-down between the flagstones, '
-    + 'his head bowed low over his hands, shoulders set, back straight, '
-    + 'a small white embroidered handkerchief tied around his sword hand, one corner hanging loose, '
-    // 2026-11-28 晚：蜡烛照亮的那片地砖成了画面最亮点（focalY 88%），
-    // 而地板正是对白框压住的位置。这一版把烛焰本身写成唯一亮点、地板留在暗里。
-    + 'a taller iron candle stand beside his knee, the flame at the height of his hands, '
-    + 'the flame is the single brightest point in the whole frame, lighting his hands and the sword hilt, '
-    + 'the flagstones around him stay in deep shadow, no bright floor, no light pool on the ground, '
-    + 'seen from a low three-quarter angle behind him, '
-    + 'a rough wooden shield leaning against his knee, '
-    + 'bare stone walls and a low vault above, cold air, dust, '
-    + 'no throne, no chair, no dais, no statue, no idol, one figure only',
+  // 2026-11-30 重做（用户：序章改成公开悬赏，国王私下递帕那一幕不成立了）。
+  // 这一幕要读得出三件事：① 官家的告示（羊皮纸 + 王家纹章 + 火漆）；
+  // ② 挂了三天没人敢接（旁边钉着被撕剩的旧告示边条、纸角被风掀起、地上湿石板）；
+  // ③ 公主的信物就在上面——右下角钉着一方白绣帕，垂下来，是全屏唯一亮白。
+  // 写法回到「相机 → 主体 → 光源」三段：平视木牌；纸是主体；左侧铁提灯是唯一光。
+  // 上一版（国王递帕）的教训：FLUX 画「两人交接」必崩；这一幕索性一个人都不放。
+  intro2: 'a royal bounty notice nailed to a heavy wooden board beside a dark stone gate at night, '
+    + 'a single sheet of pale parchment, a broken dark red wax seal at its lower centre, '
+    + 'a small royal crest stamped above lines of faint illegible handwriting, '
+    + 'a small white embroidered handkerchief pinned to the lower right corner of the parchment, hanging down, '
+    + 'one iron lantern hanging from a bracket above the board as the only light, '
+    + 'warm amber light falling across the left half of the parchment, '
+    + 'the right half of the frame sinking into cold blue darkness, '
+    + 'the stone wall and the gate behind falling into cold blue darkness, no sky, '
+    + 'wet cobblestones below the board, scraps of older torn notices nailed beside it, '
+    + 'the lower corner of the parchment curling up in the wind, '
+    + 'empty scene, no people, no hands',
+  // 2026-11-30 重做（用户：第三张「勇者抱剑」看不懂；文案改成第一人称「我揭下了那张告示」）。
+  // 不再画人：这一幕是**第一人称俯视自己的桌面**，镜头就是「我」的眼睛。
+  // 桌上五件东西全是「卑微」的证词：揭下来的告示（火漆还在）、告示角垂下的白帕（全屏唯一亮白）、
+  // 刃上两个缺口的短剑、豁口的陶碗（碗底一点冷粥）、快见底的油灯。
+  // 「画人的风险」（脸不对、姿势读错、跟立绘不是同一个人）在这一幕被整个绕开。
+  // 上一版是勇者单膝跪地、双手按剑柄——那是「骑士立誓」的图形语法，跟「一个剖鱼的杂工揭了榜」不搭。
+  intro3: 'a view looking down at a rough wooden table in a windowless corner of a shabby hut at night, '
+    + 'an old unfolded bounty notice lying on the table, its handwriting faint and illegible, '
+    + 'a dark red wax seal at its lower edge, '
+    + 'a small plain white handkerchief with a tiny embroidered tower motif hanging off the corner of the notice, '
+    + 'a plain iron short sword with two notches in its blade and a worn leather grip lying beside the notice, '
+    + 'a small chipped clay bowl, almost empty, '
+    + 'one small oil lamp at the far left corner of the table as the only light, '
+    + 'the oil lamp is the only light source in the whole frame, warm amber light on the parchment and the handkerchief, '
+    + 'everything beyond the lamp falls into deep shadow, '
+    + 'worn wooden boards with cracks, the near edge of the table in darkness, '
+    + 'empty scene, no people, no hands, no arms',
   // 2026-11-30：同轮把剪影改成勇者那套装束（尖兜帽 + 背圆盾 + 腰挂短剑 + 破斗篷），
   // 与 intro3 / hero.webp 对齐；盘上资产出自 20261520。剪影不给脸，靠轮廓认人。
   intro4: 'the gate of a black tower at dawn seen from outside, one small hooded figure rendered as a pure black '
@@ -709,6 +695,19 @@ const FIG_SCENES = new Set(['intro1', 'intro2', 'intro3', 'intro4']);
 // intro1 上一版 prompt 写 frozen and watching，模型照字面画了一排站军姿的卫兵；
 // 魔王在设定里没有翅膀（他是锁里的工匠，不是有翼恶魔），「飞」靠的是黑烟与魔法。
 const SCENE_NEG = {
+  // 2026-11-30：intro2 / intro3 改成静物（悬赏木牌 / 桌面），必须把「人」堵回去——
+  // 这两幕挂在 FIG_SCENES 里（走 ANIME_SCENE_NEG，那份负向为了能画人物把 people 摘掉了），
+  // 不补这一句，FLUX 很容易给一张空桌添一个坐着的人、或一只搭在纸上的手。
+  intro2: ', people, person, figure, crowd, soldiers, hands, '
+    + 'sky, clouds, stars, moon, rooftops, street scene, market street, '
+    + 'readable text, large lettering, headline, printed text, english words, poster title, ',
+  intro3: ', people, person, figure, hands, arms, fingers, sitting person, '
+    // 2026-11-30 第一版实测：告示被画成大字标题（BONT BONT）＋满纸可读伪文字；
+    // 帕子绣成彩色花草、铺了半张桌（读成桌布）；陶钵画成一满碗粥（读成宵夜，不卑微）。
+    // 三处都往负向里堵：字不许成句、帕不许带花样、碗不许是满的；窗外光也不许进来。
+    + 'readable text, large lettering, headline, paragraph, floral embroidery, colourful embroidery, '
+    + 'lace, tablecloth, napkin, full bowl, soup, cooked food, meat, '
+    + 'window, window frame, light shaft, sunbeam, sun rays, light beam, daylight, moonlight, ',
   intro1: ', wings, feathered wings, bat wings, soldiers standing at attention, straight rigid posture, '
     + 'calm onlookers, smiling, applauding, standing still, queue, parade formation, '
     // 2026-11-29 实测：三人以上的画面里 FLUX 会把公主复制成两个（1300 号就是双胞胎公主）。
