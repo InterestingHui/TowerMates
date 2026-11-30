@@ -79,10 +79,34 @@ const click = (d, sel) => {
     const first = D.towers[0].floors[0];
     rec('A 落在锈塔第一层', E.state().floor === first, 'floor=' + E.state().floor);
 
-    // ① 单行道：左右两侧全封，只有 (5,y) 和 (4,7) 的凹龛
+    // ① 单行道：入口到上楼只有一条路，且她站的那一格是唯一咽喉
+    // 2026-11-30：原断言写死 11×11 时代的 y 范围 [3,4,5,6,8,9,10,11] 且要求 col4/col6 全封；
+    // 六版地图把这一层拉到 11×15 之后，那几行本来就有通路，于是这条恒红（与文案无关）。
+    // 换成对地图形状免疫的判据：把她的格子当墙之后，入口还走不走得到上楼。
     const map = E.state().maps[first];
-    const lane = [3, 4, 5, 6, 8, 9, 10, 11].every((y) => map[y][4] === '#' && map[y][6] === '#');
-    rec('B 竖脊收成 1 格宽的单行道', lane, 'col4/col6 全封');
+    const findCh = (ch) => {
+      for (let y = 0; y < map.length; y++) for (let x = 0; x < map[y].length; x++) if (map[y][x] === ch) return [x, y];
+      return null;
+    };
+    const up = findCh('u');
+    const reachUp = (blockX, blockY) => {
+      const sx = E.state().x, sy = E.state().y;
+      const q = [[sx, sy]], seen = { [sx + ',' + sy]: 1 };
+      while (q.length) {
+        const [x, y] = q.shift();
+        if (up && x === up[0] && y === up[1]) return true;
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const nx = x + dx, ny = y + dy, k = nx + ',' + ny;
+          if (seen[k] || (nx === blockX && ny === blockY)) continue;
+          const ch = (map[ny] || '')[nx];
+          if (!ch || ch === '#') continue;
+          seen[k] = 1; q.push([nx, ny]);
+        }
+      }
+      return false;
+    };
+    rec('B 她是入口到上楼的唯一咽喉', !!up && reachUp(-1, -1) && !reachUp(5, 7),
+      `上楼=${up} 直走可达=${reachUp(-1, -1)} 绕开她可达=${reachUp(5, 7)}`);
     rec('C 道心站着长公主', map[7][5] === '&', `(5,7)=${map[7][5]}`);
     rec('D 左侧留一格凹龛', map[7][4] === '.', `(4,7)=${map[7][4]}`);
 
@@ -112,12 +136,14 @@ const click = (d, sel) => {
       return;
     }
 
-    // 第 1 句是旁白，教学在她开口后的第 2 句；先翻到「点格子走」再断言
-    for (let i = 0; i < 6 && !/点格子走|方向键/.test(dlg.textContent || ''); i++) {
+    // 第 1 句是旁白，教学在她开口后的第 2 句；先翻到教「怎么走、怎么绕」那句再断言
+    // 2026-11-30 文案打磨：「点格子走」是 UI 说明书腔，已改成「一条道，没有岔…撑不住就绕」，
+    // 判据跟着换，否则这条会把正确的改写判成回归。
+    for (let i = 0; i < 6 && !/一条道|撑不住就绕/.test(dlg.textContent || ''); i++) {
       dlg.dispatchEvent(new MouseEvent('click', { bubbles: true }));
       await wait(120);
     }
-    rec('I 讲的是怎么走', /点格子走|方向键/.test(dlg.textContent || ''), (dlg.textContent || '').replace(/\s+/g, ' ').slice(0, 40));
+    rec('I 讲的是怎么走、怎么绕', /一条道|撑不住就绕/.test(dlg.textContent || ''), (dlg.textContent || '').replace(/\s+/g, ' ').slice(0, 40));
 
     // 点完：她退进凹龛
     for (let i = 0; i < 20 && dlg.classList.contains('show'); i++) {
