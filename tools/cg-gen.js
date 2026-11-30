@@ -539,19 +539,29 @@ const PORTRAITS = {
     + 'a small white embroidered handkerchief knotted around her left wrist, both hands relaxed and empty, '
     + 'head lifted, regal poised bearing, calm resolute gaze',
   // 2026-11-30 新增：薇洛（薇拉的长姐 / 门厅守门人）。
-  // 与薇拉同族的脸骨与灰蓝眼，但年龄 +6 岁、发色更冷、穿的是守门人的长氅与肩甲，
-  // 手里一杆立地的长枪——她不是「另一个公主」，是「本来该继承王位、却先一步进塔的人」。
+  // 19:3x 用户报障：「脸太亮看不清，而且为什么穿骑士服，应该穿公主服」。
+  // 上一版写的是守门人的长氅 + 肩甲 + 立地长枪 + 一句 no gown, no dress —— 全错。
+  // 这一版：公主服（象牙白 + 旧金绣 + 高领 + 长袖 + 落地长裙，裙摆脏且磨破，符合她被钉在塔里的处境），
+  // 只留一枚旧银冠当身份记号；武器与甲全删，手交叠在身前。
+  // 曝光：写死 balanced soft key light / no blown highlights；上一版「luminous pale skin」
+  // 配暖光把整张脸顶成白块，五官全糊。年龄 28 保留，眉眼与薇拉同族。
+  // 盘上资产 = 20261601（第一张改对的）；1603 更冷但胸口开了个不该有的口子，弃。
   weiluo: 'an adult woman of twenty-eight, the elder princess Weiluo, the older sister of princess Vera, '
     + 'heart-shaped face with a firm tapered jawline and high cheekbones, striking grey-blue eyes, '
     + 'straight fine brows with a thin old scar through the left one, '
-    + 'full lips closed in a hard calm line, luminous pale skin with fine real texture, '
+    + 'full lips closed in a hard calm line, clear readable facial features, balanced soft key light, no blown highlights, '
+    + 'warm ivory skin with fine real texture, one side of her face in soft shadow, '
+    + 'clear light and shade across the cheeks and nose, '
+    + 'eyes clearly defined with dark lashes, no overexposure, no flat white face, '
     + 'long pale wheat-blonde hair swept back and falling straight over her left shoulder, '
     + 'a slim tarnished silver circlet on her brow, '
-    + 'a dark midnight-blue royal guard coat with a high collar, a worn silver breastplate, '
-    + 'a rust-stained ivory cloak thrown back over her right shoulder, '
-    + 'both hands resting on the shaft of a long spear planted point-down beside her, '
-    + 'standing at the threshold of a dark rusted tower corridor, warm torchlight from the upper right, '
-    + 'regal, unyielding, protective, not smiling, head lifted, no gown, no dress',
+    + 'an ivory and old-gold princess gown with a high collar, gold embroidery at the neckline and cuffs, '
+    + 'long fitted sleeves, a heavy floor-length skirt dusty and torn at the hem, '
+    + 'a deep wine-red fur mantle thrown back over one shoulder, '
+    + 'both hands folded in front of her, standing at the threshold of a dark rusted tower corridor, '
+    + 'warm torchlight from the upper right, cold shadow on the left, '
+    + 'regal, unyielding, protective, not smiling, head lifted, '
+    + 'no armour, no breastplate, no weapon, no spear, no sword',
   mowang: 'a tall adult male demon king with a heavy masculine build, broad shoulders and a strong jaw, massive curved horns, rusted armour, '
     + 'cracked iron plates, embers glowing in the cracks, one hand resting on a sword hilt, '
     + 'sorrowful weary posture, deep red ember light',
