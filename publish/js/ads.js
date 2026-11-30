@@ -1,40 +1,183 @@
 // TowerMates · 激励视频广告位（IAA 通道）
-// 提审前只留接口、不接 SDK：available() 恒 false → 两个卡点的按钮都不会出现，
-// 玩家侧流程、平衡与评分零变化。接 SDK 时只改这个文件三处：
-//   ① available()：判 wx.createRewardedVideoAd 是否可用（且已预加载成功）
-//   ② show()：建实例 → ad.show() → onClose(res) 按 res.isEnded 回调
-//   ③ 加失败重试与频控（同一卡点每日上限，EXP-01 H-02 只嵌卡点不做插屏/Banner）
-// 挂着它的两处：死亡结算「从这一层重来」（main.js reviveFromAd）、
-// 通关结算「余烬翻倍」（main.js adOfferDouble）。
+//
+// 设计口径（改之前先读完，这四条是这套东西的地基）：
+//   ① 广告只买「第二次机会」，不买「更强的自己」——复活、重抽、赊一笔小额金币、余烬翻倍。
+//      唯一碰数值的是商店赊金，因此它有「每层一次 + 每局两次 + 每日封顶」三重闸。
+//   ② 永不打扰：没有插屏、没有 Banner、没有倒计时、没有红点，绝不在战斗/对白/走路时弹。
+//      按钮只长在玩家**自己打开的**面板里（死亡页、结算页、商店、祭坛），旁边永远有正常出口。
+//   ③ 诚实：没接 SDK 时按钮根本不出现——线上摆一个「看视频」却点不出视频，比没有广告更伤。
+//      本地只有 127.0.0.1 / file: 能用 ?ads=1 看桩（门在 js/devgate.js），线上参数无效。
+//   ④ 不罚不看：关掉、没看完、没有广告库存都只回到原流程，不扣次数、不扣资源、不弹第二遍。
+//
+// 接真广告只改本文件的 configure()（填 4 个广告位 ID），页面侧一行都不用动：
+//   H5/小程序 web-view：宿主在加载页面前注入 window.TM_AD_UNITS = { revive:'adunit-xx', ... }
+//   微信小游戏：本文件直接认 wx.createRewardedVideoAd，注入同名字段即可
+// 四种卡点的挂载点在 main.js：adOfferRevive / adOfferDouble / adOfferSupply / adOfferReroll。
 (function () {
+  const w = typeof window !== 'undefined' ? window : null;
+
+  // ---------- 一、卡点表：位置、换什么、上限 ----------
+  // daily = 每天最多几次（跨局重置）；note = 按钮旁那行小字，必须让玩家一眼看清代价与次数。
   const SLOTS = {
-    revive: { unit: '', label: '从这一层重来' },
-    ember: { unit: '', label: '这一局余烬翻倍' },
+    revive: { label: '从这一层重来', daily: 3, note: '本局仅一次' },
+    ember: { label: '这一局余烬翻倍', daily: 2, note: '每局仅一次' },
+    supply: { label: '秤上赊一笔金币', daily: 3, note: '每层一次 · 每局两次' },
+    reroll: { label: '把行李再翻一遍', daily: 3, note: '每座祭坛一次' },
   };
-  let enabled = false; // 接 SDK 前恒 false：线上永远不会出现按钮
-  let mock = false;    // ?ads=1 打开，供截图与回归核对按钮位置、领奖流程
+  // 每日总量闸：单类上限之外再加一道总闸，防止「每个卡点都刷一遍」把一天变成打工。
+  // 8 次的量级参考：IAA 单用户日均激励视频 2–5 次，留一点余裕给真卡关的那天。
+  const DAILY_TOTAL = 8;
+
+  // ---------- 二、每日配额（独立存储，不进存档） ----------
+  // 为什么不写进存档：存档会被「从这一层重来」的快照整体回滚（engine.restoreFloor 用
+  // snap.flags 覆盖 flags），次数记在那儿等于复活一次就把复活次数清零 → 无限复活。
+  // 独立 key 的好处还有：重开一局不该清掉今天的额度，换设备也不该把额度带过去。
+  const QKEY = 'towermates_ads_v1';
+  const pad2 = (n) => (n < 10 ? '0' : '') + n;
+  function today() {
+    const d = new Date();
+    return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+  }
+  let q = null;
+  function quota() {
+    const t = today();
+    if (!q) {
+      try { q = JSON.parse((w && w.localStorage.getItem(QKEY)) || 'null'); } catch (e) { q = null; }
+    }
+    if (!q || typeof q !== 'object' || q.day !== t) q = { day: t, used: {} };
+    if (!q.used || typeof q.used !== 'object') q.used = {};
+    return q;
+  }
+  const usedOf = (slot) => Math.max(0, quota().used[slot] | 0);
+  function totalUsed() {
+    const u = quota().used;
+    return Object.keys(u).reduce((a, k) => a + Math.max(0, u[k] | 0), 0);
+  }
+  function spend(slot) {
+    if (!SLOTS[slot]) return false;
+    const qu = quota();
+    qu.used[slot] = (qu.used[slot] | 0) + 1;
+    try { w.localStorage.setItem(QKEY, JSON.stringify(qu)); } catch (e) { /* 内存里的 q 仍然有效 */ }
+    return true;
+  }
+
+  // ---------- 三、provider：none / wx ----------
+  let provider = 'none';
+  let units = {};
+  let mock = false;
+  const insts = {};    // 每个卡点一个 wx 实例（官方要求复用，别每次 show 新建）
+  const pending = {};  // 当前在等回调的那个 done()
+
+  const wxApi = () => (w && w.wx) || null;
+  const canWx = () => {
+    const x = wxApi();
+    return !!(x && typeof x.createRewardedVideoAd === 'function');
+  };
+
+  function bindOnce(slot, inst) {
+    if (inst.__tmBound) return;
+    inst.__tmBound = true;
+    // 微信口径：res.isEnded === true 才算看完；部分基础库回调不带 res —— 那种按看完算，
+    // 否则老版本用户永远领不到奖，会读成「这游戏骗我看广告」。
+    inst.onClose((res) => {
+      const cb = pending[slot]; pending[slot] = null;
+      const ok = !res || res.isEnded !== false;
+      if (cb) cb(ok, ok ? 'ok' : 'closed');
+    });
+    inst.onError(() => {
+      const cb = pending[slot]; pending[slot] = null;
+      if (cb) cb(false, 'unfilled');
+    });
+  }
+
+  function preload(slot) {
+    const x = wxApi();
+    if (!x || !units[slot] || insts[slot]) return;
+    try {
+      const inst = x.createRewardedVideoAd({ adUnitId: units[slot] });
+      insts[slot] = inst;
+      bindOnce(slot, inst);
+      if (inst.load) inst.load().catch(() => {});
+    } catch (e) { /* 广告位 ID 不合法等：就当这一格没有 */ }
+  }
+
+  // 唯一需要动的地方：把 4 个广告位 ID 交给它。返回最终 provider，便于自检打印。
+  function configure(opts) {
+    const o = opts || {};
+    if (o.units && typeof o.units === 'object') {
+      Object.keys(o.units).forEach((k) => {
+        if (SLOTS[k] && o.units[k]) units[k] = String(o.units[k]);
+      });
+    }
+    const want = o.provider || (canWx() ? 'wx' : 'none');
+    const anyUnit = Object.keys(units).some((k) => !!units[k]);
+    provider = (want === 'wx' && canWx() && anyUnit) ? 'wx' : 'none';
+    if (provider === 'wx') Object.keys(units).forEach(preload);
+    return provider;
+  }
+
+  // ---------- 四、对外门面 ----------
   const api = {
     SLOTS,
-    available() { return enabled || mock; },
-    // done(ok)：ok=true 表示看完（可以发奖）；false 表示没看完/不可用，流程照旧
+    DAILY_TOTAL,
+    available() { return mock || provider !== 'none'; },
+    // 某一个卡点此刻有没有货：按钮显形的唯一判据（只接了 revive 的 ID 时，别的按钮不该冒出来）
+    ready(slot) {
+      if (!SLOTS[slot]) return false;
+      if (mock) return true;
+      return provider === 'wx' && !!units[slot];
+    },
+    provider() { return mock ? 'mock' : provider; },
+    left(slot) {
+      const S = SLOTS[slot];
+      if (!S || !api.available()) return 0;
+      return Math.max(0, Math.min(S.daily - usedOf(slot), DAILY_TOTAL - totalUsed()));
+    },
+    used(slot) { return usedOf(slot); },
+    spend,
     show(slot, done) {
       const cb = typeof done === 'function' ? done : function () {};
-      if (!api.available() || !SLOTS[slot]) { cb(false); return; }
-      if (mock) { setTimeout(() => cb(true), 200); return; } // 桩：真实实现走广告回调
-      cb(false);
+      if (!SLOTS[slot]) { cb(false, 'bad'); return; }
+      if (pending[slot]) { cb(false, 'busy'); return; } // 连点：别把上一个回调丢在半空
+      if (mock) { setTimeout(() => cb(true, 'ok'), 200); return; } // 桩：只给本地自检与截图
+      if (provider !== 'wx' || !units[slot]) { cb(false, 'unfilled'); return; }
+      if (!insts[slot]) preload(slot);
+      const inst = insts[slot];
+      if (!inst) { cb(false, 'unfilled'); return; }
+      pending[slot] = cb;
+      const fail = () => {
+        const c = pending[slot]; pending[slot] = null;
+        if (c) c(false, 'unfilled');
+      };
+      try {
+        Promise.resolve(inst.show()).catch(() => {
+          // 常见于冷启动没预加载完：load 一次再 show，仍失败就当今天这格没货
+          Promise.resolve(inst.load()).then(() => inst.show()).catch(fail);
+        });
+      } catch (e) { fail(); }
     },
-    // 仅供开发/回归：显式调用才让按钮显形（同样只限本地预览，线上调不出东西）
+    // 仅供开发/回归：显式打桩（同样只限本地，门在 devgate）
     debug() {
-      if (window.DevGate && !DevGate.local()) return false;
+      if (w && w.DevGate && !w.DevGate.local()) return false;
       mock = true;
       return true;
     },
+    // 自检用：清掉今天的计数（线上不会有人调它，调了也只是把自己的额度补满）
+    resetQuota() { q = { day: today(), used: {} }; try { w.localStorage.removeItem(QKEY); } catch (e) {} },
+    quota() { const x = quota(); return { day: x.day, used: Object.assign({}, x.used), total: totalUsed() }; },
     slots() { return Object.keys(SLOTS); },
   };
-  window.Ads = api;
-  // ?ads=1 只在本地预览（js/devgate.js）生效：上线域名上这个参数不再能打开桩模式，
-  // 否则任何人都能免费复活 / 余烬翻倍。截图与广告自检都从本地 serve 跑，能力不受影响。
+  if (w) w.Ads = api;
+
+  // 宿主注入优先：页面加载前设好 window.TM_AD_UNITS 即可上线，不必改这个文件
   try {
-    if (window.DevGate ? DevGate.allow('ads') : false) mock = true;
+    if (w && w.TM_AD_UNITS) api.configure({ units: w.TM_AD_UNITS });
   } catch (e) {}
+  // ?ads=1 桩：只在本地预览（js/devgate.js）生效，上线域名上参数无效——
+  // 否则任何人都能免费复活 / 余烬翻倍。广告自检与截图都从本地 serve 跑，能力不受影响。
+  try {
+    if (w && w.DevGate ? w.DevGate.allow('ads') : false) mock = true;
+  } catch (e) {}
+
+  if (typeof module === 'object' && module.exports) module.exports = api;
 })();
