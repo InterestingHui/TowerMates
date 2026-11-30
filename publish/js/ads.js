@@ -61,10 +61,51 @@
     return true;
   }
 
-  // ---------- 三、provider：none / wx ----------
+  // ---------- 三、演示播放器（?adsdemo=1 专用） ----------
+  // 为什么需要它：200ms 的桩点下去屏幕上什么都不发生，验收不了「按钮位置 / 播放态 /
+  // 看完回调 → 发奖」这条链路。这里放一个明确写着「演示」的假播放器，2 秒倒计时后发奖，
+  // 中途关掉则按「没看完」走（与真实广告的回调口径一致）。
+  // 接真 SDK 之后，整个 mock 分支连同这段一起删掉即可。
+  function mockPlay(slot, cb) {
+    if (!w || !w.document) { cb(true, 'ok'); return; }
+    const doc = w.document;
+    const stale = doc.getElementById('adFake');
+    if (stale) stale.remove();
+    const box = doc.createElement('div');
+    box.id = 'adFake';
+    box.className = 'ad-fake';
+    box.innerHTML = `<div class="ad-fake-card">
+      <div class="ad-fake-kicker">演 示 广 告</div>
+      <div class="ad-fake-name">${SLOTS[slot] ? SLOTS[slot].label : slot}</div>
+      <p class="ad-fake-note">真实广告接入后，这里是一段激励视频。<br>演示只验证「点按钮 → 播放 → 看完发奖」。</p>
+      <div class="ad-fake-count">2</div>
+      <button class="ad-fake-close" type="button">关闭（不发奖）</button>
+    </div>`;
+    doc.body.appendChild(box);
+    let left = 2;
+    let done = false;
+    let timer = null;
+    const finish = (ok) => {
+      if (done) return;
+      done = true;
+      if (timer) clearInterval(timer);
+      box.remove();
+      cb(ok, ok ? 'ok' : 'closed');
+    };
+    box.querySelector('.ad-fake-close').addEventListener('click', () => finish(false));
+    const num = box.querySelector('.ad-fake-count');
+    timer = setInterval(() => {
+      left -= 1;
+      if (left <= 0) { finish(true); return; }
+      num.textContent = String(left);
+    }, 1000);
+  }
+
+  // ---------- 四、provider：none / wx ----------
   let provider = 'none';
   let units = {};
   let mock = false;
+  let demoMode = false; // ?adsdemo=1：假播放器 + 演示条（线上也生效，供验收）
   const insts = {};    // 每个卡点一个 wx 实例（官方要求复用，别每次 show 新建）
   const pending = {};  // 当前在等回调的那个 done()
 
@@ -116,7 +157,7 @@
     return provider;
   }
 
-  // ---------- 四、对外门面 ----------
+  // ---------- 五、对外门面 ----------
   const api = {
     SLOTS,
     DAILY_TOTAL,
@@ -128,6 +169,7 @@
       return provider === 'wx' && !!units[slot];
     },
     provider() { return mock ? 'mock' : provider; },
+    demo() { return demoMode; },
     left(slot) {
       const S = SLOTS[slot];
       if (!S || !api.available()) return 0;
@@ -139,7 +181,12 @@
       const cb = typeof done === 'function' ? done : function () {};
       if (!SLOTS[slot]) { cb(false, 'bad'); return; }
       if (pending[slot]) { cb(false, 'busy'); return; } // 连点：别把上一个回调丢在半空
-      if (mock) { setTimeout(() => cb(true, 'ok'), 200); return; } // 桩：只给本地自检与截图
+      if (mock) {
+        // 演示模式走假播放器（看得见「播放中」与倒计时）；自检用的 ?ads=1 仍是 200ms 快回调。
+        if (demoMode) mockPlay(slot, cb);
+        else setTimeout(() => cb(true, 'ok'), 200);
+        return;
+      }
       if (provider !== 'wx' || !units[slot]) { cb(false, 'unfilled'); return; }
       if (!insts[slot]) preload(slot);
       const inst = insts[slot];
@@ -177,6 +224,16 @@
   // 否则任何人都能免费复活 / 余烬翻倍。广告自检与截图都从本地 serve 跑，能力不受影响。
   try {
     if (w && w.DevGate ? w.DevGate.allow('ads') : false) mock = true;
+  } catch (e) {}
+
+  // ?adsdemo=1：验收口，**线上也生效**（用户要在真实链接上确认按钮位置与领奖链路）。
+  // 与 ?ads=1 刻意分开取名：一个是本地调试桩，一个是演示模式。演示模式会挂「演示广告」
+  // 假播放器与页面顶部的演示条，正常玩家拿不到这个参数，也不会有奖励被真发出去。
+  try {
+    if (w && /[?&]adsdemo=1(?:&|$)/.test(String(w.location.search))) {
+      mock = true;
+      demoMode = true;
+    }
   } catch (e) {}
 
   if (typeof module === 'object' && module.exports) module.exports = api;
