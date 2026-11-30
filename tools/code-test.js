@@ -4047,6 +4047,19 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
     'forge 找不到段尾时报错退出，不拿 -1 去 slice');
 }
 
+// 地图换版后的读档（2026-12-01）。病根：`okMaps` 一红就 `return null` ⇒ 11×11 → 11×15 重画之后，
+// 老玩家的档被整份丢掉，首页还写「存档损坏」（档没坏，是这张图换了）。行为由 engine-test 守，
+// 这里守三件源码契约：救回来的信号真被界面用上 / 信号不许随存档写回 / 那只裸 return 不许回来。
+{
+  const engineSrc2 = require('fs').readFileSync(require('path').join(__dirname, '..', 'js', 'engine.js'), 'utf8');
+  ok(engineSrc2.indexOf('if (!okMaps(p.maps)) return null;') < 0 && engineSrc2.indexOf('p.mapReset = true') > 0,
+    '地图尺寸对不上时不整份拒收（换版档要救回来）');
+  ok(/mapReset,/.test(engineSrc2) && engineSrc2.indexOf('delete s.mapReset') > 0,
+    '换版信号有导出且读档后立刻摘掉（不摘会随存档写回，每次进游戏都弹一遍）');
+  ok(/Engine\.mapReset\(\)/.test(mainSrc) && mainSrc.indexOf('重画了楼层') > 0,
+    '界面把「换版救回」说清楚（否则杀过的怪又活了会被当成死档）');
+}
+
 console.log(`挑战码 / 触控 / 桥接 / 视图模型单测：${pass} 项通过${bad ? `，${bad} 项失败` : ''}`);
 
 process.exit(bad ? 1 : 0);

@@ -311,15 +311,42 @@
     return true;
   }
 
+  // 这一层的地图尺寸是否与本版同号层一致（只看结构，不看格子内容——内容由 okMaps 管）
+  function layerFits(grid, ref) {
+    if (!Array.isArray(grid) || grid.length !== ref.length) return false;
+    for (let y = 0; y < ref.length; y++) {
+      if (!Array.isArray(grid[y]) || grid[y].length !== ref[y].length) return false;
+    }
+    return true;
+  }
+
   function sanitizeSave(p) {
     if (!p || typeof p !== 'object') return null;
     if (p.ver !== 5) return null;
-    // 2026-11-28 多塔：floors 从 13 扩到 22，老档的地图只有 13 层。
-    // 不判坏档——把新增的 9 层初始地图补在后面，老玩家接着玩（塔群进度按「主塔已开」算）。
-    if (Array.isArray(p.maps) && p.maps.length === 13) {
-      p.maps = p.maps.concat(D.floors.slice(13).map((f) => f.map.map((row) => row.split(''))));
+    // 地图版次（2026-12-01）：11×11 → 11×15、13/22 层 → 46 层两次重画之后，老档逐层尺寸都对不上，
+    // 从前是**整份拒收**——老玩家回来发现进度没了，首页还写「存档损坏」（档没坏，是这张图换了）。
+    // 现在按层数分两路：层数不同＝版次不同，救回来；层数相同却尺寸不符＝真坏档，仍拒收。
+    //   ① 层数少、且已有的每层都与本版同号层同尺寸 ⇒ 只补后面的新层（已走的路一字不动）
+    //   ② 其余层数不同 ⇒ 数值与层号留下，地图整份换成本版初始图、本层快照作废
+    //      （＝被放回本层入口，本层的怪与物复原），并留一个 mapReset 信号给界面说清
+    if (!okMaps(p.maps)) {
+      const numsOk = NEED_NUM.every((k) => isFiniteNum(p[k]))
+        && p.atk >= 0 && p.def >= 0 && p.hp >= 0;
+      if (!numsOk) return null;
+      const arr = Array.isArray(p.maps) ? p.maps : [];
+      if (arr.length === D.floors.length) return null;
+      let fit = 0;
+      const lim = Math.min(arr.length, D.floors.length);
+      while (fit < lim && layerFits(arr[fit], D.floors[fit].map)) fit++;
+      const fresh = (from) => D.floors.slice(from).map((f) => f.map.map((row) => row.split('')));
+      if (arr.length < D.floors.length && fit === arr.length) {
+        p.maps = arr.concat(fresh(arr.length));
+      } else {
+        p.maps = fresh(0);
+        p.snap = null;
+        p.mapReset = true;
+      }
     }
-    if (!okMaps(p.maps)) return null;
     for (let i = 0; i < NEED_NUM.length; i++) if (!isFiniteNum(p[NEED_NUM[i]])) return null;
     if (p.atk < 0 || p.def < 0 || p.hp < 0) return null;
     // ---- 以下都是「可归一」，不是「不可信」 ----
@@ -418,6 +445,10 @@
   // 上次 load 是不是「有档但读不出来」——UI 用它区分「没有存档」与「存档坏了」
   let lastBroken = false;
   const brokenSave = () => lastBroken;
+  // 上次 load 是不是「地图换版、档被救回来」——UI 用它说明「你被放回本层入口」，
+  // 否则玩家看见杀过的怪又活了会当成死档。**只是读档信号，不落盘**（load 里 delete 掉）。
+  let lastMapReset = false;
+  const mapReset = () => lastMapReset;
   // 磁盘上有个档，但校验不过：首页要说一句，别让玩家以为进度凭空消失
   function brokenSaveOnDisk() {
     try {
@@ -534,6 +565,7 @@
 
   function load(key) {
     lastBroken = false;
+    lastMapReset = false;
     const k = key || SAVE_KEY;
     let raw = null;
     try { raw = localStorage.getItem(k); } catch (e) { return null; }
@@ -551,6 +583,8 @@
       return null;
     }
     s = clean;
+    // 换版信号只活到这一次读档：挂在 s 上会被 save() 一路写回磁盘，下次进游戏再演一遍
+    if (s.mapReset) { lastMapReset = true; delete s.mapReset; }
     // 读进来的是「磁盘上那一档」，写者是别的页或已无标记：本页在明确接手前不认这个身份，
     // 否则两页都自称同一个写者，保护等于没有
     s.w = '';
@@ -2310,7 +2344,7 @@
   }
 
   window.Engine = {
-    setHooks, newGame, load, reset, hasSave, brokenSave, brokenSaveOnDisk, save, storageError: () => storageErr, setStorageFailHook: (fn) => { storageFailCb = fn || null; }, state, tile, predict, predictOpt, shuffleFloor1, shufflePickups, nextRand,
+    setHooks, newGame, load, reset, hasSave, brokenSave, brokenSaveOnDisk, mapReset, save, storageError: () => storageErr, setStorageFailHook: (fn) => { storageFailCb = fn || null; }, state, tile, predict, predictOpt, shuffleFloor1, shufflePickups, nextRand,
     tabId, claim, noteStorageWrite, foreignOwnerFresh, saveConflict: () => saveConflict, setConflictHook: (fn) => { conflictCb = fn || null; }, saveKey: SAVE_KEY,
     predictAt(dx, dy) {
       if (!s) return null;

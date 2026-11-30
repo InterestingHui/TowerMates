@@ -2450,6 +2450,47 @@ bad2.maps[0][1] = bad2.maps[0][1].slice(0, 5);
 putSave(bad2);
 ok(E.load() === null, '地图行长度不对：拒绝读取');
 
+// 地图重画（11×11 → 11×15、13/22 层 → 46 层）之后，**层数不同的老档不许整份丢掉**（2026-12-01）。
+// 从前 okMaps 一红就 return null ⇒ 老玩家回来发现进度没了，首页还写「存档损坏」（档没坏，是图换了）。
+// 判据按层数分两路：层数不同＝版次不同 → 救；层数相同却尺寸不符＝真坏档 → 拒（上面那条仍在守）。
+{
+  const LAYERS = good.maps.length;   // 22：夹具世界的层数
+  const join = (maps) => maps.map((g) => g.map((r) => r.join('')).join('|'));
+
+  // ① 旧版次：层数少 + 每层尺寸都对不上 ⇒ 整份换图，数值与层号留下
+  let oldVer = rawSave();
+  oldVer.maps = oldVer.maps.slice(0, 3).map((g) => g.map((row) => row.slice(0, 5)));
+  oldVer.floor = 1; oldVer.hp = 333; oldVer.gold = 88; oldVer.atk = 9;
+  putSave(oldVer);
+  const ov = E.load();
+  ok(!!ov, '层数不同的旧档：不整份拒收');
+  ok(!!ov && ov.hp === 333 && ov.gold === 88 && ov.atk === 9 && ov.floor === 1,
+    '换版救回时血量/金币/攻防/层号原样保留');
+  ok(!!ov && ov.maps.length === LAYERS, '换版救回时地图整份换成本版的层数');
+  ok(!!ov && ov.snap === null, '换版救回时本层快照作废（不然「重来本层」会读回旧图坐标）');
+  ok(E.mapReset() === true, '换版救回留了信号，界面才能说「你被放回本层入口」');
+  ok(!!ov && ov.mapReset === undefined, '换版信号不挂在档上（否则随存档写回、每次进游戏都演一遍）');
+  ok([ov.x, ov.y].every((v) => Number.isInteger(v)) && E.tile(ov.x, ov.y) !== undefined,
+    '换版救回后站位落在真实存在的格子上（不白屏不抛错）');
+
+  // ② 层数少但已有层尺寸对得上 ⇒ 只补后面的新层，已走过的地图一字不动
+  let fewer = rawSave();
+  fewer.maps = fewer.maps.slice(0, 5);
+  const keep = join(fewer.maps);
+  putSave(fewer);
+  const fw = E.load();
+  ok(!!fw && fw.maps.length === LAYERS, '层数少、尺寸对得上：只补后面的新层');
+  ok(!!fw && JSON.stringify(join(fw.maps.slice(0, 5))) === JSON.stringify(keep), '补层时已走过的五层地图一字不动');
+  ok(E.mapReset() === false, '补层不算换版（不弹「你被放回本层入口」）');
+
+  // ③ 层数比本版多（图缩过）⇒ 也走换版，而不是丢档
+  let more = rawSave();
+  more.maps = more.maps.concat(more.maps.slice(0, 3));
+  putSave(more);
+  const mo = E.load();
+  ok(!!mo && mo.maps.length === LAYERS && E.mapReset() === true, '层数比本版多：同样换版救回，不丢档');
+}
+
 // 楼层越界 → 夹回来（原来 floor=99 读格子直接抛错、渲染白屏）
 let far = rawSave();
 far.floor = 99;
