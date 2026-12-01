@@ -142,7 +142,10 @@
   const plainName = (v, n) => Array.from(
     String(v == null ? '' : v).replace(/[<>&"'`]/g, '').replace(/\s+/g, ' ').trim()
   ).slice(0, n || 10).join('').trim();
-  const dailyEmpty = (label) => `今天还没走完一局今日一塔。<br>${label} 这座塔零点就换掉了。`;
+  // 2026-12-01 13:4x：原句「${label} 这座塔零点就换掉了」是假话——今日一塔只钉**誓约与种子**，
+  // 塔是玩家自己选的（`startDaily` 不传 tower）。空态这一行是新玩家读「今日一塔到底是什么」的地方，
+  // 说成「每天换一座塔」会让他第二天去找「今天的塔」。
+  const dailyEmpty = (label) => `今天还没走完一局今日一塔。<br>${label} 这一套零点就换掉了。`;
   // 「今日」档把别的日子的挑战行筛掉时，得说清它们去了哪：一行字，不新增档位、不新增可点项。
   const NOTE_STALE = (n) => `名录里另有 ${n} 条挑战是别的日子的——「全部」档还看得见。`;
   // 一个人在这份名录里的身份键：自己 / 有名字的好友（微信昵称）/ 无名的贴码行（只能按码区分）。
@@ -598,6 +601,10 @@
   // 提示行随状态改口：有得选时不许说「自动战斗中」（那等于叫人别管这一屏）
   const HINT_PICK = '可点下面的打法 · 或点这里直接打';
   const HINT_AUTO = '自动战斗中 · 点击跳过';
+  // 2026-12-01 13:3x：怪已 KO、数已经结了，提示行还挂着「自动战斗中 · 点击跳过」——
+  // 读起来是「还在打」，而这一屏正在等玩家点一下收层（首遇特性那一战最长 2.6 秒）。
+  // 状态变了文案就得跟着变：这一行的作用只有一个，说清「现在点会怎样」。
+  const HINT_WIN = '打完了 · 点击继续';
   const hintPicked = (name) => `这一战按「${name}」打 · 点这里直接看结果`;
 
   // 敌名：Boss 带「· 塔的主人」兜底，章怪带「· 第 N 章」，再挂特性徽记；
@@ -1456,7 +1463,7 @@
     deathStatsModel, winStatsModel, memModel, migrateFloors,
     foeName, traitNote, threatModel, blockModel, guardModel, tangleModel, prepOptions, lastTacticLine, coreRingLine, PREP_FIRST, PREP_HINT,
     autoPickTactic, AUTO_PREP_NAME, AUTO_PREP_ON, AUTO_PREP_OFF, AUTO_PREP_TIP,
-    hintPicked, HINT_PICK, HINT_AUTO,
+    hintPicked, HINT_PICK, HINT_AUTO, HINT_WIN,
     BOARD_TABS, BOARD_CAP, SHOP_CORE, SEALS, CHAPTERS, isAid,
     NOTE_DAILY, NOTE_STALE, NOTE_CRUSHED, NOTE_NO_RUN, NOTE_NO_MINE_TAB, EMPTY_OTHER, TIP_BLOCK, TIP_SHARD,
     MEM_NOTE_DEATH, MEM_NOTE_WIN, BRIEF_SHOW,

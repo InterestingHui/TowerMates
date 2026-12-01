@@ -213,6 +213,15 @@ const emptyAll = V.boardModel({ mine: [], rivals: [], shadows: [], filter: 'all'
 ok(emptyAll.rows.length === 0 && emptyAll.empty === V.EMPTY_OTHER, '空榜给「这一档还没有人」，不是空白');
 ok(emptyAll.note === '' && emptyAll.total === 0, '空榜不出脚注');
 
+// 「今日」档空态：2026-12-01 13:4x —— 原句「12月1日 这座塔零点就换掉了」是假话，
+// 今日一塔只钉誓约与种子，塔由玩家在塔群自选（`startDaily` 不传 tower）。
+// 空态恰恰是新玩家读「今日一塔是什么」的唯一地方，说成每天换一座塔，第二天他会去找那座塔。
+{
+  const emptyDaily = V.boardModel({ mine: [], rivals: [], shadows: [], filter: 'daily', todayKey: '2026-12-01', dayLabel: '12月1日', vows: VOWS });
+  ok(/12月1日/.test(emptyDaily.empty), '今日档空态要带上今天这个日期（不然「零点换掉」指的是哪一天都不知道）');
+  ok(emptyDaily.empty.indexOf('这座塔') < 0, '今日档空态不许说「这座塔」——塔是玩家自选的，只有誓约与种子按天换');
+}
+
 // 空档的两种说法（2026-11-26 12:5x 自动轮 · 变体1 诊断发现）：锁着的档不能喊「去立一条誓约」——
 // 那条要花 ✦ 买下，喊了就是让玩家去做一件当下做不到的事。四态：锁着 / 已买 / 老调用方不传 / 不立誓档。
 {
@@ -1237,6 +1246,23 @@ ok(V.tangleModel({ extra: 5, mult: 2, exp: 1, expGain: 2, damage: 999, heroHp: 1
 ok(V.HINT_PICK === '可点下面的打法 · 或点这里直接打', '有可选打法时的提示行');
 ok(V.HINT_AUTO === '自动战斗中 · 点击跳过', '无可选打法时的提示行');
 ok(V.hintPicked('架盾') === '这一战按「架盾」打 · 点这里直接看结果', '选完必须说清选的是哪一把');
+// 2026-12-01 13:3x：怪 KO 之后那 370ms–2.6s 还在写「自动战斗中」＝谎话（数已经结了）。
+// 这一行只有一个职责：说清「现在点会怎样」——所以打赢的那一刻必须换口。
+ok(V.HINT_WIN === '打完了 · 点击继续', '收层那一窗的提示行');
+ok(!/自动战斗中/.test(V.HINT_WIN) && /点击/.test(V.HINT_WIN), '打赢后的提示行不许再说「自动战斗中」，且必须留出口');
+{
+  // 位置契约：换口必须发生在 hero-win 那一段里（挪到别处＝这一窗又没人管）
+  const iWin = mainSrc.indexOf("classList.add('hero-win')");
+  const winSeg = iWin >= 0 ? mainSrc.slice(iWin, iWin + 400) : '';
+  const hinted = winSeg.indexOf('View.HINT_WIN') >= 0 || winSeg.indexOf('V.HINT_WIN') >= 0;
+  ok(iWin > 0 && hinted, 'hero-win 那一刻就要把提示行换成 HINT_WIN（不许等收层之后补）');
+}
+{
+  // 三选一卡面是「点得准」的问题：整段动画超过 1 秒，scale 还在走，靶子在动。
+  const cssChoice = require('fs').readFileSync(require('path').join(__dirname, '..', 'css', 'style.css'), 'utf8');
+  const mChoice = cssChoice.match(/\.choice-stage\s*\{[^}]*animation:\s*choicePush\s+([\d.]+)s/);
+  ok(!!mChoice && Number(mChoice[1]) <= 1, `三选一卡面必须 1 秒内缩到位（当前：${mChoice ? mChoice[1] + 's' : '找不到 animation'}）`);
+}
 
 // 源码契约：这些模板串与减法只许在 view.js 一处——main.js 里再手写一遍就会各说各话
 const battleStr = ['此后 ${', '挡后剩 ${', '多挨一轮 +${', '这一层还剩 ${', '盾已架开</b>', '<b>🛡 格挡</b>'];

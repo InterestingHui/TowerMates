@@ -1796,7 +1796,10 @@ html.fx-low .bd-shot { animation: sceneIn var(--scene-in) ease-out both; }
   width: 100%;
   max-width: 470px;
   text-align: center;
-  animation: choicePush 2s cubic-bezier(0.16, 0.84, 0.24, 1) both;
+  /* 2026-12-01 13:3x：2s 是「移动靶」——opacity 0.6s 就到位，scale 还要走满 2 秒，
+     186px 的卡在 1.4 秒里一直往内缩（约 14px），玩家点的是会跑的东西。
+     收成 0.75s：淡入 0.225s 到位（30% 那一帧），缩到 1 用 0.75s，读完标题就能点准。 */
+  animation: choicePush 0.75s cubic-bezier(0.16, 0.84, 0.24, 1) both;
 }
 @keyframes choicePush { from { transform: scale(1.075); opacity: 0; } 30% { opacity: 1; } to { transform: scale(1); opacity: 1; } }
 .choice-kicker { font-size: var(--fs-tag); letter-spacing: 7px; color: var(--gold); opacity: 0.85; }
