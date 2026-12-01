@@ -3962,6 +3962,25 @@ ok(/busyState: \(\) => \(\{ battle: battleBusy/.test(mainSrc),
   ok(stalls.every((a) => a.length > 0), '四座塔都有秤（stallFloorInTower 的 0 兜底不可达）');
 }
 
+// 断供预告（2026-12-01 13:4x · 变体1 诊断）：这一屏播在主塔第 14 层＝进度第 40 层，
+// 而**那一层自己也有一台秤**——原句写死「最近的秤在下面两层」，老者站在秤边上把人往楼下指。
+{
+  ok(/这一层还有最后一台秤/.test(V.drySupplyStallLine(0)), '层差 0 ＝ 这一层就是最后一台秤');
+  ok(/下面第 2 层/.test(V.drySupplyStallLine(2)), '层差 2 时报「下面第 2 层」');
+  ok(!/\d/.test(V.drySupplyStallLine(null)), '算不出落点时不许编层号（写死的数正是这次的病根）');
+  ok(!/下面两层|在下面两层/.test(stripComments(storySrcTop)), 'story.js 的断供预告不再写死「下面两层」');
+  ok(/View\.drySupplyStallLine\(\s*st\s*\?/.test(mainSrc) && /stallFloorInTower\(s\.floor\)[\s\S]{0,200}View\.drySupplyStallLine/.test(mainSrc),
+    '断供预告的落点由 stallFloorInTower 现算后交给 View.drySupplyStallLine（参数必须吃 st，不许另给常数）');
+  // 尺子自身要有牙：站在主塔第 14 层复算一遍，落点必须就是本层（不是「下面两层」）
+  const T39 = 39;
+  const t39 = GD.towerOf(T39);
+  const inT39 = t39.floors.filter((f) => GD.floors[f].map.join('').indexOf('M') >= 0);
+  const below39 = inT39.filter((f) => f <= T39);
+  const tgt39 = below39.length ? below39[below39.length - 1] : inT39[0];
+  ok(GD.floorNo(T39) - GD.floorNo(tgt39) === 0,
+    '主塔第 14 层（进度 40）本层就有秤 ⇒ 预告必须说「这一层」，写「下面两层」是谎');
+}
+
 // openShop 在空局（Engine.state() === null）不许抛（2026-12-01 待办收口）：
 // 玩家路径够不着（面板只由踩 M 唤出），但任何「先开面板再开局」的探针都会崩在 s.gold 上。
 ok(/function renderShop\(\) \{[\s\S]{0,400}?if \(!s\) return;/.test(mainSrc),

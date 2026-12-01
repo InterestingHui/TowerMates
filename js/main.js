@@ -4795,7 +4795,15 @@
     // 主塔最后一次补给在第 38 层，39–45 七层一间都没有，而 41（第三道锁）、45（第四道锁）正卡在里面。
     // 前三十层一直是「缺什么就回头补」，到这里突然断供，没人说过——第四条锁前带三成血就是这么来的。
     // 锚点取主塔第 14 层（层名就叫「长明」，说话人在场），在第三道锁的前一层；15 层已有 candle3，不挤一起。
-    if (at('main', 14) && !s.flags.drySupply) { s.flags.drySupply = true; seq.push('drySupply'); }
+    if (at('main', 14) && !s.flags.drySupply) {
+      s.flags.drySupply = true;
+      // 「最后一台秤在哪儿」必须现算（G-14 ⑮）：这一层自己也有一台秤（主塔内 14），
+      // 而原句写死「最近的秤在下面两层」——老者站在秤边上把人往楼下指。
+      const st = stallFloorInTower(s.floor);
+      seq.push([S.drySupply[0],
+        ['老者', View.drySupplyStallLine(st ? pos - st : null), 'tired'],
+        S.drySupply[1]]);
+    }
     // 主塔门厅：长明的「又见面了。这回你站在主塔里头，脚底下就是那把锁」本来就是为这一屏写的。
     if (at('main', 1) && !s.flags.candle1) { s.flags.candle1 = true; seq.push('candle1'); }
     // 锁身中段（第二道锁后）/ 刻名室前 / 宋铭的房间在下一层
