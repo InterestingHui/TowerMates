@@ -51,6 +51,9 @@
 
 ## 六、代码坑
 
+- **换模块级 `ctx` 必须 try/finally**（2026-12-01 用户报障「画面卡死 / 突然看不到主人公」）：`buildStatic` 的 `ctx = bgCanvas.getContext()` 曾漏在 try 外，静态层抛一次错就永久画在离屏层 ⇒ 可见画布停在上一帧、主角那一笔永远轮不到。修法：`ctx = prev` 进 finally + 素底兜底 + `drawSafe`（整帧崩了也画素底/主角/金环）。**主循环只许调 `Renderer.drawSafe`**，code-test 有 6 条契约钉着。
+- 主角识别：怪是整圈族色环、Boss 是红环，玩家是**脚下虚线金环**（`drawHeroMark`，画在人物之后）。
+
 - Windows python `io.open(...,'w')` 会写 CRLF，code-test 有按 `\n` 的正则 ⇒ 一律 `newline=''`。
 - **改 md 里的行内代码用 Edit 工具**，别用 `node -e` / 双引号（反引号会被 bash 命令替换，写坏文件）。
 - 同一 try 里两条 `JSON.parse` 会互相顶掉；「初始化无条件落盘」是放大器（读失败 + 立刻写默认 = 坏档变永久损失）。
