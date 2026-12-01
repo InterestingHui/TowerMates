@@ -467,7 +467,9 @@ function floorLoop(fi) {
     // 锁路线：只打基准路线在这一层打过的那些，且按基准的顺序（不再「先挑最轻的」）。
     // 打不过的怪本来就在 bfs 里被绕开，因此不会进 targets —— 那种情况下这条誓约少杀一只，
     // 差额会显式体现在击杀数里（这正是要看的：同一条路上谁先撑不住）。
-    const lockOrder = ROUTE_IN ? (ROUTE_IN[String(fi)] || null) : null;
+    // lockOrder.length：空数组是 truthy——手写/截断过的路线文件里若有 `"12": []`，
+    // 不判长度就会把这一层所有怪都过滤掉，README 上读作「这层本来就没怪」（假阴性）。
+    const lockOrder = (ROUTE_IN && ROUTE_IN[String(fi)] && ROUTE_IN[String(fi)].length) ? ROUTE_IN[String(fi)] : null;
     if (lockOrder) {
       const ord = new Map(lockOrder.map(([x, y], i) => [y * COLS + x, i]));
       const kept = targets.filter((t) => ord.has(t.y * COLS + t.x));
