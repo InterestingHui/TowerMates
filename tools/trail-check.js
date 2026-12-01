@@ -7,7 +7,8 @@
 //   ③ 只看「增量」：环境里的火把/道具两次都在，不会贡献差值
 // 阈值按实测留余量，写死在下面的 NEED 里；参数被调小（间距变大 / 寿命变短 / 透明度变低）会红。
 //
-// 用法：node tools/trail-check.js [--floor=40] [--verbose] [--shot=<png>]
+// 用法：node tools/trail-check.js [--floor=40] [--width=390] [--verbose] [--shot=<png>]
+//   --width 换屏幕宽度：320 是能玩的最小档（TILE 约 28），可读性最差的一档。
 //   --shot 会把「走完那一刻」的棋盘局部存下来，失败时不用猜「是太淡还是根本没画」。
 // 退出码 0 = 通过；1 = 不达标。需要本机 Chrome/Edge（没有则跳过，按通过处理）。
 const { spawn } = require('child_process');
@@ -29,6 +30,7 @@ const arg = (name, dflt) => {
   return hit ? hit.split('=')[1] : dflt;
 };
 const FLOOR = Number(arg('floor', 40));
+const WIDTH = Number(arg('width', 390));
 const VERBOSE = process.argv.indexOf('--verbose') >= 0;
 const SHOT = arg('shot', '');
 const NEED = 45;          // 走完四步后，身后 2.7 格里至少多出这么多「比站着时更暖」的像素
@@ -57,7 +59,8 @@ function getJSON(u) {
   const profile = fs.mkdtempSync(path.join(require('os').tmpdir(), 'tm-trailchk-'));
   const server = spawn(process.execPath, [path.join(ROOT, 'tools/serve.js'), String(WEB), ROOT], { cwd: ROOT, stdio: 'ignore' });
   const chrome = spawn(CHROME, ['--headless=new', '--no-first-run', '--disable-extensions',
-    '--remote-debugging-port=' + CDP, '--user-data-dir=' + profile, '--window-size=390,844', 'about:blank'], { stdio: 'ignore' });
+    '--remote-debugging-port=' + CDP, '--user-data-dir=' + profile,
+    '--window-size=' + WIDTH + ',844', 'about:blank'], { stdio: 'ignore' });
   const cleanup = () => {
     try { chrome.kill(); } catch (e) {}
     try { server.kill(); } catch (e) {}
@@ -136,9 +139,10 @@ function getJSON(u) {
     await sleep(100);
     await E('window.__bandTrail = ' + BAND());
     if (SHOT) {
-      const cx = box.x + (x0 + (x1 - x0) / 2) * box.tile;
+      // 取景把「残影 + 主角」一起框进来：只框残影会看不出他相对环境有多亮
+      const cx = box.x + (x0 + 0.9 + (x1 - x0) / 2) * box.tile;
       const cy = box.y + (run.y + 0.5) * box.tile;
-      const cap = await send('Page.captureScreenshot', { format: 'png', clip: { x: cx - box.tile * 2.2, y: cy - box.tile * 1.4, width: box.tile * 4.4, height: box.tile * 2.8, scale: 5 } });
+      const cap = await send('Page.captureScreenshot', { format: 'png', clip: { x: cx - box.tile * 3, y: cy - box.tile * 1.5, width: box.tile * 6, height: box.tile * 3, scale: 4.2 } });
       fs.writeFileSync(SHOT, Buffer.from(cap.result.data, 'base64'));
       console.log('已存图 ' + SHOT);
     }
@@ -152,7 +156,8 @@ function getJSON(u) {
       return n;
     })()`);
     if (VERBOSE) {
-      console.log('终点 ' + pos.x + ',' + pos.y + '；窗口 x ' + x0 + '–' + x1 + ' 行 ' + run.y);
+      console.log('窗口 ' + WIDTH + '×844；终点 ' + pos.x + ',' + pos.y + '；量具窗口 x ' + x0 + '–' + x1 + ' 行 ' + run.y);
+      console.log('生效参数 ' + await E('JSON.stringify((window.GAME_DATA&&GAME_DATA.trail)||null)'));
       console.log('残影队列 ' + await E('JSON.stringify(Renderer.__trail ? Renderer.__trail() : "无此接口")'));
       console.log('差分暖色像素 ' + diff + '（总像素 ' + await E('window.__bandTrail.length') + '）');
     }
