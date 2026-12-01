@@ -142,7 +142,7 @@ const VOWDEF = D.vows[VOW] || D.vows.none;
 const DMG_MUL = VOWDEF.dmgMul || 1;
 function applyVow(d) {
   let x = d;
-  if (x > 0 && VOW === 'guard') x = Math.max(1, Math.round(x * 0.88));
+  if (x > 0 && VOW === 'guard') x = Math.max(1, Math.round(x * D.vows.guard.takeMul));
   if (x > 0 && DMG_MUL !== 1) x = Math.max(1, Math.round(x * DMG_MUL));
   return x;
 }
@@ -570,13 +570,14 @@ function floorLoop(fi) {
     // （Math.round(m.exp * TANGLE_EXP)）⇒ 每只怪可能差 1 点经验，模拟读数与真实引擎会慢慢分叉。
     const towerMul = (D.towerOf(fi) || {}).expMul || 1;
     const expBase = t.tangled ? m.exp * TANGLE_EXP : m.exp;
-    s.exp += Math.round(expBase * (VOW === 'ascetic' ? 1.4 : 1) * towerMul);
-    s.gold += VOW === 'greed' ? Math.round(m.gold * 1.5) : m.gold;
+    s.exp += Math.round(expBase * (VOW === 'ascetic' ? D.vows.ascetic.expMul : 1) * towerMul);
+    s.gold += VOW === 'greed' ? Math.round(m.gold * D.vows.greed.goldMul) : m.gold;
     s.flags.killCount = (s.flags.killCount || 0) + 1;
     // 无名之誓：每倒一位锁匠，攻防 +2 / 上限 +200 / 回 25%
     if (m.chapter && VOW === 'nameless') {
-      s.atk += 2; s.def += 2; s.maxHp += 200;
-      s.hp = Math.min(s.maxHp, s.hp + Math.round(s.maxHp * 0.25));
+      const ol = D.vows.nameless.onLock;
+      s.atk += ol.atk; s.def += ol.def; s.maxHp += ol.maxHp;
+      s.hp = Math.min(s.maxHp, s.hp + Math.round(s.maxHp * ol.healPct));
     }
     if (hasRelic('ember') && !m.boss) {
       const heal = Math.min(Math.max(4, Math.floor(s.maxHp * 0.02)), Math.max(0, s.maxHp - s.hp));

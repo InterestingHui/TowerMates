@@ -1568,27 +1568,32 @@ window.GAME_DATA = (function () {
     mercy: {
       name: '慈悲之誓', emoji: '🕊️', tag: '轻羽', tier: 't-easy', accent: '#7ec9a2',
       // healPct 是这一条誓约唯一的数：引擎与 sim 都读它（sim 曾自己抄一份 12%，改 8% 时才炸出来）
-      healPct: 0.06, desc: '每上一层回复 6% 生命', reward: 0, ember: 6,
+      healPct: 0.07, desc: '每上一层回复 7% 生命', reward: 0, ember: 6,
       echo: '你立过慈悲：每次上楼，伤口先替你收一寸。',
     },
     greed: {
       name: '贪婪之誓', emoji: '🪙', tag: '重金', tier: 't-hard', accent: '#e0b56a',
-      desc: '击杀金币 +50%', reward: 0, ember: 14,
+      // goldMul 是这一条唯一的数：引擎与 sim 都读它
+      goldMul: 1.5, desc: '击杀金币 +50%', reward: 0, ember: 14,
       echo: '你立过贪婪：塔的金子给得爽快，账记得也清楚。',
     },
     ascetic: {
       name: '苦行之誓', emoji: '🪵', tag: '苦行', tier: 't-ascetic', accent: '#c8a978',
-      desc: '战斗经验 +40%', reward: 0, ember: 24,
+      // expMul 是这一条誓约唯一的数：引擎与 sim 都读它（曾经两处各写一个 1.4，与慈悲那次同型的坑）
+      expMul: 1.4, desc: '战斗经验 +40%', reward: 0, ember: 24,
       echo: '你立过苦行：别人捡钱的时候你在练，它看见了。',
     },
     guard: {
       name: '铁壁之誓', emoji: '🛡️', tag: '铁色', tier: 't-nightmare', accent: '#e07a6a',
-      desc: '每场战斗承伤 −12%', reward: 0, ember: 36,
+      // takeMul：承伤系数（引擎实战 + 预估两处、sim 一处，全读它）
+      takeMul: 0.88, desc: '每场战斗承伤 −12%', reward: 0, ember: 36,
       echo: '你立过铁壁：每一场都少挨一点，攒成你站的地方。',
     },
     // 最贵的一条：四处刻痕各长一寸——四位锁匠倒下时，塔把你的名字刻得更深
     nameless: {
       name: '无名之誓', emoji: '🕳️', tag: '无名', tier: 't-abyss', accent: '#a99cf0',
+      // onLock：四位锁匠倒下时各加一次（引擎与 sim 都读它）
+      onLock: { atk: 2, def: 2, maxHp: 200, healPct: 0.25 },
       desc: '每击败一位锁匠：攻击/防御 +2、生命上限 +200，并回复 25% 生命', reward: 0, ember: 48,
       echo: '你立过无名：你把名字押上去，塔记着这笔押。',
     },

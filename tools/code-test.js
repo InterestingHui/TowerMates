@@ -2181,6 +2181,11 @@ ok(mainSrc.indexOf("searchParams.set('rival'") < 0, 'main.js 不许自己拼链�
     '四位锁匠的位次互不重复（同一个数写两处就是对不上）');
   ok(cardRank['碑魔'] !== 6, '无名之锁不是第六位——第六个签名位是老者空着的，否则「第六个名字」会读成碑魔');
   ok(storySrc.indexOf('老者（第六位工匠') > 0, '注释里老者是第六位工匠（与「第六个名字」同一个位置）');
+  // 锈的先后（2026-12-01 19:5x 加练·叙事）：手记「第一道芯是守炉的——他第一个签名，也第一个被锈吃掉」
+  // 与老者「右边那扇红门后面…管账的是我师兄——他第一个签名」两处钉死同一个事实，
+  // 而名墙那句原来写「锈吃他（打铁的）比我师兄还早一步」——把打铁的排在师兄前面，两句不可能同时为真。
+  // 判据只留一条：没有任何一句能声称某人被锈吃得比师兄更早。
+  ok(storySrc.indexOf('比我师兄还早') < 0, '锈的先后只有一条：师兄（守炉的）第一个被锈吃掉，别人不许排在他前面');
 }
 
 // 「说明书让人做手机上做不到的动作」（2026-11-17 加练 · 游戏性 焦点 B）：
@@ -4292,6 +4297,49 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
     '引擎的回血量读 data，不写字面量');
   ok(/VOW === 'mercy'\)[\s\S]{0,90}?D\.vows\.mercy\.healPct/.test(stripComments(simSrcM)),
     'sim 的回血量同样读 data（不许在量具里再抄一份——抄了就改引擎也测不出来）');
+}
+
+// 誓约数值单源（2026-12-01 19:4x 自动轮）：慈悲之后又查出三条同样「各抄两份」——
+// 苦行经验 1.4、贪婪金币 1.5、铁壁承伤 0.88（引擎实战 + 引擎预估各一处）、无名 2/+200/25%。
+// 这类坑的代价是「改一处，读数量不动」，会让人把整轮调参当成无效实验——所以除了宿主要价，
+// 还要三个数对着誓约卡说明一起验，防止改了数忘了改字（反过来也一样）。
+{
+  const fs = require('fs'), p = require('path');
+  const dataSrc2 = fs.readFileSync(p.join(__dirname, '..', 'js', 'data.js'), 'utf8');
+  const eng2 = stripComments(fs.readFileSync(p.join(__dirname, '..', 'js', 'engine.js'), 'utf8'));
+  const sim2 = stripComments(fs.readFileSync(p.join(__dirname, '..', 'tools', 'sim.js'), 'utf8'));
+  const blk = (id) => (dataSrc2.match(new RegExp(id + ':\\s*\\{[\\s\\S]{0,700}?echo:')) || [''])[0];
+  const asc = blk('ascetic'), gre = blk('greed'), grd = blk('guard'), nam = blk('nameless');
+  const expMul = Number((asc.match(/expMul:\s*([0-9.]+)/) || [])[1]);
+  const goldMul = Number((gre.match(/goldMul:\s*([0-9.]+)/) || [])[1]);
+  const takeMul = Number((grd.match(/takeMul:\s*([0-9.]+)/) || [])[1]);
+  ok(expMul > 1 && expMul <= 2, `苦行的 expMul 落在 (1, 2]（实际 ${expMul || '缺'}）`);
+  ok(goldMul > 1 && goldMul <= 2, `贪婪的 goldMul 落在 (1, 2]（实际 ${goldMul || '缺'}）`);
+  ok(takeMul > 0.7 && takeMul < 1, `铁壁的 takeMul 落在 (0.7, 1)（实际 ${takeMul || '缺'}）`);
+  const ol = nam.match(/onLock:\s*\{[^}]*\}/) || [''];
+  const olAtk = Number((ol[0].match(/atk:\s*(\d+)/) || [])[1]);
+  const olHp = Number((ol[0].match(/maxHp:\s*(\d+)/) || [])[1]);
+  const olHeal = Number((ol[0].match(/healPct:\s*([0-9.]+)/) || [])[1]);
+  ok(olAtk > 0 && olHp > 0 && olHeal > 0, `无名的 onLock 三个数都在（${olAtk}/${olHp}/${olHeal}）`);
+  // 字与数同源：说明里写的百分比/加值必须是 data 里那两个数算出来的
+  ok(nam.includes(`+${olAtk}、生命上限 +${olHp}，并回复 ${Math.round(olHeal * 100)}%`),
+    `无名誓约卡说明与 onLock 同源（说明「${(nam.match(/desc:\s*'([^']*)'/) || [])[1] || '?'}」）`);
+  ok(gre.includes(`击杀金币 +${Math.round((goldMul - 1) * 100)}%`), '贪婪誓约卡说明与 goldMul 同源');
+  ok(grd.includes(`承伤 −${Math.round((1 - takeMul) * 100)}%`), '铁壁誓约卡说明与 takeMul 同源');
+  ok(asc.includes(`战斗经验 +${Math.round((expMul - 1) * 100)}%`), '苦行誓约卡说明与 expMul 同源');
+  // 旧写法必须绝迹：留着它就是第二份实现（改 data 读数量不动，读作「这版没生效」）
+  const stale = [
+    [eng2, /Math\.round\(damage \* 0\.88\)/, '引擎实战承伤写死 0.88'],
+    [eng2, /Math\.round\(dmg \* 0\.88\)/, '引擎预估承伤写死 0.88'],
+    [eng2, /vow\(\) === 'greed' \? 1\.5 : 1/, '引擎金币写死 1.5'],
+    [eng2, /vow\(\) === 'ascetic' \? 1\.4 : 1/, '引擎经验写死 1.4'],
+    [eng2, /s\.atk \+= 2; s\.def \+= 2/, '引擎无名之誓写死 +2/+2'],
+    [sim2, /Math\.round\(x \* 0\.88\)/, 'sim 承伤写死 0.88'],
+    [sim2, /VOW === 'greed' \? Math\.round\(m\.gold \* 1\.5\)/, 'sim 金币写死 1.5'],
+    [sim2, /VOW === 'ascetic' \? 1\.4 : 1/, 'sim 经验写死 1.4'],
+    [sim2, /s\.atk \+= 2; s\.def \+= 2/, 'sim 无名之誓写死 +2/+2'],
+  ];
+  for (const [src, re, why] of stale) ok(!re.test(src), `誓约数值只有 data 一个来源：${why}`);
 }
 
 // 玩法卡（2026-12-01 自动轮）：这张卡的正文从 index.html 搬进了 data.howtoText()。

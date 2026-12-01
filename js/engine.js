@@ -1101,7 +1101,7 @@
     let damage = hits * per;
     if (damage > 0 && hasRelic('ward')) damage = Math.max(1, Math.floor(damage * 0.88));
     // 铁壁之誓：每场承伤 −12%。写进基础承伤，预测 / 实战 / 缠斗账读的是同一个数
-    if (damage > 0 && vow() === 'guard') damage = Math.max(1, Math.round(damage * 0.88));
+    if (damage > 0 && vow() === 'guard') damage = Math.max(1, Math.round(damage * D.vows.guard.takeMul));
     // 开局三路的难度乘区（利齿 +10% / 重压 +20%）：只加怪物伤害，同样写进基础承伤
     const vd = D.vows[vow()];
     if (damage > 0 && vd && vd.dmgMul && vd.dmgMul !== 1) damage = Math.max(1, Math.round(damage * vd.dmgMul));
@@ -1148,7 +1148,7 @@
       const hits = tr === 'first' ? rounds : Math.max(0, rounds - 1);
       let dmg = hits * per;
       if (dmg > 0 && hasRelic('ward')) dmg = Math.max(1, Math.floor(dmg * 0.88));
-      if (dmg > 0 && vow() === 'guard') dmg = Math.max(1, Math.round(dmg * 0.88));
+      if (dmg > 0 && vow() === 'guard') dmg = Math.max(1, Math.round(dmg * D.vows.guard.takeMul));
       const vdm = D.vows[vow()];
       if (dmg > 0 && vdm && vdm.dmgMul && vdm.dmgMul !== 1) dmg = Math.max(1, Math.round(dmg * vdm.dmgMul));
       return dmg;
@@ -1798,7 +1798,7 @@
     }
     setTile(nx, ny, '.');
     moveTo(nx, ny);
-    const goldMul = (vow() === 'greed' ? 1.5 : 1) * (hasRelic('coin') ? 2 : 1) * (hasRing('ledger2') ? 1.15 : 1);
+    const goldMul = (vow() === 'greed' ? D.vows.greed.goldMul : 1) * (hasRelic('coin') ? 2 : 1) * (hasRing('ledger2') ? 1.15 : 1);
     const goldGain = Math.round(m.gold * goldMul);
     s.gold += goldGain;
     // 后半部盾谱的「格挡反击」：挡下的那场，被卸掉的伤的三成化为经验
@@ -1810,7 +1810,8 @@
     // 缠斗的收益：拖长这一场、把对方的招数看全——这一战经验翻倍。
     // 苦行之誓：这一战的经验整体 +40%（与缠斗乘算，不走两套账）
     // 击杀计数与战意照常（人确实倒了），掉金/遗物/锁环也不受影响
-    const expMul = vow() === 'ascetic' ? 1.4 : 1;
+    // 倍率读 data 单源（D.vows.ascetic.expMul）——原来引擎与 sim 各写一个 1.4，改一处测不出来
+    const expMul = vow() === 'ascetic' ? (D.vows.ascetic.expMul || 1) : 1;
     // 齿塔系数：三座齿塔每层怪少、经验密度低，按 ×1.5 结算（见 data.js towers 注释）
     const towerMul = (D.towerOf(s.floor) || {}).expMul || 1;
     const expGain = Math.round((tangled ? m.exp * TANGLE_EXP : m.exp) * expMul * towerMul);
@@ -1842,9 +1843,10 @@
       }
       // 无名之誓：每倒一位锁匠，塔把你的名字刻得更深（攻防 +2、上限 +200、回 25%）
       if (m.chapter && vow() === 'nameless') {
-        s.atk += 2; s.def += 2;
-        s.maxHp += 200;
-        const h = Math.min(Math.round(s.maxHp * 0.25), Math.max(0, s.maxHp - s.hp));
+        const ol = D.vows.nameless.onLock;
+        s.atk += ol.atk; s.def += ol.def;
+        s.maxHp += ol.maxHp;
+        const h = Math.min(Math.round(s.maxHp * ol.healPct), Math.max(0, s.maxHp - s.hp));
         s.hp += h; heal += h;
       }
     }
