@@ -146,6 +146,14 @@
   // 塔是玩家自己选的（`startDaily` 不传 tower）。空态这一行是新玩家读「今日一塔到底是什么」的地方，
   // 说成「每天换一座塔」会让他第二天去找「今天的塔」。
   const dailyEmpty = (label) => `今天还没走完一局今日一塔。<br>${label} 这一套零点就换掉了。`;
+  // 断供预告里「最后一台秤在哪儿」那一句（2026-12-01 13:4x 现算）：
+  // 原句写死「最近的秤在下面两层」，而这一屏就播在**进度第 40 层**——那层自己也有一台秤（主塔内 14），
+  // 于是老者站在秤边上告诉玩家秤在下面两层。`gap` = 当前层与本塔内最后那台秤的层差，0 ＝ 就在脚下。
+  const drySupplyStallLine = (gap) => (gap == null
+    ? '再往上，一直到塔的尽头，就再没有秤了。'
+    : gap <= 0
+      ? '这一层还有最后一台秤。再往上一直到塔的尽头，一间也没有了。'
+      : `最近的一台秤在下面第 ${gap} 层。再往上一直到塔的尽头，一间也没有了。`);
   // 「今日」档把别的日子的挑战行筛掉时，得说清它们去了哪：一行字，不新增档位、不新增可点项。
   const NOTE_STALE = (n) => `名录里另有 ${n} 条挑战是别的日子的——「全部」档还看得见。`;
   // 一个人在这份名录里的身份键：自己 / 有名字的好友（微信昵称）/ 无名的贴码行（只能按码区分）。
@@ -1453,7 +1461,7 @@
   }
 
   return {
-    boardModel, shopModel, codexModel, lossModel, CODEX_CHARS,
+    boardModel, shopModel, codexModel, lossModel, CODEX_CHARS, drySupplyStallLine,
     rivalLink, withoutRival, rivalFromSearch, RIVAL_CAP, capRivals, dedupeRivals, personKey,
     altarModel, echoModel, eventModel, shortfallText,
     endScoreModel, emberDetailModel, emberDetailHtml, winBrief, deathBrief, briefModel, hintSweep, HINT_TTL,
