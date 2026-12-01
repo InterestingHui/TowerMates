@@ -254,6 +254,7 @@ function render(plan, opts) {
       put(ch, x, y);
     });
   });
+  addVaults(g, plan, errs);
   autoPlace(g, plan, errs);
   addSecret(g, plan, errs);
   return { map: g.map((r) => r.join('')), errs };
@@ -375,6 +376,126 @@ function autoPlace(g, plan, errs) {
     }
     if (left > 0) errs.push(`${ch} 还差 ${left} 个：可用空格不够（这一步要 ${specs[ch]} 个）`);
   });
+}
+
+// 剪环造宝库（2026-12-01）：调研里「高等魔塔学」和《烬塔》都提到同一条——
+// 手写出来的地图天生全是环，每格都有两条以上的路，于是**门一把都放不下去**（怎么摆都能绕过）。
+// 做法是人工造割点：挑一个「袋口」（删掉它，里面那块就回不到入口），把袋口换成门，
+// 袋里放东西。于是一扇门真的锁住一间屋，钥匙才有意义。
+//
+// 为什么自动挑：46 层的袋口位置随布局变，手写必错；而「袋口 + 门」在几何上天然成立。
+// 袋里放「一袋金币 + 一把黄钥匙」：开门花 1 把钥匙、门后还 1 把，净消耗为 0，
+// 玩家不会因为怕卡关而不敢开——这正是经典魔塔里「稳赚门」的做法。
+function addVaults(g, plan, errs) {
+  const want = plan.vault || 0;
+  if (!want) return;
+  const H = ROWS; const W = COLS;
+  const open = (x, y) => y >= 0 && y < H && x >= 0 && x < W && g[y][x] !== '#';
+  const reach = (fx, fy) => {
+    const seen = Array.from({ length: H }, () => new Array(W).fill(false));
+    const q = [[fx, fy]]; seen[fy][fx] = true;
+    while (q.length) {
+      const [x, y] = q.shift();
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = x + dx; const ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= W || ny >= H || seen[ny][nx] || g[ny][nx] === '#') continue;
+        seen[ny][nx] = true; q.push([nx, ny]);
+      }
+    }
+    return seen;
+  };
+  let from = null; let to = null;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    if (!from && (g[y][x] === 'n' || g[y][x] === '@')) from = [x, y];
+    if (g[y][x] === 'u') to = [x, y];
+  }
+  if (!from) return;
+  const base = reach(from[0], from[1]);
+  const cands = [];
+  for (let y = 1; y < H - 1; y++) {
+    for (let x = 1; x < W - 1; x++) {
+      if (g[y][x] !== '.' || !base[y][x]) continue;
+      const old = g[y][x]; g[y][x] = '#';
+      const after = reach(from[0], from[1]);
+      g[y][x] = old;
+      // 硬约束：门不许卡在上楼的必经路上。
+      // 不查这一条，addVaults 会把「入口正上方那格」当成袋口（删掉它上楼确实到不了 ⇒ 看似袋口），
+      // 一放门就把整层变成「必须开这道门才能上楼」，钥匙不够就死档（sim 在灰塔第 1 层读到过）。
+      if (to && !after[to[1]][to[0]]) continue;
+      // 袋口：删掉它之后，至少有一个邻格回不到入口
+      const inner = [];
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = x + dx; const ny = y + dy;
+        if (!open(nx, ny) || after[ny][nx]) continue;
+        inner.push([nx, ny]);
+      }
+      if (!inner.length) continue;
+      // 袋不能太小（至少 3 格），否则门后只有一格，开门的收益撑不起一把钥匙
+      let size = 0;
+      const seen = new Set();
+      const q = inner.map(([a, b]) => [a, b]);
+      while (q.length) {
+        const [cx, cy] = q.shift();
+        const k = cx + ',' + cy;
+        if (seen.has(k) || !open(cx, cy) || after[cy][cx]) continue;
+        seen.add(k); size++;
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) q.push([cx + dx, cy + dy]);
+      }
+      if (size < 3) continue;
+      // 袋里不许有关键设施：商店/祭坛/上楼/公主/路遇。
+      // 不查这一条，vault 会把商人锁进门后——玩家得先花一把钥匙才能购物（ui-test 的
+      // 「单击商店格一次就走到商人跟前」就是这么挂的，实际是设计错，不是探针错）。
+      let hasFacility = false;
+      for (let yy = 0; yy < H; yy++) for (let xx = 0; xx < W; xx++) {
+        if (after[yy][xx] || !open(xx, yy)) continue;
+        if ('MXuT&?!'.indexOf(g[yy][xx]) >= 0) hasFacility = true;
+      }
+      if (hasFacility) continue;
+      cands.push({ x, y, inner: inner[0], size });
+    }
+  }
+  // gate（目标链，2026-12-01）：把门卡在**上楼必经路**上——这才是经典魔塔的「这一层要先找到钥匙」。
+  // 和 vault 正好相反：vault 锁的是可选支路（稳赚门），gate 锁的是主路（必开）。
+  // 硬约束：门只能放在「删掉它上楼就到不了」的格子上，且必须在离上楼最近的三格内，
+  // 否则玩家会在半路被拦，不知道门后面就是楼梯。
+  if (plan.gate === true) {
+    let gx = null; let gy = null; let best = 99;
+    for (let y = 1; y < H - 1; y++) {
+      for (let x = 1; x < W - 1; x++) {
+        if (g[y][x] !== '.' || !base[y][x]) continue;
+        const d = to ? Math.abs(x - to[0]) + Math.abs(y - to[1]) : 99;
+        if (d > 3 || d >= best) continue;
+        const old = g[y][x]; g[y][x] = '#';
+        const after = reach(from[0], from[1]);
+        g[y][x] = old;
+        if (to && after[to[1]][to[0]]) continue;   // 绕得过去就不是闸门
+        best = d; gx = x; gy = y;
+      }
+    }
+    if (gx == null) errs.push('gate：这一层找不到「上楼必经点」');
+    else { g[gy][gx] = 'y'; plan._gateAt = [gx, gy]; }
+  }
+  if (!cands.length) { errs.push('vault：这一层找不到可做门的袋口'); return; }
+  // 挑最大的几个袋：袋子越大，门后的收益越撑得住
+  cands.sort((a, b) => b.size - a.size);
+  let placed = 0;
+  for (const c of cands) {
+    if (placed >= want) break;
+    if (g[c.y][c.x] !== '.') continue;
+    g[c.y][c.x] = 'y';
+    // 袋里：一袋金币 + 一把黄钥匙（稳赚门）——放在离袋口最远的那一格
+    let far = c.inner; let fd = -1;
+    for (const [cx, cy] of [[c.inner[0], c.inner[1]]]) void cx, void cy;
+    // 简单取袋内离袋口最远的一格：用「离入口距离」近似
+    // （这里用 inner 的起点即可，够用；不追求最远格）
+    g[far[1]][far[0]] = 'o';
+    // 找第二个空位放钥匙
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]) {
+      const nx = far[0] + dx; const ny = far[1] + dy;
+      if (g[ny] && g[ny][nx] === '.') { g[ny][nx] = 'k'; break; }
+    }
+    placed++;
+  }
 }
 
 // 暗墙宝库（2026-12-01）：经典魔塔的「密道」。
