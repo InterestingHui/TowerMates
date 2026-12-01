@@ -461,8 +461,13 @@ async function run() {
     out.hasFangTab = clickTab('dmg10');
     var fangRows = d.querySelectorAll('#boardList .bd-row');
     out.fangRows = fangRows.length;
+    out.fangRowText = fangRows.length ? (fangRows[0].textContent || '').replace(/\s+/g, ' ').trim() : '';
+    // 2026-12-02 04:2x：末字原先写死成「齿」（那时叫「利齿之誓」），改名成「利刃」后这条假红。
+    // 改成从数据取本档誓约的末字（榜行只挂末字，见 view.js vowTag 的 slice(-1)）。
+    var fangMark = String((w.GAME_DATA.vows.dmg10 || {}).tag || '').slice(-1);
+    out.fangMark = fangMark;
     out.fangOnly = fangRows.length === 1 && /9\s*层/.test(fangRows[0].textContent)
-      && /齿/.test(fangRows[0].textContent);
+      && !!fangMark && out.fangRowText.indexOf(fangMark) >= 0;
     clickTab('all');
     out.allRowsAfterVowTabs = d.querySelectorAll('#boardList .bd-row').length;
 
@@ -1379,6 +1384,9 @@ async function run() {
           rec.rowsAfter = d.querySelectorAll('#shopList .shop-item').length;
         }
         rec.rowsAll = rec.rowsAfter || rec.rows;
+        // 2026-12-02 04:2x：「货给够了」原先按写死的 9（主塔）/ 3（齿塔）断，12-01 16:xx 黄钥匙下架后
+        // 主塔摊只剩 8 件 → 假红。改成派生：展开后的行数必须等于引擎这一层的货单长度（含已拥有/买不起的）。
+        try { rec.stockN = w.Engine.shopStock().length; } catch (e) { rec.stockN = -1; }
         var cl9 = d.getElementById('shopClose');
         if (cl9) cl9.click();
         await new Promise(function (r) { setTimeout(r, 150); });

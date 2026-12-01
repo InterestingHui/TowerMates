@@ -473,8 +473,19 @@ function load(url) {
       const more = d.querySelector('.si-more, #shopMore, .shop-more');
       // G4 断言的是「折起来的那件东西必须还念得出名字」——2026-11-29 把黄钥匙折出首屏换回 5 行预算，
       // 若摘要不点名，玩家就只剩「更多货 · N 件」这句，等于把一件商品藏成未知数。
-      rec('G4 折叠摘要点名被藏起的货（含黄钥匙）', !!more && /黄钥匙/.test(more.textContent || ''),
-        more ? (more.textContent || '').trim().slice(0, 28) : '缺失');
+      // 2026-12-02 04:2x：原先按字面量 `黄钥匙` 断，12-01 16:xx 黄钥匙整行下架后这条一直假红
+      // （折叠里早换成了红钥匙/蓝药水）。改成**派生口径**：摘要里点到的名字必须是「首屏没露过的那几件」，
+      // 且件数 = min(3, 折叠件数)——货单再增删都不用回改探针。
+      const moreTxt = more ? (more.textContent || '').replace(/\s+/g, ' ').trim() : '';
+      const moreCnt = Number((/更多货\s*·\s*(\d+)\s*件/.exec(moreTxt) || [])[1] || 0);
+      const smEl = more && more.querySelector('small');
+      const names = smEl ? (smEl.textContent || '').replace(/^含/, '').split('/').map((z) => z.trim()).filter(Boolean) : [];
+      const visTxt = items1.map((n) => n.textContent || '').join(' | ');
+      const namesHidden = names.length > 0 && names.every((n) => visTxt.indexOf(n) < 0);
+      const namesUniq = new Set(names).size === names.length;
+      rec('G4 折叠摘要点名被藏起的货（派生态）',
+        !!more && moreCnt >= 1 && namesHidden && namesUniq && names.length === Math.min(3, moreCnt),
+        `${moreTxt.slice(0, 34)} ｜ 件数 ${moreCnt} · 点名 ${names.length}（应 ${Math.min(3, moreCnt)}）· 都在折叠里 ${namesHidden ? 'Y' : 'N'}`);
     }
 
     // ===== H. 漏斗补口径：逐层到达 + 打法使用（真人数据漏斗的前置，2026-11-15）=====

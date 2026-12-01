@@ -105,13 +105,13 @@ const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'tm-ui-'));
   // 空档的说法：没走过的档要给一句解释（不是空白），免费主路喊「去立一条誓约」
   ok(out.hasHeavyTab === true && out.heavyEmptyRows === 0 && /还没有人/.test(out.heavyEmptyText || ''),
     `没走过的免费主路档给出解释而不是空白（重压档实测 ${out.heavyEmptyRows} 行 /「${(out.heavyEmptyText || '').slice(0, 20)}」）`);
-  // 助力档不该把免费主路的局混进来（榜上此刻有慈悲/苦行两条助力局，没有利齿局）
+  // 助力档不该把免费主路的局混进来（榜上此刻有慈悲/苦行两条助力局，没有利刃局）
   ok(out.hasAidTab === true && out.aidEmptyRows >= 1 && out.aidNoFree === true,
     `「助力」档只收带价目的誓约（实测 ${out.aidEmptyRows} 行 / 不含免费主路 ${out.aidNoFree}）`);
   ok(out.aidOnly === true,
     `贴进来的苦行码进「助力」档（实测 ${out.aidRows} 行：「${(out.aidTextAfter || '').slice(0, 40)}」）`);
   ok(out.hasFangTab === true && out.fangRows === 1 && out.fangOnly === true,
-    `免费主路档只筛出同一条路的局（利齿档实测 ${out.fangRows} 行 / ${out.fangOnly}）`);
+    `免费主路档只筛出同一条路的局（利刃档实测 ${out.fangRows} 行 / 末字「${out.fangMark}」/ ${out.fangOnly}）`);
   ok(out.allRowsAfterVowTabs >= 4, `「全部」档仍列全部行（实测 ${out.allRowsAfterVowTabs} 行）`);
   // 自己贴自己的码：这条判据原先按「重编码比字符串」写（誓约写死成 none），誓约不是 none 时会漏
   ok(out.selfWarn.indexOf('自己') >= 0, `贴自己的码 → 明说这是自己的成绩（实测「${out.selfWarn}」）`);
@@ -235,9 +235,13 @@ const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'tm-ui-'));
   // 齿塔的旧秤只卖三样（药水/力量训练/护甲强化，12:2x 收窄），主塔那副才是满列
   // 2026-11-30：这座塔的**第一台秤**会折叠长货单（foldFirst，教「更多货」）——折叠态是首屏预算，
   // 展开态才是「货给够了」。两档一起断，否则修好折叠反而把探针顶红（本轮就是这么红的）。
-  ok(out.shopChain.every((r) => r.dialog && r.shop && r.rowsAll >= (r.main ? 9 : 3)),
+  // 2026-12-02 04:2x：上界从写死的 9/3 改成 `rowsAll === stockN`（引擎这一层的货单长度）。
+  // 写死数的病根 12-01 16:xx 已经犯过一次：黄钥匙下架后主塔摊只剩 8 件，这条假红了两天。
+  // 齿塔那条仍单断 3 件（旧秤只卖三样是设计，不是「今天货单恰好这么长」）。
+  ok(out.shopChain.every((r) => r.dialog && r.shop && r.stockN > 0 && r.rowsAll === r.stockN
+    && (!r.main || r.stockN >= 5) && (r.main || r.stockN === 3)),
     '每座塔的第一副摊子都有首会对白，之后面板打开且货架按塔给够（' +
-    (out.shopChain || []).map((r) => r.tower + ':' + r.rows + '→' + r.rowsAll).join(' / ') + '）');
+    (out.shopChain || []).map((r) => r.tower + ':' + r.rows + '→' + r.rowsAll + '/' + r.stockN).join(' / ') + '）');
   ok(out.shopChain.filter((r) => r.main).every((r) => r.folded === true && r.rows < r.rowsAll),
     '主塔第一台秤会折叠长货单（「更多货」入口在，展开后货变多）');
   ok(out.shard && out.shard.poorGap === true, '锁芯碎片：钱不够时报「还差多少金」');
