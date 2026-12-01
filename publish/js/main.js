@@ -2889,7 +2889,15 @@
       });
     }
     const adUsedDeath = s.flags.adsUsed || 0;
-    $('endTag').textContent = score.tag + (adUsedDeath ? ` · 视频助力 ${adUsedDeath} 次` : '');
+    // 「这一局比以往走得都远」——折戟页唯一的个人纪录瞬间，也是玩家最想告诉别人的那一下。
+    // **必须在 recordRun 之前取**：它会把本局写进 mem.deepest，之后再比就是自己跟自己比，
+    // 永远不成立（一圈绿、永远不触发）。首局 prevDeepest 是 0，人人「最远」，那句话没有分量。
+    // 不加奖励、不动榜单排序，只说一句真话——分享红线是「情绪高点触发、分享与否奖励一致」。
+    const prevDeepest = Meta.memory.deepest || 0;
+    const newDeepest = prevDeepest > 0 && D.progressNo(s.floor) > prevDeepest;
+    $('endTag').textContent = score.tag
+      + (newDeepest ? ` · 破纪录：走得最远的一次（上次第 ${prevDeepest} 层）` : '')
+      + (adUsedDeath ? ` · 视频助力 ${adUsedDeath} 次` : '');
     // 首局没立过誓（面板只给确认卡）：结算页给一张「下一局预告」卡
     renderNextVow((Meta.memory.runs || 0) === 0);
     Meta.recordRun({ ending: null, won: false, vow: s.flags.vow || 'none', fullChapters: 0, heart: null, floor: D.progressNo(s.floor), time: sum.time, seal, ember: emberGain });
@@ -4118,6 +4126,9 @@
     sum.seal = seal;
     sum.goals = echoDone;
     // 跨局履历：这局结束了，塔替你记一笔（P-4），余烬进近 3 局滑动平均
+    // 通关局的「最远」与折戟页同一个口径（recordRun 前取，见失败分支的注释）
+    const prevDeepestWin = Meta.memory.deepest || 0;
+    const newDeepestWin = prevDeepestWin > 0 && sum.floor > prevDeepestWin;
     Meta.recordRun({
       ending: s.ending, won: true, vow: sum.vow,
       fullChapters: echoDone, heart: s.flags.heart || null,
@@ -4147,7 +4158,9 @@
     // 诚实标注：这一局用过视频助力就写出来。榜单排序不动（广告不该脏了「这一局打得多好」），
     // 但玩家自己得看得见——否则「同样打到这儿，他怎么比我高」的错觉会先于任何解释产生。
     const adUsedWin = s.flags.adsUsed || 0;
-    $('endTag').textContent = score.tag + (adUsedWin ? ` · 视频助力 ${adUsedWin} 次` : '');
+    $('endTag').textContent = score.tag
+      + (newDeepestWin ? ` · 破纪录：走得最远的一次（上次第 ${prevDeepestWin} 层）` : '')
+      + (adUsedWin ? ` · 视频助力 ${adUsedWin} 次` : '');
     renderNextVow((Meta.memory.runs || 0) === 1);
     const margin = Engine.battleMargin();
     // 摘要条目与折叠全在 View 里定：顺序、几件算超、提示挂在哪一档，都不许在渲染层再判断一次
@@ -5412,6 +5425,18 @@
       log('存档已清空');
       warn('存档已清空（成就、结局与余烬保留）', null, 'info');
     });
+    // 玩法卡正文：层数 / 旧秤层 / 商人层 / 四道锁层 / 深色怪起点全是这一版塔图的事实，
+    // 写死在 HTML 里已经错过两次（详见 data.js howtoText 的注释）。
+    // 格挡比例从引擎取——55% / 42% / 架盾 85% 只有引擎那一份，文案不再抄第二份。
+    (function () {
+      const p = $('howtoText');
+      if (!p) return;
+      p.textContent = D.howtoText({
+        block: Engine.BLOCK_BASE,
+        block2: Engine.BLOCK_BASE2,
+        spread: Engine.BLOCK_SPREAD,
+      });
+    })();
     // 版本戳：从 main.js 的 ?v= 指纹里读，和页面加载的真实资源同源
     (function () {
       const tag = $('buildTag');

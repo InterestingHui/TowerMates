@@ -7,7 +7,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="build" content="bcf631529e">
+<meta name="build" content="caae051fcc">
 <title>TowerMates · 魔塔</title>
 <!-- 稳定链接自更新（2026-11-30 用户要求：不要再发带版本参数的链接）。
      手机（尤其微信 webview）会把整页缓存住，换了图/换了码仍看旧版；这里每次启动
@@ -51,7 +51,7 @@
 <meta property="og:image:height" content="1200">
 <meta property="og:url" content="https://towermates.app.workbuddy.host/?sharecode=U7XMLC2NKJ">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="css/style.css?v=bcf631529e">
+<link rel="stylesheet" href="css/style.css?v=caae051fcc">
 </head>
 <body>
 <div id="app">
@@ -438,7 +438,10 @@
     </div>
     <div class="cfg-help">
       <div class="cfg-help-title">玩法</div>
-      <p>方向键 / WASD 走一格，点远处自动寻路。触屏上也可以在地图上滑动走一格（连续滑动连走）；右下角的方向键可以点小箭头收起或展开。撞上怪物即战斗，打不过会被拦住。钥匙开对应的门。山脊上并排四座塔：先走三座矮塔（锈塔 → 灰塔 → 钟塔，各 3 层，拔掉前一座的齿才开下一座），三枚齿拔完，主塔的门才认你。三座矮塔里没有商人，只有他留在塔里的那台旧秤（每座塔第 2 层，只卖药水、力量训练、护甲强化）；进去的攻防血与金币从头算，只有拔下的齿印带进下一座；主塔的商人在第 3 层和第 8 层。主塔 12 层，分四章，每章三层、章末一位锁匠 Boss；四个锁匠全倒后，塔顶后面会露出一段窄梯通向隐藏层「锁芯」。每层有一次「格挡」——学会后，在第 3 层秤那里买一件「战备罗盘」，撞怪时就会自动替你格挡，把这一场的承伤降到 55%（读到后半部盾谱再降到 42%）；右侧的开关可以随时关掉它。开局可以立一条誓约改变整局规则，越难走的誓约通关留下的余烬越多。打完每章的锁匠，可以从三枚锁环里挑一枚，锁环改写的是整局规则。主塔第 7 层起的怪是同族的深色变体，脚下一圈细环——威胁类型不变，只是更硬。走到锁芯时，塔心石周围会亮起你带下来的锁环。</p>
+      <!-- 正文由 js/data.js 的 howtoText() 现算后填进来（main.js 启动时一次）。
+           别再写回静态段落：这张卡已因「把地图事实抄进文案」错过两次
+           （22 层时代写「主塔 12 层、四章每章三层」，四塔落地后写「各 3 层、每座塔第 2 层有秤」）。 -->
+      <p id="howtoText"></p>
     </div>
     <div class="actions">
       <button class="btn" id="cfgRetry">↺ 重来本层</button>
@@ -664,24 +667,24 @@
   </div>
 </div>
 
-<script src="js/data.js?v=bcf631529e"></script>
-<script src="js/vow-icons.js?v=bcf631529e"></script>
-<script src="js/story.js?v=bcf631529e"></script>
-<script src="js/portraits.js?v=bcf631529e"></script>
-<script src="js/backdrops.js?v=bcf631529e"></script>
-<script src="js/scenes.js?v=bcf631529e"></script>
-<script src="js/achievements.js?v=bcf631529e"></script>
-<script src="js/daily.js?v=bcf631529e"></script>
-<script src="js/view.js?v=bcf631529e"></script>
-<script src="js/engine.js?v=bcf631529e"></script>
-<script src="js/render.js?v=bcf631529e"></script>
-<script src="js/devgate.js?v=bcf631529e"></script>
-<script src="js/ads.js?v=bcf631529e"></script>
-<script src="js/main.js?v=bcf631529e"></script>
-<script src="js/challenge.js?v=bcf631529e"></script>
-<script src="js/wxbridge.js?v=bcf631529e"></script>
-<script src="js/touch.js?v=bcf631529e"></script>
-<script src="js/gate-forth.js?v=bcf631529e"></script>
-<script src="js/wxwire.js?v=bcf631529e"></script>
+<script src="js/data.js?v=caae051fcc"></script>
+<script src="js/vow-icons.js?v=caae051fcc"></script>
+<script src="js/story.js?v=caae051fcc"></script>
+<script src="js/portraits.js?v=caae051fcc"></script>
+<script src="js/backdrops.js?v=caae051fcc"></script>
+<script src="js/scenes.js?v=caae051fcc"></script>
+<script src="js/achievements.js?v=caae051fcc"></script>
+<script src="js/daily.js?v=caae051fcc"></script>
+<script src="js/view.js?v=caae051fcc"></script>
+<script src="js/engine.js?v=caae051fcc"></script>
+<script src="js/render.js?v=caae051fcc"></script>
+<script src="js/devgate.js?v=caae051fcc"></script>
+<script src="js/ads.js?v=caae051fcc"></script>
+<script src="js/main.js?v=caae051fcc"></script>
+<script src="js/challenge.js?v=caae051fcc"></script>
+<script src="js/wxbridge.js?v=caae051fcc"></script>
+<script src="js/touch.js?v=caae051fcc"></script>
+<script src="js/gate-forth.js?v=caae051fcc"></script>
+<script src="js/wxwire.js?v=caae051fcc"></script>
 </body>
 </html>

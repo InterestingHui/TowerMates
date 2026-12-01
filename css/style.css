@@ -1659,6 +1659,8 @@ html.fx-low .bd-shot { animation: sceneIn 0.9s ease-out both; }
 .cfg-help { margin-top: 12px; }
 .cfg-help-title { font-size: var(--fs-tag); letter-spacing: 2px; color: var(--dim); margin-bottom: 5px; }
 .cfg-help p { font-size: var(--fs-aux); line-height: 1.7; color: var(--muted); margin: 0; }
+/* 玩法卡正文是 data 现算的多段落字符串（段落之间空一行），靠 pre-line 保住分段 */
+#howtoText { white-space: pre-line; }
 .cfg-relics { display: flex; flex-direction: column; gap: 4px; }
 .cfg-relic { display: flex; align-items: center; gap: 7px; font-size: var(--fs-aux); color: var(--muted); }
 .cfg-relic.on { color: var(--text); }

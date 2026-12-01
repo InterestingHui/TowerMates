@@ -415,6 +415,58 @@ window.GAME_DATA = (function () {
   };
   const depthText = (floor) => `第 ${progressNo(floor)} 层 · ${towerOf(floor).name}`;
 
+  // 「玩法」速查卡的正文。**所有会随塔图变动的数字都在这里现算**，不许再写回 index.html。
+  // 理由：这张卡已经因同一类错过期两次——22 层改 46 层那次还写着「主塔 12 层、分四章、每章三层」；
+  // 四塔落地那次还写着「三座矮塔各 3 层」「每座塔第 2 层有旧秤」「主塔商人在第 3、8 层」，
+  // 而且把「战备罗盘」说成会替你格挡（罗盘只开战前面板，格挡要另学盾谱）。
+  // 静态段落每改一次地图就要人工追一遍，漏一次就是教错操作——所以搬成派生函数。
+  // 格挡比例不在这里写死：引擎的 BLOCK_BASE/BLOCK_BASE2/BLOCK_SPREAD 是唯一来源，
+  // 由调用方（main.js / map-smoke.js）把数传进来，避免出现第二份 55/42。
+  function howtoText(opt) {
+    const o = opt || {};
+    const pct = (x) => (typeof x === 'number' ? Math.round(x * 100) : null);
+    const titles = (n) => (n === 2 ? '两' : n === 3 ? '三' : n === 4 ? '四' : n === 5 ? '五' : String(n));
+    const has = (f, ch) => floors[f].map.join('').indexOf(ch) >= 0;
+    const stallOf = (t) => t.floors.filter((f) => has(f, 'M')).map((f) => floorNo(f));
+    const main = towers.filter((t) => t.main)[0] || towers[towers.length - 1];
+    const gear = towers.filter((t) => !t.main);
+    const bossKeys = Object.keys(monsters).filter((k) => monsters[k].boss && !monsters[k].ghost);
+    const locks = main.floors.filter((f) => bossKeys.some((k) => has(f, k))).map((f) => floorNo(f));
+    const deepKeys = Object.keys(monsters).filter((k) => monsters[k].deep);
+    const deepAt = floors.findIndex((f) => deepKeys.some((k) => f.map.join('').indexOf(k) >= 0));
+    // 锁芯是隐藏门那一层的**下一层**（hiddenGate 挂在第四道锁上，门后才是窄梯），
+    // 别再按 hiddenGate 那一层取名——那一层叫「第四道锁」，会写成「通向隐藏层『第四道锁』」。
+    const coreAt = (() => {
+      const byName = floors.findIndex((f) => /锁芯$/.test(String(f.name || '').trim()));
+      if (byName >= 0) return byName;
+      const hg = floors.findIndex((f) => f.hiddenGate);
+      return hg >= 0 ? hg + 1 : -1;
+    })();
+    const coreName = coreAt >= 0 ? String(floors[coreAt].name || '').split('·').pop().trim() : '';
+    const b1 = pct(o.block), b2 = pct(o.block2), sp = pct(o.spread);
+
+    const P = [];
+    P.push('方向键 / WASD 走一格，点远处自动寻路。触屏上在地图上滑一下走一格，连续滑动连走；'
+      + '右下角的方向键可以点小箭头收起或展开。撞上怪物即战斗，打不过会被拦住。钥匙开对应的门。');
+    P.push(`山脊上并排${titles(towers.length)}座塔：${towers.map((t) => `${t.name} ${t.floors.length} 层`).join(' → ')}。`
+      + '拔掉前一座塔顶的齿，下一座的门才认你。'
+      + `${gear.length ? `${titles(gear.length)}座矮塔里没有商人，只有他留下的一台旧秤（${gear.filter((t) => stallOf(t).length).map((t) => `${t.name}第 ${stallOf(t).join('、')} 层`).join('；')}），只卖药水、力量训练、护甲强化。` : ''}`
+      + '进下一座塔时攻防血与金币从头算，只有拔下的齿印带得过去。');
+    P.push(`${main.name} ${main.floors.length} 层，${titles(locks.length)}道锁在第 ${locks.join('、')} 层；`
+      + `全开后，最后那道锁后面的窄梯通向隐藏层「${coreName || '锁芯'}」。`
+      + (deepAt >= 0 ? `第 ${floorNo(deepAt)} 层起的怪是同族的深色变体，脚下一圈细环——威胁类型不变，只是更硬。` : '')
+      + `商人在第 ${stallOf(main).join('、')} 层。`);
+    P.push(`每层有一次格挡（戴某枚锁环可以两次）：挡这一场，承伤压到 ${b1 != null ? b1 + '%' : '一半多一点'}`
+      + `${b2 != null ? `；读到后半部盾谱再压到 ${b2}%` : ''}。`
+      + `${sp != null ? `也可以把盾架开，护住这一层剩下的每一场（各 −${100 - sp}%），本层只剩一只怪时它不划算。` : ''}`
+      + '格挡要在秤上买「半部盾谱」，或者在路上跟人讨教。'
+      + '秤上还有「战备罗盘」：买下后撞怪前会先摆出三种打法与各自的承伤，画面上那颗开关能随时关掉它。');
+    P.push('开局立一条誓约改变整局规则——越难走的誓约，通关留下的余烬越多。'
+      + '每道锁倒下都能从三枚锁环里挑一枚，锁环改写的是整局规则。'
+      + '走到锁芯，塔心石周围会亮起你带下来的锁环。');
+    return P.join('\n\n');
+  }
+
   // 升到下一级所需经验（索引 = 当前等级-1）
   // 2026-11-28 重排前 8 级：原表 [10,24,42,64,92,125,165,205] 是 6 层短塔遗留值，
   // 而怪物经验按 12 层塔给（骷髅 6 / 僵尸 10 / 怨灵 16 / 狼人 24），导致前期每 1.3~1.7 只怪
@@ -1761,5 +1813,5 @@ window.GAME_DATA = (function () {
     { id: 'heartshard', name: '塔心碎片', emoji: '🩷', price: 260, heartShard: true, once: true, minFloor: 12 },
   ];
 
-  return { LEGEND, PALETTE, kindColor, TRAITS, monsters, items, relics, altarPool, rings, ringPools, levelExp, floors, chapters, towers, towerOf, floorNo, progressNo, depthText, vows, events, shop, npcs, npcOn };
+  return { LEGEND, PALETTE, kindColor, TRAITS, monsters, items, relics, altarPool, rings, ringPools, levelExp, floors, chapters, towers, towerOf, floorNo, progressNo, depthText, howtoText, vows, events, shop, npcs, npcOn };
 })();

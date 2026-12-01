@@ -2215,7 +2215,14 @@ ok(mainSrc.indexOf("searchParams.set('rival'") < 0, 'main.js 不许自己拼链�
   const want = [Math.round(base * 100), Math.round(base2 * 100)];
   const lits = (src) => Array.from(src.matchAll(/承伤降到\s*\**\s*(\d+)%/g)).map((m) => Number(m[1]));
   const badHtml = lits(htmlSrc).filter((n) => want.indexOf(n) < 0);
-  ok(lits(htmlSrc).length >= 1, '玩法说明里确实写明了格挡比例（整句被删掉就没得核对）');
+  // 2026-12-01：玩法卡正文搬进 data.howtoText()（层数/旧秤层/商人层随塔图变），比例改成运行时由
+  // main.js 把引擎常量传进去 ⇒ 不再要求「index.html 里有一句写死的数」，改守「data 里不许写死」。
+  // 下面 badHtml / badMain 两条继续守：真有人把数字写回这两份文件，仍须等于真值。
+  const dataSrcH = require('fs').readFileSync(require('path').join(__dirname, '..', 'js', 'data.js'), 'utf8');
+  ok(!/承伤压到\s*\**\s*\d+%/.test(dataSrcH),
+    '玩法卡正文的格挡比例不写死在 data.js（运行时取引擎 BLOCK_BASE / BLOCK_BASE2）');
+  ok(/D\.howtoText\(\{[\s\S]{0,200}?block:\s*Engine\.BLOCK_BASE[,}]/.test(stripComments(mainSrc)),
+    'main 填玩法卡时确实把引擎的格挡比例传进去（比例只有引擎那一份）');
   ok(badHtml.length === 0, `index.html 写死的格挡比例必须是真值 ${want.join(' / ')}%（违规：${badHtml.join(' / ') || '无'}）`);
   const badMain = lits(mainSrc).filter((n) => want.indexOf(n) < 0);
   ok(badMain.length === 0, `main.js 写死的格挡比例必须是真值 ${want.join(' / ')}%（违规：${badMain.join(' / ') || '无'}）`);
@@ -3982,8 +3989,12 @@ ok(/function renderShop\(\) \{[\s\S]{0,400}?if \(!s\) return;/.test(mainSrc),
   ok(/塔各选各的/.test(viewSrc) && /塔各选各的/.test(mainSrc),
     '今日档说明与开局提示都说清「塔各选各的」');
   ok(/旧秤/.test(mainSrc), '商店面板在塔里换主语（秦权没进塔，旧秤不「松口」）');
-  ok(htmlSrc.indexOf('三座矮塔里没有商人') >= 0 && htmlSrc.indexOf('三座矮塔里没有摊子') < 0,
+  // 2026-12-01：这句随玩法卡正文一起搬进 data.howtoText()（齿塔数也现算，字面是「N座矮塔里没有商人」）
+  const dataSrcS = require('fs').readFileSync(require('path').join(__dirname, '..', 'js', 'data.js'), 'utf8');
+  ok(/座矮塔里没有商人/.test(dataSrcS) && dataSrcS.indexOf('没有摊子') < 0,
     '玩法页跟着改口：塔里没有商人、只有旧秤（旧文案「没有摊子」已不存在）');
+  ok(htmlSrc.indexOf('三座矮塔里没有商人') < 0,
+    'index.html 不再留这份静态正文（层数会随塔图变，静态段落必过期）');
   // 这行账（2026-11-29 13:3x）：塔内买来的攻防进 enterTower 就被 t.start 重算掉，
   // 而退塔 banner 只列了「怪、钥匙、捡的和金币」——不写这句，玩家会以为钱换的力气能带走。
   ok(/id="shopNote"[^>]*>[^<]*(出塔|带走|归位)[^<]*</.test(htmlSrc),
@@ -4127,6 +4138,35 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
     '引擎的回血量读 data，不写字面量');
   ok(/VOW === 'mercy'\)[\s\S]{0,90}?D\.vows\.mercy\.healPct/.test(stripComments(simSrcM)),
     'sim 的回血量同样读 data（不许在量具里再抄一份——抄了就改引擎也测不出来）');
+}
+
+// 玩法卡（2026-12-01 自动轮）：这张卡的正文从 index.html 搬进了 data.howtoText()。
+// 搬的理由是它已经因同一类错过期两次——把地图事实（层数/秤层/商人层）抄进静态文案，
+// 每次重画塔图都要人工追一遍，漏一次就是在教错操作（上一版还把「战备罗盘」说成会替你格挡）。
+// 这里守三条源码契约：宿主在、HTML 里不许再有正文、main 填卡时格挡比例取引擎常量。
+{
+  const m = htmlSrc.match(/<p[^>]*id="howtoText"[^>]*>([\s\S]*?)<\/p>/);
+  ok(!!m, '玩法卡宿主 #howtoText 存在');
+  ok(!!m && m[1].trim() === '', '玩法卡正文不写死在 HTML（层数/旧秤层/商人层一律由 data.howtoText 现算）');
+  ok(!/主塔的商人在第 3 层和第 8 层|每章三层|各 3 层/.test(m[1] || ''), '玩法卡里没有旧世界的层数说法');
+  ok(/D\.howtoText\(\{[\s\S]{0,200}?Engine\.BLOCK_BASE2/.test(stripComments(mainSrc)),
+    'main 用 data.howtoText 填卡，格挡比例取引擎的 BLOCK_BASE/BLOCK_BASE2（不许再抄一份 55/42）');
+}
+
+// 结算页的「破纪录」句（2026-12-01 自动轮 · 加练社交）：折戟页唯一的个人纪录瞬间。
+// 这类「和历史比」的句子只有一个坑——取值顺序：mem.deepest 由 recordRun 更新，
+// 取在它之后就永远是「自己跟自己比」，条件恒假、测试看着全绿、玩家永远看不到这句话。
+{
+  const mainClean = stripComments(mainSrc);
+  const caps = mainClean.match(/const prevDeepest(?:Win)? = Meta\.memory\.deepest \|\| 0;/g) || [];
+  ok(caps.length === 2, `败局与通关各取一次「上一局的最远」（实得 ${caps.length} 处）`);
+  const ordered = mainClean.match(/const prevDeepest(?:Win)? = Meta\.memory\.deepest[\s\S]{0,700}?Meta\.recordRun\(/g) || [];
+  ok(ordered.length === 2, '两处都在 Meta.recordRun 之前取值（晚一步就永远不成立）');
+  ok(/破纪录：走得最远的一次/.test(mainClean), '结算页把这句真的写进了 endTag');
+  ok(/prevDeepest > 0 &&/.test(mainClean) && /prevDeepestWin > 0 &&/.test(mainClean),
+    '首局（deepest=0）不喊破纪录——人人都「最远」的一句没有分量');
+  ok(!/endTag'\)\.textContent = score\.tag \+ \(adUsed/.test(mainClean),
+    '两条结算路径的 endTag 都把破纪录句拼进去了（别只改一条）');
 }
 
 console.log(`挑战码 / 触控 / 桥接 / 视图模型单测：${pass} 项通过${bad ? `，${bad} 项失败` : ''}`);

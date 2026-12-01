@@ -114,5 +114,40 @@ D.chapters.forEach((ch, i) => {
   ok(dead.length === 0, `没有抽不到的路遇事件（抽不到的：${dead.join('、') || '无'}）`);
 }
 
+// 7) 玩法卡正文（2026-12-01 自动轮）：这张卡教的是操作口径，错一个数就是把人教错。
+// 它已经过期两次（22 层时代的「主塔 12 层、每章三层」、四塔落地后的「各 3 层、每座塔第 2 层有秤、
+// 罗盘替你格挡」），所以正文改由 data.howtoText() 现算。这里逐条核「现算的东西真在地图上」。
+{
+  const howto = D.howtoText({ block: E.BLOCK_BASE, block2: E.BLOCK_BASE2, spread: E.BLOCK_SPREAD });
+  ok(howto.length > 300, `玩法卡正文非空（${howto.length} 字）`);
+  D.towers.forEach((t) => ok(howto.includes(`${t.name} ${t.floors.length} 层`),
+    `玩法卡写了 ${t.name} ${t.floors.length} 层（现算）`));
+  const mFloors = (t) => t.floors.filter((f) => D.floors[f].map.join('').indexOf('M') >= 0).map((f) => D.floorNo(f));
+  const gear = D.towers.filter((t) => !t.main);
+  gear.forEach((t) => ok(mFloors(t).length > 0 && howto.includes(`${t.name}第 ${mFloors(t).join('、')} 层`),
+    `玩法卡写了 ${t.name} 旧秤层（地图上：${mFloors(t).join('、') || '无'}）`));
+  const mainT = D.towers.filter((t) => t.main)[0];
+  ok(howto.includes(`商人在第 ${mFloors(mainT).join('、')} 层`),
+    `玩法卡写了 ${mainT.name} 商人层（地图上：${mFloors(mainT).join('、')}）`);
+  const bossKeys = Object.keys(D.monsters).filter((k) => D.monsters[k].boss && !D.monsters[k].ghost);
+  const locks = mainT.floors.filter((f) => bossKeys.some((k) => D.floors[f].map.join('').indexOf(k) >= 0))
+    .map((f) => D.floorNo(f));
+  ok(locks.length === 4 && howto.includes(`四道锁在第 ${locks.join('、')} 层`),
+    `四道锁层号与地图一致（地图上：${locks.join('、')}）`);
+  ok(howto.includes(`承伤压到 ${Math.round(E.BLOCK_BASE * 100)}%`)
+    && howto.includes(`再压到 ${Math.round(E.BLOCK_BASE2 * 100)}%`),
+    '格挡比例与引擎常量同源（改 BLOCK_BASE 文案必须跟着变）');
+  const deepKeys = Object.keys(D.monsters).filter((k) => D.monsters[k].deep);
+  const deepAt = D.floors.findIndex((f) => deepKeys.some((k) => f.map.join('').indexOf(k) >= 0));
+  ok(deepAt >= 0 && howto.includes(`第 ${D.floorNo(deepAt)} 层起的怪`),
+    `深色变体起点与地图一致（地图上：塔内第 ${deepAt >= 0 ? D.floorNo(deepAt) : '—'} 层）`);
+  const coreIdx = D.floors.findIndex((f) => /锁芯$/.test(String(f.name || '').trim()));
+  ok(coreIdx > 0 && howto.includes(D.floors[coreIdx].name.split('·').pop().trim()),
+    '隐藏层名字现算（锁芯）');
+  ['主塔 12 层', '每章三层', '各 3 层', '第 3 层和第 8 层', '撞怪时就会自动替你格挡'].forEach((s) => {
+    ok(!howto.includes(s), `玩法卡没有旧世界的说法「${s}」`);
+  });
+}
+
 console.log(fail ? `\n✗ ${fail} 项失败` : '\n✓ 46 层冒烟通过');
 process.exit(fail ? 1 : 0);
