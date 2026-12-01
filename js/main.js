@@ -181,7 +181,7 @@
           return;
         }
         const lines = (S.hints && S.hints[key]) ||
-          (S.tips && S.tips[key] ? [['长明', S.tips[key], 'calm']] : null);
+          (S.tips && S.tips[key] ? [['守灯人', S.tips[key], 'calm']] : null);
         if (!lines) return;
         seen[key] = 1;
         save();
@@ -195,7 +195,7 @@
           text = String(opts.text);
         } else {
           const lines = (S.hints && S.hints[key]) ||
-            (S.tips && S.tips[key] ? [['长明', S.tips[key], 'calm']] : null);
+            (S.tips && S.tips[key] ? [['守灯人', S.tips[key], 'calm']] : null);
           if (!lines) return;
           text = Array.isArray(lines[0]) ? lines[0][1] : lines[0];
         }
@@ -252,9 +252,9 @@
     mem.metChars = Array.isArray(mem.metChars) ? mem.metChars : [];
     // 2026-11-28 改名：老档的 metChars 存的是旧名（烛 / 秤 / 炎魔 / 墨妖 / 钟妖 / 碑魔），
     // 直接比真名会让图鉴进度凭空清零——读档时就地迁移，并去重。
-    const CHAR_ALIAS = { 烛: '长明', 秤: '秦权', 炎魔: '裴炬', 墨妖: '沈砚', 钟妖: '顾铎', 碑魔: '宋铭' };
+    const CHAR_ALIAS = { 烛: '守灯人', 长明: '守灯人', 秤: '秦权', 炎魔: '裴炬', 墨妖: '沈砚', 钟妖: '顾铎', 碑魔: '宋铭' };
     mem.metChars = mem.metChars.map((n) => CHAR_ALIAS[n] || n).filter((n, i, a) => a.indexOf(n) === i);
-    if (!mem.metChars.length) mem.metChars.push('长明');
+    if (!mem.metChars.length) mem.metChars.push('守灯人');
     // 塔群：曾经踩过塔门的塔（跨局）。新局先选塔时按它判「哪些塔的门认你」——
     // 只增不减，清档才归零；老档补空数组，首次开新局仍是从锈塔走起。
     mem.towersEver = Array.isArray(mem.towersEver) ? mem.towersEver : [];
@@ -1698,7 +1698,7 @@
     // 前半句在那儿没人接，后半句也走不通（齿塔零商店、金币无出口）。
     // 换成长明，说三件在塔里真做得到的事：往下走清没打的怪、退到门厅踩塔门出去、看清战前记忆。
     const inTower = !D.towerOf(s.floor).main;
-    const speaker = inTower ? '长明' : '秦权';
+    const speaker = inTower ? '守灯人' : '秦权';
     const lineKey = inTower ? key + 'Tower' : key;
     // 还没学格挡时，把「学格挡」作为第三个解法一起给出——尤其血量型卡关。
     // 2026-11-24：第一层不再提格挡（用户要求）——那时玩家连盾谱都没见过，
@@ -1716,7 +1716,7 @@
     if (now - stuckSayAt > 12000) {
       stuckSayAt = now;
       if (blockTip && Tips.mark('stuckblock')) {
-        say([['长明', '这一战有点疼。你**还没学格挡**——第 2 层回廊有半部盾谱，或去第 3 层找秦权买。学会后每层能挡一次。', 'calm']]);
+        say([['守灯人', '这一战有点疼。你**还没学格挡**——第 2 层回廊有半部盾谱，或去第 3 层找秦权买。学会后每层能挡一次。', 'calm']]);
       } else sayHint(lineKey, vars);
     }
   }
@@ -2021,7 +2021,7 @@
     const line = typing.lines[typing.idx];
     const isThink = line.mood === 'think';
     $('dlgWho').textContent = line.who;
-    $('dlgWho').className = 'dlg-who ' + (line.who === '长明' ? 'ghost'
+    $('dlgWho').className = 'dlg-who ' + ((line.who === '守灯人' || line.who === '长明') ? 'ghost'
       : line.who === '薇拉' ? 'vera'
         : line.who === '魔王' || line.who === '裴炬' ? 'boss'
           : line.who === '墨妖' || line.who === '沈砚' ? 'yan'
@@ -3495,14 +3495,14 @@
           log(`打不过${m.name}——塔里的旧秤在第 ${stallFloorInTower(s.floor)} 层，这一层也还有没清完的怪。`, 'warn');
         } else {
           if (Tips.mark('toostrong')) sayHint('tooStrongBoss', { n: shop });
-          else warn(`长明：打不过，**回第 ${shop} 层找秦权**`);
+          else warn(`守灯人：打不过，**回第 ${shop} 层找秦权**`);
           log(`打不过${m.name}——塔里还有没清完的怪，或者回第 ${shop} 层找秦权。`, 'warn');
         }
       } else {
         const shop2 = nearestShopFloor(s.floor);
         if (Tips.mark('toostrong')) sayHint('tooStrong', { n: shop2 });
         // 系统提示也带上引导者归属：无主语的「打不过」会被读成怪自己开口（2026-11-20 用户反馈）
-        else warn(pred.reason === '攻击力不足，无法破防' ? '长明：**攻击力不足，无法破防**' : '长明：这一战会要你的命，**先变强吧**');
+        else warn(pred.reason === '攻击力不足，无法破防' ? '守灯人：**攻击力不足，无法破防**' : '守灯人：这一战会要你的命，**先变强吧**');
         log(`打不过${m.name}：${pred.reason}`, 'warn');
       }
       // 破不了防时给出可操作的数字：还差几点攻击、去哪儿补
@@ -3571,7 +3571,7 @@
             // 单一口径——面板怎么摆、引擎怎么结算、账本怎么记，三处不许各算各的
             logBattlePick(s, res.pick);
             applyFightResult(res, tx, ty);
-          } else { warn('长明：' + (res.msg || '战斗中断')); refreshHud(); }
+          } else { warn('守灯人：' + (res.msg || '战斗中断')); refreshHud(); }
         });
       } catch (e) {
         abandonBattle(e);
@@ -4786,8 +4786,8 @@
       // 碑魔在下一层（主塔第 19 层），这句话必须在那之前说；旧锚点在第 12 层（灰塔），听众还没见过碑魔。
       if (!s.flags.noRelicTip && Engine.ownedRelics().length === 0) {
         s.flags.noRelicTip = true;
-        warn('**长明**：一件遗物都没拿，你也走到这儿了。碑魔不给第二次机会——把它当最后一战打。');
-        log('长明：这条路走得通，我只见过一次。', 'good');
+        warn('**守灯人**：一件遗物都没拿，你也走到这儿了。碑魔不给第二次机会——把它当最后一战打。');
+        log('守灯人：这条路走得通，我只见过一次。', 'good');
       }
     }
     if (seq.length) {

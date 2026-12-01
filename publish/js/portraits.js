@@ -10,7 +10,7 @@
   // 2026-11-28 起角色用真名（长明/秦权/沈砚/裴炬/顾铎/宋铭）；旧名留作别名——
   // 老存档的 metChars 存的是旧名，读档迁移前还要靠它渲染一次。
   const KEY = {
-    长明: 'candle', 秦权: 'scale', 沈砚: 'yan', 裴炬: 'torch', 顾铎: 'duo', 宋铭: 'heng',
+    守灯人: 'candle', 长明: 'candle', 秦权: 'scale', 沈砚: 'yan', 裴炬: 'torch', 顾铎: 'duo', 宋铭: 'heng',
     烛: 'candle', 秤: 'scale', 炎魔: 'torch', 魔王: 'mowang', 墨妖: 'yan', 钟妖: 'duo', 碑魔: 'heng',
     薇拉: 'vera', 勇者: 'hero', 薇洛: 'weiluo',
     锈齿: 'rustfang', 灰齿: 'ashfang', 钟齿: 'bellfang',
@@ -455,7 +455,7 @@
   // CG 立绘（2026-11-26）：assets/portraits/<id>.webp，768×960，四周已做 alpha 渐隐。
   // 文件名与 tools/cg-gen.js 的 PORTRAITS 键一致（yan/duo/heng），别再另起一套拼音缩写。
   const IMG = {
-    长明: 'candle', 秦权: 'cheng', 沈砚: 'yan', 裴炬: 'yanmo', 顾铎: 'duo', 宋铭: 'heng',
+    守灯人: 'candle', 长明: 'candle', 秦权: 'cheng', 沈砚: 'yan', 裴炬: 'yanmo', 顾铎: 'duo', 宋铭: 'heng',
     烛: 'candle', 炎魔: 'yanmo', 魔王: 'mowang', 薇拉: 'vera', 薇洛: 'weiluo',
     秤: 'cheng', 墨妖: 'yan', 钟妖: 'duo', 碑魔: 'heng', 勇者: 'hero',
   };

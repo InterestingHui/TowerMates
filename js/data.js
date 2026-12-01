@@ -165,7 +165,7 @@ window.GAME_DATA = (function () {
         { title: '第三齿 · 让', text: '钟齿：我不拦你。我只是想看看，你上不上得去。' },
       ],
     },
-    G: { name: '长明', emoji: '🕯️', hp: 50, atk: 0, def: 5, gold: 0, exp: 0, ghost: true, kind: '魂' },
+    G: { name: '守灯人', emoji: '🕯️', hp: 50, atk: 0, def: 5, gold: 0, exp: 0, ghost: true, kind: '魂' },
   };
 
   // 怪物特性：决定「该加攻还是该加防」——图鉴、战斗面板、地图角标共用这一份

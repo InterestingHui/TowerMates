@@ -1177,12 +1177,12 @@ ok(V.foeName({ name: '骸犬', trait: 'thick' }, { icon: '🛡', name: '厚甲' 
 // 首遇特性的规则行（2026-11-20 加练美术焦点B）：说话人固定烛，正文逐字复用 TRAITS[*].tip。
 // 原来这行只用 log() 投到 #log 最下缘，而战斗遮罩正盖在上面——规则投递到了被自己挡住的面。
 const TRAIT_FIRST = { icon: '⚡', name: '先攻', tip: '开打前它先打你一下，残血时不能碰' };
-ok(V.traitNote(TRAIT_FIRST) === '长明：开打前它先打你一下，残血时不能碰', '首遇规则由长明开口（不新造系统旁白）');
+ok(V.traitNote(TRAIT_FIRST) === '守灯人：开打前它先打你一下，残血时不能碰', '首遇规则由守灯人开口（不新造系统旁白）');
 ok(V.traitNote(TRAIT_FIRST).indexOf(TRAIT_FIRST.tip) > 0, '正文逐字取自特性表（两份文案必然漂）');
 ok(V.traitNote(null) === '' && V.traitNote({}) === '' && V.traitNote({ name: '先攻' }) === '', '没有特性 / 没有 tip 时不留空行');
 ok(mainSrc.indexOf('开打前它先打你') < 0, '规则正文不许在 main.js 里再写一份');
-ok(mainSrc.indexOf('View.traitNote') >= 0, '面板必须走 View.traitNote（不许自己拼「长明：」）');
-ok(V.foeName({ name: '蝙蝠' }, { icon: '⚡', name: '先攻' }, '长明：先手') === '蝙蝠 <i class="bs-trait">⚡先攻</i><em class="bs-why">长明：先手</em>', '规则行折在名字块里（不另开一块，面板块数已到顶）');
+ok(mainSrc.indexOf('View.traitNote') >= 0, '面板必须走 View.traitNote（不许自己拼「守灯人：」）');
+ok(V.foeName({ name: '蝙蝠' }, { icon: '⚡', name: '先攻' }, '守灯人：先手') === '蝙蝠 <i class="bs-trait">⚡先攻</i><em class="bs-why">守灯人：先手</em>', '规则行折在名字块里（不另开一块，面板块数已到顶）');
 ok(V.foeName({ name: '蝙蝠' }, { icon: '⚡', name: '先攻' }, '') === '蝙蝠 <i class="bs-trait">⚡先攻</i>', '没有规则时不渲染空 em（第二次遇见不留残影）');
 ok(mainSrc.indexOf("firstMeet ? View.traitNote(bTrait) : ''") >= 0, '只在首遇那一战把规则传进名字块');
 ok(!/bsTnote/.test(mainSrc) && !/bsTnote/.test(require('fs').readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8')), '不许另开一块放规则（首章面板预算 5 块）');
@@ -1404,7 +1404,7 @@ ok(prep[1].dmg < prep[0].dmg && prep[2].dmg < prep[0].dmg,
 // 11-20 定的口径是「无主语的系统文案会被读成怪自己开口，引导必须有归属（烛 / 秤 / 塔灵）」，
 // 而战前面板原先只有一句系统口吻。这里守两件事：首遇那版由烛开口、键位上限两版都随卡片数走。
 const prepFirst4 = V.PREP_FIRST(4);
-ok(prepFirst4.indexOf('长明：') === 0, `首遇那一次由长明开口（实测「${prepFirst4}」）`);
+ok(prepFirst4.indexOf('守灯人：') === 0, `首遇那一次由守灯人开口（实测「${prepFirst4}」）`);
 ok(prepFirst4.indexOf('1–4') >= 0 && V.PREP_FIRST(2).indexOf('1–2') >= 0,
   '首遇那版也带键盘入口，且上限随卡片数走（写死 1–4 会在两张卡时教出按不动的键）');
 ok(prepFirst4.indexOf('不再改') >= 0, '首遇那版仍说清「定下就不能改」（规则不许只在第二版里）');
@@ -1890,14 +1890,14 @@ ok(r1s.reward === '3💰 2✨' && r4.reward === '9💰 8✨', '掉落行按金/�
 // 人物：分母跟着人物表走（原来写死 8），没相遇只写「尚未相遇」不剧透身份
 const cxChars = V.codexModel(Object.assign({}, cxBase, {
   characters: [
-    { who: '长明', role: '守灯人', cap: 'c1' },
+    { who: '守灯人', role: '提灯的老者', cap: 'c1' },
     { who: '沈砚', role: '名册之锁', cap: 'c2' },
     { who: '无名氏', role: '谁', cap: 'c3' },
   ],
   met: (who) => who !== '无名氏',
 }));
 ok(cxChars.metLine === '已相遇 2 / 3 · 点开看大图', `已相遇分母取人物表长度（实得「${cxChars.metLine}」）`);
-ok(cxChars.chars[2].roleText === '尚未相遇' && cxChars.chars[0].roleText === '守灯人', '没相遇不报身份');
+ok(cxChars.chars[2].roleText === '尚未相遇' && cxChars.chars[0].roleText === '提灯的老者', '没相遇不报身份');
 ok(cxChars.chars[1].boss === true && cxChars.chars[0].boss === false, 'Boss 标记来自 view.js 的名单（不在渲染层各写一份）');
 
 // 真数据：怪物一个不漏、一个不重，Boss 出现在它自己的楼层之前
@@ -2083,14 +2083,14 @@ ok(mainSrc.indexOf("searchParams.set('rival'") < 0, 'main.js 不许自己拼链�
   for (const n of ['裴炬', '沈砚', '顾铎', '宋铭']) {
     const rank = wall.indexOf(n) + 1;
     const key = alias[n] || n;
-    ok(rank > 0, `${n} 在名墙上有名字（空位只有一个，留给长明）`);
+    ok(rank > 0, `${n} 在名墙上有名字（空位只有一个，留给守灯人）`);
     ok(cardRank[key] === rank, `${n} 的章节卡位次 = 名墙位置 ${rank}（实得 ${cardRank[key]}）`);
     ok(codexRank[n] === rank, `${n} 的图鉴位次 = 名墙位置 ${rank}（实得 ${codexRank[n]}）`);
   }
   ok(new Set(['裴炬', '沈砚', '顾铎', '宋铭'].map((n) => cardRank[alias[n] || n])).size === 4,
     '四位锁匠的位次互不重复（同一个数写两处就是对不上）');
-  ok(cardRank['碑魔'] !== 6, '无名之锁不是第六位——第六个签名位是长明空着的，否则「第六个名字」会读成碑魔');
-  ok(storySrc.indexOf('长明（第六位工匠') > 0, '注释里长明是第六位工匠（与「第六个名字」同一个位置）');
+  ok(cardRank['碑魔'] !== 6, '无名之锁不是第六位——第六个签名位是守灯人空着的，否则「第六个名字」会读成碑魔');
+  ok(storySrc.indexOf('守灯人（第六位工匠') > 0, '注释里长明是第六位工匠（与「第六个名字」同一个位置）');
 }
 
 // 「说明书让人做手机上做不到的动作」（2026-11-17 加练 · 游戏性 焦点 B）：
@@ -2337,7 +2337,7 @@ ok(mainSrc.indexOf("searchParams.set('rival'") < 0, 'main.js 不许自己拼链�
   ok(!!seg, '读得到真结局那一支（princessTrue，读不到就是假绿）');
   const body = seg ? seg[1] : '';
   ok(/手记|纸/.test(body), '真结局那一支认得出玩家带来的是那页手记（不是「他来过」这类空话）');
-  ok(!/见过长明/.test(body), '「见过长明」不是这一支的前提——玩家第 1 层就见过他，前提是手记里那行小字');
+  ok(!/见过守灯人/.test(body), '「见过守灯人」不是这一支的前提——玩家第 1 层就见过他，前提是手记里那行小字');
 }
 
 // 世界观术语不许只抛一次（2026-11-25 加练 · 叙事）：
@@ -3712,9 +3712,9 @@ ok(mainSrc.indexOf("searchParams.set('rival'") < 0, 'main.js 不许自己拼链�
   const S2 = ctx2.window.STORY;
   const flat2 = (arr) => (arr || []).map((x) => (Array.isArray(x) ? x[1] : x)).join('');
   const rustTxt = flat2(S2.towerRust), hallTxt = flat2(S2.candle1);
-  ok(/我叫长明/.test(rustTxt), '长明第一次开口（锈塔门口）就自报家门');
-  ok((storySrcTop.match(/我叫长明/g) || []).length === 1, '「我叫长明」全库只有一份（第二份就是两处介绍）');
-  ok(/又见面/.test(hallTxt) && !/我叫长明/.test(hallTxt), '主塔门厅是重逢，不再自报家门');
+  ok(/他们就叫我守灯人/.test(rustTxt), '守灯人第一次开口（锈塔门口）就交代称呼');
+  ok((storySrcTop.match(/他们就叫我守灯人/g) || []).length === 1, '「他们就叫我守灯人」全库只有一份（第二份就是两处介绍）');
+  ok(/又见面/.test(hallTxt) && !/他们就叫我守灯人/.test(hallTxt), '主塔门厅是重逢，不再自报称呼');
   const firstRust = (S2.towerRust || [])[0];
   ok(Array.isArray(firstRust) && !firstRust[0], '锈塔那一段从旁白起手（玩家先看见塔群，不是人）');
   // 人数守恒的另一面：这一屏是玩家第一次还动不了的时候读的，每多一句就多约 4 秒首动词时间。
@@ -3877,15 +3877,15 @@ ok(/busyState: \(\) => \(\{ battle: battleBusy/.test(mainSrc),
   const hpT = lineOf('stuckHpTower');
   ok(!!def && def.text.indexOf('{monster}') >= 0, '主塔卡关台词用 {monster} 占位（不再写死某只怪）');
   ok(!!def && def.text.indexOf('墨妖') < 0, '卡关台词里没有写死的怪名');
-  ok(!!defT && defT.who === '长明', '齿塔有专用卡关台词，说话人是长明（塔里没人摆摊）');
+  ok(!!defT && defT.who === '守灯人', '齿塔有专用卡关台词，说话人是长明（塔里没人摆摊）');
   ok(!!defT && defT.text.indexOf('塔门') >= 0 && defT.text.indexOf('{monster}') >= 0,
     '齿塔台词给的是塔里做得到的路（踩塔门出去 · 按 {monster} 说话）');
-  ok(!!hpT && hpT.who === '长明', '齿塔血量型卡关也有专用台词');
+  ok(!!hpT && hpT.who === '守灯人', '齿塔血量型卡关也有专用台词');
   ok(/const inTower = inGearTower\(\);/.test(mainSrc) && /function inGearTower\(\)/.test(mainSrc),
     '卡关条按当前所在塔选说话人（判据只有一个出口 inGearTower）');
   ok(/const lineKey = inTower \? key \+ 'Tower' : key;/.test(mainSrc), '齿塔走 stuckDefTower/stuckHpTower');
   ok(/sayHint\(stuckInfo\.lineKey \|\| stuckInfo\.key/.test(mainSrc),
-    '点开条子重播的是同一个说话人（不能条上说长明、点开是秦权）');
+    '点开条子重播的是同一个说话人（不能条上说守灯人、点开是秦权）');
   // 挂的时长按字数算（hintAutoMs），但长到读不完就等于没写：齿塔这条压在一屏内
   const len = defT ? defT.text.replace(/\*\*/g, '').length : 999;
   ok(len <= 150, `齿塔卡关台词压在一屏内（${len} 字 ≤ 150）`);
