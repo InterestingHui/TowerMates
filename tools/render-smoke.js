@@ -77,8 +77,21 @@ const getJSON = (u) => new Promise((res, rej) => { http.get(u, (r) => { let b = 
     }
     if (!booted) throw new Error('页面没进游戏（' + target + '）——线上链接要带 sharecode，且首屏可能要更久');
     // 必须在「有进行中的一局」里跑：devJump 没局直接 refuse，早期版本就是这样量了 46 次开场画面。
-    const inRun = await E('!!Engine.state()');
-    if (!inRun) throw new Error('#demo= 没把局面开起来（拿不到 Engine.state()），这一趟等于没量');
+    // 线上首屏会因 build 不一致整页重载一次，**重载会把 hash 丢掉** ⇒ 这里补挂一次。
+    let inRun = await E('!!Engine.state()');
+    if (!inRun) {
+      await E('location.hash = "demo=0,1,1"');
+      await sleep(1800);
+      inRun = await E('!!Engine.state()');
+    }
+    // 线上版没开 `#demo`（生产入口只认 ?dev=1，hash 在 build 重载时也会丢）：
+    // 退一步直接 newGame 开局，再把开场遮罩摘掉——探针要的是「有局面可画」，不是玩家的入场仪式。
+    if (!inRun) {
+      await E('(()=>{try{Engine.newGame({})}catch(e){};document.querySelectorAll(".overlay.show").forEach(function(e){e.classList.remove("show")});return !!Engine.state()})()');
+      await sleep(900);
+      inRun = await E('!!Engine.state()');
+    }
+    if (!inRun) throw new Error('#demo= / newGame 都没把局面开起来，这一趟等于没量');
     const floors = await E('GAME_DATA.floors.length');
     const variants = VARIANTS;
     console.log('逐层渲染 ' + floors + ' 层 × ' + variants.length + ' 种状态（' + variants.join('/') + '），每档 ' + FRAMES + ' 帧');
