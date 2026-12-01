@@ -91,13 +91,17 @@
   // 旧句「你先走一局，才知道谁走得更远」对他说的是「你没玩过」，而他刚走完一局。
   // 现在说的是名录的规则本身（哪些局才记、记了才比得出），对「没玩过」与「没过」两种人都成立。
   const VERDICT_NONE = '等你走到塔顶那一局记进名录，才比得出谁更远。';
-  function rivalVerdict(rec, mine) {
+  // label：把进度号说成人话的函数（「无名塔 第 4 层」）。不传＝老口径（裸进度号）。
+  // 为什么不在这一层自己算：view.js 是纯函数模块，不读 data.js——四塔层数只有 data.js 知道，
+  // 在这里抄一份 baseFloor 表就是第二份实现（C 段「同一阈值多处硬编码」）。
+  function rivalVerdict(rec, mine, label) {
     const floor = (rec && rec.floor) || 0;
+    const L = (n) => (typeof label === 'function' ? label(n) : `第 ${n} 层`);
     const best = (mine || []).reduce((m, r) => Math.max(m, (r && r.floor) || 0), 0);
     if (!best) return { id: 'none', gap: 0, text: VERDICT_NONE };
-    if (best > floor) return { id: 'higher', gap: best - floor, text: `你在第 ${best} 层——比他高 ${best - floor} 层。` };
-    if (best < floor) return { id: 'lower', gap: floor - best, text: `他比你高 ${floor - best} 层（你在第 ${best} 层）——去追。` };
-    return { id: 'tie', gap: 0, text: `和你一样深（第 ${floor} 层）。` };
+    if (best > floor) return { id: 'higher', gap: best - floor, text: `你在${L(best)}——比他高 ${best - floor} 层。` };
+    if (best < floor) return { id: 'lower', gap: floor - best, text: `他比你高 ${floor - best} 层（你在${L(best)}）——去追。` };
+    return { id: 'tie', gap: 0, text: `和你一样深（${L(floor)}）。` };
   }
 
   // 档位 = 两条公共档（全部 / 今日）+ 三条主路（不立誓 / 利刃 / 重压）+ 一格「助力」（2026-11-26 三路改版后）
@@ -123,7 +127,7 @@
   const NOTE_DAILY = '今日一塔每天零点换一套：同一天进来的人，拾取、路遇、锁环、Boss 台词都一样。塔各选各的——但榜按走到第几层排，矮塔层数短，走到底也追不上走完无名塔的人。';
   // 数字由影子勇者的实际层数算出来（boardModel 的 shadowBest）：写死「前五层」时换刻度后它就成了假话，
   // 而这句话与 story.js 的 shadowRivals 是同一件事的两处硬编码（同 C 段「同一阈值多处硬编码」）。
-  const NOTE_CRUSHED = (deepest) => `影子勇者最远只走到第 ${deepest} 层。你已经走到他们没到过的地方。`;
+  const NOTE_CRUSHED = (deepest, label) => `影子勇者最远只走到${typeof label === 'function' ? label(deepest) : `第 ${deepest} 层`}。你已经走到他们没到过的地方。`;
   // 「榜上没有我」是一句话，不能靠玩家自己猜。它有两个人：①一局都还没通关——名录只记走到塔顶的那局
   // （`saveBoard` 只在 showEnd 调），所以榜上永远只有三位影子和贴码进来的朋友；②这一档把我的局筛掉了。
   // 前者才是多数人的第一屏：打了五局全折在半路，打开榜找不到自己，也没有一个字解释。
@@ -271,7 +275,7 @@
         + (staleRivals ? `<br>${NOTE_STALE(staleRivals)}` : '')
         + (offBoard ? `<br>${offBoard}` : '')
         + (noMineNote ? `<br>${noMineNote}` : '')
-      : (offBoard || noMineNote || (crushed ? NOTE_CRUSHED(shadowBest) : ''));
+      : (offBoard || noMineNote || (crushed ? NOTE_CRUSHED(shadowBest, o.floorLabel) : ''));
     // 空档的说法分两种：立得起的（指路去立）／还没买下的（先说要花多少）。
     // `hasVow` 不传＝按「能立」算，老调用方（含单测）行为不变。
     const emptyFor = (id) => {
