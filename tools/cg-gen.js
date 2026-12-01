@@ -489,10 +489,14 @@ const BATCH = {
 const PORTRAITS = {
   // 第一版出成十二三岁的少年（young wanderer 被读成 kid）。设定是「第九位勇者」成年人，
   // 改成 early twenties + 明确的身形与胡茬，压住年龄。
-  hero: 'a young man in his early twenties, hooded wanderer cloak worn at the edges, '
-    + 'tilted pointed hood pushed back enough to see the face, one single short sword sheathed at his belt, nothing on his back, '
-    + 'crossed leather straps and a rough scarf, faint stubble, warm gold eyes catching the light, '
-    + 'lean weathered face, determined quiet expression',
+  // 2026-12-01 用户报障「主人公的图标是个斗篷，看着很奇怪」：旧版是压着兜帽、脸藏一半的写法，
+  // 缩到 HUD 那 44px 就只剩一坨深色斗篷。现在**不戴帽子**——短发露全脸，靠金发与金瞳当识别点，
+  // 甲是敞肩的硬皮甲，不带披风，肩线干净，一眼能看出是个人而不是一团布。
+  hero: 'a young man in his early twenties, short tousled golden blond hair, bare head, no hood, no helmet, '
+    + 'open young face with sharp amber gold eyes catching the light, a faint old scar on one cheek, '
+    + 'determined quiet expression, dark iron breastplate over a worn leather tunic, '
+    + 'both shoulders clear, no cloak, no cape, one single short sword sheathed at his belt, nothing on his back, '
+    + 'a rough scarf at the throat, lean weathered face',
   // 2026-11-27 补：所有男性角色的描述都补上 male / his。上一版只写了 craftsman / scholar / merchant，
   // 模型在 beauty 语法下默认画成女性（实测 yanmo 出成亚洲老妇、candle 前面多站一个女模特）。
   candle: 'an old male craftsman ghost holding a small oil lamp, gaunt but human face with kind gentle eyes, '
@@ -594,7 +598,7 @@ const PORTRAITS = {
 const PORTRAIT_FEMALE = new Set(['vera', 'weiluo']);
 
 // 露脸版立绘名单（其余角色继续保持低头/压阴影，别一起改）
-const PORTRAIT_FACE = new Set(['vera', 'weiluo']);
+const PORTRAIT_FACE = new Set(['vera', 'weiluo', 'hero']);   // hero 2026-12-01：摘兜帽，要走露脸版式（three-quarter body + 年龄负面）
 
 function post(body) {
   return new Promise((resolve, reject) => {

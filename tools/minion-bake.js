@@ -20,13 +20,16 @@ const PICK = {
   I: '20261207', G: '20261208',
   V: '20261209', R: '20261209',
   z: '20261205', e: '20261205',
-  HERO: '20261213',
+  HERO: '20261222',   // 2026-12-01 重画：摘掉兜帽（用户报障「主人公图标是个斗篷」）
 };
 
 // 与 minion-vector.js 的 M 同序（这里只用来遍历字符，描述不重复维护）
-const CHARS = ['A', 'B', 'C', 'D', 'E', 'W', 'F', 'H', 'V', 'I', 'R',
+// 第三个参数可只跑一只：node tools/minion-bake.js 20261222 HERO
+const ONLY = (process.argv[3] || '').split(',').filter(Boolean);
+const ALL_CHARS = ['A', 'B', 'C', 'D', 'E', 'W', 'F', 'H', 'V', 'I', 'R',
   '1', '2', '3', '4', '5', '6', 'G', 't', 'i', 'z', 'e', 'q', 'w', 'g',
   'HERO'];   // 主角走同一条管线，只是不在怪表里
+const CHARS = ONLY.length ? ONLY : ALL_CHARS;
 
 fs.mkdirSync(DST, { recursive: true });
 

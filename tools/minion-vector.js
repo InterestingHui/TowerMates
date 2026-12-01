@@ -66,12 +66,18 @@ const M = {
   w: ['构', 'a pendulum weight, chain of three links from above, a heavy teardrop shaped bob'],
   g: ['亡', 'a raven looking back over its shoulder, folded wings, tail feathers, two thin legs'],
   // ---------- 主角（玩家）：不在怪表里，走同一条管线，保证和小怪同一套画风 ----------
-  // 棋盘上他原本是 Canvas 画的墨色剪影（drawPlayer），小怪换成位图后两边彻底不像一套东西。
-  // 造型锚点必须保留：兜帽 + 破下摆斗篷 + 兜帽深处两点金瞳（玩家靠这个认出自己）。
-  HERO: ['勇', 'a hooded swordsman in a dynamic stance, a long tattered dark cloak swirling to one side, '
-    + 'a deep hood with two glowing gold eyes inside, a drawn short sword held low in one hand, '
-    + 'crossed leather straps on the chest, tall worn boots, sharp angular shapes, '
-    + 'dramatic three-quarter silhouette'],
+  // 2026-12-01 用户报障「主人公的图标是个斗篷，感觉很奇怪」——旧版是**整顶兜帽罩到底**、
+  // 连脸都看不见的背影，32px 上就是一坨会走路的斗篷，和场景里的幽魂分不开。
+  // 新版：**不戴兜帽**（唯一硬约束），短发露脸 + 皮甲 + 齐肩短披（挂在背后，不遮头）+ 长剑。
+  // 造型锚点三条，缺一条 32px 就认不出是自己：
+  //   ① 露出来的脸和额前那撮金发（全图唯一暖金块面）；
+  //   ② 斜举的长剑（唯一贯穿轮廓的亮色直线）；
+  //   ③ 背后短披的两片下摆（左右各一个尖角，不做整块斗篷）。
+  HERO: ['勇', 'a young male knight in his early twenties, short tousled golden blond hair, '
+    + 'bare head, no hood, no helmet, no cape, no cloak, clearly visible young face, sharp amber gold eyes, '
+    + 'dark iron chest armour over a worn leather tunic, both arms and legs fully visible in dark trousers, '
+    + 'a leather belt, one long sword held diagonally across the body with a bright steel blade, '
+    + 'standing in a three-quarter action stance with one boot slightly forward, facing the viewer'],
 };
 
 // ---------- 第一轮 25 只里画偏的 8 只（2026-12-01 复盘）----------

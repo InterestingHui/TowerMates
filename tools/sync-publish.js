@@ -59,6 +59,26 @@ const ptV = ph.digest('hex').slice(0, 8);
   }
 }
 
+// 小怪/主角位图同理（2026-12-01）：assets/minions/*.webp 在 render.js 里是裸路径，
+// 换一张主角图标不会改 build、也不会改 img src ⇒ 老玩家永远看到缓存里的旧图标。
+// 这组指纹写进 render.js 的 MIN_V，启动时拼成 ?v=（26 只 × 6 档共用一份）。
+const MIN_DIR = path.join(ROOT, 'assets', 'minions');
+const minFiles = fs.existsSync(MIN_DIR)
+  ? fs.readdirSync(MIN_DIR).filter((f) => /\.(webp|png|jpg)$/.test(f)).sort()
+  : [];
+const mh = crypto.createHash('md5');
+minFiles.forEach((f) => { mh.update(f); mh.update(fs.readFileSync(path.join(MIN_DIR, f))); });
+const minV = mh.digest('hex').slice(0, 8);
+{
+  const minPrev = js['render.js'].toString('utf8');
+  if (!/const MIN_V = '[^']*';/.test(minPrev)) throw new Error('minion version injection failed: MIN_V 那行不见了');
+  const minNext = minPrev.replace(/const MIN_V = '[^']*';/, `const MIN_V = '${minV}';`);
+  if (minNext !== minPrev) {
+    fs.writeFileSync(path.join(ROOT, 'js', 'render.js'), minNext);
+    js['render.js'] = Buffer.from(minNext, 'utf8');
+  }
+}
+
 // 指纹不能自引用：直接拿含旧 build/v= 的 html 算 md5，每次 sync 都会得到新指纹，
 // 于是源码 index.html 永远处于「已修改」、线上与本地也永远对不上（排查部署状态时全是假信号）。
 // 先把旧指纹抹成空再哈希——hash 只由真实内容决定，同样源码重复 sync 必须同指纹。

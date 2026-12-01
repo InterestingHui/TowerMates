@@ -595,33 +595,97 @@
   }
 
   // ---------- 静态层 ----------
+  // 素底：只铺「地／墙」两种色块。它不是美术方案，是**兜底**——
+  // 离屏画布拿不到上下文（低端机显存吃紧时 getContext('2d') 会返回 null），或某一层的
+  // 地纹/红毯画出了非有限值，主画布不能跟着一起黑。
+  function paintFlatBoard(map) {
+    ctx.fillStyle = '#0b0f17';
+    ctx.fillRect(0, 0, TILE * COLS, TILE * ROWS);
+    for (let y = 0; y < ROWS; y++) {
+      const row = map && map[y];
+      for (let x = 0; x < COLS; x++) {
+        const ch = row ? row[x] : '#';
+        if (ch === '#' || ch === 'x') {
+          ctx.fillStyle = '#222a38';
+          ctx.fillRect(x * TILE, y * TILE, TILE, TILE);
+        } else if ((x + y) % 2 === 0) {
+          ctx.fillStyle = 'rgba(255,255,255,0.022)';
+          ctx.fillRect(x * TILE, y * TILE, TILE, TILE);
+        }
+      }
+    }
+  }
+
+  // 渲染层报错（同一 key 只报一次，否则 60 次/秒）。记录进 __tmRenderErrors —— 与主循环同一个通道，
+  // 现场排查时一条命令就能看到「哪一层、哪一格」出的问题。
+  const errSeen = Object.create(null);
+  function noteRenderFail(key, err) {
+    if (errSeen[key]) return;
+    errSeen[key] = 1;
+    const msg = String((err && err.message) || err || 'unknown');
+    try {
+      const arr = window.__tmRenderErrors = window.__tmRenderErrors || [];
+      arr.push({ at: Date.now(), msg: key + ': ' + msg, stack: String((err && err.stack) || '').split('\n')[1] || '' });
+      if (arr.length > 10) arr.shift();
+    } catch (e) {}
+    try { if (typeof console !== 'undefined' && console.warn) console.warn('[' + key + ']', msg); } catch (e2) {}
+  }
+
+  // 静态层构建失败的记录：同一层只报一次；bgFailAt 给「4 秒后再试」用。
+  let bgFailAt = 0, bgFailKey = '';
+  function noteStaticFail(key, err) {
+    bgFailAt = performance.now();
+    if (bgFailKey === key) return;
+    bgFailKey = key;
+    noteRenderFail('static', err);
+  }
+
   function buildStatic(state) {
     const map = state.maps[state.floor];
     const key = state.floor + '|' + TILE + '|' + dpr;
-    if (key === bgKey && bgCanvas) return;
+    // 失败后 4 秒再试一次：显存吃紧是暂时的，但每一帧都重试只会把主线程刷满
+    if (key === bgKey && bgCanvas && !(bgFailAt && performance.now() - bgFailAt > 4000)) return;
+    bgFailAt = 0;
     if (!bgCanvas) bgCanvas = document.createElement('canvas');
-    bgCanvas.width = Math.floor(TILE * COLS * dpr);
-    bgCanvas.height = Math.floor(TILE * ROWS * dpr);
     const prev = ctx;
-    ctx = bgCanvas.getContext('2d');
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, TILE * COLS, TILE * ROWS);
+    try {
+      bgCanvas.width = Math.floor(TILE * COLS * dpr);
+      bgCanvas.height = Math.floor(TILE * ROWS * dpr);
+      ctx = bgCanvas.getContext('2d');
+      if (!ctx) throw new Error('offscreen 2d context unavailable');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, TILE * COLS, TILE * ROWS);
 
-    for (let y = 0; y < ROWS; y++) {
-      for (let x = 0; x < COLS; x++) {
-        drawFloorTile(x * TILE, y * TILE, x, y);
+      for (let y = 0; y < ROWS; y++) {
+        for (let x = 0; x < COLS; x++) {
+          drawFloorTile(x * TILE, y * TILE, x, y);
+        }
       }
-    }
-    for (let y = 0; y < ROWS; y++) {
-      for (let x = 0; x < COLS; x++) {
-        if (map[y][x] === '#' || map[y][x] === 'x') drawWall(x * TILE, y * TILE, x, y);
-        else drawAO(x * TILE, y * TILE, map, x, y);
+      for (let y = 0; y < ROWS; y++) {
+        const row = map && map[y];
+        for (let x = 0; x < COLS; x++) {
+          const ch = row ? row[x] : '#';
+          if (ch === '#' || ch === 'x') drawWall(x * TILE, y * TILE, x, y);
+          else drawAO(x * TILE, y * TILE, map, x, y);
+        }
       }
+      drawTowerMotif(map);
+      drawCarpet(map);
+    } catch (err) {
+      // 关键：**全局 ctx 必须换回主画布**，否则之后每一帧都画在离屏画布上，
+      // 可见画布永远停在上一帧 ⇒ 玩家看到的就是「画面卡死 + 找不到主角」，只能刷新。
+      // 2026-12-01 用户报障；旧实现里 `ctx = prev` 写在 try 外，一句抛错就永久换不回来。
+      noteStaticFail(key, err);
+      try {
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, TILE * COLS, TILE * ROWS);
+        paintFlatBoard(map);
+      } catch (e2) { /* 连素底都画不了就让它空着，主画布还活着 */ }
+    } finally {
+      ctx = prev;
+      // 失败也钉住 key：同一层不重试（重试在 4 秒后由上面的判据放行）
+      bgKey = key;
     }
-    drawTowerMotif(map);
-    drawCarpet(map);
-    ctx = prev;
-    bgKey = key;
   }
 
   // 天光光柱（左右羽化 + 纵向衰减）：预渲染一次，之后只调透明度
@@ -1482,12 +1546,16 @@
   // assets/minions/<码点>_<128|64|32>.webp，另有 _deep_ 变体（同色相压明度，后半塔用）。
   // 文件名走 charCodeAt 而不是字符本身：'G'（烛）与 'g'（鸦）在 Windows 上大小写不分，会互相覆盖。
   // 位图加载失败 / 还没加载完 → drawMinion 的路径剪影自动兜底，不会出现空白格。
+  // 位图指纹（2026-12-01）：换成 bitmap 之后，`assets/minions/*.webp` 是**裸路径**——
+  // 换一张主角图标，老玩家浏览器照用缓存里的旧图，等于没换。这个值由 tools/sync-publish.js
+  // 按目录内容指纹重写，源码里是 'dev'（与 PT_V / ASSET_V 同一套路）。
+  const MIN_V = '3b46bfab';
   const MINION_BMP = {};
   let minionBmpBooted = false;
   function loadMinionBitmaps() {
     if (minionBmpBooted) return;
     minionBmpBooted = true;
-    const mk = (src) => { const im = new Image(); im.src = src; return im; };
+    const mk = (src) => { const im = new Image(); im.src = src + '?v=' + MIN_V; return im; };
     for (const ch of Object.keys(MINION_ART)) {
       const k = ch.charCodeAt(0);
       MINION_BMP[ch] = {
@@ -1932,7 +2000,7 @@
   function loadHeroBitmap() {
     if (heroBmpBooted) return;
     heroBmpBooted = true;
-    const mk = (src) => { const im = new Image(); im.src = src; return im; };
+    const mk = (src) => { const im = new Image(); im.src = src + '?v=' + MIN_V; return im; };
     HERO_BMP.big = mk('assets/minions/HERO_128.webp');
     HERO_BMP.mid = mk('assets/minions/HERO_64.webp');
     HERO_BMP.sm = mk('assets/minions/HERO_32.webp');
@@ -1961,6 +2029,53 @@
     ctx.scale(kx, ky);
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(img, -size / 2, -size / 2, size, size);
+    ctx.restore();
+  }
+
+  // 「你在这里」（2026-12-01 用户报「突然看不到主人公在哪」）：
+  // 棋盘上每只怪都有一圈族色底光，勇者只有一层很淡的烛金——屋里同时站着四五只怪时，
+  // 人眼先看到狗、再回头找自己。这里在他脚下钉一圈**断续的金环**：整圈＝怪的族色环，
+  // 纯红＝Boss 的威胁环，只有「虚线 + 极慢转动」是只属于玩家的读法（像地上画的一圈记号）。
+  function drawHeroMark(px, py, t) {
+    const cx = px + TILE / 2;
+    const cy = py + TILE * 0.8;
+    const r = Math.max(TILE * 0.33, 5);
+    const dash = Math.max(2, TILE * 0.11);
+    const breathe = 0.72 + 0.28 * Math.sin(t / 1300);
+    ctx.save();
+    ctx.lineWidth = Math.max(1.2, TILE * 0.04);
+    ctx.strokeStyle = 'rgba(255, 216, 132, ' + (0.38 + breathe * 0.22).toFixed(3) + ')';
+    ctx.setLineDash([dash, dash * 0.92]);
+    ctx.lineDashOffset = -((t / 90) % (dash * 1.92));
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, r, r * 0.62, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // 主角位图/剪影都画不出来时的最后一道：亮描边的小人，只求「看得见、认得出」。
+  // 两条约束：①底色不能是近黑（兜底棋盘的地面也是近黑，人会整个消失）；
+  // ②不许用渐变 / 位图 / emoji——走到这里往往正是因为渐变参数坏了，兜底必须比它兜的错更结实。
+  function drawHeroFallback(px, py) {
+    const cx = px + TILE / 2;
+    const cy = py + TILE / 2;
+    const s = TILE * 0.3;
+    ctx.save();
+    ctx.fillStyle = 'rgba(0,0,0,0.45)';
+    ctx.beginPath();
+    ctx.ellipse(cx, py + TILE * 0.82, TILE * 0.34, TILE * 0.12, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,216,132,0.95)';
+    ctx.fillStyle = 'rgba(58,68,88,0.95)';
+    ctx.lineWidth = Math.max(1.2, TILE * 0.035);
+    ctx.beginPath();
+    ctx.ellipse(cx, cy + s * 0.55, s * 0.66, s * 0.85, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255,216,132,0.9)';
+    ctx.beginPath();
+    ctx.arc(cx, cy - s * 0.78, s * 0.32, 0, Math.PI * 2);
+    ctx.fill();
     ctx.restore();
   }
 
@@ -2001,38 +2116,58 @@
       ctx.closePath();
       ctx.fill();
     };
-    // 兜帽：圆颅 + 歪向左的尖角（非对称锚点）
-    const hood = (gr) => {
+    // 头 + 金发（2026-12-01 去兜帽）。原来是「圆颅 + 歪向左的尖角」兜帽——那正是用户说的
+    // 「主人公的图标是个斗篷」。位图加载失败时这层是唯一可见的主角，所以它也不能再是兜帽：
+    // 现在露脸，顶上一块暖金短发，金发是 32px 下的识别色（和小怪全冷色剪影分开）。
+    const head = (gr) => {
       ctx.beginPath();
-      ctx.ellipse(0, -14, 5.6 + gr, 5.2 + gr, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, -13.4, 4.9 + gr, 5.1 + gr, 0, 0, Math.PI * 2);
+      ctx.fill();
+    };
+    const hair = (gr) => {
+      // 上半颅 + 两片鬓角：不做尖顶、不做长披，只看得出是「短发」
+      ctx.beginPath();
+      ctx.ellipse(0, -14.6 - gr, 5.3 + gr, 4.4 + gr, 0, Math.PI, Math.PI * 2);
       ctx.fill();
       ctx.beginPath();
-      ctx.moveTo(-4.5 - gr, -17);
-      ctx.lineTo(-2.5 - gr, -22.5);
-      ctx.lineTo(0.5 + gr, -18);
+      ctx.moveTo(-5.2 - gr, -14.8);
+      ctx.lineTo(-4.5 - gr, -10.6);
+      ctx.lineTo(-2.8 - gr, -10.8);
+      ctx.lineTo(-3.1 - gr, -14.4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(5.2 + gr, -14.8);
+      ctx.lineTo(4.5 + gr, -10.6);
+      ctx.lineTo(2.8 + gr, -10.8);
+      ctx.lineTo(3.1 + gr, -14.4);
       ctx.closePath();
       ctx.fill();
     };
-    // ① 金 rim 底版（右上偏移 1.2px）② 近黑本体
+    // ① 金 rim 底版（右上偏移 1.2px）② 近黑本体 ③ 肤色头 ④ 金发
     ctx.fillStyle = PL[1] + '0.8)';
-    ctx.save(); ctx.translate(1.2, -1.2); body(0); hood(0); ctx.restore();
+    ctx.save(); ctx.translate(1.2, -1.2); body(0); hair(0); head(0); ctx.restore();
     ctx.fillStyle = ink;
-    body(0); hood(0);
+    body(0);
+    ctx.fillStyle = '#2b201a';
+    head(0);
+    ctx.fillStyle = '#e0b160';
+    hair(0);
 
-    // 脸洞 + 金瞳
+    // 金瞳（全塔唯一暖光源——脸不再是黑洞，两点金自己就跳出来）
     ctx.fillStyle = '#04060b';
     ctx.beginPath();
-    ctx.ellipse(0, -14, 3.6, 3.4, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, -13.2, 3.5, 3.2, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = PL[1] + '1)';
     ctx.beginPath();
-    ctx.arc(-1.6, -14.4, 1.15, 0, Math.PI * 2);
-    ctx.arc(1.6, -14.4, 1.15, 0, Math.PI * 2);
+    ctx.arc(-1.7, -13.7, 1.15, 0, Math.PI * 2);
+    ctx.arc(1.7, -13.7, 1.15, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = 'rgba(255,255,255,0.6)';
     ctx.beginPath();
-    ctx.arc(-1.6, -14.7, 0.4, 0, Math.PI * 2);
-    ctx.arc(1.6, -14.7, 0.4, 0, Math.PI * 2);
+    ctx.arc(-1.7, -14.0, 0.4, 0, Math.PI * 2);
+    ctx.arc(1.7, -14.0, 0.4, 0, Math.PI * 2);
     ctx.fill();
 
     // 侧挎短剑：金描一圈再盖墨（勾勒独立于斗篷的轮廓）
@@ -2074,8 +2209,11 @@
     ctx.ellipse(cx, py + TILE * 0.84, TILE * 0.32 * p, TILE * 0.12 * p, 0, 0, Math.PI * 2);
     ctx.stroke();
     // 身后一层很淡的暖光，把她从暗墙上剥出来（不是威胁光）
-    const hg = ctx.createRadialGradient(cx, py + TILE * 0.44, 1, cx, py + TILE * 0.44, TILE * 0.56);
-    hg.addColorStop(0, 'rgba(255,224,176,0.16)');
+    // 2026-12-01 用户报障「一開始没看到她的图标」：原来 0.16 的暖光在锈塔的棕石板上等于没有，
+    // 10 格之外的她在首屏就是一根深蓝柱子。提到 0.26，并让她脚下那圈友军环也亮一档。
+    const hg = ctx.createRadialGradient(cx, py + TILE * 0.44, 1, cx, py + TILE * 0.44, TILE * 0.62);
+    hg.addColorStop(0, 'rgba(255,224,176,0.26)');
+    hg.addColorStop(0.55, 'rgba(255,224,176,0.10)');
     hg.addColorStop(1, 'rgba(255,224,176,0)');
     ctx.fillStyle = hg;
     ctx.fillRect(px - TILE * 0.12, py - TILE * 0.12, TILE * 1.24, TILE * 1.24);
@@ -2084,20 +2222,22 @@
     ctx.translate(cx, cy + bob);
     ctx.scale(s, s);
 
-    // 长氅：肩到脚一整块，下摆三道开口（负空间，和勇者的短斗篷区分）
+    // 长氅：肩到脚一整块，下摆三道开口（负空间，和勇者的短披区分）
+    // 2026-12-01：整块用纯黑时，她在 40px 格子上就是「一根立着的柱子」。
+    // 换成暖深褐（比墙深、比黑浅）并加宽下摆，让她先读成一个人，再靠长枪读成她。
     const cloak = (g) => {
       ctx.beginPath();
-      ctx.moveTo(-10 - g, 14);
-      ctx.lineTo(-9 - g, 2);
-      ctx.quadraticCurveTo(-8 - g, -7, -5 - g, -10);
+      ctx.moveTo(-12 - g, 15);
+      ctx.lineTo(-10.2 - g, 2);
+      ctx.quadraticCurveTo(-9 - g, -7, -5 - g, -10);
       ctx.quadraticCurveTo(-2 - g, -12, 0, -12);
       ctx.quadraticCurveTo(3 + g, -12, 5 + g, -10);
-      ctx.quadraticCurveTo(8 + g, -7, 9 + g, 2);
-      ctx.lineTo(10 + g, 14);
-      ctx.lineTo(4 + g, 14);
-      ctx.lineTo(2.4 + g, 10.4);
-      ctx.lineTo(1 + g, 14);
-      ctx.lineTo(-3 - g, 14);
+      ctx.quadraticCurveTo(9 + g, -7, 10.2 + g, 2);
+      ctx.lineTo(12 + g, 15);
+      ctx.lineTo(4.6 + g, 15);
+      ctx.lineTo(2.8 + g, 10.8);
+      ctx.lineTo(1.2 + g, 15);
+      ctx.lineTo(-3.4 - g, 15);
       ctx.closePath();
       ctx.fill();
     };
@@ -2119,14 +2259,30 @@
       ctx.fill();
     };
 
-    // ① 亮边底版（右上偏移 1.1）② 近黑本体
+    // ① 亮边底版（右上偏移 1.1）② 暖深褐本体（不是纯黑：纯黑在暗石板上会读成一片墙/一根柱子）
+    const inkW = '#221a15';
     ctx.fillStyle = SL[1] + '0.8)';
     ctx.save(); ctx.translate(1.1, -1.1); cloak(0); hair(0); head(0); ctx.restore();
-    ctx.fillStyle = ink;
-    cloak(0); hair(0); head(0);
+    ctx.fillStyle = inkW;
+    cloak(0); head(0);
+    // 头发单独给一层深亚麻（不是勇者那种亮金，也不是袍子那种褐）：她是长公主，头发的「长」
+    // 是她在 40px 下唯一能和小怪分开的东西，纯暗色等于白画。
+    ctx.fillStyle = '#6b5334';
+    hair(0);
+    // 发丝走一遍亮边：她唯二的非对称记号（长发 + 长枪）里，头发在 40px 上最容易糊掉
+    ctx.strokeStyle = SL[1] + '0.55)';
+    ctx.lineWidth = 0.9;
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-4.4, -18.4);
+    ctx.quadraticCurveTo(-8.2, -12, -7.4, -2);
+    ctx.quadraticCurveTo(-6.9, 4, -5.2, 7.6);
+    ctx.stroke();
 
     // 脸洞 + 暖瞳（比勇者低半格、更静）
-    ctx.fillStyle = '#04060b';
+    // 2026-12-01：原来脸洞是纯黑 #04060b，40px 格子上读成「黑洞里两点黄光」= 幽魂。
+    // 换成一点暗肤色，让她是「一个把脸藏在暗处的人」，不是「没有脸的东西」。
+    ctx.fillStyle = '#5c4030';
     ctx.beginPath();
     ctx.ellipse(0, -15.4, 3.3, 3.4, 0, 0, Math.PI * 2);
     ctx.fill();
@@ -2173,8 +2329,8 @@
     ctx.fill();
 
     // 领口一圈淡粉（薇拉的绣帕色）：姐妹关系的唯一颜色暗号
-    ctx.fillStyle = 'rgba(255,196,224,0.58)';
-    ctx.fillRect(-3.6, -11.2, 3.4, 1.2);
+    ctx.fillStyle = 'rgba(255,196,224,0.72)';
+    ctx.fillRect(-4.2, -11.4, 4.2, 1.5);
 
     // 长枪：比她高、立在地上，唯一贯穿头顶的竖线
     ctx.strokeStyle = SL[1] + '0.8)';
@@ -2212,6 +2368,51 @@
     ctx.fill();
 
     ctx.restore();
+
+    // 还没说过话时，头顶挂一颗「可以聊」的气泡（2026-12-01 用户报障「一开始没看到她的对话」）。
+    // 她在暗色的锈塔门厅里只是一根暖边的人影，40px 格子上「这是个人、而且能说话」读不出来；
+    // 这颗气泡替她把「这里有事」说掉。说过话之后气泡消失，只剩人影——她已经让到凹龛里了。
+    let talked = false;
+    try {
+      const st = window.Engine && window.Engine.state && window.Engine.state();
+      talked = !!(st && st.flags && st.flags.sisterTalk);
+    } catch (e) { /* 引擎还没起来（标题页/选塔屏）时按「没说过」画，不影响 */ }
+    if (!talked) {
+      // 2026-12-01 第二版：第一版气泡 0.42×0.30 格、贴着头顶，40px 上读成「她戴了顶牌子」。
+      // 缩到 0.30×0.20 格、再抬高 6% 格，做成挂在头顶上方的一小颗，不抢她的轮廓。
+      const bw = TILE * 0.30;
+      const bh = TILE * 0.20;
+      const bx = cx - bw / 2;
+      const by = py + TILE * 0.02 - bh - TILE * 0.06 + Math.sin(t / 520) * 1.1;
+      const rad = bh * 0.26;
+      ctx.save();
+      ctx.fillStyle = 'rgba(9,11,17,0.86)';
+      ctx.strokeStyle = 'rgba(255,224,176,0.9)';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.moveTo(bx + rad, by);
+      ctx.lineTo(bx + bw - rad, by);
+      ctx.quadraticCurveTo(bx + bw, by, bx + bw, by + rad);
+      ctx.lineTo(bx + bw, by + bh - rad);
+      ctx.quadraticCurveTo(bx + bw, by + bh, bx + bw - rad, by + bh);
+      ctx.lineTo(bx + bw * 0.62, by + bh);
+      ctx.lineTo(bx + bw * 0.5, by + bh + TILE * 0.10);
+      ctx.lineTo(bx + bw * 0.38, by + bh);
+      ctx.lineTo(bx + rad, by + bh);
+      ctx.quadraticCurveTo(bx, by + bh, bx, by + bh - rad);
+      ctx.lineTo(bx, by + rad);
+      ctx.quadraticCurveTo(bx, by, bx + rad, by);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(255,232,196,0.95)';
+      for (let i = -1; i <= 1; i++) {
+        ctx.beginPath();
+        ctx.arc(cx + i * bw * 0.24, by + bh * 0.46, Math.max(0.6, TILE * 0.022), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
   }
 
   // ---------- 氛围：低频小生物（萤火虫/飞蛾/蝙蝠/锁芯尘埃） ----------
@@ -2786,6 +2987,13 @@
 
     if (now >= freezeUntil) simT += lastDt;
 
+    // 画布状态复位（2026-12-01）：上一帧若在某个装饰层里抛错，save/restore 会失衡，
+    // 残留的 translate / globalAlpha / composite 会把之后每一帧都画歪（甚至整块看不见）。
+    // 每帧从「干净底座」开始，单帧的错就只坏一帧。
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+
     // 棋盘尺寸跟着这一层走：旧世界 11×11、新世界 9×15（换层时可能变，必须重排）
     setBoardSize(state.maps[state.floor]);
 
@@ -2793,6 +3001,13 @@
       setAmbient(state.floor, state.maps[state.floor]);
       disp.x = state.x;
       disp.y = state.y;
+    }
+
+    // 显示位置自愈：坐标一旦变成非数（坏档 / 换层瞬间的半状态），disp 会被永久污染，
+    // 之后 translate(NaN) 让主角再也不出现，光照渐变还会抛错把整帧打断。
+    if (!Number.isFinite(disp.x) || !Number.isFinite(disp.y)) {
+      disp.x = Number.isFinite(state.x) ? state.x : 1;
+      disp.y = Number.isFinite(state.y) ? state.y : 1;
     }
 
     updateFx();
@@ -2808,7 +3023,9 @@
 
     // 静态层
     buildStatic(state);
-    ctx.drawImage(bgCanvas, 0, 0, TILE * COLS, TILE * ROWS);
+    if (bgCanvas && bgCanvas.width > 0 && bgCanvas.height > 0) {
+      ctx.drawImage(bgCanvas, 0, 0, TILE * COLS, TILE * ROWS);
+    }
 
     // 实体层
     const map = state.maps[state.floor];
@@ -3017,17 +3234,29 @@
 
     // 玩家（disp._moving 给小生物的受惊判定用：目标格与显示格没重合 = 正在走）
     const k = 1 - Math.pow(0.0008, lastDt / 1000);
-    disp._tx = state.x;
-    disp._ty = state.y;
-    const nx = state.x;
+    // 目标格也自愈：引擎那边万一给出非数（坏档 / 换层半状态），插值会把 NaN 抹进 disp，
+    // 主角连同光照一起消失——这里宁可让他停在原地。
+    const tx = Number.isFinite(state.x) ? state.x : disp.x;
+    const ty = Number.isFinite(state.y) ? state.y : disp.y;
+    disp._tx = tx;
+    disp._ty = ty;
+    const nx = tx;
     if (nx > disp.x + 0.02) face = 1;
     else if (nx < disp.x - 0.02) face = -1;
-    disp.x += (state.x - disp.x) * k;
-    disp.y += (state.y - disp.y) * k;
-    if (Math.abs(state.x - disp.x) < 0.02) disp.x = state.x;
-    if (Math.abs(state.y - disp.y) < 0.02) disp.y = state.y;
-    disp._moving = Math.abs(state.x - disp.x) > 0.04 || Math.abs(state.y - disp.y) > 0.04;
-    drawPlayer(disp.x * TILE, disp.y * TILE, simT);
+    disp.x += (tx - disp.x) * k;
+    disp.y += (ty - disp.y) * k;
+    if (Math.abs(tx - disp.x) < 0.02) disp.x = tx;
+    if (Math.abs(ty - disp.y) < 0.02) disp.y = ty;
+    if (!Number.isFinite(disp.x) || !Number.isFinite(disp.y)) { disp.x = tx; disp.y = ty; }
+    disp._moving = Math.abs(tx - disp.x) > 0.04 || Math.abs(ty - disp.y) > 0.04;
+    try {
+      drawPlayer(disp.x * TILE, disp.y * TILE, simT);
+    } catch (err) {
+      // 位图解码异常等：人画不出来也得留个坐标，下面那圈标记照画
+      noteRenderFail('hero', err);
+      drawHeroFallback(disp.x * TILE, disp.y * TILE);
+    }
+    drawHeroMark(disp.x * TILE, disp.y * TILE, simT);
 
     // 光照
     drawLighting();
@@ -3120,6 +3349,52 @@
     ctx.restore();
   }
 
+  // 兜底画面：正常绘制整帧抛错时用它接管——素底棋盘 + 主角 + 他脚下的金环。
+  // 只画「人在哪、路在哪」，不碰位图、渐变与装饰层，所以它自己几乎不会再抛。
+  function rescue(state) {
+    const map = state && state.maps ? state.maps[state.floor] : null;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+    paintFlatBoard(map);
+    const hx = Number.isFinite(disp.x) ? disp.x : (state && Number.isFinite(state.x) ? state.x : 1);
+    const hy = Number.isFinite(disp.y) ? disp.y : (state && Number.isFinite(state.y) ? state.y : 1);
+    drawHeroMark(hx * TILE, hy * TILE, simT);
+    drawHeroFallback(hx * TILE, hy * TILE);
+  }
+
+  // 主循环只调它：单帧画崩了也要把「自己站哪」留在屏幕上，且下一帧还能继续画。
+  // 旧实现让异常直接冒到主循环：整帧停在半途（主角还没画），玩家看到的就是「卡死 + 找不到人」。
+  let drawErrAt = 0;
+  function drawSafe(state) {
+    try {
+      draw(state);
+    } catch (err) {
+      dirty = true;
+      const now = performance.now();
+      if (now - drawErrAt > 1000) {
+        drawErrAt = now;
+        const msg = String((err && err.message) || err || 'unknown');
+        try {
+          const arr = window.__tmRenderErrors = window.__tmRenderErrors || [];
+          arr.push({ at: Date.now(), msg: 'draw: ' + msg, stack: String((err && err.stack) || '').split('\n')[1] || '' });
+          if (arr.length > 10) arr.shift();
+        } catch (e2) {}
+        try { if (typeof console !== 'undefined' && console.warn) console.warn('[draw]', msg); } catch (e3) {}
+      }
+      // 硬复位：把上一帧残留的 save 栈、transform、裁剪一并清掉（reset 在新版浏览器都有，
+      // 没有就退化成重设 transform——普通 canvas 每帧都从这里开始，本来也不需要栈里有什么）。
+      try {
+        if (typeof ctx.reset === 'function') ctx.reset();
+        else {
+          canvas.width = canvas.width;
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+      } catch (e4) {}
+      try { rescue(state); } catch (e5) {}
+    }
+  }
+
   // ---------- 图标：把棋盘上的同一套剪影画进任意 canvas ----------
   // 为什么要有这条出口：11-17 起棋盘上的怪与勇者都是手绘剪影，而图鉴 / 怪物速查卡 / 战斗演出
   // 三处仍是整格 emoji —— 同一只怪在两屏里长成两种东西，正是「格子上的 emoji 太丑」那条反馈的残留。
@@ -3191,7 +3466,7 @@
 
   window.Renderer = {
     onScare(fn) { scareCb = typeof fn === 'function' ? fn : null; },
-    init, layout, ensureLayout, draw, snapshot, paintIcon, paintHeroIcon,
+    init, layout, ensureLayout, draw, drawSafe, snapshot, paintIcon, paintHeroIcon,
     addFloat, shake, fade, freeze, pulse, flashTile, ring, ringPx, burst, relicBeamFx,
     setAmbient, setTarget, setRoutePreview,
     needsDraw: () => dirty,

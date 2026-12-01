@@ -6,7 +6,7 @@
   // 立绘的缓存版本（2026-11-26）：CG 那边靠 backdrops.js 的 ASSET_V 刷缓存，
   // 但立绘的 img src 一直是裸路径 ⇒ 换一张 assets/portraits/*.webp，老玩家浏览器照用旧图。
   // 这个值由 tools/sync-publish.js 按 assets/portraits 目录内容指纹重写，源码里是 'dev'。
-  const PT_V = '2f2ebbdb';
+  const PT_V = 'ff10a437';
   // 2026-11-28 起角色用真名（长明/秦权/沈砚/裴炬/顾铎/宋铭）；旧名留作别名——
   // 老存档的 metChars 存的是旧名，读档迁移前还要靠它渲染一次。
   const KEY = {
@@ -93,17 +93,18 @@
       <path class="pt-main" d="M60 44c-21 0-33 15-36 35l-6 61h84l-6-61c-3-20-15-35-36-35z" fill="${INK}"/>
       <path d="M60 44c-12 0-21 6-27 16 5 10 7 25 8 42l3 38H19l6-61c3-20 15-35 35-35z" fill="${INK2}"/>
       <path d="M84 56c9 8 13 22 14 38l4 46h-9l-4-45c-1-15-4-29-11-38z" fill="${LIT}"/>
-      <!-- 兜帽：尖顶长而歪（非对称锚点） -->
-      <path class="pt-main" d="M60 15c-16 0-26 12-26 27 0 11 6 19 14 23l6 3 6-3c9-4 15-13 15-24 0-14-7-26-15-26z" fill="${INK}"/>
-      <path d="M60 15c-7 0-13 4-17 10 1-9 8-15 17-15 8 0 14 6 15 14-4-6-9-9-15-9z" fill="#03050a"/>
-      <path d="M46 22c-3-6-6-11-9-15 5 1 9 4 12 8 2 3 3 6 3 9z" fill="${INK}" stroke="currentColor" stroke-opacity=".22" stroke-width=".8"/>
-      <!-- 脸洞 + 金瞳（焦点层，全图唯一亮色） -->
-      <ellipse cx="60" cy="45" rx="12.6" ry="14.2" fill="#03050a"/>
-      <path d="M48 40c2-7 6-11 12-11s10 4 12 11c-4-4-8-6-12-6s-8 2-12 6z" fill="${INK2}" opacity=".9"/>
-      <ellipse cx="54.4" cy="45" rx="2.4" ry="2.7" fill="currentColor" opacity=".95"/>
-      <ellipse cx="65.6" cy="45" rx="2.4" ry="2.7" fill="currentColor" opacity=".95"/>
-      <circle cx="55.1" cy="44.1" r=".9" fill="#fff" opacity=".9"/>
-      <circle cx="66.3" cy="44.1" r=".9" fill="#fff" opacity=".9"/>
+      <!-- 头（2026-12-01 去兜帽）：脸 + 金短发。旧版是一顶歪尖兜帽罩到底，
+           32px 下就是一坨会走路的斗篷，和提灯的烛分不开。金发是新的识别点。 -->
+      <path class="pt-main" d="M60 18c-9.6 0-16.2 7-16.2 16.4 0 10 7 17.6 16.2 17.6s16.2-7.6 16.2-17.6C76.2 25 69.6 18 60 18z" fill="#3d2a20"/>
+      <path d="M60 16.4c-10.4 0-18 6.4-18.4 15.4 4.4-5.6 10.6-8.6 18.4-8.6s14 3 18.4 8.6C78 22.8 70.4 16.4 60 16.4z" fill="#e0b160"/>
+      <path d="M42.6 30.6c-1.8 3.4-2.2 8.4-1 13.6l3.4 1.2c-1.4-5.4-1.6-10.6-.4-14.2z" fill="#e0b160"/>
+      <path d="M77.4 30.6c1.8 3.4 2.2 8.4 1 13.6l-3.4 1.2c1.4-5.4 1.6-10.6.4-14.2z" fill="#e0b160"/>
+      <path d="M60 30.6c-4.4 0-7.6 1.8-9 4.6 2.4-1.6 5.4-2.4 9-2.4s6.6.8 9 2.4c-1.4-2.8-4.6-4.6-9-4.6z" fill="#03050a" opacity=".65"/>
+      <!-- 金瞳（全塔唯一暖光源） -->
+      <ellipse cx="54.2" cy="46" rx="2.5" ry="2.9" fill="currentColor" opacity=".95"/>
+      <ellipse cx="65.8" cy="46" rx="2.5" ry="2.9" fill="currentColor" opacity=".95"/>
+      <circle cx="55" cy="45.1" r=".95" fill="#fff" opacity=".9"/>
+      <circle cx="66.6" cy="45.1" r=".95" fill="#fff" opacity=".9"/>
       <!-- 围巾：从左肩绕出，尾巴被风掀向左侧 -->
       <path d="M44 60c-6 1-10 4-13 8l-9-2 7 8c-3 3-4 6-4 9l6 2c1-6 5-10 11-12z" fill="${INK}"/>
       <path d="M44 60c-4 1-7 3-9 6 4-2 8-3 12-3z" fill="${LIT}" opacity=".7"/>

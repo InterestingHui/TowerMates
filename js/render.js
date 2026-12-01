@@ -1546,12 +1546,16 @@
   // assets/minions/<码点>_<128|64|32>.webp，另有 _deep_ 变体（同色相压明度，后半塔用）。
   // 文件名走 charCodeAt 而不是字符本身：'G'（烛）与 'g'（鸦）在 Windows 上大小写不分，会互相覆盖。
   // 位图加载失败 / 还没加载完 → drawMinion 的路径剪影自动兜底，不会出现空白格。
+  // 位图指纹（2026-12-01）：换成 bitmap 之后，`assets/minions/*.webp` 是**裸路径**——
+  // 换一张主角图标，老玩家浏览器照用缓存里的旧图，等于没换。这个值由 tools/sync-publish.js
+  // 按目录内容指纹重写，源码里是 'dev'（与 PT_V / ASSET_V 同一套路）。
+  const MIN_V = '3b46bfab';
   const MINION_BMP = {};
   let minionBmpBooted = false;
   function loadMinionBitmaps() {
     if (minionBmpBooted) return;
     minionBmpBooted = true;
-    const mk = (src) => { const im = new Image(); im.src = src; return im; };
+    const mk = (src) => { const im = new Image(); im.src = src + '?v=' + MIN_V; return im; };
     for (const ch of Object.keys(MINION_ART)) {
       const k = ch.charCodeAt(0);
       MINION_BMP[ch] = {
@@ -1996,7 +2000,7 @@
   function loadHeroBitmap() {
     if (heroBmpBooted) return;
     heroBmpBooted = true;
-    const mk = (src) => { const im = new Image(); im.src = src; return im; };
+    const mk = (src) => { const im = new Image(); im.src = src + '?v=' + MIN_V; return im; };
     HERO_BMP.big = mk('assets/minions/HERO_128.webp');
     HERO_BMP.mid = mk('assets/minions/HERO_64.webp');
     HERO_BMP.sm = mk('assets/minions/HERO_32.webp');
@@ -2112,38 +2116,58 @@
       ctx.closePath();
       ctx.fill();
     };
-    // 兜帽：圆颅 + 歪向左的尖角（非对称锚点）
-    const hood = (gr) => {
+    // 头 + 金发（2026-12-01 去兜帽）。原来是「圆颅 + 歪向左的尖角」兜帽——那正是用户说的
+    // 「主人公的图标是个斗篷」。位图加载失败时这层是唯一可见的主角，所以它也不能再是兜帽：
+    // 现在露脸，顶上一块暖金短发，金发是 32px 下的识别色（和小怪全冷色剪影分开）。
+    const head = (gr) => {
       ctx.beginPath();
-      ctx.ellipse(0, -14, 5.6 + gr, 5.2 + gr, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, -13.4, 4.9 + gr, 5.1 + gr, 0, 0, Math.PI * 2);
+      ctx.fill();
+    };
+    const hair = (gr) => {
+      // 上半颅 + 两片鬓角：不做尖顶、不做长披，只看得出是「短发」
+      ctx.beginPath();
+      ctx.ellipse(0, -14.6 - gr, 5.3 + gr, 4.4 + gr, 0, Math.PI, Math.PI * 2);
       ctx.fill();
       ctx.beginPath();
-      ctx.moveTo(-4.5 - gr, -17);
-      ctx.lineTo(-2.5 - gr, -22.5);
-      ctx.lineTo(0.5 + gr, -18);
+      ctx.moveTo(-5.2 - gr, -14.8);
+      ctx.lineTo(-4.5 - gr, -10.6);
+      ctx.lineTo(-2.8 - gr, -10.8);
+      ctx.lineTo(-3.1 - gr, -14.4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(5.2 + gr, -14.8);
+      ctx.lineTo(4.5 + gr, -10.6);
+      ctx.lineTo(2.8 + gr, -10.8);
+      ctx.lineTo(3.1 + gr, -14.4);
       ctx.closePath();
       ctx.fill();
     };
-    // ① 金 rim 底版（右上偏移 1.2px）② 近黑本体
+    // ① 金 rim 底版（右上偏移 1.2px）② 近黑本体 ③ 肤色头 ④ 金发
     ctx.fillStyle = PL[1] + '0.8)';
-    ctx.save(); ctx.translate(1.2, -1.2); body(0); hood(0); ctx.restore();
+    ctx.save(); ctx.translate(1.2, -1.2); body(0); hair(0); head(0); ctx.restore();
     ctx.fillStyle = ink;
-    body(0); hood(0);
+    body(0);
+    ctx.fillStyle = '#2b201a';
+    head(0);
+    ctx.fillStyle = '#e0b160';
+    hair(0);
 
-    // 脸洞 + 金瞳
+    // 金瞳（全塔唯一暖光源——脸不再是黑洞，两点金自己就跳出来）
     ctx.fillStyle = '#04060b';
     ctx.beginPath();
-    ctx.ellipse(0, -14, 3.6, 3.4, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, -13.2, 3.5, 3.2, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = PL[1] + '1)';
     ctx.beginPath();
-    ctx.arc(-1.6, -14.4, 1.15, 0, Math.PI * 2);
-    ctx.arc(1.6, -14.4, 1.15, 0, Math.PI * 2);
+    ctx.arc(-1.7, -13.7, 1.15, 0, Math.PI * 2);
+    ctx.arc(1.7, -13.7, 1.15, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = 'rgba(255,255,255,0.6)';
     ctx.beginPath();
-    ctx.arc(-1.6, -14.7, 0.4, 0, Math.PI * 2);
-    ctx.arc(1.6, -14.7, 0.4, 0, Math.PI * 2);
+    ctx.arc(-1.7, -14.0, 0.4, 0, Math.PI * 2);
+    ctx.arc(1.7, -14.0, 0.4, 0, Math.PI * 2);
     ctx.fill();
 
     // 侧挎短剑：金描一圈再盖墨（勾勒独立于斗篷的轮廓）
@@ -2185,8 +2209,11 @@
     ctx.ellipse(cx, py + TILE * 0.84, TILE * 0.32 * p, TILE * 0.12 * p, 0, 0, Math.PI * 2);
     ctx.stroke();
     // 身后一层很淡的暖光，把她从暗墙上剥出来（不是威胁光）
-    const hg = ctx.createRadialGradient(cx, py + TILE * 0.44, 1, cx, py + TILE * 0.44, TILE * 0.56);
-    hg.addColorStop(0, 'rgba(255,224,176,0.16)');
+    // 2026-12-01 用户报障「一開始没看到她的图标」：原来 0.16 的暖光在锈塔的棕石板上等于没有，
+    // 10 格之外的她在首屏就是一根深蓝柱子。提到 0.26，并让她脚下那圈友军环也亮一档。
+    const hg = ctx.createRadialGradient(cx, py + TILE * 0.44, 1, cx, py + TILE * 0.44, TILE * 0.62);
+    hg.addColorStop(0, 'rgba(255,224,176,0.26)');
+    hg.addColorStop(0.55, 'rgba(255,224,176,0.10)');
     hg.addColorStop(1, 'rgba(255,224,176,0)');
     ctx.fillStyle = hg;
     ctx.fillRect(px - TILE * 0.12, py - TILE * 0.12, TILE * 1.24, TILE * 1.24);
@@ -2195,20 +2222,22 @@
     ctx.translate(cx, cy + bob);
     ctx.scale(s, s);
 
-    // 长氅：肩到脚一整块，下摆三道开口（负空间，和勇者的短斗篷区分）
+    // 长氅：肩到脚一整块，下摆三道开口（负空间，和勇者的短披区分）
+    // 2026-12-01：整块用纯黑时，她在 40px 格子上就是「一根立着的柱子」。
+    // 换成暖深褐（比墙深、比黑浅）并加宽下摆，让她先读成一个人，再靠长枪读成她。
     const cloak = (g) => {
       ctx.beginPath();
-      ctx.moveTo(-10 - g, 14);
-      ctx.lineTo(-9 - g, 2);
-      ctx.quadraticCurveTo(-8 - g, -7, -5 - g, -10);
+      ctx.moveTo(-12 - g, 15);
+      ctx.lineTo(-10.2 - g, 2);
+      ctx.quadraticCurveTo(-9 - g, -7, -5 - g, -10);
       ctx.quadraticCurveTo(-2 - g, -12, 0, -12);
       ctx.quadraticCurveTo(3 + g, -12, 5 + g, -10);
-      ctx.quadraticCurveTo(8 + g, -7, 9 + g, 2);
-      ctx.lineTo(10 + g, 14);
-      ctx.lineTo(4 + g, 14);
-      ctx.lineTo(2.4 + g, 10.4);
-      ctx.lineTo(1 + g, 14);
-      ctx.lineTo(-3 - g, 14);
+      ctx.quadraticCurveTo(9 + g, -7, 10.2 + g, 2);
+      ctx.lineTo(12 + g, 15);
+      ctx.lineTo(4.6 + g, 15);
+      ctx.lineTo(2.8 + g, 10.8);
+      ctx.lineTo(1.2 + g, 15);
+      ctx.lineTo(-3.4 - g, 15);
       ctx.closePath();
       ctx.fill();
     };
@@ -2230,14 +2259,30 @@
       ctx.fill();
     };
 
-    // ① 亮边底版（右上偏移 1.1）② 近黑本体
+    // ① 亮边底版（右上偏移 1.1）② 暖深褐本体（不是纯黑：纯黑在暗石板上会读成一片墙/一根柱子）
+    const inkW = '#221a15';
     ctx.fillStyle = SL[1] + '0.8)';
     ctx.save(); ctx.translate(1.1, -1.1); cloak(0); hair(0); head(0); ctx.restore();
-    ctx.fillStyle = ink;
-    cloak(0); hair(0); head(0);
+    ctx.fillStyle = inkW;
+    cloak(0); head(0);
+    // 头发单独给一层深亚麻（不是勇者那种亮金，也不是袍子那种褐）：她是长公主，头发的「长」
+    // 是她在 40px 下唯一能和小怪分开的东西，纯暗色等于白画。
+    ctx.fillStyle = '#6b5334';
+    hair(0);
+    // 发丝走一遍亮边：她唯二的非对称记号（长发 + 长枪）里，头发在 40px 上最容易糊掉
+    ctx.strokeStyle = SL[1] + '0.55)';
+    ctx.lineWidth = 0.9;
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-4.4, -18.4);
+    ctx.quadraticCurveTo(-8.2, -12, -7.4, -2);
+    ctx.quadraticCurveTo(-6.9, 4, -5.2, 7.6);
+    ctx.stroke();
 
     // 脸洞 + 暖瞳（比勇者低半格、更静）
-    ctx.fillStyle = '#04060b';
+    // 2026-12-01：原来脸洞是纯黑 #04060b，40px 格子上读成「黑洞里两点黄光」= 幽魂。
+    // 换成一点暗肤色，让她是「一个把脸藏在暗处的人」，不是「没有脸的东西」。
+    ctx.fillStyle = '#5c4030';
     ctx.beginPath();
     ctx.ellipse(0, -15.4, 3.3, 3.4, 0, 0, Math.PI * 2);
     ctx.fill();
@@ -2284,8 +2329,8 @@
     ctx.fill();
 
     // 领口一圈淡粉（薇拉的绣帕色）：姐妹关系的唯一颜色暗号
-    ctx.fillStyle = 'rgba(255,196,224,0.58)';
-    ctx.fillRect(-3.6, -11.2, 3.4, 1.2);
+    ctx.fillStyle = 'rgba(255,196,224,0.72)';
+    ctx.fillRect(-4.2, -11.4, 4.2, 1.5);
 
     // 长枪：比她高、立在地上，唯一贯穿头顶的竖线
     ctx.strokeStyle = SL[1] + '0.8)';
@@ -2323,6 +2368,51 @@
     ctx.fill();
 
     ctx.restore();
+
+    // 还没说过话时，头顶挂一颗「可以聊」的气泡（2026-12-01 用户报障「一开始没看到她的对话」）。
+    // 她在暗色的锈塔门厅里只是一根暖边的人影，40px 格子上「这是个人、而且能说话」读不出来；
+    // 这颗气泡替她把「这里有事」说掉。说过话之后气泡消失，只剩人影——她已经让到凹龛里了。
+    let talked = false;
+    try {
+      const st = window.Engine && window.Engine.state && window.Engine.state();
+      talked = !!(st && st.flags && st.flags.sisterTalk);
+    } catch (e) { /* 引擎还没起来（标题页/选塔屏）时按「没说过」画，不影响 */ }
+    if (!talked) {
+      // 2026-12-01 第二版：第一版气泡 0.42×0.30 格、贴着头顶，40px 上读成「她戴了顶牌子」。
+      // 缩到 0.30×0.20 格、再抬高 6% 格，做成挂在头顶上方的一小颗，不抢她的轮廓。
+      const bw = TILE * 0.30;
+      const bh = TILE * 0.20;
+      const bx = cx - bw / 2;
+      const by = py + TILE * 0.02 - bh - TILE * 0.06 + Math.sin(t / 520) * 1.1;
+      const rad = bh * 0.26;
+      ctx.save();
+      ctx.fillStyle = 'rgba(9,11,17,0.86)';
+      ctx.strokeStyle = 'rgba(255,224,176,0.9)';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.moveTo(bx + rad, by);
+      ctx.lineTo(bx + bw - rad, by);
+      ctx.quadraticCurveTo(bx + bw, by, bx + bw, by + rad);
+      ctx.lineTo(bx + bw, by + bh - rad);
+      ctx.quadraticCurveTo(bx + bw, by + bh, bx + bw - rad, by + bh);
+      ctx.lineTo(bx + bw * 0.62, by + bh);
+      ctx.lineTo(bx + bw * 0.5, by + bh + TILE * 0.10);
+      ctx.lineTo(bx + bw * 0.38, by + bh);
+      ctx.lineTo(bx + rad, by + bh);
+      ctx.quadraticCurveTo(bx, by + bh, bx, by + bh - rad);
+      ctx.lineTo(bx, by + rad);
+      ctx.quadraticCurveTo(bx, by, bx + rad, by);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(255,232,196,0.95)';
+      for (let i = -1; i <= 1; i++) {
+        ctx.beginPath();
+        ctx.arc(cx + i * bw * 0.24, by + bh * 0.46, Math.max(0.6, TILE * 0.022), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
   }
 
   // ---------- 氛围：低频小生物（萤火虫/飞蛾/蝙蝠/锁芯尘埃） ----------

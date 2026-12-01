@@ -1965,7 +1965,7 @@
   // ---------- 对白 ----------
   function playStory(key, cb, cue, variant, opts) {
     // 对白期间画面暂停重绘，这里先补一帧，避免遮罩后面是空画布
-    if (Engine.state() && !covered()) { try { Renderer.draw(Engine.state()); } catch (e) {} }
+    if (Engine.state() && !covered()) Renderer.drawSafe(Engine.state());
     const script = Array.isArray(key) ? key : S[key];
     if (!script) { if (cb) cb(); return; }
     const stStory = Engine.state();
@@ -6449,7 +6449,7 @@
         if ((layoutTick = (layoutTick + 1) % 15) === 0 && Renderer.ensureLayout) Renderer.ensureLayout(el.stage);
         // 遮罩完全盖住画布时不重绘：省电，也避免后台空转掉帧
         const force = Renderer.needsDraw && Renderer.needsDraw();
-        if (s && !document.hidden && (!covered() || force)) Renderer.draw(s);
+        if (s && !document.hidden && (!covered() || force)) Renderer.drawSafe(s);
       } catch (err) {
         const now = performance.now();
         if (now - lastRenderErrAt > 1000) {
