@@ -1755,6 +1755,11 @@
   }
 
   let heroMood = '';
+  // 「血薄了」这条事实只有一个阈值：血条脉动、立绘转 sad、状态句「快撑不住了」全读它。
+  // 此前是三处各写各的（血条 25 / 立绘 30 / 状态句 30）⇒ 26% 时血条还是常态色、文字已经喊救命，
+  // 玩家学到的是「这条文案不准」（2026-12-02 换视角诊断，视角＝第 17 层那一刻：sim 全清最深处 5/2590）。
+  // 取 30 而不是 25：脉动是最响的那档信号，宁可早一格响，也不能让它比文字晚。
+  const HP_LOW = 30;
   function refreshHud() {
     const s = Engine.state();
     if (!s) return;
@@ -1776,13 +1781,13 @@
     }
     lastPct = pct;
     $('hpText').textContent = `${Math.max(0, Math.round(s.hp))}/${Math.round(maxHp)}`;
-    wrap.classList.toggle('low', pct <= 25);
+    wrap.classList.toggle('low', pct <= HP_LOW);
     // 矮塔的层名本身已经带塔名（「锈塔 · 门厅」），这里不再前置一次塔名——否则读成「锈塔 · 第 1 层 · 锈塔 · 门厅」
     el.floorName.textContent = `第 ${D.floorNo(s.floor)} 层 · ${D.floors[s.floor].name}`;
     // 主角卡：立绘只换情绪，切层/掉血才重算 SVG；情绪同时给一句人话状态。
     // 2026-11-24 用户报障：这里原来画的是「长明」——玩家一进塔就变成了守塔人。
     // 玩家是勇者（第九十九位），顶栏立绘必须是他自己：勇者专属剪影，金瞳 + 斜挎剑。
-    const heroMoodNow = pct <= 30 ? 'sad' : pct <= 60 ? 'tired' : floorBossAlive(s) ? 'firm' : 'calm';
+    const heroMoodNow = pct <= HP_LOW ? 'sad' : pct <= 60 ? 'tired' : floorBossAlive(s) ? 'firm' : 'calm';
     if (heroMoodNow !== heroMood) {
       heroMood = heroMoodNow;
       const hp = $('heroPortrait');
@@ -1790,7 +1795,7 @@
     }
     const hs = $('heroState');
     if (hs) {
-      hs.textContent = pct <= 30 ? '快撑不住了'
+      hs.textContent = pct <= HP_LOW ? '快撑不住了'
         : pct <= 60 ? '带着伤'
           : s.hp >= maxHp ? '状态完好'
             : '还有余力';

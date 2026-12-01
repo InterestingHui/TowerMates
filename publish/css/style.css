@@ -268,7 +268,14 @@ html, body {
 .ky { color: var(--gold2); background: rgba(185, 143, 53, 0.10); border-color: rgba(185, 143, 53, 0.30); }
 .kr { color: #e07070; background: rgba(201, 74, 82, 0.10); border-color: rgba(201, 74, 82, 0.30); }
 
-.relics { display: flex; gap: 4px; margin-left: 2px; flex: 1; }
+/* 遗物条：可缩 + **条内换行**。原来 `flex: 1` 的 basis 是 0，条子会被压到行内剩余宽度，
+   而 chip 是写死 20px、不换行也不缩 —— 320 屏拿到第 9 件时最后一枚右缘 305 越过行右缘 297，
+   被 #topbar 静默裁掉（2026-12-02 实测；360 屏 12 件更狠：顶栏 scrollWidth 377 > 350）。
+   修法＝允许 chip 在条内折行（`flex-wrap: wrap` + `min-width: 0` 才让 flex 子项真的能缩），
+   宁可顶栏多一行，也不许把「我拿到了哪几件」裁掉半格。
+   闸门：tools/topbar-fit.html（320/360/430 × 9 件/12 件）。 */
+.relics { display: flex; flex-wrap: wrap; align-content: center;
+  gap: 4px; margin-left: 2px; flex: 1 1 auto; min-width: 0; }
 .relic {
   width: 20px; height: 20px; border-radius: 6px;
   display: flex; align-items: center; justify-content: center;
