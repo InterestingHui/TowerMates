@@ -2692,6 +2692,9 @@
       bars();
       el.bsFoe.classList.add('ko');
       el.battleScene.classList.add('hero-win');
+      // 怪已 KO、数已结：这一屏从此在等一次点击。提示行还写「自动战斗中」就是谎话，
+      // 而它有 370ms–2.6s 那么长（首遇特性那一战要等规则行读完）——正好是最容易被读到的一段。
+      if (el.bsHint) el.bsHint.textContent = View.HINT_WIN;
       Sound.play(m.boss ? 'hitBig' : 'hit');
       // 首遇特性那一战：规则行只在这一场出现，收层前补足「整行读完」的剩余时间。
       // wait(ms) 会按战斗速度缩放，所以传进去的是「按速度折算后的拍子」，真实停留仍等于剩余时间。
