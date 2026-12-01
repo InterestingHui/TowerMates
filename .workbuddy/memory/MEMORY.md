@@ -65,6 +65,9 @@
 - **换模块级 `ctx` 必须 try/finally**（2026-12-01 用户报障「画面卡死 / 突然看不到主人公」）：`buildStatic` 的 `ctx = bgCanvas.getContext()` 曾漏在 try 外，静态层抛一次错就永久画在离屏层 ⇒ 可见画布停在上一帧、主角那一笔永远轮不到。修法：`ctx = prev` 进 finally + 素底兜底 + `drawSafe`（整帧崩了也画素底/主角/金环）。**主循环只许调 `Renderer.drawSafe`**，code-test 有 6 条契约钉着。
 - **渲染降级链（2026-12-01 用户报「棋盘变暗格子」后立）**：`hardenCtx`（夹住渐变/弧线的非数负半径）→ `safeCell`（逐格兜底）→ 安全帧（跳过装饰层）→ `rescue`（复用静态层）。任何一层坏都不许让棋盘退成素底；`tools/render-smoke.js` 逐层冒烟（进 regress 的 okSmoke，`--url=` 可打线上）。
 - 主角识别：怪是整圈族色环、Boss 是红环，玩家是**脚下虚线金环**（`drawHeroMark`，画在人物之后）+ 落脚残影（`heroTrail`，0.3 格/500ms/8 点）。残影有像素量具 `tools/trail-check.js`（同位置两拍差分，进 regress 的 okTrail，阈值 45px，实测 ~110）。
+- **启动成本（2026-12-01 性能轮）**：小怪位图按 TILE 档位懒加载（`loadMinionTier`，deep 变体按层补），
+  CG 预热在 `saveData`/2g/3g 下整轮跳过；请求 207→108。绘制本身 p50 0.4ms（`tools/perf-check.js`），
+  浸泡看异常与堆（`tools/soak-check.js`）。这两个是量具，不进 regress 的合取。
 
 - Windows python `io.open(...,'w')` 会写 CRLF，code-test 有按 `\n` 的正则 ⇒ 一律 `newline=''`。
 - **`git checkout` / `git stash` 会把工作区文件重写成 CRLF**（`core.autocrlf=true`，仓库里存的是 LF）⇒
