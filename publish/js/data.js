@@ -70,18 +70,18 @@ window.GAME_DATA = (function () {
     4: { name: '灰烬祭司', emoji: '🧙', hp: 640, atk: 106, def: 36, gold: 72, exp: 80, kind: '亡', deep: true },
     5: { name: '锈王', emoji: '👑', hp: 760, atk: 126, def: 42, gold: 90, exp: 95, kind: '兽', deep: true },
     6: { name: '守名人', emoji: '🗿', hp: 820, atk: 120, def: 44, gold: 96, exp: 105, kind: '构', deep: true },
-    // ---- 三座齿塔各自的住户（2026-11-28 主题轮） ----
+    // ---- 三座矮塔各自的住户（2026-11-28 主题轮） ----
     // 数值一律照抄同层的旧怪（锈=A/B/C，灰=C/D，钟=C/D），只换名字、族与造型：
     // 「每座塔有自己的东西」不靠改数值实现。
     // 2026-12-01 例外（锈塔三只）：用户报障「一开始的怪物太简单，很轻松就上去了」。
-    // 实测确实为 0——锈塔 5 层打完，`sim` 承伤 170 / 上限 4582，第 5 层连齿都咬不动人。
+    // 实测确实为 0——锈塔 5 层打完，`sim` 承伤 170 / 上限 4582，第 5 层连轮都咬不动人。
     // 病根不在「怪太弱」，在**防御涨得比怪的攻快**：每级 +2 防，到第 5 层 DEF 39，
     // 而锈塔的怪 ATK 最高 37 ⇒ 每回合承伤被 max(0, atk-def) 夹成 0。
-    // 三只抬到「到达那一层时的 DEF 之上」，第 5 层的齿再多留二十点余量。
+    // 三只抬到「到达那一层时的 DEF 之上」，第 5 层的轮再多留二十点余量。
     // 只改这三只：`t/i/z` 只出现在锈塔（灰塔用 e/q，钟塔与主塔一个不用），别塔读数不动。
     t: { name: '锈鼠', emoji: '🐀', hp: 46, atk: 32, def: 1, gold: 3, exp: 2, kind: '兽', trait: 'first' },
     i: { name: '铁屑虫', emoji: '🐛', hp: 86, atk: 48, def: 4, gold: 5, exp: 4, kind: '异' },
-    z: { name: '咬齿', emoji: '🦷', hp: 122, atk: 74, def: 6, gold: 8, exp: 6, kind: '构' },
+    z: { name: '咬轮', emoji: '⚙️', hp: 122, atk: 74, def: 6, gold: 8, exp: 6, kind: '构' },
     e: { name: '灰蛾', emoji: '🪰', hp: 110, atk: 37, def: 6, gold: 8, exp: 6, kind: '异' },
     q: { name: '炉壳', emoji: '🪨', hp: 148, atk: 47, def: 9, gold: 12, exp: 10, kind: '构' },
     w: { name: '摆锤', emoji: '⚖️', hp: 110, atk: 37, def: 6, gold: 8, exp: 6, kind: '构' },
@@ -135,40 +135,40 @@ window.GAME_DATA = (function () {
         { title: '第三刀 · 交', text: '碑魔：刀快，石头软。难的从来不是刻，是选。' },
       ],
     },
-    // ---- 三枚齿：主塔外围三座矮塔的守门兽（2026-11-28 多塔结构） ----
-    // 它们不是工匠，是锁上的齿。打倒一枚，主塔的锁就松一分。
+    // ---- 三只轮：主塔外围三座矮塔的守门兽（2026-11-28 多塔结构） ----
+    // 它们不是工匠，是锁上的轮。打倒一只，主塔的锁就松一分。
     // 数值只服务各自那座 3 层小塔（塔内独立成长，不带进下一座塔）。
     7: {
-      name: '锈齿', emoji: '⚙️', hp: 280, atk: 74, def: 10, gold: 120, exp: 80, boss: true, kind: '构',
-      tower: 'rust', title: '锈塔之齿 · 第一枚 · 啮合', epithet: '啮合', story: 'bossRust', after: 'afterRust',
-      defeat: '锈齿散成一地铁屑。齿槽空了。',
+      name: '锈轮', emoji: '⚙️', hp: 280, atk: 74, def: 10, gold: 120, exp: 80, boss: true, kind: '构',
+      tower: 'rust', title: '锈塔之轮 · 第一枚 · 啮合', epithet: '啮合', story: 'bossRust', after: 'afterRust',
+      defeat: '锈轮散成一地铁屑。轮槽空了。',
       midLines: [
-        { title: '第二齿 · 咬合', text: '锈齿：你听——上面的锁，一直在磨。' },
-        { title: '第二齿 · 铁腥', text: '锈齿：这层楼的铁，都是从我身上掉下去的。' },
-        { title: '第三齿 · 松', text: '锈齿：磨断了，我就散了。别停。' },
-        { title: '第三齿 · 空转', text: '锈齿：我转了八十年，一次也没咬住过谁。' },
+        { title: '第二枚 · 咬合', text: '锈轮：你听——上面的锁，一直在磨。' },
+        { title: '第二枚 · 铁腥', text: '锈轮：这层楼的铁，都是从我身上掉下去的。' },
+        { title: '第三枚 · 松', text: '锈轮：磨断了，我就散了。别停。' },
+        { title: '第三枚 · 空转', text: '锈轮：我转了八十年，一次也没咬住过谁。' },
       ],
     },
     8: {
-      name: '灰齿', emoji: '🕳️', hp: 420, atk: 48, def: 16, gold: 220, exp: 150, boss: true, kind: '亡',
-      tower: 'ash', title: '灰塔之齿 · 第二枚 · 余温', epithet: '余温', story: 'bossAsh', after: 'afterAsh',
-      defeat: '灰齿塌成一捧冷灰。灰里有一枚没烧完的钥匙。',
+      name: '灰轮', emoji: '🕳️', hp: 420, atk: 48, def: 16, gold: 220, exp: 150, boss: true, kind: '亡',
+      tower: 'ash', title: '灰塔之轮 · 第二枚 · 余温', epithet: '余温', story: 'bossAsh', after: 'afterAsh',
+      defeat: '灰轮塌成一捧冷灰。灰里有一枚没烧完的钥匙。',
       midLines: [
-        { title: '第二齿 · 余温', text: '灰齿：这里烧过一场。没人记得烧的是什么。' },
-        { title: '第二齿 · 炉底', text: '灰齿：炉底压着七个人的字。字都化了。' },
-        { title: '第三齿 · 冷', text: '灰齿：灰是烧完的名字。你也有一个。' },
-        { title: '第三齿 · 吹散', text: '灰齿：别替我收。风会替我收。' },
+        { title: '第二枚 · 余温', text: '灰轮：这里烧过一场。没人记得烧的是什么。' },
+        { title: '第二枚 · 炉底', text: '灰轮：炉底压着七个人的字。字都化了。' },
+        { title: '第三枚 · 冷', text: '灰轮：灰是烧完的名字。你也有一个。' },
+        { title: '第三枚 · 吹散', text: '灰轮：别替我收。风会替我收。' },
       ],
     },
     9: {
-      name: '钟齿', emoji: '⏱️', hp: 620, atk: 62, def: 24, gold: 320, exp: 220, boss: true, kind: '异',
-      tower: 'bell', title: '钟塔之齿 · 第三枚 · 摆轮', epithet: '摆轮', story: 'bossBell', after: 'afterBell',
-      defeat: '钟齿裂开，里面是一圈停住的秒针。',
+      name: '钟轮', emoji: '⏱️', hp: 620, atk: 62, def: 24, gold: 320, exp: 220, boss: true, kind: '异',
+      tower: 'bell', title: '钟塔之轮 · 第三枚 · 摆轮', epithet: '摆轮', story: 'bossBell', after: 'afterBell',
+      defeat: '钟轮裂开，里面是一圈停住的秒针。',
       midLines: [
-        { title: '第二齿 · 慢', text: '钟齿：你的心跳比进来时快了一格。' },
-        { title: '第二齿 · 数', text: '钟齿：一、二、三。你走到第三座了。' },
-        { title: '第三齿 · 停', text: '钟齿：三枚齿都松了。上面在等你。' },
-        { title: '第三齿 · 让', text: '钟齿：我不拦你。我只是想看看，你上不上得去。' },
+        { title: '第二枚 · 慢', text: '钟轮：你的心跳比进来时快了一格。' },
+        { title: '第二枚 · 数', text: '钟轮：一、二、三。你走到第三座了。' },
+        { title: '第三枚 · 停', text: '钟轮：三只轮都松了。上面在等你。' },
+        { title: '第三枚 · 让', text: '钟轮：我不拦你。我只是想看看，你上不上得去。' },
       ],
     },
     G: { name: '老者', emoji: '🕯️', hp: 50, atk: 0, def: 5, gold: 0, exp: 0, ghost: true, kind: '魂' },
@@ -336,17 +336,17 @@ window.GAME_DATA = (function () {
     4: ['seventh', 'chisel', 'heart', 'oath', 'coin2', 'lamp2', 'signature', 'quill', 'finale', 'clean'],
   };
 
-  // ---------- 塔群：一座主塔 + 三座齿塔（2026-11-28 多塔结构） ----------
+  // ---------- 塔群：一座主塔 + 三座矮塔（2026-11-28 多塔结构） ----------
   // 镇上人只看得见最高的那座。走到塔基才看见，主塔脚下还立着三座矮塔——
-  // 它们是锁上的三枚齿。新手按 order 一座一座拔，四座全通才算走完这一趟。
+  // 它们是锁上的三只轮。新手按 order 一座一座走，四座全通才算走完这一趟。
   //
   // 结构约定（改这里之前先读三条）：
-  //   ① floors 数组仍是扁平索引：0–12 是主塔（原 12+1 层不动），13–21 是三座齿塔。
-  //      齿塔接在数组末尾是为了保住主塔的全部硬编码索引（candle、章节、锁芯）。
-  //   ② 每座齿塔 3 层、独立成长：进塔时属性回到 start，通关只带走一枚「齿印」。
-  //      齿印 = 攻/防/上限的固定小加成，累加进下一座塔（包括主塔）的起始值。
+  //   ① floors 数组仍是扁平索引：0–12 是主塔（原 12+1 层不动），13–21 是三座矮塔。
+  //      矮塔接在数组末尾是为了保住主塔的全部硬编码索引（candle、章节、锁芯）。
+  //   ② 每座矮塔 3 层、独立成长：进塔时属性回到 start，通关只带走一枚「印记」。
+  //      印记 = 攻/防/上限的固定小加成，累加进下一座塔（包括主塔）的起始值。
   //      名字别跟结算的「塔印」混：塔印是 sealOf 的四档评价（粗印/留名/守灯/无痕），
-  //      齿印是三座齿塔各一的成长印（锈印/灰印/钟印）。2026-11-28 前两者都叫「塔印」，
+  //      印记是三座矮塔各一的成长印（锈印/灰印/钟印）。2026-11-28 前两者都叫「塔印」，
   //      结果同一屏里两个刻度的东西共用一个词。
   //   ③ 塔内层号从 1 数；总进度号 progressNo = (order-1)*3 + 塔内层号。
   const towers = [
@@ -359,7 +359,7 @@ window.GAME_DATA = (function () {
         motif: 'gear', motifColor: 'rgba(255, 170, 100, 0.18)', overlay: 'rgba(255, 140, 70, 0.05)',
       },
       // 5 层。2026-11-29 四塔重排：锈塔从 3 层扩到 5 层，教学从「三拍」拉成「五拍」——
-      // 1 层先捡再打、2 层看血、3 层钥匙开主路、4 层花钱、5 层见齿。
+      // 1 层先捡再打、2 层看血、3 层钥匙开主路、4 层花钱、5 层见轮。
       // 层数按 5 / 8 / 13 / 20 递增，越往上越深：这是玩家能感觉到的「塔在长」。
       floors: [0, 1, 2, 3, 4], boss: '7', scene: 'gate',
       start: { hp: 1000, maxHp: 1000, atk: 10, def: 10 },
@@ -391,7 +391,7 @@ window.GAME_DATA = (function () {
         wall: 'cut', floor: ['#111a24', '#0d151d'], lamp: [148, 214, 236],
         motif: 'clock', motifColor: 'rgba(150, 205, 235, 0.3)', overlay: 'rgba(120, 190, 235, 0.05)',
       },
-      // 13 层。全塔最长的一座齿塔，用来教「规划」：双环、红门、螺旋、
+      // 13 层。全塔最长的一座矮塔，用来教「规划」：双环、红门、螺旋、
       // 封死一条入口的小屋——每层一道「怎么走才不亏」的题。
       floors: [13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25], boss: '9', scene: 'bell',
       start: { hp: 1400, maxHp: 1400, atk: 18, def: 16 },
@@ -415,7 +415,7 @@ window.GAME_DATA = (function () {
     return floor - t.floors[0] + 1;
   };
   // 总进度号 = 前面所有塔的层数之和 + 塔内层号。四塔合计 46 层（5/8/13/20）。
-  // 2026-11-29：此前写死 (order-1)*3，是三座 3 层齿塔时代的算法；层数一变就必须按累计算，
+  // 2026-11-29：此前写死 (order-1)*3，是三座 3 层矮塔时代的算法；层数一变就必须按累计算，
   // 否则榜、挑战码、影子勇者读到的是同一个错数。
   const progressNo = (floor) => {
     const t = towerOf(floor);
@@ -461,7 +461,7 @@ window.GAME_DATA = (function () {
     P.push(`山脊上并排${titles(towers.length)}座塔：${towers.map((t) => `${t.name} ${t.floors.length} 层`).join(' → ')}。`
       + '走通前一座塔，下一座的门才认你。'
       + `${gear.length ? `${titles(gear.length)}座矮塔里没有商人，只有他留下的一台旧秤（${gear.filter((t) => stallOf(t).length).map((t) => `${t.name}第 ${stallOf(t).join('、')} 层`).join('；')}），只卖药水、力量训练、护甲强化。` : ''}`
-      + '进下一座塔时攻防血与金币从头算，只有塔门留下的齿印带得过去。');
+      + '进下一座塔时攻防血与金币从头算，只有塔门留下的印记带得过去。');
     P.push(`${main.name} ${main.floors.length} 层，${titles(locks.length)}道锁在第 ${locks.join('、')} 层；`
       + `全开后，最后那道锁后面的窄梯通向隐藏层「${coreName || '锁芯'}」。`
       + (deepAt >= 0 ? `第 ${floorNo(deepAt)} 层起的怪是同族的深色变体，脚下一圈细环——威胁类型不变，只是更硬。` : '')
@@ -510,9 +510,9 @@ window.GAME_DATA = (function () {
       ],
     },
     {
-      // 两条竖廊像一副牙齿，中间两颗齿根是袋。左廊直通、右廊要绕——第一次「用步数换血」。
-      name: "锈塔 · 齿槽", chapter: 1,
-      tip: "两条竖厅，中间两颗齿根。左边直，右边肥。",
+      // 两条竖廊夹着两根轮轴，中间两块是袋。左廊直通、右廊要绕——第一次「用步数换血」。
+      name: "锈塔 · 轮槽", chapter: 1,
+      tip: "两条竖厅，中间两根轮轴。左边直，右边肥。",
       map: [
         '###########',
         '#i...u...i#',
@@ -577,9 +577,9 @@ window.GAME_DATA = (function () {
     },
     {
       // 十字厅：Boss 站在正中央，四条臂各一只杂兵。两条横臂是绕路，尽头各一件补给；上臂有圣水，最后一次补给。
-      name: "锈塔 · 第一枚齿", chapter: 1,
+      name: "锈塔 · 第一只轮", chapter: 1,
       boss: "7", ambient: 'boss',
-      tip: "轴心就是那枚齿。它转得很慢，整座塔都跟着它磨。",
+      tip: "轴心就是那只轮。它转得很慢，整座塔都跟着它磨。",
       map: [
         '###########',
         '#####u#####',
@@ -754,9 +754,9 @@ window.GAME_DATA = (function () {
     },
     {
       // 钟室：中央大房 + 四角小耳，Boss 在正中。四角各一件补给，绕不绕自己算。
-      name: "灰塔 · 第二枚齿", chapter: 2,
+      name: "灰塔 · 第二只轮", chapter: 2,
       boss: "8", ambient: 'boss',
-      tip: "炉口是圆的。那枚齿就站在炉口正中，像一块没烧完的骨头。",
+      tip: "炉口是圆的。那只轮就站在炉口正中，像一块没烧完的骨头。",
       map: [
         '###########',
         '#.uh###q$.#',
@@ -798,8 +798,8 @@ window.GAME_DATA = (function () {
       ],
     },
     {
-      // 三条竖廊像三枚啮合的齿，两道横桥在腰上。走哪条齿决定先遇见谁——中间那条最直也最险。
-      name: "钟塔 · 齿室", chapter: 3,
+      // 三条竖廊像三只啮合的轮，两道横桥在腰上。走哪条轮决定先遇见谁——中间那条最直也最险。
+      name: "钟塔 · 轮室", chapter: 3,
       tip: "三条竖廊并排，腰上架着两道横桥。中间那条最直，也最先撞上东西。",
       map: [
         '###########',
@@ -1041,9 +1041,9 @@ window.GAME_DATA = (function () {
     },
     {
       // 钟楼：上窄厅 → 中殿 → 下窄厅，Boss 在中殿。进厅只有两条窄门，一条通圣水，一条通怪。
-      name: "钟塔 · 第三枚齿", chapter: 3,
+      name: "钟塔 · 第三只轮", chapter: 3,
       boss: "9", ambient: 'boss',
-      tip: "钟停了。齿站在轴心上，替那根不动的指针守着十二点。",
+      tip: "钟停了。轮站在轴心上，替那根不动的指针守着十二点。",
       map: [
         '###########',
         '###Hhu.H###',
@@ -1065,7 +1065,7 @@ window.GAME_DATA = (function () {
     {
       // 一根竖脊串两只横屋，每只横屋两头各挂一个袋。四个方向，两条通上楼，两条是死路。
       name: "无名塔 · 塔基", chapter: 4,
-      tip: "塔基的石头比齿塔新。有人在你之前来过，把台阶重新砌了一遍。",
+      tip: "塔基的石头比矮塔新。有人在你之前来过，把台阶重新砌了一遍。",
       map: [
         '###########',
         '#E...u...E#',
@@ -1556,9 +1556,9 @@ window.GAME_DATA = (function () {
       echo: '你没立誓。塔不催人，它只把每一层摆在那儿。',
     },
     dmg10: {
-      name: '利齿之誓', emoji: '🦷', tag: '利齿', tier: 't-fang', accent: '#d9925c', path: true, diff: 2, dmgMul: 1.1,
+      name: '利刃之誓', emoji: '🦷', tag: '利刃', tier: 't-fang', accent: '#d9925c', path: true, diff: 2, dmgMul: 1.1,
       desc: '塔里每只怪的伤害 +10%', reward: 6,
-      echo: '你立过利齿：塔里的牙都更利，你照样往里走。',
+      echo: '你立过利刃：塔里的东西都更利，你照样往里走。',
     },
     dmg20: {
       name: '重压之誓', emoji: '🪨', tag: '重压', tier: 't-crush', accent: '#e0745e', path: true, diff: 3, dmgMul: 1.2,
@@ -1790,10 +1790,10 @@ window.GAME_DATA = (function () {
     },
     {
       id: 'clockwork', tier: 'c', name: '钟的心脏', emoji: '⚙️',
-      text: '一整箱齿轮堆在墙角，每只都停在同一格。箱子上写着：余弦十年，勿动。',
+      text: '一整箱铁轮堆在墙角，每只都停在同一格。箱子上写着：余弦十年，勿动。',
       options: [
-        { label: '拨快一格', tip: '攻击 +2，防御 +2，生命 −10%', effect: { atk: 2, def: 2, hpPct: -0.1 }, msg: '齿轮咬合的声音从脚底传上来。塔比刚才年轻了一点。' },
-        { label: '依着字条放下', tip: '回复 25% 生命', effect: { healPct: 0.25 }, msg: '你松开手。箱盖合上时，有一只齿轮自己转了半圈。' },
+        { label: '拨快一格', tip: '攻击 +2，防御 +2，生命 −10%', effect: { atk: 2, def: 2, hpPct: -0.1 }, msg: '轮咬合的声音从脚底传上来。塔比刚才年轻了一点。' },
+        { label: '依着字条放下', tip: '回复 25% 生命', effect: { healPct: 0.25 }, msg: '你松开手。箱盖合上时，有一只轮自己转了半圈。' },
       ],
     },
     {
@@ -1867,5 +1867,11 @@ window.GAME_DATA = (function () {
       : siteOf(r.at, r.tail);
   });
 
-  return { LEGEND, PALETTE, kindColor, TRAITS, monsters, items, relics, altarPool, rings, ringPools, levelExp, floors, chapters, towers, towerOf, floorNo, progressNo, depthText, howtoText, vows, events, shop, npcs, npcOn };
+  // 落脚残影（2026-12-01）：数值从渲染层搬到这里。
+  // 为什么数值属于 data 而不属于 render：间距与寿命本质是**步速的函数**——将来加「加速靴 / 传送」
+  // 这类机制时，残影要跟着变密变短，改的是这一处；tools/trail-check.js 也从这里读，
+  // 量具量的永远是线上真正生效的那组数，不会出现「改了 data 量具还在量旧常数」。
+  const trail = { gap: 0.3, lifeMs: 500, max: 8, alpha: 0.9, falloff: 0.7 };
+
+  return { LEGEND, PALETTE, kindColor, TRAITS, monsters, items, relics, altarPool, rings, ringPools, levelExp, floors, chapters, towers, towerOf, floorNo, progressNo, depthText, howtoText, vows, events, shop, npcs, npcOn, trail };
 })();

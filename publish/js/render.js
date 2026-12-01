@@ -2060,29 +2060,28 @@
   // 只在他真的在走时留（disp 与目标格没重合），站着不动不留，切层清空。
   // 2026-12-01 19:4x 调参：间距 0.42→0.30 格、寿命 360→500ms、上限 5→8 点——
   // 原来走两步才落一个点、半秒前就没了，长走廊会断成几截；现在连续直行是一整条尾巴。
+  // 20:0x 把四个数搬进 data.js：它们是步速的函数（加速/传送要跟着改），量具也读同一份。
   const heroTrail = [];
-  const HERO_TRAIL_MS = 500;
-  const HERO_TRAIL_GAP = 0.3;
-  const HERO_TRAIL_MAX = 8;
+  const TRAIL = (window.GAME_DATA && window.GAME_DATA.trail) || { gap: 0.3, lifeMs: 500, max: 8, alpha: 0.9, falloff: 0.7 };
   function pushHeroTrail(x, y, t) {
     if (!Number.isFinite(x) || !Number.isFinite(y)) return;
     const last = heroTrail[heroTrail.length - 1];
-    if (last && Math.abs(last.x - x) + Math.abs(last.y - y) < HERO_TRAIL_GAP) return;
+    if (last && Math.abs(last.x - x) + Math.abs(last.y - y) < TRAIL.gap) return;
     heroTrail.push({ x: x, y: y, t: t });
-    if (heroTrail.length > HERO_TRAIL_MAX) heroTrail.shift();
+    if (heroTrail.length > TRAIL.max) heroTrail.shift();
   }
   function drawHeroTrail(t) {
-    while (heroTrail.length && t - heroTrail[0].t > HERO_TRAIL_MS) heroTrail.shift();
+    while (heroTrail.length && t - heroTrail[0].t > TRAIL.lifeMs) heroTrail.shift();
     if (!heroTrail.length) return;
     ctx.save();
     for (const p of heroTrail) {
-      const k = 1 - (t - p.t) / HERO_TRAIL_MS;   // 1 → 0
+      const k = 1 - (t - p.t) / TRAIL.lifeMs;   // 1 → 0
       if (k <= 0) continue;
       // 落脚点画成一小片横椭圆（脚印的读法），不是圆点——圆点太像掉在地上的金币/药水。
       // 强度曲线：k^0.7 而不是 k 或 k²。线性衰减到 300ms 时只剩 0.28（像素量具在身后两格量到 2 个点），
       // k² 更早熄；k^0.7 让尾巴前半段保持 0.4 以上、末梢仍然平滑归零。
       const rx = TILE * (0.1 + 0.12 * k);
-      ctx.fillStyle = 'rgba(255, 214, 130, ' + (0.9 * Math.pow(k, 0.7)).toFixed(3) + ')';
+      ctx.fillStyle = 'rgba(255, 214, 130, ' + (TRAIL.alpha * Math.pow(k, TRAIL.falloff)).toFixed(3) + ')';
       ctx.beginPath();
       ctx.ellipse(p.x * TILE + TILE / 2, p.y * TILE + TILE * 0.8, rx, rx * 0.46, 0, 0, Math.PI * 2);
       ctx.fill();
