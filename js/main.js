@@ -252,11 +252,12 @@
     mem.metChars = Array.isArray(mem.metChars) ? mem.metChars : [];
     // 2026-11-28 改名：老档的 metChars 存的是旧名（烛 / 秤 / 炎魔 / 墨妖 / 钟妖 / 碑魔），
     // 直接比真名会让图鉴进度凭空清零——读档时就地迁移，并去重。
-    const CHAR_ALIAS = { 烛: '老者', 长明: '老者', 守灯人: '老者', 秤: '掌柜', 秦权: '掌柜', 炎魔: '守炉的', 裴炬: '守炉的', 墨妖: '抄名的', 沈砚: '抄名的', 钟妖: '看钟的', 顾铎: '看钟的', 碑魔: '刻碑的', 宋铭: '刻碑的' };
+    // 2026-12-01：三只守门的轮原名「锈齿/灰齿/钟齿」（锁上的齿那套说法退役），老档同样要迁。
+    const CHAR_ALIAS = { 烛: '老者', 长明: '老者', 守灯人: '老者', 秤: '掌柜', 秦权: '掌柜', 炎魔: '守炉的', 裴炬: '守炉的', 墨妖: '抄名的', 沈砚: '抄名的', 钟妖: '看钟的', 顾铎: '看钟的', 碑魔: '刻碑的', 宋铭: '刻碑的', 锈齿: '锈轮', 灰齿: '灰轮', 钟齿: '钟轮' };
     mem.metChars = mem.metChars.map((n) => CHAR_ALIAS[n] || n).filter((n, i, a) => a.indexOf(n) === i);
     if (!mem.metChars.length) mem.metChars.push('老者');
     // 塔群：曾经踩过塔门的塔（跨局）。新局先选塔时按它判「哪些塔的门认你」——
-    // 平时只增不减，清档才整份归零；**重置游戏会把它收回到「本局真正拔下的齿」**（见 retainTowersEver）。
+    // 平时只增不减，清档才整份归零；**重置游戏会把它收回到「本局真正走通的塔」**（见 retainTowersEver）。
     // 老档补空数组，首次开新局仍是从锈塔走起。
     mem.towersEver = Array.isArray(mem.towersEver) ? mem.towersEver : [];
     return {
@@ -281,15 +282,15 @@
       },
       hasMet(who) { return mem.metChars.indexOf(who) >= 0; },
       get metChars() { return mem.metChars; },
-      // 塔群：某座塔的齿被拔过（跨局只记一次）。重开一局时它决定塔群里哪几座亮着。
+      // 塔群：某座塔被走通过（跨局只记一次）。重开一局时它决定塔群里哪几座亮着。
       get towersEver() { return mem.towersEver; },
       markTowerEver(id) {
         if (!id || mem.towersEver.indexOf(id) >= 0) return false;
         mem.towersEver.push(id); save(); return true;
       },
       // 重置＝从头开始（2026-12-01 用户报障）：这份跨局记录留整份，重置后的选塔页就会把
-      // 上一局去过的后几座塔照样点亮、还写着「拔过齿」——玩家看到的是「重置了却没重置」。
-      // 所以重置时按「本局真正踩过塔门的齿」整份重写：比本局进度更靠后的塔回到未解锁（置灰）。
+      // 上一局去过的后几座塔照样点亮、还写着「已通关」——玩家看到的是「重置了却没重置」。
+      // 所以重置时按「本局真正走通的塔」整份重写：比本局进度更靠后的塔回到未解锁（置灰）。
       retainTowersEver(ids) {
         const next = [];
         (ids || []).forEach((id) => { if (id && next.indexOf(id) < 0) next.push(id); });
@@ -523,7 +524,7 @@
   function logFloorReach(s) {
     if (!s) return;
     const reached = (s.flags.fr = s.flags.fr || []);
-    // 进度号（1..22）不是塔内层号：三座齿塔各只有 3 层，用 `s.floor + 1` 时
+    // 进度号（1..22）不是塔内层号：三座矮塔各只有 3 层，用 `s.floor + 1` 时
     // 「锈塔第 2 层」与「主塔第 2 层」都会算成 2 —— 同一局里上楼两次只记一次到达。
     const f = D.progressNo(s.floor);
     if (reached.indexOf(f) >= 0) return;
@@ -771,16 +772,16 @@
       10: { root: 138.59, gap: 6600, steps: [[0, 1.2], [1, 0.9], [6, 1.5], [8, 1.8]] },
       11: { root: 130.81, gap: 7400, steps: [[0, 1.5], [3, 1.2], [10, 1.8], [0, 2.2]] },
       12: { root: 123.47, gap: 8400, steps: [[0, 2.0], [7, 2.4], [5, 1.6], [12, 2.8]] },
-      // 三座齿塔（2026-11-28 主题轮）：此前 13–21 没有条目 ⇒ 进塔之后整段音乐静音。
+      // 三座矮塔（2026-11-28 主题轮）：此前 13–21 没有条目 ⇒ 进塔之后整段音乐静音。
       // 每座塔一条自己的动机：锈=磨动的循环、灰=空炉里的三全音、钟=五度走时。
       13: { root: 174.61, gap: 4200, steps: [[0, 0.55], [3, 0.4], [0, 0.65], [7, 0.8]] },   // 锈塔·门厅
-      14: { root: 164.81, gap: 4600, steps: [[0, 0.65], [1, 0.5], [0, 0.75], [6, 0.9]] },    // 锈塔·齿槽（缺齿，半音磨）
+      14: { root: 164.81, gap: 4600, steps: [[0, 0.65], [1, 0.5], [0, 0.75], [6, 0.9]] },    // 锈塔·轮槽（缺轮，半音磨）
       15: { root: 146.83, gap: 6400, steps: [[0, 1.6], [7, 1.9], [3, 1.3], [0, 2.2]] },      // 锈塔·轴心
       16: { root: 155.56, gap: 5400, steps: [[0, 0.9], [6, 0.8], [1, 1.1], [0, 1.5]] },      // 灰塔·炉底
       17: { root: 146.83, gap: 6000, steps: [[0, 1.1], [6, 0.9], [11, 1.3], [0, 1.7]] },     // 灰塔·冷炉
       18: { root: 138.59, gap: 7200, steps: [[0, 1.7], [7, 2.0], [6, 1.5], [0, 2.4]] },      // 灰塔·炉口
       19: { root: 196.0, gap: 5000, steps: [[0, 0.75], [7, 0.95], [12, 1.15], [7, 0.7]] },  // 钟塔·钟摆（五度走时）
-      20: { root: 185.0, gap: 4800, steps: [[0, 0.7], [7, 0.85], [3, 1.05], [12, 1.2]] },   // 钟塔·齿室
+      20: { root: 185.0, gap: 4800, steps: [[0, 0.7], [7, 0.85], [3, 1.05], [12, 1.2]] },   // 钟塔·轮室
       21: { root: 174.61, gap: 7600, steps: [[0, 2.0], [7, 2.3], [12, 1.6], [0, 2.6]] },     // 钟塔·停摆
     };
     // 四塔 46 层：手写 46 条动机既长又会随地图改动漂，改成「每塔一个基音 + 越深越低越慢」派生。
@@ -1671,7 +1672,7 @@
   function setChapterColor(floor) {
     const f = D.floors[floor];
     const ch = f && f.chapter ? D.chapters[f.chapter - 1] : null;
-    // 齿塔没有章节，用塔自己的主色（三座塔三套温度），别让它们都落回同一个金色
+    // 矮塔没有章节，用塔自己的主色（三座塔三套温度），别让它们都落回同一个金色
     const tw = D.towerOf(floor);
     const root = document.documentElement.style;
     root.setProperty('--chapter', ch ? ch.color : (tw.main ? D.PALETTE.gold : tw.color));
@@ -1679,7 +1680,7 @@
   }
 
   // 顶栏的层点只画「当前这座塔」：22 个点在 320 屏上是一条挤不下的虚线。
-  // 主塔 13 个点仍按原样画（含锁芯），齿塔只画 3 个。
+  // 主塔 13 个点仍按原样画（含锁芯），矮塔只画 3 个。
   let dotsTower = '';
   function buildFloorDots(floor) {
     const tw = D.towerOf(floor === undefined ? (Engine.state() ? Engine.state().floor : 0) : floor);
@@ -1704,12 +1705,12 @@
     }
     const vars = { need, atk: s.atk, gap, dmg: pred.damage || 0, hp: s.hp,
       monster: m.name,
-      // 齿塔台词里的「回第几层的旧秤」——写死「第 2 层」会把玩家指到一层空屋（见 stallFloorInTower）
+      // 矮塔台词里的「回第几层的旧秤」——写死「第 2 层」会把玩家指到一层空屋（见 stallFloorInTower）
       stall: stallFloorInTower(s.floor),
       defNow: s.def, defGap: defNeed ? defNeed.to - defNeed.from : 0, per: pred.per || 0, rounds: pred.rounds || 0 };
     const key = defBreak ? 'stuckDef' : 'stuckHp';
-    // 齿塔里没有秦权的摊子：照原话说「我这摊上买训练」「先清怪攒钱」——
-    // 前半句在那儿没人接，后半句也走不通（齿塔零商店、金币无出口）。
+    // 矮塔里没有秦权的摊子：照原话说「我这摊上买训练」「先清怪攒钱」——
+    // 前半句在那儿没人接，后半句也走不通（矮塔零商店、金币无出口）。
     // 换成长明，说三件在塔里真做得到的事：往下走清没打的怪、退到门厅踩塔门出去、看清战前记忆。
     const inTower = !D.towerOf(s.floor).main;
     const speaker = inTower ? '老者' : '掌柜';
@@ -1719,7 +1720,7 @@
     // 说「学了能省三成血」只是让他去记一个当层用不上的词。从第 2 层起才提。
     const blockTip = !s.flags.hasBlock && s.floor >= 1 && s.floor <= 4;
     // 卡关条也要有说话人：无主语的「卡在沈砚这儿？」会被读成怪自己开口（2026-11-20 用户反馈）。
-    // 主塔里诊断数字归秦权（他是管账的），齿塔里没人管账 ⇒ 换长明，与点开后的对白同一个说话人。
+    // 主塔里诊断数字归秦权（他是管账的），矮塔里没人管账 ⇒ 换长明，与点开后的对白同一个说话人。
     renderRich(el.stuckText, defBreak
       ? `${speaker} · 卡在${m.name}这儿？攻击还差 **${gap}** 点（要 ≥ **${need}**）`
       : `${speaker} · 这一战预计掉 **${vars.dmg}** 血，你只有 **${vars.hp}**${defNeed ? ` · 防御再加 **${defNeed.to - defNeed.from}** 就能扛住` : ''}${blockTip ? ' · 学了**格挡**能省下三成血' : ''}`);
@@ -1762,7 +1763,7 @@
     lastPct = pct;
     $('hpText').textContent = `${Math.max(0, Math.round(s.hp))}/${Math.round(maxHp)}`;
     wrap.classList.toggle('low', pct <= 25);
-    // 齿塔的层名本身已经带塔名（「锈塔 · 门厅」），这里不再前置一次塔名——否则读成「锈塔 · 第 1 层 · 锈塔 · 门厅」
+    // 矮塔的层名本身已经带塔名（「锈塔 · 门厅」），这里不再前置一次塔名——否则读成「锈塔 · 第 1 层 · 锈塔 · 门厅」
     el.floorName.textContent = `第 ${D.floorNo(s.floor)} 层 · ${D.floors[s.floor].name}`;
     // 主角卡：立绘只换情绪，切层/掉血才重算 SVG；情绪同时给一句人话状态。
     // 2026-11-24 用户报障：这里原来画的是「长明」——玩家一进塔就变成了守塔人。
@@ -1899,7 +1900,7 @@
     // 纯读：不参与任何计算，也不给非战斗三章添信息（开局预算不受影响）。
     // 2026-11-30 自检·条件与数值面：这一段原写下标区间 9..11——13 层世界的
     // 「第 10–12 层」。22 层扩塔时就没跟着改（那时 9..11 已是主塔第 1–3 层），46 层重排后
-    // 落在灰塔·灰廊/炉口/第二枚齿 ⇒ 徽记在灰塔亮着、说「碑魔白打」；真到名墙→刻名室→第四道锁
+    // 落在灰塔·灰廊/炉口/第二只轮 ⇒ 徽记在灰塔亮着、说「碑魔白打」；真到名墙→刻名室→第四道锁
     // 那三章反而一格都没有。判据改成按数据表派生：决战三章＝塔顶（末层前一层）及其前两章。
     if (el.finalPip) {
       const topIdx = D.floors.length - 2;
@@ -2635,7 +2636,7 @@
       // 按真实回合数播放，每一刀都是真实伤害，长战斗不再被均摊
       const K = Settings.fullRounds ? pred.rounds : Math.min(pred.rounds, m.boss ? 8 : 5);
       // Boss 战中一句（2026-11-28 用户口径：一场最多说一次）。
-      // 原来血量跨 66% / 33% 各插一段过场，小塔之齿那种几刀就完的仗两段横幅几乎连着出；
+      // 原来血量跨 66% / 33% 各插一段过场，小塔的轮那种几刀就完的仗两段横幅几乎连着出；
       // 现在只留一句，压在血条过半时开口（开口那一拍仍会暂停演出，说完接着打）。
       const LINE = info.line || null;
       let lineSaid = false;
@@ -2895,7 +2896,7 @@
     $('endBody').textContent = '';
     // 立过誓的局，死法也带一句誓的回声（文案仍只有 data.js 那一份，与胜局同源）
     // 层号一处换算：深度走 D.depthText（进度号 + 塔名，与榜/挑战码/影子勇者同刻度）。
-    // 曾把 `s.floor`（0 基索引）交给 View 自己 +1：主塔上碰巧对，齿塔（13..21）读出「第 14 层」。
+    // 曾把 `s.floor`（0 基索引）交给 View 自己 +1：主塔上碰巧对，矮塔（13..21）读出「第 14 层」。
     $('endEpi').textContent = `${D.depthText(s.floor)} · 挨了 ${damage} 点。塔不怪你——它只是照章办事。`
       + (vowDef.echo ? ' ' + vowDef.echo : '');
     const score = View.endScoreModel({
@@ -3515,7 +3516,7 @@
       vibrate(20);
       Renderer.flashTile(tx, ty, 'rgba(255,80,80,0.35)', 260);
       Renderer.shake(130, 2.5);
-      // 齿塔里没有秦权（他没进塔），只有他留下的一台旧秤（**本塔**某一层，见 stallFloorInTower）。
+      // 矮塔里没有秦权（他没进塔），只有他留下的一台旧秤（**本塔**某一层，见 stallFloorInTower）。
       // 「去哪儿补」这件事由卡关条那一句（长明 · stuckDefTower）负责主建议，这里只说一句
       // 「塔里也能补」的落点，不再给主塔那套「回第 N 层找秦权」——那在塔内没有落点。
       const inTower = inGearTower();
@@ -3662,14 +3663,14 @@
   const ECHO_SCENE = ['market', 'throne', 'bell', 'namewall'];
 
   // ---------- 商店 ----------
-  // 「此刻是不是在一座齿塔里」——商店标题、让价主语、卡关条都要问这一句。
+  // 「此刻是不是在一座矮塔里」——商店标题、让价主语、卡关条都要问这一句。
   // 三处各写一遍 `!D.towerOf(...).main` 就是同一事实的三份实现（本项目的常见病灶），收成一个出口。
   function inGearTower() {
     const st = Engine.state();
     return !!st && !D.towerOf(st.floor).main;
   }
   // 「回哪台秤上补」在本塔里的落点（按**塔内层号**说，与塔内其它日志同一个刻度）。
-  // 2026-12-01：四处文案写死「第 2 层」——那是「每座齿塔的秤都在第 2 层」这个假设，
+  // 2026-12-01：四处文案写死「第 2 层」——那是「每座矮塔的秤都在第 2 层」这个假设，
   // 而地图上的 `M` 逐塔不同（锈塔第 4 / 灰塔第 2·4·7 / 钟塔第 7），玩家被指去的是一层空屋。
   // 判据：本塔内、当前层及以下最近的那台秤；下面一台都没有就用本塔第一台（往上走也得给落点）。
   function stallFloorInTower(floor) {
@@ -3683,12 +3684,12 @@
   function openShop() {
     shopOpen = true;
     Engine.openShopAt();      // 摊主开口才报价：这一层的行情到此刻才落定（见 engine.dealOf）
-    // 齿塔里没有商人：那台秤是秦权留在塔里的（`M` 砖，位置逐塔不同，见 data.js 的 towers[].floors）。
+    // 矮塔里没有商人：那台秤是秦权留在塔里的（`M` 砖，位置逐塔不同，见 data.js 的 towers[].floors）。
     // 标题跟着塔走，别让玩家在锈塔里读「流浪商人 · 秤」——他人不在，也不该「今天松口」。
     const titleEl = $('shopTitle');
     if (titleEl) titleEl.textContent = inGearTower() ? '⚖️ 塔里的旧秤' : '🏪 流浪商人 · 秤';
-    // 「买在塔里、出塔归位」这行只在齿塔挂出来（文案写在 index.html，这里只开关）。
-    // 为什么必须有：齿塔的强化进 `enterTower` 就被 t.start 重算掉，而退塔 banner 只列了
+    // 「买在塔里、出塔归位」这行只在矮塔挂出来（文案写在 index.html，这里只开关）。
+    // 为什么必须有：矮塔的强化进 `enterTower` 就被 t.start 重算掉，而退塔 banner 只列了
     // 「怪、钥匙、塔里捡的和金币」，唯独没提花掉的钱换来的攻防——玩家会以为这笔投入能带走。
     const noteEl = $('shopNote');
     if (noteEl) noteEl.hidden = !inGearTower();
@@ -3741,7 +3742,7 @@
     });
     const dealEl = $('shopDeal');
     if (dealEl) {
-      // 让价这句在齿塔里要换主语：旧秤不会「松口」，它只是压着一张旧价目
+      // 让价这句在矮塔里要换主语：旧秤不会「松口」，它只是压着一张旧价目
       dealEl.innerHTML = m.deal
         ? (inGearTower()
           ? `旧秤上压着半张价目：<b>${m.deal.name}</b> <s>${m.deal.was}</s> → <b>${m.deal.now}</b>`
@@ -4409,7 +4410,7 @@
   // 必须留在模块层：cfgReset（bindInput 内）与 btnNewRun（boot 内）两个绑定都引用它——
   // 2026-11-17 实测它误留在 bindInput 里时，boot 里的按钮一点就抛
   // ReferenceError: doResetRun is not defined（有存档的老玩家「开新局」必踩）。
-  // 一局走完（通关 / 折戟后点「再来一局」）时把「本局拔过的齿」记进 Meta：新局选塔时它们才亮着。
+  // 一局走完（通关 / 折戟后点「再来一局」）时把「本局走通的塔」记进 Meta：新局选塔时它们才亮着。
   // 只记到塔门（towerClear）也有一份，这里兜住「没踩塔门就走人」的那部分进度。
   // **重置不走这条**：重置要的是「只留本局」，用加法会把上一局的旧记录复活（见下）。
   function retireRun() {
@@ -4765,8 +4766,8 @@
     // 塔的身份一律由层号派生（`D.towerOf`）：46 层重做后 `D.floors[i]` 只剩
     // {name, chapter, tip, map} 四个字段，楼层对象上**没有** `tower` 这一项。
     const twHere = D.towerOf(s.floor);
-    // 塔门就在脚下：齿塔第 1 层那块 `n` 既是进来的门，也是唯一的出路。
-    // 不写这一句，玩家不会知道「打不动守门的齿」时还能回头——他只会以为这局到头了。
+    // 塔门就在脚下：矮塔第 1 层那块 `n` 既是进来的门，也是唯一的出路。
+    // 不写这一句，玩家不会知道「打不动守门的轮」时还能回头——他只会以为这局到头了。
     // （判据原写 `f.tower` ⇒ 恒 undefined，这句提示从来没说过一次；2026-12-01 12:1x 改派生。）
     if (!twHere.main && s.floor === twHere.floors[0]) {
       // 「出塔＝这一趟白走」这句话只在踩到塔门时说得出口（离开弹层是**事后**才弹的）：
@@ -4779,23 +4780,23 @@
     logFloorReach(s);
     Engine.beginFloor();
 
-    // 齿塔第一次进来：播一段进塔对白（每座塔一次）。放在章节剧情之前——
-    // 齿塔没有章节，这两套触发条件互斥。
+    // 矮塔第一次进来：播一段进塔对白（每座塔一次）。放在章节剧情之前——
+    // 矮塔没有章节，这两套触发条件互斥。
     // 2026-12-01 12:1x：判据原来写 `f.tower`，46 层重做后该字段不存在 ⇒ 恒 undefined，
-    // **三座齿塔的进塔对白全成了死代码**（towerRust / towerAsh / towerBell 写了没人播），
+    // **三座矮塔的进塔对白全成了死代码**（towerRust / towerAsh / towerBell 写了没人播），
     // 序章探针 B1 从 11:20 起一直是红的、被当成「序章重播的老红」放了两轮。改按 twHere.id 派生。
     if (!s.flags['towerEntered_' + twHere.id]) {
       s.flags['towerEntered_' + twHere.id] = true;
       Engine.save();
       // 首局不播（标记照置，免得下一层才突然弹出来）：前 3 分钟已有「序章 4 屏 + 薇洛首屏」
       // 两处挡屏对白，第三处就顶破「教学弹窗 ≤2」的硬上限（`pace-audit` 实测 1–3 转红）。
-      // 而这段讲的是三枚齿的由来，对第二局起的回头玩家更有用。
+      // 而这段讲的是三只轮的由来，对第二局起的回头玩家更有用。
       if (!isFirstRun() && twHere.enter && S[twHere.enter]) { playStory(twHere.enter); return; }
     }
 
     // 章节入口 + 关键剧情（2026-11-30 加练·叙事：全部改成「塔 + 塔内层号」派生）。
     // 旧写法拿 s.floor 直接比层号（3 / 6 / 9 / 12），那是 13 层世界的绝对索引；四塔重排（5/8/13/20）后
-    // 它们指向完全不相干的地方——最刺眼的是第 12 层：那是灰塔末层、第二枚齿的门口，
+    // 它们指向完全不相干的地方——最刺眼的是第 12 层：那是灰塔末层、第二只轮的门口，
     // 长明却在那儿念「你带下来几道锁」的锁芯台词（锁芯在第 46 层）。
     // 长明的五个幽灵屏（candle1/3/4/5）只有踩到地图上的 `G` 格才会播，而 46 张新图里一枚 `G` 都没有
     // ⇒ 五屏全成了「写了没播」。这里改由楼层锚点接住（地图不动、sim 不受影响）。
@@ -4809,7 +4810,7 @@
     // 旧锚点把它和 ch2 一起塞在锈塔秤房，画面里根本没有那扇门。挪到灰塔第 5 层「余温」（屋门是红的）。
     if (at('ash', 5) && !s.flags.candle2) { s.flags.candle2 = true; s.flags.secret1 = true; seq.push('candle2'); }
     // 钟塔中段：十三层里此前只有进塔那一屏，中段十二层零叙事。这一屏埋「有人在数步子」，
-    // 钟齿（塔内第 13 层）那句「四千三百二十一步」是它的回收点——一埋一收，隔九层。
+    // 钟轮（塔内第 13 层）那句「四千三百二十一步」是它的回收点——一埋一收，隔九层。
     // 锚点取钟塔第 4 层：那层的楼层取景本来就是钟楼（`bell`），说「满墙是钟」时背景对得上；
     // 第 7 层是钟塔唯一的货摊层（`M` 砖），挪过去就成了「台词说钟、画面是秤」。
     if (at('bell', 4) && !s.flags.bellCount) { s.flags.bellCount = true; seq.push('bellCount'); }
@@ -4911,7 +4912,7 @@
         // 红钥匙是**零余量**资源：地图上 6 把对 6 道门、一把不多（黄钥匙有富余，红钥匙没有）。
         // 于是「先开了可绕的那道，回头撞上必开的」就是**真的**卡住——而全作没有一处告诉玩家
         // 「秤上还能再买一把」（`rkey` 45 金、每次 +8，`D.shop` 里一直有货）。
-        // 只在四个条件同时成立时说：缺的是红钥匙、手里一把都没有、**在主塔**（齿塔的货架只上
+        // 只在四个条件同时成立时说：缺的是红钥匙、手里一把都没有、**在主塔**（矮塔的货架只上
         // `potion/atk/def`，红钥匙在那儿根本买不到）、本塔下面还够得着一台秤。
         // 同一座塔只说一次（存进 flags）；没秤的塔不出声——那儿确实没有第二次机会，说「回去买」才是骗人。
         if (!(s.keys.r > 0) && /红钥匙/.test(ev.msg)) {
@@ -4942,7 +4943,7 @@
         break;
       case 'floor':
         Sound.play('door');
-        // 齿塔的塔门：不换层，先结算齿印，再回塔群选下一座。
+        // 矮塔的塔门：不换层，先结算印记，再回塔群选下一座。
         if (ev.at && ev.at.towerClear) {
           const r = Engine.towerClear();
           if (r) {
@@ -4952,11 +4953,11 @@
             const line = (S[r.tower.clear] || []).join('');
             openTower(`<b>${r.tower.name} · 走通了</b><br>${line}<br>`
               + (r.first
-                ? `获得齿印「${r.mark.emoji} ${r.mark.name}」 · 攻 +${r.mark.atk} / 防 +${r.mark.def} / 上限 +${r.mark.maxHp}，带进下一座塔`
-                : '这座塔你已经走通过——齿印还在。'), { newMark: r.first });
-            // 拔齿那一套只给「第一次」：`first=false` 时面板正文写的是「这座塔你已经走通过」，
+                ? `获得「${r.mark.emoji} ${r.mark.name}」 · 攻 +${r.mark.atk} / 防 +${r.mark.def} / 上限 +${r.mark.maxHp}，带进下一座塔`
+                : `这座塔你已经走通过——「${r.mark.emoji} ${r.mark.name}」还带着。`), { newMark: r.first });
+            // 走通那一套只给「第一次」：`first=false` 时面板正文写的是「这座塔你已经走通过」，
             // 而演出（遗物音 + 两段震动 + 白脉冲 + 日志「走通了」）照旧全给 —— 重玩一座走通过的塔，
-            // 每次踩门都像又拿到一枚齿印，与同一屏那句话说反（2026-11-29 焦点A 手感回归）。
+            // 每次踩门都像又拿到一枚印记，与同一屏那句话说反（2026-11-29 焦点A 手感回归）。
             if (r.first) {
               Sound.play('relic');
               vibrate([10, 30, 10, 30]);
@@ -4969,8 +4970,8 @@
           }
           break;
         }
-        // 齿塔第一层的下楼：退出这座塔，回塔群重选（进度从这座塔第 1 层重来）。
-        // 这是「打不动守门的齿」时唯一的退路，所以出去这一下必须有一句话，
+        // 矮塔第一层的下楼：退出这座塔，回塔群重选（进度从这座塔第 1 层重来）。
+        // 这是「打不动守门的轮」时唯一的退路，所以出去这一下必须有一句话，
         // 不能只是面板重新铺一遍（玩家会以为自己误触了什么）。
         if (ev.at && ev.at.towerExit) {
           const ex = Engine.towerExit();
@@ -5038,7 +5039,7 @@
         // 每座塔的**第一副摊子**各有一段首会（按塔发，不按层号）。
         // 老写法是 `{2:'merchant',7:'merchant2',10:'merchant3',12:'merchant4'}`——13 层世界的下标，
         // 46 层重排后那四个数全落在锈塔/灰塔（锈塔 1 副 + 灰塔 3 副），于是秦权四段在头 12 层一口气播完，
-        // 而主塔三副摊与三座齿塔的旧秤走的是「沉默」那条分支（实测 rec.dialog 三处全 false）。
+        // 而主塔三副摊与三座矮塔的旧秤走的是「沉默」那条分支（实测 rec.dialog 三处全 false）。
         // 四段本来就按「往上」递进（活人 → 空摊纸条 → 越往上越贵 → 最后一副），所以一座塔一段最贴原意。
         const SHOP_INTRO_BY_TOWER = { rust: 'merchant', ash: 'merchant2', bell: 'merchant3', main: 'merchant4' };
         const intro = SHOP_INTRO_BY_TOWER[D.towerOf(s.floor).id];
@@ -5739,7 +5740,7 @@
 
   // ---------- 立誓 ----------
   // 2026-11-26 用户定稿：面板分成两块，回答两个不同的问题——
-  //   ① 开局三路（不立誓 / 利齿 / 重压）：免费、永远可走、难度递增（负代价在 vows[].dmgMul，
+  //   ① 开局三路（不立誓 / 利刃 / 重压）：免费、永远可走、难度递增（负代价在 vows[].dmgMul，
   //      描述里的百分比必须与它同源），越难走通关留下的 ✦ 越多。首局就能选。
   //   ② 五条助力：**纯增益**、不带任何负面代价，用 ✦ 逐条买下后永久可选，且不再额外给 ✦。
   // 锁着的助力也必须把名字 / 档位 / 规则 / 价目全写在脸上（不许有看不到内容的誓约）。
@@ -5827,7 +5828,7 @@
   // ---------- 塔群 ----------
   // 2026-11-28 二改（用户定稿）：塔群挪到立誓之前——先看见要走哪座塔，再为它立誓。
   //   ① 新局 / 重开 / 重置（fresh）：面板是「选塔」。此时可能还没有存档，
-  //      可进哪座按「曾经拔过的齿」(Meta.towersEver) 算；点一座 → 进它的立誓页。
+  //      可进哪座按「曾经走通过的塔」(Meta.towersEver) 算；点一座 → 进它的立誓页。
   //   ② 塔内（踩塔门 / 从塔底退出）：状态从本局存档现算，点塔直接换塔，不立誓。
   // 每次打开都重画，不缓存上一屏点过哪座——进度只有 Meta 与存档两个真源。
   const towerOpenEver = (t, ever) => {
@@ -5886,11 +5887,11 @@
     el.towerBanner.hidden = !banner;
     el.towerBanner.innerHTML = banner || '';
     el.towerMarks.hidden = !marks.length;
-    // 刚刚拔下来的那枚齿印要「到手一下」：塔门结算与棋盘白脉冲同帧，而暗幕 0.88 压在上面，
+    // 刚刚拔下来的那枚印记要「到手一下」：塔门结算与棋盘白脉冲同帧，而暗幕 0.88 压在上面，
     // 脉冲的可见度只剩 0.086（等于看不见）⇒ 演出得挂在这一层，不能指望画布那边。
     const freshMark = !!(opts && opts.newMark) && marks.length > 0;
     el.towerMarks.innerHTML = marks.length
-      ? `<span>齿印</span>` + marks.map((m) => `<span>${m.emoji} ${m.name}</span>`).join('')
+      ? `<span>带进下一座塔</span>` + marks.map((m) => `<span>${m.emoji} ${m.name}</span>`).join('')
       : '';
     if (freshMark) el.towerMarks.lastElementChild.classList.add('new');
     el.towerList.innerHTML = D.towers.map((t) => {
@@ -5998,7 +5999,7 @@
   function chooseVow(id) {
     const v = D.vows[id];
     if (!v) return;
-    // 只有「用 ✦ 解锁的助力」有锁；开局三路（无誓 / 利齿 / 重压）永远可走。
+    // 只有「用 ✦ 解锁的助力」有锁；开局三路（无誓 / 利刃 / 重压）永远可走。
     // 点一下买下、再点一下立誓：多这一步，避免误触把币花掉还立刻开局。
     if (v.ember && !Meta.has(id)) {
       // 首局余烬必为 0：这里兜住键盘 Enter 与任何未来入口，话术指出去处而不是报差额

@@ -526,8 +526,8 @@ ok(today.rows.length === 1 && today.rows[0].name === '你', '今日档只收同�
 ok(today.rows[0].vowTag === '', '今日档自己那局（不立誓）不挂徽记');
 ok(today.note.indexOf(V.NOTE_DAILY) === 0, '今日档带「零点换塔」那句解释');
 // 今日档说明句·2026-12-01 18:2x 加练社交：旧句收在「所以『今天谁走得远』仍能比」上，
-// 而**选哪座塔就决定了这一局的天花板**（齿塔走到头 5 / 13 / 26 进度号，无名塔 46），
-// 榜按 `r.floor` 排 ⇒ 选齿塔的人在今日档永远追不上走过 26 层的人。旧句读起来像「随便挑」，
+// 而**选哪座塔就决定了这一局的天花板**（矮塔走到头 5 / 13 / 26 进度号，无名塔 46），
+// 榜按 `r.floor` 排 ⇒ 选矮塔的人在今日档永远追不上走过 26 层的人。旧句读起来像「随便挑」，
 // 玩家会把自己选错当成没打好。判据分三层：前提真的成立（尺子有牙）／说明句点明代价／不再写死层数。
 {
   const vm2 = require('vm'), fsc = require('fs'), pthc = require('path');
@@ -540,9 +540,9 @@ ok(today.note.indexOf(V.NOTE_DAILY) === 0, '今日档带「零点换塔」那句
   const gearCeil = towers2.filter((t) => !t.main).reduce((m, t) => Math.max(m, lastOf(t)), 0);
   const mainCeil = mainT2 ? lastOf(mainT2) : 0;
   ok(gearCeil > 0 && mainCeil > gearCeil,
-    `今日档说明句的前提成立：齿塔封顶 ${gearCeil} 层 < 主塔 ${mainCeil} 层（选哪座塔决定天花板）`);
-  ok(/齿塔/.test(V.NOTE_DAILY) && /层数就短|走到第几层/.test(V.NOTE_DAILY),
-    '今日档说明句点明代价：榜按走到第几层排，齿塔层数短');
+    `今日档说明句的前提成立：矮塔封顶 ${gearCeil} 层 < 主塔 ${mainCeil} 层（选哪座塔决定天花板）`);
+  ok(/矮塔/.test(V.NOTE_DAILY) && /层数就短|层数短|走到第几层/.test(V.NOTE_DAILY),
+    '今日档说明句点明代价：榜按走到第几层排，矮塔层数短');
   ok(V.NOTE_DAILY.indexOf('仍能比') < 0, '今日档说明句不再用「仍能比」抹掉塔选择的代价');
   ok(!/\d+\s*层/.test(V.NOTE_DAILY), '今日档说明句不写死层数（地图重排后那句话就不成立了）');
 }
@@ -609,7 +609,7 @@ const REAL_VOWS = (() => {
 {
   const paid = {
     none: { name: '不立誓', tag: '' },
-    dmg10: { name: '利齿之誓', tag: '利齿' },
+    dmg10: { name: '利刃之誓', tag: '利刃' },
     ascetic: { name: '苦行之誓', tag: '苦行', ember: 24 },
   };
   const aidBoard = V.boardModel({
@@ -993,12 +993,16 @@ ok(prepTry && prepCatch, 'openPrep 装配段有 catch，且 catch 里一定先�
   ok(/heroTrail\.length = 0/.test(noCmtR) && trailAt > 0 && trailAt < glowAt,
     '落脚残影画在人物/光晕之前，换层清空');
   // 残影的密度/寿命（2026-12-01 19:4x）：0.42 格 / 360ms / 5 点在长走廊上会断成几截，
-  // 调到 0.3 / 500 / 8。改小任意一项，tools/trail-check.js 的像素量具会红，这条先拦在源码层。
-  const tgap = Number((noCmtR.match(/HERO_TRAIL_GAP = ([\d.]+)/) || [])[1]);
-  const tlife = Number((noCmtR.match(/HERO_TRAIL_MS = (\d+)/) || [])[1]);
-  const tmax = Number((noCmtR.match(/HERO_TRAIL_MAX = (\d+)/) || [])[1]);
+  // 调到 0.3 / 500 / 8。数值只许在 data.js 一份（间距是步速的函数），渲染层读 GAME_DATA.trail。
+  const dataFx = readSrc('js/data.js');
+  const tdef = (dataFx.match(/const trail = \{([^}]*)\}/) || [])[1] || '';
+  const tgap = Number((tdef.match(/gap:\s*([\d.]+)/) || [])[1]);
+  const tlife = Number((tdef.match(/lifeMs:\s*(\d+)/) || [])[1]);
+  const tmax = Number((tdef.match(/max:\s*(\d+)/) || [])[1]);
   ok(tgap > 0 && tgap <= 0.32 && tlife >= 450 && tmax >= 8,
     `残影参数够密（间距 ${tgap || '?'} 格 ≤0.32 / 寿命 ${tlife || '?'}ms ≥450 / 上限 ${tmax || '?'} 点 ≥8）`);
+  ok(/GAME_DATA\.trail/.test(noCmtR) && !/HERO_TRAIL_(MS|GAP|MAX)/.test(noCmtR),
+    '残影参数只有 data.js 一份（渲染层读 GAME_DATA.trail，不再抄第二份常数）');
   ok(!/ctx\.drawImage\(bgCanvas/.test(noCmtR) || /if \(bgCanvas && bgCanvas\.width > 0/.test(noCmtR),
     '空/零尺寸的静态层不许直接 drawImage（会抛 InvalidStateError 打断整帧）');
 }
@@ -3846,23 +3850,25 @@ ok(mainSrc.indexOf("searchParams.set('rival'") < 0, 'main.js 不许自己拼链�
   ok((S2.towerRust || []).length <= 5, `开局第一段 ≤5 句（实测 ${(S2.towerRust || []).length} 句）`);
 }
 
-// ---------- 齿印 ≠ 塔印：两个刻度不许共用一个词（2026-11-28 叙事加练）----------
-// 齿塔通关发的那枚成长印（锈印/灰印/钟印，加攻/防/上限）与 sealOf 的四档评价
+// ---------- 「塔印」这个词只留给结算：塔门给的印直接报名字（2026-11-28 叙事加练 / 2026-12-01 改口）----------
+// 矮塔走通发的那枚成长印（锈印/灰印/钟印，加攻/防/上限）与 sealOf 的四档评价
 // （粗印/留名/守灯/无痕，只看这一局做到了什么）在 2026-11-28 之前**都叫「塔印」**：
 // 塔群面板的印记行、塔门结算横幅、结算页的 label 同字不同义，玩家没法从字面分出哪个是哪个，
-// 「下一枚塔印还差什么」还会被读成「下一座齿塔」。齿塔那一套改叫齿印，结算那一套留塔印。
-ok(mainSrc.indexOf('获得齿印') >= 0 && mainSrc.indexOf('获得塔印') < 0, '塔门结算的成长印叫「齿印」（不再叫塔印）');
-ok(mainSrc.indexOf('齿印还在') >= 0 && mainSrc.indexOf('塔印还在') < 0, '「这枚齿你已经拔过」那句回执也跟着改口');
-ok(/towerMarks[\s\S]{0,140}<span>齿印<\/span>/.test(mainSrc), '塔群面板的印记行标题＝齿印');
+// 「下一枚塔印还差什么」还会被读成「下一座矮塔」。
+// 2026-12-01 起连「齿印」这个总称也不要了（用户：「不要选齿这种说法了」）——横幅直接报印的名字，
+// 面板那一行标题写去处（带进下一座塔），结算那一套独占「塔印」。
+ok(mainSrc.indexOf('获得「') >= 0 && mainSrc.indexOf('获得塔印') < 0, '塔门结算直接报印的名字，不再叫「塔印」');
+ok(mainSrc.indexOf('还带着') >= 0 && mainSrc.indexOf('塔印还在') < 0, '重走一座塔的回执也报名字（「锈印」还带着）');
+ok(/towerMarks[\s\S]{0,140}<span>带进下一座塔<\/span>/.test(mainSrc), '塔群面板的印记行标题＝带进下一座塔');
 // 塔门横幅一句话里原先套着两个冒号：「获得齿印「⚙ 锈印」：下一座塔起始：攻 +2 / 防 +2 / 上限 +150」。
 // 数值改成直读 mark 的字段——desc 是文档口径（含「下一座塔起始：」这个前缀），拼进句子就会双冒号，
 // 而且「下一座塔起始」在塔群面板上说本身就是废话。
-ok(/获得齿印「\$\{r\.mark\.emoji\} \$\{r\.mark\.name\}」 · 攻 \+\$\{r\.mark\.atk\}/.test(mainSrc),
+ok(/获得「\$\{r\.mark\.emoji\} \$\{r\.mark\.name\}」 · 攻 \+\$\{r\.mark\.atk\}/.test(mainSrc),
   '塔门横幅的数值直读 mark 字段（攻/防/上限），不再拼 desc');
 {
   const dataSrcT = require('fs').readFileSync(require('path').join(__dirname, '..', 'js', 'data.js'), 'utf8');
-  ok(dataSrcT.indexOf('通关只带走一枚「齿印」') >= 0 && dataSrcT.indexOf('通关只带走一枚「塔印」') < 0,
-    'data.js 的塔群结构约定也用齿印（下一轮改塔的人先读到它）');
+  ok(dataSrcT.indexOf('通关只带走一枚「印记」') >= 0 && dataSrcT.indexOf('通关只带走一枚「塔印」') < 0,
+    'data.js 的塔群结构约定也不用「塔印」（下一轮改塔的人先读到它）');
 }
 
 // ---------- 同一条事实只许一种说法（跨章比对出来的三处，2026-11-28）----------
@@ -3895,7 +3901,7 @@ ok(storySrcTop.indexOf('又松了一寸') < 0, '松的刻度一条线（半寸 �
   const S3 = ctx3.window.STORY;
   const flat3 = (arr) => (arr || []).map((x) => (Array.isArray(x) ? x[1] : x)).join('');
   ok(!/不是力气/.test(flat3(S3.afterRust)),
-    '拔齿后的台词不说「不是力气」（齿印＝攻 +2 / 防 +2 / 上限 +150，横幅同一屏就写着）');
+    '走通后的台词不说「不是力气」（齿印＝攻 +2 / 防 +2 / 上限 +150，横幅同一屏就写着）');
   ok(/矮塔/.test(S3.endingPlain.body), '冷结局回过三座齿塔（此前两个结局一个字没提它们）');
   ok(/灰/.test(S3.endingTrue.body), '真结局回过灰塔「烧掉的名字」（本作母题的反面）');
 }
@@ -3949,7 +3955,7 @@ ok(/busyState: \(\) => \(\{ battle: battleBusy/.test(mainSrc),
     '进出这道门各有一句话（进塔 log + 出塔 banner），不作静默处理');
   // 2026-11-29 焦点A：这两个分支原先「静默」与「全给」都反了——
   // ①退塔（唯一退路）零声音零震动，整屏换面板时静音设备上等于「点了没反应」；
-  // ②重玩拔过齿的塔踩门仍播全套拔齿演出（遗物音+两段震动+白脉冲+日志「齿断了」），
+  // ②重玩走通过的塔踩门仍播全套演出（遗物音+两段震动+白脉冲+日志「走通了」），
   //   而同一屏正文写的是「这枚齿你已经拔过」——反馈与事实相反。
   {
     const exBr = mn.slice(mn.indexOf("ev.at.towerExit"), mn.indexOf('惜挡之环：这一层一次格挡都没动'));
@@ -3962,7 +3968,7 @@ ok(/busyState: \(\) => \(\{ battle: battleBusy/.test(mainSrc),
     ok(guard > -1 && inner.length > 0 && /Sound\.play\('relic'\)/.test(inner) && /Renderer\.pulse\(\)/.test(inner),
       '拔齿演出（遗物音/震动/脉冲/「齿断了」）只在 first 分支里，重玩不给第二次');
     ok(/Sound\.play\('door'\)/.test(clr.slice(guard)),
-      '重玩拔过齿的塔踩门仍有一下门声（不是无声换屏）');
+      '重玩走通过的塔踩门仍有一下门声（不是无声换屏）');
     // 退塔横幅原先只说「怪也都回来了」，而 enterTower 归零的是四样：怪物 / 钥匙 / 塔里捡的（relic_、buy_）/ 金币。
     ok(/怪、钥匙、塔里捡的和金币都归位/.test(mn),
       '退塔横幅把四样账都说清（怪 / 钥匙 / 塔里捡的 / 金币——与 enterTower 的归零范围同一份清单）');
@@ -3983,7 +3989,7 @@ ok(/busyState: \(\) => \(\{ battle: battleBusy/.test(mainSrc),
   ok(/\{ newMark: r\.first \}/.test(mainSrc),
     '塔门结算把「这枚齿第一次拔」传给塔群面板');
   ok(/if \(freshMark\) el\.towerMarks\.lastElementChild\.classList\.add\('new'\)/.test(mainSrc),
-    '拿到新齿印的那一枚挂上 .new');
+    '拿到新印记的那一枚挂上 .new');
   ok(/\.tower-marks \.new \{ animation: markIn/.test(cssSrc) && /@keyframes markIn/.test(cssSrc),
     '新齿印有独立入场动画（markIn）');
 }

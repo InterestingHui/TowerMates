@@ -109,10 +109,10 @@
     const mapSeed = opts && typeof opts.seed === 'number' ? opts.seed : (Math.random() * 1e9) | 0;
     // 今日一塔：带着日期键进来，本局的地图换位 / 路遇 / 锁环与祭坛候选 / Boss 台词全部按同一颗种子复现
     const daily = opts && typeof opts.daily === 'string' && opts.daily ? opts.daily : null;
-    // 2026-11-28 多塔：新局从第一座齿塔（锈塔）开始，属性取该塔的起始值。
-    // 主塔的 12 层索引没有动，齿塔接在末尾（13–21），所以这里只是把起点从 0 换成 13。
-    // opts.tower：工具/单测可以直接从主塔开局（默认仍是玩家路径：第一座齿塔）。
-    // opts.carry：玩家从「打过的小塔」直接开局时，把它前面的塔视为已拔齿——齿印一并带上。
+    // 2026-11-28 多塔：新局从第一座矮塔（锈塔）开始，属性取该塔的起始值。
+    // 主塔的 12 层索引没有动，矮塔接在末尾（13–21），所以这里只是把起点从 0 换成 13。
+    // opts.tower：工具/单测可以直接从主塔开局（默认仍是玩家路径：第一座矮塔）。
+    // opts.carry：玩家从「打过的小塔」直接开局时，把它前面的塔视为已走通——印记一并带上。
     //   这样从灰塔开局是 16/14/1350（14/12/1200 + 锈印），和文档里的成长曲线同一条线；
     //   工具不传 carry，从主塔开局仍是 10/10/1000 的裸基线（单测与 sim --main 要的是原始数值）。
     const first = (opts && opts.tower && D.towers.find((t) => t.id === opts.tower)) || D.towers[0];
@@ -131,7 +131,7 @@
         hasBlock: false, mapSeed: mapSeed,
         rngSeed: daily ? mapSeed : null, rngN: daily ? 0 : null,
         daily: daily,
-        // 塔群进度：当前塔 / 已通关的齿塔 / 已带走的齿印
+        // 塔群进度：当前塔 / 已通关的矮塔 / 已带走的印记
         tower: first.id,
         towersCleared: first.main ? ['rust', 'ash', 'bell'] : pre.map((t) => t.id),
         marks: pre.map((t) => t.mark.id),
@@ -150,7 +150,7 @@
     forceNextWrite = true;
     // 主塔前 3 层「先走哪边、先捡什么」每局都不同（今日一塔=同一天同一座塔）：
     // 第 1 层用主种子（工具场景传 seed 0 即原版布局），第 2/3 层各派生一颗子种子。
-    // 齿塔不洗牌：三座小塔是教学，每局同一张图才教得会。
+    // 矮塔不洗牌：三座小塔是教学，每局同一张图才教得会。
     shufflePickups(s.maps[0], mapSeed);
     shufflePickups(s.maps[1], subSeed(mapSeed, SUBSEED_F2));
     shufflePickups(s.maps[2], subSeed(mapSeed, SUBSEED_F3));
@@ -163,9 +163,9 @@
 
   // ---------- 入口落点（两条路径共用）----------
   // 主塔第 1 层的 `@` 只是「起点标记」，清掉就行。
-  // 齿塔第 1 层的 `n` 不一样：它既是进来的门，也是**出塔的门**（踩上去 ⇒ changeFloor(-1)
+  // 矮塔第 1 层的 `n` 不一样：它既是进来的门，也是**出塔的门**（踩上去 ⇒ changeFloor(-1)
   // ⇒ towerExit）。原先两条路径都把它清成 `.`，等于「进塔那一刻出口就没了」——
-  // 打到一半打不动守门的齿时，唯一的出路只剩送死（2026-11-29 加练游戏性修）。
+  // 打到一半打不动守门的轮时，唯一的出路只剩送死（2026-11-29 加练游戏性修）。
   // 现在：门留着，人就站在门上——和「上楼落在目标层的 n 砖上」是同一条惯例，
   // 不引入第二种落点规则（试过「站到门旁边那一格」，锈塔/灰塔的门厅是齿轮的一条窄槽，
   // 左右都是墙、头上就是怪，等于把第一次移动变成强制战斗）。
@@ -183,9 +183,9 @@
   }
 
   // ---------- 塔群 ----------
-  // 齿塔独立成长：进塔时属性回到该塔的 start，只带走已获得的齿印。
+  // 矮塔独立成长：进塔时属性回到该塔的 start，只带走已获得的印记。
   // 这样新手不会在塔一攒的属性把塔三打穿，也不会因为「换塔」觉得自己忽然变弱——
-  // 每座塔的起始值本身在递增，齿印是额外的、明写在结算页上的那一份。
+  // 每座塔的起始值本身在递增，印记是额外的、明写在结算页上的那一份。
   const towerById = (id) => D.towers.find((t) => t.id === id) || null;
   function markBonus() {
     const ids = (s && s.flags && s.flags.marks) || [];
@@ -242,7 +242,7 @@
       s.maps[fi] = D.floors[fi].map.map((row) => row.split(''));
     });
     // 与 newGame 完全同一步（抽成 standAtEntry，两份实现不许一份留门一份清门）：
-    // 齿塔的门留着，人站在门旁边——否则「进塔即锁死」，打不动守门的齿就只能送死。
+    // 矮塔的门留着，人站在门旁边——否则「进塔即锁死」，打不动守门的轮就只能送死。
     const p = standAtEntry(s.maps[s.floor], t.main ? '@' : 'n', !t.main);
     s.x = p.x; s.y = p.y;
     s.over = false; s.won = false; s.ending = null;
@@ -252,7 +252,7 @@
     emit('newgame');
     return { ok: true, tower: t, marks: b };
   }
-  // 踩上塔门：记通关、发齿印。重复进已通关的塔不会再发一次。
+  // 踩上塔门：记通关、发印记。重复进已通关的塔不会再发一次。
   function towerClear() {
     const t = s ? D.towerOf(s.floor) : null;
     if (!t || t.main) return null;
@@ -364,7 +364,7 @@
     const f = p.flags;
     if (!Array.isArray(f.rings)) f.rings = [];
     else f.rings = f.rings.filter((x) => typeof x === 'string');
-    // 塔群进度：老档没有这三个字段 = 已经在主塔里的人（按已通关三座齿塔补），
+    // 塔群进度：老档没有这三个字段 = 已经在主塔里的人（按已通关三座矮塔补），
     // 这样老玩家读档不会被扔回锈塔第 1 层。
     const towerIds = D.towers.map((t) => t.id);
     if (typeof f.tower !== 'string' || towerIds.indexOf(f.tower) < 0) f.tower = 'main';
@@ -767,7 +767,7 @@
   }
 
   // 战中一句（2026-11-28 用户口径：一场最多说一次）。
-  // 原来按血量 66% / 33% 各插一段过场——小塔之齿那种几刀就打完的仗，两段横幅几乎连着出，
+  // 原来按血量 66% / 33% 各插一段过场——小塔的轮那种几刀就打完的仗，两段横幅几乎连着出，
   // 读起来是「刚掉一点血就开口，还没喘气又开口」。现在整场只挑一句，压在血条过半时开口；
   // 台词池四句，每局抽一句：同一局重进这一战不变，换一局听到别的。
   function bossLine(ch) {
@@ -975,7 +975,7 @@
     return true;
   }
 
-  // 塔内连续、塔间断开：齿塔接在主塔之后（13–21），所以「上一层」不再等于 floor+1。
+  // 塔内连续、塔间断开：矮塔接在主塔之后（13–21），所以「上一层」不再等于 floor+1。
   // 塔的最后一层不出这个函数——那里是塔门，由 changeFloor 拦下走结算。
   function nextFloorOf(f) {
     const tw = D.towerOf(f);
@@ -997,11 +997,11 @@
   function changeFloor(dir) {
     const from = s.floor;
     const fromTower = D.towerOf(from);
-    // 齿塔的最后一层：u 是「塔门」，不是楼梯——不换层，交给 UI 结算齿印并回塔群。
+    // 矮塔的最后一层：u 是「塔门」，不是楼梯——不换层，交给 UI 结算印记并回塔群。
     if (dir > 0 && !fromTower.main && from === fromTower.floors[fromTower.floors.length - 1]) {
       return { towerClear: fromTower.id, floor: from, x: s.x, y: s.y, heal: 0, gold: 0 };
     }
-    // 齿塔的第一层：往下走＝退出这座塔（回塔群），进度从本塔第 1 层重来。
+    // 矮塔的第一层：往下走＝退出这座塔（回塔群），进度从本塔第 1 层重来。
     if (dir < 0 && !fromTower.main && from === fromTower.floors[0]) {
       return { towerExit: fromTower.id, floor: from, x: s.x, y: s.y, heal: 0, gold: 0 };
     }
@@ -1102,7 +1102,7 @@
     if (damage > 0 && hasRelic('ward')) damage = Math.max(1, Math.floor(damage * 0.88));
     // 铁壁之誓：每场承伤 −12%。写进基础承伤，预测 / 实战 / 缠斗账读的是同一个数
     if (damage > 0 && vow() === 'guard') damage = Math.max(1, Math.round(damage * D.vows.guard.takeMul));
-    // 开局三路的难度乘区（利齿 +10% / 重压 +20%）：只加怪物伤害，同样写进基础承伤
+    // 开局三路的难度乘区（利刃 +10% / 重压 +20%）：只加怪物伤害，同样写进基础承伤
     const vd = D.vows[vow()];
     if (damage > 0 && vd && vd.dmgMul && vd.dmgMul !== 1) damage = Math.max(1, Math.round(damage * vd.dmgMul));
     return {
@@ -1373,7 +1373,7 @@
 
   // ---------- 层阶之钥：在走过的楼层之间跳 ----------
   // 2026-11-28 多塔：进度按「当前这座塔」记，不按全局平铺索引。
-  // 旧实现读 maxFloor（全局最高），玩家拔完三枚齿后进主塔，行囊里的 Q 会把
+  // 旧实现读 maxFloor（全局最高），玩家走完三座矮塔后进主塔，行囊里的 Q 会把
   // 主塔 13 层全算成「走过」——能从第 1 层直接跳到碑魔面前，也能跳进别的塔。
   // towerMax 是每座塔自己的一份足迹；旧档没有这份字段时按塔的入口层算。
   function towerMaxOf(t) {
@@ -1435,7 +1435,7 @@
 
   // ---------- 测试版跳层（2026-11-29）----------
   // 与 jumpTo 的区别：不看层阶之钥、不看走过没走过、可以跨塔。
-  // 跨塔时按那座塔的起始属性重开（带已得齿印）——否则拿塔一的 10/10 进塔四，
+  // 跨塔时按那座塔的起始属性重开（带已得印记）——否则拿塔一的 10/10 进塔四，
   // 一进层就被第一只怪带走，测出来的东西全是假的。
   function devJump(target) {
     if (!s) return { type: 'refuse', msg: '没有进行游戏' };
@@ -1443,7 +1443,7 @@
     if (!t || target < 0 || target >= D.floors.length) return { type: 'refuse', msg: '没有那一层' };
     const changing = t.id !== s.flags.tower;
     if (changing) {
-      // 先定「哪些齿已经拔过」，再算齿印——顺序反了会让塔四按无印的 22/20 开局
+      // 先定「哪些塔已经走通」，再算印记——顺序反了会让塔四按无印的 22/20 开局
       const pre = D.towers.filter((x) => !x.main && x.order < t.order).map((x) => x.id);
       s.flags.towersCleared = t.main ? D.towers.filter((x) => !x.main).map((x) => x.id) : pre;
       s.flags.marks = D.towers.filter((x) => !x.main && s.flags.towersCleared.indexOf(x.id) >= 0).map((x) => x.mark.id);
@@ -1812,7 +1812,7 @@
     // 击杀计数与战意照常（人确实倒了），掉金/遗物/锁环也不受影响
     // 倍率读 data 单源（D.vows.ascetic.expMul）——原来引擎与 sim 各写一个 1.4，改一处测不出来
     const expMul = vow() === 'ascetic' ? (D.vows.ascetic.expMul || 1) : 1;
-    // 齿塔系数：三座齿塔每层怪少、经验密度低，按 ×1.5 结算（见 data.js towers 注释）
+    // 矮塔系数：三座矮塔每层怪少、经验密度低，按 ×1.5 结算（见 data.js towers 注释）
     const towerMul = (D.towerOf(s.floor) || {}).expMul || 1;
     const expGain = Math.round((tangled ? m.exp * TANGLE_EXP : m.exp) * expMul * towerMul);
     s.exp += expGain;
@@ -1967,8 +1967,8 @@
   // 2026-11-30 修：判据此前是 `f + 1`（f 是**地图下标**）。单塔时代 f+1 等于层号，四塔后它等于
   // **总进度号**（1..46）⇒ 主塔任何一层都 ≥27，四档货在塔内第 4 层一次全开，后 16 层货架一模一样。
   // 现在按**塔内层号**判（四座塔各自从 1 数）：塔内第 4/7/12 三台秤各上一档。
-  // 齿塔里的旧秤只卖三样（2026-11-29）：药水、力量训练、护甲强化。
-  // 理由不是「懒得摆」——齿塔每座都从头算，遗物/盾谱/罗盘/塔心碎片那类「买下即永久」的货
+  // 矮塔里的旧秤只卖三样（2026-11-29）：药水、力量训练、护甲强化。
+  // 理由不是「懒得摆」——矮塔每座都从头算，遗物/盾谱/罗盘/塔心碎片那类「买下即永久」的货
   // 与「进塔清零」是两套账；而这三样是当场兑现的（血 / 攻 / 防），正好是卡住时最缺的那点。
   const TOWER_SHOP_IDS = ['potion', 'atk', 'def'];
   function shopStock(floor) {
@@ -2359,8 +2359,8 @@
     } else {
       time = Math.max(0, Math.round(((s.finishedAt || Date.now()) - s.startedAt) / 1000));
     }
-    // 榜单/结算里的「第几层」＝总进度号（三座齿塔 1–9 + 主塔 10–22），
-    // 不能用 floor+1：齿塔索引是 13 起，直接加一会记成「第 14 层」。
+    // 榜单/结算里的「第几层」＝总进度号（三座矮塔 1–9 + 主塔 10–22），
+    // 不能用 floor+1：矮塔索引是 13 起，直接加一会记成「第 14 层」。
     return { ending: s.ending, floor: D.progressNo(s.floor), level: s.level, steps: s.steps, time };
   }
 

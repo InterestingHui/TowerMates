@@ -219,7 +219,7 @@
 <!-- 誓约回执：选完之后在画面顶端亮一条，说明这局改了什么（3.4 秒自己淡出，不挡操作） -->
 <div class="vow-flash" id="vowFlash"></div>
 
-<!-- 塔群：三座齿塔 + 主塔，按顺序解锁（2026-11-28 多塔结构） -->
+<!-- 塔群：三座矮塔 + 主塔，按顺序解锁（2026-11-28 多塔结构） -->
 <div class="overlay" id="towerOverlay">
   <div class="tower-stage">
     <div class="tower-kicker" id="towerKicker">塔 群</div>
@@ -281,7 +281,7 @@
       <div class="shop-gold">金币 <b id="shopGold">0</b></div>
     </div>
     <div class="shop-deal" id="shopDeal"></div>
-    <!-- 塔里的旧秤：这句只在齿塔出现（main.js 按 inGearTower 开关），
+    <!-- 塔里的旧秤：这句只在矮塔出现（main.js 按 inGearTower 开关），
          交代「买在塔里、出塔归位」这笔账——12:2x 把金币做成了塔内的第二次机会，
          但没说过它带不走：玩家花 120 金买攻防，重进塔时属性退回 t.start，一句解释都没有。 -->
     <p class="shop-note" id="shopNote" hidden>旧秤的账不带走：买在塔里，出塔就归位。</p>
@@ -402,7 +402,7 @@
       <div class="shop-title">🧪 测试版 · 跳层</div>
       <div class="shop-gold">随时可跳</div>
     </div>
-    <p class="dev-note">点任意一层直接过去。跨塔跳会按那座塔的起始属性重开（带上已得的齿印），
+    <p class="dev-note">点任意一层直接过去。跨塔跳会按那座塔的起始属性重开（带上已得的印记），
       所以塔四不会拿塔一的血去打。</p>
     <div class="dev-body" id="devBody"></div>
     <div class="actions">

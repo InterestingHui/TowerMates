@@ -13,7 +13,7 @@
     老者: 'candle', 守灯人: 'candle', 长明: 'candle', 掌柜: 'scale', 秦权: 'scale', 抄名的: 'yan', 沈砚: 'yan', 守炉的: 'torch', 裴炬: 'torch', 看钟的: 'duo', 顾铎: 'duo', 刻碑的: 'heng', 宋铭: 'heng',
     烛: 'candle', 秤: 'scale', 炎魔: 'torch', 魔王: 'mowang', 墨妖: 'yan', 钟妖: 'duo', 碑魔: 'heng',
     薇拉: 'vera', 勇者: 'hero', 薇洛: 'weiluo',
-    锈齿: 'rustfang', 灰齿: 'ashfang', 钟齿: 'bellfang',
+    锈轮: 'rustfang', 灰轮: 'ashfang', 钟轮: 'bellfang',
   };
 
   // 每个角色的基准光色 + 情绪偏移
@@ -61,7 +61,7 @@
       base: '#9fd8ff',
       warm: '#cfeaff', sad: '#7fa8c8', hard: '#7fb8e0', tired: '#9ab0c4', firm: '#bfe4ff', calm: '#9fd8ff',
     },
-    // 三枚齿：光色取各自那座塔的材料，不与四位锁匠的紫/红/金/蓝撞色
+    // 三只轮：光色取各自那座塔的材料，不与四位锁匠的紫/红/金/蓝撞色
     // （锈=铁锈褐、灰=灰烬中性、钟=铜绿；三只同时在塔群面板上相邻，色相必须拉开）
     rustfang: {
       base: '#b07a4a',
@@ -338,12 +338,12 @@
       <rect x="46" y="43" width="9" height="3" rx="1.5" fill="currentColor" opacity="1"/>
       <rect x="64" y="43" width="9" height="3" rx="1.5" fill="currentColor" opacity="1"/>
       <path d="M60 12l9 7-9 7-9-7z" fill="${INK2}" opacity=".6"/>`,
-    // ---- 三枚齿（2026-11-30 美术焦点D）：三座矮塔的守门兽 ----
-    // 它们不是工匠、是锁上的齿，所以三只共用一套「机器不修边」的语言：
+    // ---- 三只轮（2026-11-30 美术焦点D）：三座矮塔的守门兽 ----
+    // 它们不是工匠、是锁上的轮，所以三只共用一套「机器不修边」的语言：
     //   ① 头是硬边（方盔 / 破口圆盔 / 钟面），与四位锁匠的兜帽、钟形、双角、方块都不同；
     //   ② 各有一只**贯穿轮廓的异物**（背后齿环 / 前伸的手 / 头顶摆杆），32px 靠它认人；
     //   ③ 眼睛窄（缝 / 余烬 / 轴承点），不用锁匠那两粒大圆瞳——那是「人在看你」，这里是「东西在看你」。
-    // 锈齿：背后半圈齿轮 + 方盔 + 下摆三枚吊齿（缺一枚）
+    // 锈轮：背后半圈齿轮 + 方盔 + 下摆三枚吊齿（缺一枚）
     rustfang: `
       <path d="M104 57V67M99 30l7-6M99 98l7 6" stroke="currentColor" stroke-opacity=".3" stroke-width="4" stroke-linecap="round"/>
       <path class="pt-main" d="M60 40c-18 0-30 10-33 24l-6 36-4 18 9 4 8-11 5 11 42 0 5-11 8 11 9-4-4-18-6-36c-3-14-15-24-33-24z" fill="${INK}"/>
@@ -364,7 +364,7 @@
       <circle cx="78" cy="66" r="1.6" fill="currentColor" opacity=".45"/>
       <circle cx="38" cy="96" r="1.4" fill="currentColor" opacity=".4"/>
       <circle cx="82" cy="96" r="1.4" fill="currentColor" opacity=".4"/>`,
-    // 灰齿：上半身还是人，下半身已经化成灰堆；右手向前伸（唯一向观众的手）
+    // 灰轮：上半身还是人，下半身已经化成灰堆；右手向前伸（唯一向观众的手）
     ashfang: `
       <path class="pt-main" d="M60 32c-13 0-22 9-23 20-1 9-5 17-9 24-3 6-5 13-6 20h76c-1-7-3-14-6-20-4-7-8-15-9-24-1-11-10-20-23-20z" fill="${INK}"/>
       <path d="M60 32c-9 0-16 4-20 11 4 10 6 22 7 34l3 39H30c1-7 3-14 6-20 4-7 8-15 9-24 1-11 9-20 12-20z" fill="${INK2}"/>
@@ -392,7 +392,7 @@
       <circle cx="74" cy="120" r="1.2" fill="currentColor" opacity=".25"/>
       <!-- 身上的裂：三道自上而下的缝，越往下越淡（烧完的东西先裂再散） -->
       <path d="M48 56l4 14-5 12 3 12M66 58l-3 12 4 10-2 12" fill="none" stroke="currentColor" stroke-opacity=".3" stroke-width="1.3"/>`,
-    // 钟齿：细长柱 + 胸前一只大摆轮 + 头顶一根摆杆（唯一斜出顶部的直线）
+    // 钟轮：细长柱 + 胸前一只大摆轮 + 头顶一根摆杆（唯一斜出顶部的直线）
     bellfang: `
       <path class="pt-main" d="M60 42c-9 0-16 3-21 8l-5 30-3 60h58l-3-60-5-30c-5-5-12-8-21-8z" fill="${INK}"/>
       <path d="M60 42c-6 0-11 2-15 5 3 10 4 22 5 35l2 58H31l3-60 5-30c5-5 12-8 21-8z" fill="${INK2}"/>
@@ -403,7 +403,7 @@
       <path d="M60 13V9l19-3.5" fill="none" stroke="${INK}" stroke-width="3.4" stroke-linecap="round"/>
       <path d="M60 12V9.2l18-3.4" fill="none" stroke="currentColor" stroke-opacity=".35" stroke-width="1.2" stroke-linecap="round"/>
       <!-- 摆锤下移 4.6：原来 cy=1 / r=3.4 ⇒ 顶到 y=-2.4，SVG 按 viewBox 裁掉上半——
-           84px 对白槽里只剩一条横线，而「唯一斜出顶部的直线 + 一颗球」正是钟齿 32px 认人的记号。
+           84px 对白槽里只剩一条横线，而「唯一斜出顶部的直线 + 一颗球」正是钟轮 32px 认人的记号。
            现在 cy=5.6 ⇒ 顶到 2.2，与四位锁匠留的余量同档（他们都在 6 以上，这里头顶还有摆杆，2 已够）。 -->
       <circle cx="82" cy="5.6" r="3.4" fill="${INK}" stroke="currentColor" stroke-opacity=".45" stroke-width="1.1"/>
       <path d="M48 27h24" stroke="${INK2}" stroke-width="1.6" opacity=".8"/>
@@ -461,8 +461,8 @@
     秤: 'cheng', 墨妖: 'yan', 钟妖: 'duo', 碑魔: 'heng', 勇者: 'hero',
   };
 
-  // 四位锁匠 + 三枚齿：rim 2px + 眼神提亮（普通怪 1.2px）
-  const BOSS = { 墨妖: 1, 魔王: 1, 钟妖: 1, 碑魔: 1, 沈砚: 1, 裴炬: 1, 顾铎: 1, 宋铭: 1, 锈齿: 1, 灰齿: 1, 钟齿: 1 };
+  // 四位锁匠 + 三只轮：rim 2px + 眼神提亮（普通怪 1.2px）
+  const BOSS = { 墨妖: 1, 魔王: 1, 钟妖: 1, 碑魔: 1, 沈砚: 1, 裴炬: 1, 顾铎: 1, 宋铭: 1, 锈轮: 1, 灰轮: 1, 钟轮: 1 };
 
   // 每个 <svg> 用独立 id：同页可能同时存在 9 张立绘（对白 + 图鉴八格）
   let uid = 0;
