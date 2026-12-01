@@ -1752,7 +1752,7 @@
     el.floorName.textContent = `第 ${D.floorNo(s.floor)} 层 · ${D.floors[s.floor].name}`;
     // 主角卡：立绘只换情绪，切层/掉血才重算 SVG；情绪同时给一句人话状态。
     // 2026-11-24 用户报障：这里原来画的是「长明」——玩家一进塔就变成了守塔人。
-    // 玩家是勇者（第九位），顶栏立绘必须是他自己：勇者专属剪影，金瞳 + 斜挎剑。
+    // 玩家是勇者（第九十九位），顶栏立绘必须是他自己：勇者专属剪影，金瞳 + 斜挎剑。
     const heroMoodNow = pct <= 30 ? 'sad' : pct <= 60 ? 'tired' : floorBossAlive(s) ? 'firm' : 'calm';
     if (heroMoodNow !== heroMood) {
       heroMood = heroMoodNow;
