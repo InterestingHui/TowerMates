@@ -6337,6 +6337,25 @@
     // 九张立绘一次性预载：不预载的话，第一次见到某个人（比如老者/烛）都要等一张 100KB 的 webp
     if (window.Portraits && Portraits.preload) Portraits.preload();
     Renderer.init(el.canvas);
+    // 渲染降级上报（2026-12-01）：用户报「棋盘变成一片暗格子」时，现场只有一张截图，
+    // 手机控制台看不到任何东西。这里把每次降级（安全帧 / 兜底 / 单格坏）记进漏斗，
+    // 同一 kind+stage 10 秒最多一条——它只是账本，不影响一帧画面。
+    if (Renderer.setDegradeSink) {
+      const seenAt = Object.create(null);
+      Renderer.setDegradeSink((info) => {
+        const key = info.kind + ':' + (info.stage || '?');
+        const now = Date.now();
+        if (seenAt[key] && now - seenAt[key] < 10000) return;
+        seenAt[key] = now;
+        try {
+          Funnel.push('render_degrade', {
+            kind: info.kind, stage: info.stage || '?',
+            f: typeof info.floor === 'number' ? D.progressNo(info.floor) : -1,
+            v: (Renderer.__degrade ? Renderer.__degrade() : null),
+          });
+        } catch (e) {}
+      });
+    }
     Renderer.layout(el.stage);
     window.addEventListener('resize', () => Renderer.layout(el.stage));
     if (window.ResizeObserver) new ResizeObserver(() => Renderer.layout(el.stage)).observe(el.stage);
