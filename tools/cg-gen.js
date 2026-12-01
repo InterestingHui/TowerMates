@@ -515,7 +515,7 @@ const PORTRAITS = {
     + 'striking grey-blue eyes, almond shaped with slightly upturned outer corners and long dark lashes, '
     + 'straight fine brows, a high straight nose bridge with a small delicate tip, '
     + 'full lips with a defined cupid bow, closed in a calm line, '
-    + 'luminous clear skin with fine real texture, no heavy blush, one small dark beauty mark under her left eye, '
+    + 'warm brown bronze skin with fine real texture, no pale skin, no heavy blush, one small dark beauty mark under her left eye, '
     + 'long pale honey blonde hair half braided, loose strands falling over one shoulder, '
     + 'an elegant deep midnight-blue princess gown, fitted corseted bodice with silver embroidery, '
     + 'puffed short sleeves, a full skirt ending at mid-thigh, a fuller bust, a curvy feminine figure, '
@@ -532,20 +532,28 @@ const PORTRAITS = {
   // 曝光：写死 balanced soft key light / no blown highlights；上一版「luminous pale skin」
   // 配暖光把整张脸顶成白块，五官全糊。年龄 28 保留，眉眼与薇拉同族。
   // 盘上资产 = 20261601（第一张改对的）；1603 更冷但胸口开了个不该有的口子，弃。
-  weiluo: 'an adult woman of twenty-eight, the elder princess Weiluo, the older sister of princess Vera, '
+  // 2026-11-30 20:5x 用户二次报障「姐姐的脸还是很亮，小图看不清」。
+  // 上一版的处理是在提示词里堆「no blown highlights / no flat white face」——无效。
+  // 病根不在曝光，在**构图**：3/4 全身站姿在 84px 的对话框里，脸只有 10px 高，
+  // 模型自然把五官简化成一块白；裙子又是大面积米白，整张图没有「脸」这个焦点。
+  // 这一版改成**腰以上**、头占上半幅，并把光写成硬侧光（右亮左暗 + 颊下/下颌/颈部三处阴影）：
+  // 小图上靠明暗块读五官，不靠细节。构图变化只对这一个角色，其余立绘不动。
+  weiluo: 'a 2d anime illustration, visual novel character sprite, of an adult woman of twenty-eight, the elder princess Weiluo, the older sister of princess Vera, '
+    + 'waist-up, head and shoulders filling the upper half of the frame, '
     + 'heart-shaped face with a firm tapered jawline and high cheekbones, striking grey-blue eyes, '
-    + 'straight fine brows with a thin old scar through the left one, '
-    + 'full lips closed in a hard calm line, clear readable facial features, balanced soft key light, no blown highlights, '
-    + 'warm ivory skin with fine real texture, one side of her face in soft shadow, '
-    + 'clear light and shade across the cheeks and nose, '
-    + 'eyes clearly defined with dark lashes, no overexposure, no flat white face, '
+    + 'straight fine brows with a thin old scar through her left eyebrow, '
+    + 'full lips closed in a hard calm line, '
+    + 'flat cel shading with thin clean lineart, no rendering gradients on the skin, '
+    + 'two-tone lighting: the right side of her face lit, the left in cool shadow, '
+    + 'a hard shadow edge under the cheekbone and along the jaw, '
+    + 'large anime eyes with dark lashes, clear defined eyebrows, '
+    + 'warm ivory skin, no blown highlights, no flat white face, '
     + 'long pale wheat-blonde hair swept back and falling straight over her left shoulder, '
     + 'a slim tarnished silver circlet on her brow, '
     + 'an ivory and old-gold princess gown with a high collar, gold embroidery at the neckline and cuffs, '
-    + 'long fitted sleeves, a heavy floor-length skirt dusty and torn at the hem, '
-    + 'a deep wine-red fur mantle thrown back over one shoulder, '
-    + 'both hands folded in front of her, standing at the threshold of a dark rusted tower corridor, '
-    + 'warm torchlight from the upper right, cold shadow on the left, '
+    + 'a deep wine-red fur mantle over one shoulder, '
+    + 'standing at the threshold of a dark rusted tower corridor, '
+    + 'warm torchlight from the upper right, cold blue shadow on the left, '
     + 'regal, unyielding, protective, not smiling, head lifted, '
     + 'no armour, no breastplate, no weapon, no spear, no sword',
   mowang: 'a tall adult male demon king with a heavy masculine build, broad shoulders and a strong jaw, massive curved horns, rusted armour, '

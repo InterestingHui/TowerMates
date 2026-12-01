@@ -68,9 +68,10 @@ const M = {
   // ---------- 主角（玩家）：不在怪表里，走同一条管线，保证和小怪同一套画风 ----------
   // 棋盘上他原本是 Canvas 画的墨色剪影（drawPlayer），小怪换成位图后两边彻底不像一套东西。
   // 造型锚点必须保留：兜帽 + 破下摆斗篷 + 兜帽深处两点金瞳（玩家靠这个认出自己）。
-  HERO: ['勇', 'a lone hooded traveler standing, a long tattered dark cloak with a jagged hem, '
-    + 'a deep hood shadowing the face, two small glowing gold eyes inside the hood, '
-    + 'a leather belt with a short sword at the hip, worn boots'],
+  HERO: ['勇', 'a hooded swordsman in a dynamic stance, a long tattered dark cloak swirling to one side, '
+    + 'a deep hood with two glowing gold eyes inside, a drawn short sword held low in one hand, '
+    + 'crossed leather straps on the chest, tall worn boots, sharp angular shapes, '
+    + 'dramatic three-quarter silhouette'],
 };
 
 // ---------- 第一轮 25 只里画偏的 8 只（2026-12-01 复盘）----------

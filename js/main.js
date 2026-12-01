@@ -2015,6 +2015,10 @@
     next();
   }
 
+  // 对白立绘的「同一张就不重建」键（2026-12-01）：
+  // render() 每次返回新 <img>，元素一新建就重播 ptIn 的 0.3s 入场（opacity 0 → 1），
+  // 读起来就是「每说一句话图都闪一下」。同角色同情绪时干脆不碰 DOM。
+  let lastPortraitKey = '';
   function renderLine() {
     if (!typing) return;
     if (window.Scenes) Scenes.sync(typing);
@@ -2035,9 +2039,13 @@
     renderRich(text, line.text);
     text.className = 'dlg-text' + (isThink ? ' think' : '');
     $('dlgBox').classList.toggle('narration', !line.who);
-    $('dlgPortrait').innerHTML = window.Portraits
-      ? window.Portraits.render(line.who, line.mood || 'calm', typing.variant || null)
-      : '';
+    const pKey = (line.who || '') + '|' + (line.mood || 'calm') + '|' + (typing.variant || '');
+    if (pKey !== lastPortraitKey) {
+      lastPortraitKey = pKey;
+      $('dlgPortrait').innerHTML = window.Portraits
+        ? window.Portraits.render(line.who, line.mood || 'calm', typing.variant || null)
+        : '';
+    }
     // 说过话就算相遇：图鉴里点亮这个人
     if (line.who && window.Portraits && Portraits.has(line.who)) Meta.metChar(line.who);
     $('dlgCue').textContent = typing.cue || (typing.idx >= typing.lines.length - 1 ? '点击结束' : '▼');
@@ -2078,6 +2086,7 @@
     const cb = typing && typing.cb;
     typing = null;
     $('dlgPortrait').innerHTML = '';
+    lastPortraitKey = '';
     if (cb) cb();
   }
 
@@ -6273,6 +6282,8 @@
   }
 
   function boot() {
+    // 九张立绘一次性预载：不预载的话，第一次见到某个人（比如老者/烛）都要等一张 100KB 的 webp
+    if (window.Portraits && Portraits.preload) Portraits.preload();
     Renderer.init(el.canvas);
     Renderer.layout(el.stage);
     window.addEventListener('resize', () => Renderer.layout(el.stage));
