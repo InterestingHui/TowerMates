@@ -1338,7 +1338,16 @@ if (!process.argv.includes('--no-shot')) {
       const smoke = run(process.execPath, ['tools/render-smoke.js', '--frames=3']);
       const okSmoke = smoke.code === 0;
       console.log((okSmoke ? '✓' : '✗') + ' render-smoke.js' + (okSmoke ? '' : '\n' + smoke.out));
-      const all = okFuzz && okCheck && okSim && okSkip && okRoute && okTest && okCode && okBsim && okOd && okUi && okTrail && okSmoke && okProbe && okAds && okGeom && okBdGeom && okIntro && okWxb && okNew && okWx && okSwordGate && okPace && okDaily && okVowFirst && okZeal && okFinal && okTangle && okGuard && okThreat && okVp && okVm && okTap && okContrast && okMotion && okSfx && okRm && okErr && okSto && okTime && okTab && okTower2 && bad === 0;
+      // 同层稳定性（2026-12-01）：用户报「在某一层待一会儿地图自己变了」。静态层指纹隔 5 秒必须一字不差，
+      // 降级计数必须是 0——它是「先素后精」那两条老路径（建失败重试 / 安全帧）的守门人。
+      const stable = run(process.execPath, ['tools/map-stable.js']);
+      const okStable = stable.code === 0;
+      console.log((okStable ? '✓' : '✗') + ' map-stable.js' + (okStable ? '' : '\n' + stable.out));
+      // 立绘定尺（2026-12-01）：同一个人、一句话和四句话的对白，立绘必须一样大。
+      const ptsize = run(process.execPath, ['tools/portrait-size-check.js']);
+      const okPtSize = ptsize.code === 0;
+      console.log((okPtSize ? '✓' : '✗') + ' portrait-size-check.js' + (okPtSize ? '' : '\n' + ptsize.out));
+      const all = okFuzz && okCheck && okSim && okSkip && okRoute && okTest && okCode && okBsim && okOd && okUi && okTrail && okSmoke && okStable && okPtSize && okProbe && okAds && okGeom && okBdGeom && okIntro && okWxb && okNew && okWx && okSwordGate && okPace && okDaily && okVowFirst && okZeal && okFinal && okTangle && okGuard && okThreat && okVp && okVm && okTap && okContrast && okMotion && okSfx && okRm && okErr && okSto && okTime && okTab && okTower2 && bad === 0;
       if (!all) console.log('  闸门明细:', JSON.stringify({ okCheck, okSim, okSkip, okRoute, okTest, okCode, okBsim, okOd, okUi, okTrail, okSmoke, okProbe, probeA3, okAds, adsLine, okGeom, geomLine, okBdGeom, bdGeomLine, okIntro, introLine, okWxb, wxbLine, okNew, newLine, okWx, okSwordGate, okPace, paceLine, okDaily, dailyLine, okVowFirst, vowFirstLine, okZeal, zealLine, okFinal, finalLine, okTangle, tangleLine, okGuard, guardLine, okThreat, threatLine, okVp, vpLine, okVm, vmLine, okTap, tapLine, okContrast, contrastLine, okMotion, motionLine, okSfx, sfxLine, okRm, rmLine, okErr, errLine, okSto, stoLine, okTime, timeLine, okTab, tabLine, okTower2, towerLine, okFuzz, fzMax, bad }));
       console.log(all ? '✓ 质量闸门通过' : '✗ 质量闸门有失败项');
       process.exit(all ? 0 : 1);

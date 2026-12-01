@@ -661,61 +661,80 @@
     try { if (typeof console !== 'undefined' && console.warn) console.warn('[' + key + ']', msg); } catch (e2) {}
   }
 
-  // 静态层构建失败的记录：同一层只报一次；bgFailAt 给「4 秒后再试」用。
-  let bgFailAt = 0, bgFailKey = '';
+  // 静态层构建失败的记录：同一层只报一次。
+  let bgFailKey = '';
   function noteStaticFail(key, err) {
-    bgFailAt = performance.now();
     if (bgFailKey === key) return;
     bgFailKey = key;
     noteRenderFail('static', err);
   }
 
+  // 静态层的建法（2026-12-01 重写，治「同一层待一会儿地图自己变了」）：
+  //   旧写法有两条会让**同一层先素后精**的路径，玩家看到的就是「地图从没点缀变成有点缀」：
+  //   ① 任一格抛错 ⇒ 整层退成素底（只有地/墙两块色，没有砖缝、磨损点、刻痕、地毯），
+  //      然后 4 秒后再试一次 ⇒ 试成功了，地图就在眼前“长”出了细节；
+  //   ② 离屏画布拿不到 2d 上下文时同理会晚一步补上。
+  //   现在改成：**逐格兜底**（一格坏只坏一格，整层永远画得完），失败也只在**同一次调用里**
+  //   立刻重试一次——不再有「几秒后悄悄换一张图」的路径；实在建不出来就这一层保持素底，
+  //   换层（setAmbient 清 bgKey）或改尺寸时才重来。
   function buildStatic(state) {
     const map = state.maps[state.floor];
     const key = state.floor + '|' + TILE + '|' + dpr;
-    // 失败后 4 秒再试一次：显存吃紧是暂时的，但每一帧都重试只会把主线程刷满
-    if (key === bgKey && bgCanvas && !(bgFailAt && performance.now() - bgFailAt > 4000)) return;
-    bgFailAt = 0;
+    if (key === bgKey && bgCanvas) return;
     if (!bgCanvas) bgCanvas = document.createElement('canvas');
-    const prev = ctx;
-    try {
-      bgCanvas.width = Math.floor(TILE * COLS * dpr);
-      bgCanvas.height = Math.floor(TILE * ROWS * dpr);
-      ctx = bgCanvas.getContext('2d');
-      if (!ctx) throw new Error('offscreen 2d context unavailable');
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, TILE * COLS, TILE * ROWS);
 
-      for (let y = 0; y < ROWS; y++) {
-        for (let x = 0; x < COLS; x++) {
-          drawFloorTile(x * TILE, y * TILE, x, y);
-        }
-      }
-      for (let y = 0; y < ROWS; y++) {
-        const row = map && map[y];
-        for (let x = 0; x < COLS; x++) {
-          const ch = row ? row[x] : '#';
-          if (ch === '#' || ch === 'x') drawWall(x * TILE, y * TILE, x, y);
-          else drawAO(x * TILE, y * TILE, map, x, y);
-        }
-      }
-      drawTowerMotif(map);
-      drawCarpet(map);
-    } catch (err) {
-      // 关键：**全局 ctx 必须换回主画布**，否则之后每一帧都画在离屏画布上，
-      // 可见画布永远停在上一帧 ⇒ 玩家看到的就是「画面卡死 + 找不到主角」，只能刷新。
-      // 2026-12-01 用户报障；旧实现里 `ctx = prev` 写在 try 外，一句抛错就永久换不回来。
-      noteStaticFail(key, err);
+    const cellGuard = (fn) => { try { fn(); } catch (err) { noteRenderFail('static-cell', err); } };
+    let built = false;
+    // 同一次调用里最多试两次：第一次多半是显存刚被别的东西占住
+    for (let attempt = 0; attempt < 2 && !built; attempt++) {
+      const prev = ctx;
       try {
+        bgCanvas.width = Math.floor(TILE * COLS * dpr);
+        bgCanvas.height = Math.floor(TILE * ROWS * dpr);
+        ctx = bgCanvas.getContext('2d');
+        if (!ctx) throw new Error('offscreen 2d context unavailable');
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.clearRect(0, 0, TILE * COLS, TILE * ROWS);
-        paintFlatBoard(map);
-      } catch (e2) { /* 连素底都画不了就让它空着，主画布还活着 */ }
-    } finally {
-      ctx = prev;
-      // 失败也钉住 key：同一层不重试（重试在 4 秒后由上面的判据放行）
-      bgKey = key;
+
+        for (let y = 0; y < ROWS; y++) {
+          for (let x = 0; x < COLS; x++) cellGuard(() => drawFloorTile(x * TILE, y * TILE, x, y));
+        }
+        for (let y = 0; y < ROWS; y++) {
+          const row = map && map[y];
+          for (let x = 0; x < COLS; x++) {
+            const ch = row ? row[x] : '#';
+            if (ch === '#' || ch === 'x') cellGuard(() => drawWall(x * TILE, y * TILE, x, y));
+            else cellGuard(() => drawAO(x * TILE, y * TILE, map, x, y));
+          }
+        }
+        cellGuard(() => drawTowerMotif(map));
+        cellGuard(() => drawCarpet(map));
+        built = true;
+      } catch (err) {
+        // 关键：**全局 ctx 必须换回主画布**，否则之后每一帧都画在离屏画布上，
+        // 可见画布永远停在上一帧 ⇒ 玩家看到的就是「画面卡死 + 找不到主角」，只能刷新。
+        // 2026-12-01 用户报障；旧实现里 `ctx = prev` 写在 try 外，一句抛错就永久换不回来。
+        noteStaticFail(key, err);
+      } finally {
+        ctx = prev;
+      }
     }
+    if (!built) {
+      // 兜底只画一次、照样画进离屏层：主循环仍走同一条 drawImage 路径，不给玩家换一套画法
+      const prev = ctx;
+      try {
+        ctx = bgCanvas.getContext('2d');
+        if (ctx) {
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          ctx.clearRect(0, 0, TILE * COLS, TILE * ROWS);
+          paintFlatBoard(map);
+        }
+      } catch (e2) { /* 连素底都画不了就让它空着，主画布还活着 */ } finally {
+        ctx = prev;
+      }
+    }
+    // 失败也钉住 key：同一层不再重试（重试由换层/改尺寸触发）
+    bgKey = key;
   }
 
   // 天光光柱（左右羽化 + 纵向衰减）：预渲染一次，之后只调透明度
@@ -3077,6 +3096,14 @@
   // 画到哪一层了（2026-12-01：给「画崩了」留证据）。异常时把它拼进 __tmRenderErrors，
   // 现场只要贴一行就知道是静态层/实体/主角/光照哪一段出的问题，不用猜。
   let drawStage = '';
+  // 装饰层兜底（2026-12-01）：**哪一层抛错就只废掉它自己**。
+  // 旧写法是「任一装饰层抛错 ⇒ 整帧重画为安全帧（跳过全部装饰）5 秒」——光、火把、暗角一起消失，
+  // 5 秒后再一起回来，玩家看到的就是「棋盘先是素的、过一会儿忽然有了点缀」。用户报的
+  // 「同一层地图自己变了」在渲染侧只剩这一条路径（静态层那条已在 buildStatic 里堵掉）。
+  function layer(name, fn) {
+    try { fn(); } catch (err) { noteRenderFail('deco:' + name, err); }
+  }
+
   function draw(state, safe) {
     if (!state) return;
     dirty = false;
@@ -3356,10 +3383,10 @@
 
     drawStage = 'ambient';
     if (deco) {
-      updateAmbient(lastDt);
-      drawAmbientOverlay();
-      drawTargetMarker();
-      drawRoutePreview();
+      layer('ambient', () => updateAmbient(lastDt));
+      layer('overlay', drawAmbientOverlay);
+      layer('target', drawTargetMarker);
+      layer('route', drawRoutePreview);
     }
 
     // 玩家（disp._moving 给小生物的受惊判定用：目标格与显示格没重合 = 正在走）
@@ -3395,12 +3422,12 @@
     // 光照
     drawStage = 'light';
     if (deco) {
-      drawLighting();
-      drawTorches();
-      drawBeam();
-      drawBadges(state);
-      drawFx();
-      drawVignette(state);
+      layer('lighting', drawLighting);
+      layer('torches', drawTorches);
+      layer('beam', drawBeam);
+      layer('badges', () => drawBadges(state));
+      layer('fx', drawFx);
+      layer('vignette', () => drawVignette(state));
     }
 
     // 全屏白脉冲
@@ -3658,6 +3685,15 @@
       return spawnCritter(kind);
     },
     __critters: () => ambient.critters.map((c) => ({ kind: c.kind, state: c.state, x: Math.round(c.x), y: Math.round(c.y) })),
+    // 量具用：静态层的指纹（同层同尺寸必须一模一样）。地图「待一会儿自己变了」这类问题，
+    // 只看截图分不清是「静态层重画了」还是「上面几层光效在呼吸」——这里给一个确定的哈希。
+    __staticHash: () => {
+      if (!bgCanvas || !bgCanvas.width) return null;
+      const d = bgCanvas.getContext('2d').getImageData(0, 0, bgCanvas.width, bgCanvas.height).data;
+      let h = 2166136261;
+      for (let i = 0; i < d.length; i += 97) { h ^= d[i]; h = (h * 16777619) >>> 0; }
+      return { key: bgKey, w: bgCanvas.width, h: bgCanvas.height, hash: h };
+    },
     // 降级上报（2026-12-01）：main 挂一个 sink，渲染层每次降级就报一条；不挂也不影响画。
     setDegradeSink: (fn) => { degradeSink = typeof fn === 'function' ? fn : null; },
     __degrade: () => ({ safe: degrade.safe, rescue: degrade.rescue, cell: degrade.cell }),

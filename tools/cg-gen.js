@@ -499,8 +499,24 @@ const PORTRAITS = {
     + 'a rough scarf at the throat, lean weathered face',
   // 2026-11-27 补：所有男性角色的描述都补上 male / his。上一版只写了 craftsman / scholar / merchant，
   // 模型在 beauty 语法下默认画成女性（实测 yanmo 出成亚洲老妇、candle 前面多站一个女模特）。
-  candle: 'an old male craftsman ghost holding a small oil lamp, gaunt but human face with kind gentle eyes, '
-    + 'soft tired warm expression, no fear, hunched shoulders, '
+  // 2026-12-01 第七版（用户：「老者的脸换一下——不够衰老，太瘦，脸上还有很奇怪的红润」）。
+  // 上一版病在三处，逐条对着改：
+  //   ① 不够老：只写 old / wrinkled，模型给的是「五十来岁的中年人画了几道线」。改成
+  //      明确七十末 + 结构性老征（垂下的腮肉、双下巴、深法令、眼袋、老年斑、稀疏白发）；
+  //   ② 太瘦：上一版有 `gaunt`（还在青壮年的句式里）⇒ 凹脸颊 + 尖下巴。改成
+  //      broad heavy jaw / full fleshy cheeks / double chin——**胖是这张脸的信息**（他吃得动、还活着）；
+  //   ③ 红润：那是动漫档把「暖光 + 皮肤」画成了两团腮红。正负两侧一起压：
+  //      正面写 even ashen grey tone / no blush，负面堵 blush / rosy cheeks / rouge。
+  // 取景同时从 3/4 身收到腰以上：灯还得在画面里（那是他这个人），但脸要占上半幅。
+  candle: 'an extremely old male craftsman ghost in his late seventies, a lantern keeper, '
+    + 'a broad heavy-jawed face with full fleshy cheeks, sagging jowls and a soft double chin, '
+    + 'deeply weathered wrinkled skin, a few faint age spots at the temples, '
+    + 'thick bushy grey-white eyebrows over deep-set tired but kind eyes, heavy bags under the eyes, '
+    + 'deep nasolabial folds, a wide soft nose, a short white stubble beard, '
+    + 'thin wispy white hair receding at the temples, bald crown, '
+    + 'even pale ashen grey skin tone, no blush, no redness on the cheeks, '
+    + 'hunched heavy shoulders, a thick stooped body, '
+    + 'holding a small oil lamp in both hands at his chest, '
     + 'faint pale blue translucent glow, the stone wall faintly visible through his body, '
     + 'threadbare work clothes, '
     + 'the lamp is the only warm light',
@@ -617,6 +633,23 @@ const BUST_FACE = 'every feature drawn and readable: open eyes with visible iris
 const BUST_NEG = ', full body, full figure, whole body, legs, feet, shoes, standing figure, '
   + 'long shot, wide shot, small head, distant figure, tiny face, costume shot, dress only, '
   + 'empty face, faceless, blurred face, cropped head';
+
+// 腰以上档（2026-12-01，老者）：介于「胸像」与「3/4 身」之间——脸要占上半幅（小图读得出年龄），
+// 手里那盏灯也得留着（灯就是这个人）。胸像会把灯切掉，3/4 身又把脸缩成 10px。
+const PORTRAIT_WAIST = new Set(['candle']);
+const WAIST_SHOT = 'waist-up shot, framed from the top of the head down to the hands holding the lamp, '
+  + 'the head and face fill the upper half of the frame, ';
+
+// 单个角色的追加负面（正面的年龄/体态写法压不住的时候用）。
+// 老者这一条是 2026-12-01 用户报障「太瘦 + 脸上有奇怪的红润」的最小补齐：
+// 瘦要堵 gaunt/hollow/sunken，红要堵 blush/rosy/rouge——暖光一照，皮肤上的红就被读成腮红。
+const PT_NEG_EXTRA = {
+  candle: ', blush, rosy cheeks, pink cheeks, red cheeks, flushed face, rouge, rosy tint, '
+    + 'gaunt face, hollow cheeks, sunken cheeks, emaciated, skinny face, narrow face, sharp chin, '
+    + 'smooth youthful skin, young man, middle-aged man, youthful face, '
+    + 'plain flat face without wrinkles, smooth forehead, tight jawline, '
+    + 'bright background, detailed background wall, lit background, masonry in focus',
+};
 
 function post(body) {
   return new Promise((resolve, reject) => {
@@ -802,7 +835,8 @@ async function genPortrait(key, seed) {
     const a = ART_STYLES[artKey];
     // 胸像档优先于「露脸版的 3/4 身」：这一档就是来取代那个构图的（见 PORTRAIT_BUST 注释）
     const bust = PORTRAIT_BUST.has(key);
-    const shot = bust ? BUST_SHOT : (clear ? 'three-quarter body, from head to mid-thigh' : 'half body');
+    const waist = PORTRAIT_WAIST.has(key);
+    const shot = bust ? BUST_SHOT : waist ? WAIST_SHOT : (clear ? 'three-quarter body, from head to mid-thigh' : 'half body');
     // anime 档的负面里有一组「female, woman, girl...」是给男性角色防变性的；
     // 画女性角色时必须摘掉，否则提示词和负面互相打架（2026-11-30 薇洛实测）。
     const styleNeg = (ART === 'anime' && PORTRAIT_FEMALE.has(key))
@@ -815,6 +849,7 @@ async function genPortrait(key, seed) {
       + 'missing mouth, no lips, mouthless, blank lower face, '
       + 'plastic skin, airbrushed, doll-like, over-smoothed, waxy, heavy makeup'
       + (clear ? ageNeg : '')
+      + (PT_NEG_EXTRA[key] || '')
       + (bust ? BUST_NEG : '')
       + styleNeg;
     return run(
@@ -827,11 +862,15 @@ async function genPortrait(key, seed) {
     : (clear ? PORTRAIT_STYLE_CLEAR : PORTRAIT_STYLE);
   // 非 --art 路径：镜头段在 PORTRAIT_STYLE_CLEAR 里，胸像档要把它整段换掉（不能只加一句）
   const bust2 = PORTRAIT_BUST.has(key);
+  const waist2 = PORTRAIT_WAIST.has(key);
   const style2 = bust2
     ? style.replace('three-quarter body from head to below the knee', 'bust portrait, head and shoulders')
-    : style;
+    : waist2
+      ? style.replace('three-quarter body from head to below the knee', 'waist-up, hands and lamp in frame')
+      : style;
   return run(
-    buildWorkflow(`${style2}, ${bust2 ? BUST_FACE : ''}${text}`, neg + (bust2 ? BUST_NEG : ''), PORTRAIT_W, PORTRAIT_H, seed, 'tm_pt_' + key),
+    buildWorkflow(`${style2}, ${bust2 ? BUST_FACE : ''}${waist2 ? WAIST_SHOT : ''}${text}`,
+      neg + (PT_NEG_EXTRA[key] || '') + (bust2 ? BUST_NEG : ''), PORTRAIT_W, PORTRAIT_H, seed, 'tm_pt_' + key),
     'portrait_' + key + (SOFT ? '_soft' : ''), seed,
   );
 }
