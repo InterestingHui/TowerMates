@@ -152,8 +152,8 @@ const click = (d, sel) => {
     {
       // 第 0 项是旁白，薇洛的台词从 [1] 起——按内容找，别写死下标（以后前面再加旁白就错位）。
       const talk = (w.STORY && w.STORY.sisterTalk) || [];
-      const line2 = ((talk.filter((r) => /撞上什么/.test(r[1] || ''))[0]) || [])[1] || '';
-      rec('I 第 2 句讲怎么打、镜子在哪', /看不清就绕/.test(line2) && /镜子/.test(line2), line2.slice(0, 32));
+      const line2 = ((talk.filter((r) => /镜子/.test(r[1] || ''))[0]) || [])[1] || '';
+      rec('I 第 2 句讲镜子在哪、能看什么', /镜子/.test(line2) && /血、攻、防/.test(line2), line2.slice(0, 34));
     }
 
     // 点完：她退进凹龛
