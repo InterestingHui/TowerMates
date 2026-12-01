@@ -865,9 +865,11 @@ body.ad-demo .ad-cta::after {
   padding: 13px 15px 9px;
   box-shadow: 0 20px 54px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.045);
   cursor: pointer;
-  min-height: 104px;
+  /* 2026-12-01：104 → 136。立绘改成**定尺 132** 之后，框必须至少装得下它（见 .dlg-portrait），
+     否则一句话的对白会把人的头顶挤到框外。136 = 132 + 上下内边距与边框。 */
+  min-height: 136px;
   position: relative;
-  /* 2026-12-01：立绘要从上沿探出，这一层不能再裁（内容本身不会溢出，圆角与阴影不受影响） */
+  /* 立绘定尺后仍可能比框高一点，这一层不许裁 */
   overflow: visible;
 }
 .dlg-box::before {
@@ -876,21 +878,19 @@ body.ad-demo .ad-cta::after {
   background: linear-gradient(180deg, transparent, var(--gold), transparent);
   opacity: 0.5;
 }
-/* 2026-12-01：84 → 100 → **140 + 上沿探出**（用户先说「槽可以放大」，再说「就按你说的全做」）。
-   要点：立绘不再被对话框裁在框里，而是**从框的上沿探出来**（galgame 的老办法）——
-   槽 140 时立绘高 175，对话框内容区只有 ~126，多出来的 49px 向上溢出，
-   所以既拿到了 140px 的脸，又不用把对话框撑高、不用改一屏几句文案。
-   代价：`.dlg-box` 必须放弃 overflow:hidden。对白内容本来就不溢出，圆角背景不受影响。 */
+/* 立绘槽：**定尺**（2026-12-01 用户报「老者和薇洛有些对话是这个大小、另一些是另一个大小」）。
+   病根在 `height:100%`：槽高当时由 flex `align-items:stretch` 跟着**文字行数**走——
+   一句话的框 122 高、四句话的框 170 高，同一个人就在 116px 和 164px 之间跳（实测差 41%，
+   量具 tools/portrait-size-check.js）。立绘大小不能由台词长短决定，所以槽高写死。
+   132 = 105.6 × 5/4；配合 .dlg-box 的 min-height:136，一句话的对白也不会让人浮出框外。 */
 .dlg-portrait {
-  width: 140px; flex: none; display: flex; align-items: flex-end; position: relative;
-  /* 吃掉对话框的上下内边距，让立绘能用满整个框高（98 → 112 宽），仍然不出框 */
+  width: 106px; flex: none; position: relative;
+  align-self: flex-end;      /* 贴底：框被长台词撑高时，人站在框底而不是浮在中间 */
+  height: 132px;
+  /* 吃掉对话框的上下内边距，槽底落到框的内沿 */
   margin: -11px 0 -7px;
 }
-/* 立绘绝对定位贴底：高度 = 140 × 1.25 = 175，超出对话框的部分向上长出去 */
-/* 2026-12-01 17:4x 用户报「老者的图会超出对话框」：140 宽 × 4/5 = 175 高，而框只有 146，
-   立绘从框上沿探出 39px（老者那张头在画面最上沿，整颗头浮在框外，最明显）。
-   改成**按框高定尺**：高 100%、宽按 4/5 反算（≈98），水平居中；框外不再有东西。
-   立绘随之小一档——这是「不出框」的代价，比头浮在框外干净。 */
+/* 立绘贴底居中，尺寸只由槽高决定（aspect-ratio 4/5 反算宽度），与文字多少无关 */
 .dlg-portrait .pt { position: absolute; left: 50%; transform: translateX(-50%); bottom: 0; height: 100%; width: auto; aspect-ratio: 4 / 5; }
 /* 光晕原来往上溢 -18%，出框的那圈雾也在框外；收进框内一点，只当人物背后的一层底光 */
 .dlg-portrait .pt-aura { inset: -6% -10% -6%; }
@@ -951,7 +951,8 @@ body.ad-demo .ad-cta::after {
 }
 .overlay.dialog.inmap .dlg-wrap { max-width: 430px; padding-bottom: 0; }
 .overlay.dialog.inmap .dlg-box {
-  min-height: 96px;
+  /* 2026-12-01：96 → 136，与全屏对齐——立绘定尺 132，两种框里的人都得一样大 */
+  min-height: 136px;
   padding: 11px 13px 7px;
   /* 不透明：棋盘上还压着楼层卡 tip / 日志，半透明会把那两行读成对话框里的字 */
   background: linear-gradient(180deg, #151b26, #0a0e16);
@@ -962,14 +963,9 @@ body.ad-demo .ad-cta::after {
   background: linear-gradient(180deg, transparent, #ffe0b0, transparent);
   opacity: 0.55;
 }
-/* 画面内小对话不探出：这张屏上棋盘是主角，立绘只占一个角。
-   2026-12-01：这里原本写 `.pt { position: relative; bottom: auto }`，那是给「立绘从框上沿
-   探出去」那套尺寸用的。17:4x 把立绘改成「按框高定尺」之后，absolute + height:100% 本来就
-   不出框，这条 relative 反而把 width:auto + aspect-ratio 的百分比基准换成了 auto ⇒
-   108px 槽里立绘按 4:5 撑到 135px 高，比框还高 40px，头被屏幕下沿切掉
-   （用户报障「姐姐还是个斗篷、没有嘴巴」有一半来自这里——切掉的是下巴以下）。
-   现在什么都不覆盖：沿用基础款的 absolute + 高度 100%。 */
-.overlay.dialog.inmap .dlg-portrait { width: 108px; }
+/* 画面内小对话与全屏共用同一套定尺（2026-12-01）：以前这里写 width:108px 造出
+   「同一个姐姐，画面内一档、全屏另一档」——用户报的正是这个。尺寸只由槽高（132）决定，
+   两种框里完全一致；画面内不再单独改宽。 */
 .overlay.dialog.inmap .pt[data-char="weiluo"] .pt-img {
   /* 2026-12-01：注释与数值都过期了。旧注释写「这一张是暗甲 + 铁锈，84px 下会糊成一块」
      并因此提亮 22%——那是上一代立绘。现在的图是白裙白脸，再提 22% 就是一块过曝的白，
@@ -1945,7 +1941,8 @@ html.fx-low .bd-shot { animation: sceneIn var(--scene-in) ease-out both; }
      341–380 的名字列仍比 320 档宽，且脚注本来就会折行）。 */
   .board-panel { --bd-cols: 18px 1fr 58px 24px 40px 50px; }
   .bd-row { font-size: var(--fs-tag); }
-  .dlg-portrait { width: 68px; }
+  .dlg-portrait { width: 86px; height: 108px; }
+  .dlg-box { min-height: 118px; }
   .dlg-text { font-size: var(--fs-body); }
   .choice-card { min-height: 168px; }
   .cc-title { font-size: var(--fs-body); }
