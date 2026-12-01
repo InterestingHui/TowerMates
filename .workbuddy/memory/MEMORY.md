@@ -57,6 +57,10 @@
 - 主角识别：怪是整圈族色环、Boss 是红环，玩家是**脚下虚线金环**（`drawHeroMark`，画在人物之后）。
 
 - Windows python `io.open(...,'w')` 会写 CRLF，code-test 有按 `\n` 的正则 ⇒ 一律 `newline=''`。
+- **`git checkout` / `git stash` 会把工作区文件重写成 CRLF**（`core.autocrlf=true`，仓库里存的是 LF）⇒
+  code-test 里 `function stageOf\(f\) \{\n\s+…` 这类按 `\n` 的正则立刻假红（12-01 实测一次红 2 条，
+  误判成「另一会话半成品」，白折腾半小时）。跑闸门前先查行尾：`python -c "print(open('js/render.js','rb').read().count(b'\r\n'))"`，
+  非 0 就整批转回 LF（`b.replace(b'\r\n', b'\n')` 写回，内容等价、git 不产生 diff）。
 - **改 md 里的行内代码用 Edit 工具**，别用 `node -e` / 双引号（反引号会被 bash 命令替换，写坏文件）。
 - 同一 try 里两条 `JSON.parse` 会互相顶掉；「初始化无条件落盘」是放大器（读失败 + 立刻写默认 = 坏档变永久损失）。
 - code-test 有 1600 字符截取窗口，加字段会假红；`stripComments()` 用于防注释假绿。
