@@ -6,7 +6,7 @@
   // 立绘的缓存版本（2026-11-26）：CG 那边靠 backdrops.js 的 ASSET_V 刷缓存，
   // 但立绘的 img src 一直是裸路径 ⇒ 换一张 assets/portraits/*.webp，老玩家浏览器照用旧图。
   // 这个值由 tools/sync-publish.js 按 assets/portraits 目录内容指纹重写，源码里是 'dev'。
-  const PT_V = '9e858966';
+  const PT_V = '02692bed';
   // 2026-11-28 起角色用真名（长明/秦权/沈砚/裴炬/顾铎/宋铭）；旧名留作别名——
   // 老存档的 metChars 存的是旧名，读档迁移前还要靠它渲染一次。
   const KEY = {
@@ -549,5 +549,24 @@
       </div>`;
   }
 
-  window.Portraits = { render, has: (who) => !!KEY[who], hasRaster: (who) => !!IMG[who] };
+  // 预加载（2026-12-01 用户报障「老者出现还需要等待」「对白图要闪一下」）：
+  // render() 每次都返回新的 <img>，浏览器要先建节点、再解码，首帧是空的——
+  // 网络慢一点就变成「等一秒才有人」，而 ptIn 的 0.3s 入场动画又把这段空白读成「闪」。
+  // 启动时把九张 webp 一次性灌进内存，之后任何一次 innerHTML 都是同步出图。
+  let preloaded = false;
+  function preload() {
+    if (preloaded) return;
+    preloaded = true;
+    const seen = {};
+    for (const who of Object.keys(IMG)) {
+      const f = IMG[who];
+      if (seen[f]) continue;
+      seen[f] = 1;
+      const im = new Image();
+      im.decoding = 'async';
+      im.src = 'assets/portraits/' + f + '.webp?v=' + PT_V;
+    }
+  }
+
+  window.Portraits = { render, preload, has: (who) => !!KEY[who], hasRaster: (who) => !!IMG[who] };
 })();

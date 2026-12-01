@@ -1922,6 +1922,15 @@
     const skipDeal = !!(opts && opts.noDeal);
     const step = (hasRing('chain') && (item.id === 'atk' || item.id === 'def')) ? 0 : (item.step || 0);
     let price = item.price + (s.flags['buy_' + item.id] || 0) * step;
+    // 区域物价（2026-12-01）：同一件货，越往上越贵。
+    // 经典魔塔的理由很实在——后期玩家手里几百上千，如果蓝钥匙还是 50 金，钥匙就贬值成白送。
+    // 按**塔内层号**分四档（四座塔各自从 1 数，不是总进度号，否则主塔一进门就是最贵档）：
+    //   锈塔 1–5 ×1.00 / 灰塔 6–13 ×1.22 / 钟塔 14–26 ×1.48 / 无名塔 27–46 ×1.75
+    const tierNo = D.floorNo(s.floor) || 1;
+    const areaMul = tierNo <= 5 ? 1 : tierNo <= 13 ? 1.22 : tierNo <= 26 ? 1.48 : 1.75;
+    // 一次性货（遗物/盾谱/碎片）不随区域涨价：它们是「买下即永久」的固定价，
+    // 涨价只会让后期玩家误以为是另一件货（engine-test 的「窥探之镜扣 100 金」就是这么挂的）。
+    if (areaMul !== 1 && !item.once) price = Math.round(price * areaMul);
     // 行情：摊主随手挑的一件可重复货（按「本局种子 + 楼层」定，重进/重来都不重摇；
     // 不是「最便宜的那件」——2026-11-30 05:xx 焦点C 改正这句老注释，代码从来是种子抽一件），
     // 与遗物/锁环/誓约的折扣叠乘
