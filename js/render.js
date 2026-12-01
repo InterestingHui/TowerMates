@@ -595,33 +595,97 @@
   }
 
   // ---------- 静态层 ----------
+  // 素底：只铺「地／墙」两种色块。它不是美术方案，是**兜底**——
+  // 离屏画布拿不到上下文（低端机显存吃紧时 getContext('2d') 会返回 null），或某一层的
+  // 地纹/红毯画出了非有限值，主画布不能跟着一起黑。
+  function paintFlatBoard(map) {
+    ctx.fillStyle = '#0b0f17';
+    ctx.fillRect(0, 0, TILE * COLS, TILE * ROWS);
+    for (let y = 0; y < ROWS; y++) {
+      const row = map && map[y];
+      for (let x = 0; x < COLS; x++) {
+        const ch = row ? row[x] : '#';
+        if (ch === '#' || ch === 'x') {
+          ctx.fillStyle = '#222a38';
+          ctx.fillRect(x * TILE, y * TILE, TILE, TILE);
+        } else if ((x + y) % 2 === 0) {
+          ctx.fillStyle = 'rgba(255,255,255,0.022)';
+          ctx.fillRect(x * TILE, y * TILE, TILE, TILE);
+        }
+      }
+    }
+  }
+
+  // 渲染层报错（同一 key 只报一次，否则 60 次/秒）。记录进 __tmRenderErrors —— 与主循环同一个通道，
+  // 现场排查时一条命令就能看到「哪一层、哪一格」出的问题。
+  const errSeen = Object.create(null);
+  function noteRenderFail(key, err) {
+    if (errSeen[key]) return;
+    errSeen[key] = 1;
+    const msg = String((err && err.message) || err || 'unknown');
+    try {
+      const arr = window.__tmRenderErrors = window.__tmRenderErrors || [];
+      arr.push({ at: Date.now(), msg: key + ': ' + msg, stack: String((err && err.stack) || '').split('\n')[1] || '' });
+      if (arr.length > 10) arr.shift();
+    } catch (e) {}
+    try { if (typeof console !== 'undefined' && console.warn) console.warn('[' + key + ']', msg); } catch (e2) {}
+  }
+
+  // 静态层构建失败的记录：同一层只报一次；bgFailAt 给「4 秒后再试」用。
+  let bgFailAt = 0, bgFailKey = '';
+  function noteStaticFail(key, err) {
+    bgFailAt = performance.now();
+    if (bgFailKey === key) return;
+    bgFailKey = key;
+    noteRenderFail('static', err);
+  }
+
   function buildStatic(state) {
     const map = state.maps[state.floor];
     const key = state.floor + '|' + TILE + '|' + dpr;
-    if (key === bgKey && bgCanvas) return;
+    // 失败后 4 秒再试一次：显存吃紧是暂时的，但每一帧都重试只会把主线程刷满
+    if (key === bgKey && bgCanvas && !(bgFailAt && performance.now() - bgFailAt > 4000)) return;
+    bgFailAt = 0;
     if (!bgCanvas) bgCanvas = document.createElement('canvas');
-    bgCanvas.width = Math.floor(TILE * COLS * dpr);
-    bgCanvas.height = Math.floor(TILE * ROWS * dpr);
     const prev = ctx;
-    ctx = bgCanvas.getContext('2d');
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, TILE * COLS, TILE * ROWS);
+    try {
+      bgCanvas.width = Math.floor(TILE * COLS * dpr);
+      bgCanvas.height = Math.floor(TILE * ROWS * dpr);
+      ctx = bgCanvas.getContext('2d');
+      if (!ctx) throw new Error('offscreen 2d context unavailable');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, TILE * COLS, TILE * ROWS);
 
-    for (let y = 0; y < ROWS; y++) {
-      for (let x = 0; x < COLS; x++) {
-        drawFloorTile(x * TILE, y * TILE, x, y);
+      for (let y = 0; y < ROWS; y++) {
+        for (let x = 0; x < COLS; x++) {
+          drawFloorTile(x * TILE, y * TILE, x, y);
+        }
       }
-    }
-    for (let y = 0; y < ROWS; y++) {
-      for (let x = 0; x < COLS; x++) {
-        if (map[y][x] === '#' || map[y][x] === 'x') drawWall(x * TILE, y * TILE, x, y);
-        else drawAO(x * TILE, y * TILE, map, x, y);
+      for (let y = 0; y < ROWS; y++) {
+        const row = map && map[y];
+        for (let x = 0; x < COLS; x++) {
+          const ch = row ? row[x] : '#';
+          if (ch === '#' || ch === 'x') drawWall(x * TILE, y * TILE, x, y);
+          else drawAO(x * TILE, y * TILE, map, x, y);
+        }
       }
+      drawTowerMotif(map);
+      drawCarpet(map);
+    } catch (err) {
+      // 关键：**全局 ctx 必须换回主画布**，否则之后每一帧都画在离屏画布上，
+      // 可见画布永远停在上一帧 ⇒ 玩家看到的就是「画面卡死 + 找不到主角」，只能刷新。
+      // 2026-12-01 用户报障；旧实现里 `ctx = prev` 写在 try 外，一句抛错就永久换不回来。
+      noteStaticFail(key, err);
+      try {
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, TILE * COLS, TILE * ROWS);
+        paintFlatBoard(map);
+      } catch (e2) { /* 连素底都画不了就让它空着，主画布还活着 */ }
+    } finally {
+      ctx = prev;
+      // 失败也钉住 key：同一层不重试（重试在 4 秒后由上面的判据放行）
+      bgKey = key;
     }
-    drawTowerMotif(map);
-    drawCarpet(map);
-    ctx = prev;
-    bgKey = key;
   }
 
   // 天光光柱（左右羽化 + 纵向衰减）：预渲染一次，之后只调透明度
@@ -1964,6 +2028,53 @@
     ctx.restore();
   }
 
+  // 「你在这里」（2026-12-01 用户报「突然看不到主人公在哪」）：
+  // 棋盘上每只怪都有一圈族色底光，勇者只有一层很淡的烛金——屋里同时站着四五只怪时，
+  // 人眼先看到狗、再回头找自己。这里在他脚下钉一圈**断续的金环**：整圈＝怪的族色环，
+  // 纯红＝Boss 的威胁环，只有「虚线 + 极慢转动」是只属于玩家的读法（像地上画的一圈记号）。
+  function drawHeroMark(px, py, t) {
+    const cx = px + TILE / 2;
+    const cy = py + TILE * 0.8;
+    const r = Math.max(TILE * 0.33, 5);
+    const dash = Math.max(2, TILE * 0.11);
+    const breathe = 0.72 + 0.28 * Math.sin(t / 1300);
+    ctx.save();
+    ctx.lineWidth = Math.max(1.2, TILE * 0.04);
+    ctx.strokeStyle = 'rgba(255, 216, 132, ' + (0.38 + breathe * 0.22).toFixed(3) + ')';
+    ctx.setLineDash([dash, dash * 0.92]);
+    ctx.lineDashOffset = -((t / 90) % (dash * 1.92));
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, r, r * 0.62, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // 主角位图/剪影都画不出来时的最后一道：亮描边的小人，只求「看得见、认得出」。
+  // 两条约束：①底色不能是近黑（兜底棋盘的地面也是近黑，人会整个消失）；
+  // ②不许用渐变 / 位图 / emoji——走到这里往往正是因为渐变参数坏了，兜底必须比它兜的错更结实。
+  function drawHeroFallback(px, py) {
+    const cx = px + TILE / 2;
+    const cy = py + TILE / 2;
+    const s = TILE * 0.3;
+    ctx.save();
+    ctx.fillStyle = 'rgba(0,0,0,0.45)';
+    ctx.beginPath();
+    ctx.ellipse(cx, py + TILE * 0.82, TILE * 0.34, TILE * 0.12, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,216,132,0.95)';
+    ctx.fillStyle = 'rgba(58,68,88,0.95)';
+    ctx.lineWidth = Math.max(1.2, TILE * 0.035);
+    ctx.beginPath();
+    ctx.ellipse(cx, cy + s * 0.55, s * 0.66, s * 0.85, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255,216,132,0.9)';
+    ctx.beginPath();
+    ctx.arc(cx, cy - s * 0.78, s * 0.32, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
   function drawPlayer(px, py, t) {
     const heroImg = pickMinionBmp(HERO_BMP, false);
     if (heroImg) { drawPlayerBmp(heroImg, px, py, t); return; }
@@ -2786,6 +2897,13 @@
 
     if (now >= freezeUntil) simT += lastDt;
 
+    // 画布状态复位（2026-12-01）：上一帧若在某个装饰层里抛错，save/restore 会失衡，
+    // 残留的 translate / globalAlpha / composite 会把之后每一帧都画歪（甚至整块看不见）。
+    // 每帧从「干净底座」开始，单帧的错就只坏一帧。
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+
     // 棋盘尺寸跟着这一层走：旧世界 11×11、新世界 9×15（换层时可能变，必须重排）
     setBoardSize(state.maps[state.floor]);
 
@@ -2793,6 +2911,13 @@
       setAmbient(state.floor, state.maps[state.floor]);
       disp.x = state.x;
       disp.y = state.y;
+    }
+
+    // 显示位置自愈：坐标一旦变成非数（坏档 / 换层瞬间的半状态），disp 会被永久污染，
+    // 之后 translate(NaN) 让主角再也不出现，光照渐变还会抛错把整帧打断。
+    if (!Number.isFinite(disp.x) || !Number.isFinite(disp.y)) {
+      disp.x = Number.isFinite(state.x) ? state.x : 1;
+      disp.y = Number.isFinite(state.y) ? state.y : 1;
     }
 
     updateFx();
@@ -2808,7 +2933,9 @@
 
     // 静态层
     buildStatic(state);
-    ctx.drawImage(bgCanvas, 0, 0, TILE * COLS, TILE * ROWS);
+    if (bgCanvas && bgCanvas.width > 0 && bgCanvas.height > 0) {
+      ctx.drawImage(bgCanvas, 0, 0, TILE * COLS, TILE * ROWS);
+    }
 
     // 实体层
     const map = state.maps[state.floor];
@@ -3017,17 +3144,29 @@
 
     // 玩家（disp._moving 给小生物的受惊判定用：目标格与显示格没重合 = 正在走）
     const k = 1 - Math.pow(0.0008, lastDt / 1000);
-    disp._tx = state.x;
-    disp._ty = state.y;
-    const nx = state.x;
+    // 目标格也自愈：引擎那边万一给出非数（坏档 / 换层半状态），插值会把 NaN 抹进 disp，
+    // 主角连同光照一起消失——这里宁可让他停在原地。
+    const tx = Number.isFinite(state.x) ? state.x : disp.x;
+    const ty = Number.isFinite(state.y) ? state.y : disp.y;
+    disp._tx = tx;
+    disp._ty = ty;
+    const nx = tx;
     if (nx > disp.x + 0.02) face = 1;
     else if (nx < disp.x - 0.02) face = -1;
-    disp.x += (state.x - disp.x) * k;
-    disp.y += (state.y - disp.y) * k;
-    if (Math.abs(state.x - disp.x) < 0.02) disp.x = state.x;
-    if (Math.abs(state.y - disp.y) < 0.02) disp.y = state.y;
-    disp._moving = Math.abs(state.x - disp.x) > 0.04 || Math.abs(state.y - disp.y) > 0.04;
-    drawPlayer(disp.x * TILE, disp.y * TILE, simT);
+    disp.x += (tx - disp.x) * k;
+    disp.y += (ty - disp.y) * k;
+    if (Math.abs(tx - disp.x) < 0.02) disp.x = tx;
+    if (Math.abs(ty - disp.y) < 0.02) disp.y = ty;
+    if (!Number.isFinite(disp.x) || !Number.isFinite(disp.y)) { disp.x = tx; disp.y = ty; }
+    disp._moving = Math.abs(tx - disp.x) > 0.04 || Math.abs(ty - disp.y) > 0.04;
+    try {
+      drawPlayer(disp.x * TILE, disp.y * TILE, simT);
+    } catch (err) {
+      // 位图解码异常等：人画不出来也得留个坐标，下面那圈标记照画
+      noteRenderFail('hero', err);
+      drawHeroFallback(disp.x * TILE, disp.y * TILE);
+    }
+    drawHeroMark(disp.x * TILE, disp.y * TILE, simT);
 
     // 光照
     drawLighting();
@@ -3120,6 +3259,52 @@
     ctx.restore();
   }
 
+  // 兜底画面：正常绘制整帧抛错时用它接管——素底棋盘 + 主角 + 他脚下的金环。
+  // 只画「人在哪、路在哪」，不碰位图、渐变与装饰层，所以它自己几乎不会再抛。
+  function rescue(state) {
+    const map = state && state.maps ? state.maps[state.floor] : null;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+    paintFlatBoard(map);
+    const hx = Number.isFinite(disp.x) ? disp.x : (state && Number.isFinite(state.x) ? state.x : 1);
+    const hy = Number.isFinite(disp.y) ? disp.y : (state && Number.isFinite(state.y) ? state.y : 1);
+    drawHeroMark(hx * TILE, hy * TILE, simT);
+    drawHeroFallback(hx * TILE, hy * TILE);
+  }
+
+  // 主循环只调它：单帧画崩了也要把「自己站哪」留在屏幕上，且下一帧还能继续画。
+  // 旧实现让异常直接冒到主循环：整帧停在半途（主角还没画），玩家看到的就是「卡死 + 找不到人」。
+  let drawErrAt = 0;
+  function drawSafe(state) {
+    try {
+      draw(state);
+    } catch (err) {
+      dirty = true;
+      const now = performance.now();
+      if (now - drawErrAt > 1000) {
+        drawErrAt = now;
+        const msg = String((err && err.message) || err || 'unknown');
+        try {
+          const arr = window.__tmRenderErrors = window.__tmRenderErrors || [];
+          arr.push({ at: Date.now(), msg: 'draw: ' + msg, stack: String((err && err.stack) || '').split('\n')[1] || '' });
+          if (arr.length > 10) arr.shift();
+        } catch (e2) {}
+        try { if (typeof console !== 'undefined' && console.warn) console.warn('[draw]', msg); } catch (e3) {}
+      }
+      // 硬复位：把上一帧残留的 save 栈、transform、裁剪一并清掉（reset 在新版浏览器都有，
+      // 没有就退化成重设 transform——普通 canvas 每帧都从这里开始，本来也不需要栈里有什么）。
+      try {
+        if (typeof ctx.reset === 'function') ctx.reset();
+        else {
+          canvas.width = canvas.width;
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+      } catch (e4) {}
+      try { rescue(state); } catch (e5) {}
+    }
+  }
+
   // ---------- 图标：把棋盘上的同一套剪影画进任意 canvas ----------
   // 为什么要有这条出口：11-17 起棋盘上的怪与勇者都是手绘剪影，而图鉴 / 怪物速查卡 / 战斗演出
   // 三处仍是整格 emoji —— 同一只怪在两屏里长成两种东西，正是「格子上的 emoji 太丑」那条反馈的残留。
@@ -3191,7 +3376,7 @@
 
   window.Renderer = {
     onScare(fn) { scareCb = typeof fn === 'function' ? fn : null; },
-    init, layout, ensureLayout, draw, snapshot, paintIcon, paintHeroIcon,
+    init, layout, ensureLayout, draw, drawSafe, snapshot, paintIcon, paintHeroIcon,
     addFloat, shake, fade, freeze, pulse, flashTile, ring, ringPx, burst, relicBeamFx,
     setAmbient, setTarget, setRoutePreview,
     needsDraw: () => dirty,

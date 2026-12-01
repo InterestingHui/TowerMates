@@ -932,6 +932,31 @@ ok(prepTry && prepCatch, 'openPrep 装配段有 catch，且 catch 里一定先�
   ok(cssHandoff, 'CSS 接了那边的标记：nofade 时遮幕同帧就位（否则又要闪一帧棋盘）');
 }
 
+// ---------- 渲染帧兜底（2026-12-01 用户报「画面卡死 / 突然找不到主人公」） ----------
+// 旧 buildStatic 把「切到离屏画布」的 `ctx = bgCtx` 写在 try 外面：静态层只要抛一次错，
+// 全局 ctx 就永远换不回主画布 —— 之后每一帧都画在离屏画布上，玩家看到的是停在上一帧的画面，
+// 而主角那一笔排在实体之后、根本没轮到 ⇒「卡死 + 找不到人」，只能刷新。
+// 实测复现：注掉 createLinearGradient 的离屏分支 → 画布 1.2 秒内全黑，撤掉注入也不恢复。
+// 四条契约把这条退路钉住，改回旧写法会红。
+{
+  const fsR = require('fs'), pR = require('path');
+  const renderSrc = fsR.readFileSync(pR.join(__dirname, '..', 'js', 'render.js'), 'utf8');
+  const noCmtR = String(renderSrc).replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/[^\n]*/g, '$1');
+  ok(/finally\s*\{\s*ctx = prev;/.test(noCmtR),
+    '静态层的 ctx 换回必须在 finally 里（抛错也不许把主画布换走）');
+  ok(/Renderer\.drawSafe\(s\)/.test(stripComments(mainSrc)) && !/Renderer\.draw\(/.test(stripComments(mainSrc)),
+    '主循环只走 drawSafe（单帧画崩仍留画面），不再直连 draw');
+  ok(/function drawSafe\(/.test(noCmtR) && /function rescue\(/.test(noCmtR),
+    'drawSafe / rescue 都在（兜底画面：素底棋盘 + 主角 + 脚下金环）');
+  ok(noCmtR.indexOf('drawHeroMark(disp.x * TILE') > noCmtR.indexOf('drawPlayer(disp.x * TILE')
+    && noCmtR.indexOf('drawHeroMark(disp.x * TILE') > 0,
+    '「你在这里」标记画在主角之后（不会被人物自己盖掉）');
+  ok(/noteRenderFail\('hero'/.test(noCmtR),
+    '主角绘制有 catch 兜底（位图坏了也要留坐标）');
+  ok(!/ctx\.drawImage\(bgCanvas/.test(noCmtR) || /if \(bgCanvas && bgCanvas\.width > 0/.test(noCmtR),
+    '空/零尺寸的静态层不许直接 drawImage（会抛 InvalidStateError 打断整帧）');
+}
+
 // ---------- 打法的入口只有「战前」一处（2026-11-24 加练·游戏性焦点D） ----------
 // 11-24 把格挡 / 架盾 / 缠斗从战斗面板搬到「战前」面板之后，战斗面板那三块按钮一律 hidden。
 // 可全作还有 7 处在教「战斗中点盾」——新玩家照做会去战斗面板找那个盾，而它按设计不在了。
