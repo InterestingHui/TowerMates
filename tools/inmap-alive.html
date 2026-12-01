@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="UTF-8"><title>inmap-alive</title>
+<base href="../">
+<style>html,body{margin:0;background:#07090f;overflow:hidden}
+iframe{width:430px;height:760px;border:0;display:block}</style>
+</head>
+<body>
+<!-- 用途：判「画面内小对话（inmap）开着时，棋盘还在不在画」。
+     同一页面出两张图（--virtual-time-budget 取 6000 / 7000，等于模拟时间多跑 1s），
+     再由 out/_diff.py 只看棋盘区域比像素：变了=还在画，一模一样=停住了。
+     ?dlg=1 才起 inmap 对白，?dlg=0 是基线（没有对白时棋盘本来就该动）。 -->
+<iframe id="f" src="index.html?dev=1#demo=0,5,6"></iframe>
+<script>
+  const dlg = new URLSearchParams(location.search).get('dlg') === '1';
+  const f = document.getElementById('f');
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  f.onload = async () => {
+    await wait(1400);
+    const w = f.contentWindow;
+    if (!dlg) return;
+    if (!w.__tm || !w.Engine || !w.Engine.state()) { document.title = 'NOSTATE'; return; }
+    w.__tm.playStory([['薇洛', '测试：画面内小对话期间，棋盘必须继续画。', 'calm']], null, null, null, { inmap: true });
+    await wait(300);
+    document.title = 'DLG:' + w.document.getElementById('dialogOverlay').className;
+  };
+</script>
+</body>
+</html>

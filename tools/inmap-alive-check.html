@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="UTF-8"><title>inmap-dialog-alive</title>
+<base href="../">
+<style>body{margin:0;background:#07090f;color:#c9d2e0;font:12px ui-monospace,monospace}
+iframe{width:390px;height:780px;border:0;opacity:0.001;position:absolute;left:-9999px}
+pre{padding:10px;white-space:pre-wrap}</style>
+</head>
+<body>
+<pre id="err">running…</pre>
+<iframe id="f" src="index.html?dev=1#demo=0,5,6"></iframe>
+<script>
+// 用途：验证「画面内小对话（inmap）开着的这段时间里，棋盘还在不在画」。
+// 做法：真实开局（?play=1）→ 用 __tm.playStory 起一段 inmap 对白 → 隔 700ms 取两次画布像素，
+// 逐字节比。还在画 ⇒ 两次不同；被 covered() 挡掉 ⇒ 一模一样（用户报障的「整座塔静止」）。
+const log = document.getElementById("err");
+const out = [];
+const say = (s) => { out.push(s); log.textContent = out.join('\n'); };
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+function snap(win) {
+  const cv = win.document.getElementById('game');
+  if (!cv) return 'no-canvas';
+  const c2 = win.document.createElement('canvas');
+  c2.width = cv.width; c2.height = cv.height;
+  c2.getContext('2d').drawImage(cv, 0, 0);
+  const d = c2.getContext('2d').getImageData(0, 0, c2.width, c2.height).data;
+  let h = 0;
+  for (let i = 0; i < d.length; i += 97) h = (h * 31 + d[i]) | 0;
+  return h + ':' + c2.width + 'x' + c2.height;
+}
+
+(async () => {
+  const f = document.getElementById('f');
+  await new Promise((r) => { f.onload = r; });
+  const w = f.contentWindow;
+  await wait(1500);
+  if (!w.Engine || !w.__tm) { say('FAIL 引擎没起'); document.title = 'FAIL'; return; }
+  const st = w.Engine.state();
+  say('开局：' + (st ? ('第 ' + (st.floor + 1) + ' 层') : '无局'));
+
+  // 先记一张「没有对白时」的基线，确认这台机器上棋盘本来就动
+  const a0 = snap(w);
+  await wait(700);
+  const a1 = snap(w);
+  say('基线（无对白）：' + a0 + ' → ' + a1 + '  ' + (a0 !== a1 ? '动' : '静'));
+
+  // 起 inmap 对白
+  w.__tm.playStory([['薇洛', '测试：画面内小对话期间，棋盘必须继续画。', 'calm']], null, null, null, { inmap: true });
+  await wait(400);
+  const ov = w.document.getElementById('dialogOverlay');
+  say('对白层：show=' + ov.classList.contains('show') + ' inmap=' + ov.classList.contains('inmap'));
+
+  const b0 = snap(w);
+  await wait(700);
+  const b1 = snap(w);
+  say('inmap 期间：' + b0 + ' → ' + b1 + '  ' + (b0 !== b1 ? '还在画 ✓' : '停住了 ✗'));
+
+  const errs = (w.__tmRenderErrors || []).length;
+  say('渲染错误条数：' + errs);
+  const ok = a0 !== a1 && b0 !== b1;
+  say(ok ? 'PASS' : 'FAIL');
+  document.title = ok ? 'PASS' : 'FAIL';
+})();
+</script>
+</body>
+</html>

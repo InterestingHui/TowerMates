@@ -600,6 +600,24 @@ const PORTRAIT_FEMALE = new Set(['vera', 'weiluo']);
 // 露脸版立绘名单（其余角色继续保持低头/压阴影，别一起改）
 const PORTRAIT_FACE = new Set(['vera', 'weiluo', 'hero']);   // hero 2026-12-01：摘兜帽，要走露脸版式（three-quarter body + 年龄负面）
 
+// ---------- 胸像档（2026-12-01）----------
+// 用户第三次报障「姐姐的图标还是个斗篷、没有嘴巴」。前两版都在改**画**（压曝光、换姿势），
+// 病根其实在**取景**：PORTRAIT_STYLE_CLEAR 的镜头段写着 `three-quarter body from head
+// to below the knee`，角色行里写的 `waist-up` 是两条互相打架的指令，模型跟了更长的那条
+// ⇒ 出图是 3/4 身站姿。对白槽只有 108px，脸占不到 6%，嘴必然看不见。
+// 所以这一档把镜头段整段换掉，并在正/负两侧同时夹死（只说 waist-up 会被忽略：
+// `from head to below the knee` 已经成功过一次）。
+// 只登记薇洛：薇拉的 3/4 身是用户点名的（过膝白丝必须看得见），不能一起改。
+const PORTRAIT_BUST = new Set(['weiluo']);
+const BUST_SHOT = 'close-up bust portrait, head and shoulders only, framed from the top of the head '
+  + 'to the base of the neck, the face fills the upper two thirds of the frame, ';
+const BUST_FACE = 'every feature drawn and readable: open eyes with visible irises and whites, '
+  + 'clean drawn eyebrows, a drawn nose with a clear bridge and nostril shadow, '
+  + 'closed lips drawn as a clear dark seam with both lips and the shadow under the lower lip visible, ';
+const BUST_NEG = ', full body, full figure, whole body, legs, feet, shoes, standing figure, '
+  + 'long shot, wide shot, small head, distant figure, tiny face, costume shot, dress only, '
+  + 'empty face, faceless, blurred face, cropped head';
+
 function post(body) {
   return new Promise((resolve, reject) => {
     const data = JSON.stringify(body);
@@ -782,7 +800,9 @@ async function genPortrait(key, seed) {
     // --art=semi 是女性档；男性角色自动落到 semiM，否则会被 beauty 语法画成女人
     const artKey = (ART === 'semi' && !PORTRAIT_FEMALE.has(key)) ? 'semiM' : ART;
     const a = ART_STYLES[artKey];
-    const shot = clear ? 'three-quarter body, from head to mid-thigh' : 'half body';
+    // 胸像档优先于「露脸版的 3/4 身」：这一档就是来取代那个构图的（见 PORTRAIT_BUST 注释）
+    const bust = PORTRAIT_BUST.has(key);
+    const shot = bust ? BUST_SHOT : (clear ? 'three-quarter body, from head to mid-thigh' : 'half body');
     // anime 档的负面里有一组「female, woman, girl...」是给男性角色防变性的；
     // 画女性角色时必须摘掉，否则提示词和负面互相打架（2026-11-30 薇洛实测）。
     const styleNeg = (ART === 'anime' && PORTRAIT_FEMALE.has(key))
@@ -795,17 +815,23 @@ async function genPortrait(key, seed) {
       + 'missing mouth, no lips, mouthless, blank lower face, '
       + 'plastic skin, airbrushed, doll-like, over-smoothed, waxy, heavy makeup'
       + (clear ? ageNeg : '')
+      + (bust ? BUST_NEG : '')
       + styleNeg;
     return run(
-      buildWorkflow(`${a.style}, ${shot}, ${text}`, artNeg, PORTRAIT_W, PORTRAIT_H, seed, 'tm_pt_' + key, a.cfg),
+      buildWorkflow(`${a.style}, ${shot}, ${bust ? BUST_FACE : ''}${text}`, artNeg, PORTRAIT_W, PORTRAIT_H, seed, 'tm_pt_' + key, a.cfg),
       'portrait_' + key + '_' + artKey, seed,
     );
   }
   const style = SOFT
     ? (clear ? PORTRAIT_STYLE_CLEAR_SOFT : PORTRAIT_STYLE_SOFT)
     : (clear ? PORTRAIT_STYLE_CLEAR : PORTRAIT_STYLE);
+  // 非 --art 路径：镜头段在 PORTRAIT_STYLE_CLEAR 里，胸像档要把它整段换掉（不能只加一句）
+  const bust2 = PORTRAIT_BUST.has(key);
+  const style2 = bust2
+    ? style.replace('three-quarter body from head to below the knee', 'bust portrait, head and shoulders')
+    : style;
   return run(
-    buildWorkflow(`${style}, ${text}`, neg, PORTRAIT_W, PORTRAIT_H, seed, 'tm_pt_' + key),
+    buildWorkflow(`${style2}, ${bust2 ? BUST_FACE : ''}${text}`, neg + (bust2 ? BUST_NEG : ''), PORTRAIT_W, PORTRAIT_H, seed, 'tm_pt_' + key),
     'portrait_' + key + (SOFT ? '_soft' : ''), seed,
   );
 }
