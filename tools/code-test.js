@@ -992,6 +992,13 @@ ok(prepTry && prepCatch, 'openPrep 装配段有 catch，且 catch 里一定先�
   const trailAt = noCmtR.indexOf('drawHeroTrail(simT)');
   ok(/heroTrail\.length = 0/.test(noCmtR) && trailAt > 0 && trailAt < glowAt,
     '落脚残影画在人物/光晕之前，换层清空');
+  // 残影的密度/寿命（2026-12-01 19:4x）：0.42 格 / 360ms / 5 点在长走廊上会断成几截，
+  // 调到 0.3 / 500 / 8。改小任意一项，tools/trail-check.js 的像素量具会红，这条先拦在源码层。
+  const tgap = Number((noCmtR.match(/HERO_TRAIL_GAP = ([\d.]+)/) || [])[1]);
+  const tlife = Number((noCmtR.match(/HERO_TRAIL_MS = (\d+)/) || [])[1]);
+  const tmax = Number((noCmtR.match(/HERO_TRAIL_MAX = (\d+)/) || [])[1]);
+  ok(tgap > 0 && tgap <= 0.32 && tlife >= 450 && tmax >= 8,
+    `残影参数够密（间距 ${tgap || '?'} 格 ≤0.32 / 寿命 ${tlife || '?'}ms ≥450 / 上限 ${tmax || '?'} 点 ≥8）`);
   ok(!/ctx\.drawImage\(bgCanvas/.test(noCmtR) || /if \(bgCanvas && bgCanvas\.width > 0/.test(noCmtR),
     '空/零尺寸的静态层不许直接 drawImage（会抛 InvalidStateError 打断整帧）');
 }
