@@ -1546,6 +1546,12 @@
         await wait(200);
         T.openCollection();
         await wait(400);
+        // ?detail=1：把一件藏品的详情条打开。`.cd-from`（来路）只在详情条里有 DOM——
+        // 列表态看不见它，而它 2026-12-01 刚从「42% 右对齐窄列」改成整幅一行。
+        if (q.get('detail') === '1') {
+          const cw = d.querySelector('.col-card[data-kind="relic"][data-id="ward"]');
+          if (cw) { cw.click(); await wait(320); }
+        }
         // 提示行口径验证写进外层 err（dump-dom 不展开 iframe 内 DOM）
         const hintTxt = (d.getElementById('colHint') || {}).textContent || '';
         q2push('collHint=' + (hintTxt.includes('随机池') && hintTxt.includes('固定') ? 'split-ok' : 'OLD:' + hintTxt.slice(0, 30)));

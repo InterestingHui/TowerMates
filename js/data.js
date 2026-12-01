@@ -202,13 +202,17 @@ window.GAME_DATA = (function () {
   // 遗物说明（HUD / 设置页 / 结算都用它）
   const relics = {
     // from = 图鉴里的获取途径（追收集用；不参与任何数值）
-    ward: { name: '守誓之盾', emoji: '🛡️', short: '盾', desc: '每场战斗承伤 −12%', from: '钟塔 · 回声（第 21 层）· 柱后的盾' },
-    edge: { name: '断刃之锋', emoji: '🗡️', short: '刃', desc: '攻击 +6（拾取时结算）', from: '无名塔 · 第一道锁（第 31 层）· 锁前的断剑' },
+    // `at` = 那块砖的字符，`from` 由它在**哪一层**现算（见文件末尾「图鉴来路现算」）。
+    // 2026-12-01 14:5x 之前这里写死的是**进度号**（跨塔可比 1..46），却和塔名排在同一行——
+    // 「钟塔 · 回声（第 21 层）」读起来像钟塔有 21 层（实际 13 层），「无名塔 · 锁芯（第 46 层）」
+    // 更把玩家指到一座只有 20 层的塔的第 46 层。G-14 ⑪：两种刻度不许同行。
+    ward: { name: '守誓之盾', emoji: '🛡️', short: '盾', desc: '每场战斗承伤 −12%', at: 'O', tail: ' · 回声 · 柱后的盾' },
+    edge: { name: '断刃之锋', emoji: '🗡️', short: '刃', desc: '攻击 +6（拾取时结算）', at: 'S', tail: ' · 第一道锁 · 锁前的断剑' },
     ember: { name: '余烬灯芯', emoji: '🔥', short: '烬', desc: '每次击杀回复 2% 生命（至少 4）', from: '掌柜的货摊 · 120 金' },
-    // 前八位勇者留下的行李：在三座祭坛（第 8 / 20 / 34 层）上随机三选一
-    steel: { name: '鸦的铁腕', emoji: '🦾', short: '腕', desc: '攻击 +3、防御 +3', from: '行李堆三选一（第 8/20/32/34/37/39 层随机）' },
-    thrift: { name: '川的账本', emoji: '📒', short: '账', desc: '商店价格 −25%', from: '行李堆三选一（第 8/20/32/34/37/39 层随机）' },
-    vigor: { name: '岩的灯油', emoji: '🏺', short: '油', desc: '每次升级额外 +80 生命', from: '行李堆三选一（第 8/20/32/34/37/39 层随机）' },
+    // 前八位勇者留下的行李：地图上每一处 `X` 都是一个三选一堆
+    steel: { name: '鸦的铁腕', emoji: '🦾', short: '腕', desc: '攻击 +3、防御 +3', at: 'X' },
+    thrift: { name: '川的账本', emoji: '📒', short: '账', desc: '商店价格 −25%', at: 'X' },
+    vigor: { name: '岩的灯油', emoji: '🏺', short: '油', desc: '每次升级额外 +80 生命', at: 'X' },
     // desc 说的必须是「拿到之后你多了什么」——旧的「直接获得窥探之镜」在玩家手里已经是镜子时
     // 读起来是个循环（它就是那面镜子）。
     // 2026-11-18 03:5x 更正：上一条改口写成「地图上标出预计伤害」，也是假话——地图上什么都不画
@@ -217,10 +221,10 @@ window.GAME_DATA = (function () {
     // 长度守商店货架副标题的单行预算（98px @360）：这行字直接进 .si-tip，
     // 写长一点就会被省略号吃掉——「每只怪的」四个字 2026-11-18 实测把这条断言顶红。
     scout: { name: '无名之镜', emoji: '🔍', short: '镜', desc: '解锁怪物图鉴', from: '掌柜的货摊 · 100 金' },
-    heart: { name: '塔心石', emoji: '💗', short: '心', desc: '生命上限 +300（带走时结算）', from: '无名塔 · 锁芯（第 46 层）· 三盏灯中央' },
-    gate: { name: '层阶之钥', emoji: '🗝️', short: '钥', desc: '在走过的楼层间跳；头一次还能往前开一层，代价是那层两件最好的东西被封住', from: '钟塔 · 外圈（第 16 层）· 长柄旧钥匙' },
-    cross: { name: '旧十字架', emoji: '✝️', short: '架', desc: '对亡灵类（骷髅、僵尸、怨灵、吸血鬼…）伤害 ×1.5', from: '行李堆三选一（第 8/20/32/34/37/39 层随机）' },
-    coin: { name: '幸运金币', emoji: '🪙', short: '币', desc: '战斗获得的金币 ×2', from: '行李堆三选一（第 8/20/32/34/37/39 层随机）' },
+    heart: { name: '塔心石', emoji: '💗', short: '心', desc: '生命上限 +300（带走时结算）', at: 'K', tail: ' · 锁芯 · 三盏灯中央' },
+    gate: { name: '层阶之钥', emoji: '🗝️', short: '钥', desc: '在走过的楼层间跳；头一次还能往前开一层，代价是那层两件最好的东西被封住', at: 'Q', tail: ' · 外圈 · 长柄旧钥匙' },
+    cross: { name: '旧十字架', emoji: '✝️', short: '架', desc: '对亡灵类（骷髅、僵尸、怨灵、吸血鬼…）伤害 ×1.5', at: 'X' },
+    coin: { name: '幸运金币', emoji: '🪙', short: '币', desc: '战斗获得的金币 ×2', at: 'X' },
     // 2026-11-28：撞怪不再每场弹「选打法」的面板（用户要求），战前决策收成右侧一个开关。
     // 这件神器就是那个开关的钥匙：没买＝白打，买了＝撞怪时自动挑最省血的打法（见 View.autoPickTactic）。
     // desc 要说明「要学过格挡才有得挡」——不然没拿盾谱的人会以为买了没效果。
@@ -1812,6 +1816,37 @@ window.GAME_DATA = (function () {
     { id: 'holywater', name: '圣水', emoji: '🍶', price: 150, step: 20, hp: 900, minFloor: 11 },
     { id: 'heartshard', name: '塔心碎片', emoji: '🩷', price: 260, heartShard: true, once: true, minFloor: 12 },
   ];
+
+  // ---------- 图鉴「来路」现算（2026-12-01 14:5x）----------
+  // 铁律 G-14 ⑮：指路的那一句必须现算。九条遗物来路原先写死的是**进度号**，而那一行同时写着
+  // 塔名，两种刻度同行还顶掉塔内层号 ⇒ 玩家照字面在钟塔找「第 21 层」（钟塔只有 13 层）。
+  // 落点只从地图出：找那块砖在第几层，层号只从 floorNo 出。
+  const floorWith = (ch) => floors.findIndex((f) => f.map.some((row) => row.includes(ch)));
+  const siteOf = (ch, tail) => {
+    const i = floorWith(ch);
+    if (i < 0) return ''; // 砖被删了就不编造来路（code-test 有「每块遗物砖都还在」的断言兜着）
+    return `${towerOf(i).name} · 第 ${floorNo(i)} 层${tail || ''}`;
+  };
+  // 行李堆：同一句要覆盖全部 `X` 层，按塔归组（「灰塔 3 · 钟塔 7 · 无名塔 6/8/11/13」）
+  const pileSiteText = () => {
+    const groups = [];
+    floors.forEach((f, i) => {
+      if (!f.map.some((row) => row.includes('X'))) return;
+      const t = towerOf(i).name;
+      let g = groups.find((x) => x.t === t);
+      if (!g) { g = { t, ns: [] }; groups.push(g); }
+      g.ns.push(floorNo(i));
+    });
+    return groups.map((g) => `${g.t} ${g.ns.join('/')}`).join(' · ');
+  };
+  Object.keys(relics).forEach((id) => {
+    const r = relics[id];
+    if (!r.at) return;
+    // 「随机」两字别删：main.js 的 RANDOM_POOL 是按这个子串认出「行李堆五件」的
+    r.from = r.at === 'X'
+      ? `行李堆三选一（${pileSiteText()}，随机）`
+      : siteOf(r.at, r.tail);
+  });
 
   return { LEGEND, PALETTE, kindColor, TRAITS, monsters, items, relics, altarPool, rings, ringPools, levelExp, floors, chapters, towers, towerOf, floorNo, progressNo, depthText, howtoText, vows, events, shop, npcs, npcOn };
 })();

@@ -250,29 +250,42 @@ D.chapters.forEach((ch) => {
   }
 });
 
-// 图鉴「获取途径」的层号必须与地图同源（2026-11-29 四塔重排后补）：
+// 图鉴「获取途径」的层号必须与地图同源（2026-11-29 四塔重排后补；2026-12-01 14:5x 换尺子）：
 // 46 层重做把四件遗物与三座祭坛全挪了位，而 `relics[].from` 是手写字符串——
 // 玩家照着图鉴去「第 4 层密道」找守誓之盾，第 4 层现在是锈塔的走廊。
-// 判据只认两件事：那颗字真在图鉴写的那一层；行李堆写的层号就是祭坛所在的层。
+// **这条闸门曾经自己用错尺子**：它拿 `i + 1`（进度号）去对 `from` 里的数，而四塔之后
+// 图鉴该写的是**塔内层号**。于是写着「钟塔 · 回声（第 21 层）」的谎话（钟塔只有 13 层）
+// 一路绿到 12-01——闸门量的是「两个进度号对不对得上」，不是「玩家照着走能不能走到」。
+// 现在判据只认一件事：那颗字在不在图鉴说的那座塔那一层。
 const RELIC_TILE = { ward: 'O', edge: 'S', heart: 'K', gate: 'Q' };
-const tileFloors = (ch) => D.floors.map((f, i) => (f.map.join('').includes(ch) ? i + 1 : 0)).filter(Boolean);
-const altarFloors = tileFloors('X');
+const tileSites = (ch) => D.floors
+  .map((f, i) => (f.map.join('').includes(ch) ? { tower: D.towerOf(i).name, n: D.floorNo(i) } : null))
+  .filter(Boolean);
+const siteKey = (s) => `${s.tower}${s.n}`;
+const altarSites = tileSites('X');
 Object.keys(D.relics).forEach((id) => {
   const from = D.relics[id].from || '';
-  const pile = from.match(/行李堆三选一（第 ([\d\s/]+) 层随机）/);
+  const pile = from.match(/行李堆三选一（(.+?)，随机）/);
   if (pile) {
-    const listed = pile[1].split('/').map((x) => Number(x.trim())).filter(Boolean).sort((a, b) => a - b).join(',');
-    if (listed !== altarFloors.join(',')) err(`图鉴来源说谎：行李堆写第 ${listed} 层，祭坛实际在第 ${altarFloors.join('/')} 层`);
+    const listed = (pile[1].match(/(?:锈塔|灰塔|钟塔|无名塔) [\d/]+/g) || [])
+      .reduce((a, g) => a.concat(g.split(' ')[1].split('/').map((n) => `${g.split(' ')[0]}${n}`)), [])
+      .sort();
+    const real = altarSites.map(siteKey).sort();
+    if (listed.join(',') !== real.join(',')) {
+      err(`图鉴来源说谎：行李堆写 ${listed.join('/') || '（空）'}，祭坛实际在 ${real.join('/')} 层`);
+    }
     return;
   }
-  const m = from.match(/第 (\d+) 层/);
-  if (!m) return;
-  const fl = Number(m[1]);
   const ch = RELIC_TILE[id];
-  if (!ch) { err(`图鉴来源带层号的 ${D.relics[id].name} 没有登记对应的地图字符（RELIC_TILE）`); return; }
-  const where = tileFloors(ch);
+  if (!ch) { if (/第 \d+ 层/.test(from)) err(`图鉴来源带层号的 ${D.relics[id].name} 没有登记对应的地图字符（RELIC_TILE）`); return; }
+  const where = tileSites(ch);
   if (!where.length) { err(`图鉴来源说谎：${D.relics[id].name} 在地图上根本不存在`); return; }
-  if (where.join(',') !== String(fl)) err(`图鉴来源说谎：${D.relics[id].name} 只出现在第 ${where.join('/')} 层，图鉴写第 ${fl} 层`);
+  const said = from.match(/^(?:锈塔|灰塔|钟塔|无名塔) · 第 (\d+) 层/);
+  const key = where.map(siteKey).join(',');
+  if (!said) { err(`图鉴来源没写「塔名 · 第 N 层」：${D.relics[id].name} 实际在 ${key}`); return; }
+  if (where.length !== 1 || siteKey(where[0]) !== `${said[0].split(' · ')[0]}${said[1]}`) {
+    err(`图鉴来源说谎：${D.relics[id].name} 实际在 ${where.map((s) => `${s.tower} 第 ${s.n} 层`).join('/')}，图鉴写 ${said[0].split(' · ')[0]} 第 ${said[1]} 层`);
+  }
 });
 // ---------- 塔群结构（2026-11-28） ----------
 // 四条硬口径：层不重不漏、order 连续、四塔 5/8/13/20、Boss 必须在塔的最后一层。

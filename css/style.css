@@ -3456,9 +3456,14 @@ html.fx-low .end-sign.write > span, html.fx-low .end-sign.write > span::after { 
   font-size: var(--fs-tag);
   line-height: 1.6;
 }
+/* 来源：整幅一行，左对齐。2026-12-01 14:5x 之前它是「右对齐 + 42% 窄列」——
+   那时来路都是短标签（「掌柜的货摊 · 100 金」），一行塞得下。改成现算之后最长的一条
+   是「行李堆三选一（灰塔 3 · 钟塔 7 · 无名塔 6/8/11/13 层，随机）」34 字，
+   在 42% 里要折四行，而右对齐的四行左缘参差得像被裁掉一半。整行给它，两行读完。 */
 .col-detail .cd-from {
+  flex-basis: 100%;
   font-size: var(--fs-tag); line-height: 1.5; color: var(--dim);
-  text-align: right; max-width: 42%; flex-shrink: 0;
+  text-align: left; margin-top: 1px;
 }
 
 /* 罗盘之环：本层还剩几件东西没捡（只在装了这枚环时出现） */
@@ -3501,7 +3506,13 @@ html.fx-low .end-sign.write > span, html.fx-low .end-sign.write > span::after { 
 .col-next-chip .cn-name { font-size: var(--fs-tag); font-weight: 700; color: var(--gold); flex-shrink: 0; }
 .col-next-chip .cn-from {
   font-style: normal; font-size: var(--fs-tag); line-height: 1.4; color: var(--dim);
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  /* 2026-12-01 14:5x：一行省略号会把「去哪儿找」的后半截吃掉——
+     最长那条 34 字（行李堆三选一 · 灰塔 3 · 钟塔 7 · 无名塔 6/8/11/13 层），
+     截在「无名塔…」等于把楼层名单删了。改成最多两行，两行装得下；
+     `min-width: 0` 是 flex 子项能真收窄的前提（默认 min-width:auto 会撑破行）。 */
+  min-width: 0; white-space: normal;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+  overflow: hidden;
 }
 
 /* 明镜之环：本层还剩几只怪（与罗盘的青色分开，用雾紫） */

@@ -4236,6 +4236,67 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
     '两条结算路径的 endTag 都把破纪录句拼进去了（别只改一条）');
 }
 
+// 图鉴「来路」必须现算（2026-12-01 14:5x 自动轮 · G-14 ⑮ 的第二个反例）。
+// 病根不是措辞，是刻度：这九条写死的是**进度号**（跨塔可比 1..46），却和塔名排在同一行——
+// 「钟塔 · 回声（第 21 层）」读起来像钟塔有 21 层（实际 13），「无名塔 · 锁芯（第 46 层）」
+// 把玩家指到一座 20 层的塔的第 46 层。下面的断言是**通用**的（不点名单条），所以下一张地图
+// 重排后老写法会自己红，不需要有人想起来改这一条。
+{
+  const dataSrc = require('fs').readFileSync(require('path').join(__dirname, '..', 'js', 'data.js'), 'utf8');
+  const clean = stripComments(dataSrc);
+  const towers = GD.towers || [];
+  const maxOf = (name) => {
+    const t = towers.find((x) => x.name === name);
+    return t && Array.isArray(t.floors) ? t.floors.length : 0;
+  };
+  // ① 同一条来路里「塔名 + 第 N 层」的 N 不许超出该塔层数
+  const over = [];
+  Object.keys(GD.relics).forEach((id) => {
+    const from = GD.relics[id].from || '';
+    const t = towers.find((x) => from.indexOf(x.name) === 0);
+    const m = from.match(/第 (\d+) 层/);
+    if (t && m && Number(m[1]) > maxOf(t.name)) over.push(`${id}:${from}`);
+  });
+  ok(over.length === 0, `遗物来路不出现超出该塔层数的层号（越界：${over.join(' / ') || '无'}）`);
+  // ② 来路里的层号必须与「那块砖真正在第几层」一致（现算，不是抄）
+  const realSite = (ch) => {
+    const i = GD.floors.findIndex((f) => f.map.some((row) => row.includes(ch)));
+    return i < 0 ? null : { tower: GD.towerOf(i).name, n: GD.floorNo(i) };
+  };
+  const site = realSite('O');
+  ok(!!site && GD.relics.ward.from === `${site.tower} · 第 ${site.n} 层 · 回声 · 柱后的盾`,
+    `守誓之盾的来路跟着地图走（应得「${site ? `${site.tower} · 第 ${site.n} 层` : '?'}…」，实得「${GD.relics.ward.from}」）`);
+  // ③ 四条单点遗物的砖都还在（砖没了就不许编一个落点出来）
+  ok(['O', 'S', 'K', 'Q'].every((ch) => realSite(ch)), '四块单点遗物砖（O/S/K/Q）都还在地图上');
+  // ④ 行李堆那句覆盖全部 X 层，一层不许漏、一层不许编
+  const xFloors = GD.floors.filter((f) => f.map.some((row) => row.includes('X'))).length;
+  const pile = GD.relics.steel.from || '';
+  // 数字只从「塔名 + 层号串」这一段里取，别去扫整句（扫整句会被「三选一」的「一」和收尾标点带偏）
+  const groups = pile.match(/(?:锈塔|灰塔|钟塔|无名塔) [\d/]+/g) || [];
+  const nums = groups.reduce((a, g) => a.concat(g.split(' ')[1].split('/').map(Number)), []);
+  ok(nums.length === xFloors, `行李堆来路列全了 ${xFloors} 处 X 层（实列 ${nums.length} 处：${pile}）`);
+  // 按塔归组的每一段也要在自己的层数之内（「无名塔 6/8/11/13」里 13 ≤ 20）
+  const overPile = groups.filter((g) => {
+    const nm = g.match(/^(锈塔|灰塔|钟塔|无名塔)/)[1];
+    return g.split(' ')[1].split('/').some((n) => Number(n) > maxOf(nm));
+  });
+  ok(groups.length > 0 && overPile.length === 0, `行李堆来路按塔分组且层号不越界（越界：${overPile.join(' / ') || '无'}）`);
+  // ⑤ 「随机」两字别删：main.js 的 RANDOM_POOL 靠这个子串认「行李堆五件」
+  ok(['steel', 'thrift', 'vigor', 'cross', 'coin'].every((id) => (GD.relics[id].from || '').indexOf('随机') >= 0),
+    '行李堆五件的来路都还带「随机」——删了它 RANDOM_POOL 会静默变空');
+  // ⑦ 源码里不许再出现写死的来路（改回去也没人拦 = 这条闸门没牙）
+  ok(!/from: '[^']*第 \d+ 层/.test(clean), 'data.js 里不再有写死层号的遗物来路');
+  // ⑧ 来路是这一屏唯一「去哪儿找」的信息，不许再挤回 42% 的右对齐窄列
+  // （最长一条 34 字，窄列里折四行、右对齐左缘参差 ⇒ 读起来像被裁掉一半）
+  const cdFrom = (cssSrc.match(/\.col-detail \.cd-from \{([\s\S]*?)\}/) || [])[1] || '';
+  ok(/flex-basis:\s*100%/.test(cdFrom) && !/max-width:\s*42%/.test(cdFrom),
+    '图鉴来源行占整幅、左对齐（不进 42% 窄列）');
+  // ⑨ 「下一件」那条线索同理：单行省略号会把最长那条的楼层名单吃掉（实测截在「无名塔…」）
+  const cnFrom = (cssSrc.match(/\.col-next-chip \.cn-from \{([\s\S]*?)\}/) || [])[1] || '';
+  ok(/-webkit-line-clamp:\s*2/.test(cnFrom) && !/white-space:\s*nowrap/.test(cnFrom),
+    '「下一件」的去处线索最多两行，不许单行省略号吃掉楼层名单');
+}
+
 console.log(`挑战码 / 触控 / 桥接 / 视图模型单测：${pass} 项通过${bad ? `，${bad} 项失败` : ''}`);
 
 process.exit(bad ? 1 : 0);
