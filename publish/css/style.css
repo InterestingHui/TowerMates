@@ -881,9 +881,19 @@ body.ad-demo .ad-cta::after {
    槽 140 时立绘高 175，对话框内容区只有 ~126，多出来的 49px 向上溢出，
    所以既拿到了 140px 的脸，又不用把对话框撑高、不用改一屏几句文案。
    代价：`.dlg-box` 必须放弃 overflow:hidden。对白内容本来就不溢出，圆角背景不受影响。 */
-.dlg-portrait { width: 140px; flex: none; display: flex; align-items: flex-end; position: relative; }
+.dlg-portrait {
+  width: 140px; flex: none; display: flex; align-items: flex-end; position: relative;
+  /* 吃掉对话框的上下内边距，让立绘能用满整个框高（98 → 112 宽），仍然不出框 */
+  margin: -11px 0 -7px;
+}
 /* 立绘绝对定位贴底：高度 = 140 × 1.25 = 175，超出对话框的部分向上长出去 */
-.dlg-portrait .pt { position: absolute; left: 0; bottom: 0; width: 100%; }
+/* 2026-12-01 17:4x 用户报「老者的图会超出对话框」：140 宽 × 4/5 = 175 高，而框只有 146，
+   立绘从框上沿探出 39px（老者那张头在画面最上沿，整颗头浮在框外，最明显）。
+   改成**按框高定尺**：高 100%、宽按 4/5 反算（≈98），水平居中；框外不再有东西。
+   立绘随之小一档——这是「不出框」的代价，比头浮在框外干净。 */
+.dlg-portrait .pt { position: absolute; left: 50%; transform: translateX(-50%); bottom: 0; height: 100%; width: auto; aspect-ratio: 4 / 5; }
+/* 光晕原来往上溢 -18%，出框的那圈雾也在框外；收进框内一点，只当人物背后的一层底光 */
+.dlg-portrait .pt-aura { inset: -6% -10% -6%; }
 .dlg-portrait:empty { display: none; }
 .dlg-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .dlg-who {
