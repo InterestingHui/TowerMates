@@ -2039,18 +2039,37 @@
   function drawHeroMark(px, py, t) {
     const cx = px + TILE / 2;
     const cy = py + TILE * 0.8;
-    const r = Math.max(TILE * 0.33, 5);
+    const r = Math.max(TILE * 0.34, 5);
     const dash = Math.max(2, TILE * 0.11);
     const breathe = 0.72 + 0.28 * Math.sin(t / 1300);
     ctx.save();
-    ctx.lineWidth = Math.max(1.2, TILE * 0.04);
-    ctx.strokeStyle = 'rgba(255, 216, 132, ' + (0.38 + breathe * 0.22).toFixed(3) + ')';
+    ctx.lineWidth = Math.max(1.3, TILE * 0.045);
+    // 08:2x 加一档（用户「全做」）：0.38+0.22 在 32px 缩略档上只剩一条若有若无的线，
+    // 实测截到手机尺寸要盯着看才找得到。抬到 0.5+0.28，峰值 0.78——仍然压在地板亮度之下。
+    ctx.strokeStyle = 'rgba(255, 216, 132, ' + (0.5 + breathe * 0.28).toFixed(3) + ')';
     ctx.setLineDash([dash, dash * 0.92]);
     ctx.lineDashOffset = -((t / 90) % (dash * 1.92));
     ctx.beginPath();
     ctx.ellipse(cx, cy, r, r * 0.62, 0, 0, Math.PI * 2);
     ctx.stroke();
     ctx.restore();
+  }
+
+  // 主角的「自发光」，按层的明暗给量：锈塔 0.13 几乎看不见，无名塔后段 0.42 才到 0.11。
+  // 只靠脚下那圈环，人在最深的几层仍是一块影子；这层暖光把「他站的那一格」从地板上微微托起来。
+  // 上限压得很死（0.11）：它是背景光，不许把勇者变成一盏灯——灯是塔里 NPC 与火把的语义。
+  function drawHeroGlow(px, py) {
+    const mood = lookOf(lastFloor).mood;                       // 0.13 → 0.42
+    const k = Math.max(0, Math.min(1, (mood - 0.13) / 0.29));
+    const a = 0.035 + k * 0.075;
+    const cx = px + TILE / 2;
+    const cy = py + TILE * 0.56;
+    const g = ctx.createRadialGradient(cx, cy, TILE * 0.16, cx, cy, TILE * 1.05);
+    g.addColorStop(0, 'rgba(255, 226, 160, ' + a.toFixed(3) + ')');
+    g.addColorStop(0.55, 'rgba(255, 214, 130, ' + (a * 0.42).toFixed(3) + ')');
+    g.addColorStop(1, 'rgba(255, 214, 130, 0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(px - TILE * 0.55, py - TILE * 0.55, TILE * 2.1, TILE * 2.1);
   }
 
   // 主角位图/剪影都画不出来时的最后一道：亮描边的小人，只求「看得见、认得出」。
@@ -3249,6 +3268,7 @@
     if (Math.abs(ty - disp.y) < 0.02) disp.y = ty;
     if (!Number.isFinite(disp.x) || !Number.isFinite(disp.y)) { disp.x = tx; disp.y = ty; }
     disp._moving = Math.abs(tx - disp.x) > 0.04 || Math.abs(ty - disp.y) > 0.04;
+    try { drawHeroGlow(disp.x * TILE, disp.y * TILE); } catch (e) {}
     try {
       drawPlayer(disp.x * TILE, disp.y * TILE, simT);
     } catch (err) {

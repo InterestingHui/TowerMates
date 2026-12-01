@@ -953,6 +953,9 @@ ok(prepTry && prepCatch, 'openPrep 装配段有 catch，且 catch 里一定先�
     '「你在这里」标记画在主角之后（不会被人物自己盖掉）');
   ok(/noteRenderFail\('hero'/.test(noCmtR),
     '主角绘制有 catch 兜底（位图坏了也要留坐标）');
+  const glowAt = noCmtR.indexOf('drawHeroGlow(disp.x * TILE');
+  ok(glowAt > 0 && glowAt < noCmtR.indexOf('drawPlayer(disp.x * TILE'),
+    '主角自发光画在人物之前（光是背景，不罩在脸上）');
   ok(!/ctx\.drawImage\(bgCanvas/.test(noCmtR) || /if \(bgCanvas && bgCanvas\.width > 0/.test(noCmtR),
     '空/零尺寸的静态层不许直接 drawImage（会抛 InvalidStateError 打断整帧）');
 }
