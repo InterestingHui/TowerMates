@@ -2376,5 +2376,8 @@
     nextLevelExp, margin, keyName, summary, accrueActive, ACTIVE_CAP, hasRelic, ownedRelics, beginFloor, restoreFloor, npcStepAside, revealCore, heartState, heartTake, heartLeave, vow, pickEvent, eventPool, eventTier, eventCost, eventShortfall, resolveEvent, applyEffect, jumpTo, visitedMax, gateForth, sealPlan,
     enterTower, canEnterTower, towerClear, towerExit, marks, markBonus, towerById, nextFloorOf, prevFloorOf, devJump,
     rings, hasRing, ringBlockScale, zealScale, zealNext, zealNeed, finalLedger, cleanEmber, fightDamage, tangleInfo, bossLine, settleChapter, ringChoices, pendingRing, pickRing,
+    // 存档清洗（2026-12-01）：旧世界存档（22 层 × 11×11）要能救回来、真坏档要拒收——
+    // 这两条只有跑过才知道，所以把这个纯函数开给闸门用（它不改 s，只吃一个对象）。
+    sanitizeSave,
   };
 })();

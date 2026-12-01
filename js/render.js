@@ -781,7 +781,7 @@
   // 单格兜底（2026-12-01）：一格画崩只丢这一格，不许它把整帧（连带主角与光照）带走。
   // 键里带字符，下一次现场报错就能直接说是哪只怪/哪件道具。
   function safeCell(ch, fn) {
-    try { fn(); } catch (err) { noteRenderFail('cell:' + ch, err); }
+    try { fn(); } catch (err) { noteRenderFail('cell:' + ch, err); noteDegrade('cell'); }
   }
 
   function drawDoor(ch, px, py) {
@@ -3490,6 +3490,15 @@
   // 但整座塔的质感全没了；而真正抛错的往往只是一层光效。
   let drawErrAt = 0;
   let safeUntil = 0;
+  // 降级计数（2026-12-01）：兜底画面对玩家是「塔突然没了」，对我们却几乎是隐形的——
+  // 手机控制台看不到。这里把每次降级报到 main 的漏斗里（同一 kind+stage 10 秒一条），
+  // 下一版就能知道线上到底触发过没有、卡在哪一层、哪一段。
+  const degrade = { safe: 0, rescue: 0, cell: 0 };
+  let degradeSink = null;
+  function noteDegrade(kind) {
+    if (kind in degrade) degrade[kind]++;
+    try { if (degradeSink) degradeSink({ kind: kind, stage: drawStage, floor: lastFloor }); } catch (e) {}
+  }
   function drawSafe(state) {
     const safe = performance.now() < safeUntil;
     try {
@@ -3519,6 +3528,7 @@
       } catch (e4) {}
       // 二段：安全帧（跳过装饰层）——棋盘、怪、道具、主角都还在，只是没有光
       safeUntil = performance.now() + 5000;
+      noteDegrade('safe');
       try {
         draw(state, true);
         return;
@@ -3529,6 +3539,7 @@
           if (arr.length > 10) arr.shift();
         } catch (e6) {}
       }
+      noteDegrade('rescue');
       try { rescue(state); } catch (e7) {}
     }
   }
@@ -3621,6 +3632,9 @@
       return spawnCritter(kind);
     },
     __critters: () => ambient.critters.map((c) => ({ kind: c.kind, state: c.state, x: Math.round(c.x), y: Math.round(c.y) })),
+    // 降级上报（2026-12-01）：main 挂一个 sink，渲染层每次降级就报一条；不挂也不影响画。
+    setDegradeSink: (fn) => { degradeSink = typeof fn === 'function' ? fn : null; },
+    __degrade: () => ({ safe: degrade.safe, rescue: degrade.rescue, cell: degrade.cell }),
     // 量具用：残影队列（位置与出生时刻）。像素量具要能分清「没画」和「画了但太淡」
     __trail: () => heroTrail.map((p) => ({ x: +p.x.toFixed(2), y: +p.y.toFixed(2), age: Math.round(simT - p.t) })),
     __rings: () => rings.map((r) => ({ px: r.px == null ? null : Math.round(r.px), py: r.py == null ? null : Math.round(r.py), color: r.color })),

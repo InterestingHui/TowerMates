@@ -930,7 +930,10 @@ ok(pasteWarn.length === 1 && !/名录满|evictTag/.test(pasteWarn[0]), '贴码�
 // 全靠 run_start·first_fight·floor_reach·run_end 这几行串起来。11-24 给战前面板顺手加了
 // 一条逐场事件，全清一局 52 场里约 40 场会触发 ⇒ 四五局就把历史从头挤空，而它没有任何读者。
 // 这条闸门把「高频事件混进漏斗」钉死：名单之外的 push 一出现就红。
-const FUNNEL_EVENTS = ['run_start', 'run_end', 'first_fight', 'floor_reach', 'page_hide', 'vow_open', 'tab_split', 'err'];
+// 2026-12-01 加 `render_degrade`：渲染降级（安全帧/兜底/单格坏）在手机上是隐形的，
+// 只有漏斗能事后看出「这一版到底在哪儿降过级」。它不是逐场事件——main 里同一 kind+stage
+// 10 秒最多一条，且只在真出事时触发，正常一局是 0 条。
+const FUNNEL_EVENTS = ['run_start', 'run_end', 'first_fight', 'floor_reach', 'page_hide', 'vow_open', 'tab_split', 'err', 'render_degrade'];
 const funnelPushes = (stripComments(mainSrc).match(/Funnel\.push\('([a-z_]+)'/g) || [])
   .map((x) => x.replace(/.*'([a-z_]+)'/, '$1'));
 ok(funnelPushes.length >= 6, '漏斗写点解析得到（源码写法变了要回来改这条闸门）');
@@ -4457,6 +4460,46 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
   const cnFrom = (cssSrc.match(/\.col-next-chip \.cn-from \{([\s\S]*?)\}/) || [])[1] || '';
   ok(/-webkit-line-clamp:\s*2/.test(cnFrom) && !/white-space:\s*nowrap/.test(cnFrom),
     '「下一件」的去处线索最多两行，不许单行省略号吃掉楼层名单');
+}
+
+// 旧档迁移（2026-12-01）：46 层重画之后，老玩家回来时 maps 还是「22 层 × 11×11」。
+// 从前是整份拒收（进度没了、首页还写「存档损坏」）。现在两条路：旧尺寸救回、真坏档拒收。
+// 这里用**真 data.js** 钉三条，避免下次再改地图时这段悄悄失效。
+{
+  const vm = require('vm'), fsv = require('fs'), pv = require('path');
+  const store = {};
+  const sandbox = {
+    localStorage: {
+      getItem: (k) => (k in store ? store[k] : null),
+      setItem: (k, v) => { store[k] = String(v); },
+      removeItem: (k) => { delete store[k]; },
+    },
+    console: { log() {}, warn() {}, error() {} },
+  };
+  sandbox.window = sandbox;
+  const loadSrc = (rel) => vm.runInNewContext(fsv.readFileSync(pv.join(__dirname, '..', rel), 'utf8'), sandbox);
+  loadSrc('js/data.js'); loadSrc('js/story.js'); loadSrc('js/engine.js');
+  const GD = sandbox.GAME_DATA, EV = sandbox.Engine;
+  EV.newGame({});
+  const base = JSON.parse(JSON.stringify(EV.state()));
+  const layers = GD.floors.length, rows = GD.floors[0].map.length, cols = GD.floors[0].map[0].length;
+
+  // ① 旧世界：22 层、每层 11×11
+  const oldMaps = Array.from({ length: 22 }, () => Array.from({ length: 11 }, () => Array(11).fill('.')));
+  const oldSave = Object.assign({}, JSON.parse(JSON.stringify(base)), { maps: oldMaps });
+  const fixed = EV.sanitizeSave(oldSave);
+  ok(!!fixed && fixed.maps.length === layers && fixed.maps[0].length === rows && fixed.maps[0][0].length === cols,
+    `旧世界存档救回成 ${layers} 层 × ${cols}×${rows}（不整份拒收）`);
+  ok(!!fixed && fixed.mapReset === true, '救回时标记 mapReset（界面要说清「本层被放回入口」）');
+
+  // ② 本版层数、某一层少一格 ⇒ 真坏档，仍拒收
+  const cracked = JSON.parse(JSON.stringify(base));
+  cracked.maps[3][2] = cracked.maps[3][2].slice(1);
+  ok(EV.sanitizeSave(cracked) === null, '本版层数却某一层少一格 ⇒ 仍按坏档拒收');
+
+  // ③ 本版存档原样通过，且不打回退标记
+  const same = EV.sanitizeSave(JSON.parse(JSON.stringify(base)));
+  ok(!!same && !same.mapReset && same.maps.length === layers, '本版存档原样通过，不打 mapReset');
 }
 
 console.log(`挑战码 / 触控 / 桥接 / 视图模型单测：${pass} 项通过${bad ? `，${bad} 项失败` : ''}`);
