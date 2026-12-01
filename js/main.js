@@ -181,7 +181,7 @@
           return;
         }
         const lines = (S.hints && S.hints[key]) ||
-          (S.tips && S.tips[key] ? [['守灯人', S.tips[key], 'calm']] : null);
+          (S.tips && S.tips[key] ? [['老者', S.tips[key], 'calm']] : null);
         if (!lines) return;
         seen[key] = 1;
         save();
@@ -195,7 +195,7 @@
           text = String(opts.text);
         } else {
           const lines = (S.hints && S.hints[key]) ||
-            (S.tips && S.tips[key] ? [['守灯人', S.tips[key], 'calm']] : null);
+            (S.tips && S.tips[key] ? [['老者', S.tips[key], 'calm']] : null);
           if (!lines) return;
           text = Array.isArray(lines[0]) ? lines[0][1] : lines[0];
         }
@@ -252,9 +252,9 @@
     mem.metChars = Array.isArray(mem.metChars) ? mem.metChars : [];
     // 2026-11-28 改名：老档的 metChars 存的是旧名（烛 / 秤 / 炎魔 / 墨妖 / 钟妖 / 碑魔），
     // 直接比真名会让图鉴进度凭空清零——读档时就地迁移，并去重。
-    const CHAR_ALIAS = { 烛: '守灯人', 长明: '守灯人', 秤: '秦权', 炎魔: '裴炬', 墨妖: '沈砚', 钟妖: '顾铎', 碑魔: '宋铭' };
+    const CHAR_ALIAS = { 烛: '老者', 长明: '老者', 守灯人: '老者', 秤: '掌柜', 秦权: '掌柜', 炎魔: '守炉的', 裴炬: '守炉的', 墨妖: '抄名的', 沈砚: '抄名的', 钟妖: '看钟的', 顾铎: '看钟的', 碑魔: '刻碑的', 宋铭: '刻碑的' };
     mem.metChars = mem.metChars.map((n) => CHAR_ALIAS[n] || n).filter((n, i, a) => a.indexOf(n) === i);
-    if (!mem.metChars.length) mem.metChars.push('守灯人');
+    if (!mem.metChars.length) mem.metChars.push('老者');
     // 塔群：曾经踩过塔门的塔（跨局）。新局先选塔时按它判「哪些塔的门认你」——
     // 只增不减，清档才归零；老档补空数组，首次开新局仍是从锈塔走起。
     mem.towersEver = Array.isArray(mem.towersEver) ? mem.towersEver : [];
@@ -1698,7 +1698,7 @@
     // 前半句在那儿没人接，后半句也走不通（齿塔零商店、金币无出口）。
     // 换成长明，说三件在塔里真做得到的事：往下走清没打的怪、退到门厅踩塔门出去、看清战前记忆。
     const inTower = !D.towerOf(s.floor).main;
-    const speaker = inTower ? '守灯人' : '秦权';
+    const speaker = inTower ? '老者' : '掌柜';
     const lineKey = inTower ? key + 'Tower' : key;
     // 还没学格挡时，把「学格挡」作为第三个解法一起给出——尤其血量型卡关。
     // 2026-11-24：第一层不再提格挡（用户要求）——那时玩家连盾谱都没见过，
@@ -1716,7 +1716,7 @@
     if (now - stuckSayAt > 12000) {
       stuckSayAt = now;
       if (blockTip && Tips.mark('stuckblock')) {
-        say([['守灯人', '这一战有点疼。你**还没学格挡**——第 2 层回廊有半部盾谱，或去第 3 层找秦权买。学会后每层能挡一次。', 'calm']]);
+        say([['老者', '这一战有点疼。你**还没学格挡**——第 2 层回廊有半部盾谱，或去第 3 层找掌柜买。学会后每层能挡一次。', 'calm']]);
       } else sayHint(lineKey, vars);
     }
   }
@@ -1810,7 +1810,7 @@
         const pct = Math.round(Engine.ringBlockScale() * 100);
         el.blockPip.title = used
           ? '本层格挡已用完（进下一层恢复）'
-          : `本层还剩 ${left} 次格挡：有战备罗盘（第 3 层秦权卖）时撞怪会自动用，承伤降到 ${pct}%${s.flags.hasBlock2 ? ' · 卸伤三成化为经验' : ''}`;
+          : `本层还剩 ${left} 次格挡：有战备罗盘（第 3 层掌柜卖）时撞怪会自动用，承伤降到 ${pct}%${s.flags.hasBlock2 ? ' · 卸伤三成化为经验' : ''}`;
       }
     }
 
@@ -2021,14 +2021,15 @@
     const line = typing.lines[typing.idx];
     const isThink = line.mood === 'think';
     $('dlgWho').textContent = line.who;
-    $('dlgWho').className = 'dlg-who ' + ((line.who === '守灯人' || line.who === '长明') ? 'ghost'
+    // 旧名（长明/秦权/裴炬/沈砚/顾铎/宋铭）一律留作别名——老存档的 metChars 里还是旧字符串。
+    $('dlgWho').className = 'dlg-who ' + ((line.who === '老者' || line.who === '守灯人' || line.who === '长明') ? 'ghost'
       : line.who === '薇拉' ? 'vera'
-        : line.who === '魔王' || line.who === '裴炬' ? 'boss'
-          : line.who === '墨妖' || line.who === '沈砚' ? 'yan'
-            : line.who === '钟妖' || line.who === '顾铎' ? 'duo'
-              : line.who === '碑魔' || line.who === '宋铭' ? 'heng'
+        : line.who === '魔王' || line.who === '守炉的' || line.who === '裴炬' ? 'boss'
+          : line.who === '墨妖' || line.who === '抄名的' || line.who === '沈砚' ? 'yan'
+            : line.who === '钟妖' || line.who === '看钟的' || line.who === '顾铎' ? 'duo'
+              : line.who === '碑魔' || line.who === '刻碑的' || line.who === '宋铭' ? 'heng'
                 : line.who === '薇洛' ? 'sister'
-                  : line.who === '秦权' ? 'merchant' : '');
+                  : line.who === '掌柜' || line.who === '秦权' ? 'merchant' : '');
     $('dlgWho').style.display = line.who ? '' : 'none';
     const text = $('dlgText');
     renderRich(text, line.text);

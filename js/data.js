@@ -85,7 +85,7 @@ window.GAME_DATA = (function () {
     // title 开头补真名——玩家在开打前就知道锁里是谁，打完他才会用自己的名字说话。
     N: {
       name: '墨妖', emoji: '📖', hp: 300, atk: 42, def: 16, gold: 200, exp: 90, boss: true, kind: '锁',
-      title: '沈砚 · 第二位工匠 · 名册之锁', story: 'bossYan', after: 'afterYan', chapter: 1,
+      title: '抄名的 · 第二位工匠 · 名册之锁', story: 'bossYan', after: 'afterYan', chapter: 1,
       defeat: '名册合上了。纸页自己翻到最后一页，又慢慢停住。',
       // 战中一句（2026-11-28 用户口径：一场最多说一次，不要一掉血就开口）。
       // 四句为一个池，每局只抽一句、压在血条过半时说出来——同一局固定，换一局听到别的。
@@ -98,7 +98,7 @@ window.GAME_DATA = (function () {
     },
     Z: {
       name: '魔王', emoji: '🐉', hp: 480, atk: 99, def: 22, gold: 300, exp: 180, boss: true, kind: '锁',
-      title: '裴炬 · 第一位工匠 · 炉心之锁', story: 'bossJu', after: 'afterJu', chapter: 2,
+      title: '守炉的 · 第一位工匠 · 炉心之锁', story: 'bossJu', after: 'afterJu', chapter: 2,
       defeat: '魔王散成六盏灯，一层一层落了下去。',
       midLines: [
         { title: '第二道锁 · 裂', text: '魔王：别把我想成一道门。门后面还有东西。' },
@@ -109,7 +109,7 @@ window.GAME_DATA = (function () {
     },
     Y: {
       name: '钟妖', emoji: '🔔', hp: 780, atk: 104, def: 38, gold: 420, exp: 200, boss: true, kind: '锁',
-      title: '顾铎 · 第四位工匠 · 时辰之锁', story: 'bossDuo', after: 'afterDuo', chapter: 3,
+      title: '看钟的 · 第四位工匠 · 时辰之锁', story: 'bossDuo', after: 'afterDuo', chapter: 3,
       defeat: '钟声停了。整座塔安静得能听见灰尘落下。',
       midLines: [
         { title: '第二声 · 钟', text: '钟妖：钟响第二声，镇上就该点灯了。' },
@@ -120,7 +120,7 @@ window.GAME_DATA = (function () {
     },
     U: {
       name: '碑魔', emoji: '🪶', hp: 1330, atk: 150, def: 52, gold: 600, exp: 260, boss: true, kind: '锁',
-      title: '宋铭 · 第五位工匠 · 无名之锁', story: 'bossHeng', after: 'afterHeng', chapter: 4, finalBoss: true,
+      title: '刻碑的 · 第五位工匠 · 无名之锁', story: 'bossHeng', after: 'afterHeng', chapter: 4, finalBoss: true,
       defeat: '刻刀落在桌上。刀刃还是朝着门。',
       midLines: [
         { title: '第二刀 · 深', text: '碑魔：刻深一点。八十年就磨平了。' },
@@ -165,7 +165,7 @@ window.GAME_DATA = (function () {
         { title: '第三齿 · 让', text: '钟齿：我不拦你。我只是想看看，你上不上得去。' },
       ],
     },
-    G: { name: '守灯人', emoji: '🕯️', hp: 50, atk: 0, def: 5, gold: 0, exp: 0, ghost: true, kind: '魂' },
+    G: { name: '老者', emoji: '🕯️', hp: 50, atk: 0, def: 5, gold: 0, exp: 0, ghost: true, kind: '魂' },
   };
 
   // 怪物特性：决定「该加攻还是该加防」——图鉴、战斗面板、地图角标共用这一份
@@ -204,7 +204,7 @@ window.GAME_DATA = (function () {
     // from = 图鉴里的获取途径（追收集用；不参与任何数值）
     ward: { name: '守誓之盾', emoji: '🛡️', short: '盾', desc: '每场战斗承伤 −12%', from: '钟塔 · 回声（第 21 层）· 柱后的盾' },
     edge: { name: '断刃之锋', emoji: '🗡️', short: '刃', desc: '攻击 +6（拾取时结算）', from: '无名塔 · 第一道锁（第 31 层）· 锁前的断剑' },
-    ember: { name: '余烬灯芯', emoji: '🔥', short: '烬', desc: '每次击杀回复 2% 生命（至少 4）', from: '秦权的货摊 · 120 金' },
+    ember: { name: '余烬灯芯', emoji: '🔥', short: '烬', desc: '每次击杀回复 2% 生命（至少 4）', from: '掌柜的货摊 · 120 金' },
     // 前八位勇者留下的行李：在三座祭坛（第 8 / 20 / 34 层）上随机三选一
     steel: { name: '鸦的铁腕', emoji: '🦾', short: '腕', desc: '攻击 +3、防御 +3', from: '行李堆三选一（第 8/20/32/34/37/39 层随机）' },
     thrift: { name: '川的账本', emoji: '📒', short: '账', desc: '商店价格 −25%', from: '行李堆三选一（第 8/20/32/34/37/39 层随机）' },
@@ -216,7 +216,7 @@ window.GAME_DATA = (function () {
     // 特性/预计掉血/边际），而且点顶栏那面镜子也会直接翻开它。这一次写的是能力本身。
     // 长度守商店货架副标题的单行预算（98px @360）：这行字直接进 .si-tip，
     // 写长一点就会被省略号吃掉——「每只怪的」四个字 2026-11-18 实测把这条断言顶红。
-    scout: { name: '无名之镜', emoji: '🔍', short: '镜', desc: '解锁怪物图鉴', from: '秦权的货摊 · 100 金' },
+    scout: { name: '无名之镜', emoji: '🔍', short: '镜', desc: '解锁怪物图鉴', from: '掌柜的货摊 · 100 金' },
     heart: { name: '塔心石', emoji: '💗', short: '心', desc: '生命上限 +300（带走时结算）', from: '无名塔 · 锁芯（第 46 层）· 三盏灯中央' },
     gate: { name: '层阶之钥', emoji: '🗝️', short: '钥', desc: '在走过的楼层间跳；头一次还能往前开一层，代价是那层两件最好的东西被封住', from: '钟塔 · 外圈（第 16 层）· 长柄旧钥匙' },
     cross: { name: '旧十字架', emoji: '✝️', short: '架', desc: '对亡灵类（骷髅、僵尸、怨灵、吸血鬼…）伤害 ×1.5', from: '行李堆三选一（第 8/20/32/34/37/39 层随机）' },
@@ -224,7 +224,7 @@ window.GAME_DATA = (function () {
     // 2026-11-28：撞怪不再每场弹「选打法」的面板（用户要求），战前决策收成右侧一个开关。
     // 这件神器就是那个开关的钥匙：没买＝白打，买了＝撞怪时自动挑最省血的打法（见 View.autoPickTactic）。
     // desc 要说明「要学过格挡才有得挡」——不然没拿盾谱的人会以为买了没效果。
-    tactic: { name: '战备罗盘', emoji: '🧭', short: '盘', desc: '撞怪自动挡：用格挡省血', from: '秦权的货摊 · 160 金' },
+    tactic: { name: '战备罗盘', emoji: '🧭', short: '盘', desc: '撞怪自动挡：用格挡省血', from: '掌柜的货摊 · 160 金' },
   };
 
   // 祭坛的可选池（不含剧情固定的守誓之盾/断刃之锋）
@@ -1740,7 +1740,7 @@ window.GAME_DATA = (function () {
       ],
     },
     {
-      id: 'debt', tier: 'c', name: '秦权的欠条', emoji: '📜',
+      id: 'debt', tier: 'c', name: '掌柜的欠条', emoji: '📜',
       text: '一张欠条压在砖下，落款是「川」。金额那一栏空着，像故意留给后来的人。',
       options: [
         { label: '替他还上', tip: '金币 −400，攻击 +3', effect: { gold: -400, atk: 3 }, msg: '你把金币压在欠条上。风把它们一起吹走了。' },

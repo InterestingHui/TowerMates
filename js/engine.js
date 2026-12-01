@@ -2064,9 +2064,9 @@
       : item.relic
         ? `获得遗物「${item.name}」· ${D.relics[item.relic].desc}`
         : item.block
-          ? '秦权把盾谱后半卷摊开：「学不会就再来。」——你学会了**格挡**'
+          ? '掌柜把盾谱后半卷摊开：「学不会就再来。」——你学会了**格挡**'
           : item.heartShard
-            ? '秦权用绒布包起那枚碎片：「塔的心跳，带一点出去也无妨。」——通关时它会化为余烬'
+            ? '掌柜用绒布包起那枚碎片：「塔的心跳，带一点出去也无妨。」——通关时它会化为余烬'
             : `购买了${item.name}`;
     return { type: 'buy', item, price, healed, msg };
   }
