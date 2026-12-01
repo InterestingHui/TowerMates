@@ -210,6 +210,33 @@ if (!process.argv.includes('--no-shot')) {
           console.log((okHint ? '✓' : '✗') + ` ${scene} 说明 ${needHint ? (hint ? '有' : '缺') : (hint ? '不该有：' + hint.slice(0, 18) : '已撤')}`);
         }
       }
+      // 收码回执的诚实性（2026-12-02 05:4x 加练社交 · 同人换码）：名录只留「这个人最新一条」，
+      // 朋友换了更浅的一局贴进来时，榜上他那行会静默变浅。场景 `challenge` 走真路径贴两条同落款的码，
+      // 这里只问一句「榜面板那行有没有点名被顶掉的旧成绩」——不点名就等于玩家看到层列倒退、零解释。
+      console.log('== 附加 · 同人换码回执 ==');
+      {
+        const os = require('os');
+        const p = spawnSync(chrome, [
+          '--headless=new', '--disable-gpu', '--no-sandbox', '--no-first-run', '--disable-extensions',
+          '--user-data-dir=' + path.join(os.tmpdir(), 'tm-rep-' + process.pid),
+          // 视口必须与截图那批一致（430×900）：不给的话 headless 落 800×429，
+          // 榜面板本来就有 780 高，量出来必然是「溢出」——那是量具的视口，不是产品的问题。
+          '--window-size=430,900',
+          '--virtual-time-budget=9000', '--dump-dom',
+          `http://127.0.0.1:${PORT}/tools/shot.html?scene=challenge`,
+        ], { encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 });
+        const t = p.stdout || '';
+        const line = (/chRep=([^\s<]*)/.exec(t) || [])[1] || '';
+        const good = line === 'in';
+        if (!good) failAt(false);
+        console.log((good ? '✓' : '✗') + ` 同一位朋友换码重贴（更浅）：`
+          + (good ? '回执点名了被顶掉的旧成绩' : `没点名（${line || '读不到 chRep'}）`));
+        // 同一屏顺手量「这行字长高之后还放不放得下」（打磨：界面提示可读性）
+        const fit = (/chFit=([^\s<]*)/.exec(t) || [])[1] || '';
+        const fitOk = fit === 'ok';
+        if (!fitOk) failAt(false);
+        console.log((fitOk ? '✓' : '✗') + ` 榜面板：回执那行整句在内、不压「关闭」（${fit || '读不到 chFit'}）`);
+      }
       // 商店面板两档（2026-11-29 13:3x 加练美术焦点B）：430 一档看不出窄屏的挤与切，
       // 而「塔里的旧秤」自 12:2x 上线起零截图零断言。这里把主塔（shop）与齿塔（rustshop）
       // 两张取景的读数一起验：面板不许横滚、三行货不许溢出或把货名切掉，

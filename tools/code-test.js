@@ -865,6 +865,27 @@ ok(V.personKey({ name: '阿岩', code: 'wx:阿岩:5:1' }) === V.personKey({ name
   '身份键认名字不认码（好友换成绩，人还是那个人）');
 ok(V.personKey({ name: '挑战·朋友', code: 'TM5.x' }) !== V.personKey({ name: '挑战·朋友', code: 'TM5.y' }),
   '贴码行没有名字，按码区分（两个朋友不许被折成一个）');
+// 2026-12-02 05:4x 加练社交：同一位朋友换一码重贴 —— 名录只留「他最新一条」，更深的旧成绩被顶掉。
+// 顶掉可以（与微信好友榜同口径），但不许静默：`replacedBy` 翻出被顶掉的那条，回执据此说一句。
+const oldFriend = { code: 'TM6.aa', name: '林小满', rival: true, floor: 9, time: 400 };
+ok(V.replacedBy([oldFriend], { code: 'TM6.bb', name: '林小满', floor: 5 }) === oldFriend,
+  '同一位朋友换了码：认得出「他上次留下的那一条」（回执靠它说真话）');
+ok(V.replacedBy([{ code: 'TM6.cc', name: '阿杳', floor: 6 }], { code: 'TM6.bb', name: '林小满', floor: 5 }) === null,
+  '换了人就不算替换（不许把别人的成绩说成他的旧成绩）');
+ok(V.replacedBy([], { code: 'TM6.bb', name: '林小满', floor: 5 }) === null
+  && V.replacedBy(null, { floor: 3 }) === null,
+  '空名录 / 没有身份键的行：判不出替换关系就不说（宁可不提）');
+const twiceSame = [{ code: 'TM6.aa', name: '林小满', floor: 7 }, { code: 'TM6.bb', name: '林小满', floor: 9 }];
+ok(V.replacedBy(twiceSame, { code: 'TM6.zz', name: '林小满', floor: 5 }) === twiceSame[1],
+  '同一个人有多条残留时取**最深**那条（榜上他那行画的是最好那局，会变浅的正是那个数）');
+const stubLabel = (n) => `第 ${n} 层`;
+const noteShallow = V.replacedNote(oldFriend, { floor: 5 }, stubLabel);
+ok(/第 9 层/.test(noteShallow) && /按最新/.test(noteShallow),
+  `更浅的新成绩要点名被顶掉的那条（实测「${noteShallow}」）`);
+ok(V.replacedNote(oldFriend, { floor: 9 }, stubLabel) === ''
+  && V.replacedNote({ floor: 3 }, { floor: 7 }, stubLabel) === ''
+  && V.replacedNote(null, { floor: 5 }, stubLabel) === '',
+  '一样深 / 他自己反而更深 / 头一回收下：都不解释（没变浅就没有要解释的事）');
 // 契约要查「代码里还有没有这个写法」，而解释这段历史的注释本身会提到旧写法——先把注释剥掉再 grep，
 // 否则注释写得越清楚，闸门越红（[^:] 那个守卫是为了别把 https:// 当行注释）。
 const stripComments = (s) => String(s)
@@ -882,6 +903,17 @@ ok(mainSrc.indexOf('if (!saved.ok)') >= 0 && mainSrc.indexOf('if (!kept.ok)') >=
 //（2026-11-26 01:2x 加练·社交修的就是这个——旧写法两条入口各写一次 textContent）。
 const mainCode = stripComments(mainSrc);
 ok(!/爬得比他更高|爬得比他深/.test(mainCode), 'main.js 不许再写死「爬得比他更高」（注释里提到不算）');
+// 2026-12-02 05:4x 加练社交：收码回执对「同一位朋友换码重贴」说实话。
+// 三件必须同时成立，少一件就回到「榜上那行静默变浅、回执一个字不提」：
+// ①查重认人（personKey）不只认码；②更浅的新成绩要点名被顶掉的那条；③「挤掉最早那条」只许说自己以外的人。
+ok(mainSrc.indexOf('View.replacedBy(') >= 0 && !/loadRivals\(\)\.some\(/.test(mainCode),
+  '收码查重必须认「人」（View.replacedBy），不许只比 code —— 换一局就换一个码，只比码永远说「进榜」');
+ok(mainSrc.indexOf('View.replacedNote(o.prev, rec, D.floorLabel)') >= 0,
+  '榜面板那行必须真的挂上「上次那条更深」这句话（view.js 造好句子，渲染层只用它）');
+ok(mainSrc.indexOf('const dup = !!saved.prev;') >= 0,
+  '贴码那句「已更新 / 进榜」要按「这个人之前有没有成绩」分，不许只比 code');
+ok(/const evicted = list\.some\(\(x\) => !kept\.has\(x\)/.test(mainCode),
+  '「挤掉最早那条」只许说自己以外的人（同一个人换码被折叠不算挤人，那是假回执）');
 
 // 2026-12-01 自检（错误处理面 · 设置档）：v1（`towermates_cfg`，只用于迁移）与 v2（现行）原先挤在
 // 同一个 try 且 v1 先解析——v1 是坏 JSON 就会抛在 v2 之前，现行设置完好也被无视，data 停在默认，

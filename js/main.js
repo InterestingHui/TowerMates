@@ -2169,18 +2169,28 @@
     } catch (e) { return []; }
   }
   function saveRival(code, rec) {
-    const list = loadRivals().filter((x) => x.code !== code);
+    const all = loadRivals();
     // 落款为空（v5 老码 / 玩家没填）才退回匿名；有落款就按落款显示——
     // 同一位朋友换一局虽然换了 code，但 `View.personKey` 会按名字折成一行，不再占名额。
-    list.push(Object.assign({ code, rival: true }, rec, { name: rivalName(rec) }));
+    const merged = Object.assign({ code, rival: true }, rec, { name: rivalName(rec) });
+    // 这条记录会顶掉的那个人上一次的成绩：写盘只留最新一条，所以他更深的旧成绩会消失。
+    // 消失的事实交给回执（`rivalHint`）说出去，这里只负责把它翻出来。
+    const prev = View.replacedBy(all, merged);
+    const list = all.filter((x) => x.code !== code);
+    list.push(merged);
     // 上限只有一处定义（View.RIVAL_CAP / capRivals）。旧的 `list.slice(0, 12)` 是「先 push 再从**头**切」——
     // 新来的永远在末尾，满 12 条时被切掉的正是刚收下的那一条：提示条说「进榜了」，榜上一条也没有。
-    // 返回 { ok, evicted }：两条入口（贴码 / 落地收下）都要能对玩家说实话。
+    // 返回 { ok, evicted, prev }：两条入口（贴码 / 落地收下）都要能对玩家说实话。
     const capped = View.capRivals(list);
+    // 「挤掉最早那条」必须是**别人**：自己换码被折叠、以及被折叠掉的那条本来就是他，都不算挤人。
+    // 旧写法比 `capped.length < list.length`，同一位朋友换一局时也会喊「挤掉最早那条」——那是假回执。
+    const kept = new Set(capped);
+    const myKey = View.personKey(merged);
+    const evicted = list.some((x) => !kept.has(x) && View.personKey(x) !== myKey);
     try {
       localStorage.setItem('towermates_rivals', JSON.stringify(capped));
-      return { ok: true, evicted: capped.length < list.length };
-    } catch (e) { return { ok: false, evicted: false }; }
+      return { ok: true, evicted, prev };
+    } catch (e) { return { ok: false, evicted: false, prev: null }; }
   }
   function loadBoard() {
     try {
@@ -2282,7 +2292,8 @@
     const rec = lastRival.rec;
     const sameDay = !!rec.daily && rec.daily === Daily.keyOf(Date.now());
     bh.textContent = rivalHint(rec, {
-      dup: lastRival.dup, sameDay, evicted: lastRival.fresh ? lastRival.evicted : false, mine: loadBoard(),
+      dup: lastRival.dup, prev: lastRival.prev, sameDay,
+      evicted: lastRival.fresh ? lastRival.evicted : false, mine: loadBoard(),
     });
     lastRival.fresh = false;
   }
@@ -2357,7 +2368,11 @@
     // 旧句「第 30 层」与 HUD「第 4 层 · 无名塔」指的是同一局，读起来却像两局。
     const head = (o.dup ? `已更新${who}：` : `${who}进榜：`)
       + `${D.floorLabel(rec.floor)} · 用时 ${fmtTime(rec.time)}${o.sameDay ? ' · 今天这座' : ''}。`;
-    return head + View.rivalVerdict(rec, o.mine || [], D.floorLabel).text + (o.evicted ? '（名录满，最早那条让位）' : '');
+    // 名录只留「这个人最新一条」⇒ 朋友换了更浅的一局贴进来时，榜上他那行会**静默变浅**。
+    // 这件事必须说出来，否则玩家看到层列倒退，只会以为榜算错了（或者以为两条都在）。
+    // 放在榜面板这一行，不放提示条：262px 的胶囊装不下，而这一行会换行、读得完整句。
+    const replaced = View.replacedNote(o.prev, rec, D.floorLabel);
+    return head + replaced + View.rivalVerdict(rec, o.mine || [], D.floorLabel).text + (o.evicted ? '（名录满，最早那条让位）' : '');
   }
   // 贴码：解码 → 查重 → 以幽灵行进榜
   function pasteChallenge() {
@@ -2369,13 +2384,15 @@
     // 「是不是我自己那一局」按码里的字段比，不重新编码比字符串——旧写法只跟「名录排第一的那一局」比，
     // 贴自己另一局（刚打完那局通常不是最好的那局）的码会被当成朋友进榜。规则在 view.js，单测在 code-test。
     if (isMyRun(rec)) { warn('这是你自己打的成绩'); return; }
-    const dup = loadRivals().some((x) => x.code === code);
     const saved = saveRival(code, rec);
     input.value = '';
     // 存不进去（隐私模式 / 配额满）时不许说「进榜了」——榜上根本没有这一行
     if (!saved.ok) { warn('收到了，但存不进本地（浏览器存储被禁用）'); return; }
+    // 「已更新」不等于「同码重贴」：同一位朋友换了码也是**更新他那一行**（名录按人折叠），
+    // 说「进榜」会让人以为榜上多了一条，而他原来那条已经被顶掉了。
+    const dup = !!saved.prev;
     // 判定句交给 refreshBoardHint（openBoard 里调）：这里只记「收到了哪一局」，句子按开榜那一刻的成绩算
-    lastRival = { rec, dup, evicted: saved.evicted, fresh: true };
+    lastRival = { rec, dup, prev: saved.prev, evicted: saved.evicted, fresh: true };
     // 顶部提示条一句话只有 ~262px 预算（320 屏 92vw−32px），放不下判定句——判定只走面板里那行
     warn(dup ? '朋友的最新成绩已更新' : `${rivalName(rec)} ${D.floorLabel(rec.floor)}，进榜了`, null, 'info');
     Sound.play('ach');
@@ -6462,7 +6479,7 @@
           // 旧实现把整句塞进提示条：实测 45 字 = 431px > 430 屏可用 364px，尾半句从来读不到。
           // 判定句不在这一刻生成：只记「收到了哪一局」，句子由 refreshBoardHint 按开榜那一刻的成绩算
           //（首局不弹榜，那行等到玩家第一次开榜才渲染）。
-          lastRival = { rec: rrec, evicted: kept.evicted, fresh: true };
+          lastRival = { rec: rrec, dup: !!kept.prev, prev: kept.prev, evicted: kept.evicted, fresh: true };
           // 首局玩家走的是**别人分享链接**的那条漏斗：此刻塔友榜还不存在（第 2 局起才露脸），
           // 这条提示是他唯一的信息来源。旧句一律说「收下了挑战·朋友：第 N 层 · 用时 X」——
           // 一个还不存在的名词（榜）＋ 一组没有比较对象的数字（层/用时），而他正低头读开场三行。

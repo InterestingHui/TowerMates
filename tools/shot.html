@@ -738,10 +738,30 @@
           ]));
         } catch (e) {}
         T.pasteCode(w.Challenge.encode({
-          ending: 'plain', vow: 'guard', floor: 12, level: 16, steps: 700, time: 252, seal: 'name', goals: 6,
+          ending: 'plain', vow: 'guard', floor: 12, level: 16, steps: 700, time: 252, seal: 'name', goals: 6, name: '林小满',
         }));
         await wait(420);
         q2push('chHint=' + d.getElementById('boardHint').textContent.replace(/\s+/g, ' ').trim());
+        // 2026-12-02 05:4x 加练社交：同一位朋友**换了码再贴一次**，而且这次更浅。
+        // 名录只留「这个人最新一条」（与微信好友榜同口径）⇒ 榜上他那行会从 12 层掉到 7 层。
+        // 掉可以，静默不行：榜面板那行必须点名被顶掉的那条成绩。回执不点名时 `chRep=MISS|…`。
+        T.pasteCode(w.Challenge.encode({
+          ending: 'plain', vow: 'none', floor: 7, level: 11, steps: 410, time: 300, seal: '', goals: 2, name: '林小满',
+        }));
+        await wait(420);
+        const repTxt = d.getElementById('boardHint').textContent.replace(/\s+/g, ' ').trim();
+        q2push('chRep=' + (/上次那条[^）]*更深/.test(repTxt) ? 'in' : 'MISS|' + repTxt.slice(0, 60).replace(/\s+/g, '_')));
+        // 打磨（界面提示可读性）：这行多出来的 20 来个字不许把面板撑破——整句在面板内、
+        // 且不压住下面那颗「关闭」。**量的是 iframe 自己的视口**（`d.documentElement`），
+        // 用外层 `window.innerHeight` 会把「iframe 900 高、外层 749」两个坐标混着比，必假红。
+        {
+          const bhR = d.getElementById('boardHint').getBoundingClientRect();
+          const clR = d.getElementById('boardClose').getBoundingClientRect();
+          const pnR = d.querySelector('.board-panel').getBoundingClientRect();
+          const vh = d.documentElement.clientHeight;
+          const fit = bhR.bottom <= clR.top + 1 && clR.bottom <= pnR.bottom + 1 && pnR.bottom <= vh + 1;
+          q2push('chFit=' + (fit ? 'ok' : `clip(${Math.round(bhR.bottom)}/${Math.round(clR.top)}/${Math.round(pnR.bottom)}/${vh})`));
+        }
       } else if (scene === 'board') {
         await startRun();
         await wait(200);
