@@ -962,9 +962,14 @@ body.ad-demo .ad-cta::after {
   background: linear-gradient(180deg, transparent, #ffe0b0, transparent);
   opacity: 0.55;
 }
+/* 画面内小对话不探出：这张屏上棋盘是主角，立绘只占一个角。
+   2026-12-01：这里原本写 `.pt { position: relative; bottom: auto }`，那是给「立绘从框上沿
+   探出去」那套尺寸用的。17:4x 把立绘改成「按框高定尺」之后，absolute + height:100% 本来就
+   不出框，这条 relative 反而把 width:auto + aspect-ratio 的百分比基准换成了 auto ⇒
+   108px 槽里立绘按 4:5 撑到 135px 高，比框还高 40px，头被屏幕下沿切掉
+   （用户报障「姐姐还是个斗篷、没有嘴巴」有一半来自这里——切掉的是下巴以下）。
+   现在什么都不覆盖：沿用基础款的 absolute + 高度 100%。 */
 .overlay.dialog.inmap .dlg-portrait { width: 108px; }
-/* 画面内小对话不探出：这张屏上棋盘是主角，立绘只占一个角 */
-.overlay.dialog.inmap .dlg-portrait .pt { position: relative; bottom: auto; }
 .overlay.dialog.inmap .pt[data-char="weiluo"] .pt-img {
   /* 2026-12-01：注释与数值都过期了。旧注释写「这一张是暗甲 + 铁锈，84px 下会糊成一块」
      并因此提亮 22%——那是上一代立绘。现在的图是白裙白脸，再提 22% 就是一块过曝的白，

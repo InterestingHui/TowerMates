@@ -2070,7 +2070,10 @@
   }
 
   function advanceDialog() {
-    if (!typing) return;
+    // 自愈（2026-12-01）：浮层亮着、但没有对白对象时，旧写法是直接 return——
+    // 之后每一次方向键都落进 act() 的「对白分支」翻一页空气，玩家一步也走不了，
+    // 看到的正是「地图动不了」。这里把「只剩壳」的浮层当场收掉，最坏也只是少读一句。
+    if (!typing) { closeDialog(); return; }
     if (typing.idx < typing.lines.length - 1) {
       typing.idx++;
       renderLine();
@@ -5712,7 +5715,14 @@
     'devOverlay'];
   function covered() {
     for (const id of FULL_OVERLAYS) {
-      if (el[id] && el[id].classList.contains('show')) return true;
+      if (!el[id] || !el[id].classList.contains('show')) continue;
+      // 画面内小对话（inmap，2026-12-01）：棋盘没有被打幕，玩家眼前还是那座塔——
+      // 它必须继续画。旧写法把它当普通对白，于是火把不摇、怪的呼吸停、粒子不动，
+      // 整座塔像一张静态贴图，玩家读到的就是「地图卡死了 / 怪物都不见了」（用户报障）。
+      // 这条只放行**画**：输入仍由 act() 里的 dialogOverlay 分支接管（翻页），点画布也点不到
+      // —— 浮层铺满全屏，点击先落在它身上。
+      if (id === 'dialogOverlay' && el[id].classList.contains('inmap')) continue;
+      return true;
     }
     return false;
   }
