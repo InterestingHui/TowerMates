@@ -1575,12 +1575,6 @@ window.GAME_DATA = (function () {
       healPct: 0.07, desc: '每上一层回复 7% 生命', reward: 0, ember: 6,
       echo: '你立过慈悲：每次上楼，伤口先替你收一寸。',
     },
-    greed: {
-      name: '贪婪之誓', emoji: '🪙', tag: '重金', tier: 't-hard', accent: '#e0b56a',
-      // goldMul 是这一条唯一的数：引擎与 sim 都读它
-      goldMul: 1.5, desc: '击杀金币 +50%', reward: 0, ember: 14,
-      echo: '你立过贪婪：塔的金子给得爽快，账记得也清楚。',
-    },
     ascetic: {
       name: '苦行之誓', emoji: '🪵', tag: '苦行', tier: 't-ascetic', accent: '#c8a978',
       // expMul / trainMul：引擎与 sim 都读（expMul 曾经两处各写一个 1.4，与慈悲那次同型的坑）
@@ -1595,6 +1589,15 @@ window.GAME_DATA = (function () {
       // takeMul：承伤系数（引擎实战 + 预估两处、sim 一处，全读它）
       takeMul: 0.88, desc: '每场战斗承伤 −12%', reward: 0, ember: 36,
       echo: '你立过铁壁：每一场都少挨一点，攒成你站的地方。',
+    },
+    greed: {
+      name: '贪婪之誓', emoji: '🪙', tag: '重金', tier: 't-hard', accent: '#e0b56a',
+      // goldMul 是这一条唯一的数：引擎与 sim 都读它
+      // 价目 14 → 40（2026-12-02 00:3x）：锁路线实测它是五条助力里第二强（60.0%），
+      // 却是最便宜的一条（14 余烬）——价目与强度倒挂，玩家学到的规律是「别买贵的」。
+      // 涨价而不是削 goldMul：+50% 是这张卡的脸，削成 +20% 就成了一条没性格的货。
+      goldMul: 1.5, desc: '击杀金币 +50%', reward: 0, ember: 40,
+      echo: '你立过贪婪：塔的金子给得爽快，账记得也清楚。',
     },
     // 最贵的一条：四处刻痕各长一寸——四位锁匠倒下时，塔把你的名字刻得更深
     nameless: {

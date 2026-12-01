@@ -2858,7 +2858,7 @@
     if (!box) return;
     box.hidden = !first;
     if (!first) { box.innerHTML = ''; return; }
-    const ids = ['mercy', 'greed', 'ascetic', 'guard', 'nameless'];
+    const ids = ['mercy', 'ascetic', 'guard', 'greed', 'nameless'];   // 与 D.vows 声明顺序 / 价目同序（2026-12-02）
     box.innerHTML = `<div class="nv-title">下一局开局可以立誓</div>`
       + `<div class="nv-chips">${ids.map((id) => `<span class="nv-chip">${VowIcons.icon(id, 14)} ${D.vows[id].name.replace('之誓', '')}</span>`).join('')}</div>`
       + `<p class="nv-note">开局三条路越难走、留下的 ✦ 越多；这些助力用 ✦ 解锁，永久可选。</p>`;

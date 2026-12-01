@@ -4385,6 +4385,14 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
   // 折扣只给训练（攻/防）：药水/钥匙/遗物一并打折会改掉整条经济曲线
   const trainGuard = (src) => /item\.id === 'atk' \|\| item\.id === 'def'/.test(src);
   ok(trainGuard(eng2) && trainGuard(sim2), '训练折扣的判据窄到攻/防两件（药水与钥匙不打折）');
+  // 价目与强度必须同向（2026-12-02 00:3x）：锁路线实测 慈悲 48.6 < 苦行 52.8 < 铁壁 55.2
+  // < 贪婪 60.0 < 无名 63.3。贪婪曾经是「最便宜的第二强」（14 余烬），玩家学到的规律是「别买贵的」。
+  const emberOf = (blkSrc) => Number((blkSrc.match(/ember:\s*(\d+)/) || [])[1]);
+  const [embMercy, embAsc, embGrd, embGre, embNam] = [
+    emberOf(blk('mercy')), emberOf(asc), emberOf(grd), emberOf(gre), emberOf(nam),
+  ];
+  ok(embMercy < embAsc && embAsc < embGrd && embGrd < embGre && embGre < embNam,
+    `五条助力誓约的价目随实测强度递增（${embMercy}/${embAsc}/${embGrd}/${embGre}/${embNam}）`);
   // 旧写法必须绝迹：留着它就是第二份实现（改 data 读数量不动，读作「这版没生效」）
   const stale = [
     [eng2, /Math\.round\(damage \* 0\.88\)/, '引擎实战承伤写死 0.88'],
