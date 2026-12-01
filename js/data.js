@@ -1840,7 +1840,7 @@ window.GAME_DATA = (function () {
     { id: 'rkey', name: '红钥匙', emoji: '🗝️', price: 45, step: 8, key: 'r' },
     { id: 'potion', name: '红药水', emoji: '🧪', price: 30, step: 6, hp: 160 },
     { id: 'atk', name: '力量训练', emoji: '🗡️', price: 60, step: 20, atk: 2 },
-    { id: 'def', name: '护甲强化', emoji: '🛡️', price: 60, step: 20, def: 2 },
+    { id: 'def', name: '护甲强化', emoji: '🛡️', price: 140, step: 40, def: 2 },
     { id: 'blockbook', name: '半部盾谱', emoji: '📖', price: 150, block: true, once: true },
     // 战备罗盘（2026-11-28）：撞怪不再每场弹面板，战前决策收成「右侧一个开关」。
     // 这件货就是开关的钥匙——160 金，第 3 层起上架（第一个货摊就摆出来，让玩家看见这条路）。
