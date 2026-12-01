@@ -63,7 +63,7 @@
 ## 六、代码坑
 
 - **换模块级 `ctx` 必须 try/finally**（2026-12-01 用户报障「画面卡死 / 突然看不到主人公」）：`buildStatic` 的 `ctx = bgCanvas.getContext()` 曾漏在 try 外，静态层抛一次错就永久画在离屏层 ⇒ 可见画布停在上一帧、主角那一笔永远轮不到。修法：`ctx = prev` 进 finally + 素底兜底 + `drawSafe`（整帧崩了也画素底/主角/金环）。**主循环只许调 `Renderer.drawSafe`**，code-test 有 6 条契约钉着。
-- 主角识别：怪是整圈族色环、Boss 是红环，玩家是**脚下虚线金环**（`drawHeroMark`，画在人物之后）。
+- 主角识别：怪是整圈族色环、Boss 是红环，玩家是**脚下虚线金环**（`drawHeroMark`，画在人物之后）+ 落脚残影（`heroTrail`，0.3 格/500ms/8 点）。残影有像素量具 `tools/trail-check.js`（同位置两拍差分，进 regress 的 okTrail，阈值 45px，实测 ~110）。
 
 - Windows python `io.open(...,'w')` 会写 CRLF，code-test 有按 `\n` 的正则 ⇒ 一律 `newline=''`。
 - **`git checkout` / `git stash` 会把工作区文件重写成 CRLF**（`core.autocrlf=true`，仓库里存的是 LF）⇒
