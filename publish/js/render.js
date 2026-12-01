@@ -2055,6 +2055,35 @@
     ctx.restore();
   }
 
+  // 落脚残影（2026-12-01 用户「全做」第三项）：走路时身后留 3–5 粒极淡的暖光，0.42 秒收掉。
+  // 它不是特效，是「他刚从哪儿过来」的读数——房间再挤，顺着这串光点也能追到人。
+  // 只在他真的在走时留（disp 与目标格没重合），站着不动不留，切层清空。
+  const heroTrail = [];
+  const HERO_TRAIL_MS = 360;
+  function pushHeroTrail(x, y, t) {
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+    const last = heroTrail[heroTrail.length - 1];
+    if (last && Math.abs(last.x - x) + Math.abs(last.y - y) < 0.42) return;
+    heroTrail.push({ x: x, y: y, t: t });
+    if (heroTrail.length > 5) heroTrail.shift();
+  }
+  function drawHeroTrail(t) {
+    while (heroTrail.length && t - heroTrail[0].t > HERO_TRAIL_MS) heroTrail.shift();
+    if (!heroTrail.length) return;
+    ctx.save();
+    for (const p of heroTrail) {
+      const k = 1 - (t - p.t) / HERO_TRAIL_MS;   // 1 → 0
+      if (k <= 0) continue;
+      // 落脚点画成一小片横椭圆（脚印的读法），不是圆点——圆点太像掉在地上的金币/药水
+      const rx = TILE * (0.08 + 0.1 * k);
+      ctx.fillStyle = 'rgba(255, 214, 130, ' + (0.45 * k * k).toFixed(3) + ')';
+      ctx.beginPath();
+      ctx.ellipse(p.x * TILE + TILE / 2, p.y * TILE + TILE * 0.8, rx, rx * 0.46, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
   // 主角的「自发光」，按层的明暗给量：锈塔 0.13 几乎看不见，无名塔后段 0.42 才到 0.11。
   // 只靠脚下那圈环，人在最深的几层仍是一块影子；这层暖光把「他站的那一格」从地板上微微托起来。
   // 上限压得很死（0.11）：它是背景光，不许把勇者变成一盏灯——灯是塔里 NPC 与火把的语义。
@@ -3020,6 +3049,7 @@
       setAmbient(state.floor, state.maps[state.floor]);
       disp.x = state.x;
       disp.y = state.y;
+      heroTrail.length = 0;   // 换层不带着上一层的落脚点
     }
 
     // 显示位置自愈：坐标一旦变成非数（坏档 / 换层瞬间的半状态），disp 会被永久污染，
@@ -3268,6 +3298,8 @@
     if (Math.abs(ty - disp.y) < 0.02) disp.y = ty;
     if (!Number.isFinite(disp.x) || !Number.isFinite(disp.y)) { disp.x = tx; disp.y = ty; }
     disp._moving = Math.abs(tx - disp.x) > 0.04 || Math.abs(ty - disp.y) > 0.04;
+    if (disp._moving) pushHeroTrail(disp.x, disp.y, simT);
+    try { drawHeroTrail(simT); } catch (e) {}
     try { drawHeroGlow(disp.x * TILE, disp.y * TILE); } catch (e) {}
     try {
       drawPlayer(disp.x * TILE, disp.y * TILE, simT);

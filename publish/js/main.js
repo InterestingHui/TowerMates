@@ -256,7 +256,8 @@
     mem.metChars = mem.metChars.map((n) => CHAR_ALIAS[n] || n).filter((n, i, a) => a.indexOf(n) === i);
     if (!mem.metChars.length) mem.metChars.push('老者');
     // 塔群：曾经踩过塔门的塔（跨局）。新局先选塔时按它判「哪些塔的门认你」——
-    // 只增不减，清档才归零；老档补空数组，首次开新局仍是从锈塔走起。
+    // 平时只增不减，清档才整份归零；**重置游戏会把它收回到「本局真正拔下的齿」**（见 retainTowersEver）。
+    // 老档补空数组，首次开新局仍是从锈塔走起。
     mem.towersEver = Array.isArray(mem.towersEver) ? mem.towersEver : [];
     return {
       get ember() { return data.ember || 0; },
@@ -285,6 +286,19 @@
       markTowerEver(id) {
         if (!id || mem.towersEver.indexOf(id) >= 0) return false;
         mem.towersEver.push(id); save(); return true;
+      },
+      // 重置＝从头开始（2026-12-01 用户报障）：这份跨局记录留整份，重置后的选塔页就会把
+      // 上一局去过的后几座塔照样点亮、还写着「拔过齿」——玩家看到的是「重置了却没重置」。
+      // 所以重置时按「本局真正踩过塔门的齿」整份重写：比本局进度更靠后的塔回到未解锁（置灰）。
+      retainTowersEver(ids) {
+        const next = [];
+        (ids || []).forEach((id) => { if (id && next.indexOf(id) < 0) next.push(id); });
+        const same = next.length === mem.towersEver.length
+          && next.every((id) => mem.towersEver.indexOf(id) >= 0);
+        if (same) return false;
+        mem.towersEver = next;
+        save();
+        return true;
       },
       // 锁环被选中 / 带它通关各记一笔（统计只增不减，清档时才归零）
       ringPicked(id) {
@@ -4392,8 +4406,9 @@
   // 必须留在模块层：cfgReset（bindInput 内）与 btnNewRun（boot 内）两个绑定都引用它——
   // 2026-11-17 实测它误留在 bindInput 里时，boot 里的按钮一点就抛
   // ReferenceError: doResetRun is not defined（有存档的老玩家「开新局」必踩）。
-  // 一局结束/被放弃时把「本局拔过的齿」记进 Meta：新局选塔时它们才亮着。
+  // 一局走完（通关 / 折戟后点「再来一局」）时把「本局拔过的齿」记进 Meta：新局选塔时它们才亮着。
   // 只记到塔门（towerClear）也有一份，这里兜住「没踩塔门就走人」的那部分进度。
+  // **重置不走这条**：重置要的是「只留本局」，用加法会把上一局的旧记录复活（见下）。
   function retireRun() {
     const st = Engine.state();
     if (!st || !st.flags) return;
@@ -4405,13 +4420,17 @@
     Sound.setPad(-1);
     Sound.stopMusic();
     const n = Meta.incReset();
-    retireRun();
+    // 重置前把塔门记录收回到本局的齿（2026-12-01 用户报障：重置后选塔页把「后面已经去过」的
+    // 塔照样亮着）：earned 是本局真正踩过塔门的塔，towersEver 里多出来的那一截是上一局留下的，
+    // 收回后它们回到未解锁（置灰）。顺序必须在 Engine.reset() 之前——reset 一过就读不到本局 flags。
+    const st0 = Engine.state();
+    Meta.retainTowersEver((st0 && st0.flags && st0.flags.towersCleared) || []);
     Engine.reset();
     refreshStartActions();
     closeCfg();
     openTower(null, { fresh: true });
     log('已重置本局 · 从头开始', 'gold');
-    warn(`本局已重置（成就、余烬与解锁保留）· 第 ${n} 次重来`, null, 'info');
+    warn(`本局已重置（成就、余烬与誓约解锁保留）· 第 ${n} 次重来`, null, 'info');
   }
 
   // ---------- 标题页 ----------
