@@ -351,7 +351,7 @@ window.GAME_DATA = (function () {
   //   ③ 塔内层号从 1 数；总进度号 progressNo = (order-1)*3 + 塔内层号。
   const towers = [
     {
-      id: 'rust', order: 1, name: '锈塔', kicker: '第一枚齿 · 铁锈',
+      id: 'rust', order: 1, name: '锈塔', kicker: '第一座 · 铁锈',
       theme: '第一课：走、打、捡、算', color: '#c8a978', accent: 'rgba(200,169,120,0.20)',
       // 塔的皮肤（2026-11-28 主题轮）：棋盘上的墙 / 地 / 火光 / 地纹全按这一份走。
       paint: {
@@ -370,7 +370,7 @@ window.GAME_DATA = (function () {
       mark: { id: 'rust', name: '锈印', emoji: '⚙️', atk: 2, def: 2, maxHp: 150, desc: '下一座塔起始：攻 +2 / 防 +2 / 上限 +150' },
     },
     {
-      id: 'ash', order: 2, name: '灰塔', kicker: '第二枚齿 · 冷灰',
+      id: 'ash', order: 2, name: '灰塔', kicker: '第二座 · 冷灰',
       theme: '烧掉的名字', color: '#b9a4a0', accent: 'rgba(185,164,160,0.20)',
       paint: {
         wall: 'soot', floor: ['#1d1a1f', '#181519'], lamp: [255, 118, 92],
@@ -385,7 +385,7 @@ window.GAME_DATA = (function () {
       mark: { id: 'ash', name: '灰印', emoji: '🕳️', atk: 2, def: 2, maxHp: 150, desc: '下一座塔起始：攻 +2 / 防 +2 / 上限 +150' },
     },
     {
-      id: 'bell', order: 3, name: '钟塔', kicker: '第三枚齿 · 停摆',
+      id: 'bell', order: 3, name: '钟塔', kicker: '第三座 · 停摆',
       theme: '停住的秒针', color: '#9fd8ff', accent: 'rgba(159,216,255,0.20)',
       paint: {
         wall: 'cut', floor: ['#111a24', '#0d151d'], lamp: [148, 214, 236],
@@ -459,9 +459,9 @@ window.GAME_DATA = (function () {
     P.push('方向键 / WASD 走一格，点远处自动寻路。触屏上在地图上滑一下走一格，连续滑动连走；'
       + '右下角的方向键可以点小箭头收起或展开。撞上怪物即战斗，打不过会被拦住。钥匙开对应的门。');
     P.push(`山脊上并排${titles(towers.length)}座塔：${towers.map((t) => `${t.name} ${t.floors.length} 层`).join(' → ')}。`
-      + '拔掉前一座塔顶的齿，下一座的门才认你。'
+      + '走通前一座塔，下一座的门才认你。'
       + `${gear.length ? `${titles(gear.length)}座矮塔里没有商人，只有他留下的一台旧秤（${gear.filter((t) => stallOf(t).length).map((t) => `${t.name}第 ${stallOf(t).join('、')} 层`).join('；')}），只卖药水、力量训练、护甲强化。` : ''}`
-      + '进下一座塔时攻防血与金币从头算，只有拔下的齿印带得过去。');
+      + '进下一座塔时攻防血与金币从头算，只有塔门留下的齿印带得过去。');
     P.push(`${main.name} ${main.floors.length} 层，${titles(locks.length)}道锁在第 ${locks.join('、')} 层；`
       + `全开后，最后那道锁后面的窄梯通向隐藏层「${coreName || '锁芯'}」。`
       + (deepAt >= 0 ? `第 ${floorNo(deepAt)} 层起的怪是同族的深色变体，脚下一圈细环——威胁类型不变，只是更硬。` : '')
@@ -1568,27 +1568,32 @@ window.GAME_DATA = (function () {
     mercy: {
       name: '慈悲之誓', emoji: '🕊️', tag: '轻羽', tier: 't-easy', accent: '#7ec9a2',
       // healPct 是这一条誓约唯一的数：引擎与 sim 都读它（sim 曾自己抄一份 12%，改 8% 时才炸出来）
-      healPct: 0.06, desc: '每上一层回复 6% 生命', reward: 0, ember: 6,
+      healPct: 0.07, desc: '每上一层回复 7% 生命', reward: 0, ember: 6,
       echo: '你立过慈悲：每次上楼，伤口先替你收一寸。',
     },
     greed: {
       name: '贪婪之誓', emoji: '🪙', tag: '重金', tier: 't-hard', accent: '#e0b56a',
-      desc: '击杀金币 +50%', reward: 0, ember: 14,
+      // goldMul 是这一条唯一的数：引擎与 sim 都读它
+      goldMul: 1.5, desc: '击杀金币 +50%', reward: 0, ember: 14,
       echo: '你立过贪婪：塔的金子给得爽快，账记得也清楚。',
     },
     ascetic: {
       name: '苦行之誓', emoji: '🪵', tag: '苦行', tier: 't-ascetic', accent: '#c8a978',
-      desc: '战斗经验 +40%', reward: 0, ember: 24,
+      // expMul 是这一条誓约唯一的数：引擎与 sim 都读它（曾经两处各写一个 1.4，与慈悲那次同型的坑）
+      expMul: 1.4, desc: '战斗经验 +40%', reward: 0, ember: 24,
       echo: '你立过苦行：别人捡钱的时候你在练，它看见了。',
     },
     guard: {
       name: '铁壁之誓', emoji: '🛡️', tag: '铁色', tier: 't-nightmare', accent: '#e07a6a',
-      desc: '每场战斗承伤 −12%', reward: 0, ember: 36,
+      // takeMul：承伤系数（引擎实战 + 预估两处、sim 一处，全读它）
+      takeMul: 0.88, desc: '每场战斗承伤 −12%', reward: 0, ember: 36,
       echo: '你立过铁壁：每一场都少挨一点，攒成你站的地方。',
     },
     // 最贵的一条：四处刻痕各长一寸——四位锁匠倒下时，塔把你的名字刻得更深
     nameless: {
       name: '无名之誓', emoji: '🕳️', tag: '无名', tier: 't-abyss', accent: '#a99cf0',
+      // onLock：四位锁匠倒下时各加一次（引擎与 sim 都读它）
+      onLock: { atk: 2, def: 2, maxHp: 200, healPct: 0.25 },
       desc: '每击败一位锁匠：攻击/防御 +2、生命上限 +200，并回复 25% 生命', reward: 0, ember: 48,
       echo: '你立过无名：你把名字押上去，塔记着这笔押。',
     },

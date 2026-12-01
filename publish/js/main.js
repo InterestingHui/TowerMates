@@ -4950,21 +4950,21 @@
             Meta.markTowerEver(r.tower.id);
             Achievements.evaluate('tower', Engine.state(), notifyAchievement);
             const line = (S[r.tower.clear] || []).join('');
-            openTower(`<b>${r.tower.name} · 齿断了</b><br>${line}<br>`
+            openTower(`<b>${r.tower.name} · 走通了</b><br>${line}<br>`
               + (r.first
                 ? `获得齿印「${r.mark.emoji} ${r.mark.name}」 · 攻 +${r.mark.atk} / 防 +${r.mark.def} / 上限 +${r.mark.maxHp}，带进下一座塔`
-                : '这枚齿你已经拔过——齿印还在。'), { newMark: r.first });
-            // 拔齿那一套只给「第一次」：`first=false` 时面板正文写的是「这枚齿你已经拔过」，
-            // 而演出（遗物音 + 两段震动 + 白脉冲 + 日志「齿断了」）照旧全给 —— 重玩一座拔过的塔，
+                : '这座塔你已经走通过——齿印还在。'), { newMark: r.first });
+            // 拔齿那一套只给「第一次」：`first=false` 时面板正文写的是「这座塔你已经走通过」，
+            // 而演出（遗物音 + 两段震动 + 白脉冲 + 日志「走通了」）照旧全给 —— 重玩一座走通过的塔，
             // 每次踩门都像又拿到一枚齿印，与同一屏那句话说反（2026-11-29 焦点A 手感回归）。
             if (r.first) {
               Sound.play('relic');
               vibrate([10, 30, 10, 30]);
               Renderer.pulse();
-              log(`塔门开了：${r.tower.name} 的齿断了。`, 'gold');
+              log(`塔门开了：${r.tower.name} 走通了。`, 'gold');
             } else {
               Sound.play('door');
-              log(`「${r.tower.name}」的塔门开着——这枚齿你已经拔过。`);
+              log(`「${r.tower.name}」的塔门开着——你已经走通过这座塔。`);
             }
           }
           break;
@@ -5839,10 +5839,10 @@
     return idx <= 0 || ever.indexOf(D.towers[idx - 1].id) >= 0;
   };
   const towerLockMsg = (t) => {
-    if (t.main) return '三枚齿还没拔完，主塔的门不认你';
+    if (t.main) return '三座矮塔还没走通，主塔的门不认你';
     const idx = D.towers.indexOf(t);
     const prev = idx > 0 ? D.towers[idx - 1] : null;
-    return prev ? `先拔掉「${prev.name}」的那枚齿` : '这座塔还没开';
+    return prev ? `先走通「${prev.name}」` : '这座塔还没开';
   };
 
   // 教练卡要等进塔对白读完再弹：固定 350ms 时塔一的 4 句剧情还在播，两层遮罩会叠在一起
@@ -5877,9 +5877,9 @@
     el.towerKicker.textContent = fresh ? '选 塔' : '塔 群';
     el.towerDesc.textContent = fresh
       ? (cleared.length
-        ? '四座塔长在一条山脊上。挑一座进去——拔过的齿还在，塔门都认你。'
-        : '雾里立着四座塔。锈塔的门开着：先从它走起，拔下的齿会替你开下一扇门。')
-      : '主塔脚下还有三座矮塔。拔掉三枚齿，主塔的门才认你。';
+        ? '四座塔长在一条山脊上。挑一座进去——走通过的塔都还认你。'
+        : '雾里立着四座塔。锈塔的门开着：先从它走起，走通一座，下一座的门才开。')
+      : '主塔脚下还有三座矮塔。三座都走通，主塔的门才认你。';
     el.towerHint.textContent = fresh
       ? '点一座塔 · 进去之前还要为它立一条誓'
       : '点一座塔进去 · 每座塔从第 1 层重新开始';
@@ -5897,8 +5897,10 @@
       const done = cleared.indexOf(t.id) >= 0;
       const can = fresh ? towerOpenEver(t, cleared) : Engine.canEnterTower(t.id).ok;
       const st = done ? 'done' : can ? 'now' : 'locked';
+      // 状态词只说「这座塔走没走通」：原来的「拔过齿」在形容锁，不像在形容一座塔，
+      // 摆在选塔卡上读起来像在挑一颗牙（2026-12-01 用户「不要选齿这种说法了」）。
       const state = done
-        ? (fresh ? '拔过齿' : '已通关')
+        ? '已通关'
         : can ? (t.main ? '进主塔' : (fresh ? '从这里起' : '可进')) : '未解锁';
       const boss = D.monsters[t.boss];
       return `<button class="tw-card ${st}${t.main ? ' main' : ''}" data-id="${t.id}" data-st="${st}" style="--tw:${t.color};--tw-wash:${t.accent}">

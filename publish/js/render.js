@@ -2055,17 +2055,21 @@
     ctx.restore();
   }
 
-  // 落脚残影（2026-12-01 用户「全做」第三项）：走路时身后留 3–5 粒极淡的暖光，0.42 秒收掉。
+  // 落脚残影（2026-12-01 用户「全做」第三项）：走路时身后留一串极淡的暖光。
   // 它不是特效，是「他刚从哪儿过来」的读数——房间再挤，顺着这串光点也能追到人。
   // 只在他真的在走时留（disp 与目标格没重合），站着不动不留，切层清空。
+  // 2026-12-01 19:4x 调参：间距 0.42→0.30 格、寿命 360→500ms、上限 5→8 点——
+  // 原来走两步才落一个点、半秒前就没了，长走廊会断成几截；现在连续直行是一整条尾巴。
   const heroTrail = [];
-  const HERO_TRAIL_MS = 360;
+  const HERO_TRAIL_MS = 500;
+  const HERO_TRAIL_GAP = 0.3;
+  const HERO_TRAIL_MAX = 8;
   function pushHeroTrail(x, y, t) {
     if (!Number.isFinite(x) || !Number.isFinite(y)) return;
     const last = heroTrail[heroTrail.length - 1];
-    if (last && Math.abs(last.x - x) + Math.abs(last.y - y) < 0.42) return;
+    if (last && Math.abs(last.x - x) + Math.abs(last.y - y) < HERO_TRAIL_GAP) return;
     heroTrail.push({ x: x, y: y, t: t });
-    if (heroTrail.length > 5) heroTrail.shift();
+    if (heroTrail.length > HERO_TRAIL_MAX) heroTrail.shift();
   }
   function drawHeroTrail(t) {
     while (heroTrail.length && t - heroTrail[0].t > HERO_TRAIL_MS) heroTrail.shift();
@@ -2074,9 +2078,11 @@
     for (const p of heroTrail) {
       const k = 1 - (t - p.t) / HERO_TRAIL_MS;   // 1 → 0
       if (k <= 0) continue;
-      // 落脚点画成一小片横椭圆（脚印的读法），不是圆点——圆点太像掉在地上的金币/药水
-      const rx = TILE * (0.08 + 0.1 * k);
-      ctx.fillStyle = 'rgba(255, 214, 130, ' + (0.45 * k * k).toFixed(3) + ')';
+      // 落脚点画成一小片横椭圆（脚印的读法），不是圆点——圆点太像掉在地上的金币/药水。
+      // 强度曲线：k^0.7 而不是 k 或 k²。线性衰减到 300ms 时只剩 0.28（像素量具在身后两格量到 2 个点），
+      // k² 更早熄；k^0.7 让尾巴前半段保持 0.4 以上、末梢仍然平滑归零。
+      const rx = TILE * (0.1 + 0.12 * k);
+      ctx.fillStyle = 'rgba(255, 214, 130, ' + (0.9 * Math.pow(k, 0.7)).toFixed(3) + ')';
       ctx.beginPath();
       ctx.ellipse(p.x * TILE + TILE / 2, p.y * TILE + TILE * 0.8, rx, rx * 0.46, 0, 0, Math.PI * 2);
       ctx.fill();
@@ -3535,6 +3541,8 @@
       return spawnCritter(kind);
     },
     __critters: () => ambient.critters.map((c) => ({ kind: c.kind, state: c.state, x: Math.round(c.x), y: Math.round(c.y) })),
+    // 量具用：残影队列（位置与出生时刻）。像素量具要能分清「没画」和「画了但太淡」
+    __trail: () => heroTrail.map((p) => ({ x: +p.x.toFixed(2), y: +p.y.toFixed(2), age: Math.round(simT - p.t) })),
     __rings: () => rings.map((r) => ({ px: r.px == null ? null : Math.round(r.px), py: r.py == null ? null : Math.round(r.py), color: r.color })),
     // 调试/测试：强制场上小生物立刻受惊（验证涟漪 + 音效钩子）
     __scareAll() {
