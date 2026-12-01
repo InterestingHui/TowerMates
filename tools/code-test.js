@@ -4375,6 +4375,16 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
   ok(gre.includes(`击杀金币 +${Math.round((goldMul - 1) * 100)}%`), '贪婪誓约卡说明与 goldMul 同源');
   ok(grd.includes(`承伤 −${Math.round((1 - takeMul) * 100)}%`), '铁壁誓约卡说明与 takeMul 同源');
   ok(asc.includes(`战斗经验 +${Math.round((expMul - 1) * 100)}%`), '苦行誓约卡说明与 expMul 同源');
+  // 苦行的第二条效果（2026-12-02 00:2x）：经验在 Lv.19 封顶 ⇒ 只加经验等于花 24 余烬买更难的局
+  // （实测 46.7% vs 不立誓 48.1%）。补一条不封顶的效果：秤上训练打折。四件要一起验。
+  const trainMul = Number((asc.match(/trainMul:\s*([0-9.]+)/) || [])[1]);
+  ok(trainMul > 0.5 && trainMul < 1, `苦行的 trainMul 落在 (0.5, 1)（实际 ${trainMul || '缺'}）`);
+  ok(asc.includes(`秤上训练 −${Math.round((1 - trainMul) * 100)}%`), '苦行誓约卡说明与 trainMul 同源');
+  ok(eng2.includes('D.vows.ascetic.trainMul') && sim2.includes('D.vows.ascetic.trainMul'),
+    '苦行的训练折扣两端都读 data（引擎 + sim），不许各写一个字面量');
+  // 折扣只给训练（攻/防）：药水/钥匙/遗物一并打折会改掉整条经济曲线
+  const trainGuard = (src) => /item\.id === 'atk' \|\| item\.id === 'def'/.test(src);
+  ok(trainGuard(eng2) && trainGuard(sim2), '训练折扣的判据窄到攻/防两件（药水与钥匙不打折）');
   // 旧写法必须绝迹：留着它就是第二份实现（改 data 读数量不动，读作「这版没生效」）
   const stale = [
     [eng2, /Math\.round\(damage \* 0\.88\)/, '引擎实战承伤写死 0.88'],

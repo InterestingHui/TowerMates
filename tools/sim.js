@@ -246,6 +246,10 @@ function priceOf(item) {
   const step = item.step || 0;
   let price = item.price + (s.flags['buy_' + item.id] || 0) * step;
   if (USE_RELIC && s.flags.relic_thrift) price = Math.max(1, Math.round(price * 0.75));
+  // 苦行：秤上训练（攻/防）打折——读 data 单源，与引擎 priceOf 同一判据
+  if (VOW === 'ascetic' && (item.id === 'atk' || item.id === 'def')) {
+    price = Math.max(1, Math.round(price * D.vows.ascetic.trainMul));
+  }
   return price;
 }
 // 这一层的货摊摆什么（与引擎 shopStock 同口径）：minFloor 是**塔内层号**的上架层

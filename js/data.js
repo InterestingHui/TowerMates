@@ -1583,8 +1583,11 @@ window.GAME_DATA = (function () {
     },
     ascetic: {
       name: '苦行之誓', emoji: '🪵', tag: '苦行', tier: 't-ascetic', accent: '#c8a978',
-      // expMul 是这一条誓约唯一的数：引擎与 sim 都读它（曾经两处各写一个 1.4，与慈悲那次同型的坑）
-      expMul: 1.4, desc: '战斗经验 +40%', reward: 0, ember: 24,
+      // expMul / trainMul：引擎与 sim 都读（expMul 曾经两处各写一个 1.4，与慈悲那次同型的坑）
+      // trainMul 的来由（2026-12-02 00:2x）：经验在 Lv.19 封顶，全清路线本来就是满级——
+      // 实测「只加经验」的苦行 46.7%，比不立誓（48.1%）还低，等于花 24 余烬买了个更难的局。
+      // 补一条不封顶的效果：秤上训练更便宜（"别人捡钱的时候你在练"，练到自己身上）。
+      expMul: 1.4, trainMul: 0.75, desc: '战斗经验 +40%，秤上训练 −25%', reward: 0, ember: 24,
       echo: '你立过苦行：别人捡钱的时候你在练，它看见了。',
     },
     guard: {
