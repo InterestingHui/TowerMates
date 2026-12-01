@@ -57,7 +57,7 @@
 | 自动@03:0x | [已收] 收敛轮：齿塔卡关提示「旧秤在第 2 层」改现算（锈塔第 4 / 灰塔第 2·4·7 / 钟塔第 7 / 主塔 4·7·12·14；钟塔第 2 层根本没秤）+ 待办去谎 3 条 + 加练美术焦点A（五档候选明度 2.3–4.2 倍、暖面积撞族色 ⇒ 不换） | 03:5x | js/{main,story}.js / tools/code-test.js / PROGRESS.md |
 | 自动@03:2x | [已收·同轮第 2 段] 加练游戏性焦点D：红钥匙零余量兜底（主塔 only，齿塔货架不上 rkey）+ 修「黄钥匙只有几把」反话（22 把对 5 道门） | 03:3x | js/{main,story}.js / tools/code-test.js / PROGRESS.md |
 | 自动@07:47 | [已收·含部署] 慈悲誓约 12%→6% 且收成单源（sim 抄的第二份 12% 才是真根因）+ 首页三灰字并排挤掉主按钮（折成一条）+ 加练美术焦点B（320 实拍）+ 变体1 诊断（玩法卡整段过期） | 08:4x | js/{engine,data,main}.js / tools/{sim,engine-test,code-test,vp-check} / PROGRESS.md |
-| 自动@09:2x | [执行中] 玩法卡正文改成现算（层数/旧秤层/商人层/锁层/深色怪起点全派生）+ 闸门 + 加练社交 | 09:2x | js/{data,main}.js / index.html / css/style.css / tools/{code-test,map-smoke}.js |
+| 自动@09:2x | [已收·含部署] 玩法卡正文从 index.html 搬进 `data.howtoText()` 现算（四塔层数 5/8/13/20、旧秤层 4/2·4·7/7、无名塔商人 4·7·12·14、四道锁 5/10/15/19、深色怪塔内 11 层、锁芯名；格挡 55/42/85 由引擎常量传入）+ 结算页补「破纪录：走得最远的一次」+ 加练社交 + 闸门 code 1077 / map-smoke +13 | 09:5x | js/{data,main}.js / index.html / css/style.css / tools/{code-test,map-smoke}.js |
 
 
 
