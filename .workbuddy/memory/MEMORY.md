@@ -66,7 +66,8 @@
 - code-test 有 1600 字符截取窗口，加字段会假红；`stripComments()` 用于防注释假绿。
 - headless 截图：注入 `animation:none` + `transition:none`（虚拟时间会冻结在淡入第一帧）。
 - 并行会话：改完**立即小步提交**，`git add` 逐文件，禁用 `git commit -a`。
-- **`sites_deploy` 报 `SITES_UPLOAD_FAILED` 不等于没发上去**（2026-12-01 实测）：detail 是 `gzip invalid` / `tar Unexpected EOF`（工作区 302MB，`tools/art-test`+`out`+`masters` 占 182MB），但线上 build、index、js、assets 逐文件 curl 与本地字节一致。先带 sharecode cookie 核一遍再决定重试；发版前把这三个美术目录挪出工作区。
+- **`sites_deploy` 报 `SITES_UPLOAD_FAILED` 不等于没发上去**（2026-12-01 实测）：detail 是 `gzip invalid` / `tar Unexpected EOF`（工作区 302MB，`tools/art-test`+`out`+`masters` 占 182MB），但线上 build、index、js、assets 逐文件 curl 与本地字节一致。先带 sharecode cookie 核一遍再决定重试。
+- **发版固定四步**（2026-12-01 起）：`node tools/sync-publish.js` → `node tools/deploy-prep.js out`（把上面三个美术目录 rename 到 `D:/lhui/_tm_deploy_hold`，179MB）→ 部署 → `node tools/deploy-prep.js in`。实测 302MB 报 tar EOF、125MB 一次成功。
 
 ## 七、仍阻塞
 
