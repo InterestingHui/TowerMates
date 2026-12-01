@@ -875,6 +875,11 @@
   function preload() {
     if (preloaded) return 0;
     preloaded = true;
+    // 慢网/省流量不预热（2026-12-01 性能）：真用到时 ensure() 照样取，只是不提前排队
+    try {
+      const c = navigator.connection || {};
+      if (c.saveData || /(^|-)2g$|3g$/.test(c.effectiveType || '')) return 0;
+    } catch (e) {}
     const keys = Object.keys(IMG);
     const intro = keys.filter((k) => /^intro/.test(k));
     const rest = keys.filter((k) => !/^intro/.test(k));

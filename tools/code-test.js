@@ -1020,6 +1020,11 @@ ok(prepTry && prepCatch, 'openPrep 装配段有 catch，且 catch 里一定先�
     'rescue 优先复用静态层（真砖墙），只有静态层也没了才铺素底');
   ok(/const ch = \(row && row\[x\]\) \|\| '#'/.test(noCmtR),
     '实体层缺行缺格按墙读（旧档/坏图不再 TypeError 整帧白给）');
+  // 启动成本（2026-12-01）：小怪位图按档位懒加载，preload 在慢网/省流量下不跑整轮
+  ok(/function loadMinionTier\(tier, withDeep\)/.test(noCmtR) && !/function loadMinionBitmaps/.test(noCmtR),
+    '小怪位图按档位懒加载（不再一次性 new Image 150 张占满连接）');
+  ok(/saveData/.test(readSrc('js/backdrops.js')),
+    '慢网/省流量模式不预热整轮 CG（按需 ensure 仍然会取）');
   ok(!/ctx\.drawImage\(bgCanvas/.test(noCmtR) || /if \(bgCanvas && bgCanvas\.width > 0/.test(noCmtR),
     '空/零尺寸的静态层不许直接 drawImage（会抛 InvalidStateError 打断整帧）');
 }
@@ -2764,7 +2769,9 @@ ok(mainSrc.indexOf("searchParams.set('rival'") < 0, 'main.js 不许自己拼链�
   ok(missSrc.length === 0, `CG 源文件都在 assets/（缺：${missSrc.join(' / ') || '无'}）`);
   const missPub = cg.filter((p) => !fs2.existsSync(path2.join(__dirname, '..', 'publish', p)));
   ok(missPub.length === 0, `CG 都已同步到 publish/（缺：${missPub.join(' / ') || '无'}——漏同步线上会静默回落矢量）`);
-  ok(/function preload\(\)[\s\S]{0,200}Object\.keys\(IMG\)/.test(bdSrc), '预热遍历的是 IMG 表本身（不是另抄一份名单）');
+  // 窗口 400（原 200）：2026-12-01 预热前加了「慢网/省流量不预热」的闸，函数头到 Object.keys 拉开了；
+  // 这条要钉的是「遍历 IMG 本身」，不是字符距离，所以放宽窗口而不是把闸挪走。
+  ok(/function preload\(\)[\s\S]{0,400}Object\.keys\(IMG\)/.test(bdSrc), '预热遍历的是 IMG 表本身（不是另抄一份名单）');
   ok(/addEventListener\('load', kick, \{ once: true \}\)/.test(bdSrc) && /preload,/.test(bdSrc),
     '预热挂在 load 后且只挂一次（不预热＝每幕第一次出现先露矢量再啪地换图）');
 }
