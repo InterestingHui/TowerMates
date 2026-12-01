@@ -351,7 +351,7 @@ window.GAME_DATA = (function () {
   //   ③ 塔内层号从 1 数；总进度号 progressNo = (order-1)*3 + 塔内层号。
   const towers = [
     {
-      id: 'rust', order: 1, name: '锈塔', kicker: '第一枚齿 · 铁锈',
+      id: 'rust', order: 1, name: '锈塔', kicker: '第一座 · 铁锈',
       theme: '第一课：走、打、捡、算', color: '#c8a978', accent: 'rgba(200,169,120,0.20)',
       // 塔的皮肤（2026-11-28 主题轮）：棋盘上的墙 / 地 / 火光 / 地纹全按这一份走。
       paint: {
@@ -370,7 +370,7 @@ window.GAME_DATA = (function () {
       mark: { id: 'rust', name: '锈印', emoji: '⚙️', atk: 2, def: 2, maxHp: 150, desc: '下一座塔起始：攻 +2 / 防 +2 / 上限 +150' },
     },
     {
-      id: 'ash', order: 2, name: '灰塔', kicker: '第二枚齿 · 冷灰',
+      id: 'ash', order: 2, name: '灰塔', kicker: '第二座 · 冷灰',
       theme: '烧掉的名字', color: '#b9a4a0', accent: 'rgba(185,164,160,0.20)',
       paint: {
         wall: 'soot', floor: ['#1d1a1f', '#181519'], lamp: [255, 118, 92],
@@ -385,7 +385,7 @@ window.GAME_DATA = (function () {
       mark: { id: 'ash', name: '灰印', emoji: '🕳️', atk: 2, def: 2, maxHp: 150, desc: '下一座塔起始：攻 +2 / 防 +2 / 上限 +150' },
     },
     {
-      id: 'bell', order: 3, name: '钟塔', kicker: '第三枚齿 · 停摆',
+      id: 'bell', order: 3, name: '钟塔', kicker: '第三座 · 停摆',
       theme: '停住的秒针', color: '#9fd8ff', accent: 'rgba(159,216,255,0.20)',
       paint: {
         wall: 'cut', floor: ['#111a24', '#0d151d'], lamp: [148, 214, 236],
@@ -459,9 +459,9 @@ window.GAME_DATA = (function () {
     P.push('方向键 / WASD 走一格，点远处自动寻路。触屏上在地图上滑一下走一格，连续滑动连走；'
       + '右下角的方向键可以点小箭头收起或展开。撞上怪物即战斗，打不过会被拦住。钥匙开对应的门。');
     P.push(`山脊上并排${titles(towers.length)}座塔：${towers.map((t) => `${t.name} ${t.floors.length} 层`).join(' → ')}。`
-      + '拔掉前一座塔顶的齿，下一座的门才认你。'
+      + '走通前一座塔，下一座的门才认你。'
       + `${gear.length ? `${titles(gear.length)}座矮塔里没有商人，只有他留下的一台旧秤（${gear.filter((t) => stallOf(t).length).map((t) => `${t.name}第 ${stallOf(t).join('、')} 层`).join('；')}），只卖药水、力量训练、护甲强化。` : ''}`
-      + '进下一座塔时攻防血与金币从头算，只有拔下的齿印带得过去。');
+      + '进下一座塔时攻防血与金币从头算，只有塔门留下的齿印带得过去。');
     P.push(`${main.name} ${main.floors.length} 层，${titles(locks.length)}道锁在第 ${locks.join('、')} 层；`
       + `全开后，最后那道锁后面的窄梯通向隐藏层「${coreName || '锁芯'}」。`
       + (deepAt >= 0 ? `第 ${floorNo(deepAt)} 层起的怪是同族的深色变体，脚下一圈细环——威胁类型不变，只是更硬。` : '')

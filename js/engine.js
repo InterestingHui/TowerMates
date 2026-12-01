@@ -204,7 +204,7 @@
     if (t.main) {
       const need = D.towers.filter((x) => !x.main).map((x) => x.id);
       if (!need.every((x) => cleared.indexOf(x) >= 0)) {
-        return { ok: false, msg: '三枚齿还没拔完，主塔的门不认你' };
+        return { ok: false, msg: '三座矮塔还没走通，主塔的门不认你' };
       }
       return { ok: true };
     }
@@ -212,7 +212,7 @@
     if (idx <= 0) return { ok: true };
     const prev = D.towers[idx - 1];
     if (cleared.indexOf(prev.id) >= 0) return { ok: true };
-    return { ok: false, msg: `先拔掉「${prev.name}」的那枚齿` };
+    return { ok: false, msg: `先走通「${prev.name}」` };
   }
   function enterTower(id) {
     const r = canEnterTower(id);
