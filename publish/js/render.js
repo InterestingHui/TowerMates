@@ -66,7 +66,11 @@
     canvas = el;
     ctx = canvas.getContext('2d');
     if (ctx) hardenCtx(ctx);
-    loadMinionBitmaps();      // 25 只 × 3 档 × 2 变体，异步加载；未就绪时走路径剪影兜底
+    // 位图按「当前档位」在首帧懒加载（见 loadMinionTier）：这里不再一次性下 150 张。
+    // 64 档再在空闲时补一份：图鉴/速查卡把怪画到 96px 背板，只有 32 档时图标会糊。
+    const warmMid = () => { try { loadMinionTier('mid'); } catch (e) {} };
+    if (window.requestIdleCallback) window.requestIdleCallback(warmMid, { timeout: 6000 });
+    else setTimeout(warmMid, 3500);
     loadHeroBitmap();         // 主角同管线，未就绪时同样回退路径剪影
   }
 
@@ -1586,31 +1590,35 @@
   // 按目录内容指纹重写，源码里是 'dev'（与 PT_V / ASSET_V 同一套路）。
   const MIN_V = '3b46bfab';
   const MINION_BMP = {};
-  let minionBmpBooted = false;
-  function loadMinionBitmaps() {
-    if (minionBmpBooted) return;
-    minionBmpBooted = true;
-    const mk = (src) => { const im = new Image(); im.src = src + '?v=' + MIN_V; return im; };
+  // 只加载「这一档」的位图（2026-12-01 性能）：原来一次 new Image() 150 张（25 只 × 3 档 × 深浅），
+  // 而 `pickMinionBmp` 只按 TILE 选一档（手机 ~40px 用 64 档，小屏才用 32 档，128 档永远用不到）。
+  // 150 个请求把 6 个并发连接占满，序章要用的 CG 只能排队——启动慢的不是字节，是队头。
+  // 现在按当前档位懒加载（50 张），deep 变体随档一起取；换档（横竖屏/窗口缩放）再补一档。
+  let minionTier = '';
+  let minionDeepFloor = -1;
+  const mkBmp = (src) => { const im = new Image(); im.src = src + '?v=' + MIN_V; return im; };
+  function loadMinionTier(tier, withDeep) {
+    const size = tier === 'big' ? '128' : (tier === 'mid' ? '64' : '32');
     for (const ch of Object.keys(MINION_ART)) {
       const k = ch.charCodeAt(0);
-      MINION_BMP[ch] = {
-        big: mk('assets/minions/' + k + '_128.webp'),
-        bigD: mk('assets/minions/' + k + '_deep_128.webp'),
-        mid: mk('assets/minions/' + k + '_64.webp'),
-        midD: mk('assets/minions/' + k + '_deep_64.webp'),
-        sm: mk('assets/minions/' + k + '_32.webp'),
-        smD: mk('assets/minions/' + k + '_deep_32.webp'),
-      };
+      const rec = MINION_BMP[ch] || (MINION_BMP[ch] = {});
+      if (!rec[tier]) rec[tier] = mkBmp('assets/minions/' + k + '_' + size + '.webp');
+      // 深色变体只在真的遇到 deep 怪时才取（后半塔），前几层不需要它
+      if (withDeep && !rec[tier + 'D']) rec[tier + 'D'] = mkBmp('assets/minions/' + k + '_deep_' + size + '.webp');
     }
   }
   function bmpReady(im) { return im && im.complete && im.naturalWidth > 0; }
   function pickMinionBmp(rec, deep) {
     if (!rec) return null;
     const want = TILE > 72 ? 'big' : (TILE > 34 ? 'mid' : 'sm');
-    const alt = want === 'big' ? 'mid' : 'sm';
-    if (deep) return (bmpReady(rec[want + 'D']) && rec[want + 'D']) || (bmpReady(rec[want]) && rec[want])
-      || (bmpReady(rec[alt]) && rec[alt]) || null;
-    return (bmpReady(rec[want]) && rec[want]) || (bmpReady(rec[alt]) && rec[alt]) || null;
+    // 档位只在首帧按 TILE 加载一档，所以别的档可能根本没被请求过（例如图鉴要把怪画到 96px）。
+    // 这里按「想要的档 → 已有档」依次找，任何一档在手就用它，不要再退回矢量（那是两套造型）。
+    const order = [want, want === 'big' ? 'mid' : 'sm', want === 'sm' ? 'mid' : 'big', 'mid'];
+    if (deep) {
+      for (const t of order) if (bmpReady(rec[t + 'D'])) return rec[t + 'D'];
+    }
+    for (const t of order) if (bmpReady(rec[t])) return rec[t];
+    return null;
   }
 
   // 身体填充：本体层是竖直渐变；亮边底版层没有渐变 ⇒ 回落到纯墨（与旧版那张底版一致）
@@ -3090,6 +3098,24 @@
 
     // 棋盘尺寸跟着这一层走：旧世界 11×11、新世界 9×15（换层时可能变，必须重排）
     setBoardSize(state.maps[state.floor]);
+    // 位图档位跟着格子大小走（手机 ~40px 用 64 档；小屏 32 档；128 档只有大屏才轮到）
+    const tier = TILE > 72 ? 'big' : (TILE > 34 ? 'mid' : 'sm');
+    if (tier !== minionTier) { minionTier = tier; minionDeepFloor = -1; loadMinionTier(tier, false); }
+    // deep 变体只在「这一层真有 deep 怪」时才补（每层算一次，135 格，可忽略）
+    if (minionDeepFloor !== state.floor) {
+      minionDeepFloor = state.floor;
+      const rows = state.maps[state.floor] || [];
+      let hasDeep = false;
+      for (let i = 0; i < rows.length && !hasDeep; i++) {
+        const row = rows[i];
+        if (!row) continue;
+        for (let j = 0; j < row.length; j++) {
+          const rec = D.monsters[row[j]];
+          if (rec && rec.deep) { hasDeep = true; break; }
+        }
+      }
+      if (hasDeep) loadMinionTier(tier, true);
+    }
 
     if (state.floor !== lastFloor) {
       setAmbient(state.floor, state.maps[state.floor]);
@@ -3635,6 +3661,18 @@
     // 降级上报（2026-12-01）：main 挂一个 sink，渲染层每次降级就报一条；不挂也不影响画。
     setDegradeSink: (fn) => { degradeSink = typeof fn === 'function' ? fn : null; },
     __degrade: () => ({ safe: degrade.safe, rescue: degrade.rescue, cell: degrade.cell }),
+    // 位图就绪度（量具用）：{档位: [就绪, 总数]}，一眼看出「懒加载是不是真的没加载」
+    __bmp: () => {
+      const out = {};
+      for (const ch of Object.keys(MINION_BMP)) {
+        for (const k of Object.keys(MINION_BMP[ch])) {
+          const o = out[k] || (out[k] = [0, 0]);
+          o[1]++;
+          if (bmpReady(MINION_BMP[ch][k])) o[0]++;
+        }
+      }
+      return out;
+    },
     // 量具用：残影队列（位置与出生时刻）。像素量具要能分清「没画」和「画了但太淡」
     __trail: () => heroTrail.map((p) => ({ x: +p.x.toFixed(2), y: +p.y.toFixed(2), age: Math.round(simT - p.t) })),
     __rings: () => rings.map((r) => ({ px: r.px == null ? null : Math.round(r.px), py: r.py == null ? null : Math.round(r.py), color: r.color })),
