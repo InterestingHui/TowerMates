@@ -40,6 +40,7 @@
   function init(el) {
     canvas = el;
     ctx = canvas.getContext('2d');
+    loadMinionBitmaps();      // 25 只 × 3 档 × 2 变体，异步加载；未就绪时走路径剪影兜底
   }
 
   let lastBox = { w: 0, h: 0 };
@@ -1450,25 +1451,12 @@
     const p = local / dur;
     return { kind: pick, p, env: Math.sin(p * Math.PI) };
   }
-  // 身体填充：本体层是竖直渐变；亮边底版层没有渐变 ⇒ 回落到纯墨（与旧版那张底版一致）
-  let minionBody = null;
-  function bodyPaint() { return minionBody || MINION_INK; }
-
-  // 小怪统一画法：族色底光（保留旧版「一眼分辨威胁类型」）→ 双层亮边 → 明暗渐变本体 → 焦点层
-  function drawMinion(ch, m, px, py, t) {
-    const art = MINION_ART[ch];
-    const pal = m.deep ? MINION_KIND_COLOR_DEEP : MINION_KIND_COLOR;
-    const L = pal[art.c] || pal['构'];
-    const cx = px + TILE / 2;
-    const cy = py + TILE / 2;
-    const s = TILE / 48;
-    const bob = Math.sin(t / 420 + px * 0.11) * TILE * 0.035;
-    const breathe = 1 + Math.sin(t / 560 + py * 0.09) * 0.02;
-
-    // 动作量：位移走世界像素、形变走 scale、转动走 rotate（变换序 translate → rotate → scale）
+  // 动作 → 变换量（路径版与位图版共用一份，别让两套画法的动作曲线漂开）。
+  // 位移/旋转走世界像素与弧度，形变走 scale；blink 只有路径版吃得到（位图没有眼睛图层）。
+  function minionPose(ch, px, py, t) {
     const act = minionAct(ch, px, py, t);
-    let dx = 0, dy = 0, rot = 0, kx = 1, ky = 1, dim = 1;
     minionBlink = 0;
+    let dx = 0, dy = 0, rot = 0, kx = 1, ky = 1, dim = 1;
     if (act) {
       const e = act.env, p = act.p;
       switch (act.kind) {
@@ -1486,6 +1474,59 @@
         case 'flicker': dim = 1 - e * 0.2; break;
       }
     }
+    return { dx: dx, dy: dy, rot: rot, kx: kx, ky: ky, dim: dim };
+  }
+
+  // ---------- 位图小怪（2026-12-01 用户拍板：扁平矢量，全部改造）----------
+  // assets/minions/<码点>_<128|64|32>.webp，另有 _deep_ 变体（同色相压明度，后半塔用）。
+  // 文件名走 charCodeAt 而不是字符本身：'G'（烛）与 'g'（鸦）在 Windows 上大小写不分，会互相覆盖。
+  // 位图加载失败 / 还没加载完 → drawMinion 的路径剪影自动兜底，不会出现空白格。
+  const MINION_BMP = {};
+  let minionBmpBooted = false;
+  function loadMinionBitmaps() {
+    if (minionBmpBooted) return;
+    minionBmpBooted = true;
+    const mk = (src) => { const im = new Image(); im.src = src; return im; };
+    for (const ch of Object.keys(MINION_ART)) {
+      const k = ch.charCodeAt(0);
+      MINION_BMP[ch] = {
+        big: mk('assets/minions/' + k + '_128.webp'),
+        bigD: mk('assets/minions/' + k + '_deep_128.webp'),
+        mid: mk('assets/minions/' + k + '_64.webp'),
+        midD: mk('assets/minions/' + k + '_deep_64.webp'),
+        sm: mk('assets/minions/' + k + '_32.webp'),
+        smD: mk('assets/minions/' + k + '_deep_32.webp'),
+      };
+    }
+  }
+  function bmpReady(im) { return im && im.complete && im.naturalWidth > 0; }
+  function pickMinionBmp(rec, deep) {
+    if (!rec) return null;
+    const want = TILE > 72 ? 'big' : (TILE > 34 ? 'mid' : 'sm');
+    const alt = want === 'big' ? 'mid' : 'sm';
+    if (deep) return (bmpReady(rec[want + 'D']) && rec[want + 'D']) || (bmpReady(rec[want]) && rec[want])
+      || (bmpReady(rec[alt]) && rec[alt]) || null;
+    return (bmpReady(rec[want]) && rec[want]) || (bmpReady(rec[alt]) && rec[alt]) || null;
+  }
+
+  // 身体填充：本体层是竖直渐变；亮边底版层没有渐变 ⇒ 回落到纯墨（与旧版那张底版一致）
+  let minionBody = null;
+  function bodyPaint() { return minionBody || MINION_INK; }
+
+  // 小怪统一画法：族色底光（保留旧版「一眼分辨威胁类型」）→ 双层亮边 → 明暗渐变本体 → 焦点层
+  function drawMinion(ch, m, px, py, t) {
+    const art = MINION_ART[ch];
+    const pal = m.deep ? MINION_KIND_COLOR_DEEP : MINION_KIND_COLOR;
+    const L = pal[art.c] || pal['构'];
+    const cx = px + TILE / 2;
+    const cy = py + TILE / 2;
+    const s = TILE / 48;
+    const bob = Math.sin(t / 420 + px * 0.11) * TILE * 0.035;
+    const breathe = 1 + Math.sin(t / 560 + py * 0.09) * 0.02;
+
+    // 动作量：位移走世界像素、形变走 scale、转动走 rotate（变换序 translate → rotate → scale）
+    const P = minionPose(ch, px, py, t);
+    const dx = P.dx, dy = P.dy, rot = P.rot, kx = P.kx, ky = P.ky, dim = P.dim;
 
     // 起跳/下沉时影子跟着收放，不然「跳起来的怪脚下还压着一团不动的大黑影」
     groundShadow(px, py, TILE * 0.3 * (1 - Math.abs(dy) / TILE * 1.4), 0.4);
@@ -1570,6 +1611,52 @@
       ctx.arc(cx, cy, TILE * (0.34 + p * 0.05), 0, Math.PI * 2);
       ctx.stroke();
     }
+  }
+
+  // 位图版小怪：叠法与路径版完全一致（接地阴影 → 族色底光 → 深色变体环 → 本体），
+  // 只是本体从「逐条路径画」换成 drawImage —— 造型、材质、描边都在烘焙好的资产里。
+  // 返回 false 表示这张图还没就绪，交给调用方回退到路径剪影。
+  function drawMinionBmp(ch, m, px, py, t) {
+    const art = MINION_ART[ch];
+    const rec = MINION_BMP[ch];
+    const img = pickMinionBmp(rec, m.deep);
+    if (!img) return false;
+    const pal = m.deep ? MINION_KIND_COLOR_DEEP : MINION_KIND_COLOR;
+    const L = pal[art.c] || pal['构'];
+    const cx = px + TILE / 2;
+    const cy = py + TILE / 2;
+    const bob = Math.sin(t / 420 + px * 0.11) * TILE * 0.035;
+    const P = minionPose(ch, px, py, t);
+
+    groundShadow(px, py, TILE * 0.3 * (1 - Math.abs(P.dy) / TILE * 1.4), 0.4);
+    const kg = ctx.createRadialGradient(cx, py + TILE * 0.6, 1, cx, py + TILE * 0.6, TILE * 0.5);
+    kg.addColorStop(0, L[1] + '0.16)');
+    kg.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = kg;
+    ctx.beginPath();
+    ctx.arc(cx, py + TILE * 0.6, TILE * 0.46, 0, Math.PI * 2);
+    ctx.fill();
+    if (m.deep) {
+      ctx.strokeStyle = L[1] + '0.55)';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.arc(cx, py + TILE * 0.6, TILE * 0.44, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // 烘焙时四周留了 7% 呼吸位，所以画满 0.92 格时怪物本体约占 0.79 格 ——
+    // 和路径版的 GROW 1.24（占格 ~0.68）相比略大，但位图带描边，视觉重量接近。
+    const size = TILE * 0.92;
+    ctx.save();
+    ctx.translate(cx + P.dx, cy + bob + P.dy);
+    if (P.rot) ctx.rotate(P.rot);
+    ctx.scale(P.kx, P.ky);
+    ctx.globalAlpha = (m.ghost ? 0.92 : 1) * P.dim;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(img, -size / 2, -size / 2, size, size);
+    ctx.restore();
+    ctx.globalAlpha = 1;
+    return true;
   }
 
   // 章节 Boss 地图标 identity：四位锁匠共用「炎魔」的剪影，只换光色（与 portraits.js 同源）
@@ -1751,7 +1838,11 @@
     if (m.boss) { drawBossFigure(m, ch, px, py, t); return; }
     // v2 小怪剪影：库里有造型的走剪影（与 Boss 同一画风语言），
     // 没收录的（测试注入的临时怪）保留 emoji 兜底，不让渲染炸裂。
-    if (MINION_ART[ch]) { drawMinion(ch, m, px, py, t); return; }
+    if (MINION_ART[ch]) {
+      // 优先位图（扁平矢量资产）；没加载完或加载失败就回落到路径剪影，绝不出现空格
+      if (!drawMinionBmp(ch, m, px, py, t)) drawMinion(ch, m, px, py, t);
+      return;
+    }
     const bob = Math.sin(t / 420 + px * 0.11) * TILE * 0.035;
     groundShadow(px, py, TILE * 0.3, 0.4);
     // 同族底光：兽=琥珀 / 亡=霜蓝 / 构=石灰 / 异=苔绿

@@ -1,0 +1,208 @@
+// 小怪图标 · 扁平矢量全量生成（2026-12-01 用户拍板「用扁平矢量，全部改造上线」）
+// 用法：node tools/minion-cg.js vector 20261201          // 25 只全跑
+//       node tools/minion-cg.js vector 20261201 C,B,F    // 只跑几只
+// 产出：tools/art-test/minion_vector_<ch>_<seed>.png（品红底，供 minion-bake.js 抠图）
+//
+// 关键设计：
+//   ① 背景写死 **纯品红 #FF00FF**（暗黑题材里不会自然出现这个色），抠图走色键 + 边缘去溢色，
+//      比黑底阈值抠图稳得多 —— 黑底会把怪物自己的暗部一起抠掉。
+//   ② 每只怪带自己的**族色**（兽=琥珀 / 亡=霜蓝 / 构=石灰 / 异=苔绿 / 魂=魂蓝），
+//      与游戏内 MINION_KIND_COLOR 同源，不许 AI 自由发挥主色。
+//   ③ 扁平矢量的语法写死：大色块 + 硬边阴影 + 粗描边 + 高对比，禁渐变/禁质感/禁噪点。
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+
+const HOST = '127.0.0.1';
+const PORT = 8188;
+const UNET = 'flux-2-klein-9b-Q4_K_M.gguf';
+const TEXT_ENC = 'qwen_3_8b_fp8mixed.safetensors';
+const VAE = 'flux2-vae.safetensors';
+const OUT = path.join(__dirname, 'art-test');
+const W = 896;
+const H = 896;
+const STEPS = 24;
+
+// ---------- 族色（与 js/render.js MINION_KIND_COLOR 同值）----------
+// 五族 = 五套「暗底 + 高光」。只给一个 accent 词会让 AI 把整只压成同一种橄榄绿
+// （实测 2026-12-01：亡/异/魂 三只都是橄榄绿，族色编码全丢），所以底色也要按族给。
+const FAMILY = {
+  '兽': { base: 'very dark warm brown', accent: 'amber orange' },
+  '亡': { base: 'very dark slate blue', accent: 'frost blue' },
+  '构': { base: 'very dark cool grey', accent: 'pale steel' },
+  '异': { base: 'very dark moss green', accent: 'acid green' },
+  '魂': { base: 'very dark deep teal', accent: 'pale spirit blue' },
+};
+
+// ---------- 25 只：字符 → [族, 主体句] ----------
+const M = {
+  A: ['兽', 'a cave bat with spread triangular wings, fanged mouth, pointed ears, small hooked claws'],
+  B: ['异', 'a slime blob, a dome of gel with three dripping tendrils, two round eyes and a wide grin'],
+  C: ['亡', 'a skeleton soldier, cracked skull, rib cage showing, notched short sword, one broken pauldron'],
+  D: ['亡', 'a shambling zombie, tilted head, both arms stretched forward, one leg dragging, torn shirt'],
+  E: ['构', 'a crouching gargoyle, folded angular stone wings, single horn, heavy square base'],
+  W: ['亡', 'a floating wraith, hooded head, tattered robe with a wavy dissolving hem, no legs'],
+  F: ['兽', 'a werewolf, hunched shoulders, long snout with bared fangs, tall pointed ears, clawed hands'],
+  H: ['亡', 'a skeleton captain, skull with a three-spike crest, heavy square shoulder plates, broken blade'],
+  V: ['亡', 'a vampire, an enormous bat-wing collar spreading wide behind the head, cape flaring out at the bottom, '
+    + 'arms held slightly away from the body so the silhouette is wide, pale narrow face'],
+  I: ['兽', 'a rust hound, low long body, head thrust forward, one tall ear, jagged iron scraps in its hide'],
+  R: ['亡', 'a lantern monk, a narrow hooded robe, holding a big square iron lantern out to one side at arm length, '
+    + 'the lantern is nearly as wide as the monk is tall, warm light inside it'],
+  '1': ['构', 'an empty suit of armour holding a tower shield, no body inside, glowing slit in the visor'],
+  '2': ['异', 'a segmented lock worm, arched body of iron rings, small pincers, one glowing tip'],
+  '3': ['魂', 'a faceless veiled figure, tall narrow silhouette, hanging gauze, a single vertical seam where the face should be'],
+  '4': ['亡', 'an ash priest, tall pointed hat bending to one side, wide A-shaped robe, an ember at the chest'],
+  '5': ['兽', 'a rust king, squat wide body, three-spiked crown, heavy jaw, riveted iron plates'],
+  '6': ['构', 'a stone warden, a massive rectangular slab body with cut corners, two wide-set glowing eyes, cracks'],
+  G: ['魂', 'a candle spirit, thin candle body on a small tray, a tall flame instead of a head'],
+  t: ['兽', 'a rust rat, low body, one huge round ear, long curling tail, small claws'],
+  i: ['异', 'an iron shaving worm, four twisted metal curls in an S shape, two small pincers, three stub legs'],
+  z: ['构', 'a broken gear tooth, wedge shaped, a row of biting notches along the bottom edge'],
+  e: ['异', 'a grey moth, two drooping wings, thin segmented body, feathery antennae'],
+  q: ['构', 'a collapsed furnace husk, box shaped shell, broken chimney on top, arched opening at the bottom'],
+  w: ['构', 'a pendulum weight, chain of three links from above, a heavy teardrop shaped bob'],
+  g: ['亡', 'a raven looking back over its shoulder, folded wings, tail feathers, two thin legs'],
+};
+
+// ---------- 第一轮 25 只里画偏的 8 只（2026-12-01 复盘）----------
+// 病根都是「形状词被模型读成另一类生物」：gargoyle+wings → 昆虫，wraith+hem → 挂链石像，
+// low body → 蛇，spirit → 鸟，gear tooth + notches → 有牙的怪物脸，moth → 蚊子，shaving → 环节虫。
+// 修法不是加形容词，是把「它不是什么」写进正向句，并把母题换成不可误读的实物。
+const FIX = {
+  E: 'a gothic cathedral gargoyle, a crouching stone demon carved from grey granite, two folded bat wings, '
+    + 'horns, clawed hands resting on its knees, a square stone plinth under it, weathered cracks in the rock',
+  W: 'a classic ghost, a floating white bedsheet spirit with a hollow hood, two black eye holes, '
+    + 'a ragged torn bottom edge floating above the ground, semi-transparent, no legs, no feet',
+  I: 'a junkyard guard dog, a large shaggy grey mastiff standing on four legs, head lowered and growling, '
+    + 'patches of rust coloured fur, one torn ear, a spiked iron collar, a short tail, hind legs and front legs visible',
+  G: 'a lit candle still life, a thick white wax column standing in a shallow iron dish, '
+    + 'a single large orange flame on top, melted wax running down the sides, a thin wisp of smoke, '
+    + 'an inanimate object, nothing else in frame',
+  i: 'a clockwork centipede built from coiled steel springs, a long segmented body with many short legs, '
+    + 'two thin antennae, sharp metal burrs along its back, low to the ground',
+  z: 'a single broken iron gear tooth, a thick wedge of dark metal, a row of square notches cut along its bottom edge, '
+    + 'rivets on the face, no eyes, no mouth, not a creature, not an animal head',
+  e: 'a grey moth with two broad flat triangular wings spread wide, a fat fuzzy segmented body, '
+    + 'two feathery antennae, resting pose, not a mosquito, not a fly, no long thin body',
+  w: 'a heavy iron pendulum bob, a teardrop shaped weight of dark metal hanging from three chain links, '
+    + 'a small loop at the top, no face, no eyes, not a creature',
+};
+
+// ---------- 风格段 ----------
+function styleFor(family, bg) {
+  // 2026-12-01 第二版：第一版出成荧光青（cyan bloom），整只像霓虹贴纸，和塔里的暗石调子打架。
+  // 改成「暗底 + 中调 + 一点族色高光」，族色只准出现在眼睛和小件上。
+  return 'flat vector game icon, bold geometric silhouette, '
+    + 'muted flat colour blocks: ' + family.base + ' as the base colour, one mid tone, one pale highlight, '
+    + 'the single ' + family.accent + ' accent appears only on the eyes and a few small details, '
+    + 'hard-edged shadow shapes, thick clean near-black outline, high contrast but desaturated, '
+    + 'dark fantasy palette, not neon, no fluorescent glow, no cyan bloom, '
+    + 'centered single creature, full body inside the frame, '
+    + (bg === 'magenta'
+      ? 'solid flat pure magenta background (#FF00FF), the character must not contain any magenta, '
+      : 'pure black background, ')
+    + 'no text, no frame, no border, no environment, no ground shadow';
+}
+
+const NEG = 'neon, fluorescent, glowing outline, cyan bloom, saturated, bright candy colours, '
+  + 'gradient, texture, noise, brush strokes, painting, oil paint, 3d render, photograph, blurry, '
+  + 'soft edges, anti-aliasing, excessive detail, realistic, text, letters, watermark, signature, '
+  + 'frame, border, multiple creatures, background scenery, ground, cast shadow, '
+  + 'magenta on the character, pink highlights, purple body';
+
+// ---------- ComfyUI 接线 ----------
+function post(body) {
+  return new Promise((resolve, reject) => {
+    const data = JSON.stringify(body);
+    const req = http.request({
+      host: HOST, port: PORT, path: '/prompt', method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(data) },
+    }, (res) => {
+      let b = '';
+      res.on('data', (c) => { b += c; });
+      res.on('end', () => { try { resolve(JSON.parse(b)); } catch (e) { reject(new Error(b.slice(0, 300))); } });
+    });
+    req.on('error', reject);
+    req.write(data); req.end();
+  });
+}
+function getJson(p) {
+  return new Promise((resolve, reject) => {
+    http.get({ host: HOST, port: PORT, path: p }, (res) => {
+      let b = '';
+      res.on('data', (c) => { b += c; });
+      res.on('end', () => { try { resolve(JSON.parse(b)); } catch (e) { reject(new Error(b.slice(0, 300))); } });
+    }).on('error', reject);
+  });
+}
+function download(filename, subfolder, dest) {
+  return new Promise((resolve, reject) => {
+    const q = `/view?filename=${encodeURIComponent(filename)}&subfolder=${encodeURIComponent(subfolder || '')}&type=output`;
+    http.get({ host: HOST, port: PORT, path: q }, (res) => {
+      const f = fs.createWriteStream(dest);
+      res.pipe(f);
+      f.on('finish', () => f.close(() => resolve(dest)));
+      f.on('error', reject);
+    }).on('error', reject);
+  });
+}
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+function buildWorkflow(prompt, neg, w, h, seed, prefix, cfg) {
+  return {
+    1: { class_type: 'UnetLoaderGGUF', inputs: { unet_name: UNET } },
+    2: { class_type: 'CLIPLoader', inputs: { clip_name: TEXT_ENC, type: 'flux2' } },
+    3: { class_type: 'VAELoader', inputs: { vae_name: VAE } },
+    4: { class_type: 'CLIPTextEncode', inputs: { clip: ['2', 0], text: prompt } },
+    5: { class_type: 'CLIPTextEncode', inputs: { clip: ['2', 0], text: neg } },
+    6: { class_type: 'EmptyFlux2LatentImage', inputs: { width: w, height: h, batch_size: 1 } },
+    7: { class_type: 'Flux2Scheduler', inputs: { steps: STEPS, width: w, height: h } },
+    8: { class_type: 'KSamplerSelect', inputs: { sampler_name: 'euler' } },
+    9: { class_type: 'CFGGuider', inputs: { model: ['1', 0], positive: ['4', 0], negative: ['5', 0], cfg: cfg } },
+    10: { class_type: 'RandomNoise', inputs: { noise_seed: seed, control_after_generate: 'fixed' } },
+    11: { class_type: 'SamplerCustomAdvanced', inputs: { noise: ['10', 0], guider: ['9', 0], sampler: ['8', 0], sigmas: ['7', 0], latent_image: ['6', 0] } },
+    12: { class_type: 'VAEDecode', inputs: { samples: ['11', 0], vae: ['3', 0] } },
+    13: { class_type: 'SaveImage', inputs: { images: ['12', 0], filename_prefix: prefix } },
+  };
+}
+
+async function run(wf, key, seed) {
+  const r = await post({ prompt: wf, client_id: 'towermates-minion' });
+  if (!r.prompt_id) throw new Error(JSON.stringify(r).slice(0, 400));
+  for (let i = 0; i < 400; i++) {
+    await sleep(1000);
+    const h = await getJson('/history/' + r.prompt_id);
+    const item = h[r.prompt_id];
+    if (!item) continue;
+    if (item.status && item.status.status_str === 'error') throw new Error('comfy: ' + JSON.stringify(item.status).slice(0, 300));
+    const imgs = (item.outputs || {})['13'] && item.outputs['13'].images;
+    if (imgs && imgs.length) {
+      fs.mkdirSync(OUT, { recursive: true });
+      const dest = path.join(OUT, `${key}_${seed}.png`);
+      await download(imgs[0].filename, imgs[0].subfolder, dest);
+      return dest;
+    }
+  }
+  throw new Error('timeout ' + key);
+}
+
+(async () => {
+  const style = process.argv[2] || 'vector';
+  const seed0 = Number(process.argv[3] || 20261201);
+  const only = process.argv[4];
+  const chars = only ? only.split(',') : Object.keys(M);
+  const bg = 'magenta';
+  for (const ch of chars) {
+    const row = M[ch];
+    if (!row) { console.log('! unknown', ch); continue; }
+    const [fam, body0] = row;
+    const body = (process.argv[5] === 'fix' && FIX[ch]) ? FIX[ch] : body0;
+    const t0 = Date.now();
+    const f = await run(
+      buildWorkflow(styleFor(FAMILY[fam], bg) + ', ' + body, NEG, W, H, seed0, `mv_${ch}`, 4.5),
+      `minion_vector_${ch}`, seed0,
+    );
+    console.log('✓', ch, fam, path.basename(f), ((Date.now() - t0) / 1000).toFixed(0) + 's');
+  }
+})();
