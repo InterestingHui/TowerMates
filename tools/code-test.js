@@ -521,6 +521,27 @@ const today = V.boardModel({
 ok(today.rows.length === 1 && today.rows[0].name === '你', '今日档只收同一天同一座塔的局');
 ok(today.rows[0].vowTag === '', '今日档自己那局（不立誓）不挂徽记');
 ok(today.note.indexOf(V.NOTE_DAILY) === 0, '今日档带「零点换塔」那句解释');
+// 今日档说明句·2026-12-01 18:2x 加练社交：旧句收在「所以『今天谁走得远』仍能比」上，
+// 而**选哪座塔就决定了这一局的天花板**（齿塔走到头 5 / 13 / 26 进度号，无名塔 46），
+// 榜按 `r.floor` 排 ⇒ 选齿塔的人在今日档永远追不上走过 26 层的人。旧句读起来像「随便挑」，
+// 玩家会把自己选错当成没打好。判据分三层：前提真的成立（尺子有牙）／说明句点明代价／不再写死层数。
+{
+  const vm2 = require('vm'), fsc = require('fs'), pthc = require('path');
+  const wD = {};
+  vm2.runInNewContext(fsc.readFileSync(pthc.join(__dirname, '..', 'js', 'data.js'), 'utf8'), { window: wD });
+  const RD2 = wD.GAME_DATA || {};
+  const towers2 = RD2.towers || [];
+  const mainT2 = towers2.filter((t) => t.main)[0] || towers2[towers2.length - 1];
+  const lastOf = (t) => RD2.progressNo(t.floors[t.floors.length - 1]);
+  const gearCeil = towers2.filter((t) => !t.main).reduce((m, t) => Math.max(m, lastOf(t)), 0);
+  const mainCeil = mainT2 ? lastOf(mainT2) : 0;
+  ok(gearCeil > 0 && mainCeil > gearCeil,
+    `今日档说明句的前提成立：齿塔封顶 ${gearCeil} 层 < 主塔 ${mainCeil} 层（选哪座塔决定天花板）`);
+  ok(/齿塔/.test(V.NOTE_DAILY) && /层数就短|走到第几层/.test(V.NOTE_DAILY),
+    '今日档说明句点明代价：榜按走到第几层排，齿塔层数短');
+  ok(V.NOTE_DAILY.indexOf('仍能比') < 0, '今日档说明句不再用「仍能比」抹掉塔选择的代价');
+  ok(!/\d+\s*层/.test(V.NOTE_DAILY), '今日档说明句不写死层数（地图重排后那句话就不成立了）');
+}
 // 朋友昨天贴进来的「今日一塔」码会在今日档整行消失——得说清它去了哪，否则读作「收下的挑战丢了」
 ok(today.note.indexOf(V.NOTE_STALE(1)) >= 0, `今日档报出别的日子的挑战行数（实测「${today.note}」）`);
 const todaySame = V.boardModel({
