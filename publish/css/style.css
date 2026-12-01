@@ -865,7 +865,9 @@ body.ad-demo .ad-cta::after {
   background: linear-gradient(180deg, transparent, var(--gold), transparent);
   opacity: 0.5;
 }
-.dlg-portrait { width: 84px; flex: none; display: flex; align-items: flex-end; }
+/* 2026-12-01：84 → 100（用户：立绘槽本身可以放大一点）。实测 96–104 是甜点：
+   文字区还有 288px（长句不会多出一行），脸再大 19%；112 起长句开始换行，作废。 */
+.dlg-portrait { width: 100px; flex: none; display: flex; align-items: flex-end; }
 .dlg-portrait:empty { display: none; }
 .dlg-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .dlg-who {
@@ -931,7 +933,7 @@ body.ad-demo .ad-cta::after {
   background: linear-gradient(180deg, transparent, #ffe0b0, transparent);
   opacity: 0.55;
 }
-.overlay.dialog.inmap .dlg-portrait { width: 92px; }
+.overlay.dialog.inmap .dlg-portrait { width: 108px; }
 .overlay.dialog.inmap .pt[data-char="weiluo"] .pt-img {
   /* 这一张是暗甲 + 铁锈，84px 下会糊成一块；只提她这一张，不动全作的立绘口径 */
   filter: brightness(1.22) contrast(1.05) drop-shadow(0 4px 10px rgba(0, 0, 0, 0.7));
@@ -1057,7 +1059,7 @@ html.fx-low .bd-fog2, html.fx-low .bd-tw, html.fx-low .bd-turn { animation: none
 html.fx-low .bd-shot { animation: sceneIn 0.9s ease-out both; }
 
 /* 立绘 */
-.pt { position: relative; width: 100%; aspect-ratio: 4 / 5; }
+.pt { position: relative; width: 100%; aspect-ratio: 4 / 5; --lit: brightness(1); }
 .pt-aura {
   position: absolute; inset: -18% -12% -8%;
   border-radius: 50%;
@@ -1072,7 +1074,7 @@ html.fx-low .bd-shot { animation: sceneIn 0.9s ease-out both; }
   width: 100%; height: 100%;
   object-fit: contain; object-position: 50% 100%;
   display: block;
-  filter: drop-shadow(0 5px 12px rgba(0, 0, 0, 0.65)) var(--mood, none);
+  filter: drop-shadow(0 5px 12px rgba(0, 0, 0, 0.65)) var(--mood, none) var(--lit);
   transition: filter 0.25s ease;
   animation: ptIn 0.3s ease-out, ptBreath 4.6s ease-in-out infinite 0.3s;
 }
@@ -1120,6 +1122,10 @@ html.fx-low .bd-shot { animation: sceneIn 0.9s ease-out both; }
   top: -1%;
   object-fit: cover;
 }
+/* 亮度：她的白裙 + 白脸在槽里比同屏任何立绘都亮一档（实测皮肤 p50=192、p95=251）。
+   2026-12-01 用户点名「亮度不能调低一点吗」——压 11% 并把对比补回 3%，
+   脸从「一块白」回到「有肤色、有鼻影」。作用范围是这张图在所有位置（图鉴/大图同样受益）。 */
+.pt[data-char="weiluo"] .pt-img { --lit: brightness(0.89) contrast(1.03); }
 
 /* ================= 商店 ================= */
 .shop-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; gap: 10px; }
