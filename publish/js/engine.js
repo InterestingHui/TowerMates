@@ -1941,6 +1941,11 @@
     if (hasRing('thrift2')) price = Math.max(1, Math.round(price * 0.75));
     // 秤砣之环（bargain）：钥匙价目再 −25%（只影响钥匙，药水与训练照旧）
     if (item.key && hasRing('bargain')) price = Math.max(1, Math.round(price * 0.5));
+    // 苦行之誓：秤上的训练（攻 / 防）更便宜。数在 D.vows.ascetic.trainMul，sim 读同一处。
+    // 来由（2026-12-02）：经验在 Lv.19 封顶，全清路线本来就满级 ⇒ 只加经验的苦行实测比不立誓还低。
+    if (vow() === 'ascetic' && (item.id === 'atk' || item.id === 'def')) {
+      price = Math.max(1, Math.round(price * (D.vows.ascetic.trainMul || 1)));
+    }
     return price;
   }
 
