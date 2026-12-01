@@ -4737,9 +4737,13 @@
 
     if (!first) log(`来到第 ${D.floorNo(s.floor)} 层 · ${f.name}`, 'gold');
     log(f.tip);
+    // 塔的身份一律由层号派生（`D.towerOf`）：46 层重做后 `D.floors[i]` 只剩
+    // {name, chapter, tip, map} 四个字段，楼层对象上**没有** `tower` 这一项。
+    const twHere = D.towerOf(s.floor);
     // 塔门就在脚下：齿塔第 1 层那块 `n` 既是进来的门，也是唯一的出路。
     // 不写这一句，玩家不会知道「打不动守门的齿」时还能回头——他只会以为这局到头了。
-    if (f.tower && !D.towerOf(s.floor).main && s.floor === D.towerOf(s.floor).floors[0]) {
+    // （判据原写 `f.tower` ⇒ 恒 undefined，这句提示从来没说过一次；2026-12-01 12:1x 改派生。）
+    if (!twHere.main && s.floor === twHere.floors[0]) {
       // 「出塔＝这一趟白走」这句话只在踩到塔门时说得出口（离开弹层是**事后**才弹的）：
       // 只说「从门厅重来」会被读成「进度归位」，而实际连塔里攒的金币和临时属性一起归位——
       // 玩家攒了 144 金想带出去，出塔才发现清零，是本作最容易白挨的一次损失。
@@ -4752,11 +4756,16 @@
 
     // 齿塔第一次进来：播一段进塔对白（每座塔一次）。放在章节剧情之前——
     // 齿塔没有章节，这两套触发条件互斥。
-    if (f.tower && !s.flags['towerEntered_' + f.tower]) {
-      const tw = D.towerOf(s.floor);
-      s.flags['towerEntered_' + f.tower] = true;
+    // 2026-12-01 12:1x：判据原来写 `f.tower`，46 层重做后该字段不存在 ⇒ 恒 undefined，
+    // **三座齿塔的进塔对白全成了死代码**（towerRust / towerAsh / towerBell 写了没人播），
+    // 序章探针 B1 从 11:20 起一直是红的、被当成「序章重播的老红」放了两轮。改按 twHere.id 派生。
+    if (!s.flags['towerEntered_' + twHere.id]) {
+      s.flags['towerEntered_' + twHere.id] = true;
       Engine.save();
-      if (tw.enter && S[tw.enter]) { playStory(tw.enter); return; }
+      // 首局不播（标记照置，免得下一层才突然弹出来）：前 3 分钟已有「序章 4 屏 + 薇洛首屏」
+      // 两处挡屏对白，第三处就顶破「教学弹窗 ≤2」的硬上限（`pace-audit` 实测 1–3 转红）。
+      // 而这段讲的是三枚齿的由来，对第二局起的回头玩家更有用。
+      if (!isFirstRun() && twHere.enter && S[twHere.enter]) { playStory(twHere.enter); return; }
     }
 
     // 章节入口 + 关键剧情（2026-11-30 加练·叙事：全部改成「塔 + 塔内层号」派生）。

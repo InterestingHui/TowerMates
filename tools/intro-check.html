@@ -78,6 +78,18 @@ function load(url) {
       const raw = JSON.parse(w.localStorage.getItem('towermates_meta') || '{}');
       raw.memory = Object.assign({}, raw.memory || {}, { runs: 3 });
       w.localStorage.setItem('towermates_meta', JSON.stringify(raw));
+      // 2026-12-01 12:0x：B1 长期假红（13/14，从 11:20 那轮起就挂着）的真因——A 段已经进过一次
+      // 锈塔，「齿塔第一次进来播进塔对白」的标记 `towerEntered_rust` 还留在存档里（每座塔一次，
+      // 这是**有意的**产品行为：回头再进不重复念）。而 B1 问的是「老玩家开局不重播序章、
+      // 播的是进塔对白」，前提必须是这一局是**第一次进这座塔** ⇒ 清掉 towerEntered_*，
+      // 不是放宽断言。清完还红，才是真的进塔对白没了。
+      try {
+        const sv = JSON.parse(w.localStorage.getItem('towermates_save_v3') || 'null');
+        if (sv && sv.flags) {
+          Object.keys(sv.flags).forEach((k) => { if (/^towerEntered_/.test(k)) delete sv.flags[k]; });
+          w.localStorage.setItem('towermates_save_v3', JSON.stringify(sv));
+        }
+      } catch (e) {}
       await load('/index.html?dev=1&p=i3');   // 重载让 Meta 读到新档
       w = f.contentWindow; d = f.contentDocument;
       await waitFor(() => w.__tm && w.Engine && w.Engine.state && w.__tm.openVow);

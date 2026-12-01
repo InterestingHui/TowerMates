@@ -210,6 +210,28 @@ const CHECK = [
       bits.push(ok ? 1 : 0);
       on.box.remove(); off.box.remove();
     }
+    // 8) 换景淡入的真时长（2026-12-01 11:59 焦点C）。
+    //    上面那条只验「名字里有 sceneIn」，量不到「多长」。而这次收的正是时长：
+    //    0.9s → `--scene-in`(0.62s)。若变量名写错 / 没定义，整条 animation 简写会失效
+    //    （CSS 变量未定义 = 该声明无效），表现是「换景完全没有淡入」——静态正则查不出来，
+    //    只有读计算值才看得见。默认与减弱动效各走一条声明（`.bd-shot` / @media 那条），
+    //    同一个探针跑两遍就是两份都量到；`html.fx-low` 那一份不在本探针里（它是游戏内开关，
+    //    由 code-test 的三处 `var(--scene-in)` 计数守着）。
+    {
+      const el = d.createElement('div');
+      el.className = 'bd-shot';
+      d.body.appendChild(el);
+      const cs = w.getComputedStyle(el);
+      const names = (cs.animationName || 'none').split(',').map((s) => s.trim());
+      const durs = (cs.animationDuration || '').split(',').map((s) => s.trim());
+      const i = names.indexOf('sceneIn');
+      const dur = i >= 0 ? parseFloat(durs[i] || '0') : 0;
+      const ok8 = i >= 0 && dur > 0 && dur <= 0.7;
+      rows.push((ok8 ? 'PASS|' : 'FAIL|') + '换景淡入时长 .bd-shot'
+        + '|sceneIn @ ' + (i >= 0 ? durs[i] : '缺') + '（只许 ≤0.7s，且不许 0——0 = 变量没解析）');
+      bits.push(ok8 ? 1 : 0);
+      el.remove();
+    }
     out.textContent = 'REDUCE=' + (reduce ? 1 : 0) + '\n' + rows.join('\n')
       + '\nTRACE|' + bits.join('') + '|';
     document.title = (bits.every((b) => b) ? 'ALLPASS|' : 'HASFAIL|') + bits.join('') + '|R' + (reduce ? 1 : 0);

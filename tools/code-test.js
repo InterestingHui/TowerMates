@@ -2526,6 +2526,28 @@ ok(mainSrc.indexOf("searchParams.set('rival'") < 0, 'main.js 不许自己拼链�
   ok(/\.dlg-scene[^{}]*\{[^{}]*animation:\s*sceneIn/.test(nc),
     '对白背景层的内容动效（.dlg-scene svg → sceneIn）还在');
 
+  // 对白换景的「暗量 + 时长」契约（2026-12-01 11:59 加练美术焦点C）。
+  // 病根：句级取景表 37 块里 20 块有换景（15 块是 A→B→A 乒乓，bossHeng 7 句换 4 次），
+  // 而 paint() 换景是「旧层瞬删 + 新层重挂 on」⇒ 新层从 sceneIn 的 from 淡回。from .35 /
+  // 0.9s 时，玩家每点一句整屏先暗到三成再亮，和刚修好的「立绘每句闪一下」同型，只是发生在
+  // 背景层。收法：from .35→.55、CG 层 0.9s→--scene-in(.62s)。这条钉三件事：
+  //   ① 暗量不许压回 .5 以下（.5 以下读作闪屏，这是判据不是审美）
+  //   ② 时长只认变量——手写秒数会在下一次调参时和变量各走各的（本项目「抄一份就漂」的老账）
+  //   ③ 手写秒只许剩序章那一条 1.1s（四幕一屏，慢是对的）
+  {
+    const cssFull = require('fs').readFileSync(require('path').join(__dirname, '..', 'css', 'style.css'), 'utf8');
+    const kf = /@keyframes\s+sceneIn\s*\{\s*from\s*\{\s*opacity:\s*([\d.]+)/.exec(cssFull);
+    ok(!!kf, 'sceneIn 关键帧仍写着 from 的起手透明度（读不到 = 被改写或删了）');
+    const fromO = kf ? Number(kf[1]) : 0;
+    ok(fromO >= 0.5, `换景起手透明度 ≥ 0.5（实测 ${fromO}；再压下去换景会读成闪屏）`);
+    const v = /--scene-in:\s*([\d.]+)s/.exec(cssFull);
+    ok(!!v && Number(v[1]) <= 0.7, `换景时长变量 --scene-in ≤ 0.7s（实测 ${v ? v[1] + 's' : '缺'}；0.9s 在一屏一句的节奏里读作卡顿）`);
+    const hard = [...cssFull.matchAll(/animation:\s*sceneIn\s+([\d.]+)s/g)].map((m) => m[1]);
+    ok(hard.length === 1 && hard[0] === '1.1', `手写秒数的 sceneIn 只许剩序章那条 1.1s（实测：${hard.join(' / ') || '无'}）`);
+    ok((cssFull.match(/sceneIn\s+var\(--scene-in\)/g) || []).length === 3,
+      `CG 层三处（默认 / 减弱动效 / fx-low）都走 --scene-in（实测 ${(cssFull.match(/sceneIn\s+var\(--scene-in\)/g) || []).length} 处）`);
+  }
+
   // 探针登记表的「场景 + 选择器」必须是真的一对（2026-11-29 08:2x 加练美术焦点C）。
   // 病根：`.col-detail` 登记在 scene:'codex' 上，而 codex 场景开的是 `#codexOverlay`（怪物图鉴），
   // 收藏图鉴那条详情条属于 `#collectionOverlay`（scene:'collection'）——探针量的是一个躺在

@@ -33,6 +33,16 @@
   --pop-in: 0.28s;
   --pop-in-ceremony: 0.32s;
 
+  /* ── 对白背景换景的淡入时长（2026-12-01 11:59 焦点C）──
+     `scenes.js paint()` 换景是「旧层瞬删 + 新层 class 重挂」，新层从 `sceneIn` 的
+     from 起手淡回。这段 0.9s 配上 from .35 就是**每次换景整屏暗一下**：句级取景表
+     37 块里 20 块有换景（15 块是 A→B→A 乒乓，`bossHeng` 7 句换 4 次），玩家每点一句
+     先暗再亮，与刚修好的「立绘每句闪一下」同型。
+     收法：起手 .35 → .55（少压一半暗量）、CG 层时长 0.9 → 0.62（一屏一句的节奏里
+     0.9s 太长，读作卡顿）。序章四幕的 1.1s 不动——那是「一幕一屏」的分镜，慢是对的。
+     三处引用（默认 / 减弱动效 / fx-low）共用这个变量，别再手写秒数。 */
+  --scene-in: 0.62s;
+
   /* ── 文字三阶：主文 13.4:1 / 次文 7.0:1 / 弱文 ≥3.2:1（最差的真实底：榜单行 #282a2c） ── */
   --text: #d6dbe6;
   --muted: #9aa5b8;
@@ -964,7 +974,9 @@ body.ad-demo .ad-cta::after {
 .dlg-scene > svg, .dlg-scene.on svg { animation: sceneIn 1.1s cubic-bezier(.2,.7,.3,1) both; }
 .overlay.dialog.scene-on { background: rgba(3, 5, 9, 0.4); }
 .overlay.dialog.scene-on .dlg-wrap { position: relative; z-index: 1; }
-@keyframes sceneIn { from { opacity: 0.35; } to { opacity: 1; } }
+/* 起手 .55 而不是 .35：换景是「同一屏里换画」，暗到三成会读成闪屏/卡帧；
+   .55 只留一层薄纱，0.62s（CG 层）之内涨满。src 见 :root 的 --scene-in。 */
+@keyframes sceneIn { from { opacity: 0.55; } to { opacity: 1; } }
 
 /* 镜头缓推（60s 慢推 4%，几乎察觉不到但画面是活的） */
 .sc-zoom { transform-origin: 55% 38%; animation: sceneZoom 60s linear both; }
@@ -1027,7 +1039,7 @@ html.fx-low .sc-sway, html.fx-low .sc-pulse, html.fx-low .sc-tw { animation: non
      rm-check 此前只点 .bd-zoom / .sc-zoom，量不到「被盖住」这件事）。
      所以把同一支缓推挂到 CG 自己身上，矢量那份留给图挂掉时的兜底。 */
   transform-origin: 52% 40%;
-  animation: sceneIn 0.9s ease-out both, sceneZoom 72s linear both;
+  animation: sceneIn var(--scene-in) ease-out both, sceneZoom 72s linear both;
 }
 
 /* 压暗等图（2026-11-29 用户报障「开局先出老的，几秒后才替换」）：
@@ -1061,13 +1073,13 @@ html.fx-low .sc-sway, html.fx-low .sc-pulse, html.fx-low .sc-tw { animation: non
 @media (prefers-reduced-motion: reduce) {
   .bd-zoom, .bd-flick, .bd-fog, .bd-fog2, .bd-tw, .bd-turn { animation: none; }
   /* CG 层：只停缓推（72s 的持续位移），进场淡入留着——它是一次性、无位移的 */
-  .bd-shot { animation: sceneIn 0.9s ease-out both; }
+  .bd-shot { animation: sceneIn var(--scene-in) ease-out both; }
 }
 /* 同上：游戏内开关那一份。`.bd-shot` 必须排在 `.bd-*` 那串之后——同一族里它要留进场淡入，
    靠后书写的这条覆盖前面的 `animation: none`。 */
 html.fx-low .bd-zoom, html.fx-low .bd-flick, html.fx-low .bd-fog,
 html.fx-low .bd-fog2, html.fx-low .bd-tw, html.fx-low .bd-turn { animation: none; }
-html.fx-low .bd-shot { animation: sceneIn 0.9s ease-out both; }
+html.fx-low .bd-shot { animation: sceneIn var(--scene-in) ease-out both; }
 
 /* 立绘 */
 .pt { position: relative; width: 100%; aspect-ratio: 4 / 5; --lit: brightness(1); }
