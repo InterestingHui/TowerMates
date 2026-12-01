@@ -6,7 +6,7 @@
   // 立绘的缓存版本（2026-11-26）：CG 那边靠 backdrops.js 的 ASSET_V 刷缓存，
   // 但立绘的 img src 一直是裸路径 ⇒ 换一张 assets/portraits/*.webp，老玩家浏览器照用旧图。
   // 这个值由 tools/sync-publish.js 按 assets/portraits 目录内容指纹重写，源码里是 'dev'。
-  const PT_V = '02692bed';
+  const PT_V = '2f2ebbdb';
   // 2026-11-28 起角色用真名（长明/秦权/沈砚/裴炬/顾铎/宋铭）；旧名留作别名——
   // 老存档的 metChars 存的是旧名，读档迁移前还要靠它渲染一次。
   const KEY = {

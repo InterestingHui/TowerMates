@@ -511,10 +511,11 @@ const PORTRAITS = {
   // ② 裙长必须卡在 mid-thigh，不然看不到袜口那道分界，等于白写；
   // ③ 公主服用 corseted bodice + puff sleeves + 银色刺绣，束腰本身就负责「胸的形」；
   // ④ 原来的深灰羊毛旅行装整套删掉——立绘是角色标准形象，旅行装留给序章 CG 里被抓的那一幕。
-  vera: 'a young woman of twenty-two, princess Vera, heart-shaped face with a soft tapered jawline and high soft cheekbones, '
+  vera: 'a young woman of twenty-two with warm brown bronze skin, princess Vera, heart-shaped face with a soft tapered jawline and high soft cheekbones, '
     + 'striking grey-blue eyes, almond shaped with slightly upturned outer corners and long dark lashes, '
     + 'straight fine brows, a high straight nose bridge with a small delicate tip, '
-    + 'full lips with a defined cupid bow, closed in a calm line, '
+    + 'a complete face with clearly drawn eyes, eyebrows, nose and mouth, '
+    + 'lips slightly parted, the mouth line clearly drawn as a dark seam, rose tint, defined cupid bow, '
     + 'warm brown bronze skin with fine real texture, no pale skin, no heavy blush, one small dark beauty mark under her left eye, '
     + 'long pale honey blonde hair half braided, loose strands falling over one shoulder, '
     + 'an elegant deep midnight-blue princess gown, fitted corseted bodice with silver embroidery, '
@@ -765,7 +766,8 @@ async function genPortrait(key, seed) {
     // 年龄兜底：hero 曾经被画成十二三岁，这里直接把人脸相关的词堵死
     + 'child, teenager, underage, loli, '
     // 「漂亮」的反面不是丑，是塑料：这两组词是把 AI 脸拉回真人质感的关键
-    + 'plastic skin, airbrushed, doll-like, over-smoothed, waxy, heavy makeup'
+    + 'missing mouth, no lips, mouthless, blank lower face, '
+      + 'plastic skin, airbrushed, doll-like, over-smoothed, waxy, heavy makeup'
     + ageNeg;
   if (SOFT) neg += SOFT_EXTRA_NEG;
 
@@ -786,6 +788,7 @@ async function genPortrait(key, seed) {
       + 'blurry, jpeg artifacts, oversaturated, cluttered, busy background, '
       + 'two people, multiple people, another person, crowd, second figure, '
       + 'extra limbs, deformed hands, distorted face, child, teenager, underage, '
+      + 'missing mouth, no lips, mouthless, blank lower face, '
       + 'plastic skin, airbrushed, doll-like, over-smoothed, waxy, heavy makeup'
       + (clear ? ageNeg : '')
       + styleNeg;
