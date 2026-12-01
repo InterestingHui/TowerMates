@@ -52,6 +52,25 @@ const TANGLE_HIT = (() => {
   return a ? Number(a.split('=')[1]) : 1;
 })();
 const SPREAD = process.argv.includes('--spread');
+// 锁路线（2026-12-01 17:2x）：**誓约之间不能直接比难度**，因为路线是按承伤贪心走的，
+// 每条誓约的血量/攻防不同 ⇒ 能打的怪不同 ⇒ 击杀数差到 20 只以上（173–194），
+// 于是会出现「更狠的誓约反而更好过」——那不是平衡，那是两盘不同的棋。
+// 用法：先用基准誓约跑出路线，再让所有誓约走同一条：
+//   node tools/sim.js --vow=none --route-out=tools/out/route-none.json
+//   node tools/sim.js --vow=mercy --route-in=tools/out/route-none.json
+// 记录的是「每层的击杀顺序」（全局层索引 → 坐标序列），不含拾取/商店（那些本来就该一样）。
+const ROUTE_OUT = (process.argv.find((a) => a.startsWith('--route-out=')) || '').slice('--route-out='.length) || null;
+const ROUTE_IN_PATH = (process.argv.find((a) => a.startsWith('--route-in=')) || '').slice('--route-in='.length) || null;
+let ROUTE_IN = null;
+if (ROUTE_IN_PATH) {
+  const fs = require('fs');
+  if (!fs.existsSync(ROUTE_IN_PATH)) {
+    console.error(`✗ --route-in 找不到路线文件：${ROUTE_IN_PATH}`);
+    process.exit(2);
+  }
+  ROUTE_IN = JSON.parse(fs.readFileSync(ROUTE_IN_PATH, 'utf8'));
+}
+const ROUTE_LOG = [];
 // 2026-11-28 多塔：默认跑「三座齿塔 + 主塔」的完整一局；--main 只跑主塔（旧基线，10/10/1000 无塔印）。
 // 齿塔各自独立成长，塔与塔之间只带走塔印——模拟口径必须和 enterTower 一致。
 const MAIN_ONLY = process.argv.includes('--main');
@@ -445,6 +464,16 @@ function floorLoop(fi) {
         && Math.round(p.damage * (s.flags.hasBlock2 ? 0.42 : 0.55)) < s.hp;
       if (p.win || bossSave) targets.push({ x, y, ch, damage: p.damage, zeal: p.zeal || 1, tangled: !!p.tangled });
     }
+    // 锁路线：只打基准路线在这一层打过的那些，且按基准的顺序（不再「先挑最轻的」）。
+    // 打不过的怪本来就在 bfs 里被绕开，因此不会进 targets —— 那种情况下这条誓约少杀一只，
+    // 差额会显式体现在击杀数里（这正是要看的：同一条路上谁先撑不住）。
+    const lockOrder = ROUTE_IN ? (ROUTE_IN[String(fi)] || null) : null;
+    if (lockOrder) {
+      const ord = new Map(lockOrder.map(([x, y], i) => [y * COLS + x, i]));
+      const kept = targets.filter((t) => ord.has(t.y * COLS + t.x));
+      targets.length = 0;
+      for (const t of kept) { t.ord = ord.get(t.y * COLS + t.x); targets.push(t); }
+    }
     if (!targets.length) {
       // 先看「这一层还有没有路可走」：怪清完了但能上楼/见公主，就是本层结束，
       // 不该再触发回城补给（否则塔二 Boss 打完会莫名其妙补满药，读数全假）。
@@ -477,7 +506,11 @@ function floorLoop(fi) {
     }
     // 非Boss层：格挡留给本层最疼的一场（不是第一场）——与玩家「留刀」习惯同口径
     let t;
-    if (!TANGLE && !SPREAD && USE_BLOCK && s.flags.hasBlock && !D.floors[fi].boss && !s.flags['block_f' + s.floor]) {
+    if (lockOrder) {
+      // 锁路线：顺序就是基准的顺序。「留刀给最疼那场」是路线无关的打法取舍，照旧生效（下面的格挡判定）
+      targets.sort((a, b) => a.ord - b.ord);
+      t = targets[0];
+    } else if (!TANGLE && !SPREAD && USE_BLOCK && s.flags.hasBlock && !D.floors[fi].boss && !s.flags['block_f' + s.floor]) {
       const worst = targets.reduce((a, b) => (b.damage > a.damage ? b : a));
       if (worst.damage >= s.maxHp * 0.15) {
         t = worst;
@@ -548,6 +581,7 @@ function floorLoop(fi) {
       s.hp += heal;
     }
     s.maps[s.floor][t.y][t.x] = '.';
+    ROUTE_LOG.push({ f: fi, x: t.x, y: t.y, ch: t.ch });
     s.x = t.x; s.y = t.y;
     const before = s.level;
     levelUp();
@@ -646,4 +680,15 @@ function report() {
   if (SPREAD) console.log('打法：--spread 每层进门就架盾（摊平 ×0.85，额度一层一次）——用来和单场格挡对照');
 }
 
-climb();
+function writeRoute() {
+  const fs = require('fs');
+  const path = require('path');
+  const by = {};
+  for (const r of ROUTE_LOG) (by[String(r.f)] = by[String(r.f)] || []).push([r.x, r.y]);
+  const dir = path.dirname(ROUTE_OUT);
+  if (dir && dir !== '.' && !fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(ROUTE_OUT, JSON.stringify(by), 'utf8');
+  console.log(`\n路线已写出：${ROUTE_OUT}（${ROUTE_LOG.length} 场，覆盖 ${Object.keys(by).length} 层）`);
+}
+
+try { climb(); } finally { if (ROUTE_OUT) writeRoute(); }
