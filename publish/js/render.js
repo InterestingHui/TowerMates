@@ -37,9 +37,35 @@
 
   const EMOJI_FONT = '"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji","Microsoft YaHei",sans-serif';
 
+  // 画布参数护栏（2026-12-01）：`createRadialGradient` / `arc` / `ellipse` 收到 NaN 或负半径会抛
+  // IndexSizeError，而全作的半径都是「TILE × 各种动画系数」拼出来的——只要有一处算出负数，
+  // 整帧就断在那里（用户看到的是「棋盘变成一片暗格子」，其实是 rescue 素底）。
+  // 这里在**自己的上下文实例**上把参数夹住：非数归零、半径不小于 0。护栏不影响正常数值，
+  // 也不改原型（别处拿到的 ctx 不受影响）。真正算错的半径会被夹成一个看不见的点，不会再炸帧。
+  function hardenCtx(c) {
+    const num = (v, d) => (Number.isFinite(v) ? v : d);
+    const rg = c.createRadialGradient.bind(c);
+    c.createRadialGradient = function (x0, y0, r0, x1, y1, r1) {
+      return rg(num(x0, 0), num(y0, 0), Math.max(0.01, num(r0, 0.01)), num(x1, 0), num(y1, 0), Math.max(0.01, num(r1, 0.01)));
+    };
+    const lg = c.createLinearGradient.bind(c);
+    c.createLinearGradient = function (x0, y0, x1, y1) {
+      return lg(num(x0, 0), num(y0, 0), num(x1, 0), num(y1, 0));
+    };
+    const arc = c.arc.bind(c);
+    c.arc = function (x, y, r, s, e, ccw) {
+      return arc(num(x, 0), num(y, 0), Math.max(0, num(r, 0)), num(s, 0), num(e, 0), !!ccw);
+    };
+    const ell = c.ellipse.bind(c);
+    c.ellipse = function (x, y, rx, ry, rot, s, e, ccw) {
+      return ell(num(x, 0), num(y, 0), Math.max(0, num(rx, 0)), Math.max(0, num(ry, 0)), num(rot, 0), num(s, 0), num(e, 0), !!ccw);
+    };
+  }
+
   function init(el) {
     canvas = el;
     ctx = canvas.getContext('2d');
+    if (ctx) hardenCtx(ctx);
     loadMinionBitmaps();      // 25 只 × 3 档 × 2 变体，异步加载；未就绪时走路径剪影兜底
     loadHeroBitmap();         // 主角同管线，未就绪时同样回退路径剪影
   }
@@ -736,17 +762,26 @@
     ctx.shadowColor = 'transparent';
   }
 
-  // 接地阴影：让所有实体"站"在地上
+  // 接地阴影：让所有实体"站"在地上。
+  // 半径夹住（2026-12-01）：`createRadialGradient` 收到 ≤0 或非数会抛 IndexSizeError，
+  // 而这里只是块阴影——传进来的 w 由各种动画算式拼出来，宁可夹紧也不许它把整帧带崩。
   function groundShadow(px, py, w, alpha) {
     const cx = px + TILE / 2;
     const cy = py + TILE * 0.78;
-    const g = ctx.createRadialGradient(cx, cy, 1, cx, cy, w);
+    const rw = Number.isFinite(w) ? Math.max(1.5, w) : TILE * 0.26;
+    const g = ctx.createRadialGradient(cx, cy, 1, cx, cy, rw);
     g.addColorStop(0, `rgba(0,0,0,${alpha == null ? 0.42 : alpha})`);
     g.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = g;
     ctx.beginPath();
-    ctx.ellipse(cx, cy, w, w * 0.42, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx, cy, rw, rw * 0.42, 0, 0, Math.PI * 2);
     ctx.fill();
+  }
+
+  // 单格兜底（2026-12-01）：一格画崩只丢这一格，不许它把整帧（连带主角与光照）带走。
+  // 键里带字符，下一次现场报错就能直接说是哪只怪/哪件道具。
+  function safeCell(ch, fn) {
+    try { fn(); } catch (err) { noteRenderFail('cell:' + ch, err); }
   }
 
   function drawDoor(ch, px, py) {
@@ -3031,12 +3066,18 @@
   }
 
   // ---------- 主绘制 ----------
-  function draw(state) {
+  // 画到哪一层了（2026-12-01：给「画崩了」留证据）。异常时把它拼进 __tmRenderErrors，
+  // 现场只要贴一行就知道是静态层/实体/主角/光照哪一段出的问题，不用猜。
+  let drawStage = '';
+  function draw(state, safe) {
     if (!state) return;
     dirty = false;
     const now = performance.now();
     lastDt = Math.min(50, now - (lastNow || now));
     lastNow = now;
+    // 安全帧：跳过所有装饰层（环境/光照/火把/光柱/徽记/粒子/暗角），只留棋盘 + 实体 + 主角。
+    // 装饰层是「好看」的部分，任何一层抛错都不该让玩家看不见自己在哪。
+    const deco = !safe;
 
     if (now >= freezeUntil) simT += lastDt;
 
@@ -3076,19 +3117,25 @@
     }
 
     // 静态层
+    drawStage = 'static';
     buildStatic(state);
     if (bgCanvas && bgCanvas.width > 0 && bgCanvas.height > 0) {
       ctx.drawImage(bgCanvas, 0, 0, TILE * COLS, TILE * ROWS);
     }
 
     // 实体层
+    drawStage = 'entities';
     const map = state.maps[state.floor];
     // 锁芯：塔心石四周的锁环按「已得几枚」点亮（2026-11-24）。
     // 这是本层唯一的进度可视化——四个锁匠各一枚环，走到这里的人一眼能看出自己带了几道锁。
-    if (state.floor === D.floors.length - 1) drawCoreRings(state, map);
+    if (state.floor === D.floors.length - 1) safeCell('core', () => drawCoreRings(state, map));
     for (let y = 0; y < ROWS; y++) {
+      // 行/格都按「短了就当成墙」读（2026-12-01）：旧档或半途写坏的图会少行少格，
+      // 旧写法 `map[y][x]` 直接 TypeError，一帧都画不完 ⇒ 整块棋盘退成素底。
+      // 少一行的地图画出来确实会多一道墙，但那是**看得见**的小错，不是满屏空白。
+      const row = map && map[y];
       for (let x = 0; x < COLS; x++) {
-        const ch = map[y][x];
+        const ch = (row && row[x]) || '#';
         if (ch === '#' || ch === 'x') continue;
         const px = x * TILE;
         const py = y * TILE;
@@ -3115,10 +3162,10 @@
           ctx.ellipse(px + TILE / 2, py + TILE * 0.65, TILE * 0.15, TILE * 0.065, 0, 0, Math.PI * 2);
           ctx.stroke();
         }
-        if (ch === 'y' || ch === 'r') drawDoor(ch, px, py);
-        else if (ch === 'u' || ch === 'n') drawStairs(ch, px, py);
-        else if (ch === 'M') drawMerchant(px, py);
-        else if (ch === '&') drawSister(px, py, simT);
+        if (ch === 'y' || ch === 'r') safeCell(ch, () => drawDoor(ch, px, py));
+        else if (ch === 'u' || ch === 'n') safeCell(ch, () => drawStairs(ch, px, py));
+        else if (ch === 'M') safeCell(ch, () => drawMerchant(px, py));
+        else if (ch === '&') safeCell(ch, () => drawSister(px, py, simT));
         else if (ch === 'T') {
           groundShadow(px, py, TILE * 0.26, 0.35);
           glow('rgba(255,240,150,0.5)', TILE * 0.52);
@@ -3256,8 +3303,8 @@
             ctx.fillRect(px + TILE * 0.32, py + TILE * (0.42 + ln * 0.11), lw, TILE * 0.032);
           }
           if (!read) glow('rgba(159, 216, 255, 0.16)', TILE * 0.5);
-        } else if (D.monsters[ch]) drawMonster(ch, px, py, simT);
-        else if (D.items[ch] || ch === '$') drawItem(ch, px, py, simT);
+        } else if (D.monsters[ch]) safeCell(ch, () => drawMonster(ch, px, py, simT));
+        else if (D.items[ch] || ch === '$') safeCell(ch, () => drawItem(ch, px, py, simT));
       }
     }
 
@@ -3281,12 +3328,16 @@
       }
     }
 
-    updateAmbient(lastDt);
-    drawAmbientOverlay();
-    drawTargetMarker();
-    drawRoutePreview();
+    drawStage = 'ambient';
+    if (deco) {
+      updateAmbient(lastDt);
+      drawAmbientOverlay();
+      drawTargetMarker();
+      drawRoutePreview();
+    }
 
     // 玩家（disp._moving 给小生物的受惊判定用：目标格与显示格没重合 = 正在走）
+    drawStage = 'player';
     const k = 1 - Math.pow(0.0008, lastDt / 1000);
     // 目标格也自愈：引擎那边万一给出非数（坏档 / 换层半状态），插值会把 NaN 抹进 disp，
     // 主角连同光照一起消失——这里宁可让他停在原地。
@@ -3316,12 +3367,15 @@
     drawHeroMark(disp.x * TILE, disp.y * TILE, simT);
 
     // 光照
-    drawLighting();
-    drawTorches();
-    drawBeam();
-    drawBadges(state);
-    drawFx();
-    drawVignette(state);
+    drawStage = 'light';
+    if (deco) {
+      drawLighting();
+      drawTorches();
+      drawBeam();
+      drawBadges(state);
+      drawFx();
+      drawVignette(state);
+    }
 
     // 全屏白脉冲
     const pp = (now - pulseStart) / 430;
@@ -3406,26 +3460,41 @@
     ctx.restore();
   }
 
-  // 兜底画面：正常绘制整帧抛错时用它接管——素底棋盘 + 主角 + 他脚下的金环。
-  // 只画「人在哪、路在哪」，不碰位图、渐变与装饰层，所以它自己几乎不会再抛。
+  // 兜底画面：连安全帧都画崩了才走到这里——有静态层就用静态层（真砖墙比素底好看得多），
+  // 没有才退回素底；主角一律画，所以他永远不会「消失」。
   function rescue(state) {
     const map = state && state.maps ? state.maps[state.floor] : null;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
-    paintFlatBoard(map);
+    let painted = false;
+    try {
+      if (bgCanvas && bgCanvas.width > 0 && bgCanvas.height > 0) {
+        ctx.drawImage(bgCanvas, 0, 0, TILE * COLS, TILE * ROWS);
+        painted = true;
+      }
+    } catch (e) {}
+    if (!painted) {
+      try { paintFlatBoard(map); } catch (e2) {}
+    }
     const hx = Number.isFinite(disp.x) ? disp.x : (state && Number.isFinite(state.x) ? state.x : 1);
     const hy = Number.isFinite(disp.y) ? disp.y : (state && Number.isFinite(state.y) ? state.y : 1);
-    drawHeroMark(hx * TILE, hy * TILE, simT);
-    drawHeroFallback(hx * TILE, hy * TILE);
+    try { drawHeroMark(hx * TILE, hy * TILE, simT); } catch (e3) {}
+    try { drawHeroFallback(hx * TILE, hy * TILE); } catch (e4) {}
   }
 
   // 主循环只调它：单帧画崩了也要把「自己站哪」留在屏幕上，且下一帧还能继续画。
   // 旧实现让异常直接冒到主循环：整帧停在半途（主角还没画），玩家看到的就是「卡死 + 找不到人」。
+  // 2026-12-01 二段降级：先重画一帧「安全帧」（跳过所有装饰层），只有安全帧也崩才进 rescue。
+  // 起因：用户报「遇到公主姐姐之后棋盘变成一片暗格子」——那是 rescue 的素底，能看见路，
+  // 但整座塔的质感全没了；而真正抛错的往往只是一层光效。
   let drawErrAt = 0;
+  let safeUntil = 0;
   function drawSafe(state) {
+    const safe = performance.now() < safeUntil;
     try {
-      draw(state);
+      draw(state, safe);
+      return;
     } catch (err) {
       dirty = true;
       const now = performance.now();
@@ -3434,10 +3503,10 @@
         const msg = String((err && err.message) || err || 'unknown');
         try {
           const arr = window.__tmRenderErrors = window.__tmRenderErrors || [];
-          arr.push({ at: Date.now(), msg: 'draw: ' + msg, stack: String((err && err.stack) || '').split('\n')[1] || '' });
+          arr.push({ at: Date.now(), msg: 'draw@' + (drawStage || '?') + ': ' + msg, stack: String((err && err.stack) || '').split('\n')[1] || '' });
           if (arr.length > 10) arr.shift();
         } catch (e2) {}
-        try { if (typeof console !== 'undefined' && console.warn) console.warn('[draw]', msg); } catch (e3) {}
+        try { if (typeof console !== 'undefined' && console.warn) console.warn('[draw@' + drawStage + ']', msg); } catch (e3) {}
       }
       // 硬复位：把上一帧残留的 save 栈、transform、裁剪一并清掉（reset 在新版浏览器都有，
       // 没有就退化成重设 transform——普通 canvas 每帧都从这里开始，本来也不需要栈里有什么）。
@@ -3448,7 +3517,19 @@
           ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         }
       } catch (e4) {}
-      try { rescue(state); } catch (e5) {}
+      // 二段：安全帧（跳过装饰层）——棋盘、怪、道具、主角都还在，只是没有光
+      safeUntil = performance.now() + 5000;
+      try {
+        draw(state, true);
+        return;
+      } catch (e5) {
+        try {
+          const arr = window.__tmRenderErrors = window.__tmRenderErrors || [];
+          arr.push({ at: Date.now(), msg: 'safe@' + (drawStage || '?') + ': ' + String((e5 && e5.message) || e5), stack: '' });
+          if (arr.length > 10) arr.shift();
+        } catch (e6) {}
+      }
+      try { rescue(state); } catch (e7) {}
     }
   }
 
