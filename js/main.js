@@ -2258,7 +2258,7 @@
         <span class="bd-end ${r.ended ? 't' : ''}" title="「未竟」＝这局没打完：死在半路，或死在塔顶那一战">${r.end}${r.margin
       ? `<i class="bd-margin" title="决战余裕：打完碑魔剩下多少血">${r.margin}</i>`
       : ''}</span>
-        <span class="bd-floor">${r.floor}层</span>
+        <span class="bd-floor" title="${r.floor > 0 ? `四塔合计第 ${r.floor} 层（${D.floorLabel(r.floor)}）。榜按合计层数排。` : ''}">${r.floor}层</span>
         <span class="bd-steps">${r.steps}步</span>
         <span class="bd-time">${r.time}</span>
       </div>`;
@@ -2304,6 +2304,8 @@
       dayVowLocked: dailyTie().locked,
       dayVowWant: dailyTie().locked ? (D.vows[dailyTie().want] || {}).name || '' : '',
       rivalNotes: RIVAL_NOTE,
+      // 「影子最远只走到第 N 层」也要说人话（N 是总进度号）；四塔层数只有 data.js 知道
+      floorLabel: D.floorLabel,
     });
     boardFilter = m.filter;
     $('boardTabs').innerHTML = m.tabs.map((t) =>
@@ -2346,9 +2348,11 @@
   function rivalHint(rec, opt) {
     const o = opt || {};
     const who = `「${rivalName(rec)}」`;
+    // 层号说人话：榜/挑战这一侧存的是**总进度号**（1–46），而玩家在 HUD 里看到的是塔内层号。
+    // 旧句「第 30 层」与 HUD「第 4 层 · 无名塔」指的是同一局，读起来却像两局。
     const head = (o.dup ? `已更新${who}：` : `${who}进榜：`)
-      + `第 ${rec.floor} 层 · 用时 ${fmtTime(rec.time)}${o.sameDay ? ' · 今天这座' : ''}。`;
-    return head + View.rivalVerdict(rec, o.mine || []).text + (o.evicted ? '（名录满，最早那条让位）' : '');
+      + `${D.floorLabel(rec.floor)} · 用时 ${fmtTime(rec.time)}${o.sameDay ? ' · 今天这座' : ''}。`;
+    return head + View.rivalVerdict(rec, o.mine || [], D.floorLabel).text + (o.evicted ? '（名录满，最早那条让位）' : '');
   }
   // 贴码：解码 → 查重 → 以幽灵行进榜
   function pasteChallenge() {
@@ -2368,7 +2372,7 @@
     // 判定句交给 refreshBoardHint（openBoard 里调）：这里只记「收到了哪一局」，句子按开榜那一刻的成绩算
     lastRival = { rec, dup, evicted: saved.evicted, fresh: true };
     // 顶部提示条一句话只有 ~262px 预算（320 屏 92vw−32px），放不下判定句——判定只走面板里那行
-    warn(dup ? '朋友的最新成绩已更新' : `${rivalName(rec)} 第 ${rec.floor} 层，进榜了`, null, 'info');
+    warn(dup ? '朋友的最新成绩已更新' : `${rivalName(rec)} ${D.floorLabel(rec.floor)}，进榜了`, null, 'info');
     Sound.play('ach');
     boardFilter = 'all';
     openBoard();
@@ -2995,6 +2999,9 @@
     const codeHint = $('endCodeHint');
     if (codeHint) {
       codeHint.hidden = false;
+      // 这里**故意**留进度号：同一屏的标题就是 `D.depthText`（「第 30 层 · 无名塔」），
+      // 一句话里换一套刻度，玩家会在同一屏读到两个不同的数（第 30 层 / 第 4 层）。
+      // 「说人话」的边界是**榜与挑战那一侧**：那边手上的只有进度号、身边没有任何塔名。
       codeHint.textContent = `这串码记的是你倒在第 ${sum.floor} 层——发给朋友，他贴进名录就看得见你走到哪儿。`;
     }
     // 自己贴自己的败局码：名录里只有通关局（`saveBoard` 只在胜局调），
@@ -6462,11 +6469,11 @@
             // 挤人那一句不能因为「首局」就省掉：首局玩家若在开局前连点了十几条链接，
             // 名录照样满，最早那条照样被挤——只说「收下了」就是假回执。
             warn(kept.evicted
-              ? `朋友的挑战：第 ${rrec.floor} 层（挤掉最早那条）`
-              : `朋友的挑战：第 ${rrec.floor} 层 —— 打完这局就能比`, 3600, 'info');
+              ? `朋友的挑战：${D.floorLabel(rrec.floor)}（挤掉最早那条）`
+              : `朋友的挑战：${D.floorLabel(rrec.floor)} —— 打完这局就能比`, 3600, 'info');
           } else warn(kept.evicted
-            ? `收下了${rivalName(rrec)}：第 ${rrec.floor} 层（挤掉最早那条）`
-            : `收下了${rivalName(rrec)}：第 ${rrec.floor} 层 · 用时 ${fmtTime(rrec.time)}`, null, 'info');
+            ? `收下了${rivalName(rrec)}：${D.floorLabel(rrec.floor)}（挤掉最早那条）`
+            : `收下了${rivalName(rrec)}：${D.floorLabel(rrec.floor)} · 用时 ${fmtTime(rrec.time)}`, null, 'info');
           // 塔友榜第 2 局起才露脸（首局摆榜单会挤占开屏预算）——老玩家就顺手把榜打开
           if (!firstRunLanding) openBoard();
         }

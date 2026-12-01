@@ -257,6 +257,23 @@ function render(plan, opts) {
   addVaults(g, plan, errs);
   autoPlace(g, plan, errs);
   addSecret(g, plan, errs);
+  // 作者声明必须活到最后（2026-12-02）：
+  // 上面三个自动阶段都直接往 `g[][]` 里写，谁后写谁赢，而且一声不响——
+  // 钟塔第 5 层就这么丢了设计稿上那扇红门（`put:{r:[[3,4]]}` 被 vault 的金币袋盖掉），
+  // 连带「红钥匙在右下」成了死资源、楼层卡写着「左上那洞锁着红门」而那里其实是个黄门。
+  // 三道自动放置的产出是**素材**，`put`/`at`/出入口是**设计**；素材盖掉设计必须当场报错。
+  const authored = [];
+  if (plan.entry) authored.push([o.main ? '@' : 'n', plan.entry[0], plan.entry[1]]);
+  if (plan.exit) authored.push(['u', plan.exit[0], plan.exit[1]]);
+  Object.keys(plan.at || {}).forEach((ch) => (plan.at[ch] || []).forEach((ri) => {
+    const r = LAYOUTS[plan.layout].rooms[ri];
+    if (!r) return;
+    authored.push([ch, r[0] + Math.floor((r[2] - 1) / 2), r[1] + Math.floor((r[3] - 1) / 2)]);
+  }));
+  Object.keys(plan.put || {}).forEach((ch) => (plan.put[ch] || []).forEach(([x, y]) => authored.push([ch, x, y])));
+  authored.forEach(([ch, x, y]) => {
+    if (g[y] && g[y][x] !== ch) errs.push(`${ch}(${x},${y}) 被自动放置覆盖成了 '${g[y][x]}'`);
+  });
   return { map: g.map((r) => r.join('')), errs };
 }
 
@@ -478,20 +495,32 @@ function addVaults(g, plan, errs) {
   if (!cands.length) { errs.push('vault：这一层找不到可做门的袋口'); return; }
   // 挑最大的几个袋：袋子越大，门后的收益越撑得住
   cands.sort((a, b) => b.size - a.size);
+  // 袋内可落物的格子：必须还是空地。旧实现直接 `g[far]= 'o'`，把作者用 `put` 手放的东西
+  // （钟塔第 5 层的红门）当场盖掉，而且不报错——这类静默覆盖是「地图与楼层卡打架」的源头。
+  const freeIn = (c) => {
+    const seen = new Set(); const out = [];
+    const q = [[c.inner[0], c.inner[1]]];
+    while (q.length) {
+      const [cx, cy] = q.shift(); const k = cx + ',' + cy;
+      if (seen.has(k) || !open(cx, cy) || g[cy][cx] === '#' || g[cy][cx] === 'y') continue;
+      seen.add(k);
+      if (g[cy][cx] === '.') out.push([cx, cy]);
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) q.push([cx + dx, cy + dy]);
+    }
+    return out;
+  };
   let placed = 0;
   for (const c of cands) {
     if (placed >= want) break;
     if (g[c.y][c.x] !== '.') continue;
+    const free = freeIn(c);
+    if (!free.length) { errs.push(`vault 袋口(${c.x},${c.y}) 里没有空地放金币`); continue; }
     g[c.y][c.x] = 'y';
-    // 袋里：一袋金币 + 一把黄钥匙（稳赚门）——放在离袋口最远的那一格
-    let far = c.inner; let fd = -1;
-    for (const [cx, cy] of [[c.inner[0], c.inner[1]]]) void cx, void cy;
-    // 简单取袋内离袋口最远的一格：用「离入口距离」近似
-    // （这里用 inner 的起点即可，够用；不追求最远格）
-    g[far[1]][far[0]] = 'o';
-    // 找第二个空位放钥匙
+    // 袋里：一袋金币 + 一把黄钥匙（稳赚门）——挑袋内靠后的两格，互不相同
+    const [gx, gy] = free[0];
+    g[gy][gx] = 'o';
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]) {
-      const nx = far[0] + dx; const ny = far[1] + dy;
+      const nx = gx + dx; const ny = gy + dy;
       if (g[ny] && g[ny][nx] === '.') { g[ny][nx] = 'k'; break; }
     }
     placed++;

@@ -428,6 +428,16 @@ window.GAME_DATA = (function () {
     return base + floorNo(floor);
   };
   const depthText = (floor) => `第 ${progressNo(floor)} 层 · ${towerOf(floor).name}`;
+  // 反向说法：拿**进度号**（1–46，榜/挑战码/影子勇者都在用这套）换人话「无名塔 第 4 层」。
+  // 为什么不复用 depthText：它接的是 0 基楼层下标、吐的是「第 30 层 · 无名塔」——榜与挑战那一侧手上的
+  // 是进度号，直接塞进 depthText 会同时错两处（层号 +1、塔名对不上）。四塔合计 46 层这件事，
+  // 玩家只在 HUD（塔内层号）见过；榜上突然出现「第 30 层」时他没法把它跟「第 4 层」认成同一局。
+  const floorLabel = (p) => {
+    const n = Number(p) || 0;
+    if (n < 1) return '';
+    const i = Math.min(n, progressNo(floors.length - 1)) - 1;
+    return `${towerOf(i).name} 第 ${floorNo(i)} 层`;
+  };
 
   // 「玩法」速查卡的正文。**所有会随塔图变动的数字都在这里现算**，不许再写回 index.html。
   // 理由：这张卡已经因同一类错过期两次——22 层改 46 层那次还写着「主塔 12 层、分四章、每章三层」；
@@ -876,15 +886,15 @@ window.GAME_DATA = (function () {
         '####.u.####',
         '####D.D####',
         '#####.#####',
-        '#.koy...p.#',
-        '#h.#...#.E#',
+        '#o.r....p.#',
+        '#hE#...#.E#',
         '####...####',
-        '####W.W####',
+        '####W..####',
         '####...####',
         '#E........#',
-        '#.E#E.E#.L#',
+        '#.E#E.D#.L#',
         '#####.#####',
-        '####D.D####',
+        '####D.W####',
         '####.n.####',
         '###########',
       ],
@@ -1883,5 +1893,5 @@ window.GAME_DATA = (function () {
   // 量具量的永远是线上真正生效的那组数，不会出现「改了 data 量具还在量旧常数」。
   const trail = { gap: 0.3, lifeMs: 500, max: 8, alpha: 0.9, falloff: 0.7 };
 
-  return { LEGEND, PALETTE, kindColor, TRAITS, monsters, items, relics, altarPool, rings, ringPools, levelExp, floors, chapters, towers, towerOf, floorNo, progressNo, depthText, howtoText, vows, events, shop, npcs, npcOn, trail };
+  return { LEGEND, PALETTE, kindColor, TRAITS, monsters, items, relics, altarPool, rings, ringPools, levelExp, floors, chapters, towers, towerOf, floorNo, progressNo, depthText, floorLabel, howtoText, vows, events, shop, npcs, npcOn, trail };
 })();

@@ -673,6 +673,31 @@ const vTie = V.rivalVerdict({ floor: 7 }, [{ floor: 7 }]);
 ok(vTie.id === 'tie' && /一样深/.test(vTie.text), '同层就说同层，不给一样深的人编胜负');
 ok([vNone, vHi, vLo, vTie].every((v) => v.text.length <= 24), '判定句一律 ≤24 字（与战前卡副标题同一档单行上限）');
 ok(!/比他高/.test(vNone.text) && !/比他高|爬得比/.test(vLo.text), '无语境（无自己成绩 / 自己落后）时不许出现「比他高」');
+// 2026-12-02 01:xx 自动轮：层号双刻度。榜与挑战码存的是**总进度号**（1–46），HUD 写的是**塔内层号**——
+// 玩家收下朋友的码，读到「第 30 层」，低头看自己是「第 4 层 · 无名塔」，同一局两个说法。
+// 口径定死：**整句说人话（塔名 + 塔内层号），窄列只留数**；换算只许在 data.js 一处（floorLabel）。
+{
+  const vm = require('vm'), fsx = require('fs'), pth = require('path');
+  const w = {};
+  vm.runInNewContext(fsx.readFileSync(pth.join(__dirname, '..', 'js', 'data.js'), 'utf8'), { window: w });
+  const RD = w.GAME_DATA;
+  const last = RD.floors.length - 1;
+  ok(RD.floorLabel(RD.progressNo(last)) === `${RD.towerOf(last).name} 第 ${RD.floorNo(last)} 层`,
+    'floorLabel：进度号 → 「塔名 第 N 层」（与 HUD 同一刻度）');
+  ok(RD.floorLabel(0) === '' && RD.floorLabel() === '' && RD.floorLabel('') === '',
+    'floorLabel：0 / 不传 → 空串（不编「第 0 层」）');
+  ok(RD.floorLabel(RD.floors.length + 9) === RD.floorLabel(RD.floors.length),
+    'floorLabel：越界夹到最后一层（老刻度的大数不抛）');
+  ok(RD.floorLabel(RD.progressNo(30)) === `${RD.towerOf(30).name} 第 ${RD.floorNo(30)} 层`,
+    'floorLabel 与 depthText 互为正反（同一层不许两个说法）');
+  const lab = V.rivalVerdict({ floor: 3 }, [{ floor: 30 }], RD.floorLabel);
+  ok(lab.text.indexOf(RD.floorLabel(30)) >= 0 && lab.text.indexOf('第 30 层') < 0,
+    `判定句跟注入的刻度走：${lab.text}`);
+  ok(V.rivalVerdict({ floor: 3 }, [{ floor: 30 }]).text.indexOf('第 30 层') >= 0,
+    '不传 label 时仍是老口径（老调用方与既有单测不被这次改口牵动）');
+  const rc = V.boardModel({ mine: [{ floor: 40 }], shadows: [{ floor: 5 }, { floor: 7 }], rivals: [], filter: 'all', todayKey: 'x', vows: VOWS, floorLabel: RD.floorLabel });
+  ok(rc.note.indexOf(RD.floorLabel(7)) >= 0, `「影子最远只走到…」那句也走同一把尺子：${rc.note}`);
+}
 // 源码契约（「不许写死」与「两条入口都走它」）挪到 stripComments 之后，见下方同名小节
 
 // ---------- 商店模型：明码取舍的每一句话现在可以算给你看 ----------
@@ -876,6 +901,14 @@ ok(!/爬得比他更高|爬得比他深/.test(mainCode), 'main.js 不许再写�
 }
 ok(/function rivalHint\(/.test(mainCode) && (mainCode.match(/View\.rivalVerdict\(/g) || []).length === 1,
   '判定句只在 rivalHint 里取一次，别处不许自造一份「谁更远」');
+// 层号说法收口（2026-12-02 01:xx）：榜/挑战一侧的数字是总进度号，**不许裸着上屏**——
+// 整句一律走 D.floorLabel（塔名 + 塔内层号），榜单窄列只留数、靠 title 交代。
+ok(/D\.floorLabel\(rec\.floor\)/.test(mainCode) && !/第 \$\{rec\.floor\} 层/.test(mainCode),
+  '收码那句「进榜：第 N 层」必须换成人话（否则与 HUD「第 4 层 · 无名塔」像两局）');
+ok(!/第 \$\{rrec\.floor\} 层/.test(mainCode) && (mainCode.match(/D\.floorLabel\(rrec\.floor\)/g) || []).length === 4,
+  '落地提示条四支（首局/非首局 × 挤人/不挤人）全部走 floorLabel');
+ok(/class="bd-floor"[^>]*title="\$\{r\.floor > 0 \? `四塔合计第 \$\{r\.floor\} 层（\$\{D\.floorLabel\(r\.floor\)\}）/.test(mainCode),
+  '榜单「层」列窄到放不下塔名，必须靠 title 交代「这是四塔合计、塔内第几层」');
 ok(/function refreshBoardHint\(/.test(mainCode) && (mainCode.match(/rivalHint\(/g) || []).length === 2,
   '判定句只在 refreshBoardHint 一处生成（两条入口只记「收到了哪一局」）');
 ok(/function openBoard\([\s\S]{0,6000}?refreshBoardHint\(\)/.test(mainCode),
@@ -4550,6 +4583,29 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
   // ③ 本版存档原样通过，且不打回退标记
   const same = EV.sanitizeSave(JSON.parse(JSON.stringify(base)));
   ok(!!same && !same.mapReset && same.maps.length === layers, '本版存档原样通过，不打 mapReset');
+}
+
+// 2026-12-02 01:xx 变体 6（节奏审计）：**闸门自己站错了对象**。
+// `pace-audit.html` 在 A 之后插了「B0 选塔」，而 regress 的 `pick('B')` 用 `\[B[^\]]*\]` 取值，
+// 先撞上 [B0 选塔] ⇒ 「立誓屏 ≤8」这一格一直读的是塔群面板的 4，真正的 9（3 路 + 5 助力 + 换塔）
+// 从没进过判据。量具读错对象比没有量具更坏（G-14 ⑯ 家族）。\b 与预算数一起钉住。
+{
+  const regSrc = readSrc('tools/regress.js');
+  ok(regSrc.indexOf("+ tag + '\\\\b") >= 0,
+    '节奏探针按标签取值必须带词边界（否则 [B 会先撞上 [B0 选塔]）');
+  ok(/r\.vow >= 0 && r\.vow <= 9/.test(regSrc) && /预算 1 \/ 1 \/ ≤9 \//.test(regSrc),
+    '立誓屏预算与读数同档：≤9（三条路 + 五条助力 + 换一座塔），印刷文案不许留旧的 8');
+}
+
+// 2026-12-02 01:xx：「作者声明必须活到最后」。钟塔第 5 层的 `put:{r:[[3,4]]}` 被 vault 的金币袋
+// 盖掉且不报错，于是楼层卡说「锁着红门」而那里是黄门、右下那把红钥匙一扇红门都没有。
+// 两道守卫缺一不可：袋内落物必须先找空地；生成结束后要逐格复核 authored 的每一格。
+{
+  const forgeSrc = readSrc('tools/forge.js');
+  ok(forgeSrc.indexOf('被自动放置覆盖成了') >= 0,
+    'forge：自动放置之后必须逐格复核作者声明的 put/at/出入口（盖掉就报错）');
+  ok(/const freeIn = \(c\)/.test(forgeSrc) && forgeSrc.indexOf('里没有空地放金币') >= 0,
+    'forge：vault 袋内落金币必须先找空地，不许直接写「o」盖掉设计稿');
 }
 
 console.log(`挑战码 / 触控 / 桥接 / 视图模型单测：${pass} 项通过${bad ? `，${bad} 项失败` : ''}`);

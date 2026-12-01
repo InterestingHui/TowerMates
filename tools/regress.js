@@ -602,7 +602,10 @@ if (!process.argv.includes('--no-shot')) {
           const p = spawnSync(chrome, args, { encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 });
           const t = p.stdout || '';
           const pick = (tag) => {
-            const m = new RegExp('\\[' + tag + '[^\\]]*\\][\\s\\S]*?可交互 (\\d+)').exec(t);
+            // `\b` 是 2026-12-02 加的：探针在 A 之后插了「B0 选塔」这一段，而 `\[B[^\]]*\]`
+            // 会先撞上它（[B0 选塔] 也以 [B 开头）⇒ 「立誓屏」这一格读的一直是塔群面板的 4
+            // 个可点项，真正的 9 个从没被数过。量具站错对象时它比没有量具更坏（同 G-14 ⑯）。
+            const m = new RegExp('\\[' + tag + '\\b[^\\]]*\\][\\s\\S]*?可交互 (\\d+)').exec(t);
             return m ? Number(m[1]) : -1;
           };
           const mm = /MODALS=(\d+)/.exec(t);
@@ -620,6 +623,9 @@ if (!process.argv.includes('--no-shot')) {
         if (r.vow < 0 || r.floor1 < 0 || r.modals < 0 || r.hud < 0 || !r.bits) r = readPace(); // 偶发空 DOM 重试一次
         // 立誓屏：2026-11-26 起是「三条路（免费）+ 五条助力（用 ✦ 买）」= 8 个可点项，
         // 这条预算从 6 放到 8——它改的是「开局有没有得选」，不是新增机制。
+        // 2026-12-02：多塔之后屏上还多一个「← 换一座塔」（退路，不是新选择），实际 9 个。
+        // 这条预算此前一直是 8，且闸门从没报过——因为读它的 `pick('B')` 撞上了「B0 选塔」那一段
+        // （见 pick 里的注释），9 这个数从没进过判据。现在按真实的 9 定档：3 + 5 + 1 退路。
         // 第 1 层（教练卡态）≤4（含画布）；可操作态 ≤3；
         // 前 3 分钟教学弹窗（教练卡 + 盾谱小传）≤2——超过就是同一机制/同一句话在重复打断
         // 首战 ≤70s：60 秒是「1 个核心动词」预算，探针含 10 秒模拟犹豫，留 10 秒余量
@@ -629,10 +635,10 @@ if (!process.argv.includes('--no-shot')) {
         // 「首局 1/1/4/1/1/1/63.9s 全在预算内」的那一行也一起判红 —— 于是每轮都要重新
         // 排查一遍「是不是首局又塞了东西」。节奏只看自己那七个数，预算红留给预算那行说。
         okPace = r.start >= 0 && r.start <= 1 && r.hud === 1
-          && r.vow >= 0 && r.vow <= 8 && r.floor1 >= 0 && r.floor1 <= 4 && r.ready >= 0 && r.ready <= 3
+          && r.vow >= 0 && r.vow <= 9 && r.floor1 >= 0 && r.floor1 <= 4 && r.ready >= 0 && r.ready <= 3
           && r.modals >= 0 && r.modals <= 3 && ffOk;   // 多塔：多一段进塔对白（2 → 3）
         paceLine = `首屏 ${r.start} / HUD隐藏 ${r.hud} / 立誓 ${r.vow} / 首层 ${r.floor1} / 可操作 ${r.ready} / 教学弹窗 ${r.modals} / 首战 ${r.firstFight < 0 ? '—' : r.firstFight + 's'}`;
-        console.log((okPace ? '✓' : '✗') + ' 首局节奏 ' + paceLine + '（预算 1 / 1 / ≤8 / 4 / 3 / ≤2 / ≤70s）');
+        console.log((okPace ? '✓' : '✗') + ' 首局节奏 ' + paceLine + '（预算 1 / 1 / ≤9 / 4 / 3 / ≤2 / ≤70s）');
         const gBits = r.bits || '';
         console.log((gateOk ? '✓' : '✗') + ` 全屏元素预算 ${(gBits.match(/1/g) || []).length}/${gBits.length || 0} 项`
           + (gateOk ? '' : '\n   超预算：' + (r.gfail.length ? r.gfail.join(' / ') : '读数失败（探针没跑到断言行）')));
