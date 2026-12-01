@@ -41,6 +41,7 @@
     canvas = el;
     ctx = canvas.getContext('2d');
     loadMinionBitmaps();      // 25 只 × 3 档 × 2 变体，异步加载；未就绪时走路径剪影兜底
+    loadHeroBitmap();         // 主角同管线，未就绪时同样回退路径剪影
   }
 
   let lastBox = { w: 0, h: 0 };
@@ -538,7 +539,7 @@
       // 零散分布读得出「这层石头被人一遍遍刻过」，密了就成了噪点。
       for (let y = 0; y < ROWS; y++) {
         for (let x = 0; x < COLS; x++) {
-          if (map[y][x] === '#') continue;
+          if (map[y][x] === '#' || map[y][x] === 'x') continue;
           const h = (x * 73 + y * 41 + ((x * y) % 11) * 17) % 100;
           if (h % 4 !== 0) continue;
           const bx = x * TILE + TILE * 0.16 + (h % 3) * TILE * 0.08;
@@ -570,7 +571,7 @@
     const c0 = (COLS >> 1) - 1;   // 中央三列：11 列→4..6，9 列→3..5
     for (let y = 1; y < ROWS; y++) {
       for (let x = c0; x <= c0 + 2; x++) {
-        if (map[y][x] === '#') continue;
+        if (map[y][x] === '#' || map[y][x] === 'x') continue;
         const edge = x === c0 || x === c0 + 2;
         const g = ctx.createLinearGradient(x * TILE, 0, (x + 1) * TILE, 0);
         if (isTop) {
@@ -613,7 +614,7 @@
     }
     for (let y = 0; y < ROWS; y++) {
       for (let x = 0; x < COLS; x++) {
-        if (map[y][x] === '#') drawWall(x * TILE, y * TILE, x, y);
+        if (map[y][x] === '#' || map[y][x] === 'x') drawWall(x * TILE, y * TILE, x, y);
         else drawAO(x * TILE, y * TILE, map, x, y);
       }
     }
@@ -1923,7 +1924,49 @@
   // 玩家 v2 剪影（2026-11-17 美术管线介入）：旧的 🧙 emoji 与剪影世界打架。
   // 勇者 = 全塔唯一暖光源：烛金 rim + 兜帽尖角 + 侧挎短剑。形状与 Boss/小怪同一语言。
   const PLAYER_LIGHT = ['#ffd778', 'rgba(255,215,120,'];
+  // 主角位图（2026-12-01 用户：「主角和公主姐姐的图标也得精心绘制」）：
+  // 25 只小怪换成扁平矢量后，棋盘上玩家自己还是 Canvas 画的墨色剪影，两边彻底不像一套东西。
+  // 走同一条管线，造型锚点不变 —— 兜帽 + 破下摆斗篷 + 兜帽深处两点金瞳（玩家靠这个认出自己）。
+  const HERO_BMP = {};
+  let heroBmpBooted = false;
+  function loadHeroBitmap() {
+    if (heroBmpBooted) return;
+    heroBmpBooted = true;
+    const mk = (src) => { const im = new Image(); im.src = src; return im; };
+    HERO_BMP.big = mk('assets/minions/HERO_128.webp');
+    HERO_BMP.mid = mk('assets/minions/HERO_64.webp');
+    HERO_BMP.sm = mk('assets/minions/HERO_32.webp');
+  }
+
+  function drawPlayerBmp(img, px, py, t) {
+    const bob = Math.sin(t / 380) * 1.6;
+    const cx = px + TILE / 2;
+    const cy = py + TILE / 2;
+    // 金辉 + 接地影与路径版同参数：他是全塔唯一的暖光源，这两层不能丢
+    const g = ctx.createRadialGradient(cx, cy, 1, cx, cy, TILE * 0.7);
+    g.addColorStop(0, 'rgba(255,215,120,0.26)');
+    g.addColorStop(1, 'rgba(255,215,120,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(px - TILE * 0.2, py - TILE * 0.2, TILE * 1.4, TILE * 1.4);
+    groundShadow(px, py, TILE * 0.28, 0.45);
+    // 走路挤压：横移压扁、纵移拉长（与路径版同一判据）
+    let kx = 1, ky = 1;
+    const mdx = Math.abs(disp.x - (disp._tx || disp.x));
+    const mdy = Math.abs(disp.y - (disp._ty || disp.y));
+    if (mdx > 0.05) { kx = 1.08; ky = 0.94; }
+    else if (mdy > 0.05) { kx = 0.94; ky = 1.08; }
+    const size = TILE * 0.94;
+    ctx.save();
+    ctx.translate(cx, cy + bob);
+    ctx.scale(kx, ky);
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(img, -size / 2, -size / 2, size, size);
+    ctx.restore();
+  }
+
   function drawPlayer(px, py, t) {
+    const heroImg = pickMinionBmp(HERO_BMP, false);
+    if (heroImg) { drawPlayerBmp(heroImg, px, py, t); return; }
     const bob = Math.sin(t / 380) * 1.6;
     const g = ctx.createRadialGradient(px + TILE / 2, py + TILE / 2, 1, px + TILE / 2, py + TILE / 2, TILE * 0.7);
     g.addColorStop(0, 'rgba(255,215,120,0.26)');
@@ -2775,7 +2818,7 @@
     for (let y = 0; y < ROWS; y++) {
       for (let x = 0; x < COLS; x++) {
         const ch = map[y][x];
-        if (ch === '#') continue;
+        if (ch === '#' || ch === 'x') continue;
         const px = x * TILE;
         const py = y * TILE;
         // 石头被带走后，原地只剩一座空石座（不改地图也能表现状态）

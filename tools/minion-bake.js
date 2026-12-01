@@ -20,11 +20,13 @@ const PICK = {
   I: '20261207', G: '20261208',
   V: '20261209', R: '20261209',
   z: '20261205', e: '20261205',
+  HERO: '20261210',
 };
 
 // 与 minion-vector.js 的 M 同序（这里只用来遍历字符，描述不重复维护）
 const CHARS = ['A', 'B', 'C', 'D', 'E', 'W', 'F', 'H', 'V', 'I', 'R',
-  '1', '2', '3', '4', '5', '6', 'G', 't', 'i', 'z', 'e', 'q', 'w', 'g'];
+  '1', '2', '3', '4', '5', '6', 'G', 't', 'i', 'z', 'e', 'q', 'w', 'g',
+  'HERO'];   // 主角走同一条管线，只是不在怪表里
 
 fs.mkdirSync(DST, { recursive: true });
 
@@ -87,7 +89,7 @@ for ch in chars:
     sq.paste(out, ((s - out.width) // 2, (s - out.height) // 2))
 
     # 文件名用码点：'G' 与 'g' 在 Windows 上大小写不分，直接拿字符当名字会互相覆盖
-    key = str(ord(ch))
+    key = str(ord(ch)) if len(ch) == 1 else ch
     # 三档：128（图鉴/战前卡背板）、64（棋盘 40px 格，缩 1.6 倍）、32（极小屏兜底）
     for px in (128, 64, 32):
         r = sq.resize((px, px), Image.LANCZOS)
