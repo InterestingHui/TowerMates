@@ -36,7 +36,7 @@
     battletwice: base + '?dev=1#demo=0,9,2',
     battleblock: base + '?dev=1#demo=0,9,2',
     // 2026-11-30 05:xx：站位 (5,5) 在 46 层新图里本身就是怪格（咬齿），改站 (4,5) 朝右
-    prep: base + '?dev=1#demo=3,2,2',
+    prep: base + '?dev=1#demo=3,8,5',
     // 战前面板的四张卡（第 5 层起）：三张打法 + 直接开打同屏。第 4 层只有三张（缠斗要 s.floor ≥ 4），
     // 所以 `prep` 那张截图从来拍不到缠斗卡——2026-11-25 焦点D 修的那处（副标题抄了战斗面板整块、
     // 带 emoji、重复卡名、「+40 血」用加号指向掉的血）在 57 张截图里一张都没露过脸。
@@ -47,7 +47,7 @@
     // 让这一战的承伤（51）过 5% 门槛（45）——否则"小架不弹面板"，卡永远不出现。
     tanglebattle: base + '?dev=1#demo=4,2,7',
     // 架盾：第 4 层（idx 3）的 咬齿 'z'(5,5)，站 (4,5) 朝右（(5,4) 与 (5,6) 都是墙，只有左右两格可站）
-    guardbattle: base + '?dev=1#demo=3,2,2',
+    guardbattle: base + '?dev=1#demo=3,8,5',
     // 本层威胁读数：第 6 层起才有（信息类元素排在两把打法之后）。灰塔·炉底（idx 5）的 炉壳 'q'(1,3)，
     // 站 (2,3) 朝左——同层另有 3 只灰蛾，抹掉目标后「还剩 4 只」的读数才立得住
     threatbattle: base + '?dev=1#demo=5,1,4',
@@ -389,7 +389,7 @@
           const cnt = E.floorMonsterCount();
           const canG = E.canGuard();
           w.__battleSpeed = 30;
-          w.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'ArrowLeft' }));
+          w.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'ArrowRight' }));
           await wait(320);
           q2push('bsGuard=' + prepText('guard')
             + ' guard=' + guardDmg + ' plain=' + plainG + ' count=' + cnt + ' can=' + canG);

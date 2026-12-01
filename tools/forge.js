@@ -255,6 +255,7 @@ function render(plan, opts) {
     });
   });
   autoPlace(g, plan, errs);
+  addSecret(g, plan, errs);
   return { map: g.map((r) => r.join('')), errs };
 }
 
@@ -276,7 +277,10 @@ function autoPlace(g, plan, errs) {
   for (let y = 0; y < ROWS; y++) {
     for (let x = 0; x < COLS; x++) if (KEYCH.indexOf(g[y][x]) >= 0) anchor.push([x, y]);
   }
-  const near = (x, y) => anchor.some(([ax, ay]) => Math.abs(ax - x) <= 1 && Math.abs(ay - y) <= 1);
+  // 关键元素周围留一格：只留十字四邻，不再留满 3×3。
+  // 密度重做后每层要摆 15~18 个元素，3×3 留白会把可用格吃光（bell-7 / main-19 直接放不下）。
+  // 四邻已经足够挡住「怪贴脸堵门」，剩下的交给 isCut / isPocketMouth 两道硬检查。
+  const near = (x, y) => anchor.some(([ax, ay]) => Math.abs(ax - x) + Math.abs(ay - y) <= 1);
   const findCh = (ch) => {
     for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) if (g[y][x] === ch) return [x, y];
     return null;
@@ -331,19 +335,33 @@ function autoPlace(g, plan, errs) {
   const place = (x, y, ch) => {
     if (x < 1 || x > COLS - 2 || y < 1 || y > ROWS - 2) return false;
     if (g[y][x] !== '.') return false;
-    if (taken.has(x + ',' + y)) return false;
+    // 道具（药水/金币/圣水）不受「间隔」约束，可以紧挨着摆；只有怪需要留白。
+    // 不这么分，bell-7 这种 48 格地板的窄层永远放不下 5 个金币。
+    const isItemCh = 'pP$h'.indexOf(ch) >= 0;
+    if (!isItemCh && taken.has(x + ',' + y)) return false;
     if (near(x, y)) return false;
     if (isCut(x, y)) return false;
     if (isPocketMouth(x, y)) return false;
     g[y][x] = ch;
-    for (let yy = y - 1; yy <= y + 1; yy++) {
-      for (let xx = x - 1; xx <= x + 1; xx++) {
-        if (g[yy] && g[yy][xx] === '.') taken.add(xx + ',' + yy);
-      }
+    // 只把「自己 + 十字四邻」标成已占，不再占满 3×3。
+    // 2026-12-01 密度重做：3×3 互斥下每层最多摆 8~9 个元素就满（70 格地板 ÷ 9），
+    // 而经典魔塔每层要 15~20 个元素。缩到十字四邻后能摆 15~18 个，仍有留白不显得挤。
+    if (!isItemCh) {
+      for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) taken.add((x + dx) + ',' + (y + dy));
     }
     return true;
   };
-  keys.forEach((ch) => {
+  // 强度表：越硬的怪越先放，而 cand 是按「离出入口远」排的 —— 于是强怪自然落在深处，
+  // 弱怪补在近处。这是经典魔塔的「越往上越难」，不是把数值都堆在最后一层。
+  // 表里没有的字符按 0 处理（药水/金币这类不是怪，不受顺序影响）。
+  const POWER = {
+    A: 1, B: 2, C: 3, t: 1, i: 2, z: 3, e: 3, q: 4,
+    D: 5, E: 6, W: 5, F: 7, H: 8, V: 8,
+    I: 9, R: 10, 1: 10, 2: 10, 3: 10, 4: 11, 5: 12, 6: 12, '7': 20, '8': 20, '9': 20, N: 21, Z: 21, Y: 21, U: 22,
+  };
+  // 先按强度降序排一遍字符，再逐个放；同一字符内部仍按 cand 顺序（远处优先）。
+  const order = keys.slice().sort((a, b) => (POWER[b] || 0) - (POWER[a] || 0));
+  order.forEach((ch) => {
     let left = specs[ch];
     for (let i = 0; i < cand.length && left > 0; i++) {
       const c = cand[i];
@@ -359,7 +377,58 @@ function autoPlace(g, plan, errs) {
   });
 }
 
-// 结构自检：连通性 / 出入口数量 / 门的位置 / 元素数量// 结构自检：连通性 / 出入口数量 / 门的位置 / 元素数量
+// 暗墙宝库（2026-12-01）：经典魔塔的「密道」。
+//
+// 做法：挑一条最深的死路，沿着它的方向往墙里挖两格——
+//   第一格变成 'W'（看着还是墙，撞一下才塌），第二格放隐藏宝物。
+// 为什么自动挑而不是手写坐标：46 层的死路位置随布局变，手写必错；
+// 而「死路尽头往墙里挖」在几何上天然成立：死路只有一个出口，往里挖不会打通别的区域。
+// 硬约束（不满足就跳过，不硬挖）：
+//   ① 第二格必须在界内（x1..9 / y1..13）；② 第二格的其它三面必须是墙（挖出来才是一间密室，
+//   不是一条通到别处的走廊）；③ 这条死路尽头不能已经站着东西（怪/道具/门）。
+function addSecret(g, plan, errs) {
+  if (!plan.secret) return;
+  const item = plan.secretItem || 'c';
+  const H = ROWS; const W = COLS;
+  const open = (x, y) => y >= 0 && y < H && x >= 0 && x < W && g[y][x] !== '#';
+  // 放宽版候选：不要求「死路」，只要「一格地板 + 一面墙 + 墙后还有一格界内空间」。
+  // 五版地图的死路大多是袋（房间），没有 1 格宽的胡同，按死路找会一层都找不到。
+  const cands = [];
+  for (let y = 1; y < H - 1; y++) {
+    for (let x = 1; x < W - 1; x++) {
+      if (g[y][x] !== '.') continue;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const wx = x + dx; const wy = y + dy;
+        const ix = x + dx * 2; const iy = y + dy * 2;
+        if (ix < 1 || ix > W - 2 || iy < 1 || iy > H - 2) continue;
+        if (g[wy][wx] !== '#' || g[iy][ix] !== '#') continue;
+        // 密室除了开口那一面，其它三面必须都是墙——否则挖出来是走廊不是密室
+        let walls = 0;
+        for (const [ax, ay] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          if (ix + ax === wx && iy + ay === wy) continue;
+          if (!open(ix + ax, iy + ay)) walls++;
+        }
+        if (walls < 3) continue;
+        // 别贴着出入口挖：上楼/入口上下两格以内跳过
+        let nearEnd = false;
+        for (let yy = 0; yy < H; yy++) for (let xx = 0; xx < W; xx++) {
+          if (g[yy][xx] !== 'u' && g[yy][xx] !== 'n' && g[yy][xx] !== '@') continue;
+          if (Math.abs(xx - ix) + Math.abs(yy - iy) <= 2) nearEnd = true;
+        }
+        if (nearEnd) continue;
+        cands.push({ x, y, wx, wy, ix, iy, depth: Math.abs(y - 7) * 2 + Math.abs(x - 5) });
+      }
+    }
+  }
+  if (!cands.length) { errs.push('secret：这一层找不到可挖的墙'); return; }
+  cands.sort((a, b) => b.depth - a.depth);
+  const c = cands[0];
+  g[c.wy][c.wx] = 'x';
+  g[c.iy][c.ix] = item;
+  plan._secretAt = [c.wx, c.wy, c.ix, c.iy];
+}
+
+// 结构自检：连通性 / 出入口数量 / 门的位置 / 元素数量
 function audit(plan, map) {
   const errs = [];
   const ch = (c) => {
