@@ -1003,6 +1003,20 @@ ok(prepTry && prepCatch, 'openPrep 装配段有 catch，且 catch 里一定先�
     `残影参数够密（间距 ${tgap || '?'} 格 ≤0.32 / 寿命 ${tlife || '?'}ms ≥450 / 上限 ${tmax || '?'} 点 ≥8）`);
   ok(/GAME_DATA\.trail/.test(noCmtR) && !/HERO_TRAIL_(MS|GAP|MAX)/.test(noCmtR),
     '残影参数只有 data.js 一份（渲染层读 GAME_DATA.trail，不再抄第二份常数）');
+  // 渲染降级链（2026-12-01 用户报「遇到公主姐姐之后棋盘变成一片暗格子」）：
+  // 那一格不是特效坏了，是**某一帧抛错**把整帧带走，只剩 rescue 的素底。四条契约：
+  //   ①单格兜底 safeCell（怪/道具/门/梯/商人/妹妹都过它）②安全帧（跳装饰层）③rescue 复用静态层 ④缺行缺格按墙读
+  ok(/function safeCell\(/.test(noCmtR)
+    && /safeCell\(ch, \(\) => drawMonster\(/.test(noCmtR)
+    && /safeCell\(ch, \(\) => drawSister\(/.test(noCmtR),
+    '单格绘制有 safeCell 兜底（一只怪画崩不许带走整帧）');
+  ok(/draw\(state, true\)/.test(noCmtR) && /const deco = !safe/.test(noCmtR),
+    '整帧抛错时先重画「安全帧」（跳过装饰层），不是直接掉到素底');
+  ok(/if \(bgCanvas && bgCanvas\.width > 0[\s\S]{0,80}drawImage\(bgCanvas/.test(noCmtR)
+    && /painted = true/.test(noCmtR),
+    'rescue 优先复用静态层（真砖墙），只有静态层也没了才铺素底');
+  ok(/const ch = \(row && row\[x\]\) \|\| '#'/.test(noCmtR),
+    '实体层缺行缺格按墙读（旧档/坏图不再 TypeError 整帧白给）');
   ok(!/ctx\.drawImage\(bgCanvas/.test(noCmtR) || /if \(bgCanvas && bgCanvas\.width > 0/.test(noCmtR),
     '空/零尺寸的静态层不许直接 drawImage（会抛 InvalidStateError 打断整帧）');
 }
