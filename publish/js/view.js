@@ -164,6 +164,15 @@
       : `最近的一台秤在下面第 ${gap} 层。再往上一直到塔的尽头，一间也没有了。`);
   // 「今日」档把别的日子的挑战行筛掉时，得说清它们去了哪：一行字，不新增档位、不新增可点项。
   const NOTE_STALE = (n) => `名录里另有 ${n} 条挑战是别的日子的——「全部」档还看得见。`;
+  // 名录只留「这个人最新一条」⇒ 同一位朋友换了更浅的一局贴进来时，榜上他那行会静默变浅。
+  // 这件事必须当场说出来（判定与文案都在这里，渲染层只负责塞进榜面板那一行）。
+  const NOTE_REPLACED = (label) => `（上次那条 ${label} 更深，榜上按最新算）`;
+  function replacedNote(prev, rec, label) {
+    const a = (prev && prev.floor) || 0;
+    const b = (rec && rec.floor) || 0;
+    if (!prev || a <= b) return ''; // 没变浅就没有要解释的事（一样深也不必提）
+    return NOTE_REPLACED(label(a));
+  }
   // 一个人在这份名录里的身份键：自己 / 有名字的好友（微信昵称）/ 无名的贴码行（只能按码区分）。
   // 为什么需要它：微信好友榜每次回的是「这位好友的最新成绩」，同一个人换一次成绩就换一个 code，
   // 而名录与榜单原先只按 code 去重 —— 一位好友连爬三天就在榜上占三行，把别人挤到十名开外。
@@ -1455,6 +1464,23 @@
     const arr = dedupeRivals(list);
     return arr.length > c ? arr.slice(arr.length - c) : arr;
   }
+  // 「这个人上一次留在这里的那条」：写盘按「同一个人只留最新一条」收（见 dedupeRivals），
+  // 所以一位朋友换一局（换了 code、名字没变）贴进来时，他**更深的旧成绩会被顶掉**。
+  // 顶掉这件事本身不改（最新一条与微信好友榜同口径），但回执得说出来——否则榜上那行静默变浅，
+  // 玩家只会以为榜算错了。
+  // 取「最深的那条」而不是「最新那条」：榜上他那行画的是这个人**最好**那一局（boardModel 先排序再折叠），
+  // 会变浅的正是那个深度；拿最新一条去比，报出来的数可能不是玩家屏幕上看到的那个。
+  function replacedBy(list, rec) {
+    const k = personKey(rec);
+    if (!k) return null;
+    const arr = Array.isArray(list) ? list : [];
+    let hit = null;
+    for (let i = 0; i < arr.length; i++) {
+      if (personKey(arr[i]) !== k) continue;
+      if (!hit || (arr[i].floor || 0) > (hit.floor || 0)) hit = arr[i];
+    }
+    return hit;
+  }
 
   // 落地后把参数冲掉（相对地址即可，交给 replaceState）：刷新不该再收一次、也不该重复弹提示
   function withoutRival(href) {
@@ -1471,8 +1497,8 @@
   }
 
   return {
-    boardModel, shopModel, codexModel, lossModel, CODEX_CHARS, drySupplyStallLine,
-    rivalLink, withoutRival, rivalFromSearch, RIVAL_CAP, capRivals, dedupeRivals, personKey,
+    boardModel, shopModel, codexModel, lossModel, CODEX_CHARS, drySupplyStallLine, replacedNote,
+    rivalLink, withoutRival, rivalFromSearch, RIVAL_CAP, capRivals, dedupeRivals, replacedBy, personKey,
     altarModel, echoModel, eventModel, shortfallText,
     endScoreModel, emberDetailModel, emberDetailHtml, winBrief, deathBrief, briefModel, hintSweep, HINT_TTL,
     sealOf, nextSealHint, sealTarget, emberModel,
