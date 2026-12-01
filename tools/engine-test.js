@@ -124,7 +124,7 @@ const plain = (function () {
   return p;
 })();
 const warded = E.predict('F');
-ok(plain.damage > 0 && warded.damage === Math.floor(plain.damage * 0.88), '守誓之盾让承伤 −12%');
+ok(plain.damage > 0 && warded.damage === Math.floor(plain.damage * D.relics.ward.takeMul), '守誓之盾让承伤 −12%');
 
 // ---------- 6. 商店与动态价格 ----------
 const mPos = findTile('M');
@@ -951,7 +951,7 @@ E.grantBlock();
 ok(E.canBlock(), '铁壁之誓：格挡照常可用');
 s.hp = 5000; s.x = 2; s.y = 3;
 const guardPred = E.predict('A').damage;
-ok(guardPred === Math.max(1, Math.round(noVowDmg * 0.88)), '铁壁之誓：预计承伤 −12%');
+ok(guardPred === Math.max(1, Math.round(noVowDmg * D.vows.guard.takeMul)), '铁壁之誓：预计承伤 −12%');
 const gRes = E.fight(0, -1);
 ok(gRes.damage === guardPred, '铁壁之誓：实战承伤与预判同一个数（乘区不再分裂）');
 

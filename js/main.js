@@ -1560,6 +1560,18 @@
     box._id = kind + ':' + id;
   }
 
+  // 2026-12-01 22:0x：详情条一进流，`#colBody` 就被 flex 压矮，被点的那张卡常正好落到新的
+  // 视口下沿之外（15:0x 实拍：卡名还在、描述被切半行；能自己滑，所以不是卡死）。
+  // 这里把卡「就地拉到可见」。手算 scrollTop 而不调 scrollIntoView：面板本身短，要一按到位
+  // （同上面 `colJump` 的写法），也免得 scrollIntoView 连带把整页/弹层滚一下。
+  function keepCardVisible(area, card) {
+    if (!area || !card || !area.contains(card)) return;
+    const box = area.getBoundingClientRect();
+    const t = card.getBoundingClientRect();
+    if (t.bottom > box.bottom - 4) area.scrollTop += t.bottom - box.bottom + 4;
+    else if (t.top < box.top + 4) area.scrollTop += t.top - box.top - 4;
+  }
+
   function openCollection() {
     const mem = Meta.memory;
     const card = (kind, id, r, on, extraCls) => `<button type="button" class="col-card ${on ? 'got' : 'off'}${extraCls ? ' ' + extraCls : ''}" data-kind="${kind}" data-id="${id}">
@@ -1623,6 +1635,7 @@
         const box = $('colDetail');
         if (box && box.classList.contains('show') && box._id === key) { box.classList.remove('show'); return; }
         showColDetail(b.dataset.kind, b.dataset.id);
+        keepCardVisible(el.colBody, b);
         Sound.play('talk');
       });
     });
@@ -1642,6 +1655,7 @@
         renderRich(box.querySelector('.cd-desc'), on ? def.desc : '还没解锁——' + def.desc);
         replayColDetail(box);
         box._id = key;
+        keepCardVisible(el.colBody, b);
         Sound.play('talk');
       });
     });

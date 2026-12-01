@@ -1099,7 +1099,7 @@
     // 缠斗：故意拖长这一场，让对方多一次出手机会（多挨一轮）
     const hits = tangle ? hitsBase + 1 : hitsBase;
     let damage = hits * per;
-    if (damage > 0 && hasRelic('ward')) damage = Math.max(1, Math.floor(damage * 0.88));
+    if (damage > 0 && hasRelic('ward')) damage = Math.max(1, Math.floor(damage * D.relics.ward.takeMul));
     // 铁壁之誓：每场承伤 −12%。写进基础承伤，预测 / 实战 / 缠斗账读的是同一个数
     if (damage > 0 && vow() === 'guard') damage = Math.max(1, Math.round(damage * D.vows.guard.takeMul));
     // 开局三路的难度乘区（利刃 +10% / 重压 +20%）：只加怪物伤害，同样写进基础承伤
@@ -1147,7 +1147,7 @@
       const per = Math.max(0, m.atk - myDef) * (tr === 'double' ? 1.7 : 1);
       const hits = tr === 'first' ? rounds : Math.max(0, rounds - 1);
       let dmg = hits * per;
-      if (dmg > 0 && hasRelic('ward')) dmg = Math.max(1, Math.floor(dmg * 0.88));
+      if (dmg > 0 && hasRelic('ward')) dmg = Math.max(1, Math.floor(dmg * D.relics.ward.takeMul));
       if (dmg > 0 && vow() === 'guard') dmg = Math.max(1, Math.round(dmg * D.vows.guard.takeMul));
       const vdm = D.vows[vow()];
       if (dmg > 0 && vdm && vdm.dmgMul && vdm.dmgMul !== 1) dmg = Math.max(1, Math.round(dmg * vdm.dmgMul));

@@ -140,6 +140,9 @@ const hasRelic = (id) => USE_RELIC && !!s.flags['relic_' + id];
 // 旧版那套「慈悲攻−3 / 铁壁×1.18 / 苦行回血 / 物价惩罚」已经全部作废，别再照着旧读数调平衡。
 const VOWDEF = D.vows[VOW] || D.vows.none;
 const DMG_MUL = VOWDEF.dmgMul || 1;
+// 守誓之盾的承伤乘区：与引擎同读 D.relics.ward.takeMul 一处（2026-12-01 22:0x 收口），
+// 别再在这儿抄字面量 —— 抄了就等于有两份「−12%」。
+const WARD_TAKE = D.relics.ward.takeMul;
 function applyVow(d) {
   let x = d;
   if (x > 0 && VOW === 'guard') x = Math.max(1, Math.round(x * D.vows.guard.takeMul));
@@ -165,13 +168,13 @@ function predict(ch) {
   if (TANGLE && per > 0 && m.exp > 0 && s.level < D.levelExp.length + 1) {
     const hitsT = hits + TANGLE_HIT;
     let dmgT = hitsT * per;
-    if (hasRelic('ward')) dmgT = Math.max(1, Math.floor(dmgT * 0.88));
+    if (hasRelic('ward')) dmgT = Math.max(1, Math.floor(dmgT * WARD_TAKE));
     dmgT = applyVow(dmgT);
     tangled = TANGLE_SAFE ? dmgT <= s.maxHp * 0.6 : s.hp > dmgT;
   }
   if (tangled) hits += TANGLE_HIT;
   let damage = hits * per;
-  if (damage > 0 && hasRelic('ward')) damage = Math.max(1, Math.floor(damage * 0.88));
+  if (damage > 0 && hasRelic('ward')) damage = Math.max(1, Math.floor(damage * WARD_TAKE));
   if (damage > 0 && hasRing('bell') && m.boss) damage = Math.round(damage * 0.92);
   // 誓约乘区写进基础承伤（与引擎 predictBase 同源），生死判定与面板读的是同一个数
   damage = applyVow(damage);

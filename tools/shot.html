@@ -1550,7 +1550,19 @@
         // 列表态看不见它，而它 2026-12-01 刚从「42% 右对齐窄列」改成整幅一行。
         if (q.get('detail') === '1') {
           const cw = d.querySelector('.col-card[data-kind="relic"][data-id="ward"]');
-          if (cw) { cw.click(); await wait(320); }
+          if (cw) {
+            const area0 = d.getElementById('colBody');
+            const before = area0 ? area0.scrollTop : 0;
+            cw.click(); await wait(320);
+            // 「被点的那张卡还在视口里吗」（2026-12-01 22:0x）：详情条一进流，`#colBody` 就按 flex
+            // 变矮，卡会被新的下沿切掉半行。判据取「卡底不出视口 + 卡顶不进上沿」，并把这次补滚
+            // 的位移一起报出来（`scroll>0` 就说明修之前确实是切着的）。
+            const cb = area0.getBoundingClientRect();
+            const cr = cw.getBoundingClientRect();
+            const inside = cr.bottom <= cb.bottom + 1 && cr.top >= cb.top - 1;
+            q2push('colKeep=' + (inside ? 'in' : 'cut' + Math.round(cr.bottom - cb.bottom))
+              + ' scroll=' + Math.round(area0.scrollTop - before));
+          }
         }
         // 提示行口径验证写进外层 err（dump-dom 不展开 iframe 内 DOM）
         const hintTxt = (d.getElementById('colHint') || {}).textContent || '';

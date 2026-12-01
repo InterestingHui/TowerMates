@@ -1958,6 +1958,17 @@ ok(evGone.every((w) => mainSrc.indexOf(w) < 0), '三块面板的文案与「缺�
 ok(mainSrc.indexOf('Engine.eventShortfall') >= 0, '缺多少由引擎判（唯一判据），不是展示层自己乘减');
 ok(viewSrc.indexOf('Engine.') < 0 && viewSrc.indexOf('eventCost') < 0, 'view.js 仍不碰引擎（判据在引擎，文案在视图）');
 
+// 图鉴详情条会按 flex 压矮列表（2026-12-01 22:0x 打磨）：被点的那张卡会被新的下沿切掉半行
+// （15:0x 实拍）。修法是把卡就地拉到可见，两条入口（藏品卡 / 成就卡）都得调它——只修一条，
+// 另一条就还留着同一处。这里钉住「两条都调」+「补滚是手算 scrollTop 而不是 scrollIntoView」。
+{
+  const mainSrc2 = stripComments(require('fs').readFileSync(require('path').join(__dirname, '..', 'js', 'main.js'), 'utf8'));
+  ok(/function keepCardVisible\(area, card\)[\s\S]{0,400}?area\.scrollTop \+=/.test(mainSrc2),
+    '图鉴列表的「把被点的卡拉回视口」是手算 scrollTop（面板短，要一按到位）');
+  ok((mainSrc2.match(/keepCardVisible\(el\.colBody, b\)/g) || []).length === 2,
+    '藏品卡与成就卡两条入口都调 keepCardVisible（只修一条等于没修）');
+}
+
 // ---------- 图鉴：顺序 / 承伤档位 / 边际收益（第七刀，此前只能靠截图看「画出来的字」） ----------
 const CX_MON = {
   a: { name: '甲', emoji: '🅰', kind: '活', hp: 10, atk: 5, def: 1, gold: 3, exp: 2, trait: 'first' },
@@ -4377,6 +4388,20 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
     [sim2, /s\.atk \+= 2; s\.def \+= 2/, 'sim 无名之誓写死 +2/+2'],
   ];
   for (const [src, re, why] of stale) ok(!re.test(src), `誓约数值只有 data 一个来源：${why}`);
+
+  // 守誓之盾（2026-12-01 22:0x 自动轮）：与誓约同型的坑——0.88 曾在引擎实战 / 引擎预估 / sim 里
+  // 各抄一份（三处），改一处另两处不动。现在收进 D.relics.ward.takeMul，这里同时验「数在」
+  // 「字跟着数」「旧字面量绝迹」三件。
+  const wardBlk = (dataSrc2.match(/ward:\s*\{[\s\S]{0,300}?tail:/) || [''])[0];
+  const wardTake = Number((wardBlk.match(/takeMul:\s*([0-9.]+)/) || [])[1]);
+  ok(wardTake > 0.7 && wardTake < 1, `守誓之盾的 takeMul 落在 (0.7, 1)（实际 ${wardTake || '缺'}）`);
+  ok(wardBlk.includes(`承伤 −${Math.round((1 - wardTake) * 100)}%`), '守誓之盾的说明与 takeMul 同源');
+  const wardStale = [
+    [eng2, /Math\.floor\(damage \* 0\.88\)/, '引擎实战承伤写死 0.88'],
+    [eng2, /Math\.floor\(dmg \* 0\.88\)/, '引擎预估承伤写死 0.88'],
+    [sim2, /Math\.floor\((?:damage|dmgT) \* 0\.88\)/, 'sim 承伤写死 0.88'],
+  ];
+  for (const [src, re, why] of wardStale) ok(!re.test(src), `守誓之盾的承伤乘区只有一个来源：${why}`);
 }
 
 // 玩法卡（2026-12-01 自动轮）：这张卡的正文从 index.html 搬进了 data.howtoText()。
