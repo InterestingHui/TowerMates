@@ -4545,6 +4545,19 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
     '「下一件」的去处线索最多两行，不许单行省略号吃掉楼层名单');
 }
 
+// ── 顶栏遗物条：宁可折行，不许静默裁切（2026-12-02 加练·美术焦点B 实拍发现）──
+// 病根：`.relics{flex:1}` 的 flex-basis 是 0 ⇒ 条子被压到行内剩余宽度，而 chip 写死 20px、
+// 既不换行也不收缩，多出来的直接顶出顶栏右缘被 #topbar 裁掉（320 屏拿到第 9 件时最后一枚
+// 右缘 305 越过行右缘 297，半格没了）。像素量具是 tools/topbar-fit.html（进 regress 的 okTopbar），
+// 这里钉住 CSS 的三条前提：能折行、能收缩、不许退回 basis 0 的写法。
+{
+  const relicRule = (cssSrc.match(/(?:^|\n)\.relics \{([\s\S]*?)\}/) || [])[1] || '';
+  ok(/flex-wrap:\s*wrap/.test(relicRule), '顶栏遗物条允许条内折行（放不下就顶出右缘 = 裁掉玩家拿到的遗物）');
+  ok(/min-width:\s*0/.test(relicRule), '顶栏遗物条带 min-width:0——flex 子项不加它压根缩不下去');
+  ok(!/flex:\s*1\s*;/.test(relicRule) && /flex:\s*1 1 auto/.test(relicRule),
+    '顶栏遗物条是 `flex: 1 1 auto`，不许退回 `flex: 1`（basis 0 + 不换行 = 静默裁切）');
+}
+
 // 旧档迁移（2026-12-01）：46 层重画之后，老玩家回来时 maps 还是「22 层 × 11×11」。
 // 从前是整份拒收（进度没了、首页还写「存档损坏」）。现在两条路：旧尺寸救回、真坏档拒收。
 // 这里用**真 data.js** 钉三条，避免下次再改地图时这段悄悄失效。
@@ -4608,6 +4621,17 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
     'forge：vault 袋内落金币必须先找空地，不许直接写「o」盖掉设计稿');
 }
 
+// ── 「血薄了」三档信号共用一个阈值（2026-12-02 换视角诊断）──
+// 曾分别写 25 / 30 / 30：26% 时血条常态色而状态句已经写「快撑不住了」，信号互相打脸。
+{
+  const m = mainSrc;
+  ok(/const HP_LOW = (\d+);/.test(m), '「血薄了」的阈值提成了具名常量 HP_LOW');
+  const uses = (m.match(/pct <= HP_LOW/g) || []).length;
+  ok(uses >= 3, `血条脉动 / 立绘 sad / 状态句三处都读 HP_LOW（实 ${uses} 处）`);
+  ok(!/pct <= 25/.test(m) && !/pct <= 30/.test(m), '三处不再各写各的数（25 / 30 一个都不许留）');
+}
+
 console.log(`挑战码 / 触控 / 桥接 / 视图模型单测：${pass} 项通过${bad ? `，${bad} 项失败` : ''}`);
 
 process.exit(bad ? 1 : 0);
+

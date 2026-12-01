@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html><head><meta charset="UTF-8"><title>topbar-fit</title>
+<style>body{margin:0;background:#05070c;color:#8ef;font:12px monospace}#f{height:820px;border:0;position:absolute;left:-9999px}</style>
+</head><body>
+<iframe id="f" src="/index.html"></iframe>
+<pre id="out">…</pre>
+<script>
+// 顶栏收纳闸门：钥匙 + 遗物 + 锁环 + 徽记四组塞进 `.keys` 这一行时，
+// 任何一组的右缘都不许越过顶栏右缘（越过＝被 #topbar 裁掉，玩家看不见自己拿到了什么）。
+//
+// 病根（2026-12-02 03:0x 加练·美术焦点B 实测）：`.relics { flex: 1 }` 的 flex-basis 是 0，
+// 于是遗物条会**缩到行内剩余宽度**、里面的 chip 不换行也不缩 —— 第 9 件之后每多一件就往外多探 24px，
+// 右缘被顶栏裁掉半格（360 屏 12 件时最后一枚只剩 1/3）。缩到 0 的 flex 容器 + 固定宽子元素 = 静默裁切。
+// 由 tools/regress.js 按 320 / 360 / 430 三档宽度各跑一遍（?w=320 等）。
+const W = Number(new URLSearchParams(location.search).get('w') || 375);
+const f = document.getElementById('f');
+f.style.width = W + 'px';
+const out = document.getElementById('out');
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+// 一局真实上限 9 件（数据全表 12 件更狠，两档都量）
+const COUNTS = [9, 12];
+(async () => {
+  const rows = [], bits = [];
+  const one = (cond, name, detail) => {
+    bits.push(cond ? 1 : 0);
+    rows.push((cond ? 'PASS|' : 'FAIL|') + name + '|' + detail);
+  };
+  try {
+    await wait(1600);
+    const w = f.contentWindow, d = f.contentDocument;
+    const bar = d.getElementById('topbar');
+    const keys = bar.querySelector('.keys');
+    const relicRow = d.getElementById('relicRow');
+    const ringRow = d.getElementById('ringRow');
+    const pipRow = d.getElementById('pipRow');
+    // 锁环与徽记按真实态的节点类名注入（不是伪造新元素，量的是它们自己的宽度）
+    ringRow.innerHTML = ['twice', 'spare', 'compass']
+      .map((id) => '<span class="ring-chip" data-ring="' + id + '">◎</span>').join('');
+    pipRow.querySelectorAll('.compasspip').forEach((p) => { p.hidden = false; });
+    pipRow.querySelector('#blockPip').hidden = false;
+    const R = (el) => el.getBoundingClientRect();
+    for (const n of COUNTS) {
+      relicRow.innerHTML = Array.from({ length: n }, () => '<span class="relic on">🛡</span>').join('');
+      await wait(120);
+      const kr = R(keys), tr = R(bar);
+      const groups = [['遗物', relicRow], ['锁环', ringRow], ['徽记', pipRow]];
+      groups.forEach(([name, el]) => {
+        const r = R(el);
+        one(r.right <= tr.right + 0.5, W + ' 宽 · ' + n + ' 件 · ' + name + '不越顶栏右缘',
+          'right=' + Math.round(r.right) + ' bar=' + Math.round(tr.right));
+        one(r.right <= kr.right + 0.5, W + ' 宽 · ' + n + ' 件 · ' + name + '不越行右缘',
+          'right=' + Math.round(r.right) + ' keys=' + Math.round(kr.right));
+      });
+      const clip = relicRow.scrollWidth - relicRow.clientWidth;
+      one(clip <= 1, W + ' 宽 · ' + n + ' 件 · 遗物条自身不裁切',
+        'scrollW=' + relicRow.scrollWidth + ' clientW=' + relicRow.clientWidth);
+      // 顶栏自身也不许被内容顶破（overflow:hidden 会把它变成裁刀）
+      one(bar.scrollWidth <= bar.clientWidth + 1, W + ' 宽 · ' + n + ' 件 · 顶栏无横向溢出',
+        'scrollW=' + bar.scrollWidth + ' clientW=' + bar.clientWidth);
+    }
+    out.textContent = rows.join('\n') + '\nTOPBARFIT|' + bits.join('');
+    // 诊断：折叠态也能看出「为什么没换行」（父级 flex 属性 / 各组自身宽度）
+    const cs = w.getComputedStyle(keys);
+    out.textContent += '\nDIAG|keys.flexWrap=' + cs.flexWrap + ' w=' + Math.round(R(keys).width)
+      + '|relics.flex=' + w.getComputedStyle(relicRow).flex + ' w=' + Math.round(R(relicRow).width)
+  } catch (e) {
+    out.textContent = 'ERR|' + (e && e.message ? e.message : e);
+  }
+})();
+</script>
+</body></html>

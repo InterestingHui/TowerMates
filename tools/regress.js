@@ -455,6 +455,36 @@ if (!process.argv.includes('--no-shot')) {
         geomLine = parts.join(' · ');
         console.log((okGeom ? '✓' : '✗') + ` 浮层几何 ${geomLine}`);
       }
+      // 顶栏收纳：钥匙 + 遗物 + 锁环 + 徽记四组塞进 `.keys` 一行时，谁都不许越过顶栏右缘。
+      // 2026-12-02 加练·美术焦点B 实测（tools/topbar-fit.html）：`.relics{flex:1}` 的 basis 是 0，
+      // 条子被压到行内剩余宽度、chip 又不换行不缩 ⇒ 320 屏第 9 件起最后一枚右缘 305 越过行右缘 297，
+      // 被 #topbar 静默裁掉。修法＝让 chip 在条内折行（flex-wrap + min-width:0）。
+      console.log('== 附加 · 顶栏收纳自检（320/360/430，9 件与 12 件遗物）==');
+      let okTopbar = true, topbarLine = '';
+      {
+        const os = require('os');
+        const args = (w) => [
+          '--headless=new', '--disable-gpu', '--no-sandbox', '--no-first-run', '--disable-extensions',
+          '--user-data-dir=' + path.join(os.tmpdir(), 'tm-topbar-' + process.pid + '-' + w),
+          '--virtual-time-budget=60000',
+          '--dump-dom', `http://127.0.0.1:${PORT}/tools/topbar-fit.html?w=${w}`,
+        ];
+        const read = (w) => {
+          const p = spawnSync(chrome, args(w), { encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 });
+          const t = p.stdout || '';
+          const bits = /TOPBARFIT\|([01]+)/.exec(t);
+          return { pass: /TOPBARFIT\|1+\b/.test(t) && bits && !/0/.test(bits[1]), bits: bits ? bits[1] : '' };
+        };
+        const parts = [];
+        for (const w of [320, 360, 430]) {
+          let r = read(w);
+          if (!r.bits) r = read(w);
+          okTopbar = okTopbar && r.pass;
+          parts.push(`${w}:${r.bits ? (r.bits.match(/1/g) || []).length + '/' + r.bits.length : '读数失败'}`);
+        }
+        topbarLine = parts.join(' · ');
+        console.log((okTopbar ? '✓' : '✗') + ` 顶栏收纳 ${topbarLine}`);
+      }
       // 榜单列几何：六格在窄屏放不放得下（2026-11-28 加练·美术焦点B 实拍发现两处溢出：
       // 320 档「用时」44px 装 48px、341–390 档勇者脚注被硬切半个字）。此前全套截图只有 430 一档，
       // 三档断点里有两档从来没被看过。三档各跑一遍：320（丢「步」列）/ 360（Android 常见）/ 390（iPhone）。
@@ -1353,8 +1383,8 @@ if (!process.argv.includes('--no-shot')) {
       const ptsize = run(process.execPath, ['tools/portrait-size-check.js']);
       const okPtSize = ptsize.code === 0;
       console.log((okPtSize ? '✓' : '✗') + ' portrait-size-check.js' + (okPtSize ? '' : '\n' + ptsize.out));
-      const all = okFuzz && okCheck && okSim && okSkip && okRoute && okTest && okCode && okBsim && okOd && okUi && okTrail && okSmoke && okStable && okPtSize && okProbe && okAds && okGeom && okBdGeom && okIntro && okWxb && okNew && okWx && okSwordGate && okPace && okDaily && okVowFirst && okZeal && okFinal && okTangle && okGuard && okThreat && okVp && okVm && okTap && okContrast && okMotion && okSfx && okRm && okErr && okSto && okTime && okTab && okTower2 && bad === 0;
-      if (!all) console.log('  闸门明细:', JSON.stringify({ okCheck, okSim, okSkip, okRoute, okTest, okCode, okBsim, okOd, okUi, okTrail, okSmoke, okProbe, probeA3, okAds, adsLine, okGeom, geomLine, okBdGeom, bdGeomLine, okIntro, introLine, okWxb, wxbLine, okNew, newLine, okWx, okSwordGate, okPace, paceLine, okDaily, dailyLine, okVowFirst, vowFirstLine, okZeal, zealLine, okFinal, finalLine, okTangle, tangleLine, okGuard, guardLine, okThreat, threatLine, okVp, vpLine, okVm, vmLine, okTap, tapLine, okContrast, contrastLine, okMotion, motionLine, okSfx, sfxLine, okRm, rmLine, okErr, errLine, okSto, stoLine, okTime, timeLine, okTab, tabLine, okTower2, towerLine, okFuzz, fzMax, bad }));
+      const all = okFuzz && okCheck && okSim && okSkip && okRoute && okTest && okCode && okBsim && okOd && okUi && okTrail && okSmoke && okStable && okPtSize && okProbe && okAds && okGeom && okBdGeom && okTopbar && okIntro && okWxb && okNew && okWx && okSwordGate && okPace && okDaily && okVowFirst && okZeal && okFinal && okTangle && okGuard && okThreat && okVp && okVm && okTap && okContrast && okMotion && okSfx && okRm && okErr && okSto && okTime && okTab && okTower2 && bad === 0;
+      if (!all) console.log('  闸门明细:', JSON.stringify({ okCheck, okSim, okSkip, okRoute, okTest, okCode, okBsim, okOd, okUi, okTrail, okSmoke, okProbe, probeA3, okAds, adsLine, okGeom, geomLine, okBdGeom, bdGeomLine, okTopbar, topbarLine, okIntro, introLine, okWxb, wxbLine, okNew, newLine, okWx, okSwordGate, okPace, paceLine, okDaily, dailyLine, okVowFirst, vowFirstLine, okZeal, zealLine, okFinal, finalLine, okTangle, tangleLine, okGuard, guardLine, okThreat, threatLine, okVp, vpLine, okVm, vmLine, okTap, tapLine, okContrast, contrastLine, okMotion, motionLine, okSfx, sfxLine, okRm, rmLine, okErr, errLine, okSto, stoLine, okTime, timeLine, okTab, tabLine, okTower2, towerLine, okFuzz, fzMax, bad }));
       console.log(all ? '✓ 质量闸门通过' : '✗ 质量闸门有失败项');
       process.exit(all ? 0 : 1);
     })();
