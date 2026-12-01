@@ -1245,6 +1245,16 @@
     const ch = tile(nx, ny);
     if (ch === '#') return { type: 'blocked', msg: '石墙挡住了去路' };
 
+    // 暗墙（2026-12-01）：看着是墙，撞一下就塌。经典魔塔的「密道」——玩家得主动去撞。
+    // 不移动、不消耗回合，只把这一格改成地面并留一条 flag 给成就/提示用。
+    // 点击寻路不会穿过它（看得见的是墙），所以要玩家自己点那面墙。
+    if (ch === 'x') {
+      setTile(nx, ny, '.');
+      s.flags.secretFound = (s.flags.secretFound || 0) + 1;
+      saveSoon();
+      return { type: 'open', msg: '这面墙是空的——一推就塌了', good: true };
+    }
+
     // 塔的碑文：立在路边的石碑，不可通行；走到旁边（撞它）读一遍
     if (ch === '!') {
       if (!s.flags.steleRead) {
