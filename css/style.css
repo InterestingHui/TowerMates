@@ -857,7 +857,8 @@ body.ad-demo .ad-cta::after {
   cursor: pointer;
   min-height: 104px;
   position: relative;
-  overflow: hidden;
+  /* 2026-12-01：立绘要从上沿探出，这一层不能再裁（内容本身不会溢出，圆角与阴影不受影响） */
+  overflow: visible;
 }
 .dlg-box::before {
   content: "";
@@ -865,9 +866,14 @@ body.ad-demo .ad-cta::after {
   background: linear-gradient(180deg, transparent, var(--gold), transparent);
   opacity: 0.5;
 }
-/* 2026-12-01：84 → 100（用户：立绘槽本身可以放大一点）。实测 96–104 是甜点：
-   文字区还有 288px（长句不会多出一行），脸再大 19%；112 起长句开始换行，作废。 */
-.dlg-portrait { width: 100px; flex: none; display: flex; align-items: flex-end; }
+/* 2026-12-01：84 → 100 → **140 + 上沿探出**（用户先说「槽可以放大」，再说「就按你说的全做」）。
+   要点：立绘不再被对话框裁在框里，而是**从框的上沿探出来**（galgame 的老办法）——
+   槽 140 时立绘高 175，对话框内容区只有 ~126，多出来的 49px 向上溢出，
+   所以既拿到了 140px 的脸，又不用把对话框撑高、不用改一屏几句文案。
+   代价：`.dlg-box` 必须放弃 overflow:hidden。对白内容本来就不溢出，圆角背景不受影响。 */
+.dlg-portrait { width: 140px; flex: none; display: flex; align-items: flex-end; position: relative; }
+/* 立绘绝对定位贴底：高度 = 140 × 1.25 = 175，超出对话框的部分向上长出去 */
+.dlg-portrait .pt { position: absolute; left: 0; bottom: 0; width: 100%; }
 .dlg-portrait:empty { display: none; }
 .dlg-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .dlg-who {
@@ -892,6 +898,9 @@ body.ad-demo .ad-cta::after {
   min-height: 48px;
   flex: 1;
   white-space: pre-wrap;
+  /* 2026-12-01：立绘槽 140 之后文字区只有 248px，长句会断出「一/分。」这种孤字。
+     text-wrap: pretty 让浏览器自己把断行往语义好的位置挪（Chrome 117+，不支持就退回普通断行）。 */
+  text-wrap: pretty;
 }
 .dlg-text.think { color: var(--muted); font-style: italic; }
 .dlg-box.narration .dlg-text { color: var(--muted); }
@@ -934,6 +943,8 @@ body.ad-demo .ad-cta::after {
   opacity: 0.55;
 }
 .overlay.dialog.inmap .dlg-portrait { width: 108px; }
+/* 画面内小对话不探出：这张屏上棋盘是主角，立绘只占一个角 */
+.overlay.dialog.inmap .dlg-portrait .pt { position: relative; bottom: auto; }
 .overlay.dialog.inmap .pt[data-char="weiluo"] .pt-img {
   /* 这一张是暗甲 + 铁锈，84px 下会糊成一块；只提她这一张，不动全作的立绘口径 */
   filter: brightness(1.22) contrast(1.05) drop-shadow(0 4px 10px rgba(0, 0, 0, 0.7));
@@ -1126,6 +1137,19 @@ html.fx-low .bd-shot { animation: sceneIn 0.9s ease-out both; }
    2026-12-01 用户点名「亮度不能调低一点吗」——压 11% 并把对比补回 3%，
    脸从「一块白」回到「有肤色、有鼻影」。作用范围是这张图在所有位置（图鉴/大图同样受益）。 */
 .pt[data-char="weiluo"] .pt-img { --lit: brightness(0.89) contrast(1.03); }
+
+/* 薇拉的取景（2026-12-01）：同一套办法。她是 3/4 身，头在 y 4%–24%、居中；
+   取原图 x 236–532 / y 30–400（头 + 肩 + 胸），259% 铺进槽里。
+   两姐妹对白里的取景一致，图鉴与大图仍是整张。 */
+.overlay.dialog .dlg-portrait .pt[data-char="vera"] { overflow: hidden; }
+.overlay.dialog .dlg-portrait .pt[data-char="vera"] .pt-img {
+  position: absolute;
+  width: 259%;
+  height: 259%;
+  left: -80%;
+  top: -8%;
+  object-fit: cover;
+}
 
 /* ================= 商店 ================= */
 .shop-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; gap: 10px; }
