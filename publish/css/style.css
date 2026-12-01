@@ -966,8 +966,10 @@ body.ad-demo .ad-cta::after {
 /* 画面内小对话不探出：这张屏上棋盘是主角，立绘只占一个角 */
 .overlay.dialog.inmap .dlg-portrait .pt { position: relative; bottom: auto; }
 .overlay.dialog.inmap .pt[data-char="weiluo"] .pt-img {
-  /* 这一张是暗甲 + 铁锈，84px 下会糊成一块；只提她这一张，不动全作的立绘口径 */
-  filter: brightness(1.22) contrast(1.05) drop-shadow(0 4px 10px rgba(0, 0, 0, 0.7));
+  /* 2026-12-01：注释与数值都过期了。旧注释写「这一张是暗甲 + 铁锈，84px 下会糊成一块」
+     并因此提亮 22%——那是上一代立绘。现在的图是白裙白脸，再提 22% 就是一块过曝的白，
+     反而把五官洗掉（用户报障「没有嘴巴」的另一半原因）。这一张不再额外提亮，只补阴影。 */
+  filter: contrast(1.04) drop-shadow(0 4px 10px rgba(0, 0, 0, 0.7));
 }
 .overlay.dialog.inmap .dlg-text { min-height: 42px; }
 
@@ -1132,33 +1134,16 @@ html.fx-low .bd-shot { animation: sceneIn var(--scene-in) ease-out both; }
 @keyframes ptIn { from { opacity: 0; transform: translateY(6px) scale(0.96); } }
 @keyframes ptBreath { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
 
-/* ================= 薇洛的取景（2026-11-30） =================
-   用户报障：「姐姐的脸还是很亮，小图看不清」。
-   诊断下来主因是**构图**：这张立绘是 3/4 全身，84px 的对白槽里脸只有 10px 高，
-   五官必然糊成一个白点——脸越亮越糊，因为亮部本身没有结构。
-   近景重画试过四版（三版 txt2img + 一版以薇拉为参考的 Qwen-Image-Edit），
-   近景下 FLUX 一律滑向写实厚涂（皮肤体积光 + 毛孔），与全作的赛璐璐立绘断裂得更厉害，作废；
-   像素级的高光压缩也试过（p95 251→227，>235 的像素从 27.9% 压到 0%），脸反而更平——
-   它的问题不是过曝，是正面平光本身没有信息。
-   所以最后只做一件事：**换取景**。同一张图按 270% 铺进来、对准头肩，
-   脸在 84px 里占约 43px，虹膜/睫毛/唇线/鼻影都读得出来；像素一个都没改。
-   用 absolute + 显式尺寸而不是 transform —— .pt-img 的呼吸动画独占 transform，
-   静态 scale 会被 ptBreath 覆盖掉。
-   作用域只到**对白槽**（.dlg-portrait）：图鉴里她该和别人同一种全身取景，
-   点击放大（.pt-zoom，320px）也是整张——那两处本来就看得很清，不该跟着变。 */
-.overlay.dialog .dlg-portrait .pt[data-char="weiluo"] { overflow: hidden; }
-.overlay.dialog .dlg-portrait .pt[data-char="weiluo"] .pt-img {
-  position: absolute;
-  width: 270%;
-  height: 270%;
-  left: -85%;
-  top: -1%;
-  object-fit: cover;
-}
-/* 亮度：她的白裙 + 白脸在槽里比同屏任何立绘都亮一档（实测皮肤 p50=192、p95=251）。
-   2026-12-01 用户点名「亮度不能调低一点吗」——压 11% 并把对比补回 3%，
-   脸从「一块白」回到「有肤色、有鼻影」。作用范围是这张图在所有位置（图鉴/大图同样受益）。 */
-.pt[data-char="weiluo"] .pt-img { --lit: brightness(0.89) contrast(1.03); }
+/* ================= 薇洛的取景（2026-11-30 立，2026-12-01 撤） =================
+   2026-11-30 那版这里是「同一张 3/4 身图按 270% 铺进槽里、对准头肩」的 CSS 裁切，
+   因为当时认为「近景下 FLUX 一律滑向写实厚涂」。2026-12-01 换过取景口令之后这条
+   结论不成立了：把 `three-quarter body` 从镜头段整段换掉（见 tools/cg-gen.js 的
+   PORTRAIT_BUST），anime 档一样出得干净赛璐璐胸像，脸占满上半幅。
+   ⇒ **资产自己就是胸像了，CSS 不该再裁一次**：再按 270% 铺一遍会把下巴和锁骨切掉，
+   对白槽里只剩一对眼睛和一道额带（用户报障「还是个斗篷、没有嘴巴」的直接观感来源）。
+   这里只留一条亮度补偿（白裙 + 白脸在同屏立绘里最亮），裁切整段删除。
+   `.pt[data-char="weiluo"] { overflow: hidden }` 一并撤掉：那是给裁切兜底用的。 */
+.pt[data-char="weiluo"] .pt-img { --lit: brightness(0.92) contrast(1.03); }
 
 /* 薇拉的取景（2026-12-01）：同一套办法。她是 3/4 身，头在 y 4%–24%、居中；
    取原图 x 236–532 / y 30–400（头 + 肩 + 胸），259% 铺进槽里。
