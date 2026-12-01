@@ -390,6 +390,36 @@ D.shop.forEach((it) => {
   if (it.relic && !D.relics[it.relic]) err(`商店商品 ${it.id} 指向未定义的遗物 ${it.relic}`);
 });
 
+// ---------- 钥匙账：门得稀缺，秤上那把才不是死货 ----------
+// 2026-12-01 16:xx：主塔货架**第一行**是「黄钥匙 20 金」，而全图 34 把黄钥匙对黄门 17 道
+// （2 倍富余，外加「刻痕之环」每 8 杀再送一把）⇒ 那一行永远点不动，却占着最显眼的位子。
+// 这把尺子只量两件可数的事，不猜「好不好玩」：
+// ①某种钥匙比它的门还少 ⇒ 必开的那几道门里可能有一道永远开不了（卡死，红）；
+// ②某种钥匙富余到 1.5 倍以上，就不许在秤上卖——卖的是「玩家已经有一堆的东西」（死货，红）。
+// 两种毛病都只能从「地图上有几把、几道门」推出来，所以它查的是数据，不是文案。
+const keyTally = {};
+[['y', 'k', '黄'], ['r', 'L', '红']].forEach(([doorCh, keyCh, label]) => {
+  let keys = 0, doors = 0;
+  D.floors.forEach((f) => f.map.forEach((row) => {
+    for (const c of row) { if (c === keyCh) keys++; else if (c === doorCh) doors++; }
+  }));
+  keyTally[doorCh] = { label, keys, doors };
+  if (doors && keys < doors) err(`${label}钥匙只有 ${keys} 把，${label}门却有 ${doors} 道——至少有一道门永远开不了`);
+});
+Object.keys(keyTally).forEach((k) => {
+  const t = keyTally[k];
+  const ratio = t.doors ? t.keys / t.doors : 0;
+  const row = D.shop.find((it) => it.key === k);
+  if (row && ratio >= 1.5) {
+    err(`秤上卖「${row.name}」${row.price} 金，可全图 ${t.keys} 把对 ${t.doors} 道门（富余 ${ratio.toFixed(1)} 倍）——这件货永远不用买，占的是货架上最显眼的一格`);
+  }
+});
+console.log('✓ 钥匙账：' + Object.keys(keyTally).map((k) => {
+  const t = keyTally[k];
+  const ratio = t.doors ? (t.keys / t.doors).toFixed(1) : '—';
+  return `${t.label} ${t.keys} 把 / ${t.doors} 门（${ratio}×，${D.shop.some((it) => it.key === k) ? '秤上有货' : '不卖'}）`;
+}).join(' / '));
+
 // 每件遗物都必须有一条真实获取途径。图鉴分母是 Object.keys(D.relics)，
 // 有一件拿不到 = 收集系统没有终点，而玩家不会知道是游戏错了，只会以为自己漏了。
 // 2026-11-18 抓到 scout（无名之镜）孤儿：分母 11、可达 10，from 还写着「行李堆三选一」。

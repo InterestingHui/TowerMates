@@ -3987,8 +3987,10 @@ ok(/function renderShop\(\) \{[\s\S]{0,400}?if \(!s\) return;/.test(mainSrc),
   'renderShop 空局直接返回（先开面板再开局不会崩在 s.gold）');
 
 // 红钥匙零余量的兜底提示（2026-12-01 03:2x 收敛轮第 2 轮）：
-// 地图上 6 把红钥匙对 6 道红门、一把不多（黄钥匙有富余），先开了可绕的那道就会**真卡住**，
-// 而全作没有一处告诉玩家「秤上还能再买一把」。兜底那句话必须同时守住四件事，缺一条就是骗人。
+// 地图上 6 把红钥匙对 **5** 道红门（2026-12-01 16:xx 现数；这条注释原先写「6 对 6」，多数了一道）——
+// 富余只有一把，40/41/45 三道必开，走岔一步就会真缺。而全作没有一处告诉玩家「秤上还能再买一把」，
+// 那句兜底必须同时守住四件事，缺一条就是骗人。注意它是**网**不是主路径：现在账面富余 1 把，
+// 玩家正常走不会耗尽红钥匙；它守的是「以后谁改地图又收走一把红钥匙」那种改动（见 check.js 钥匙账）。
 {
   const lockBlk = mainSrc.slice(mainSrc.indexOf("case 'locked':"), mainSrc.indexOf("case 'open':"));
   ok(/红钥匙用完了/.test(lockBlk), '红钥匙耗尽时给一句兜底（原来只有「需要红钥匙才能打开」）');
@@ -3999,6 +4001,17 @@ ok(/function renderShop\(\) \{[\s\S]{0,400}?if \(!s\) return;/.test(mainSrc),
   const engSrc = require('fs').readFileSync(require('path').join(__dirname, '..', 'js', 'engine.js'), 'utf8');
   ok(/TOWER_SHOP_IDS = \['potion', 'atk', 'def'\]/.test(engSrc),
     '齿塔货架只有 potion/atk/def（红钥匙不在齿塔卖 ⇒「只在主塔提示」这条判断有依据）');
+}
+
+// 死货下架（2026-12-01 16:xx 加练 游戏性焦点C）：黄钥匙 34 把对 17 道门（2 倍富余，外加「刻痕之环」
+// 每 8 杀再送一把），那一行永远点不动，却占着货架**第一格**——最显眼的位子教玩家「钥匙要买」。
+// 下架后首行是红钥匙：主塔里真会缺的那一件（6 把对 5 门，三道必开）。
+ok(!GD.shop.some((x) => x.key === 'y'), '秤上不卖黄钥匙（全图 34 把对 17 门，那一行是死货）');
+ok(GD.shop[0].id === 'rkey', '货架第一行让给红钥匙（6 把对 5 门，真会缺）');
+{
+  const chkSrc = require('fs').readFileSync(require('path').join(__dirname, 'check.js'), 'utf8');
+  ok(/keys < doors/.test(chkSrc) && /ratio >= 1\.5/.test(chkSrc),
+    'check.js 有「钥匙账」闸门（门比钥匙多就红、富余 ≥1.5 倍还上架也红）——死货回不来');
 }
 
 // 三座齿塔的皮肤（2026-11-28 主题轮）必须是三种材质，不是同一套石灰换名字。

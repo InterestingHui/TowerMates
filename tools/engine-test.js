@@ -150,10 +150,10 @@ const p1 = E.priceOf(D.shop.find((x) => x.id === 'potion'));
 E.buy('potion');
 const p2 = E.priceOf(D.shop.find((x) => x.id === 'potion'));
 ok(p0 === 30 && p1 === 36 && p2 === 42, `药水阶梯价 30→36→42（实测 ${p0}→${p1}→${p2}）`);
-// 黄钥匙 20→24→28
-E.buy('key');
-const k1 = E.priceOf(D.shop.find((x) => x.id === 'key'));
-ok(k1 === 24, '黄钥匙买后 20→24');
+// 红钥匙 45→53（黄钥匙 2026-12-01 下架：全图 34 把对 17 道门，那一行永远是死货）
+E.buy('rkey');
+const k1 = E.priceOf(D.shop.find((x) => x.id === 'rkey'));
+ok(k1 === 53, '红钥匙买后 45→53');
 
 // ---------- 6a-3. 药水回血口径：金币是唯一闸门，且必须花到买不起为止 ----------
 // 药水可反复买（不是漏洞的一部分）：每次涨价、金币扣完就买不动，靠经济收敛。
@@ -831,16 +831,15 @@ ok(ev.at.heal === Math.round(s.maxHp * 0.13), '三枚回血环叠加：首访回
   const buyRes = E.buy('potion');
   ok(buyRes.type === 'buy' && buyRes.healed === 208, '干粮之环：商店药水也按 +30% 结算');
 
-  // 秤砣之环：钥匙价目 −25%（药水不降价）
+  // 秤砣之环：钥匙价目 −50%（药水不降价）——2026-12-01 黄钥匙下架后，钥匙类货品只剩红钥匙
   E.newGame(null, { tower: 'main' });
   s = E.state();
-  const keyItem = D.shop.find((x) => x.id === 'key');
+  const keyItem = D.shop.find((x) => x.id === 'rkey');
   const potionItem = D.shop.find((x) => x.id === 'potion');
   const keyBase = E.priceOf(keyItem);
   const potionBase = E.priceOf(potionItem);
   s.flags.rings = ['bargain'];
-  ok(E.priceOf(keyItem) === Math.round(keyBase * 0.5), '秤砣之环：黄钥匙价 −50%');
-  ok(E.priceOf(D.shop.find((x) => x.id === 'rkey')) === Math.round(45 * 0.5), '秤砣之环：红钥匙价也 −50%');
+  ok(E.priceOf(keyItem) === Math.round(keyBase * 0.5), '秤砣之环：钥匙价 −50%');
   ok(E.priceOf(potionItem) === potionBase, '秤砣之环：药水价不动');
 
   // 罗盘之环：本层剩余可捡数只数道具与金币
