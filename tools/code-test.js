@@ -1,12 +1,16 @@
 // 挑战码 / 触屏 / 平台桥接单测（纯 Node，不依赖 DOM）
 const C = require('../js/challenge.js');
 let pass = 0, bad = 0;
-// 源码契约要用到的两份源码：声明放最前面，避免后置 const 造成的 TDZ 假红
-const viewSrc = require('fs').readFileSync(require('path').join(__dirname, '..', 'js', 'view.js'), 'utf8');
-const mainSrc = require('fs').readFileSync(require('path').join(__dirname, '..', 'js', 'main.js'), 'utf8');
-const cssSrc = require('fs').readFileSync(require('path').join(__dirname, '..', 'css', 'style.css'), 'utf8');
-const htmlSrc = require('fs').readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8');
-const storySrcTop = require('fs').readFileSync(require('path').join(__dirname, '..', 'js', 'story.js'), 'utf8');
+// 源码契约要用到的两份源码：声明放最前面，避免后置 const 造成的 TDZ 假红。
+// 行尾统一成 LF 再喂给正则（2026-12-01）：这台机器的 core.autocrlf=true，git 一碰文件
+// 工作区就变 CRLF，而契约里的 `\{\n\s+` 这类锚点只认 LF——同一份代码会因为「谁 checkout 过」
+// 时红时绿。闸门不该被签出设置左右，读进来先归一。
+const readSrc = (rel) => require('fs').readFileSync(require('path').join(__dirname, '..', rel), 'utf8').replace(/\r\n/g, '\n');
+const viewSrc = readSrc('js/view.js');
+const mainSrc = readSrc('js/main.js');
+const cssSrc = readSrc('css/style.css');
+const htmlSrc = readSrc('index.html');
+const storySrcTop = readSrc('js/story.js');
 function ok(cond, label) {
   if (cond) { pass++; } else { bad++; console.log('✗ ' + label); }
 }
@@ -961,8 +965,8 @@ ok(prepTry && prepCatch, 'openPrep 装配段有 catch，且 catch 里一定先�
 // 四条契约把这条退路钉住，改回旧写法会红。
 {
   const fsR = require('fs'), pR = require('path');
-  const renderSrc = fsR.readFileSync(pR.join(__dirname, '..', 'js', 'render.js'), 'utf8');
-  const noCmtR = String(renderSrc).replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/[^\n]*/g, '$1');
+  const renderSrc = fsR.readFileSync(pR.join(__dirname, '..', 'js', 'render.js'), 'utf8').replace(/\r\n/g, '\n');
+  const noCmtR = String(renderSrc).replace(/(^|[^:])\/\/[^\n]*/g, '$1').replace(/\/\*[\s\S]*?\*\//g, '');
   ok(/finally\s*\{\s*ctx = prev;/.test(noCmtR),
     '静态层的 ctx 换回必须在 finally 里（抛错也不许把主画布换走）');
   ok(/Renderer\.drawSafe\(s\)/.test(stripComments(mainSrc)) && !/Renderer\.draw\(/.test(stripComments(mainSrc)),
@@ -977,6 +981,17 @@ ok(prepTry && prepCatch, 'openPrep 装配段有 catch，且 catch 里一定先�
   const glowAt = noCmtR.indexOf('drawHeroGlow(disp.x * TILE');
   ok(glowAt > 0 && glowAt < noCmtR.indexOf('drawPlayer(disp.x * TILE'),
     '主角自发光画在人物之前（光是背景，不罩在脸上）');
+  // 32px 缩略档的可读性下限（2026-12-01）：金环线宽不许细过 1.3px、峰值透明度不许低于 0.7，
+  // 否则「找不到主人公」会在最需要它的那块屏上悄悄回来。改小这两个数这条就红。
+  const markSrc = (noCmtR.match(/function drawHeroMark\([\s\S]*?\n  \}/) || [''])[0];
+  const markLw = /ctx\.lineWidth = Math\.max\(([\d.]+), TILE \* ([\d.]+)\);/.exec(markSrc);
+  const markA = /'rgba\(255, 216, 132, ' \+ \(([\d.]+) \+ breathe \* ([\d.]+)\)/.exec(markSrc);
+  ok(!!markLw && !!markA && Number(markLw[1]) >= 1.3 && Number(markA[1]) + Number(markA[2]) >= 0.7,
+    `主角金环在 32px 档仍可见（线宽下限 ${markLw ? markLw[1] : '?'}px、峰值 α ${markA ? (Number(markA[1]) + Number(markA[2])).toFixed(2) : '?'}）`);
+  // 落脚残影：切层必须清空（否则上一层的光斑会拖到新地图上），且画在人物与光晕之前
+  const trailAt = noCmtR.indexOf('drawHeroTrail(simT)');
+  ok(/heroTrail\.length = 0/.test(noCmtR) && trailAt > 0 && trailAt < glowAt,
+    '落脚残影画在人物/光晕之前，换层清空');
   ok(!/ctx\.drawImage\(bgCanvas/.test(noCmtR) || /if \(bgCanvas && bgCanvas\.width > 0/.test(noCmtR),
     '空/零尺寸的静态层不许直接 drawImage（会抛 InvalidStateError 打断整帧）');
 }
@@ -4158,7 +4173,7 @@ ok(/log\(inTower[\s\S]{0,120}?旧秤能换/.test(mainSrc),
 // 主塔的「场地层」与地纹（2026-11-30 加练美术）：红毯 / 天光 / 地纹三处都按 13 层旧世界的
 // 下标写死过（5 = 旧第 6 层王座、11 = 旧第 12 层塔顶）。四塔重排后 5 与 11 落在灰塔第 1 / 7 层，
 // 指示：主塔第 20 层（锁芯）一束光都没有。
-const rndSrc = require('fs').readFileSync(require('path').join(__dirname, '..', 'js', 'render.js'), 'utf8');
+const rndSrc = readSrc('js/render.js');
 ok(/function stageOf\(f\) \{\n\s+const tw = D\.towerOf \? D\.towerOf\(f\) : null;\n\s+if \(!tw \|\| !tw\.main\) return null;/.test(rndSrc),  '场地层（红毯 / 天光）按「主塔 + 塔内位置」现算，不再按扁平下标');
 ok(!/const isMid = lastFloor === 5;/.test(rndSrc) && !/const isTop = lastFloor === 11;/.test(rndSrc),
   'render 里不再留 5 / 11 这两个旧世界下标（重排一次就全错位）');
