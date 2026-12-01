@@ -51,15 +51,23 @@ const click = (d, sel) => {
     let w = f.contentWindow, d = f.contentDocument;
     await waitFor(() => w.__tm && w.Engine && w.Engine.state && w.__tm.openVow);
     await wait(400);
-    // 无头截图用：虚拟时间会把 .overlay.show 的 fadeIn 冻在第一帧（真实浏览器无此问题），
-    // 半透明的遮罩会让底下的日志透上来，看起来像对话框漏水。探针里统一停掉动画。
-    const noAnim = d.createElement('style');
-    noAnim.textContent = '*{animation:none!important;transition:none!important}';
-    d.head.appendChild(noAnim);
+    // 清档必须清完再重载一次（2026-12-01 实测）：上面的 load 已经让 Engine 读过一遍旧 save，
+    // 光删 localStorage 不清内存，复用的 chrome profile 会把上一次跑留下的「她已让开」状态带进来，
+    // 于是 (5,7)='.' / (4,7)='&'，B/C/D 三条全跟着漂（同一份代码一次红一次绿）。
     w.localStorage.removeItem('towermates_meta');
     w.localStorage.removeItem('towermates_save_v3');
     w.localStorage.removeItem('towermates_save_v5');
     w.localStorage.removeItem('towermates_save');
+    await load('/index.html?dev=1&p=sister0');
+    w = f.contentWindow; d = f.contentDocument;
+    await waitFor(() => w.__tm && w.Engine && w.Engine.state && w.__tm.openVow);
+    await wait(400);
+    // 无头截图用：虚拟时间会把 .overlay.show 的 fadeIn 冻在第一帧（真实浏览器无此问题），
+    // 半透明的遮罩会让底下的日志透上来，看起来像对话框漏水。探针里统一停掉动画。
+    // reload 换了文档，这行必须重插。
+    const noAnim = d.createElement('style');
+    noAnim.textContent = '*{animation:none!important;transition:none!important}';
+    d.head.appendChild(noAnim);
     w.__tm.openVow();
     await wait(300);
     w.__tm.chooseVow('none');
