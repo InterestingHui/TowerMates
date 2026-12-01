@@ -4,7 +4,8 @@
 // （素底 + 主角），说明某一帧抛了异常，但控制台在手机上看不到。这个量具把「逐层画一遍」
 // 变成一条命令，异常会被 drawSafe / noteRenderFail 记进 `__tmRenderErrors`，这里再读出来。
 //
-// 用法：node tools/render-smoke.js [--frames=6]
+// 用法：node tools/render-smoke.js [--frames=6] [--url=<线上地址>]
+//   --url 直接冒烟线上那一版（带上 sharecode 的完整链接），本地起服务那套就跳过。
 // 退出码 0 = 46 层都没有渲染错误；1 = 有（并打印楼层与错误原文）。
 const { spawn } = require('child_process');
 const http = require('http');
@@ -21,17 +22,23 @@ const CHROME = [
 ].find((p) => fs.existsSync(p));
 if (!CHROME) { console.log('! 没找到 Chrome/Edge，跳过渲染冒烟'); process.exit(0); }
 
-const arg = (n, d) => { const h = process.argv.find((a) => a.indexOf('--' + n + '=') === 0); return h ? h.split('=')[1] : d; };
+// 注意：值里可能带 '='（线上链接的 sharecode=xxx），不能 split('=')[1]，要按前缀整段切。
+const arg = (n, d) => {
+  const pre = '--' + n + '=';
+  const h = process.argv.find((a) => a.indexOf(pre) === 0);
+  return h ? h.slice(pre.length) : d;
+};
 const FRAMES = Math.max(2, Number(arg('frames', 6)));
+const URL_ARG = arg('url', '');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const freePort = () => new Promise((res) => { const s = net.createServer(); s.listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => res(p)); }); });
 const getJSON = (u) => new Promise((res, rej) => { http.get(u, (r) => { let b = ''; r.on('data', (c) => b += c); r.on('end', () => { try { res(JSON.parse(b)); } catch (e) { rej(e); } }); }).on('error', rej); });
 
 (async () => {
-  const WEB = await freePort();
+  const WEB = URL_ARG ? 0 : await freePort();
   const CDP = await freePort();
   const profile = fs.mkdtempSync(path.join(require('os').tmpdir(), 'tm-smoke-'));
-  const server = spawn(process.execPath, [path.join(ROOT, 'tools/serve.js'), String(WEB), ROOT], { cwd: ROOT, stdio: 'ignore' });
+  const server = URL_ARG ? null : spawn(process.execPath, [path.join(ROOT, 'tools/serve.js'), String(WEB), ROOT], { cwd: ROOT, stdio: 'ignore' });
   const chrome = spawn(CHROME, ['--headless=new', '--no-first-run', '--disable-extensions',
     '--remote-debugging-port=' + CDP, '--user-data-dir=' + profile, '--window-size=390,844', 'about:blank'], { stdio: 'ignore' });
   let ws;
@@ -50,8 +57,17 @@ const getJSON = (u) => new Promise((res, rej) => { http.get(u, (r) => { let b = 
       return r.result && r.result.result ? r.result.result.value : undefined;
     };
     await send('Page.enable'); await send('Runtime.enable');
-    await send('Page.navigate', { url: 'http://127.0.0.1:' + WEB + '/index.html?dev=1' });
-    await sleep(3200);
+    const target = URL_ARG
+      ? URL_ARG + (URL_ARG.indexOf('?') >= 0 ? '&' : '?') + 'dev=1'
+      : 'http://127.0.0.1:' + WEB + '/index.html?dev=1';
+    await send('Page.navigate', { url: target });
+    // 等游戏真的起来（线上首屏要拉 version.json + 资源，3.6 秒不一定够）
+    let booted = false;
+    for (let i = 0; i < 24 && !booted; i++) {
+      await sleep(400);
+      booted = await E('typeof GAME_DATA !== "undefined" && !!window.Engine && !!window.Renderer').catch(() => false);
+    }
+    if (!booted) throw new Error('页面没进游戏（' + target + '）——线上链接要带 sharecode，且首屏可能要更久');
     const floors = await E('GAME_DATA.floors.length');
     console.log('逐层渲染 ' + floors + ' 层，每层 ' + FRAMES + ' 帧');
     const bad = [];
