@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>薇洛对白槽取景（真实 CSS + 真实立绘）</title>
+<!-- 用途：把 index.html 的对白层原样搬过来，只换主题（inmap / 全屏）与立绘，
+     在 430px 宽的手机视口里看「108px 的槽里到底认不认得出这是个人」。
+     不加载引擎：立绘走 js/portraits.js 的真实 render()，样式走真 css/style.css。
+     headless 截图：chrome --headless=new --screenshot=out.png --window-size=430,760 file:///.../sister-slot.html?mode=inmap
+     默认参数：?char=薇洛&mood=hard&mode=inmap -->
+<base href="../">
+<link rel="stylesheet" href="css/style.css">
+<style>
+  /* 只负责「把它摆在页面中间」，不改任何对白层样式 */
+  body { margin: 0; background: #07090f; min-height: 100vh; }
+  .stack { display: flex; flex-direction: column; gap: 10px; padding: 10px; }
+  .tag { font: 11px/1.4 ui-monospace, monospace; color: #b98f35; letter-spacing: 1px; }
+  .overlay.dialog { position: relative; inset: auto; display: block; min-height: 0; }
+  .overlay.dialog .dlg-wrap { margin: 0 auto; }
+</style>
+</head>
+<body>
+<div class="stack" id="stack"></div>
+<script src="js/portraits.js"></script>
+<script>
+  const q = new URLSearchParams(location.search);
+  const char = q.get('char') || '薇洛';
+  const mood = q.get('mood') || 'hard';
+  const text = q.get('text') || '撞上什么，先看清它一口多少血——看不清就绕，塔不笑你。第四层摊上有面镜子，第十三个留下的。';
+  const modes = (q.get('modes') || 'inmap,plain').split(',');
+
+  function box(cls, label) {
+    const wrap = document.createElement('div');
+    wrap.innerHTML = `<div class="tag">${label}</div>
+      <div class="overlay dialog ${cls} show">
+        <div class="dlg-wrap">
+          <div class="dlg-box">
+            <div class="dlg-portrait"></div>
+            <div class="dlg-main">
+              <div class="dlg-who sister">${char}</div>
+              <div class="dlg-text">${text}</div>
+              <div class="dlg-foot">
+                <button class="dlg-tool">‹ 上一句</button>
+                <div class="dlg-cue">▼</div>
+                <button class="dlg-tool">跳过 ››</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>`;
+    wrap.querySelector('.dlg-portrait').innerHTML = Portraits.render(char, mood);
+    return wrap;
+  }
+
+  const stack = document.getElementById('stack');
+  modes.forEach((m) => stack.appendChild(box(m === 'inmap' ? 'inmap' : '', m === 'inmap' ? '画面内小对话（inmap，108px 槽）' : '全屏对白（84px 槽）')));
+
+  // 放大卡（点击立绘后那一屏，320px）——同一个渲染入口，确认大图也站得住
+  const zoom = document.createElement('div');
+  zoom.innerHTML = `<div class="tag">点击放大（.pt-zoom，320px）</div>
+    <div class="pt-zoom-wrap"><div class="pt-zoom" style="width:320px">${Portraits.render(char, mood)}</div></div>`;
+  stack.appendChild(zoom);
+</script>
+</body>
+</html>

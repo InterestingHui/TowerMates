@@ -72,10 +72,16 @@ window.GAME_DATA = (function () {
     6: { name: '守名人', emoji: '🗿', hp: 820, atk: 120, def: 44, gold: 96, exp: 105, kind: '构', deep: true },
     // ---- 三座齿塔各自的住户（2026-11-28 主题轮） ----
     // 数值一律照抄同层的旧怪（锈=A/B/C，灰=C/D，钟=C/D），只换名字、族与造型：
-    // 「每座塔有自己的东西」不靠改数值实现，`sim` 读数因此一字不漂。
-    t: { name: '锈鼠', emoji: '🐀', hp: 42, atk: 20, def: 1, gold: 3, exp: 2, kind: '兽', trait: 'first' },
-    i: { name: '铁屑虫', emoji: '🐛', hp: 78, atk: 25, def: 4, gold: 5, exp: 4, kind: '异' },
-    z: { name: '咬齿', emoji: '🦷', hp: 110, atk: 37, def: 6, gold: 8, exp: 6, kind: '构' },
+    // 「每座塔有自己的东西」不靠改数值实现。
+    // 2026-12-01 例外（锈塔三只）：用户报障「一开始的怪物太简单，很轻松就上去了」。
+    // 实测确实为 0——锈塔 5 层打完，`sim` 承伤 170 / 上限 4582，第 5 层连齿都咬不动人。
+    // 病根不在「怪太弱」，在**防御涨得比怪的攻快**：每级 +2 防，到第 5 层 DEF 39，
+    // 而锈塔的怪 ATK 最高 37 ⇒ 每回合承伤被 max(0, atk-def) 夹成 0。
+    // 三只抬到「到达那一层时的 DEF 之上」，第 5 层的齿再多留二十点余量。
+    // 只改这三只：`t/i/z` 只出现在锈塔（灰塔用 e/q，钟塔与主塔一个不用），别塔读数不动。
+    t: { name: '锈鼠', emoji: '🐀', hp: 46, atk: 32, def: 1, gold: 3, exp: 2, kind: '兽', trait: 'first' },
+    i: { name: '铁屑虫', emoji: '🐛', hp: 86, atk: 48, def: 4, gold: 5, exp: 4, kind: '异' },
+    z: { name: '咬齿', emoji: '🦷', hp: 122, atk: 74, def: 6, gold: 8, exp: 6, kind: '构' },
     e: { name: '灰蛾', emoji: '🪰', hp: 110, atk: 37, def: 6, gold: 8, exp: 6, kind: '异' },
     q: { name: '炉壳', emoji: '🪨', hp: 148, atk: 47, def: 9, gold: 12, exp: 10, kind: '构' },
     w: { name: '摆锤', emoji: '⚖️', hp: 110, atk: 37, def: 6, gold: 8, exp: 6, kind: '构' },
@@ -133,7 +139,7 @@ window.GAME_DATA = (function () {
     // 它们不是工匠，是锁上的齿。打倒一枚，主塔的锁就松一分。
     // 数值只服务各自那座 3 层小塔（塔内独立成长，不带进下一座塔）。
     7: {
-      name: '锈齿', emoji: '⚙️', hp: 220, atk: 32, def: 10, gold: 120, exp: 80, boss: true, kind: '构',
+      name: '锈齿', emoji: '⚙️', hp: 280, atk: 74, def: 10, gold: 120, exp: 80, boss: true, kind: '构',
       tower: 'rust', title: '锈塔之齿 · 第一枚 · 啮合', epithet: '啮合', story: 'bossRust', after: 'afterRust',
       defeat: '锈齿散成一地铁屑。齿槽空了。',
       midLines: [
