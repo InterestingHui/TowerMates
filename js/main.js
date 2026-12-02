@@ -1812,7 +1812,7 @@
     if (now - stuckSayAt > 12000) {
       stuckSayAt = now;
       if (blockTip && Tips.mark('stuckblock')) {
-        say([['老者', '这一战有点疼。你**还没学格挡**——第 2 层回廊有半部盾谱，或去第 3 层找掌柜买。学会后每层能挡一次。', 'calm']]);
+        say([['老者', '这一战有点疼。你**还没学格挡**——第 2 层有半部盾谱，或去第 4 层找掌柜买。学会后每层能挡一次。', 'calm']]);
       } else sayHint(lineKey, vars);
     }
   }
@@ -1911,7 +1911,7 @@
         const pct = Math.round(Engine.ringBlockScale() * 100);
         el.blockPip.title = used
           ? '本层格挡已用完（进下一层恢复）'
-          : `本层还剩 ${left} 次格挡：有战备罗盘（第 3 层掌柜卖）时撞怪会自动用，承伤降到 ${pct}%${s.flags.hasBlock2 ? ' · 卸伤三成化为经验' : ''}`;
+          : `本层还剩 ${left} 次格挡：有战备罗盘（第 4 层掌柜卖）时撞怪会自动用，承伤降到 ${pct}%${s.flags.hasBlock2 ? ' · 卸伤三成化为经验' : ''}`;
       }
     }
 
@@ -3678,14 +3678,14 @@
           log(`打不过${m.name}——塔里的旧秤在第 ${stallFloorInTower(s.floor)} 层，这一层也还有没清完的怪。`, 'warn');
         } else {
           if (Tips.mark('toostrong')) sayHint('tooStrongBoss', { n: shop });
-          else warn(`守灯人：打不过，**回第 ${shop} 层找秦权**`);
-          log(`打不过${m.name}——塔里还有没清完的怪，或者回第 ${shop} 层找秦权。`, 'warn');
+          else warn(`老者：打不过，**回第 ${shop} 层找掌柜**`);
+          log(`打不过${m.name}——塔里还有没清完的怪，或者回第 ${shop} 层找掌柜。`, 'warn');
         }
       } else {
         const shop2 = nearestShopFloor(s.floor);
         if (Tips.mark('toostrong')) sayHint('tooStrong', { n: shop2 });
         // 系统提示也带上引导者归属：无主语的「打不过」会被读成怪自己开口（2026-11-20 用户反馈）
-        else warn(pred.reason === '攻击力不足，无法破防' ? '守灯人：**攻击力不足，无法破防**' : '守灯人：这一战会要你的命，**先变强吧**');
+        else warn(pred.reason === '攻击力不足，无法破防' ? '老者：**攻击力不足，无法破防**' : '老者：这一战会要你的命，**先变强吧**');
         log(`打不过${m.name}：${pred.reason}`, 'warn');
       }
       // 破不了防时给出可操作的数字：还差几点攻击、去哪儿补
@@ -3754,7 +3754,7 @@
             // 单一口径——面板怎么摆、引擎怎么结算、账本怎么记，三处不许各算各的
             logBattlePick(s, res.pick);
             applyFightResult(res, tx, ty);
-          } else { warn('守灯人：' + (res.msg || '战斗中断')); refreshHud(); }
+          } else { warn('老者：' + (res.msg || '战斗中断')); refreshHud(); }
         });
       } catch (e) {
         abandonBattle(e);
@@ -3827,8 +3827,10 @@
   // 判据：本塔内、当前层及以下最近的那台秤；下面一台都没有就用本塔第一台（往上走也得给落点）。
   function stallFloorInTower(floor) {
     const t = D.towerOf(floor);
-    const has = (f) => D.floors[f].map.join('').indexOf('M') >= 0;
-    const inT = t.floors.filter(has);
+    // 「哪几层有秤」只从 data 一份出（`D.stallFloors`，按地图上的 `M` 砖现算）；
+    // 这里再扫一遍地图就是第二份实现——12-03 之前 renderShop / 这个函数 / code-test 各扫一次，
+    // 摊子一搬就有三处要跟着改（文案那九处正是这么漏的）。
+    const inT = D.stallFloors.filter((f) => D.towerOf(f) === t);
     const below = inT.filter((f) => f <= floor);
     const target = below.length ? below[below.length - 1] : inT[0];
     return target == null ? 0 : D.floorNo(target);
@@ -3867,7 +3869,7 @@
     // 那是 13 层世界里「主塔第 3 层」——46 层重排后第 2 层是锈塔第 3 层、那儿没有摊子，
     // 所以这条自上线起一次都没触发过。改成**这座塔的第一台秤**（按地图里的 M 砖现算，四座塔通用）。
     const stallTower = D.towerOf(s.floor);
-    const firstStall = stallTower.floors.filter((f) => D.floors[f].map.join('').indexOf('M') >= 0)[0];
+    const firstStall = D.stallFloors.find((f) => D.towerOf(f) === stallTower);
     const foldFirst = s.floor === firstStall && !s.flags.shopExpanded;
     const m = View.shopModel({
       s,
@@ -3898,7 +3900,7 @@
       dealEl.innerHTML = m.deal
         ? (inGearTower()
           ? `旧秤上压着半张价目：<b>${m.deal.name}</b> <s>${m.deal.was}</s> → <b>${m.deal.now}</b>`
-          : `秦权今天松了口：<b>${m.deal.name}</b> <s>${m.deal.was}</s> → <b>${m.deal.now}</b>`)
+          : `掌柜今天松了口：<b>${m.deal.name}</b> <s>${m.deal.was}</s> → <b>${m.deal.now}</b>`)
         : '';
     }
     const list = $('shopList');
@@ -3953,7 +3955,7 @@
           if (res.item.block) {
             Renderer.ring(before.x, before.y, 'rgba(159,216,255,0.9)', TN() * 2.4, 600);
             Tips.show('block');
-            warn('**格挡已学会**：每层一次。第 3 层秦权那里有**战备罗盘**（160 金）——买了撞怪就自动挡。', null, 'info');
+            warn('**格挡已学会**：每层一次。第 4 层掌柜那里有**战备罗盘**（160 金）——买了撞怪就自动挡。', null, 'info');
           }
           if (res.item.heartShard) {
             Renderer.ring(before.x, before.y, 'rgba(255,180,200,0.9)', TN() * 2.6, 620);
@@ -4271,12 +4273,15 @@
     if (swordLine) $('endEpi').textContent += ' ' + swordLine;
     // 誓约回声收在这段最后：前面是「塔后来怎样了」，这一句把话头拉回玩家自己立的那条誓
     if (vowLine) $('endEpi').textContent += ' ' + vowLine;
-    // 秦权的告别：第八位勇者的军需官跟了你一路，结局这一刻他的账清了。
+    // 掌柜的告别：第八位勇者的军需官跟了你一路，结局这一刻他的账清了。
     // 真结局才亮（普通结局没人替川收尾）；带过断剑时，纸条直接写给他等了八十年的人。
+    // 2026-12-03 06:1x：两处口径——①摊子在**第四层**秤房（锈塔重排后从第 3 层挪上来的；
+    // 玩家照着「第三层」找过去是一层空屋）②落款用称呼不用真名（12-01 定的「纸面不出现真名」，
+    // 这张纸条是全作唯一一处「纸上签名」，漏改就等于给真名开了后门；main.js 这一层当时整层没扫到）。
     const scaleNote = s.ending === 'true' && s.flags.relic_edge
-      ? '下塔的时候，第三层的货摊已经空了。铜盘里压着最后一张纸条，字迹是秦权的：「他说过要带我去塔顶看看。我没等到他，等到了你。——秦权」'
+      ? '下塔的时候，第四层的货摊已经空了。铜盘里压着最后一张纸条，字迹是掌柜的：「他说过要带我去塔顶看看。我没等到他，等到了你。——掌柜」'
       : s.ending === 'true'
-        ? '下塔的时候，第三层的货摊已经空了。铜盘里压着最后一张纸条，字迹是秦权的：「账清了。后头的路，自己走稳。——秦权」'
+        ? '下塔的时候，第四层的货摊已经空了。铜盘里压着最后一张纸条，字迹是掌柜的：「账清了。后头的路，自己走稳。——掌柜」'
         : '';
     if (scaleNote) {
       const epi = $('endEpi');
@@ -4898,7 +4903,8 @@
 
   // 最近的有商人的楼层（打不过时的提示）
   function nearestShopFloor(floor) {
-    const list = D.floors.map((f, i) => (f.map.join('').includes('M') ? i + 1 : 0)).filter(Boolean);
+    // 「哪几层有秤」只从 data 一份出（`D.stallFloors`，0 基地图下标）；这里换成 1 基只是给文案用。
+    const list = D.stallFloors.map((i) => i + 1);
     const below = list.filter((n) => n <= floor + 1);
     return below.length ? below[below.length - 1] : (list[0] || 3);
   }
@@ -4994,8 +5000,8 @@
       // 碑魔在下一层（主塔第 19 层），这句话必须在那之前说；旧锚点在第 12 层（灰塔），听众还没见过碑魔。
       if (!s.flags.noRelicTip && Engine.ownedRelics().length === 0) {
         s.flags.noRelicTip = true;
-        warn('**守灯人**：一件遗物都没拿，你也走到这儿了。碑魔不给第二次机会——把它当最后一战打。');
-        log('守灯人：这条路走得通，我只见过一次。', 'good');
+        warn('**老者**：一件遗物都没拿，你也走到这儿了。碑魔不给第二次机会——把它当最后一战打。');
+        log('老者：这条路走得通，我只见过一次。', 'good');
       }
     }
     if (seq.length) {
@@ -5072,7 +5078,7 @@
         // 同一座塔只说一次（存进 flags）；没秤的塔不出声——那儿确实没有第二次机会，说「回去买」才是骗人。
         if (!(s.keys.r > 0) && /红钥匙/.test(ev.msg)) {
           const tw = D.towerOf(s.floor);
-          const hasM = (f) => D.floors[f].map.join('').indexOf('M') >= 0;
+          const hasM = (f) => D.stallFloors.indexOf(f) >= 0;
           const below = tw.main ? tw.floors.filter((f) => f <= s.floor && hasM(f)) : [];
           if (below.length && !s.flags['rkeyTip_' + tw.id]) {
             s.flags['rkeyTip_' + tw.id] = 1;

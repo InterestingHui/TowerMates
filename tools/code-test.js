@@ -5074,6 +5074,49 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
     'ui-test 有「读数不完整 → 翻倍预算重跑」的兜底（缺了它，截断的读数会被当成真红/真绿）');
 }
 
+// ── 「去第 N 层找掌柜」里的 N（2026-12-03 06:1x 自动轮）──
+// 锈塔重排把秤房从第 3 层挪到第 4 层，而**指路这一整条线**没跟着搬：碑文、盾谱小传、两条格挡提示、
+// 卡关条、买完盾谱的回执、结局那张告别纸条，九处仍写「第 3 层」。第 3 层（锁孔）没有摊子——
+// 新玩家照着找过去是一层空屋，而「没学格挡」正是最需要被指对的那一次。
+// 判据只从地图出（锈塔第一块 `M` 砖的塔内层号），文案里的数字必须等于它；下次搬摊子会红。
+{
+  // 「哪几层有秤」只从 data 一份出：`D.stallFloors`（地图 M 砖现算）。量具也跟着读它——
+  // 否则量具自己扫一遍地图，就是第四份实现（文案九处 + 代码三处就是这么漂开的）。
+  const stallAt = (GD.stallFloors || [])[0];
+  const no = stallAt == null ? -1 : GD.floorNo(stallAt);
+  ok(Array.isArray(GD.stallFloors) && GD.stallFloors.length >= 4,
+    `D.stallFloors 导出（${(GD.stallFloors || []).length} 层有秤，跨四座塔）`);
+  ok(stallAt >= 0 && no === 4, `掌柜的摊在锈塔第 ${no} 层（与地图 M 砖一致，不是文案常数）`);
+  ok(stripComments(mainSrc).indexOf("indexOf('M')") < 0,
+    'main.js 不再自己扫地图找秤（stallFloorInTower / renderShop / nearestShopFloor / 红钥匙兜底四处后三处已收）');
+  const tut = [stripComments(storySrcTop), stripComments(mainSrc)].join('\n');
+  // 「第 <数字> 层」后面十个字内出现「掌柜 / 摊」= 一句指路。动态句（`${shop}`）不会被 matchAll 抓到。
+  const hits = [...tut.matchAll(/第 (\d+) 层[^。；\n"'`]{0,10}(?:掌柜|摊)/g)].map((x) => Number(x[1]));
+  ok(hits.length >= 6, `带层号的指路句共 ${hits.length} 处（碑文 / 盾谱小传 / 两条提示 / 卡关条 / 回执）`);
+  ok(hits.every((n) => n === no), `指路的层号全是第 ${no} 层（有一处指错＝把玩家送去一层空屋）`);
+  // 碑文那句「金币在第 N 层有处花」后面不带「掌柜/摊」，靠上面那个正则抓不住（第一版就漏了它）——
+  // 单独一条：这一句是玩家在第一层读到的**第一次**「钱在哪儿花」。
+  ok(tut.indexOf(`第 ${no} 层有处花`) >= 0, `碑文「金币在第 ${no} 层有处花」的 N 与地图一致`);
+  ok(tut.indexOf('第三层') < 0, '文案里不再出现中文数字「第三层」（这一处漏过一整轮）');
+  // 结局那张告别纸条：位置与落款各一条（它是全作唯一一张「纸上签名」）
+  ok(stripComments(mainSrc).indexOf('第四层的货摊') >= 0, '告别纸条写的是第四层（不是搬走前的第三层）');
+}
+
+// ── 纸面不出现真名（2026-12-01 定；main.js 这一层当时整层漏扫）──
+// story/view/data 三处 12-01 已收口，但 warn/log/结算纸条这些**运行时拼接**的句子不在那三份里：
+// 「守灯人：打不过」「秦权今天松了口」「——秦权」一直在玩家眼前。判据＝剥掉注释后，
+// 除了别名表（老存档 metChars 里还是旧串）与立绘配色映射，正文不许再出现这两个词。
+{
+  const lines = stripComments(mainSrc).split('\n')
+    // 例外只给两处结构表：别名表（老存档 metChars 里还是旧串）＋立绘配色那条 `line.who === '…'` 链
+    .filter((l) => l.indexOf('CHAR_ALIAS') < 0 && l.indexOf('dlg-who') < 0 && l.indexOf("line.who === '") < 0);
+  const body = lines.join('\n');
+  ok(body.indexOf('守灯人') < 0, 'main.js 玩家可见文案里不再有「守灯人」（12-01 起只叫老者）');
+  ok(body.indexOf('秦权') < 0, 'main.js 玩家可见文案里不再有真名「秦权」（纸面只叫掌柜）');
+  ok(/字迹是掌柜的/.test(mainSrc) && /——掌柜」/.test(mainSrc),
+    '告别纸条的落款是称呼「掌柜」，与别名表的方向一致');
+}
+
 console.log(`挑战码 / 触控 / 桥接 / 视图模型单测：${pass} 项通过${bad ? `，${bad} 项失败` : ''}`);
 
 process.exit(bad ? 1 : 0);
