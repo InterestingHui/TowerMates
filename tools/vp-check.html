@@ -223,6 +223,72 @@ function measure(frame) {
     }
   }
 
+  // 首页「进度读不出来」**单条坏**（2026-12-03 量具）：上面三键同坏那一档走的是折叠支——
+  // 只留「进度」那句 + 一句「（另有成就、设置记录也读不出来）」，所以这行 P0 文案的**原句**
+  // 从上线起一次没被量过（`storage-check` S12–S15 只覆盖 noStore）。
+  // 判据不逐字对文案（改一个字就红，红的是排版不是病），而是「这句该说的三件事都在」：
+  // 坏的是什么 / 什么没受影响 / 接下来只能怎么办——三件少一件，玩家就会把「进度被吞」当 bug。
+  {
+    const SAVE = 'towermates_save_v3';
+    const backupSave = localStorage.getItem(SAVE);
+    localStorage.setItem(SAVE, '{');
+    const f = document.createElement('iframe');
+    try {
+      f.style.cssText = 'width:320px;height:480px;border:0;display:block';
+      f.src = '/index.html?dev=1';
+      document.getElementById('host').appendChild(f);
+      for (let i = 0; i < 40; i++) {
+        const b = f.contentDocument && f.contentDocument.getElementById('btnNew');
+        if (b && b.offsetHeight > 0) break;
+        await wait(100);
+      }
+      await wait(200);
+      let rd = null;
+      try {
+        const doc = f.contentDocument;
+        const win = f.contentWindow;
+        const hint = doc.getElementById('brokenSaveHint');
+        const ember = doc.getElementById('startEmber');
+        const panel = ember && ember.closest('.panel');
+        const txt = hint ? (hint.textContent || '') : '';
+        const shown = (b) => !!b && win.getComputedStyle(b).display !== 'none' && b.getBoundingClientRect().height > 0;
+        const btn = [doc.getElementById('btnContinue'), doc.getElementById('btnNew')].filter(shown)[0] || null;
+        const rb = btn && btn.getBoundingClientRect();
+        const rp = panel && panel.getBoundingClientRect();
+        rd = {
+          has: !!hint && hint.offsetHeight > 0,
+          tag: hint ? hint.tagName : '',
+          fold: txt.indexOf('（另有') >= 0,
+          // 五个词＝五件事：坏的是存档 / 成就·余烬·榜单没受影响 / 只能重开
+          says: ['存档损坏', '成就', '余烬', '榜单', '新的一局'].filter((w) => txt.indexOf(w) >= 0).length,
+          others: ['noStoreHint', 'achBrokenHint', 'cfgBrokenHint'].filter((id) => doc.getElementById(id)).length,
+          visible: !!rb && !!rp && rb.top >= rp.top - 0.5 && rb.bottom <= Math.min(rp.bottom, 480) + 0.5,
+          hScroll: doc.documentElement.scrollWidth > 321,
+        };
+      } catch (e) {
+        check('只坏存档：探针可读', false, String(e && e.message));
+      }
+      if (!rd) {
+        check('只坏存档：探针找到灰字与主按钮', false, 'brokenSaveHint / startEmber / 主按钮 缺一');
+      } else {
+        check('只坏存档：进度那条灰字自己出来（不靠折叠支）', rd.has, rd.tag + (rd.has ? '' : ' 没出来'));
+        check('只坏存档：原句把三件事说全（坏了什么/没受影响/怎么办）', rd.says === 5, rd.says + '/5 个词');
+        check('只坏存档：单条坏时不加「另有…」括注（一个字都不动）', !rd.fold);
+        check('只坏存档：成就与设置的灰字不许跟着冒出来', rd.others === 0, rd.others + ' 条');
+        check('只坏存档：主按钮仍在首屏', rd.visible);
+        check('只坏存档：灰字不引出横向滚动', !rd.hScroll);
+      }
+    } finally {
+      // iframe 与存储两件都在 finally 里收：中间任何一条抛错都不许把这个 320 视口留在
+      // `#host` 里——它会跟着后面所有场景一起排，量出来的高度全部偏一截（同 12-02 那轮
+      // 「夹具比被测物先坏」的形态：量具自己留了个假现场）。
+      f.remove();
+      if (backupSave === null) localStorage.removeItem(SAVE); else localStorage.setItem(SAVE, backupSave);
+      localStorage.removeItem(SAVE + '_bad');
+    }
+    await wait(100);
+  }
+
   const all = bits.every((b) => b === '1');
   out.textContent = detail.join('\n') + '\n'
     + (all ? 'ALLPASS|' : 'HASFAIL|') + bits.join('') + '\n';
