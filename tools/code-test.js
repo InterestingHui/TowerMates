@@ -541,8 +541,13 @@ ok(today.note.indexOf(V.NOTE_DAILY) === 0, '今日档带「零点换塔」那句
   const mainCeil = mainT2 ? lastOf(mainT2) : 0;
   ok(gearCeil > 0 && mainCeil > gearCeil,
     `今日档说明句的前提成立：矮塔封顶 ${gearCeil} 层 < 主塔 ${mainCeil} 层（选哪座塔决定天花板）`);
-  ok(/矮塔/.test(V.NOTE_DAILY) && /层数就短|层数短|走到第几层/.test(V.NOTE_DAILY),
-    '今日档说明句点明代价：榜按走到第几层排，矮塔层数短');
+  // 2026-12-02 09:4x：旧句「矮塔层数短，走到底也追不上走完无名塔的人」把矮塔的局说成**在榜上、只是短**。
+  // 事实相反：`saveBoard` 只在 `showEnd`（主塔通关、塔顶选完结局）里调，矮塔走通塔门走的是 `towerClear`
+  // （给印记 + 回塔群），**从不进名录**。所以这句话要写的是**准入规则**，不是天花板高度。
+  ok(/只认走完无名塔/.test(V.NOTE_DAILY) && /不进榜|只留印记/.test(V.NOTE_DAILY),
+    '今日档说明句写的是准入规则：只有走完无名塔的那一局进榜，矮塔走通塔门不进');
+  ok(V.NOTE_DAILY.indexOf('层数短') < 0 && V.NOTE_DAILY.indexOf('追不上') < 0,
+    '不许再说「矮塔层数短/追不上」——那是在说矮塔的局在榜上、只是短；实际它进不了榜');
   ok(V.NOTE_DAILY.indexOf('仍能比') < 0, '今日档说明句不再用「仍能比」抹掉塔选择的代价');
   ok(!/\d+\s*层/.test(V.NOTE_DAILY), '今日档说明句不写死层数（地图重排后那句话就不成立了）');
 }
