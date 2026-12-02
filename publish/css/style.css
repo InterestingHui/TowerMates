@@ -1310,6 +1310,16 @@ html.fx-low .bd-shot { animation: sceneIn var(--scene-in) ease-out both; }
   line-height: 1.45;
   white-space: normal;
 }
+/* 第二段（2026-12-02 18:4x）：「榜上那几个『第…位勇者』是谁」。与表头注解同字号同色（`--dim`），
+   只用一道极淡的上边线分开——它是另一个话题（人从哪里来），不是又一条列解释。
+   颜色**不许再压暗**：`#6f7889` 在深底上与 `#151b26` 只有 3.88:1，当场被文字可读性闸门判红
+   （门槛 4.5，2026-12-02 18:5x 实测）；要区分就靠边线与缩进，不靠灰度。 */
+.bd-legend2 {
+  color: var(--dim);
+  border-top: 1px dashed rgba(255, 255, 255, 0.07);
+  margin-top: 1px;
+  padding-top: 3px;
+}
 .bd-rank { color: var(--dim); font-variant-numeric: tabular-nums; }
 .bd-name { color: #c6cdda; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* 影子勇者脚注：独立成第二行（同格 nowrap 会把 11 字脚注截成省略号——430/390/360 实测全溢出）

@@ -224,7 +224,7 @@
       return e;
     };
     const mine = (o.mine || []).map((x) => Object.assign({ mine: true, vow: x.vow || 'none' }, x));
-    const all = (o.shadows || []).map((x) => Object.assign({ vow: 'none' }, x))
+    const all = (o.shadows || []).map((x) => Object.assign({ vow: 'none', shadow: true }, x))
       .concat(o.rivals || [])
       .concat(mine);
     all.sort(cmpBoard);
@@ -333,6 +333,17 @@
     const topRow = out[0];
     const topFloor = topRow ? topRow.floor : 0;
     const topLabel = topFloor && typeof o.floorLabel === 'function' ? o.floorLabel(topFloor) : '';
+    // 「榜上那三个『第…位勇者』是谁」——2026-12-02 18:4x 加练社交（16:0x 变体1 诊断那条待办）：
+    // 他们是 `story.js` 里的影子勇者（死在主塔第 28/29/31 层），小传散在三件遗物里（鸦的铁腕 /
+    // 岩的灯油 / 川的账本），而榜上一个字没说 ⇒ 玩家只会读成「三个陌生的网友」，
+    // 那句脚注的悬念（他死在哪儿）就白埋了。信息的去处写在句子里，不新开入口（榜单不加第四个弹层）。
+    // 只在榜单**真含影子行**时出：影子记录没有 `daily`（「今日」档筛掉）、`vow` 恒为 none（按誓约筛的档也没有）。
+    // 所以判据取 `people` 里有没有 `shadow` 行（构造 `all` 时打上的标记），而不是「有没有影子数据」——
+    // 数据常在，行不一定在。也不按名字比（贴码的朋友可以自称同一个名字）。
+    const hasShadowRow = people.some((r) => r.shadow);
+    const legendWho = hasShadowRow
+      ? '带「第…位勇者」的是比你先来的人——他们的东西散在遗物里，图鉴读得到。'
+      : '';
     const legend = topLabel
       ? `层是四塔合计：${topFloor} 层＝${topLabel}。「未竟」＝这局没打完`
       : '层是四塔合计（走过几座塔一起算）。「未竟」＝这局没打完';
@@ -341,6 +352,7 @@
       tabs: BOARD_TABS.map(([id, label]) => ({ id, label, on: id === filter })),
       note,
       legend,
+      legendWho,
       empty: rows.length ? '' : (filter === 'daily' ? dailyEmpty(o.dayLabel || '') : emptyFor(filter)),
       rows: out,
       total: people.length,
