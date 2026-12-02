@@ -241,6 +241,30 @@ if (!process.argv.includes('--no-shot')) {
         if (!fitOk) failAt(false);
         console.log((fitOk ? '✓' : '✗') + ` 榜面板：回执那行整句在内、不压「关闭」（${fit || '读不到 chFit'}）`);
       }
+      // 影子勇者脚注的层号（2026-12-02 14:44）：榜上鸦/岩/川三行各带一句「停在第 N 层」，
+      // 而 N 的源是 `STORY.shadowRivals[].floor`。这组数被换刻度落在后面**两次**（13→22、22→46），
+      // 两次都是手抄的那份没跟上；shot.html 里钉文案的两条探针也从 12-01 起假 MISS 且无人断言。
+      // 现在探针改派生态（`rnote=` 行），这里接进合取：MISS 就红，红的时候能看见「榜上写 28/29/31、story 说几」。
+      console.log('== 附加 · 影子勇者脚注层号 ==');
+      var okRnote = true, rnoteLine = '';
+      {
+        const os = require('os');
+        const p = spawnSync(chrome, [
+          '--headless=new', '--disable-gpu', '--no-sandbox', '--no-first-run', '--disable-extensions',
+          '--window-size=430,900',
+          '--user-data-dir=' + path.join(os.tmpdir(), 'tm-rnote-' + process.pid),
+          '--virtual-time-budget=12000', '--dump-dom',
+          `http://127.0.0.1:${PORT}/tools/shot.html?scene=board`,
+        ], { encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 });
+        const t = p.stdout || '';
+        const line = (/rnote=([^\s<]*)\s+([\d,]+)\/([\d,]+)/.exec(t)) || [];
+        const good = line[1] === 'in';
+        // 不进截图计数：这不是一张图，是一条 DOM 断言（failAt(true) 会把它记成「截图异常」）
+        if (!good) failAt(false);
+        okRnote = good;
+        rnoteLine = line[2] ? `（榜上 ${line[2]} / story ${line[3]}）` : '（读不到 rnote=）';
+        console.log((good ? '✓' : '✗') + ' 榜上脚注层号 = story.shadowRivals ' + rnoteLine);
+      }
       // 商店面板两档（2026-11-29 13:3x 加练美术焦点B）：430 一档看不出窄屏的挤与切，
       // 而「塔里的旧秤」自 12:2x 上线起零截图零断言。这里把主塔（shop）与齿塔（rustshop）
       // 两张取景的读数一起验：面板不许横滚、三行货不许溢出或把货名切掉，
@@ -1415,8 +1439,8 @@ if (!process.argv.includes('--no-shot')) {
       const ptsize = run(process.execPath, ['tools/portrait-size-check.js']);
       const okPtSize = ptsize.code === 0;
       console.log((okPtSize ? '✓' : '✗') + ' portrait-size-check.js' + (okPtSize ? '' : '\n' + ptsize.out));
-      const all = okFuzz && okCheck && okSim && okSkip && okRoute && okTest && okCode && okBsim && okOd && okUi && okTrail && okSmoke && okStable && okPtSize && okProbe && okAds && okGeom && okBdGeom && okTopbar && okIntro && okWxb && okNew && okWx && okSwordGate && okPace && okDaily && okVowFirst && okZeal && okFinal && okTangle && okGuard && okThreat && okVp && okVm && okTap && okContrast && okMotion && okSfx && okRm && okErr && okSto && okTime && okTab && okTower2 && bad === 0;
-      if (!all) console.log('  闸门明细:', JSON.stringify({ okCheck, okSim, okSkip, okRoute, okTest, okCode, okBsim, okOd, okUi, okTrail, okSmoke, okProbe, probeA3, okAds, adsLine, okGeom, geomLine, okBdGeom, bdGeomLine, okTopbar, topbarLine, okIntro, introLine, okWxb, wxbLine, okNew, newLine, okWx, okSwordGate, okPace, paceLine, okDaily, dailyLine, okVowFirst, vowFirstLine, okZeal, zealLine, okFinal, finalLine, okTangle, tangleLine, okGuard, guardLine, okThreat, threatLine, okVp, vpLine, okVm, vmLine, okTap, tapLine, okContrast, contrastLine, okMotion, motionLine, okSfx, sfxLine, okRm, rmLine, okErr, errLine, okSto, stoLine, okTime, timeLine, okTab, tabLine, okTower2, towerLine, okFuzz, fzMax, bad }));
+      const all = okFuzz && okCheck && okSim && okSkip && okRoute && okTest && okCode && okBsim && okOd && okUi && okTrail && okSmoke && okStable && okPtSize && okProbe && okAds && okGeom && okBdGeom && okTopbar && okIntro && okWxb && okNew && okWx && okSwordGate && okRnote && okPace && okDaily && okVowFirst && okZeal && okFinal && okTangle && okGuard && okThreat && okVp && okVm && okTap && okContrast && okMotion && okSfx && okRm && okErr && okSto && okTime && okTab && okTower2 && bad === 0;
+      if (!all) console.log('  闸门明细:', JSON.stringify({ okCheck, okSim, okSkip, okRoute, okTest, okCode, okBsim, okOd, okUi, okTrail, okSmoke, okProbe, probeA3, okAds, adsLine, okGeom, geomLine, okBdGeom, bdGeomLine, okTopbar, topbarLine, okIntro, introLine, okWxb, wxbLine, okNew, newLine, okWx, okSwordGate, okRnote, rnoteLine, okPace, paceLine, okDaily, dailyLine, okVowFirst, vowFirstLine, okZeal, zealLine, okFinal, finalLine, okTangle, tangleLine, okGuard, guardLine, okThreat, threatLine, okVp, vpLine, okVm, vmLine, okTap, tapLine, okContrast, contrastLine, okMotion, motionLine, okSfx, sfxLine, okRm, rmLine, okErr, errLine, okSto, stoLine, okTime, timeLine, okTab, tabLine, okTower2, towerLine, okFuzz, fzMax, bad }));
       console.log(all ? '✓ 质量闸门通过' : '✗ 质量闸门有失败项');
       process.exit(all ? 0 : 1);
     })();

@@ -384,12 +384,21 @@ ok(tie.rows[2].time === '1分40秒', '用时 100 秒渲染成 1分40秒');
   ok(String(RS.relicLore.steel[0][1]).indexOf('第 ' + want[0] + ' 层') >= 0
     && String(RS.relicLore.vigor[0][1]).indexOf('第 ' + want[1] + ' 层') >= 0,
     '鸦/岩小传里的层号与坐标同一组数（小传是最容易被漏改的第二份实现）');
-  // 榜单脚注在 main.js，也得跟同一组数走：三处（数据 / 小传 / 脚注）说同一件事
-  const noteOk = RS.shadowRivals.every((r) => {
-    const note = (/const RIVAL_NOTE = \{([\s\S]*?)\};/.exec(mainSrc) || [])[1] || '';
-    return note.indexOf(r.name + "': '") >= 0 && note.indexOf('第 ' + r.floor + ' 层') >= 0;
-  });
-  ok(noteOk, '榜单脚注（main.js RIVAL_NOTE）三层都与 shadowRivals 同数');
+  // 榜单脚注在 main.js，也得跟同一组数走：三处（数据 / 小传 / 脚注）说同一件事。
+  // 2026-12-02 14:44：脚注里的数字此前是**手抄的第二份**（'停在第 28 层'），而这座塔的刻度
+  // 已经被改过两次、两次都是抄件没跟上（11-28 13→22、11-29 22→46）。改成从 shadowRivals 派生后，
+  // 这条契约就该守「不许再抄回来」——钉死数字的写法会让改对的人判红（同 09:4x 那条替假话站岗的正则）。
+  const noteBlock = (/const RIVAL_NOTE = \{([\s\S]*?)\n  \};/.exec(mainSrc) || [])[1] || '';
+  ok(noteBlock.length > 0, '找得到 main.js 的 RIVAL_NOTE 块');
+  ok(!/第\s*\d+\s*层/.test(noteBlock), '榜单脚注不再手抄层号（数字从 story.shadowRivals 派生）');
+  ok(/rivalFloor\(/.test(noteBlock), '三行脚注都走 rivalFloor() 取数，措辞各留各的');
+  // 三个名字必须都能在 shadowRivals 里查到：查不到时 rivalFloor 返回 0，榜上会写「停在第 0 层」——
+  // 比不写更糟，所以这里宁可红。
+  const noteNames = Array.from(new Set((noteBlock.match(/^\s+'([^']{2,12})':/gm) || [])
+    .map((s) => s.replace(/^\s+'|':$/g, ''))));
+  const orphan = noteNames.filter((n) => !RS.shadowRivals.some((r) => r.name === n));
+  ok(noteNames.length === 3 && orphan.length === 0,
+    `榜单脚注点名的三位都能在 shadowRivals 里查到（${noteNames.length} 个${orphan.length ? '，查不到：' + orphan.join('、') : ''}）`);
 }
 
 // 层号门槛不许写死旧世界的下标（2026-11-30 自检·条件与数值面）：本轮抓到两处同族

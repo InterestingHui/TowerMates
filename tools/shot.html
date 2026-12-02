@@ -866,8 +866,20 @@
         T.openBoard();
         await wait(400);
         // 脚注验证写进外层 #err（dump-dom 不展开 iframe 内部 DOM）
-        q2push('rnoteChuan=' + (d.getElementById('boardList').textContent.includes('剑断在第五层') ? 'in' : 'MISS')
-          + ' rnoteYan=' + (d.getElementById('boardList').textContent.includes('停在第 3 层') ? 'in' : 'MISS'));
+        // 2026-12-02 14:44：这两条探针**从 12-01 换刻度起就一直是假 MISS**——它们抄的是文案
+        // （「剑断在第五层」「停在第 3 层」），而 11-30 那轮把脚注改成进度号（第 31 层 / 第 28 层）、
+        // 12-02 又把数字收成从 STORY.shadowRivals 派生。抄文案的探针每次改文案都会失锚，
+        // 失锚的读数是 `MISS` 而不是红——regress 里也没有一条断言它（本轮补上）。
+        // 改派生态：不抄句子，只问「榜上三位影子勇者的脚注层号 == story 里他们各自的 floor」。
+        // 这条能抓住的正是历史上连踩两次的那件事（换刻度时脚注没跟上，榜上写他死在灰塔）。
+        {
+          const notes = Array.from(d.querySelectorAll('#boardList .bd-rnote'));
+          const got = notes.map((n) => Number((/第\s*(\d+)\s*层/.exec(n.textContent) || [])[1] || 0));
+          const want = (w.STORY.shadowRivals || []).map((x) => x.floor);
+          const ok = notes.length === want.length
+            && got.slice().sort((a, b) => a - b).join(',') === want.slice().sort((a, b) => a - b).join(',');
+          q2push('rnote=' + (ok ? 'in' : 'MISS') + ' ' + got.join(',') + '/' + want.join(','));
+        }
       } else if (scene === 'codex') {
         await startRun();
         await wait(200);
