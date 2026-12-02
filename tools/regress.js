@@ -1408,6 +1408,11 @@ if (!process.argv.includes('--no-shot')) {
           ['状态标签与楼层行都在卡内', rows.length === 4 && rows.every((r) => r.stateIn && r.emIn), rows.map((r) => (r.stateIn ? '' : 'S') + (r.emIn ? '' : 'E')).join('/') || 'ok'],
           ['提示行说清「点塔之后还要立誓」', !!tw && /誓/.test(tw.hint || ''), tw ? tw.hint : '-'],
           ['首局不显示齿印行', !!tw && tw.marksHidden === true, tw ? String(tw.marksHidden) : '-'],
+          // 锁卡这一组此前零断言：CSS 在 2026-11-28 从「整卡 opacity」改成「暗罩」是因为
+          // 整卡透明会让身后的地图剪影从卡面透出来，但改完没人守——改回去照样全绿。
+          ['锁卡是实心板（整卡 opacity 1，变暗靠暗罩）', !!tw && (tw.lockSkin || []).length === 3 && tw.lockSkin.every((k) => k.op === 1), tw && tw.lockSkin ? tw.lockSkin.map((k) => k.op).join('/') : '-'],
+          ['锁卡暗罩够厚且不吃点击', !!tw && (tw.lockSkin || []).length === 3 && tw.lockSkin.every((k) => k.pe === 'none' && k.alpha >= 0.4 && k.alpha <= 1), tw && tw.lockSkin ? tw.lockSkin.map((k) => k.alpha + '|' + k.pe).join(' ') : '-'],
+          ['点锁卡只出一句提示（不进塔、四张卡都在）', !!tw && !!tw.lockClick && tw.lockClick.open && tw.lockClick.shown && /先走通|还没开/.test(tw.lockClick.warn || '') && tw.lockClick.cards === 4 && tw.towerSame === true, tw && tw.lockClick ? JSON.stringify(tw.lockClick) + ' same=' + tw.towerSame : '-'],
         ];
         okTower2 = checks.every((c) => c[1]);
         towerLine = `${checks.filter((c) => c[1]).length}/${checks.length} 项`;

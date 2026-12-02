@@ -4150,6 +4150,13 @@ ok(/busyState: \(\) => \(\{ battle: battleBusy/.test(mainSrc),
     '锁定塔卡不再用整卡 opacity（会把不透明卡底一起降掉）');
   ok(/\.tw-card\.locked::after\s*\{[^}]*background: rgba\(6, 7, 10, 0\.5/.test(cssSrc),
     '锁定塔卡改用 ::after 暗罩（底保持不透明）');
+  // 行为侧（regress 的 towers 场景已实测点击），这里再静态钉住**顺序**：锁卡分支必须先 warn 再 return。
+  // 顺序颠倒＝点锁着的塔也会掉进 openVow / enterTower——截图上四张卡的暗色一模一样，看不出来。
+  const lockGuard = (mainSrc.match(/if \(b\.dataset\.st === 'locked'\) \{([\s\S]{0,200}?)\n\s*\}/) || [])[1] || '';
+  ok(/warn\(/.test(lockGuard) && lockGuard.indexOf('return') >= 0,
+    '塔群锁卡点击先出一句提示再 return');
+  ok(lockGuard.length > 0 && lockGuard.indexOf('openVow') < 0 && lockGuard.indexOf('enterTower') < 0,
+    '锁卡分支里不许出现 openVow / enterTower（进塔只在 unlocked 那条路上）');
 
   const rnd = require('fs').readFileSync(require('path').join(__dirname, '..', 'js', 'render.js'), 'utf8');
   ok(/let fadeUntil = 0, fadeDur = 260;/.test(rnd) && /function fade\(ms\) \{ fadeDur = ms \|\| 260;/.test(rnd),

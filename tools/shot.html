@@ -1048,6 +1048,36 @@
             emIn: er ? (er.right <= r.right + 0.5 && er.top >= r.top - 0.5) : false,
           };
         });
+        // 锁着的卡：变暗必须是「盖一层暗罩」，不是整卡 opacity——后者会把卡底那层 0.95 的黑
+        // 一起打四折，身后的地图剪影从卡面透出来（2026-11-28 修过，但闸门一条断言都没有：
+        // 谁把 .tw-card.locked 改回 opacity 也没人知道）。这里量三件：整卡实心、暗罩够厚、暗罩不吃点击。
+        const lockedT = cardsT.filter((b) => b.dataset.st === 'locked');
+        const lockSkin = lockedT.map((b) => {
+          const af = getComputedStyle(b, '::after');
+          const mm2 = /rgba?\(([^)]*)\)/.exec(af.backgroundColor || '');
+          const parts = mm2 ? mm2[1].split(',').map((x) => x.trim()) : [];
+          return {
+            op: Number(getComputedStyle(b).opacity),
+            // 暗罩不透明度：rgba 的第 4 段；写成 rgb(...) 就是 1；读不到 -1（别让 parseInt 把缺失兜成 0 通过）
+            alpha: parts.length >= 4 ? Number(parts[3]) : (parts.length === 3 ? 1 : -1),
+            pe: af.pointerEvents,
+          };
+        });
+        // 点一张锁着的塔：只该得到一句「为什么锁着」。overlay 还在、四张卡还在、塔没换——
+        // 「点了没反应 / 点了却进去了」都是 P0，而这条路径此前零断言。
+        const towerBefore = E.state() ? (E.state().tower || '') : null;
+        let lockClick = { open: false, shown: false, warn: '', cards: 0 };
+        if (lockedT.length) {
+          lockedT[0].click();
+          await wait(260);
+          const pill = d.getElementById('warnPill');
+          lockClick = {
+            open: !!(ovT && ovT.classList.contains('show')),
+            shown: !!(pill && pill.classList.contains('show')),
+            warn: pill ? pill.textContent.trim() : '',
+            cards: d.querySelectorAll('#towerList .tw-card').length,
+          };
+        }
         q2push('TOWERS=' + JSON.stringify({
           show: !!ovT && ovT.classList.contains('show'),
           n: cardsT.length,
@@ -1058,6 +1088,9 @@
           hint: ((d.getElementById('towerHint') || {}).textContent || '').trim(),
           marksHidden: !!(d.getElementById('towerMarks') || {}).hidden,
           rows: rowsT,
+          lockSkin,
+          lockClick,
+          towerSame: (E.state() ? (E.state().tower || '') : null) === towerBefore,
         }));
       } else if (scene === 'stoneidle') {
         const sI = E.state();
