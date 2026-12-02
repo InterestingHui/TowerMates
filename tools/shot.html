@@ -1512,6 +1512,10 @@
         const sd = E.state();
         sd.over = true; sd.hp = 0; sd.floor = 8; sd.flags.killCount = 37;
         sd.flags.worstHit = 1225; sd.flags.worstName = '钟妖';
+        // 血线（2026-12-02 12:2x）：摆一段真的读数——第 5 层还宽裕，第 7 层掉到 28% 之后就没缓过来。
+        // 这一场景从此是这条摘要的**视觉证据**：死亡页第一条该是诊断，不是安慰。
+        sd.flags.hpT = [{ f: 5, hp: 680, m: 1000 }, { f: 7, hp: 280, m: 1000 },
+          { f: 8, hp: 340, m: 1000 }, { f: 9, hp: 300, m: 1000 }];
         T.showDeath({ name: '钟妖' }, 1225);
         await wait(300);
         // 第 2、3 次死：deathAgain 清防重入标记后重调，falls 应累到 3

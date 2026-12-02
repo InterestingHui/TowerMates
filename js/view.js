@@ -1150,11 +1150,42 @@
     return out;
   }
 
+  // 血线（2026-12-02 12:2x）：死亡页说清「血是从哪一层开始不够的」。
+  // 输入是引擎在每次上楼时记的 `{f:进度号, hp, m}`（同一层只留最薄的那次，见 engine changeFloor）。
+  // 为什么单列一条而不是并进「死于谁」：死因只说最后一击，玩家据此只会去堆攻；
+  // 「从第 12 层起血就不够」才指向**这一层之前**的走法（该绕的怪、该买的药、该开的门）。
+  // 阈值 0.3 与 HUD 的「快撑不住了」同一个意思（main.js 的 HP_LOW=30，只是那边是百分数）。
+  const HP_TIGHT = 0.3;
+  function hpLine(trace, label) {
+    const rows = (Array.isArray(trace) ? trace : [])
+      .filter((r) => r && isFinite(r.f) && isFinite(r.hp) && isFinite(r.m) && r.m > 0)
+      .slice().sort((a, b) => a.f - b.f);
+    if (!rows.length) return '';
+    let worst = rows[0];
+    for (let i = 1; i < rows.length; i++) if (rows[i].hp / rows[i].m < worst.hp / worst.m) worst = rows[i];
+    const pct = Math.max(0, Math.round((worst.hp / worst.m) * 100));
+    const at = typeof label === 'function' ? label(worst.f) : `第 ${worst.f} 层`;
+    if (worst.hp / worst.m > HP_TIGHT) {
+      // 一路都不薄：那就别让玩家去改走法——他是被一下打穿的（最狠一击那一行会接着说）
+      return '血一直没紧过——你是被最后那一下打穿的，不是慢慢耗死的。';
+    }
+    // 「从这层起就不够」只有在后面每一层都没回到五成时才成立；
+    // 中途缓过一口气的局，说「从这层起」就是撒谎（玩家会照着一句错的结论去改走法）。
+    const after = rows.filter((r) => r.f > worst.f);
+    const stayed = after.every((r) => r.hp / r.m <= 0.5);
+    if (stayed) return `血从${at}起就不够用了——上到那一层时只剩 ${pct}%。`;
+    return `血最薄的一刻是${at}（上到那一层时只剩 ${pct}%），后来缓过一口气，但没缓透。`;
+  }
+
   // 败局「这一局的几条账」：与胜局同构，但第一句是陈述（败局也算履历），
   // 末尾挂一条「再折戟 1 次解锁成就」的预告——让「再来一局」多一个具体理由
   function deathBrief(input) {
     const o = input || {};
-    const out = ['败局也算履历：击杀折成余烬带回。'];
+    const out = [];
+    // 血线排在第一条：刚死的人第一个想知道的就是「这一局是从哪一刻开始撑不住的」，
+    // 「败局也算履历」那句是安慰，安抚要排在诊断之后。
+    if (o.hpLine) out.push(o.hpLine);
+    out.push('败局也算履历：击杀折成余烬带回。');
     if (o.worstHit) out.push(`最狠的一场：${o.worstName} −${o.worstHit}`);
     const newly = Array.isArray(o.collectNew) ? o.collectNew : [];
     if (newly.length) {
@@ -1509,7 +1540,7 @@
     boardModel, shopModel, codexModel, lossModel, CODEX_CHARS, drySupplyStallLine, replacedNote,
     rivalLink, withoutRival, rivalFromSearch, RIVAL_CAP, capRivals, dedupeRivals, replacedBy, personKey,
     altarModel, echoModel, eventModel, shortfallText,
-    endScoreModel, emberDetailModel, emberDetailHtml, winBrief, deathBrief, briefModel, hintSweep, HINT_TTL,
+    endScoreModel, emberDetailModel, emberDetailHtml, winBrief, deathBrief, hpLine, HP_TIGHT, briefModel, hintSweep, HINT_TTL,
     sealOf, nextSealHint, sealTarget, emberModel,
     cmpBoard, fmtTime, endName, marginRank, sameRun, isMine, RUN_KEYS, rivalVerdict, VERDICT_NONE, NAME_FALLBACK,
     FLOOR_SCALE, migrateFloorRecs,

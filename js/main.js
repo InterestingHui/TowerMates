@@ -2985,9 +2985,12 @@
     const deathState = Object.assign({}, s, { flags: Object.assign({}, s.flags, { falls: Meta.memory.falls }) });
     Achievements.evaluate('dead', deathState, notifyAchievement);
     // 摘要：内容与那条「差一次折戟解锁成就」的预告都在 View 里定，一次性写完（原先写两遍再 +=）
+    // 血线（2026-12-02 12:2x）：`s.flags.hpT` 是引擎逐层记的「进门时还剩多少」，这里只把进度号
+    // 翻译成人话（`D.floorLabel`）——刻度换算只有这一处，View 那边只负责造句。
     $('endBrief').innerHTML = View.deathBrief({
       worstHit: s.flags.worstHit, worstName: s.flags.worstName,
       collectNew: s.flags.collectNew, falls: Meta.memory.falls || 0,
+      hpLine: View.hpLine(s.flags.hpT, D.floorLabel),
     }).map((t) => `<span>${t}</span>`).join('');
     // 败局也给「塔的记忆」：同一套履历 + 下一局目标——死不是终点，是排队重来的理由
     const memWrap = renderMemory(View.memModel(memInput('death', D.progressNo(s.floor))));

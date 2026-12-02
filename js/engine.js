@@ -135,6 +135,9 @@
         tower: first.id,
         towersCleared: first.main ? ['rust', 'ash', 'bell'] : pre.map((t) => t.id),
         marks: pre.map((t) => t.mark.id),
+        // 血线：逐层「进门时还剩多少」，死亡页用它说「血从哪一层起不够」（见 changeFloor）。
+        // 新局必须是空表——它是这一局的账，不是账号的账。
+        hpT: [],
       },
       ver: 5,
       steps: 0,
@@ -230,6 +233,9 @@
     s.flags.towerMax[id] = t.floors[0];
     s.flags.hasBlock = false;
     s.flags.rings = [];
+    // 血线按塔记账（2026-12-02 12:2x）：换塔就是满血重来（上一行 s.hp = t.start.maxHp），
+    // 留着上一座塔的读数会让死亡页说「血从锈塔第 4 层起就不够用了」——而那一刻血是满的。清空。
+    s.flags.hpT = [];
     // 每座塔自己的一份账：遗物、商店涨价记录、格挡/祭坛/路遇的按层标记都不跨塔。
     // 只清这两类前缀 + 本塔的按层标记，别把成就/塔群进度清掉。
     Object.keys(s.flags).forEach((k) => {
@@ -378,6 +384,12 @@
     if (!isFiniteNum(f.phaseSeed)) f.phaseSeed = (Math.random() * 1e9) | 0;
     if (!isFiniteNum(f.mapSeed)) f.mapSeed = (Math.random() * 1e9) | 0;
     if (!isFiniteNum(f.clean_kills)) f.clean_kills = 0;
+    // 血线（死亡页用）：老档没有这一位＝没有读数，给空表（不是坏档）。坏行直接丢，
+    // 别让一行脏数据把整份档判成损坏——它是**报表**，不参与任何结算。
+    if (!Array.isArray(f.hpT)) f.hpT = [];
+    else f.hpT = f.hpT.filter((r) => r && isFiniteNum(r.f) && isFiniteNum(r.hp)
+      && isFiniteNum(r.m) && r.m > 0 && r.hp >= 0 && r.f >= 1 && r.f <= D.floors.length)
+      .map((r) => ({ f: Math.floor(r.f), hp: Math.round(r.hp), m: Math.round(r.m) }));
     if (!isFiniteNum(f.rngSeed)) f.rngSeed = null;
     if (!isFiniteNum(f.rngN)) f.rngN = 0;
     // 窥探之镜 2026-11-18 起同时是遗物「无名之镜」。老档里已经买过镜子的（f.codex 为真）
@@ -1069,6 +1081,20 @@
     }
     // 基石之环：残血进新层才触发（30% 以下回 15%），是「救命」不是「续航」，与借灯类不冲突
     if (dir > 0 && firstVisit && hasRing('bulwark') && s.maxHp > 0 && s.hp / s.maxHp < 0.3) gain(0.15);
+    // 血线（2026-12-02 12:2x）：每上一层记一行「进门时还剩多少」，死亡页据此说清
+    // **血是从哪一层开始不够的**（此前死亡页只说死于谁、挨了多少，玩家读完不知道自己错在哪一层）。
+    // 口径：①按**进度号**存（`floorLabel` 直接吃，不用再换刻度）；②同一层只留**最薄的那次**
+    // （下楼补血再上来不该把紧张抹掉）；③回血类（慈悲/锁环/基石）先结算再记，记的是真正带着进门的血。
+    if (dir > 0 && s.maxHp > 0) {
+      const f = s.flags.hpT = Array.isArray(s.flags.hpT) ? s.flags.hpT : [];
+      const p = D.progressNo(target);
+      let row = null;
+      for (let i = 0; i < f.length; i++) if (f[i] && f[i].f === p) { row = f[i]; break; }
+      if (!row) { row = { f: p, hp: s.hp, m: s.maxHp }; f.push(row); }
+      else if (s.hp < row.hp) { row.hp = s.hp; row.m = s.maxHp; }
+      // 极端档（长局反复上下楼）不该把存档撑大：只留最深 60 行，浅的先掉
+      if (f.length > 60) { f.sort((a, b) => a.f - b.f); f.splice(0, f.length - 60); }
+    }
     // 惜挡之环：这一层一次格挡都没动，离开时补 90 金——盾成了「保命还是换钱」的一笔账。
     // 每层只结一次（spare_f<层>），上下楼来回走刷不到；没学盾谱拿不到这笔钱，
     // 否则它就成了无条件发钱的老好人环。
@@ -1473,6 +1499,8 @@
       Object.keys(s.flags).forEach((k) => {
         if (k.indexOf('relic_') === 0 || k.indexOf('buy_') === 0) delete s.flags[k];
       });
+      // 与 enterTower 同一条：换塔＝满血重来，上一座塔的血线读数作废（见 changeFloor 顶部）
+      s.flags.hpT = [];
       // 该塔的地图整份重置（上一次来打掉的怪不该留在这个世界里）
       t.floors.forEach((fi) => {
         s.maps[fi] = D.floors[fi].map.map((row) => row.split(''));

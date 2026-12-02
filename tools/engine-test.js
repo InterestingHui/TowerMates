@@ -2151,6 +2151,43 @@ s.flags['block_n0'] = 1;
   const upB = climbUp();
   ok(upB && upB.at.gold === 0 && s.gold === 100, '惜挡之环：这一层挡过，就不再补钱');
 }
+
+// ---------- 9k. 血线：每上一层记一行「进门时还剩多少」（死亡页据此说血从哪一层起不够） ----------
+// 记的是**带着进门的血**（慈悲/锁环/基石的回复先结算），按进度号存，同一层只留最薄的那次。
+// 断言一律用 D.progressNo 取层号：夹具换的是旧世界，写死 `s.floor + 1` 必假红
+// （旧世界四塔的层数分段与 46 层版不同，同一下标换算出的进度号不是一个数）。
+E.newGame(null, { tower: 'main' });
+s = E.state();
+s.hp = 640;
+{
+  ok(Array.isArray(s.flags.hpT) && s.flags.hpT.length === 0, '新局血线是空表（不继承上一局）');
+  const u1 = climbUp();
+  ok(u1 && u1.type === 'floor', '上楼成功（血线用例的前提）');
+  const pn = D.progressNo(s.floor);
+  const row = s.flags.hpT.find((r) => r.f === pn);
+  ok(!!row, '上楼记了一行，f 是进度号（不是 0 基下标）');
+  ok(row && row.hp === s.hp && row.m === s.maxHp, '记的是进门那一刻的血与上限（回复已结算）');
+  // 同层只留最薄那次：下楼补满再上来，不该把紧张抹掉
+  const keep = row.hp;
+  s.floor = 0;
+  s.hp = keep + 500;
+  climbUp();
+  ok(s.flags.hpT.find((r) => r.f === pn).hp === keep, '同层再来一次、血更厚 → 不覆盖（留最薄那次）');
+  s.floor = 0;
+  s.hp = Math.max(1, keep - 400);
+  climbUp();
+  ok(s.flags.hpT.find((r) => r.f === pn).hp === Math.max(1, keep - 400), '同层再来一次、血更薄 → 覆盖');
+}
+// 换塔＝满血重来，上一座塔的读数作废
+E.newGame(null, { tower: 'main' });
+s = E.state();
+s.flags.hpT = [{ f: 3, hp: 100, m: 1000 }];
+{
+  const r = E.enterTower('rust');
+  ok(r && r.ok !== false, '换塔成功（血线用例的前提）');
+  ok(Array.isArray(s.flags.hpT) && s.flags.hpT.length === 0,
+    '换塔清空血线（否则死亡页会说「血从锈塔第 3 层起不够」——而那一刻血是满的）');
+}
 // 没学盾谱（没有格挡可省）：不发钱，且候选池里不出现（抽到就是废卡）
 E.newGame(null, { tower: 'main' });
 s = E.state();

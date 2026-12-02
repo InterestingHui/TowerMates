@@ -1902,6 +1902,25 @@ ok(V.deathBrief({ falls: 2 }).some((t) => t.indexOf('塔的常客') > 0), '第 2
 ok(V.deathBrief({ falls: 9 }).some((t) => t.indexOf('不死不休') > 0), '第 9 次折戟预告「不死不休」');
 ok(!V.deathBrief({ falls: 3 }).some((t) => t.indexOf('再折戟') >= 0), '别的次数不挂预告（不然每局都在喊）');
 
+// 血线（死亡页「血是从哪一层开始不够的」）：三种局面各一句，且不许混着说
+{
+  const lab = (p) => `无名塔 第 ${p} 层`;
+  const thick = [{ f: 1, hp: 900, m: 1000 }, { f: 2, hp: 820, m: 1000 }];
+  ok(V.hpLine(thick, lab) === '血一直没紧过——你是被最后那一下打穿的，不是慢慢耗死的。',
+    '一路不薄 ⇒ 说「不是耗死的」（别让玩家去改走法）');
+  const thin = [{ f: 1, hp: 900, m: 1000 }, { f: 3, hp: 280, m: 1000 }, { f: 4, hp: 300, m: 1000 }];
+  ok(V.hpLine(thin, lab) === '血从无名塔 第 3 层起就不够用了——上到那一层时只剩 28%。',
+    '薄下来就再没回到五成 ⇒ 说「从这一层起」（层号走传进来的翻译函数，不自己拼）');
+  const rec = [{ f: 3, hp: 280, m: 1000 }, { f: 5, hp: 900, m: 1000 }, { f: 6, hp: 400, m: 1000 }];
+  ok(V.hpLine(rec, lab) === '血最薄的一刻是无名塔 第 3 层（上到那一层时只剩 28%），后来缓过一口气，但没缓透。',
+    '中间缓过来过 ⇒ 不许说「从这层起」（拿一句错的结论去改走法比不说更坏）');
+  ok(V.hpLine([], lab) === '' && V.hpLine(null, lab) === '', '没有读数就不硬凑一句（老档/刚开局）');
+  ok(V.hpLine([{ f: 2, hp: 100, m: 0 }], lab) === '', '放大为 0 的坏行丢掉，不除出 Infinity');
+  const withLine = V.deathBrief({ hpLine: V.hpLine(thin, lab), falls: 2 });
+  ok(withLine[0].indexOf('血从') === 0 && withLine.some((t) => t.indexOf('塔的常客') > 0),
+    '血线进摘要且排第一（诊断压过安慰，里程碑预告不被挤掉）');
+}
+
 // 源码契约：这些模板串只许留在 view.js（main.js 再手写一遍就会各说各话）
 const endStr = ['<div>深度 <b>', '进塔 ${', '决战余裕最好 ${', '名册有你的签名',
   '回响 ${', '塔心带走', '上 S 有两条路', '一次没回头', '决战余裕 <b>'];
@@ -4722,6 +4741,32 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
   const uses = (m.match(/pct <= HP_LOW/g) || []).length;
   ok(uses >= 3, `血条脉动 / 立绘 sad / 状态句三处都读 HP_LOW（实 ${uses} 处）`);
   ok(!/pct <= 25/.test(m) && !/pct <= 30/.test(m), '三处不再各写各的数（25 / 30 一个都不许留）');
+}
+
+// ── 死亡页的「血线」（2026-12-02 12:2x，结 07:01 变体 1 诊断留的缺口）──
+// 死因只说最后一击，玩家据此只会去堆攻；「血从第 N 层起就不够」才指向这一层之前的走法。
+// 三处缺一不可：引擎记账（f 用进度号、同层留最薄）、View 造句（不许自己换刻度）、main 接上。
+{
+  const eng = stripComments(readSrc('js/engine.js'));
+  ok(eng.indexOf('s.flags.hpT = []') >= 0 && (eng.match(/s\.flags\.hpT = \[\]/g) || []).length >= 2,
+    '血线按塔作废：enterTower 与 devJump 两条换塔路径都清空（换塔＝满血重来）');
+  ok(eng.indexOf('D.progressNo(target)') >= 0,
+    '血线记的是进度号（`floorLabel` 直接吃；存 0 基下标会同时错层号与塔名）');
+  ok(/else if \(s\.hp < row\.hp\)/.test(eng),
+    '同一层只留最薄的那次（下楼补满再上来不许把紧张抹掉）');
+  ok(/if \(!Array\.isArray\(f\.hpT\)\) f\.hpT = \[\]/.test(eng),
+    'sanitizeSave 归一 hpT：老档缺这一位给空表（它是报表，不参与结算，不许因此拒收整份档）');
+
+  const v = stripComments(viewSrc);
+  ok(v.indexOf('function hpLine(trace, label)') >= 0 && /hpLine, HP_TIGHT,/.test(v),
+    'View.hpLine 存在且导出（第三个参数是层号翻译函数，与 rivalVerdict 同形）');
+  ok(v.indexOf("if (o.hpLine) out.push(o.hpLine)") >= 0
+    && v.indexOf("if (o.hpLine) out.push(o.hpLine)") < v.indexOf("out.push('败局也算履历"),
+    '血线排在摘要第一条（诊断压过安慰）');
+
+  const m = stripComments(mainSrc);
+  ok(m.indexOf('hpLine: View.hpLine(s.flags.hpT, D.floorLabel)') >= 0,
+    '死亡页把血线接进 deathBrief（刻度换算只在 D.floorLabel 一处）');
 }
 
 console.log(`挑战码 / 触控 / 桥接 / 视图模型单测：${pass} 项通过${bad ? `，${bad} 项失败` : ''}`);
