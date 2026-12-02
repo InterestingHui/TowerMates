@@ -32,14 +32,18 @@ const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'tm-ui-'));
   });
   const server = spawn(process.execPath, ['tools/serve.js', String(PORT), ROOT], { cwd: ROOT, stdio: 'ignore' });
   await new Promise((r) => setTimeout(r, 1500));
-  const args = [
+  const mkArgs = (budget) => [
     '--headless=new', '--disable-gpu', '--no-first-run',
     '--user-data-dir=' + profile,
-    '--virtual-time-budget=120000', '--dump-dom',
+    '--virtual-time-budget=' + budget, '--dump-dom',
     `http://127.0.0.1:${PORT}/tools/ui-check.html`,
   ];
-  const dump = () => spawnSync(chrome, args, { encoding: 'utf8', maxBuffer: 20 * 1024 * 1024 });
+  const dump = (budget) => spawnSync(chrome, mkArgs(budget || 120000), { encoding: 'utf8', maxBuffer: 20 * 1024 * 1024 });
   const preOf = (txt) => /<pre[^>]*id="out"[^>]*>([\s\S]*?)<\/pre>/.exec(txt || '');
+  const decode = (mm) => {
+    const t = mm[1].replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+    try { return JSON.parse(t); } catch (e) { return null; }
+  };
   let r = dump();
   let m = preOf(r.stdout);
   // 无头 Chrome 偶发拿到空 DOM、或 iframe 的 run 还没跑完（多会话并发时更常见），重试一次
@@ -47,15 +51,22 @@ const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'tm-ui-'));
     r = dump();
     m = preOf(r.stdout);
   }
-  server.kill();
-  if (!m) {
-    console.log('✗ 没拿到 UI 检查输出');
-    process.exit(1);
+  let out = m ? decode(m) : null;
+  // 虚拟时间预算被吃完时，dump 到的是**跑到一半的 out**：尾部字段压根没赋值，于是闸门报
+  // 「再走一格真的动了」红——跟「锁没放」长得一模一样，看不出是漏测还是真坏（2026-12-02
+  // 整轮 regress 里这条红过两次、单跑全绿）。判据＝尾部哨兵有没有值；缺了就翻倍预算重跑一次，
+  // 仍缺则明说「读数不完整」，**不当作通过**（宁可红在「没量到」上，不许绿在「没量到」上）。
+  const complete = (o) => !!(o && o.battleAbort && o.battleAbort.doneMoved !== undefined);
+  if (!complete(out)) {
+    const r2 = dump(240000);
+    const m2 = preOf(r2.stdout);
+    const o2 = m2 ? decode(m2) : null;
+    if (o2) { out = o2; m = m2; }
+    if (!complete(out)) console.log('! 读数不完整：虚拟时间预算两次都不够，尾部字段缺失（按未测处理，不是通过）');
   }
-  const txt = m[1].replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
-  let out;
-  try { out = JSON.parse(txt); } catch (e) {
-    console.log('✗ UI 输出不是 JSON：' + txt.slice(0, 200));
+  server.kill();
+  if (!out) {
+    console.log(m ? '✗ UI 输出不是 JSON：' + m[1].slice(0, 200) : '✗ 没拿到 UI 检查输出');
     process.exit(1);
   }
   if (out.error) console.log('  iframe 报错：' + out.error.slice(0, 300));
@@ -211,7 +222,8 @@ const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'tm-ui-'));
   // 结算本体抛错（Engine.fight 自己炸）：演出已收场，锁必须跟着放，否则是空屏点不动
   ok(ab.doneClosed === true, '结算本体抛错：战斗层收掉后锁没有再留着（否则空屏点不动）');
   ok(ab.doneKills === 0 && ab.doneMonster === true, `结算失败的怪留在原地、没算打赢（实测击杀 +${ab.doneKills}）`);
-  ok(ab.doneMoved === true, '结算抛错后输入立刻解锁：再走一格真的动了');
+  ok(ab.doneMoved === true, '结算抛错后输入立刻解锁：再走一格真的动了'
+    + (ab.doneMoved === true ? '' : '（现场 ' + JSON.stringify(ab) + '）'));
   // 战斗面板右上「共 N 回合」（2026-11-20 加练游戏性焦点A）：那是强度预告，不是进度条。
   // 旧写法「回合 i / N」的分子是演出刀数（压到 5），分母是真实回合数 ⇒ 13 回合的怪停在「5 / 13」。
   const br = out.bsRounds || {};

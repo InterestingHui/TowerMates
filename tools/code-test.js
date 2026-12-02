@@ -4817,6 +4817,16 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
     '死亡页把血线接进 deathBrief（刻度换算只在 D.floorLabel 一处）');
 }
 
+// 2026-12-02 17:5x：虚拟时间预算被吃完时，`ui-check` 的 dump 拿到的是**跑到一半的 out**——
+// 尾部字段压根没赋值，闸门就报「再走一格真的动了」红，与「锁没放」长得一模一样（整轮 regress 里
+// 红过两次、单跑全绿）。兜底＝缺尾部哨兵就翻倍预算重跑一次。这条兜底本身也得有人守。
+{
+  const uit = readSrc('tools/ui-test.js');
+  ok(/const complete = \(o\) => !!\(o && o\.battleAbort && o\.battleAbort\.doneMoved !== undefined\)/.test(uit)
+    && /dump\(240000\)/.test(uit),
+    'ui-test 有「读数不完整 → 翻倍预算重跑」的兜底（缺了它，截断的读数会被当成真红/真绿）');
+}
+
 console.log(`挑战码 / 触控 / 桥接 / 视图模型单测：${pass} 项通过${bad ? `，${bad} 项失败` : ''}`);
 
 process.exit(bad ? 1 : 0);
