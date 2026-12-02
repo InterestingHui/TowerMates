@@ -1343,7 +1343,7 @@ ok(prepTry && prepCatch, 'openPrep 装配段有 catch，且 catch 里一定先�
   const count = (rel, w) => noCmt2(read2(rel)).split(w).length - 1;
   // 2026-11-28：撞怪不再每场弹「选打法」面板（用户要求），格挡改由商店的「战备罗盘」开关自动使用。
   // 所有教「怎么用格挡」的地方都改口到罗盘 / 右侧开关——再教一个不会出现的面板就是教错操作。
-  ok(count('js/story.js', '战备罗盘') >= 2, '盾谱小传与「还没学格挡」两处都改口到战备罗盘');
+  ok(count('js/story.js', '战备罗盘') >= 1, '盾谱小传仍把用法指到战备罗盘（不是一块已经不会出现的面板）');
   ok(count('js/main.js', '战备罗盘') >= 2, '格挡 pip 与「格挡已学会」提示条都改口到战备罗盘');
   ok(count('js/data.js', '战备罗盘') >= 1 && count('index.html', '战备罗盘') >= 1,
     '老兵明码与玩法说明同口径（都指向战备罗盘）');
@@ -4451,8 +4451,11 @@ ok(/busyState: \(\) => \(\{ battle: battleBusy/.test(mainSrc),
 // 实测地图上 `M` 逐塔不同（锈塔第 4 / 灰塔第 2·4·7 / 钟塔第 7 / 主塔第 4·7·12·14），
 // 于是卡关条把站在钟塔中段的玩家指向一层空屋。改法：塔内层号由 stallFloorInTower 现算，台词走 {stall}。
 {
-  ok(/function stallFloorInTower\(floor\)[\s\S]{0,700}?D\.floorNo\(target\)/.test(mainSrc),
-    '齿塔「回哪儿补」的秤按塔内层号现算（stallFloorInTower → D.floorNo）');
+  // 2026-12-03 07:2x：选择规则整条搬进 data（`D.stallInTower`），main.js 只留「下标→塔内层号」转接。
+  // 判据跟着改：转接必须在，且不许再自己 filter 一遍 stallFloors（那就是第二份实现）。
+  ok(/function stallFloorInTower\(floor\)[\s\S]{0,400}?D\.stallInTower\(floor\)[\s\S]{0,120}?D\.floorNo\(f\)/.test(mainSrc)
+    && !/D\.stallFloors\.filter/.test(stripComments(mainSrc)),
+    '齿塔「回哪儿补」的秤按塔内层号现算（转接 D.stallInTower → D.floorNo，main.js 不再自己挑秤）');
   ok(!/旧秤在第 2 层/.test(mainSrc) && !/第 2 层那台旧秤/.test(mainSrc),
     'main.js 不再写死「旧秤在第 2 层」');
   ok(!/第 2 层旧秤|第 2 层那台/.test(storySrcTop), 'story.js 的卡关台词不再写死层号');
@@ -5090,16 +5093,51 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
   ok(stripComments(mainSrc).indexOf("indexOf('M')") < 0,
     'main.js 不再自己扫地图找秤（stallFloorInTower / renderShop / nearestShopFloor / 红钥匙兜底四处后三处已收）');
   const tut = [stripComments(storySrcTop), stripComments(mainSrc)].join('\n');
-  // 「第 <数字> 层」后面十个字内出现「掌柜 / 摊」= 一句指路。动态句（`${shop}`）不会被 matchAll 抓到。
+  // 「第 <数字> 层」后面十个字内出现「掌柜 / 摊」= 一句指路。动态句（`${shop}` / `{stall}`）不会被 matchAll 抓到。
+  // 2026-12-03 07:2x 起判据从「层号全是第 4 层」升级成「**一处静态指路都不许有**」：
+  // 格挡那六句整条改写（`{where}` / `{compass}` 现算），静态写法在哪儿都是把地图当常数。
   const hits = [...tut.matchAll(/第 (\d+) 层[^。；\n"'`]{0,10}(?:掌柜|摊)/g)].map((x) => Number(x[1]));
-  ok(hits.length >= 6, `带层号的指路句共 ${hits.length} 处（碑文 / 盾谱小传 / 两条提示 / 卡关条 / 回执）`);
-  ok(hits.every((n) => n === no), `指路的层号全是第 ${no} 层（有一处指错＝把玩家送去一层空屋）`);
+  ok(hits.length === 0, `文案里没有静态层号的指路句（${hits.length} 处；有＝把地图当常数，摊子一搬就指空屋）`);
   // 碑文那句「金币在第 N 层有处花」后面不带「掌柜/摊」，靠上面那个正则抓不住（第一版就漏了它）——
   // 单独一条：这一句是玩家在第一层读到的**第一次**「钱在哪儿花」。
   ok(tut.indexOf(`第 ${no} 层有处花`) >= 0, `碑文「金币在第 ${no} 层有处花」的 N 与地图一致`);
   ok(tut.indexOf('第三层') < 0, '文案里不再出现中文数字「第三层」（这一处漏过一整轮）');
   // 结局那张告别纸条：位置与落款各一条（它是全作唯一一张「纸上签名」）
   ok(stripComments(mainSrc).indexOf('第四层的货摊') >= 0, '告别纸条写的是第四层（不是搬走前的第三层）');
+}
+
+// ── 「本塔的盾谱在哪」三态（2026-12-03 07:2x 自动轮）──
+// 格挡那六句一直写「第 2 层有半部盾谱，或去第 4 层找掌柜买」，实测三条全不成立：
+// ①`j` 砖全作只有锈塔第 2 层一处；②矮塔的旧秤只挂药/攻/防（engine 的 TOWER_SHOP_IDS），盾谱不上架；
+// ③灰塔钟塔连砖都没有 ⇒ 玩家在灰塔缺血时被指去两台只卖前两样东西的秤。
+// 判据全部从地图现算：三态各挑一层验证，层号必须等于地图上的 `j` / `M` 砖。
+{
+  const book = (GD.bookFloors || [])[0];
+  ok(Array.isArray(GD.bookFloors) && GD.bookFloors.length === 1 && GD.floorNo(book) === 2
+    && !GD.towerOf(book).main, `半部盾谱只有一处，在锈塔第 ${book == null ? '?' : GD.floorNo(book)} 层（地图 j 砖）`);
+  const rust = GD.blockSourceInTower(GD.towers[0].floors[0]);
+  ok(rust.kind === 'brick' && rust.floor === GD.floorNo(book), '锈塔：说「地上有一本」，层号与 j 砖一致');
+  const ash = GD.towers.filter((t) => t.name === '灰塔')[0];
+  const bell = GD.towers.filter((t) => t.name === '钟塔')[0];
+  ok(GD.blockSourceInTower(ash.floors[0]).kind === 'none' && GD.blockSourceInTower(bell.floors[0]).kind === 'none',
+    '灰塔 / 钟塔：没有盾谱（不是「第 2 层有」——那两座塔连 j 砖都没有）');
+  const main = GD.towers.filter((t) => t.main)[0];
+  const shopSrc = GD.blockSourceInTower(main.floors[0]);
+  ok(shopSrc.kind === 'shop' && shopSrc.floor === GD.floorNo(GD.stallFloors.filter((f) => GD.towerOf(f) === main)[0]),
+    '无名塔：说「摊上有」，层号就是本塔第一台秤（主塔货架含盾谱，矮塔不含）');
+  // 文案侧：两句都不许再写死层号（`{compass}` 由调用处现算；「盾谱在哪」走 blockWhereText）
+  ok(/block:\s*'[^']*\{compass\}/.test(storySrcTop) && /block:\s*\[\['老者',[^\]]*\{compass\}/.test(storySrcTop),
+    '格挡两句都留了 {compass} 占位，层号交给调用处现算');
+  ok(/function blockWhereText\(floor\)[\s\S]{0,400}D\.blockSourceInTower\(floor\)/.test(mainSrc)
+    && /blockWhereText\(s\.floor\)/.test(mainSrc),
+    '「盾谱在哪」由 blockWhereText 现算并接进卡关条（没有第二处手写层号）');
+  ok(stripComments(mainSrc).indexOf('第 2 层有半部盾谱') < 0
+    && stripComments(mainSrc).indexOf('去第 2 层拿盾谱') < 0,
+    'main.js 不再写死「第 2 层有半部盾谱 / 去第 2 层拿盾谱」');
+  // 「还没学格挡」那条卡关条：以前只在进度 1–4 层（＝锈塔）发，而跳过锈塔直上无名塔的人
+  // 从没被告诉过摊上有盾谱 ⇒ 判据改成「本塔有确定来路」，无名塔现在也会说。
+  ok(/const blockTip = !s\.flags\.hasBlock && s\.floor >= 1 && D\.blockSourceInTower\(s\.floor\)\.kind !== 'none'/.test(mainSrc),
+    '「还没学格挡」按本塔有没有来路判，不再写死 1–4 层');
 }
 
 // ── 纸面不出现真名（2026-12-01 定；main.js 这一层当时整层漏扫）──
