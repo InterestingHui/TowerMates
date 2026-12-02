@@ -791,7 +791,11 @@
       } else if (scene === 'rustdeath') {
         // 齿塔死亡结算（2026-11-29 04:0x）。此前结算屏只拍过主塔（floor 2 / 8 / 10），
         // 而 `s.floor + 1` 在主塔上碰巧等于塔内层号、在齿塔（13..21）读出「第 14 层」——
-        // 这张图是「结算/履历/榜同刻度」唯一的目检口：深度与挽联都必须是 第 1 层 · 锈塔。
+        // 这张图是「结算/履历/榜同刻度」唯一的目检口：深度与挽联都必须是「塔名 第 N 层」。
+        // **2026-12-03 03:3x 修一处死探针**：这里写死断言过「第 1 层 · 锈塔」，而 s.floor=13 是
+        // **钟塔**第 1 层（锈 0–4 / 灰 5–12 / 钟 13–25 / 无名 26–45）⇒ epi/deep 两条从四塔重排那天起
+        // 一直打 MISS，而 regress 只读 q2 里的码与说明、从没读这三条。现在期望值一律从数据现算，
+        // MISS 时把读到的原话打出来（量具要能自己说清哪儿不对，别只吐一个 MISS）。
         await startRun();
         await wait(200);
         const _vcR = d.querySelector('#vowCards .vow-card[data-vow="none"]');
@@ -803,14 +807,23 @@
         sR.over = true; sR.hp = 0; sR.floor = 13; sR.flags.killCount = 4;
         T.showDeath({ name: '锈鼠' }, 180);
         await wait(450);
+        const GD = w.GAME_DATA || {};
+        const wantLab = GD.depthText ? GD.depthText(13) : '?';         // 钟塔 第 1 层
+        const wantTop = GD.floorNo ? '第 ' + GD.floorNo(13) + ' 层' : '?'; // 第 1 层
+        const progNo = GD.progressNo ? '第 ' + GD.progressNo(13) + ' 层' : '第 14 层';
         const epiR = d.getElementById('endEpi').textContent;
         const deepR = d.getElementById('endStats').textContent;
         const topR = (d.querySelector('#endScore .es-meta') || {}).textContent || '';
+        const hintR = (d.getElementById('endCodeHint') || {}).textContent || '';
         const memR = d.getElementById('endMemory').textContent;
-        q2push('epi=' + (epiR.includes('第 1 层 · 锈塔') ? 'in' : 'MISS')
-          + ' deep=' + (deepR.includes('第 1 层 · 锈塔') ? 'in' : 'MISS')
-          + ' top=' + (topR.includes('第 1 层') && topR.indexOf('第 14 层') < 0 ? 'in' : 'MISS')
-          + ' mem=' + (memR.indexOf('第 14 层') < 0 ? 'in' : 'MISS'));
+        const has = (hay, need) => (hay || '').indexOf(need) >= 0;
+        const say = (hay) => String(hay || '').replace(/"/g, '').replace(/\s+/g, ' ').slice(0, 34);
+        q2push('epi=' + (has(epiR, wantLab) ? 'in' : 'MISS(' + say(epiR) + ')')
+          + ' deep=' + (has(deepR, wantLab) ? 'in' : 'MISS(' + say(deepR) + ')')
+          + ' top=' + (has(topR, wantTop) && !has(topR, progNo) ? 'in' : 'MISS(' + say(topR) + ')')
+          // 码说明那一行 03:3x 起也走人话刻度：它此前**故意**留进度号
+          + ' hint=' + (has(hintR, wantLab) ? 'in' : 'MISS(' + say(hintR) + ')')
+          + ' mem=' + (has(memR, progNo) ? 'MISS(' + say(memR) + ')' : 'in'));
       } else if (scene === 'challenge') {
         // 收码回执：这一屏是「谁走得更远」唯一现形的地方。2026-11-25 之前那句话无条件写
         // 「爬得比他更高」——而这张图里朋友第 12 层、我第 6 层，他明明排在我前面。

@@ -427,17 +427,19 @@ window.GAME_DATA = (function () {
     for (const x of towers) { if (x === t) break; base += x.floors.length; }
     return base + floorNo(floor);
   };
-  const depthText = (floor) => `第 ${progressNo(floor)} 层 · ${towerOf(floor).name}`;
-  // 反向说法：拿**进度号**（1–46，榜/挑战码/影子勇者都在用这套）换人话「无名塔 第 4 层」。
-  // 为什么不复用 depthText：它接的是 0 基楼层下标、吐的是「第 30 层 · 无名塔」——榜与挑战那一侧手上的
-  // 是进度号，直接塞进 depthText 会同时错两处（层号 +1、塔名对不上）。四塔合计 46 层这件事，
-  // 玩家只在 HUD（塔内层号）见过；榜上突然出现「第 30 层」时他没法把它跟「第 4 层」认成同一局。
+  // 人话刻度（唯一一种）：「无名塔 第 4 层」。接**进度号**（1–46，榜/挑战码/影子勇者存的都是这套），
+  // 吐的是玩家自己能在 HUD 上对上的那个数。HUD 写「第 4 层 · <楼层名>」，这里是「无名塔 第 4 层」——
+  // 层号同一个（塔内）、名字只补一个塔名，玩家不需要做减法。
   const floorLabel = (p) => {
     const n = Number(p) || 0;
     if (n < 1) return '';
     const i = Math.min(n, progressNo(floors.length - 1)) - 1;
     return `${towerOf(i).name} 第 ${floorNo(i)} 层`;
   };
+  // 0 基楼层下标 → 同一句人话。**2026-12-03 03:3x 收口**：此前吐「第 30 层 · 无名塔」（进度号 + 塔名），
+  // 与 HUD 的「第 4 层」在同一屏并排出现——玩家刚在塔顶看到 4，结算页告诉他 30，读起来是两局。
+  // 现在只走 floorLabel 这一份换算，depthText 只是一层「下标→进度号」的转接。
+  const depthText = (floor) => floorLabel(progressNo(floor));
 
   // 「玩法」速查卡的正文。**所有会随塔图变动的数字都在这里现算**，不许再写回 index.html。
   // 理由：这张卡已经因同一类错过期两次——22 层改 46 层那次还写着「主塔 12 层、分四章、每章三层」；

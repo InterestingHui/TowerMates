@@ -212,6 +212,16 @@ if (!process.argv.includes('--no-shot')) {
           const okHint = needHint ? hint.length > 12 : hint === '';
           if (!okHint) failAt(true);
           console.log((okHint ? '✓' : '✗') + ` ${scene} 说明 ${needHint ? (hint ? '有' : '缺') : (hint ? '不该有：' + hint.slice(0, 18) : '已撤')}`);
+          // 死亡页的层号刻度（2026-12-03 03:3x）：同一屏四处（挽联 / 顶行 / 深度标签 / 码说明）
+          // 必须是**同一个数**。这一条此前只写在 shot.html 的 q2 里、**没有任何闸门读它**——
+          // 探针写死的期望值还停在「第 1 层 · 锈塔」，而 s.floor=13 是钟塔 ⇒ epi/deep 长期打 MISS
+          // 无人知（同「闸门读错对象比没有闸门更坏」那一族）。现在探针按数据现算期望值，这里读结果。
+          if (scene === 'rustdeath') {
+            const dq = (/epi=[^<]*/.exec(t) || [''])[0];
+            const okDq = ['epi=in', 'deep=in', 'top=in', 'hint=in', 'mem=in'].every((k) => dq.indexOf(k) >= 0);
+            if (!okDq) failAt(true);
+            console.log((okDq ? '✓' : '✗') + ` ${scene} 层号刻度 ${dq ? dq.replace(/"/g, '').slice(0, 120) : '读不到（探针没跑到断言行）'}`);
+          }
         }
       }
       // 收码回执的诚实性（2026-12-02 05:4x 加练社交 · 同人换码）：名录只留「这个人最新一条」，

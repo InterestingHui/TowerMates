@@ -3033,13 +3033,15 @@
     $('endDesc').textContent = `你倒在了${monster ? monster.name : '塔里'}的手里。塔把这一局的余烬收进墙上，等下一个人。`;
     $('endBody').textContent = '';
     // 立过誓的局，死法也带一句誓的回声（文案仍只有 data.js 那一份，与胜局同源）
-    // 层号一处换算：深度走 D.depthText（进度号 + 塔名，与榜/挑战码/影子勇者同刻度）。
+    // 层号一处换算：深度走 D.depthText（＝「无名塔 第 4 层」，与 HUD 的塔内层号同一个数）。
     // 曾把 `s.floor`（0 基索引）交给 View 自己 +1：主塔上碰巧对，矮塔（13..21）读出「第 14 层」。
     $('endEpi').textContent = `${D.depthText(s.floor)} · 挨了 ${damage} 点。塔不怪你——它只是照章办事。`
       + (vowDef.echo ? ' ' + vowDef.echo : '');
     const score = View.endScoreModel({
       mode: 'death', sealName: sealDef.name, sealDesc: sealDef.desc,
-      ending: s.ending, depth: D.depthText(s.floor), depthTop: `第 ${D.progressNo(s.floor)} 层`,
+      // 顶行只放塔内层号（HUD 那个数），塔名留给上一行的 endEpi 与下面的「深度」标签——
+      // 4 段预算放不下「败局 · 无名塔 第 4 层 · 击杀 · 用时」，而**数**必须与同屏其它三处一致。
+      ending: s.ending, depth: D.depthText(s.floor), depthTop: `第 ${D.floorNo(s.floor)} 层`,
       kills: s.flags.killCount || 0,
       time: sum.time, ember: emberGain,
     });
@@ -3122,10 +3124,9 @@
     const codeHint = $('endCodeHint');
     if (codeHint) {
       codeHint.hidden = false;
-      // 这里**故意**留进度号：同一屏的标题就是 `D.depthText`（「第 30 层 · 无名塔」），
-      // 一句话里换一套刻度，玩家会在同一屏读到两个不同的数（第 30 层 / 第 4 层）。
-      // 「说人话」的边界是**榜与挑战那一侧**：那边手上的只有进度号、身边没有任何塔名。
-      codeHint.textContent = `这串码记的是你倒在第 ${sum.floor} 层——发给朋友，他贴进名录就看得见你走到哪儿。`;
+      // 这里与同屏其余四处同一个刻度（塔名 + 塔内层号）。此前**故意**留进度号，理由是「标题也是进度号」——
+      // 那条理由在 03:3x 收口时一起撤了：全屏统一成人话，码里存什么玩家读不到也不必知道。
+      codeHint.textContent = `这串码记的是你倒在${D.depthText(s.floor)}——发给朋友，他贴进名录就看得见你走到哪儿。`;
     }
     // 自己贴自己的败局码：名录里只有通关局（`saveBoard` 只在胜局调），
     // 光靠 `isMine(rec, loadBoard())` 认不出这一局 ⇒ 会被当成一位朋友进榜，

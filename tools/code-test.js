@@ -798,8 +798,9 @@ ok(!/比他高/.test(vNone.text) && !/比他高|爬得比/.test(vLo.text), '无�
     'floorLabel：0 / 不传 → 空串（不编「第 0 层」）');
   ok(RD.floorLabel(RD.floors.length + 9) === RD.floorLabel(RD.floors.length),
     'floorLabel：越界夹到最后一层（老刻度的大数不抛）');
-  ok(RD.floorLabel(RD.progressNo(30)) === `${RD.towerOf(30).name} 第 ${RD.floorNo(30)} 层`,
-    'floorLabel 与 depthText 互为正反（同一层不许两个说法）');
+  ok(RD.floorLabel(RD.progressNo(30)) === `${RD.towerOf(30).name} 第 ${RD.floorNo(30)} 层`
+    && RD.depthText(30) === RD.floorLabel(RD.progressNo(30)),
+    'floorLabel 与 depthText 逐字相同（同一层只有一个说法：塔名 + 塔内层号）');
   const lab = V.rivalVerdict({ floor: 3 }, [{ floor: 30 }], RD.floorLabel);
   ok(lab.text.indexOf(RD.floorLabel(30)) >= 0 && lab.text.indexOf('第 30 层') < 0,
     `判定句跟注入的刻度走：${lab.text}`);
@@ -1812,18 +1813,20 @@ ok(typeof V.floorNo === 'undefined', 'view.js 不再自带层号换算（只有 
 ok(V.CHAPTERS === 4, '章数常量只此一处（回响分母不再手写 4）');
 
 // 败局标签：6 行，深度照调用方给的 depth 原样写
-const ds = V.deathStatsModel({ foe: '墨妖', depth: '第 1 层 · 锈塔', sealName: '折戟', kills: 3, vowName: '慈悲之誓', time: 125 });
+const ds = V.deathStatsModel({ foe: '墨妖', depth: '锈塔 第 1 层', sealName: '折戟', kills: 3, vowName: '慈悲之誓', time: 125 });
 ok(ds.length === 6, '败局标签六行（倒在/深度/塔印/击杀/誓约/用时）');
 ok(ds.map((r) => r.label).join(',') === '倒在,深度,塔印,击杀,誓约,用时', '败局标签顺序与文案不变');
-ok(ds[1].value === '第 1 层 · 锈塔', '深度原样写 depth（进度号 + 塔名）');
-ok(V.deathStatsModel({ depth: '第 11 层 · 无名塔', floor0: 4 }).map((r) => r.value)[1] === '第 11 层 · 无名塔',
+ok(ds[1].value === '锈塔 第 1 层', '深度原样写 depth（塔名 + 塔内层号）');
+ok(V.deathStatsModel({ depth: '无名塔 第 4 层', floor0: 4 }).map((r) => r.value)[1] === '无名塔 第 4 层',
   '给了 depth 就以 depth 为准，floor0 不再参与换算（防回退到 s.floor+1）');
 ok(V.deathStatsModel({}).map((r) => r.value)[1] === '塔里', '没给 depth 时写「塔里」（不拿索引 +1 编一个数）');
 ok(V.deathStatsModel({}).map((r) => r.value)[0] === '塔里', '没有怪物名时写「塔里」（不写 undefined）');
 ok(ds[5].value === '2分5秒', '用时口径与榜单同源');
 ok(V.deathStatsModel({}).map((r) => r.value)[4] === '不立誓', '誓约缺省是「不立誓」');
 
-// 深度文案的唯一出口：D.depthText = 进度号 + 塔名（与榜/挑战码/影子勇者同刻度）
+// 深度文案的唯一出口：D.depthText = 「塔名 第 N 层」（塔内层号，与 HUD 同一个数）
+// 03:3x 收口：此前吐「第 30 层 · 无名塔」＝四塔合计进度号 + 塔名。玩家刚在 HUD 看到「第 4 层」，
+// 结算页告诉他「第 30 层」，同一层两个说法；这一组把「塔名 + 塔内层号」钉死。
 const DM = (() => {
   const vm = require('vm');
   const w = {};
@@ -1831,10 +1834,13 @@ const DM = (() => {
   return w.GAME_DATA || {};
 })();
 ok(typeof DM.depthText === 'function', 'data.js 提供 depthText（战绩类层号唯一出口）');
-ok(DM.depthText(0) === '第 1 层 · 锈塔' && DM.depthText(5) === '第 6 层 · 灰塔' && DM.depthText(13) === '第 14 层 · 钟塔',
-  '三座齿塔各自的第 1 层：进度号 1/6/14，塔名各自不同（5+8+13 前缀和）');
-ok(DM.depthText(26) === '第 27 层 · 无名塔' && DM.depthText(45) === '第 46 层 · 无名塔', '主塔起于进度 27、塔顶 46');
-ok(DM.depthText(13) === `第 ${DM.progressNo(13)} 层 · ${DM.towerOf(13).name}`, 'depthText 由 progressNo + 塔名拼，不另算一份');
+ok(DM.depthText(0) === '锈塔 第 1 层' && DM.depthText(5) === '灰塔 第 1 层' && DM.depthText(13) === '钟塔 第 1 层',
+  '三座齿塔各自的第 1 层：塔名各自不同，层号都是 1（不是进度号 1/6/14）');
+ok(DM.depthText(26) === '无名塔 第 1 层' && DM.depthText(45) === '无名塔 第 20 层', '主塔起于进度 27、塔顶是塔内第 20 层');
+ok(DM.depthText(29) === '无名塔 第 4 层' && DM.depthText(29).indexOf('第 30 层') < 0,
+  '主塔第 4 层读「无名塔 第 4 层」，不再吐「第 30 层」（与 HUD 同一个数）');
+ok(DM.depthText(13) === DM.floorLabel(DM.progressNo(13)) && DM.depthText(30) === DM.floorLabel(DM.progressNo(30)),
+  'depthText 只是 floorLabel 的转接，换算不另算一份');
 
 // 胜局标签：13 行，集齐盾谱 +1
 const ws = V.winStatsModel({
@@ -1953,20 +1959,26 @@ ok(V.endScoreModel({ mode: 'win', seal: 'rough', sealName: '未竟', ending: 'pl
   === '普通结局 · 回响 0/4 · 遗物 0 · 锁环 0', '普通结局 + 没拿塔心石时不挂塔心那半句');
 ok(V.endScoreModel({ mode: 'win', ending: 'true', heart: 'left', echoDone: 4 }).meta.indexOf('塔心留下') > 0, '塔心留下的写法');
 ok(V.endScoreModel({ mode: 'win', echoDone: 4 }).meta.includes('回响 4/4'), '回响分母取 View.CHAPTERS，不写死 4 的第二份');
-// 顶行败局：4 段预算（塔名留给标签行），层号与标签行同一个数
-const dScore = V.endScoreModel({ mode: 'death', sealName: '折戟', sealDesc: '塔替你记下。', depth: '第 1 层 · 锈塔', depthTop: '第 1 层', kills: 7, time: 95, ember: 1 });
-ok(dScore.cls === 'fall' && dScore.meta === '败局 · 第 1 层 · 击杀 7 · 用时 1分35秒', '败局顶行：进度层号 + 用时分钟数（塔名不进顶行）');
-ok(V.endScoreModel({ mode: 'death', depth: '第 11 层 · 无名塔', depthTop: '第 11 层', time: 40 }).meta.includes('第 11 层'),
-  '败局第 11 层照写（主塔第 2 层＝总进度 11）');
-ok(V.endScoreModel({ mode: 'death', depth: '第 11 层 · 无名塔', depthTop: '第 11 层' }).meta.indexOf('无名塔') < 0,
+// 顶行败局：4 段预算（塔名留给标签行），层号是**塔内层号**——与同一屏的 endEpi / 深度标签同一个数
+const dScore = V.endScoreModel({ mode: 'death', sealName: '折戟', sealDesc: '塔替你记下。', depth: '锈塔 第 1 层', depthTop: '第 1 层', kills: 7, time: 95, ember: 1 });
+ok(dScore.cls === 'fall' && dScore.meta === '败局 · 第 1 层 · 击杀 7 · 用时 1分35秒', '败局顶行：塔内层号 + 用时分钟数（塔名不进顶行）');
+ok(V.endScoreModel({ mode: 'death', depth: '无名塔 第 2 层', depthTop: '第 2 层', time: 40 }).meta.includes('第 2 层'),
+  '败局主塔第 2 层照写塔内层号（不写四塔合计的 28）');
+ok(V.endScoreModel({ mode: 'death', depth: '无名塔 第 2 层', depthTop: '第 2 层' }).meta.indexOf('无名塔') < 0,
   '顶行不带塔名（4 段预算），塔名只在标签行的「深度」里');
 // 静态契约：死亡结算两处（顶行 + 标签）必须传 depth，且不许再传 floor0——
 // 传 floor0 等于让 View 拿 0 基索引自己 +1，那正是「齿塔读出第 14 层」的入口。
 ok(/endScoreModel\(\{\s*\n\s*mode: 'death'[^)]*depth: D\.depthText\(s\.floor\)/.test(mainSrc.replace(/\r/g, '')),
   '败局顶行传 depth: D.depthText(s.floor)');
+ok(/mode: 'death'[\s\S]{0,260}depthTop: `第 \$\{D\.floorNo\(s\.floor\)\} 层`/.test(mainSrc.replace(/\r/g, '')),
+  '败局顶行 depthTop 用 D.floorNo（塔内层号）——不许换回 progressNo，那会让同屏出现 30 与 4 两个数');
 ok(/deathStatsModel\(\{\s*\n\s*foe:[^)]*depth: D\.depthText\(s\.floor\)/.test(mainSrc.replace(/\r/g, '')),
   '败局标签传 depth: D.depthText(s.floor)');
 ok(!/mode: 'death'[\s\S]{0,200}floor0:/.test(mainSrc), '死亡结算不再传 floor0（层号换算只有 depthText 一处）');
+// 码说明那一行（endCodeHint）此前**故意**留进度号，理由是与同屏标题一致；标题已改人话 ⇒ 这句也得跟。
+// 判据取「码说明里不许出现 progressNo 拼出来的数」，防止回退。
+ok(/codeHint\.textContent = `这串码记的是你倒在\$\{D\.depthText\(s\.floor\)\}/.test(mainSrc.replace(/\r/g, '')),
+  '败局码说明与同屏同刻度（depthText），不再手拼进度号');
 // 顶行排版契约：定性句必须独占整行。三件事挤一行（塔印 + 定性 + 余烬）时定性只剩 ~160px，
 // 胜局折成「…遗物 2 ·／锁环 0」的孤儿行、败局把「用时 0秒」从数字中间劈开（tools/out/adsdeath.png 为证）。
 // 这两条盯的是「结构」而不是像素：像素靠 6 张结算截图目检，结构在这里锁死，免得下次又被顺手改回一行。
