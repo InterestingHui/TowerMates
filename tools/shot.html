@@ -1766,6 +1766,10 @@
         await wait(600);
       } else if (scene === 'collection') {
         // 收藏图鉴：预置一批「见过」的记录，检查 11 遗物 + 24 锁环（4 章分组）的卡片排版
+        // ?fresh=1：**新玩家第一次打开**（2026-12-03 02:2x）——什么都没见过、没选过锁环、没走到结局。
+        // 这一档此前不存在：`collection` 永远拍的是「一半见过」的熟客视图，而那两块统计块
+        // （构筑档案 / 决战余裕）在真实首开时**都是空的**，正是它们把藏品组压到首屏外。
+        const fresh = q.get('fresh') === '1';
         await startRun();
         await wait(200);
         const _vcc = d.querySelector('#vowCards .vow-card[data-vow="' + VOWPICK + '"]');
@@ -1774,14 +1778,46 @@
         const dlC = d.getElementById('dialogOverlay');
         for (let i = 0; i < 8; i++) { dlC.dispatchEvent(new MouseEvent('click', { bubbles: true })); await wait(50); }
         const sc = E.state();
+        if (fresh) {
+          const memF = T.Meta.memory;
+          memF.seenRelics = []; memF.seenRings = []; memF.ringStats = {};
+          memF.marginCounts = {}; memF.marginBest = '';
+        }
         // 一半见过的状态：遗物 6/11、锁环 9/24 —— 亮卡与灰卡同屏，排版问题一眼可见
+        else {
         sc.flags.relic_ward = true; sc.flags.relic_edge = true; sc.flags.relic_steel = true;
         sc.flags.relic_thrift = true; sc.flags.relic_gate = true; sc.flags.relic_coin = true;
         sc.flags.rings = ['ledger', 'lamp', 'coin', 'parry', 'cinder', 'bell', 'stair', 'seventh', 'chisel'];
+        // 熟客视图补上两块统计的样本（2026-12-03 02:2x）：只置 `flags.rings` 不置 `ringStats`，
+        // 两块统计仍是空的 ⇒ 这张图拍的是「合并空态」，与 `?fresh=1` 那档重复，
+        // 而「最常用 / 胜率最高 / 最好 S」那套真实排版一张图都看不到。
+        const memC = T.Meta.memory;
+        memC.ringStats = { ledger: { picks: 4, wins: 2 }, lamp: { picks: 3, wins: 1 }, coin: { picks: 2, wins: 2 }, parry: { picks: 1, wins: 0 } };
+        memC.marginCounts = { S: 1, A: 2, B: 1 }; memC.marginBest = 'S';
+        }
         T.refreshHud();
         await wait(200);
         T.openCollection();
         await wait(400);
+        // 首屏构图读数（`?fresh=1` 那一档进 regress）：空态块挤了几块、藏品组被推到第几像素。
+        // 判据取「#colRelics 顶边 − #colBody 顶边」＝玩家要滑多远才看见第一件藏品。
+        {
+          const cb0 = d.getElementById('colBody');
+          const cr0 = d.querySelector('#colRelics');
+          const jr0 = d.querySelector('#colBody .col-jump');
+          const nEmpty = d.querySelectorAll('#colBody .cs-empty').length;
+          const nStat = d.querySelectorAll('#colBody .col-stat').length;
+          const vtop = (cb0 && cr0) ? Math.round(cr0.getBoundingClientRect().top - cb0.getBoundingClientRect().top) : -999;
+          const jtop = (cb0 && jr0) ? Math.round(jr0.getBoundingClientRect().top - cb0.getBoundingClientRect().top) : -999;
+          q2push('colFirst=empty:' + nEmpty + ' stat:' + nStat + ' relicTop:' + vtop + ' jumpTop:' + jtop
+            + ' view:' + Math.round(cb0 ? cb0.getBoundingClientRect().height : 0)
+            + ' scroll:' + Math.round(cb0 ? cb0.scrollHeight : 0));
+          // 合并句里两个「去处」还在不在（`claims`：只问提没提，不逐字抄文案）
+          const bare0 = d.querySelector('#colBody .col-stat-bare');
+          q2push('colBare=' + (bare0
+            ? (/锁匠/.test(bare0.textContent) ? 'smith' : 'nosmith') + '/' + (/碑魔/.test(bare0.textContent) ? 'boss' : 'noboss')
+            : 'none'));
+        }
         // ?detail=1：把一件藏品的详情条打开。`.cd-from`（来路）只在详情条里有 DOM——
         // 列表态看不见它，而它 2026-12-01 刚从「42% 右对齐窄列」改成整幅一行。
         if (q.get('detail') === '1') {

@@ -3602,6 +3602,9 @@ html.fx-low .end-sign.write > span, html.fx-low .end-sign.write > span::after { 
   background: rgba(159, 216, 255, 0.035);
 }
 .col-stat .col-group-title { margin-bottom: 6px; }
+/* 空态合并块（构筑档案与决战余裕都还空着时）：没有标题也没有行结构，
+   按带标题那档留上下边就是在给一句话套两层壳——首开时这点高度正是藏品组被挤出屏幕的原因 */
+.col-stat-bare { padding: 7px 10px 8px; }
 /* 决战余裕档案：S 用金色，其余走中性；别和锁环档案的冷蓝撞色 */
 .col-margin {
   border-color: rgba(232, 196, 106, 0.22);

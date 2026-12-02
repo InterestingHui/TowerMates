@@ -1439,17 +1439,29 @@
 
   // 构筑档案：从 ringStats 里算「最常用的三枚」与「胜率最高的一枚」——
   // 玩家能看出自己偏爱什么、什么真的带得动，也给后续调平衡留真实样本。
-  function ringStatBoard() {
+  // 判据（选过至少一枚）只写这一处：下面「两块都是空」的合并与单块空态都读它，
+  // 分开写两份，迟早一块判空、另一块判非空。
+  function ringPickStats() {
     const mem = Meta.memory;
-    const all = Object.keys(D.rings)
+    return Object.keys(D.rings)
       .map((id) => {
         const st = mem.ringStats[id] || { picks: 0, wins: 0 };
         return { id, name: D.rings[id].name, emoji: D.rings[id].emoji, picks: st.picks, wins: st.wins };
       })
       .filter((r) => r.picks > 0);
+  }
+  function marginTotal() {
+    const mc = Meta.memory.marginCounts || {};
+    return ['S', 'A', 'B', 'C'].reduce((n, g) => n + (mc[g] || 0), 0);
+  }
+  // 「锁环从哪来」这件事在图鉴里有两处要说（单块空态 / 两块都空时的合并句），
+  // 所以话只写这一句、两处都引它——拆成两份措辞，改一处忘另一处，玩家读到的是两种规矩。
+  const RING_SRC_LINE = '打完章末的锁匠，会有三枚让你挑。';
+  function ringStatBoard() {
+    const all = ringPickStats();
     if (!all.length) {
       return '<div class="col-stat"><p class="col-group-title">构 筑 档 案</p>'
-        + '<p class="cs-empty">还没选过锁环。打完章末的锁匠，会有三枚让你挑。</p></div>';
+        + '<p class="cs-empty">还没选过锁环。' + RING_SRC_LINE + '</p></div>';
     }
     const totalPicks = all.reduce((a, r) => a + r.picks, 0);
     const totalWins = all.reduce((a, r) => a + r.wins, 0);
@@ -1472,7 +1484,7 @@
   function marginStatBoard() {
     const mem = Meta.memory;
     const mc = mem.marginCounts || {};
-    const total = ['S', 'A', 'B', 'C'].reduce((n, g) => n + (mc[g] || 0), 0);
+    const total = marginTotal();
     if (!total) {
       return '<div class="col-stat col-margin"><p class="col-group-title">决 战 余 裕</p>'
         + '<p class="cs-empty">还没走到结局。打完碑魔剩多少血，塔会替你记着。</p></div>';
@@ -1485,6 +1497,18 @@
       + '<div class="col-stat-row"><span class="cs-label">两条路</span><em class="cs-dim">清塔攒战意（决战减伤）· 绕道省血——塔不规定你怎么走</em></div>'
       + (mc.S ? '' : '<div class="col-stat-row"><span class="cs-label">拿 S</span><em class="cs-dim">击杀攒满战意（决战减伤 36%），或把能绕的怪全绕开</em></div>')
       + '</div>';
+  }
+
+  // 两块统计在新玩家首开时**必然都是空的**（没选过锁环 / 没走到结局）。各占一个带边框的块时，
+  // 320×480 上图鉴一打开，藏品组被推到 393px、而面板视口只有 213px ⇒ 一件藏品都看不见，
+  // 先看见的是两段「还没…」。空态合并成一行：两个去处（章末锁匠给三枚 / 打完碑魔剩多少血）都留着，
+  // 只去掉一份边框、一个标题、一句重复的「还没」。有任一块有数据时照旧两块分开摆。
+  function statBoards() {
+    if (!ringPickStats().length && !marginTotal()) {
+      return '<div class="col-stat col-stat-bare"><p class="cs-empty">还没选过锁环，也还没走到结局——'
+        + RING_SRC_LINE + '打完碑魔剩多少血，塔都记在这儿。</p></div>';
+    }
+    return ringStatBoard() + marginStatBoard();
   }
 
   // 成就墙：四区分组（战斗·收藏·誓约·折戟），亮卡与灰卡同网格——成就第一次有可浏览的家
@@ -1614,14 +1638,16 @@
             <em class="cn-from">${n.from}</em></button>`).join('')
         + '</div></div>'
       : '';
-    html += ringStatBoard();
-    html += marginStatBoard();
     // 分区跳转签：图鉴变长后（成就墙垫底）给两个锚点，一键到藏品或成就——
-    // 没有它，想看成就要从头滑到底（焦点 B 二轮实测 1973px）
+    // 没有它，想看成就要从头滑到底（焦点 B 二轮实测 1973px）。
+    // 2026-12-03 02:2x 挪到统计块**之上**：跳转签原先是「已经站在藏品组门口」，
+    // 按下去等于没动；而首开时它排在两段空态之后，320×480 上面板视口只有 213px，
+    // 连这两个锚点都在屏幕外——图鉴的导航反过来藏在图鉴的尾巴里。
     html += `<div class="col-jump">
       <button type="button" class="col-jump-btn" data-jump="relics">藏品</button>
       <button type="button" class="col-jump-btn" data-jump="ach">成就</button>
     </div>`;
+    html += statBoards();
     html += '<div class="col-group" id="colRelics"><p class="col-group-title">遗 物 · '
       + RELIC_ORDER.filter((id) => mem.seenRelics.indexOf(id) >= 0).length + '/' + RELIC_ORDER.length
       + '</p><div class="col-grid">';

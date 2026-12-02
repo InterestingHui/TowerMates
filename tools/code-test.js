@@ -2271,6 +2271,24 @@ ok(viewSrc.indexOf('Engine.') < 0 && viewSrc.indexOf('eventCost') < 0, 'view.js 
     '藏品卡与成就卡两条入口都调 keepCardVisible（只修一条等于没修）');
 }
 
+// 图鉴首开空态（2026-12-03 02:2x）：新玩家的「构筑档案」「决战余裕」必然是空的，两块各带标题各占一框，
+// 320×480 上把藏品组推到 393px，而面板视口只有 213px——图鉴打开，一件藏品都看不见，先看见两段「还没…」。
+// 改法是把空态并成一句；这里守三件：只有一处判据、两个去处不许并掉、跳转签排在统计块之前（首开够得着）。
+{
+  const m3 = stripComments(mainSrc);
+  ok(m3.indexOf('html += statBoards();') >= 0, '图鉴统计块走 statBoards() 一处（合并与否只有这一个判据）');
+  ok(m3.indexOf('html += ringStatBoard();') < 0 && m3.indexOf('html += marginStatBoard();') < 0,
+    'openCollection 不许再各自拼两块统计（拆开就回到「两段还没」）');
+  ok(/function statBoards\(\)[\s\S]{0,600}?RING_SRC_LINE[\s\S]{0,120}?碑魔/.test(m3),
+    '空态合并句同时交代锁环与余裕两个去处（锁环那句引 RING_SRC_LINE，碑魔那句就在本句）');
+  ok(m3.indexOf('class="col-jump"') >= 0 && m3.indexOf('class="col-jump"') < m3.indexOf('html += statBoards();'),
+    '分区跳转签排在统计块之前（320×480 上它在 178px、视口 213px，排后面就等于首开没有导航）');
+  // 同一句话两处要说（单块空态 / 合并句）时只许有一个来源：字面只出现在 `RING_SRC_LINE`，其余引常量
+  ok((m3.match(/三枚让你挑/g) || []).length === 1 && m3.indexOf('const RING_SRC_LINE') >= 0
+    && (m3.match(/RING_SRC_LINE/g) || []).length >= 3,
+    '「锁环从哪来」只有一句（RING_SRC_LINE），单块空态与合并句都引它');
+}
+
 // ---------- 图鉴：顺序 / 承伤档位 / 边际收益（第七刀，此前只能靠截图看「画出来的字」） ----------
 const CX_MON = {
   a: { name: '甲', emoji: '🅰', kind: '活', hp: 10, atk: 5, def: 1, gold: 3, exp: 2, trait: 'first' },

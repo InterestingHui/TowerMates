@@ -241,6 +241,42 @@ if (!process.argv.includes('--no-shot')) {
         if (!fitOk) failAt(false);
         console.log((fitOk ? '✓' : '✗') + ` 榜面板：回执那行整句在内、不压「关闭」（${fit || '读不到 chFit'}）`);
       }
+      // 图鉴首开（2026-12-03 02:2x）：新玩家第一次点开图鉴，两块统计（构筑档案 / 决战余裕）必然都是空的。
+      // 原先各占一个带标题带边框的块，320×480 上把藏品组推到 393px，而面板视口只有 213px
+      // ⇒ 图鉴打开，一件藏品都看不见，先看见两段「还没…」。合并成一句后 393→300（360×640 上是 272/351）。
+      // 这里把「首开看得见藏品」变成读数：最窄真机档藏品组必须在首屏内；320 档至少跳转签够得着。
+      console.log('== 附加 · 图鉴首开空态 ==');
+      {
+        const os = require('os');
+        const CASES = [{ w: 360, h: 640, need: 'relic' }, { w: 320, h: 480, need: 'jump' }];
+        for (const cs of CASES) {
+          const p = spawnSync(chrome, [
+            '--headless=new', '--disable-gpu', '--no-sandbox', '--no-first-run', '--disable-extensions',
+            '--window-size=430,900',
+            '--user-data-dir=' + path.join(os.tmpdir(), 'tm-colf-' + cs.w + '-' + process.pid),
+            '--virtual-time-budget=14000', '--dump-dom',
+            `http://127.0.0.1:${PORT}/tools/shot.html?scene=collection&fresh=1&w=${cs.w}&h=${cs.h}`,
+          ], { encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 });
+          const t = p.stdout || '';
+          const m = /(?:^|\n)colFirst=empty:(\d+) stat:(\d+) relicTop:(-?\d+) jumpTop:(-?\d+) view:(\d+)/.exec(t) || [];
+          const bare = (/colBare=([^\s<]*)/.exec(t) || [])[1] || '';
+          const nEmpty = Number(m[1]), nStat = Number(m[2]);
+          const rtop = Number(m[3]), jtop = Number(m[4]), view = Number(m[5]);
+          // 两块空态并成一句：`cs-empty` 与 `.col-stat` 都只许 1 个（多一个就说明又拆回去了）
+          const one = nEmpty === 1 && nStat === 1;
+          // 合并句里两个去处都还在：章末锁匠（锁环从哪来）/ 打完碑魔（余裕是什么）
+          const both = bare === 'smith/boss';
+          const reach = cs.need === 'relic'
+            ? (view > 0 && rtop < view)
+            : (jtop >= 0 && jtop + 34 <= view + 1);   // 跳转签按钮高 34
+          const good = one && both && reach;
+          if (!good) failAt(false);
+          console.log((good ? '✓' : '✗') + ` 图鉴首开 ${cs.w}×${cs.h}：空态 ${nEmpty} 块 / 藏品组 ${rtop}px`
+            + ` / 跳转签 ${jtop}px / 视口 ${view}px`
+            + (good ? '' : ' · ' + (one ? '' : '空态没合并；') + (both ? '' : '合并句丢去处：' + (bare || '读不到') + '；')
+              + (reach ? '' : (cs.need === 'relic' ? '藏品组在首屏外；' : '跳转签够不着；'))));
+        }
+      }
       // 影子勇者脚注的层号（2026-12-02 14:44）：榜上鸦/岩/川三行各带一句「停在第 N 层」，
       // 而 N 的源是 `STORY.shadowRivals[].floor`。这组数被换刻度落在后面**两次**（13→22、22→46），
       // 两次都是手抄的那份没跟上；shot.html 里钉文案的两条探针也从 12-01 起假 MISS 且无人断言。
