@@ -4275,6 +4275,25 @@ ok(GD.shop[0].id === 'rkey', '货架第一行让给红钥匙（6 把对 5 门，
     '今日一塔不再说「同一座塔」（塔各选各的，同一套的是内容不是塔）');
   ok(/塔各选各的/.test(viewSrc) && /塔各选各的/.test(mainSrc),
     '今日档说明与开局提示都说清「塔各选各的」');
+  // 2026-12-02 09:3x（加练社交）：确认屏那句「每天零点换一座塔、也换一条约」同样是假话
+  // （`startDaily` 不传 tower，塔由玩家在塔群自选），而上面那两条只钉住「同一座塔」这一个说法——
+  // 换个主语说「换一座塔」就整个漏过去了。所以这条按**函数体**钉：这一屏出现「换一座塔」即红，
+  // 注释里提到不算（过 stripComments；这行注释自己就引用了旧句）。
+  {
+    const iD = mainSrc.indexOf('function enterDaily');
+    const dailyBody = iD < 0 ? '' : stripComments(mainSrc.slice(iD, mainSrc.indexOf('function continueGame', iD)));
+    ok(dailyBody.length > 200, '取到了 enterDaily 的函数体（闸门不许退化成永远为真的空串）');
+    ok(dailyBody.indexOf('换一座塔') < 0,
+      '今日一塔确认屏不许说「换一座塔」——零点换的是那一套（路遇/拾取/誓约）');
+    ok(dailyBody.indexOf('塔你自己挑') >= 0, '同一屏要正面说清「塔你自己挑」（只说「不是什么」不够）');
+    // 手里这档就是今天那局时必须点名：旧文案一律说「当前这局的进度会被放下」，
+    // 玩家想接着打却只能在这句里猜「放下的是哪一局」。
+    ok(/Engine\.savedDaily\(\)/.test(dailyBody) && dailyBody.indexOf('继续游戏') >= 0
+      && dailyBody.indexOf('今天这局今日一塔') >= 0,
+      '档就是今天那局时点名：走到哪 + 「取消回首页点继续游戏」');
+    ok(/D\.floorLabel\(D\.progressNo\(/.test(dailyBody),
+      '点名的层号走人话刻度（存档给的是 0 基下标，floorLabel 接的是进度号）');
+  }
   ok(/旧秤/.test(mainSrc), '商店面板在塔里换主语（秦权没进塔，旧秤不「松口」）');
   // 2026-12-01：这句随玩法卡正文一起搬进 data.howtoText()（齿塔数也现算，字面是「N座矮塔里没有商人」）
   const dataSrcS = require('fs').readFileSync(require('path').join(__dirname, '..', 'js', 'data.js'), 'utf8');

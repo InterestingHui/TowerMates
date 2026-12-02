@@ -3004,5 +3004,32 @@ ok(Array.isArray(E.load().flags.rings), 'rings 不是数组：归一成空列表
   ok(D.towerOf(s.floor).id === 'bell' && E.tile(s.x, s.y) === 'n', '钟塔同样落在门砖上（不按地图特判）');
 }
 
+// 「首页手里这档，是不是今天这局今日一塔」——2026-12-02 09:3x 加练社交。
+// 首页只靠它决定确认屏是说「今天这局走到哪了」还是「当前这局会被放下」，所以它必须：
+// ①只读（不许顺手把档读进模块态、更不许把坏档隔离/搬家——那是 load 的职责）；
+// ②坏档/没日签时安静地给 null，让调用方退回老文案，而不是抛。
+{
+  delete store[SAVE_KEY];
+  ok(E.savedDaily() === null, '没档：savedDaily 给 null（首页照常走老文案）');
+
+  const t = rawSave();                       // rawSave 会 reset + newGame，写一份干净档
+  t.flags.daily = '2026-12-02';
+  putSave(t);
+  const peek = E.savedDaily();
+  ok(!!peek && peek.key === '2026-12-02' && peek.floor === t.floor,
+    '有日签：原样解出 key 与地图下标（首页据此报「走到哪」）');
+
+  const plain = rawSave();                   // 新局默认没有日签
+  putSave(plain);
+  ok(E.savedDaily() === null, '普通局（无日签）给 null：不许把普通局说成今日一塔');
+
+  putSave({ hp: 3 });                        // 有档但缺 flags
+  ok(E.savedDaily() === null, '缺 flags 的档给 null，不抛');
+
+  store[SAVE_KEY] = '{';                     // 半截 JSON
+  ok(E.savedDaily() === null, '半截 JSON 不抛、给 null');
+  ok(store[SAVE_KEY] === '{', '只读：坏档不许被它清掉或搬去 _broken（隔离是 load 的事）');
+}
+
 console.log(fail === 0 ? '\n✓ 全部通过' : `\n✗ ${fail} 项失败`);
 process.exit(fail ? 1 : 0);

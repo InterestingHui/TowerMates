@@ -442,6 +442,21 @@
     } catch (e) { return false; }
   }
 
+  // 首页要问一句「手里这档，就是今天这局今日一塔吗」——只回答这一个问题（`{ key, floor }` 或 null）。
+  // 为什么不复用 load()：它会把整档读进模块态 `s`、还会吞掉「换版」信号，而这里只是问一句话。
+  // 为什么不过 sanitizeSave：乱填/坏档的日签不可能正好等于 `Daily.keyOf(今天)`，
+  // 判据本身就是最好的筛子（调用方拿 key 去比）；真坏档照样会在 load() 那边被隔离。
+  // `floor` 是**地图下标**（0 起），要写给人看得由调用方过 `D.floorNo`。
+  function savedDaily() {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) return null;
+      const p = JSON.parse(raw);
+      if (!p || !p.flags || typeof p.flags.daily !== 'string' || !p.flags.daily) return null;
+      return { key: p.flags.daily, floor: isFiniteNum(p.floor) ? p.floor : -1 };
+    } catch (e) { return null; }
+  }
+
   // 上次 load 是不是「有档但读不出来」——UI 用它区分「没有存档」与「存档坏了」
   let lastBroken = false;
   const brokenSave = () => lastBroken;
@@ -2393,7 +2408,7 @@
   }
 
   window.Engine = {
-    setHooks, newGame, load, reset, hasSave, brokenSave, brokenSaveOnDisk, mapReset, save, storageError: () => storageErr, setStorageFailHook: (fn) => { storageFailCb = fn || null; }, state, tile, predict, predictOpt, shuffleFloor1, shufflePickups, nextRand,
+    setHooks, newGame, load, reset, hasSave, savedDaily, brokenSave, brokenSaveOnDisk, mapReset, save, storageError: () => storageErr, setStorageFailHook: (fn) => { storageFailCb = fn || null; }, state, tile, predict, predictOpt, shuffleFloor1, shufflePickups, nextRand,
     tabId, claim, noteStorageWrite, foreignOwnerFresh, saveConflict: () => saveConflict, setConflictHook: (fn) => { conflictCb = fn || null; }, saveKey: SAVE_KEY,
     predictAt(dx, dy) {
       if (!s) return null;
