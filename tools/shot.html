@@ -880,6 +880,22 @@
             && got.slice().sort((a, b) => a - b).join(',') === want.slice().sort((a, b) => a - b).join(',');
           q2push('rnote=' + (ok ? 'in' : 'MISS') + ' ' + got.join(',') + '/' + want.join(','));
         }
+        // 图例（2026-12-02 16:0x）：层列的「四塔合计」与「未竟」此前只写在 `title` 上——桌面悬停才有，
+        // 触屏永远看不到，而「28 层」正好是无名塔（20 层）装不下的数。图例的样本层号必须是**榜首那一行**
+        // 现算出来的，所以断言也派生态：拿行里的层号 + `GAME_DATA.floorLabel` 反推该出现的那句话，
+        // 不抄「无名塔 第 2 层」这类字面（抄字面的探针改一次刻度就假 MISS——上一段那两条就是先例）。
+        {
+          const lgEl = d.querySelector('#boardList .bd-legend');
+          const rowF = d.querySelector('#boardList .bd-row .bd-floor');
+          const n = Number((/(\d+)/.exec(rowF ? rowF.textContent : '') || [])[1] || 0);
+          const Gd = w.GAME_DATA || {};
+          const lab = n && typeof Gd.floorLabel === 'function' ? String(Gd.floorLabel(n)).replace(/\s+/g, '') : '';
+          const txt = lgEl ? lgEl.textContent.replace(/\s+/g, '') : '';
+          const fits = !!lgEl && lgEl.scrollWidth <= lgEl.clientWidth + 1;
+          const okL = !!lgEl && !!lab && txt.indexOf(n + '层＝' + lab) >= 0
+            && txt.indexOf('未竟') >= 0 && fits;
+          q2push('legend=' + (okL ? 'in' : 'MISS') + ' fit=' + (fits ? 1 : 0) + ' ' + (txt || '空'));
+        }
       } else if (scene === 'codex') {
         await startRun();
         await wait(200);

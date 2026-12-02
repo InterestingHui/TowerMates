@@ -2349,6 +2349,8 @@
     // 表头就比行宽一截，右四列整体偏 23px（430/390/360/320 实测一致）。塞进来以后两者共享同一个内容宽。
     $('boardList').innerHTML = m.rows.length
       ? (m.note ? `<div class="bd-note">${m.note}</div>` : '') + boardHeadHtml()
+        // 图例紧贴表头（在数据行之前）：它是「表头那两列怎么读」的注解，不是提示语
+        + (m.legend ? `<div class="bd-legend">${m.legend}</div>` : '')
         + m.rows.map(boardRowHtml).join('')
       : `<div class="bd-empty">${m.empty}</div>`;
     // 落款：输入框只在没聚焦时回填（否则玩家正在打字，value 被回写会把光标甩到末尾）；

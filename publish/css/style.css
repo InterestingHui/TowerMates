@@ -1299,6 +1299,17 @@ html.fx-low .bd-shot { animation: sceneIn var(--scene-in) ease-out both; }
 }
 .bd-row.mine { background: rgba(232, 196, 106, 0.09); border-color: rgba(232, 196, 106, 0.28); }
 .bd-note { font-size: var(--fs-tag); color: #8a93a5; padding: 6px 8px; border-left: 2px solid rgba(232,196,106,0.4); margin-bottom: 4px; line-height: 1.5; }
+/* 表头两列的读法（2026-12-02 16:0x）：此前只在 `title` 里，触屏永远看不到，而「28 层」正好是
+   无名塔（20 层）装不下的一个数。做成常驻一行：字号跟表头一致、缩进对齐表头、允许折两行
+   （320 屏 262px 内容宽，「层是四塔合计：28 层＝无名塔 第 2 层。「未竟」＝这局没打完」要折）。
+   不设 max-height：折行就往上长，宁可占一行半也不许省略号——它解释的正是那个看不懂的数字。 */
+.bd-legend {
+  font-size: var(--fs-tag);
+  color: var(--dim);
+  padding: 0 8px 4px;
+  line-height: 1.45;
+  white-space: normal;
+}
 .bd-rank { color: var(--dim); font-variant-numeric: tabular-nums; }
 .bd-name { color: #c6cdda; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* 影子勇者脚注：独立成第二行（同格 nowrap 会把 11 字脚注截成省略号——430/390/360 实测全溢出）

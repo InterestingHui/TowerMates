@@ -243,6 +243,35 @@ ok(emptyAll.note === '' && emptyAll.total === 0, '空榜不出脚注');
   ok(legacy.empty === V.EMPTY_OTHER, '不传 hasVow 的老调用方行为不变（不许凭空说锁着）');
   const freeTab = V.boardModel({ mine: [], rivals: [], shadows: [], filter: 'none', todayKey: '2026-11-16', vows: VV, hasVow: () => false });
   ok(freeTab.empty === V.EMPTY_OTHER, '「不立誓」档没有价目，hasVow 说没有也不许说锁着');
+  // 榜的图例（2026-12-02 16:0x）：「层是四塔合计」「未竟」原本只活在 `title` 里，触屏永远看不到。
+  // 而样本层号若写死（「28 层＝无名塔第 2 层」），下一次换刻度它就变成假话——这一族错误本月已犯两次
+  // （榜脚注层号 11-28、影子死地 11-29），所以断言只钉「样本必须等于榜首那一行 + 注入的 floorLabel」。
+  {
+    const rowsIn = {
+      mine: [{ floor: 39, steps: 500, time: 800, vow: 'none' }],
+      rivals: [{ floor: 12, steps: 300, time: 400, name: '阿岩' }],
+      shadows: [], filter: 'all', todayKey: '2026-12-02', vows: VV, hasVow: () => true,
+      floorLabel: (p) => `甲塔 ${p}`,
+    };
+    const lg = V.boardModel(rowsIn);
+    ok(lg.legend.indexOf('39 层＝甲塔 39') >= 0 && lg.legend.indexOf('未竟') >= 0,
+      `图例拿榜首那一行现算（实测「${lg.legend}」）`);
+    const lg2 = V.boardModel(Object.assign({}, rowsIn, { floorLabel: (p) => `乙塔 ${p}` }));
+    ok(lg2.legend.indexOf('乙塔 39') >= 0 && lg2.legend.indexOf('甲塔') < 0,
+      '图例的塔名来自注入的 floorLabel——自己再抄一份换算就会与榜单别的行说岔');
+    const NoLab = V.boardModel(Object.assign({}, rowsIn, { floorLabel: undefined }));
+    ok(NoLab.legend.indexOf('四塔合计') >= 0 && !/[0-9]/.test(NoLab.legend.replace('第 2 层', '')),
+      '没给 floorLabel 时不编层号换算，只说「四塔合计」');
+    const noLines = V.boardModel({ mine: [], rivals: [], shadows: [], filter: 'all', todayKey: '2026-12-02', vows: VV });
+    ok(noLines.legend.indexOf('四塔合计') >= 0 && !/[0-9]/.test(noLines.legend),
+      '空榜没有样本可引 → 只解释规则，不写「0 层」这种读数');
+    // 接线：图例必须紧跟表头（它是表头的注解），且 CSS 允许折行（320 屏一行装不下）
+    const mB = (mainSrc.match(/\$\('boardList'\)\.innerHTML = [\s\S]{0,700}?\.join\(''\)/) || [''])[0];
+    const headAt = mB.indexOf('boardHeadHtml()');
+    const legAt = mB.indexOf('bd-legend');
+    ok(headAt >= 0 && legAt > headAt && mB.indexOf('m.legend'), 'main.js 把图例渲染在表头之后（先头后注解，再数据行）');
+    ok(/\.bd-legend\s*\{[^}]*white-space:\s*normal/.test(cssSrc), '.bd-legend 允许折行（320 屏「层是四塔合计…」一行放不下）');
+  }
   // 接线也要咬住：`boardModel` 本身能分辨，但只有把 Meta.has 注进去才分得出锁没锁。
   // 断言必须限定在 `View.boardModel({...})` 那次调用里——`hasVow` 在 main.js 另有一处（誓约面板），
   // 全库搜一遍会「匹配到别人」而永远绿（本条第一版就是这么假绿的）。
@@ -3307,7 +3336,10 @@ ok(mainSrc.indexOf("searchParams.set('rival'") < 0, 'main.js 不许自己拼链�
     && /padding:\s*0 8px/.test(headBlock) && / 8px/.test(rowPad),
     `表头与行同内容盒（head padding 0 8px / row padding ${rowPad.trim() || '缺'}）`);
   // 表头必须挂在 #boardList 的 innerHTML 里、且排在行之前：放外面会被列表的滚动条挤偏 23px（实测四档视口）
-  ok(!/\$\('boardHead'\)/.test(mainSrc) && /boardHeadHtml\(\)\s*\n\s*\+ m\.rows\.map\(boardRowHtml\)/.test(mainSrc),
+  // 2026-12-02 16:0x：中间多了一行图例（表头的注解），所以判据从「紧挨着」放宽成「同一个 innerHTML 表达式里、
+  // 表头在行之前」——放宽的是**相邻**，不是**同容器**（这才是那 23px 的成因）。
+  ok(!/\$\('boardHead'\)/.test(mainSrc)
+    && /\$\('boardList'\)\.innerHTML = [\s\S]{0,600}?boardHeadHtml\(\)[\s\S]{0,400}?m\.rows\.map\(boardRowHtml\)/.test(mainSrc),
     '表头与数据行同容器（放列表外面时滚动条会把右四列挤偏）');
   // 只有一处渲染：多出来的调用点 = 空榜也挂表头 / 两份表头各写一遍
   const headCalls = (mainSrc.match(/boardHeadHtml\(\)/g) || []).length;

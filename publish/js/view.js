@@ -325,10 +325,22 @@
         time: r.time ? fmtTime(r.time) : '—',
       };
     });
+    // 榜的两条读法此前只活在 `title` 里（`bd-floor` 的「四塔合计第 N 层」、`bd-end` 的「未竟」）——
+    // 桌面悬停才看得见，触屏永远没有。而「28 层」正是这张榜最容易读错的一格：无名塔只有 20 层，
+    // 这个数却是四塔累计的进度号（28＝无名塔第 2 层）。所以读法做成一行看得见的字，
+    // 样本取**榜首那一行现算**：写死「30 层＝无名塔第 4 层」就会在下一次换刻度后变成假话
+    // （这一族错误本项目已经犯过两次：榜脚注层号 11-28、影子死地 11-29）。
+    const topRow = out[0];
+    const topFloor = topRow ? topRow.floor : 0;
+    const topLabel = topFloor && typeof o.floorLabel === 'function' ? o.floorLabel(topFloor) : '';
+    const legend = topLabel
+      ? `层是四塔合计：${topFloor} 层＝${topLabel}。「未竟」＝这局没打完`
+      : '层是四塔合计（走过几座塔一起算）。「未竟」＝这局没打完';
     return {
       filter,
       tabs: BOARD_TABS.map(([id, label]) => ({ id, label, on: id === filter })),
       note,
+      legend,
       empty: rows.length ? '' : (filter === 'daily' ? dailyEmpty(o.dayLabel || '') : emptyFor(filter)),
       rows: out,
       total: people.length,
