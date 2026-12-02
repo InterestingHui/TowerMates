@@ -2351,6 +2351,10 @@
       ? (m.note ? `<div class="bd-note">${m.note}</div>` : '') + boardHeadHtml()
         // 图例紧贴表头（在数据行之前）：它是「表头那两列怎么读」的注解，不是提示语
         + (m.legend ? `<div class="bd-legend">${m.legend}</div>` : '')
+        // 第二段单独一块（2026-12-02 18:4x）：「榜上那几个『第…位勇者』是谁」。
+        // 与表头注解不同话题，所以不并进同一段——并进去就是五行的注脚挂在表头上，
+        // 而它在「今日」档与按誓约筛的档里本就不该出现（那两档榜上没有影子行）。
+        + (m.legendWho ? `<div class="bd-legend bd-legend2">${m.legendWho}</div>` : '')
         + m.rows.map(boardRowHtml).join('')
       : `<div class="bd-empty">${m.empty}</div>`;
     // 落款：输入框只在没聚焦时回填（否则玩家正在打字，value 被回写会把光标甩到末尾）；

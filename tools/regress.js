@@ -246,7 +246,7 @@ if (!process.argv.includes('--no-shot')) {
       // 两次都是手抄的那份没跟上；shot.html 里钉文案的两条探针也从 12-01 起假 MISS 且无人断言。
       // 现在探针改派生态（`rnote=` 行），这里接进合取：MISS 就红，红的时候能看见「榜上写 28/29/31、story 说几」。
       console.log('== 附加 · 影子勇者脚注层号 ==');
-      var okRnote = true, rnoteLine = '', okLnote = true, lnoteLine = '';
+      var okRnote = true, rnoteLine = '', okLnote = true, lnoteLine = '', okWho = true, whoQ = '';
       {
         const os = require('os');
         const p = spawnSync(chrome, [
@@ -272,6 +272,15 @@ if (!process.argv.includes('--no-shot')) {
         okLnote = lgOk;
         lnoteLine = lg[1] ? `（${lg[1]} / fit=${lg[2]}）` : '（读不到 legend=）';
         console.log((lgOk ? '✓' : '✗') + ' 榜的图例：样本层号取自榜首行、320 不溢出 ' + lnoteLine);
+        // 同一屏再量图例第二段（2026-12-02 18:4x）：「影子行在榜单上」与「图例多一段」必须同真同假。
+        // 这是一条**结构对齐**断言——不抄那句文案，所以下次改措辞不会假红；而漏渲染 / 判据写错
+        // （比如把「有影子数据」当成「有影子行」）会让两侧不一致，当场红。
+        const lg2 = (/legend2=([^\s<]*)\s+rnote=(\d+)\/who=(\w)\s+fit=(\d)/.exec(t)) || [];
+        const lg2Ok = lg2[1] === 'in' && lg2[4] === '1';
+        if (!lg2Ok) failAt(false);
+        okWho = lg2Ok;
+        whoQ = lg2[2] ? `（rnote=${lg2[2]} / who=${lg2[3]} / fit=${lg2[4]}）` : '（读不到 legend2=）';
+        console.log((lg2Ok ? '✓' : '✗') + ' 榜的图例第二段：影子行在 ⇔ 多一段 ' + whoQ);
       }
       // 商店面板两档（2026-11-29 13:3x 加练美术焦点B）：430 一档看不出窄屏的挤与切，
       // 而「塔里的旧秤」自 12:2x 上线起零截图零断言。这里把主塔（shop）与齿塔（rustshop）
@@ -1452,8 +1461,8 @@ if (!process.argv.includes('--no-shot')) {
       const ptsize = run(process.execPath, ['tools/portrait-size-check.js']);
       const okPtSize = ptsize.code === 0;
       console.log((okPtSize ? '✓' : '✗') + ' portrait-size-check.js' + (okPtSize ? '' : '\n' + ptsize.out));
-      const all = okFuzz && okCheck && okSim && okSkip && okRoute && okTest && okCode && okBsim && okOd && okUi && okTrail && okSmoke && okStable && okPtSize && okProbe && okAds && okGeom && okBdGeom && okTopbar && okIntro && okWxb && okNew && okWx && okSwordGate && okRnote && okLnote && okPace && okDaily && okVowFirst && okZeal && okFinal && okTangle && okGuard && okThreat && okVp && okVm && okTap && okContrast && okMotion && okSfx && okRm && okErr && okSto && okTime && okTab && okTower2 && bad === 0;
-      if (!all) console.log('  闸门明细:', JSON.stringify({ okCheck, okSim, okSkip, okRoute, okTest, okCode, okBsim, okOd, okUi, okTrail, okSmoke, okProbe, probeA3, okAds, adsLine, okGeom, geomLine, okBdGeom, bdGeomLine, okTopbar, topbarLine, okIntro, introLine, okWxb, wxbLine, okNew, newLine, okWx, okSwordGate, okRnote, rnoteLine, okLnote, lnoteLine, okPace, paceLine, okDaily, dailyLine, okVowFirst, vowFirstLine, okZeal, zealLine, okFinal, finalLine, okTangle, tangleLine, okGuard, guardLine, okThreat, threatLine, okVp, vpLine, okVm, vmLine, okTap, tapLine, okContrast, contrastLine, okMotion, motionLine, okSfx, sfxLine, okRm, rmLine, okErr, errLine, okSto, stoLine, okTime, timeLine, okTab, tabLine, okTower2, towerLine, okFuzz, fzMax, bad }));
+      const all = okFuzz && okCheck && okSim && okSkip && okRoute && okTest && okCode && okBsim && okOd && okUi && okTrail && okSmoke && okStable && okPtSize && okProbe && okAds && okGeom && okBdGeom && okTopbar && okIntro && okWxb && okNew && okWx && okSwordGate && okRnote && okLnote && okWho && okPace && okDaily && okVowFirst && okZeal && okFinal && okTangle && okGuard && okThreat && okVp && okVm && okTap && okContrast && okMotion && okSfx && okRm && okErr && okSto && okTime && okTab && okTower2 && bad === 0;
+      if (!all) console.log('  闸门明细:', JSON.stringify({ okCheck, okSim, okSkip, okRoute, okTest, okCode, okBsim, okOd, okUi, okTrail, okSmoke, okProbe, probeA3, okAds, adsLine, okGeom, geomLine, okBdGeom, bdGeomLine, okTopbar, topbarLine, okIntro, introLine, okWxb, wxbLine, okNew, newLine, okWx, okSwordGate, okRnote, rnoteLine, okLnote, lnoteLine, okWho, whoQ, okPace, paceLine, okDaily, dailyLine, okVowFirst, vowFirstLine, okZeal, zealLine, okFinal, finalLine, okTangle, tangleLine, okGuard, guardLine, okThreat, threatLine, okVp, vpLine, okVm, vmLine, okTap, tapLine, okContrast, contrastLine, okMotion, motionLine, okSfx, sfxLine, okRm, rmLine, okErr, errLine, okSto, stoLine, okTime, timeLine, okTab, tabLine, okTower2, towerLine, okFuzz, fzMax, bad }));
       console.log(all ? '✓ 质量闸门通过' : '✗ 质量闸门有失败项');
       process.exit(all ? 0 : 1);
     })();

@@ -895,6 +895,18 @@
           const okL = !!lgEl && !!lab && txt.indexOf(n + '层＝' + lab) >= 0
             && txt.indexOf('未竟') >= 0 && fits;
           q2push('legend=' + (okL ? 'in' : 'MISS') + ' fit=' + (fits ? 1 : 0) + ' ' + (txt || '空'));
+          // 图例第二段（2026-12-02 18:4x）：榜上「第…位勇者」是谁——影子行在榜上时补一句，
+          // 不在时（今日档 / 按誓约筛的档）不许跟着出。探针不抄那句文案（抄文案的探针改一次就假 MISS），
+          // 只问**结构对齐**：榜单上有影子脚注行 ⇒ 就有 `.bd-legend2` 这一块，否则没有。
+          // 任一侧错都会露出来（句子措辞与「按来源判定」由 code-test 的函数体断言守）。
+          {
+            const whoEl = d.querySelector('#boardList .bd-legend2');
+            const rnN = d.querySelectorAll('#boardList .bd-rnote').length;
+            const wFits = !whoEl || whoEl.scrollWidth <= whoEl.clientWidth + 1;
+            const okWho = (rnN > 0) === !!whoEl && wFits;
+            q2push('legend2=' + (okWho ? 'in' : 'MISS') + ' rnote=' + rnN
+              + '/who=' + (whoEl ? 'y' : 'n') + ' fit=' + (wFits ? 1 : 0));
+          }
         }
       } else if (scene === 'codex') {
         await startRun();

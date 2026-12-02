@@ -271,6 +271,43 @@ ok(emptyAll.note === '' && emptyAll.total === 0, '空榜不出脚注');
     const legAt = mB.indexOf('bd-legend');
     ok(headAt >= 0 && legAt > headAt && mB.indexOf('m.legend'), 'main.js 把图例渲染在表头之后（先头后注解，再数据行）');
     ok(/\.bd-legend\s*\{[^}]*white-space:\s*normal/.test(cssSrc), '.bd-legend 允许折行（320 屏「层是四塔合计…」一行放不下）');
+    // 榜上「第…位勇者」是谁（2026-12-02 18:4x 加练社交，结 16:0x 变体1 诊断那条待办）：
+    // 影子勇者是 `story.js` 里死在主塔半路的三个人，小传散在三件遗物里；榜要是不说这一句，
+    // 新玩家只会读成「三个陌生的网友」。反过来，**影子行不在的档不许说这句**——
+    // 「今日」档（影子没有 daily）与按誓约筛的档（影子 vow 恒 none）里榜上根本没有那三行，
+    // 对着别的人说「带第…位勇者的是比你先来的人」比不说更糊涂。
+    {
+      const mk = (extra) => V.boardModel(Object.assign({
+        mine: [{ floor: 39, steps: 500, time: 800, vow: 'none' }],
+        rivals: [],
+        shadows: [{ name: '第二位勇者·鸦', floor: 28, steps: 535, time: 1375 }],
+        filter: 'all', todayKey: '2026-12-02', dayLabel: '12月2日',
+        vows: VV, hasVow: () => true, floorLabel: (p) => `甲塔 ${p}`,
+      }, extra));
+      const ws = mk({});
+      const who = ws.legendWho || '';
+      ok(who.indexOf('比你先来的人') >= 0 && who.indexOf('遗物') >= 0,
+        `影子行在榜上时图例补一句「他们是谁 + 东西在哪」（实测「${who}」）`);
+      // 不许写死层号：换一次刻度「第 28 层」就变成假话（这一族本月已犯两次，见同块上一条注释）
+      ok(who.length > 0 && !/[0-9]/.test(who), '这一句不许带数字——影子死地会随刻度漂');
+      // 也不许并进表头注解那一句：那是「列怎么读」，这是「人是谁」，`legend` 里混进来就没有
+      // 「只在含影子行的档出现」这层意思了。
+      ok(ws.legend.indexOf('比你先来的人') < 0, '第二段不许并进 legend（两者出现的条件不同）');
+      ok(mk({ filter: 'daily' }).legendWho === '',
+        '「今日」档没有影子行（影子记录不带 daily）⇒ 不说这句');
+      ok(mk({ filter: 'nameless' }).legendWho === '',
+        '按誓约筛的档没有影子行（影子 vow 恒 none）⇒ 不说这句');
+      // 名字可以重，身份不能重：判据必须是「这一行来自 shadows」（构造 all 时打的标记），
+      // 不是「榜上有个名字跟影子一样的人」——贴码的朋友可以自称同名。
+      ok(mk({ shadows: [], rivals: [{ name: '第二位勇者·鸦', floor: 28, steps: 535, time: 1375 }] })
+        .legendWho === '',
+        '同名的贴码行不是影子行 ⇒ 不触发这句（判据按来源，不按名字）');
+      // 接线：第二段要有自己的块（`.bd-legend2`），否则它会跟表头注解黏成五行。
+      const mC = (mainSrc.match(/\$\('boardList'\)\.innerHTML = [\s\S]{0,900}?\.join\(''\)/) || [''])[0];
+      ok(mC.indexOf('bd-legend2') > mC.indexOf('bd-legend"') && mC.indexOf('m.legendWho'),
+        'main.js 把第二段渲染成独立的 .bd-legend2（在表头注解之后）',
+      );
+    }
   }
   // 接线也要咬住：`boardModel` 本身能分辨，但只有把 Meta.has 注进去才分得出锁没锁。
   // 断言必须限定在 `View.boardModel({...})` 那次调用里——`hasVow` 在 main.js 另有一处（誓约面板），
