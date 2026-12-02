@@ -28,7 +28,7 @@
 ═══ 并行占用表（多会话必读 · 见手册【多会话并行协议】）═══
 | 会话 | 认领事项 | 时间 | 涉及文件 |
 |---|---|---|---|
-| 自动@17:19 | [已收·实测 ~33 分钟] 全力：塔群锁卡只剩半边护栏（CSS 在 11-28 改成 `::after` 暗罩、只留静态文本断言；**点锁卡会不会进塔零断言**）→ `shot.html` towers 补 `lockSkin`/`lockClick`/`towerSame` 三件读数（真点一次）、`regress` 合取 11→14、`code-test` 钉「先 warn 再 return 且块里无 openVow」· 加练美术焦点C「不需要」（深底 + 0.18s ease-out + 每局一次）· 变体2 校准（阶段写回：上线调优＋转手机版，触屏可读性 > 量具 > 数值 > 新内容） | 17:52 | tools/{shot.html,regress,code-test}.js / PROGRESS.md |
+| 自动@17:19 | [已收·实测 ~15 分钟] 全力：塔群锁卡只剩半边护栏（CSS 在 11-28 改成 `::after` 暗罩、只留静态文本断言；**点锁卡会不会进塔零断言**）→ `shot.html` towers 补 `lockSkin`/`lockClick`/`towerSame` 三件读数（真点一次）、`regress` 合取 11→14、`code-test` 钉「先 warn 再 return 且块里无 openVow」· 加练美术焦点C「不需要」（深底 + 0.18s ease-out + 每局一次）· 变体2 校准（阶段写回：上线调优＋转手机版，触屏可读性 > 量具 > 数值 > 新内容） | 17:52 | tools/{shot.html,regress,code-test}.js / PROGRESS.md |
 | 自动@16:01 | [已收·实测 ~17 分钟] 全力：榜的两条读法只挂在 `title` 上（触屏不可达）→ **常驻图例** `.bd-legend`（层＝四塔合计＋**榜首行现算**的塔内层号换算 / 未竟），`boardModel` 出 `legend`、`shot.html` 加派生态量具、接进 regress 合取 · 加练叙事（图例接上「31 层＝无名塔第 5 层」与薇拉口中的「第五层」）· 变体1 诊断（第一次打开塔友榜那 30 秒：三腿齐，缺「这三人是谁」） | 16:18 | js/{view,main}.js / css/style.css / tools/{code-test,shot,regress} / PROGRESS.md |
 | 自动@14:44 | [已收·实测 ~22 分钟] 全力：①榜上三位影子勇者的层号在 `main.js` 手抄第二份（源是 `STORY.shadowRivals[].floor`，同一组数被换刻度漂过两次）→ `rivalFloor()` 派生，措辞各留各的，★换刻度只改 story.js ②`shot.html` board 场景两条探针钉文案（12-01 改进度号后假 MISS 三周、无人断言）→ 改派生态「榜上脚注层号集合 == shadowRivals」并接进 `regress` 合取 · 加练社交（三方互证收单源）· 变体4 自检六面（0 阻断 / 0 中 / 1 低） | 15:06 | js/main.js / tools/{shot.html,regress,code-test}.js / PROGRESS.md |
 | 自动@13:25 | [已收·实测 ~25 分钟] 全力：①**`probe-one` 是个死量具**（同步 spawn + 同进程服务器 ⇒ 服务器发不出一个字节：430 宽度等 100 秒、0 字节、打印「没有 err 块」却 exit 0）+ 补 `h=` 视口高度 ②结 320 两屏（结局正文 / 今日一塔确认屏）③`tipClamp` 进 `regress` 合取 · 加练美术焦点B（三档 tipLines 余量）· 变体3 收敛（G-14 补「这个游戏不是什么」） | 13:50 | tools/{probe-one,regress,shot}.js/.html / PROGRESS.md |
@@ -184,7 +184,7 @@
 
 > 优先级排序：报错/阻断 > 半成品收尾 > 新功能 > 打磨。
 
-### 2026-12-02 17:19 自动轮（**全力** · 实测 ~45 分钟 · 两段：塔群锁卡补行为侧断言（三刀变异）+ `ui-test` 截断读数兜底；加练美术焦点C「不需要」+ 变体2 校准写回阶段）
+### 2026-12-02 17:19 自动轮（**全力** · 实测 ~15 分钟 · 两段：塔群锁卡补行为侧断言（三刀变异）+ `ui-test` 截断读数兜底；加练美术焦点C「不需要」+ 变体2 校准写回阶段）
 
 - 判定：`js/engine.js` mtime 13:35（距开轮 224 分钟）、末提交 16:18、树干净、占用表无他会话 ⇒ **全力**。
 - 主活＝**塔群锁卡只剩半边护栏**。11-28 那轮把锁卡的变暗从「整卡 opacity」改成 `::after` 暗罩（理由写在 CSS 注释里：
