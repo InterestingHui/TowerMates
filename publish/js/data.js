@@ -1923,5 +1923,5 @@ window.GAME_DATA = (function () {
   // 量具量的永远是线上真正生效的那组数，不会出现「改了 data 量具还在量旧常数」。
   const trail = { gap: 0.3, lifeMs: 500, max: 8, alpha: 0.9, falloff: 0.7 };
 
-  return { LEGEND, PALETTE, kindColor, TRAITS, monsters, items, relics, altarPool, rings, ringPools, levelExp, floors, chapters, towers, towerOf, floorNo, progressNo, depthText, floorLabel, howtoText, vows, events, shop, npcs, npcOn, trail };
+  return { LEGEND, PALETTE, kindColor, TRAITS, monsters, items, relics, altarPool, rings, ringPools, levelExp, floors, chapters, towers, towerOf, floorNo, progressNo, depthText, floorLabel, howtoText, vows, events, shop, npcs, npcOn, trail, stallFloors };
 })();
