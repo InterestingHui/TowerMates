@@ -1825,6 +1825,22 @@ ok(md.items.length === 5 && mw.items.length === 6, '败局履历 5 行、胜局 
 ok(md.items[0].includes('最远第 7 层') && md.items[0].includes('进塔 3 次'), '最远层与进塔次数');
 ok(V.memModel(memIn('death', { deepest: 2 })).items[0].includes('最远第 5 层'), '本局比纪录更深时取本局');
 ok(md.items[4] === '💀 折戟 ×2 · 上次倒在第 4 层', '「上次倒在第 N 层」不再偏 1（账本已是 1 基）');
+// 层号说人话（2026-12-02 21:2x）：`deepest` / `lastFallFloor` 存总进度号 1–46，而玩家只在 HUD 上
+// 见过「塔名 + 塔内层号」。履历此前直接报进度号 —— 同一局在榜上写「无名塔 第 4 层」、在履历里写
+// 「最远第 30 层」。换算只许在 data.js 一处，View 只负责造句（注入式，不注入退回旧刻度）。
+const labOf = (p) => `测塔 第 ${p} 层`;
+const mlab = V.memModel(Object.assign({}, memIn('death'), { floorLabel: labOf }));
+ok(mlab.items[0].includes('最远 测塔 第 7 层') && mlab.items[0].indexOf('最远第') < 0,
+  '履历「最远」走注入的 floorLabel，不再把进度号当层号报');
+ok(mlab.items[4] === '💀 折戟 ×2 · 上次倒在 测塔 第 4 层', '「上次倒在」同一口径（塔名 + 塔内层号）');
+ok(V.memModel(Object.assign({}, memIn('death'), { floorLabel: () => '' })).items[0].includes('最远第 7 层'),
+  '换算拿不到值时退回旧刻度，不许把句子吐成「最远 」');
+// 只钉 `memInput` 那一块：`floorLabel: D.floorLabel` 在榜那边也有一处（boardModel），
+// 拿全库 indexOf 判会被那一处兜成绿——变异验过（撤掉 memInput 的注入，全库判仍绿）。
+const memInputSrc = (stripComments(mainSrc).match(/const memInput = [\s\S]{0,200}?\}\)/) || [''])[0];
+ok(memInputSrc.indexOf('floorLabel: D.floorLabel') > 0, '履历的换算由 memInput 注入（View 不许自己抄一份换刻度）');
+ok(stripComments(mainSrc).indexOf('最远第 ') < 0 && stripComments(mainSrc).indexOf('上次第 ') < 0,
+  '首页与破纪录不再手拼「第 N 层」——进度号必须过 D.floorLabel');
 ok(V.memModel(memIn('win', { falls: 0 })).items.length === 5, '没折过戟的胜局不念折戟行');
 ok(mw.items[5] === '决战余裕最好 A · A×1', '决战余裕最好一档 + 分档计数');
 ok(V.memModel(memIn('win', { marginBest: '', marginCounts: {} })).items[5] === '决战余裕最好 尚未记录', '从没通关过的档位写「尚未记录」');

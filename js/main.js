@@ -2972,7 +2972,7 @@
     return wrap;
   }
   const memInput = (mode, floorNow) => ({
-    mode, floorNow,
+    mode, floorNow, floorLabel: D.floorLabel,
     mem: Meta.memory, vows: D.vows, ember: Meta.ember, hasVow: (id) => Meta.has(id),
   });
 
@@ -3035,7 +3035,7 @@
     const prevDeepest = Meta.memory.deepest || 0;
     const newDeepest = prevDeepest > 0 && D.progressNo(s.floor) > prevDeepest;
     $('endTag').textContent = score.tag
-      + (newDeepest ? ` · 破纪录：走得最远的一次（上次第 ${prevDeepest} 层）` : '')
+      + (newDeepest ? ` · 破纪录：走得最远的一次（上次 ${D.floorLabel(prevDeepest)}）` : '')
       + (adUsedDeath ? ` · 视频助力 ${adUsedDeath} 次` : '');
     // 首局没立过誓（面板只给确认卡）：结算页给一张「下一局预告」卡
     renderNextVow((Meta.memory.runs || 0) === 0);
@@ -4304,7 +4304,7 @@
     // 但玩家自己得看得见——否则「同样打到这儿，他怎么比我高」的错觉会先于任何解释产生。
     const adUsedWin = s.flags.adsUsed || 0;
     $('endTag').textContent = score.tag
-      + (newDeepestWin ? ` · 破纪录：走得最远的一次（上次第 ${prevDeepestWin} 层）` : '')
+      + (newDeepestWin ? ` · 破纪录：走得最远的一次（上次 ${D.floorLabel(prevDeepestWin)}）` : '')
       + (adUsedWin ? ` · 视频助力 ${adUsedWin} 次` : '');
     renderNextVow((Meta.memory.runs || 0) === 1);
     const margin = Engine.battleMargin();
@@ -4614,10 +4614,13 @@
       // 标题页只讲履历与余额；「还差多少解锁」放到立誓面板和结局页才有意义
       const mem = Meta.memory;
       const parts = [];
-      if ((mem.runs || 0) > 0) parts.push(`第 ${mem.runs + 1} 次进塔 · 最远第 ${mem.deepest || 0} 层`);
+      // 首页这两格也是层号（2026-12-02 21:2x）：`deepest` / `lastFallFloor` 是总进度号，
+      // 玩家脑里只有「锈塔 第 3 层」。`floorLabel` 是唯一换算处，这里只造句。
+      const at = (n) => ((Number(n) || 0) > 0 ? D.floorLabel(n) : '尚未记下');
+      if ((mem.runs || 0) > 0) parts.push(`第 ${mem.runs + 1} 次进塔 · 最远 ${at(mem.deepest)}`);
       if (Meta.ember > 0) parts.push(`✦ ${Meta.ember}`);
       if (Meta.lamps > 0) parts.push(`层灯 ${Meta.lamps}/${LAMP_MAX}`);
-      if ((mem.falls || 0) > 0) parts.push(`💀 折戟 ×${mem.falls} · 上次第 ${mem.lastFallFloor || 0} 层`);
+      if ((mem.falls || 0) > 0) parts.push(`💀 折戟 ×${mem.falls} · 上次倒在 ${at(mem.lastFallFloor)}`);
       em.textContent = parts.length ? parts.join(' · ') : '';
     }
   }

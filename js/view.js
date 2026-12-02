@@ -1009,13 +1009,22 @@
     const mc = mem.marginCounts || {};
     const nowFloor = Math.max(1, Math.round(o.floorNow || 1));
     const items = [];
+    // 层号说人话（2026-12-02 21:2x）：`deepest` / `lastFallFloor` 存的是**总进度号 1–46**
+    // （榜/挑战码/影子勇者同一套），而玩家只在 HUD 上见过「塔名 + 塔内层号」——履历漏了这一刀，
+    // 同一局在榜上写「无名塔 第 4 层」、在履历里写「最远第 30 层」。换算只许在 data.js 一处
+    // （`floorLabel`），本函数只负责造句；不注入就退回旧刻度（老单测与老调用方不被牵动）。
+    const lab = typeof o.floorLabel === 'function' ? o.floorLabel : null;
+    const deepPhrase = (n, lead) => {
+      const s = lab ? lab(n) : '';
+      return s ? `${lead} ${s}` : `${lead}第 ${n} 层`;
+    };
     // 「最远第 N 层」取自己的最高纪录与本局谁更深——只能有一个判据，两页各写一遍必漂
-    items.push(`进塔 ${mem.runs || 1} 次 · 最远第 ${Math.max(mem.deepest || 0, nowFloor)} 层${mem.fastest ? ` · 最快 ${fmtTime(mem.fastest)}` : ''}`);
+    items.push(`进塔 ${mem.runs || 1} 次 · ${deepPhrase(Math.max(mem.deepest || 0, nowFloor), '最远')}${mem.fastest ? ` · 最快 ${fmtTime(mem.fastest)}` : ''}`);
     items.push(`刻下过最好的塔印：${SEALS[mem.bestSeal] ? SEALS[mem.bestSeal].name : '尚未刻下'}`);
     items.push(`结局：铁与霜 ×${endings.plain || 0} · 第六个名字 ×${endings.true || 0}`);
     items.push(`满回响 ${mem.fullChapters || 0}/${CHAPTERS} 章 · 塔心 带走×${mem.heartTaken || 0} 留下×${mem.heartLeft || 0}`);
     if (mode === 'death' || (mem.falls || 0) > 0) {
-      items.push(`💀 折戟 ×${mem.falls || 0} · 上次倒在第 ${mem.lastFallFloor || 0} 层`);
+      items.push(`💀 折戟 ×${mem.falls || 0} · ${deepPhrase(mem.lastFallFloor || 0, '上次倒在')}`);
     }
     if (mode === 'win') {
       const tally = ['S', 'A', 'B', 'C'].filter((g) => mc[g]).map((g) => `${g}×${mc[g]}`).join(' · ');
