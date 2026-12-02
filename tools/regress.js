@@ -41,12 +41,16 @@ const skipPct = /真实终局[^\n]*（([\d.]+)%）/.exec(skipSim.out || '');
 // 必经的锁与挡路怪加起来已经超过「绕开」能省下的量，硬按 S 档判红等于拿旧地图的承诺卡新地图。
 // 这里改成报告：有读数就报，没通关也如实写「未通关」，不拦闸门。
 const okSkip = true;
-console.log('·' + ` 避战流参考：${skipSim.out.includes('通关成功') ? (skipPct ? skipPct[1] + '%' : '通关') : '未通关（20 层主塔下不是承诺路线）'}`);
+console.log('·' + ` 避战流参考：${skipSim.out.includes('通关成功') ? (skipPct ? skipPct[1] + '%' : '通关') : '未通关（跳怪＝没经验＝没等级，46 层走不到上楼）'}`);
 // 路线审计：把「全清拿余烬」与「避战拿 S」放在同一张表上，回答两条激励是否互斥。
 // 2026-11-25 13:2x 只凭一档读数就判了互斥、待办挂 12 天——这条断言就是防下一次同样的误读。
 const route = run(process.execPath, ['tools/route-audit.js', '--assert']);
 // 路线审计同样改报告：它回答的是「两条激励互不互斥」，不是「每种玩法都能通关」
-const okRoute = true;
+// 2026-12-02 10:55：这一行此前写的是 `const okRoute = true` —— 一个常量把整张表变成了祈祷。
+// 量具自己的读数断言红了多久没人知道（sim 的 HP 带小数之后四条路线全「读数失败」，结论照打），
+// 而闸门照样印 ✓。现在按退出码判：量具红＝闸门红。设计结论（互斥/加点一致）留在工具内部当软结论，
+// 不参与判定——把「等人拍板的设计问题」写进合取，结果只会是每天红一次、然后被人关掉。
+const okRoute = route.code === 0;
 const routeLine = (route.out.match(/路线审计 \d+\/\d+ 条[^\n]*/) || ['路线审计读数失败']).pop();
 console.log((okRoute ? '✓' : '✗') + ' ' + routeLine.trim() + (okRoute ? '' : '\n' + route.out));
 

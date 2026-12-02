@@ -4280,6 +4280,16 @@ ok(GD.shop[0].id === 'rkey', '货架第一行让给红钥匙（6 把对 5 门，
     '今日一塔不再说「同一座塔」（塔各选各的，同一套的是内容不是塔）');
   ok(/塔各选各的/.test(viewSrc) && /塔各选各的/.test(mainSrc),
     '今日档说明与开局提示都说清「塔各选各的」');
+  // 2026-12-02 10:55（加练社交）：准入规则原先只写在榜脚注里（`NOTE_DAILY`）——玩家得先打完一局、
+  // 点开榜，才第一次读到「矮塔那局不进榜」。而「挑哪座塔」是开局这一屏的事：不说，就是让他在不知情
+  // 的情况下选，而选错不是「排后面」，是「这局白打」。钉在 `startGame` 的塔群分支里，不是随便哪个字符串。
+  {
+    const iS = mainSrc.indexOf('function startGame');
+    const sgBody = iS < 0 ? '' : stripComments(mainSrc.slice(iS, mainSrc.indexOf('// ---------- 今日一塔', iS)));
+    ok(sgBody.length > 400, '取到了 startGame 的函数体（闸门不许退化成永远为真的空串）');
+    ok(sgBody.indexOf('榜只收走完无名塔') >= 0 && sgBody.indexOf('不进榜') >= 0,
+      '今日一塔的选塔屏说清准入：榜只收走完无名塔那局，矮塔走通不进榜');
+  }
   // 2026-12-02 09:3x（加练社交）：确认屏那句「每天零点换一座塔、也换一条约」同样是假话
   // （`startDaily` 不传 tower，塔由玩家在塔群自选），而上面那两条只钉住「同一座塔」这一个说法——
   // 换个主语说「换一座塔」就整个漏过去了。所以这条按**函数体**钉：这一屏出现「换一座塔」即红，
@@ -4679,6 +4689,18 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
     '节奏探针按标签取值必须带词边界（否则 [B 会先撞上 [B0 选塔]）');
   ok(/r\.vow >= 0 && r\.vow <= 9/.test(regSrc) && /预算 1 \/ 1 \/ ≤9 \//.test(regSrc),
     '立誓屏预算与读数同档：≤9（三条路 + 五条助力 + 换一座塔），印刷文案不许留旧的 8');
+  // 2026-12-02 10:55：同一族的第二个形状，而且更彻底——`const okRoute = true` 把整张路线审计表
+  // 变成了祈祷：量具内部的读数断言红了（sim 的 HP 带小数 ⇒ 四条路线全「读数失败」，结论照打），
+  // 闸门仍然印 ✓。闸门必须按退出码判，软结论（等人拍板的设计问题）留在工具内部，不进合取。
+  ok(regSrc.indexOf('const okRoute = route.code === 0') >= 0,
+    'regress 按退出码判路线审计（不许再写死 okRoute = true）');
+  {
+    const routeSrc = readSrc('tools/route-audit.js');
+    ok(/真实终局（打完碑魔）：\[\\d\.\]\+\\\/\[\\d\.\]\+/.test(routeSrc),
+      '路线审计的终局读数要认小数 HP（maxHp 由倍率算出，写死 \\d+ 会把四条路线全判成读数失败）');
+    ok(routeSrc.indexOf('const hard = [') >= 0 && routeSrc.indexOf('const soft = [') >= 0,
+      '路线审计把「读数断言（硬）」与「设计结论（软）」分开：设计问题不参与闸门判定');
+  }
 }
 
 // 2026-12-02 01:xx：「作者声明必须活到最后」。钟塔第 5 层的 `put:{r:[[3,4]]}` 被 vault 的金币袋
