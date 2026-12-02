@@ -5,7 +5,7 @@
 </head>
 <body>
 <iframe id="f" style="width:430px;height:900px;border:0;display:block"></iframe>
-<script>if(location.search.indexOf("w=")>-1){var W=Number(new URLSearchParams(location.search).get("w"))||430;document.getElementById("f").style.width=W+"px";}</script>
+<script>var QS=new URLSearchParams(location.search);var FW=Number(QS.get("w"))||430;var FH=Number(QS.get("h"))||900;var FE=document.getElementById("f");FE.style.width=FW+"px";FE.style.height=FH+"px";</script>
 <pre id="err"></pre>
 <script>
   const q = new URLSearchParams(location.search);
@@ -156,6 +156,50 @@
       .filter((b) => !b.hidden && !b.disabled && b.getBoundingClientRect().width > 0);
     return 'panelBlocks=' + vis.length + ' panelButtons=' + btns.length
       + ' panelChars=' + pf.textContent.replace(/\s+/g, '').length;
+  };
+
+  // 结局正文的窄屏读数（2026-12-02）：两个结局（真/铁与霜）的正文长度差一截，此前只在 430 一档拍过，
+  // 320 上「要多滑两下」还是「末段被切」全靠猜。这里量四件事：面板宽 / 有没有横滚 / 正文高 vs 面板高 /
+  // 滚到底时正文末行在不在可见区（`reach`）。判据只取「零横滚 + 末段可达」，别在这里判审美。
+  const endRead = (d, tag) => {
+    const ov = d.getElementById('endOverlay');
+    const pnl = ov && ov.querySelector('.panel');
+    const body = d.getElementById('endBody');
+    if (!pnl || !body) { q2push(tag + '=MISS'); return; }
+    const pr = pnl.getBoundingClientRect();
+    const overX = pnl.scrollWidth > pnl.clientWidth + 1 ? 'ON' : 'off';
+    const bodyH = Math.round(body.scrollHeight);
+    const pnlH = Math.round(pnl.clientHeight);
+    const scrolled = pnl.scrollHeight > pnl.clientHeight + 1 ? 'yes' : 'no';
+    pnl.scrollTop = pnl.scrollHeight;                 // 滚到底：末行必须落在可见区内
+    const br = body.getBoundingClientRect();
+    const reach = (br.bottom <= pr.bottom + 1) ? 'in' : 'OUT';   // 只看末行在不在可见区：滚到底时正文顶边本就会被推出面板
+    pnl.scrollTop = 0;
+    q2push(tag + 'W=' + Math.round(pr.width) + ' overX=' + overX + ' bodyH=' + bodyH
+      + ' pnlH=' + pnlH + ' scroll=' + scrolled + ' reach=' + reach
+      + ' chars=' + body.textContent.replace(/\s+/g, '').length);
+  };
+
+  // 「今日一塔」确认屏的读数（2026-12-02）：两支正文长度差一倍（78 字 vs 一百多字），
+  // 而这一屏从来没有窄屏读数。判据只取三件：正文整段落在面板内 / 两颗按钮在视口内 / 零横滚。
+  const confirmRead = (d, tag) => {
+    const cv = d.getElementById('resetConfirmOverlay');
+    const pn = cv && cv.querySelector('.reset-confirm');
+    const tx = cv && cv.querySelector('.rc-text');
+    const ac = cv && cv.querySelector('.actions');
+    const vh = d.documentElement.clientHeight;
+    const pr = pn ? pn.getBoundingClientRect() : null;
+    const ar = ac ? ac.getBoundingClientRect() : null;
+    const tr = tx ? tx.getBoundingClientRect() : null;
+    q2push(tag + 'W=' + Math.round(pr ? pr.width : 0)
+      + ' ' + tag + '=' + (cv && cv.classList.contains('show') ? 'shown' : 'MISS')
+      + ' overX=' + (pn && pn.scrollWidth > pn.clientWidth + 1 ? 'ON' : 'off')
+      + ' vh=' + Math.round(vh)
+      + ' pnlH=' + Math.round(pn ? pn.clientHeight : 0)
+      + ' textIn=' + (tr && pr && tr.top >= pr.top - 1 && tr.bottom <= pr.bottom + 1 ? 'in' : 'OUT')
+      + ' btnIn=' + (ar ? (ar.bottom <= vh + 1 && ar.top >= -1 ? 'in' : 'OUT') : 'MISS')
+      + ' scroll=' + (pn && pn.scrollHeight > pn.clientHeight + 1 ? 'yes' : 'no')
+      + ' chars=' + (tx ? tx.textContent.replace(/\s+/g, '').length : 0));
   };
 
   f.onload = async () => {
@@ -426,10 +470,16 @@
             const tips = rows.map((r) => r.querySelector('.si-tip')).filter(Boolean);
             const tipW = Math.round(tips.length ? tips[0].getBoundingClientRect().width : 0);
             const tipClamp = tips.filter((t) => t.scrollHeight > t.clientHeight + 2).length;
+            // 行数：`.si-tip` 是 `-webkit-line-clamp: 3`，clamp=0 只说明「没被切」，
+            // 不说明「离切只差一行」。320 上这一栏只有 90px 宽，量到 3 行就是下一次改文案的引线。
+            const tipLines = tips.length ? Math.max.apply(null, tips.map((t) => {
+              const lh = parseFloat(d.defaultView.getComputedStyle(t).lineHeight) || 14;
+              return Math.round(t.scrollHeight / lh);
+            })) : 0;
             q2push('shopW=' + Math.round(pnl ? pnl.getBoundingClientRect().width : 0)
               + ' panelOver=' + (pnl && pnl.scrollWidth > pnl.clientWidth + 1 ? 'ON' : 'off')
               + ' rows=' + rows.length + ' rowOver=' + over + ' nameClip=' + clipped
-              + ' tipW=' + tipW + ' tipClamp=' + tipClamp
+              + ' tipW=' + tipW + ' tipClamp=' + tipClamp + ' tipLines=' + tipLines
               + ' note=' + (function () {
                 const nt = d.getElementById('shopNote');
                 if (!nt) return 'MISSING';
@@ -571,6 +621,7 @@
         s.flags.hasBlock = true; s.flags.hasBlock2 = true;
         T.showEnd();
         await wait(1600);
+        endRead(d, 'endTrue');
       } else if (scene === 'endplain') {
         // 2026-11-29 加练·叙事：「铁与霜」是绝大多数玩家唯一会看到的结局，却从来没有取景——
         // 上一屏（end）拍的是真结局。两个结局的正文长度差一截（冷结局多一段塔基收尾），
@@ -585,6 +636,7 @@
         sp.flags.journal = false;
         T.showEnd();
         await wait(1600);
+        endRead(d, 'endPlain');
       } else if (scene === 'daily') {
         // 老玩家回来看开始页：今日一塔入口应带日期 + 今天那条誓约，只占一行、不与「继续/开新局」抢位置
         T.refreshStartBadges();
@@ -639,6 +691,36 @@
         T.showEnd();
         await wait(1500);
         q2push('briefDaily=' + (d.getElementById('endBrief').textContent.indexOf('今日一塔') >= 0 ? 'in' : 'MISS'));
+      } else if (scene === 'dailyconfirm') {
+        // 「今日一塔」确认屏（#resetConfirmOverlay）——09:3x 改过整段文案（标题/正文/按钮都跟着状态走），
+        // 但这一屏从来没人量过窄屏：`vp-modal-check` 的七档场景里没有它。判据只取三件：
+        // 正文落在面板内 / 两颗按钮在视口内 / 零横滚。别在这里判文案写得好不好。
+        // 有存档才会弹这一屏（`enterDaily` 只在 `Engine.hasSave()` 时 askConfirm），所以先起一局把档写下去。
+        await startRun();
+        await wait(300);
+        const _vcC = d.querySelector('#vowCards .vow-card[data-vow="' + VOWPICK + '"]');
+        if (_vcC) _vcC.click();          // 立誓点完才真的落档（`save()` 在 startGame 里）
+        await wait(420);
+        const dlC = d.getElementById('dialogOverlay');
+        for (let i = 0; i < 6; i++) {
+          if (!dlC.classList.contains('show')) break;
+          dlC.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+          await wait(60);
+        }
+        d.getElementById('btnDaily').click();
+        await wait(420);
+        confirmRead(d, 'confirm');       // 普通局那支：「当前这局的进度会被放下」（78 字）
+        // 第二档：日签＝今天 ⇒ 走「今天这局还没走完」那支（很长，09:3x 新写，才是这一屏的真风险）。
+        d.getElementById('resetCancel').click();
+        await wait(200);
+        const sc = E.state();
+        if (sc && sc.flags) {
+          sc.flags.daily = w.Daily.keyOf(Date.now());
+          E.save();
+          d.getElementById('btnDaily').click();
+          await wait(420);
+          confirmRead(d, 'confirmSame');
+        }
       } else if (scene === 'sword') {
         // 第八勇者线全链路验收：demo 直达第 5 层（不点 btnNew——demo 模式下它会弹立誓面板挡路）
         // → 踩断剑（小传+遗物+成就「接过断剑」）→ 传送塔顶踩公主（无手记 → 认剑变体）

@@ -262,14 +262,15 @@ if (!process.argv.includes('--no-shot')) {
           const t = p.stdout || '';
           const line = (/shopW=([^<\n]*)/.exec(t) || [])[1] || '';
           const g = (k) => ((new RegExp(k + '=([^\\s]+)').exec(line) || [])[1] || '');
-          const okFit = /panelOver=off/.test(line) && g('rowOver') === '0' && g('nameClip') === '0';
+          const okFit = /panelOver=off/.test(line) && g('rowOver') === '0' && g('nameClip') === '0'
+            && g('tipClamp') === '0';
           const note = g('note');
           const okNote = want.tower ? /^SHOWN\(\d+\)$/.test(note) : note === 'hidden';
           const okRows = want.tower ? g('rows') === '3' : Number(g('rows')) >= 3;
           const ok1 = !!line && okFit && okNote && okRows;
           if (!ok1) failAt(true);
           console.log((ok1 ? '✓' : '✗') + ` ${scene} ${line ? ('面板 ' + g('panelOver') + '/行溢出 ' + g('rowOver')
-            + '/货名切 ' + g('nameClip') + '/行数 ' + g('rows') + '/这行账 ' + note) : '读不到 shopW（探针没跑完？）'}`);
+            + '/货名切 ' + g('nameClip') + '/副标题夹 ' + g('tipClamp') + '/行数 ' + g('rows') + '/这行账 ' + note) : '读不到 shopW（探针没跑完？）'}`);
         }
       }
       // 第八勇者线全链路：踩断剑 → 认剑变体 → 平结局三件（熔灯句/替川胶囊/执剑者成就）
