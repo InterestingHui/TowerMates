@@ -1042,8 +1042,11 @@
       : (!(endings.plain || 0) ? '试试另一条路：铁与霜' : null));
     const goals = [];
     if (mode === 'death') {
-      // 败局的第一句必须是「下一步从哪开始」：刚倒下的人只想知道离刚才多远
-      goals.push(`这次倒在了第 ${nowFloor} 层——下一局从这里再往上`);
+      // 败局的第一句必须是「下一步从哪开始」：刚倒下的人只想知道离刚才多远。
+      // 层号与上面 items 里那两句同刻度（2026-12-02 22:4x 补）：这一句 21:2x 那次漏改，
+      // 于是同一块面板上一行写「最远 无名塔 第 4 层」、下一行写「第 30 层」，
+      // 破纪录的那一局两个数还正好是同一层——读者会当成两件事。
+      goals.push(`这次倒在了${lab ? lab(nowFloor) : `第 ${nowFloor} 层`}——下一局从这里再往上`);
       if (lockedVow) goals.push(vowGoal());
       if ((mem.fullChapters || 0) < CHAPTERS) goals.push(chapterGoal);
       const eg = endGoal();

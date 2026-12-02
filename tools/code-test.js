@@ -1833,6 +1833,12 @@ const mlab = V.memModel(Object.assign({}, memIn('death'), { floorLabel: labOf })
 ok(mlab.items[0].includes('最远 测塔 第 7 层') && mlab.items[0].indexOf('最远第') < 0,
   '履历「最远」走注入的 floorLabel，不再把进度号当层号报');
 ok(mlab.items[4] === '💀 折戟 ×2 · 上次倒在 测塔 第 4 层', '「上次倒在」同一口径（塔名 + 塔内层号）');
+// 同一块面板不许两个刻度（2026-12-02 22:4x 自检）：items 那两句 21:2x 已改人话，
+// 但 goals 第一句「这次倒在了第 N 层」漏改 —— 破纪录那一局恰好同一层写两个数（第 30 层 / 无名塔 第 4 层）。
+ok(mlab.goals[0] === '这次倒在了测塔 第 5 层——下一局从这里再往上',
+  '败局目标第一句与履历同刻度（注入 floorLabel 后不再冒进度号）');
+ok(md.goals[0] === '这次倒在了第 5 层——下一局从这里再往上' && md.goals[0].indexOf('undefined') < 0,
+  '没注入换算时退回旧刻度，不许吐出空塔名');
 ok(V.memModel(Object.assign({}, memIn('death'), { floorLabel: () => '' })).items[0].includes('最远第 7 层'),
   '换算拿不到值时退回旧刻度，不许把句子吐成「最远 」');
 // 只钉 `memInput` 那一块：`floorLabel: D.floorLabel` 在榜那边也有一处（boardModel），
@@ -2096,6 +2102,12 @@ ok(mainSrc.indexOf('floor: D.progressNo(s.floor), time: sum.time') > 0, '败局�
 ok(mainSrc.indexOf("ending: null, vow: s.flags.vow || 'none', floor: D.progressNo(s.floor)") > 0, '败局上报给平台桥的层数也是进度号（与胜局同一份字段）');
 ok(mainSrc.indexOf('memInput(\'death\', D.progressNo(s.floor))') > 0, '败局履历的「这次倒在第 N 层」取进度号（与榜同刻度）');
 ok(mainSrc.indexOf('View.memModel(memInput(\'win\', sum.floor))') > 0, '胜局履历同一口径（summary().floor 就是进度号）');
+// 棋盘标注（2026-12-02 22:4x 自检）：一条还没收就摆下一条时，`onResize` 会被新闭包覆盖，
+// 旧监听再也拿不到句柄 ⇒ 卸不掉，而且旧闭包捏着上一份 `def`，改窗口就按旧 def 再摆一遍线。
+// 只切 `show(key, def)` 那段判：全库 indexOf 'if (active) close();' 是另一种假绿来源。
+const coachShow = (stripComments(mainSrc).match(/show\(key, def\) \{[\s\S]{0,400}?onResize = \(\) =>/) || [''])[0];
+ok(coachShow.indexOf('if (active) close();') > 0 && coachShow.indexOf('if (active) close();') < coachShow.indexOf('active = true'),
+  '换一条棋盘标注前先关掉上一条（否则 resize 监听叠加、旧 def 残留重摆）');
 
 // ---------- 祭坛 / 回响 / 路遇：三块弹层的模型 + 「全明码」数据契约 ----------
 // 数据侧用 vm 单独载一份 data.js（不污染 challenge / view 的全局）

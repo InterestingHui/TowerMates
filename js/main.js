@@ -1141,6 +1141,10 @@
       show(key, def) {
         const s = Engine.state();
         if (!s) return;
+        // 一次只摆一条（2026-12-02 22:4x 自检·时序面）：上一条还开着就换下一条时，`onResize`
+        // 会被新闭包覆盖，旧那条再没人拿得到句柄 ⇒ 卸不掉，而且它闭包里还捏着**上一份** `def`，
+        // 每次改窗口都会按旧 def 再摆一遍线。先 close() 再摆，既卸监听也清掉旧标注。
+        if (active) close();
         active = true;
         $('coachTitle').textContent = def.title || '指引';
         renderRich($('coachText'), def.text || '');
