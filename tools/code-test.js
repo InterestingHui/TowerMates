@@ -1841,6 +1841,14 @@ ok(DM.depthText(29) === '无名塔 第 4 层' && DM.depthText(29).indexOf('第 3
   '主塔第 4 层读「无名塔 第 4 层」，不再吐「第 30 层」（与 HUD 同一个数）');
 ok(DM.depthText(13) === DM.floorLabel(DM.progressNo(13)) && DM.depthText(30) === DM.floorLabel(DM.progressNo(30)),
   'depthText 只是 floorLabel 的转接，换算不另算一份');
+// 边界（2026-12-03 03:5x）：非整数不许换塔。`towerOf` 靠 `indexOf` 找塔，3.7 一座都找不到 ⇒ 兜底成最后一座，
+// 于是 floorLabel(3.7) 曾经吐「无名塔 第 -22.3 层」（塔名错 + 负层号 + 小数三层错）。
+ok(DM.floorLabel(3.7) === '锈塔 第 3 层' && DM.floorLabel(13.9) === '灰塔 第 8 层',
+  'floorLabel 先取整再换算（3.7＝进度第 3 层锈塔，不许滑到最后一座塔）');
+ok(DM.depthText(3.7) === '锈塔 第 4 层' && DM.depthText(13.9) === '钟塔 第 1 层',
+  'depthText 先取整再转（0 基 3.7 → 第 4 层）');
+ok(DM.depthText(NaN) === '' && DM.depthText(-1) === '' && DM.depthText(undefined) === '',
+  '非数字/负数给空串（`NaN || 0` 会编出「锈塔 第 1 层」，宁可少一个数）');
 
 // 胜局标签：13 行，集齐盾谱 +1
 const ws = V.winStatsModel({

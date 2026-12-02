@@ -28,7 +28,7 @@
 ═══ 并行占用表（多会话必读 · 见手册【多会话并行协议】）═══
 | 会话 | 认领事项 | 时间 | 涉及文件 |
 |---|---|---|---|
-| 自动@03:27 | [已收·实测 ~40 分钟] 全力：死亡页层号收口到一种刻度（`floorLabel` 唯一换算、`depthText` 变转接、顶行改 `floorNo`、码说明改人话）+ 抓出并修好 `rustdeath` 死探针（期望值停在旧塔序，`epi/deep` 长期 MISS 无人读）并接进 regress 合取 · 加练美术焦点A（五档塔印对比 6.57–13.47:1，不需要改）· 变体6 节奏审计（七项在预算内） | 04:0x | js/{data,main,view}.js / tools/{code-test.js,shot.html,regress.js} / PROGRESS.md |
+| 自动@03:27 | [已收·实测 ~35 分钟·两段] 全力：死亡页层号收口到一种刻度（`floorLabel` 唯一换算、`depthText` 变转接、顶行改 `floorNo`、码说明改人话）+ 抓出并修好 `rustdeath` 死探针（期望值停在旧塔序，`epi/deep` 长期 MISS 无人读）并接进 regress 合取 · 加练美术焦点A（五档塔印对比 6.57–13.47:1，不需要改）· 变体6 节奏审计（七项在预算内）· 第2段：`floorLabel`/`depthText` 边界取整（非整数曾吐「无名塔 第 -22.3 层」） | 04:0x | js/{data,main,view}.js / tools/{code-test.js,shot.html,regress.js} / PROGRESS.md |
 | 自动@02:04 | [已收·实测 ~22 分钟（含全量回归两次）] 全力：图鉴首开两块空态统计并成一句（`statBoards()` 单判据 + `RING_SRC_LINE` 单源）、分区跳转签上移到统计块之前；`shot.html` 新增 `?fresh=1` 档 + `regress` 两条读数（360 藏品组在首屏 / 320 跳转签够得着）；顺手修 `pace-audit` 的图鉴首屏上限 12→16（口径见该行注释）· 加练游戏性（已优化 1 / 时机未到 1）· 变体3 收敛 | 02:2x | js/main.js / css/style.css / tools/{shot.html,regress,code-test,pace-audit}.html/.js / PROGRESS.md |
 | 自动@00:45 | [已收·实测 ~17 分钟] 全力：首页「进度读不出来」这行 P0 灰字的**原句**从没被量过（`vp-check` 三键同坏走折叠支）→ 新增「只坏存档」一档 6 条读数 + `code-test` 4 条静态钉（两刀变异各验红）；量具自身 iframe 清理挪进 finally · 加练叙事（不需要 1 / 时机未到 2）· 变体1 诊断（收藏图鉴首屏两块空态统计压住藏品组 → 待办 低） | 01:0x | tools/{vp-check.html,code-test.js} / PROGRESS.md |
 | 自动@23:39 | [已收·实测 ~30 分钟] 全力：收码回执的同层支把「走完了」与「只是到了这儿」压成一句 → `rivalVerdict` tie 支读 `rec.ending`（只用 rec，不反推 mine）；`code-test` 1263→1267（3 单测 + 1 源码契约，两刀变异各验红）· 加练社交（已优化 1 / 不需要 1 / 时机未到 1）· 变体2 校准（阶段不变，①触屏可读性收窄成「够得着 + 读得懂」） | 00:1x | js/view.js / tools/code-test.js / PROGRESS.md |
@@ -224,6 +224,12 @@
 - 打磨：**维度＝文案与代码行为一致**｜发现 3 处，修 3 处，留待办 0 处：①顶行进度号（P2，本轮修）
   ②码说明故意留进度号（P2，本轮修）③同族扫过——榜行窄列 `30层`+常驻图例（有意，图例已交代）、
   收码回执/破纪录/履历三处本就 `floorLabel`，`progressNo` 其余 12 处全是**写入**（存档/上报/挑战码）不是显示 ⇒ 不改。
+- **第 2 段（同轮）＝边界收口**：`floorLabel(3.7)` 曾吐「无名塔 第 -22.3 层」——根因是 `towerOf` 用 `indexOf`
+  找塔、非整数一座都找不到 ⇒ 兜底成**最后一座塔**（13.9 更离谱：换塔 + 负层 + 小数，三层错叠在一起）。
+  改 `floorLabel` / `depthText` 入口先 `Math.floor`；`depthText` 对 `NaN`/负数给**空串**（`NaN || 0` 会落成
+  「锈塔 第 1 层」，那是编出来的数）。`code-test` 1279 → **1282**（3 条边界 + 一刀变异验红）。
+  读数：`floorLabel(3.7)`→锈塔 第 3 层 / `floorLabel(13.9)`→灰塔 第 8 层 / `depthText(3.7)`→锈塔 第 4 层 /
+  `depthText(NaN|-1|undefined)`→空串。
 - 薄弱层：**量具**（探针期望值写死后无人读，与 10:55 的 `okRoute` 同族）。
 - 自审八项：①回归 ✓ ②边界 ✓（`floorNo` 在塔首/塔末/齿塔各取值已由 code-test 三条钉住；`depthText(0)` 仍非空）③逻辑六问 ✓
   （纯函数无状态；`floorLabel` 对 0/空/越界的老行为未变）④残留 ✓（临时备份 `/tmp`，未落库）⑤代码质量 ✓
@@ -5265,7 +5271,7 @@ goals.push(`这次倒在了第 ${nowFloor} 层——下一局从这里再往上`
 - ~~死亡/胜局结算屏**两种刻度并存**~~ **已收（2026-12-03 03:27 自动轮）**：`floorLabel` 立为唯一换算，`depthText` 降级成转接；
   顶行 `depthTop` 改 `floorNo`、`codeHint` 跟 `depthText` ⇒ 死亡页四处（挽联/顶行/深度标签/码说明）同一个数。
   `code-test` 5 条契约同步改尺子并加两条防回退；`regress` 补一条读 `rustdeath` 的五条读数（此前 `epi/deep` 长期 MISS 无人读）。
-- `floorLabel` 吃非整数会吐出「第 -22.3 层」（手搓码可到，`decode` 已取整）｜复现：`D.floorLabel(3.7)`｜影响：错值（只在手改码时可见）｜优先级：低。
+- ~~`floorLabel` 吃非整数~~ **已收（2026-12-03 03:5x 同轮第 2 段）**：入口先 `Math.floor`；`depthText` 对 NaN/负数给空串。读数见本轮日志。
 - 死亡页「下一局从这里再往上」按出生点读不成立（重开在塔群选塔、从该塔第 1 层开始）｜影响：口径（按心气读成立）｜优先级：低 · 需口径。
 
 ## 2026-12-02 23:39 自动轮（**全力** · ~30 分钟 · 加练：社交｜变体：2 校准）

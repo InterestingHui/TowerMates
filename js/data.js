@@ -431,7 +431,10 @@ window.GAME_DATA = (function () {
   // 吐的是玩家自己能在 HUD 上对上的那个数。HUD 写「第 4 层 · <楼层名>」，这里是「无名塔 第 4 层」——
   // 层号同一个（塔内）、名字只补一个塔名，玩家不需要做减法。
   const floorLabel = (p) => {
-    const n = Number(p) || 0;
+    // 取整是**必须**的（2026-12-03 03:5x）：`towerOf` 用 `floors.indexOf(floor)` 找塔，非整数一个都找不到
+    // ⇒ 兜底成「最后一座塔」，于是 `floorLabel(3.7)` 吐出「无名塔 第 -22.3 层」（13.9 更离谱：换塔 + 负层）。
+    // 手改挑战码能到这个入口（`decode` 自己已取整，但调用方不一定经过它）。
+    const n = Math.floor(Number(p) || 0);
     if (n < 1) return '';
     const i = Math.min(n, progressNo(floors.length - 1)) - 1;
     return `${towerOf(i).name} 第 ${floorNo(i)} 层`;
@@ -439,7 +442,13 @@ window.GAME_DATA = (function () {
   // 0 基楼层下标 → 同一句人话。**2026-12-03 03:3x 收口**：此前吐「第 30 层 · 无名塔」（进度号 + 塔名），
   // 与 HUD 的「第 4 层」在同一屏并排出现——玩家刚在塔顶看到 4，结算页告诉他 30，读起来是两局。
   // 现在只走 floorLabel 这一份换算，depthText 只是一层「下标→进度号」的转接。
-  const depthText = (floor) => floorLabel(progressNo(floor));
+  // 非数字/负数一律空串：`NaN || 0` 会落成 0 →「锈塔 第 1 层」，那是**编**出来的数（同 G-14 ⑯
+  // 「宁可少一个数，不编一个错的」）。调用方拿到空串会自己退回「塔里」之类的兜底词。
+  const depthText = (floor) => {
+    const i = Number(floor);
+    if (!Number.isFinite(i) || i < 0) return '';
+    return floorLabel(progressNo(Math.floor(i)));
+  };
 
   // 「玩法」速查卡的正文。**所有会随塔图变动的数字都在这里现算**，不许再写回 index.html。
   // 理由：这张卡已经因同一类错过期两次——22 层改 46 层那次还写着「主塔 12 层、分四章、每章三层」；
