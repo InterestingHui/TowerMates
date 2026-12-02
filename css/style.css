@@ -1195,7 +1195,10 @@ html.fx-low .bd-shot { animation: sceneIn var(--scene-in) ease-out both; }
 .shop-farm[hidden] { display: none; }
 .shop-item .si-name small strong, .shop-item .si-name small b { color: var(--gold); font-weight: 800; }
 .shop-item .si-price { color: var(--gold); font-size: var(--fs-aux); margin-right: 6px; font-variant-numeric: tabular-nums; display: flex; flex-direction: column; align-items: flex-end; }
-.shop-item .si-price .si-gap { color: var(--dim); font-size: var(--fs-tag); font-variant-numeric: tabular-nums; }
+/* 差额行是常驻的（空着也占一行高）：它按「买得起 / 买不起」出现或消失，
+   而消失的那一刻玩家正按在「购买」上——行高一变，下一条货就从手指底下挪走（同族教训：
+   2026-12-02 13:19 三选一卡面 2s→0.75s 也是「点下去时目标在动」）。 */
+.shop-item .si-price .si-gap { color: var(--dim); font-size: var(--fs-tag); font-variant-numeric: tabular-nums; min-height: 1.1em; }
 .shop-item .si-buy {
   min-height: 40px;
   padding: 8px 12px;

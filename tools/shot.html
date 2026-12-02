@@ -421,9 +421,15 @@
               const b = r.querySelector('.si-name b');
               return b && b.scrollWidth > b.clientWidth + 1;
             }).length;
+            // 副标题（.si-tip）是 `-webkit-line-clamp: 3` 的窄栏：只量货名（b）不看它，
+            // 就会「货名没切、句子被吃掉半截」还能判绿。这里补两读：栏宽与是否被 clamp。
+            const tips = rows.map((r) => r.querySelector('.si-tip')).filter(Boolean);
+            const tipW = Math.round(tips.length ? tips[0].getBoundingClientRect().width : 0);
+            const tipClamp = tips.filter((t) => t.scrollHeight > t.clientHeight + 2).length;
             q2push('shopW=' + Math.round(pnl ? pnl.getBoundingClientRect().width : 0)
               + ' panelOver=' + (pnl && pnl.scrollWidth > pnl.clientWidth + 1 ? 'ON' : 'off')
               + ' rows=' + rows.length + ' rowOver=' + over + ' nameClip=' + clipped
+              + ' tipW=' + tipW + ' tipClamp=' + tipClamp
               + ' note=' + (function () {
                 const nt = d.getElementById('shopNote');
                 if (!nt) return 'MISSING';

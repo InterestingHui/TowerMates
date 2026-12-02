@@ -796,8 +796,14 @@ const bigAtk = V.shopModel({
   s: { gold: 999, floor: 4, flags: {} },
   stock: [{ id: 'atk', name: '力量训练', atk: 5, price: 10 }, { id: 'def', name: '护甲强化', def: 3, price: 10 }], fx: mkFx(),
 });
-ok(bigAtk.rows[0].tip === '攻击 +5' && bigAtk.rows[1].tip === '防御 +3', '攻/防文案取货品自身数值');
+ok(bigAtk.rows[0].tip === '攻击 +5' && bigAtk.rows[1].tip === '防御 +3 · 每回合少挨 3', '攻/防文案取货品自身数值（防要报「每回合少挨 N」，N 同样取货品自身）');
 ok(require('fs').readFileSync(require('path').join(__dirname, '..', 'js', 'main.js'), 'utf8').indexOf('potionHeal') >= 0, 'main.js 必须把 potionHeal 注入模型（否则环加成又回到写死的老路）');
+// 2026-12-02：卡血台词报总价，但总价不许在界面里手算——story 只留占位、main 走 Engine.trainCost
+ok(/\{defCost\}/.test(readSrc('js/story.js')) && /Engine\.trainCost\('def'/.test(mainSrc),
+  '「防御加 N 点≈多少金」必须现算（story 用 {defCost}、main 走 Engine.trainCost，别手抄 price+step）');
+// 差额行常驻：按「买不买得起」出现/消失会让行高在玩家按下购买的那一瞬改变（目标从手指下挪走）
+ok(/class="si-gap">\$\{r\.gap \?/.test(mainSrc) && /\.si-price \.si-gap \{[^}]*min-height/.test(cssSrc),
+  '「还差 N」必须常驻占位（main 无条件渲染 + css 给 min-height），不许按需出现在价格列里');
 
 // 源码契约：这一层的存在意义就是「纯」——出现 DOM / 引擎 / 时钟 / 随机就把边界又揉回去了
 const banned = ['document', 'localStorage', 'innerHTML', 'addEventListener', 'Math.random', 'Date.now', 'Renderer', 'Engine'];

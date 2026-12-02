@@ -155,7 +155,24 @@ E.buy('rkey');
 const k1 = E.priceOf(D.shop.find((x) => x.id === 'rkey'));
 ok(k1 === 53, '红钥匙买后 45→53');
 
-// ---------- 6a-3. 药水回血口径：金币是唯一闸门，且必须花到买不起为止 ----------
+// ---------- 6a-2b. 连买合计价（卡血指引的「约 N 金」要与货架同一条价格链） ----------
+// 2026-12-02：护甲 60→140 之后，「防御加 6 点就够」成了空头支票（3 次＝540 金）。
+// 总价不许在界面里按 `price + step` 手算第二遍——区域物价 / 让价 / 遗物 / 誓言四条都在 priceOf 里。
+{
+  E.newGame(null, { tower: 'main' });
+  s = E.state();
+  const defItem = D.shop.find((x) => x.id === 'def');
+  const p1 = E.trainCost('def', 1);
+  const p3 = E.trainCost('def', 3);
+  ok(defItem && defItem.def === 2 && defItem.price === 140 && defItem.step === 40,
+    '护甲标价 140 / 每次 +40（≈攻的 2.3 倍：同价时全买防把终局抬到 94.8%）');
+  ok(p1 === E.priceOf(defItem), `连买 1 次的合计价就是货架报价（实测 ${p1} / 货架 ${E.priceOf(defItem)}）`);
+  ok(p3 === p1 * 3 + defItem.step * 3,
+    `连买 3 次按每次 +${defItem.step} 累加（实测 ${p3}，期望 ${p1 * 3 + defItem.step * 3}）`);
+  ok((s.flags.buy_def || 0) === 0 && E.priceOf(defItem) === p1, '算合计价不改档：买过的次数一笔都没记上');
+}
+
+
 // 药水可反复买（不是漏洞的一部分）：每次涨价、金币扣完就买不动，靠经济收敛。
 E.newGame(null, { tower: 'main' });
 s = E.state();

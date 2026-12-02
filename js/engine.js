@@ -1949,6 +1949,29 @@
     return price;
   }
 
+  // 连着买 n 次的合计价（只有「越买越贵」的货有意义）。
+  // 为什么收在引擎里（2026-12-02）：卡血指引要说「防御再加 6 点 ≈ 多少金」，
+  // 而一次报价由 step / 区域物价 / 让价 / 遗物 / 誓约五条规则叠出来——在界面里照抄一遍
+  // 就是第二份实现，护甲涨价那天两处必然分家。这里只把 `buy_` 计数临时前推，再原样撤回。
+  function trainCost(itemId, count) {
+    const item = D.shop.find((x) => x.id === itemId);
+    const n = Math.max(0, Math.floor(Number(count) || 0));
+    if (!item || !s || !n) return 0;
+    const key = 'buy_' + item.id;
+    const had = s.flags[key];
+    let sum = 0;
+    try {
+      for (let k = 0; k < n; k++) {
+        s.flags[key] = (had || 0) + k;
+        sum += priceOf(item);
+      }
+    } finally {
+      // 算价不许改档：中途抛错也要把计数放回去（本项目的老坑：算账把状态算歪了）
+      if (had == null) delete s.flags[key]; else s.flags[key] = had;
+    }
+    return sum;
+  }
+
   // 药水回复量：干粮之环 +30%。地图药水与商店药水共用，避免两套口径
   function potionHeal(base) {
     const v = Number(base) || 0;
@@ -2377,7 +2400,7 @@
       const ch = tile(s.x + dx, s.y + dy);
       return D.monsters[ch] ? predict(ch) : null;
     },
-    tryMove, fight, lastTactic, canBlock, canGuard, blockLimit, blockLeft, blockUsedAt, grantBlock, blockSpreadAt, blockSpreadActive, blockSpreadScale, BLOCK_SPREAD, BLOCK_BASE, BLOCK_BASE2, buy, priceOf, shopStock, dealOf, openShopAt, floorMonsterCount, floorPickupCount, floorThreat, battleMargin, potionHeal, finish, altarChoices, pickRelic, pathTo, pathThrough, pathToNear, pathsTo,
+    tryMove, fight, lastTactic, canBlock, canGuard, blockLimit, blockLeft, blockUsedAt, grantBlock, blockSpreadAt, blockSpreadActive, blockSpreadScale, BLOCK_SPREAD, BLOCK_BASE, BLOCK_BASE2, buy, priceOf, trainCost, shopStock, dealOf, openShopAt, floorMonsterCount, floorPickupCount, floorThreat, battleMargin, potionHeal, finish, altarChoices, pickRelic, pathTo, pathThrough, pathToNear, pathsTo,
     nextLevelExp, margin, keyName, summary, accrueActive, ACTIVE_CAP, hasRelic, ownedRelics, beginFloor, restoreFloor, npcStepAside, revealCore, heartState, heartTake, heartLeave, vow, pickEvent, eventPool, eventTier, eventCost, eventShortfall, resolveEvent, applyEffect, jumpTo, visitedMax, gateForth, sealPlan,
     enterTower, canEnterTower, towerClear, towerExit, marks, markBonus, towerById, nextFloorOf, prevFloorOf, devJump,
     rings, hasRing, ringBlockScale, zealScale, zealNext, zealNeed, finalLedger, cleanEmber, fightDamage, tangleInfo, bossLine, settleChapter, ringChoices, pendingRing, pickRing,

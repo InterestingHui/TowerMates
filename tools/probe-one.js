@@ -9,6 +9,8 @@ const { spawnSync } = require('child_process');
 const ROOT = path.join(__dirname, '..');
 const PORT = 8900 + (process.pid % 90);
 const scene = process.argv[2] || 'start';
+// 第二参可给宽度：`node tools/probe-one.js shop 320`——窄屏读数不靠改探针源码。
+const W = Number(process.argv[3]) || 430;
 
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
@@ -35,7 +37,7 @@ server.listen(PORT, '127.0.0.1', () => {
     '--headless=new', '--disable-gpu', '--no-sandbox', '--no-first-run', '--disable-extensions',
     '--user-data-dir=' + path.join(require('os').tmpdir(), 'tm-one-' + process.pid),
     '--virtual-time-budget=30000', '--dump-dom',
-    `http://127.0.0.1:${PORT}/tools/shot.html?scene=${scene}`,
+    `http://127.0.0.1:${PORT}/tools/shot.html?scene=${scene}&w=${W}`,
   ];
   const p = spawnSync(CHROME, args, { encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 });
   const t = p.stdout || '';

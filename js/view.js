@@ -355,7 +355,11 @@
     : item.key ? (item.key === 'y' ? '开黄门' : '开红门')
       : item.hp ? `回复 ${fx.potionHeal ? fx.potionHeal(item.hp) : item.hp} 生命`
         : item.atk ? `攻击 +${item.atk}`
-          : item.def ? `防御 +${item.def}`
+          // 护甲 2026-12-02 涨到攻价的 2.3 倍（同价时全买防把终局抬到 94.8%），
+          // 而两行的「+2」看上去一模一样 ⇒ 玩家按价格选，会以为攻更划算（07:0x 打磨留的账）。
+          // 这里不复述公式，只写引擎里成立的那一条：承伤 = (敌攻 − 我防) × 回合 ⇒ **每回合少挨 N**。
+          // 「回合」不是生词——卡关条与战斗面板都写「这一战 N 回合要掉你 X 血」。
+          : item.def ? `防御 +${item.def} · 每回合少挨 ${item.def}`
             : item.block ? TIP_BLOCK
               : item.heartShard ? TIP_SHARD
                 : '怪物情报');
