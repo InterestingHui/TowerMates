@@ -319,6 +319,11 @@
         rival: !!r.rival,
         end: endName(ending),
         ended: ending === 'true',
+        // 结局的**代号**（'' / 'plain' / 'true'）与展示名一起交出去（2026-12-02 19:5x）。
+        // `ended` 只在真结局时真（它是「金色那一行」的样式判据），而「有没有走到结局」是三态：
+        // 铁与霜的行 `ended` 是假，照着它写「这局没打完」就是在解释一个它并没有的结局。
+        // 展示层只拿代号分叉，绝不比中文名（名字改一次，比名字的地方就全漂）。
+        endCode: ending,
         margin: r.margin || '',
         floor: r.floor || 0,
         steps: r.steps || 0,

@@ -1177,6 +1177,29 @@
     warnTimer = setTimeout(() => p.classList.remove('show'), dur);
   }
 
+  // ---------- 触屏补 hover：只把话写在 `title` 上的格子，点一下念进提示条 ----------
+  // 2026-12-02 19:5x：全库还有几处「信息只挂在 `title` 上」（榜的结局/余裕/层三格、顶栏层点）。
+  // 桌面悬停能读，触屏永远读不到——而这几格本身**没有任何点击行为**，所以补一层委托不会与谁抢手势。
+  // 刻意做成**一处委托**而不是给每个格子各挂一个 listener：同一份逻辑抄五遍，改一处就漂四处
+  // （收尾自审「代码质量」里那条「复制粘贴的第二份实现」）；而且榜每次开都重写 innerHTML，
+  // 逐格挂法会在每次重开时把监听器叠加一层。
+  // 幂等：`root.dataset.tapTip` 打过就不重复绑（`buildFloorDots` 每换一座塔都会重写一次）。
+  // 空 `title` 不念（`.bd-floor` 在第 0 层时 title 是空串）——点一下弹出个空条比不弹更糟。
+  function tapTip(root) {
+    if (!root || root.dataset.tapTip === '1') return;
+    root.dataset.tapTip = '1';
+    root.addEventListener('click', (e) => {
+      if (!e.target || !e.target.closest) return;
+      // 先找整行那句（`data-tip`）：行里的格子才 16px 高，手指点不准——
+      // 而本项目自己的「触控目标尺寸」闸门要求可点元素短边 ≥30 或长边 ≥88，格子两条都不占。
+      // 所以**可点的单位是整行**（262×28，长边过线），格子上那些 `title` 只留给桌面悬停。
+      const t = e.target.closest('[data-tip]') || e.target.closest('[title]');
+      if (!t || !root.contains(t)) return;
+      const txt = t.getAttribute('data-tip') || t.getAttribute('title');
+      if (txt) warn(txt, null, 'info');
+    });
+  }
+
   // ---------- 角色提示：关键消息走对白，悬挂数秒后自己收起 ----------
   // 排队 + 等空闲：剧情对白、战斗、商店/抉择面板开着时不硬插，避免盖住正在做的事
   // 自动收起是兜底：玩家没点也不会一直挂着；想提前关，点一下或按「跳过」即可
@@ -2281,12 +2304,33 @@
   ];
   const boardHeadHtml = () => `<div class="bd-head">${BOARD_HEAD
     .map(([cls, t]) => `<span class="${cls}">${t}</span>`).join('')}</div>`;
+  // 结局格与余裕格的那句解释（2026-12-02 19:5x）此前是**一句通用话挂给所有行**：结局格上写着
+  // 「铁与霜」的行，悬停/点开读到的仍是「未竟＝这局没打完」——解释了格子里根本没有的词；
+  // 余裕格显示的是一个**档位字母**（S/A/B/C），标题却说「剩下多少血」，读者会去找一个数字。
+  // 现在两句都按这一行的实际内容生成，档位分界与引擎同一口径（`Engine` 里 pct≥0.7/0.5/0.3）。
+  // 分叉看**代号**（`endCode`），不看 `ended`：`ended` 只在真结局时为真（它是「金色那一行」的样式判据），
+  // 而「有没有走到结局」是三态——铁与霜的行 `ended` 是假，照它写会得到「这局没打完」，
+  // 正好把这一格解释反（这一族本月已经踩过一次：一句通用话挂给所有行）。
+  const boardEndTip = (r) => (r.endCode
+    ? `结局「${r.end}」：走完了无名塔，在塔顶选了这条`
+    : '「未竟」＝这局没打完：死在半路，或死在塔顶那一战');
+  // 长句会被提示条截在三行（`-webkit-line-clamp:3`），而提示条是**自己点出来的**——
+  // 点一下只读到半句，比没这条更气人。所以这句压到 30 字以内：分界用括号挂，不铺成四个分句。
+  const boardMarginTip = (g) => `决战余裕 ${g}：打完碑魔剩的血（S≥七成 / A≥五成 / B≥三成 / C 更低）`;
   // 一行榜单的 DOM：只做「模型 → 标签」的翻译，不带任何判断
-  const boardRowHtml = (r) => `<div class="bd-row ${r.mine ? 'mine' : ''} ${r.rival ? 'rival' : ''}">
+  // 整行一句话（点一下念出来，触屏没有 hover）：层要换算 + 余裕那个字母是什么。
+  // 两个数都是**这一行自己的**，所以按行生成；余裕的分档（S≥七成…）只留在桌面悬停的那句里——
+  // 触屏上没人愿意读四个分句，而「打完碑魔剩的血」这一层意思正是它缺的。
+  const boardRowTip = (r) => {
+    if (!(r.floor > 0)) return '';
+    const head = `四塔合计第 ${r.floor} 层（${D.floorLabel(r.floor)}）`;
+    return head + (r.margin ? ` · 决战余裕 ${r.margin}（打完碑魔剩的血）` : '');
+  };
+  const boardRowHtml = (r) => `<div class="bd-row ${r.mine ? 'mine' : ''} ${r.rival ? 'rival' : ''}" data-tip="${boardRowTip(r)}">
         <span class="bd-rank">${r.rank}</span>
         <span class="bd-name">${r.name}${r.note ? `<br><i class="bd-rnote">${r.note}</i>` : ''}${r.vowTag ? `<i class="bd-vowtag">${r.vowTag}</i>` : ''}</span>
-        <span class="bd-end ${r.ended ? 't' : ''}" title="「未竟」＝这局没打完：死在半路，或死在塔顶那一战">${r.end}${r.margin
-      ? `<i class="bd-margin" title="决战余裕：打完碑魔剩下多少血">${r.margin}</i>`
+        <span class="bd-end ${r.ended ? 't' : ''}" title="${boardEndTip(r)}">${r.end}${r.margin
+      ? `<i class="bd-margin" title="${boardMarginTip(r.margin)}">${r.margin}</i>`
       : ''}</span>
         <span class="bd-floor" title="${r.floor > 0 ? `四塔合计第 ${r.floor} 层（${D.floorLabel(r.floor)}）。榜按合计层数排。` : ''}">${r.floor}层</span>
         <span class="bd-steps">${r.steps}步</span>
@@ -2357,6 +2401,9 @@
         + (m.legendWho ? `<div class="bd-legend bd-legend2">${m.legendWho}</div>` : '')
         + m.rows.map(boardRowHtml).join('')
       : `<div class="bd-empty">${m.empty}</div>`;
+    // 触屏：这三格的话只写在 `title` 上（桌面悬停才读得到）。榜本身没有任何点击行为，
+    // 所以在这块容器上做一次委托是安全的——点哪一格就念哪一格的话。
+    tapTip($('boardList'));
     // 落款：输入框只在没聚焦时回填（否则玩家正在打字，value 被回写会把光标甩到末尾）；
     // 没有码的人不摆这一行——落款只对「发出去的码」有意义，没码时它是个改不动的空设置。
     const nameEl = $('myName');

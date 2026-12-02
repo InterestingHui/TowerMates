@@ -859,8 +859,13 @@
         const s = E.state();
         try {
           localStorage.setItem('towermates_board', JSON.stringify([
-            { ending: 'true', floor: 13, level: 19, steps: 520, time: 905, seal: 'clear', goals: 13, vow: 'greed' },
-            { ending: 'plain', floor: 11, level: 16, steps: 610, time: 1100, seal: 'name', goals: 8, vow: 'guard' },
+            { ending: 'true', floor: 13, level: 19, steps: 520, time: 905, seal: 'clear', goals: 13, vow: 'greed', margin: 'S' },
+            { ending: 'plain', floor: 11, level: 16, steps: 610, time: 1100, seal: 'name', goals: 8, vow: 'guard', margin: 'A' },
+          ]));
+          // 「铁与霜」那一行必须真的出现在榜上才量得到（自己的两局会被 `personKey` 折成一行，
+          // 留下的是更深那局＝真结局），所以借一条好友成绩摆上去（2026-12-02 19:5x）。
+          localStorage.setItem('towermates_rivals', JSON.stringify([
+            { name: '阿辽', floor: 46, level: 20, steps: 700, time: 1230, seal: 'clear', goals: 14, vow: 'none', margin: 'A', ending: 'plain', code: 'SHOTFIXTURE' },
           ]));
         } catch (e) {}
         T.openBoard();
@@ -906,6 +911,49 @@
             const okWho = (rnN > 0) === !!whoEl && wFits;
             q2push('legend2=' + (okWho ? 'in' : 'MISS') + ' rnote=' + rnN
               + '/who=' + (whoEl ? 'y' : 'n') + ' fit=' + (wFits ? 1 : 0));
+          }
+          // 触屏补 hover（2026-12-02 19:5x）：榜的层/余裕两格的话只写在 `title` 上（桌面悬停才读得到）。
+          // 可点的单位是**整行**（格子只有 16px 高，够不到本项目自己的触控目标线）：手指落在格子上，
+          // 念出来的必须是这一行那句话。所以这里**点的正是格子**——要证明的恰恰是委托会沿 DOM 往上取到行。
+          {
+            const row0 = d.querySelector('#boardList .bd-row');
+            const fl = row0 ? row0.querySelector('.bd-floor') : null;
+            const mg = d.querySelector('#boardList .bd-margin');
+            const pill = d.getElementById('warnPill');
+            if (fl) fl.click();
+            const norm = (s) => String(s || '').replace(/\s+/g, '');
+            const got = norm(pill ? pill.textContent : '');
+            const want = norm(row0 ? row0.getAttribute('data-tip') : '');
+            const shown = !!pill && pill.classList.contains('show');
+            // 提示条被 `-webkit-line-clamp:3` 截断就只剩半句，而这句话是玩家自己点出来的。
+            // 320 屏的提示条宽 = min(92vw, 360) = 294px，这里把它压到 294 再量一次是否被截
+            // （不另起一次 320 渲染：省一次 chrome 启动，量的是同一段文字同一套样式）。
+            let clipOk = true;
+            if (pill) {
+              clipOk = pill.scrollHeight <= pill.clientHeight + 1;
+              const keep = pill.style.maxWidth;
+              pill.style.maxWidth = '294px';
+              clipOk = clipOk && pill.scrollHeight <= pill.clientHeight + 1;
+              pill.style.maxWidth = keep;
+            }
+            if (pill) pill.classList.remove('show'); // 量完收掉，别把提示条拍进截图
+            const okTap = !!want && got === want && shown && clipOk;
+            const g = mg ? norm(mg.textContent) : '';
+            const mtitle = mg ? norm(mg.getAttribute('title')) : '';
+            const okGrade = !!mg && !!g && mtitle.indexOf(g) >= 0;
+            // 结局格的解释必须**属于这一行**：格子里写「铁与霜」的行，点开必须说的是「铁与霜」
+            // ——此前这三句是一句通用话（「未竟＝这局没打完」）挂给所有行，写着「铁与霜」的行被解释成没打完。
+            // 判据不抄结局名：只看「这句解释里有没有提到这一格自己的字」。
+            const badEnd = Array.from(d.querySelectorAll('#boardList .bd-row')).filter((row) => {
+              const cell = row.querySelector('.bd-end');
+              if (!cell) return false;
+              const own = norm(cell.firstChild ? cell.firstChild.nodeValue : '');
+              const tip = norm(cell.getAttribute('title'));
+              return !own || tip.indexOf(own) < 0;
+            }).length;
+            q2push('taptip=' + (okTap ? 'in' : 'MISS') + ' grade=' + (okGrade ? 'in' : 'MISS')
+              + ' clamp=' + (clipOk ? 1 : 0) + ' endtip=' + (badEnd === 0 ? 'in' : badEnd + 'bad')
+              + ' t=' + got.slice(0, 16));
           }
         }
       } else if (scene === 'codex') {

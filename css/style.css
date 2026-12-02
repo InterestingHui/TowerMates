@@ -1336,6 +1336,9 @@ html.fx-low .bd-shot { animation: sceneIn var(--scene-in) ease-out both; }
 }
 .bd-end { color: var(--dim); font-size: var(--fs-tag); display: flex; align-items: center; gap: 3px; white-space: nowrap; }
 .bd-end.t { color: var(--cyan); }
+/* 整行点一下就念出这一行的读法（触屏补 hover，2026-12-02 19:5x）。可点的单位是**行**不是格子：
+   格子里那个「层」「A」只有 16px 高，短边 30 与长边 88 两条都不占（本项目自己的触控目标闸门量的就是这个）。 */
+.bd-row { cursor: pointer; }
 .bd-floor, .bd-steps { color: #a2abbd; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 /* 决战余裕徽记（S/A/B/C）：金色留给 S，其余走中性，别抢塔印的重点 */
 .bd-margin {

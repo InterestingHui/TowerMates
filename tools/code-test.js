@@ -988,6 +988,71 @@ ok(mainSrc.indexOf('if (!saved.ok)') >= 0 && mainSrc.indexOf('if (!kept.ok)') >=
 // 而它必须**每次开榜重算**：判定比的是「你此刻的成绩」，收码时算一次就冻住，玩家爬得更高后那行会当场说错
 //（2026-11-26 01:2x 加练·社交修的就是这个——旧写法两条入口各写一次 textContent）。
 const mainCode = stripComments(mainSrc);
+// 触屏补 hover：榜的层/结局/余裕三格的话只写在 `title` 上，桌面悬停才读得到（2026-12-02 19:5x）。
+// 做法是**一处委托**`tapTip(root)`，不是给每个格子各挂一个 listener：逐格挂法会在每次
+// `openBoard` 重写 `innerHTML` 时叠一层监听（点一下念两遍、三遍），而且同一份逻辑抄五遍改一处漂四处。
+{
+  // 一律在 `stripComments` 之后判：注释里写着同一句（本轮我就把 `tapTip(...)` 写进了注释解释改法），
+  // 拿裸源码判会在「把调用注释掉」时照样绿——那是量具替假话站岗的第三种形态。
+  // 注：这里用上面剥好注释的 `mainCode`
+  ok((mainCode.match(/function tapTip\(/g) || []).length === 1,
+    'tapTip 只定义一处（逐格挂 listener 会让重开榜时监听器叠层）');
+  ok(/root\.dataset\.tapTip === '1'/.test(mainCode),
+    'tapTip 幂等：同一个容器重复调用只绑一次（buildFloorDots 每换一座塔都会重写一次）');
+  ok(mainCode.indexOf("tapTip($('boardList'))") >= 0,
+    '榜列表挂上 tapTip（三格只有 title，没有它触屏永远读不到）');
+  // 顶栏那排层点**刻意不接**：一个 8px 的点当按钮，违反本项目自己的「触控目标尺寸」口径
+  // （`tap-check` 量的是射线命中区），而它要说的那点信息（塔名 + 塔内层号）HUD 里已经写着。
+  // 宁可不做，也别在 HUD 上加一个隐形按钮。
+  ok(mainCode.indexOf('tapTip(el.floorDots)') < 0,
+    '顶栏层点不接 tapTip（8px 当可点区，且 HUD 已写着同一个信息）');
+  // 结局格与余裕格的解释必须**按行生成**：这两句此前是一句通用话挂给所有行，
+  // 于是写着「铁与霜」的行解释的却是「未竟」；余裕格显示字母 A、标题却说「剩下多少血」。
+  ok(mainCode.indexOf('title="「未竟」＝这局没打完') < 0,
+    '结局格不许再挂那句通用文案（写「铁与霜」的行会被解释成「未竟」）');
+  ok(/boardEndTip = \(r\) => \(r\.endCode/.test(mainCode) && mainCode.indexOf('boardEndTip(r)') >= 0,
+    '结局格的解释按 `r.endCode` 分叉，且模板真的用了它');
+  // 分叉判据必须用**代号**：`ended` 只在真结局时为真（它是金色那一行的样式判据），
+  // 拿它判「有没有走到结局」会把「铁与霜」读成「这局没打完」——正是这一格的历史错误。
+  ok(!/boardEndTip = \(r\) => \(r\.ended/.test(mainCode),
+    '结局格不许拿 `r.ended` 判有没有走到结局（铁与霜那一行的 ended 是假）');
+  {
+    const mkRow = (extra) => V.boardModel(Object.assign({
+      mine: [{ floor: 46, steps: 1, time: 60, vow: 'none' }], rivals: [], shadows: [],
+      filter: 'all', todayKey: '2026-12-02', vows: {}, topFloor: 46,
+    }, extra)).rows[0];
+    const plain = mkRow({ mine: [{ floor: 46, ending: 'plain', margin: 'A', steps: 1, time: 60, vow: 'none' }] });
+    const tru = mkRow({ mine: [{ floor: 46, ending: 'true', margin: 'S', steps: 1, time: 60, vow: 'none' }] });
+    const dead = mkRow({ mine: [{ floor: 30, steps: 1, time: 60, vow: 'none' }] });
+    ok(plain.endCode === 'plain' && tru.endCode === 'true' && dead.endCode === '',
+      '榜单行交出结局三态代号（plain / true / 空），展示层不必比中文名');
+    ok(plain.ended === false && tru.ended === true,
+      '`ended` 仍只标真结局（金色那一行）⇒ 它不能当作「有没有走到结局」');
+  }
+  ok(mainCode.indexOf('boardMarginTip(r.margin)') >= 0
+    && /boardMarginTip = \(g\) => `决战余裕 \$\{g\}/.test(mainCode),
+    '余裕格的解释带上这一行的档位字母（格子里是 A，就别只说「剩下多少血」）');
+  // 提示条最多三行（`-webkit-line-clamp:3`），而这句话是玩家自己点出来的——被截在三行等于让他猜后半句。
+  // 上限 44 字：320 屏 262px 内宽下一行约 18 字 ⇒ 三行封顶，正好压在 clamp 上，不再是「读半句」。
+  {
+    const mtpl = (mainCode.match(/boardMarginTip = \(g\) => `([^`]*)`/) || [])[1] || '';
+    const flat = mtpl.replace(/\$\{g\}/g, 'A');
+    ok(flat.length > 0 && flat.length <= 44, `余裕那句压在三行内（实测 ${flat.length} 字 / 上限 44）`);
+  }
+  // 可点的单位必须是**整行**，不是格子：`.bd-end/.bd-floor` 只有 16px 高，短边 30 与长边 88 两条都不占
+  // （`tap-check.html` 量的正是这个——第一版把 cursor 加在格子上，闸门当场 98/100 判红）。
+  ok(/closest\('\[data-tip\]'\)/.test(mainCode) && /getAttribute\(.data-tip.\)/.test(mainCode),
+    'tapTip 优先取整行的 `data-tip`（格子只有 16px 高，点不准）');
+  ok(mainCode.indexOf('data-tip="${boardRowTip(r)}"') >= 0
+    && /boardRowTip = \(r\) =>/.test(mainCode) && /boardRowTip[\s\S]{0,400}D\.floorLabel\(r\.floor\)/.test(mainCode),
+    '榜单行带着自己那句读法（层号换算 + 余裕是什么），数字按行现算');
+  ok(/\.bd-row \{ cursor: pointer; \}/.test(cssSrc) && !/\.bd-end, \.bd-floor, \.bd-margin \{ cursor/.test(cssSrc),
+    'cursor 挂在整行上，不许挂在三格里（挂格上等于宣称 16px 高的东西可以点）');
+  // 榜行模板里不许出现监听器：它每次重写都会跑一遍，挂在这里的 listener 必然叠层。
+  const rowTpl = (mainSrc.match(/const boardRowHtml = \(r\) => `[\s\S]{0,1200}?`;\r?\n/) || [''])[0];
+  ok(rowTpl.length > 100 && rowTpl.indexOf('addEventListener') < 0,
+    '榜单行的模板里没有 addEventListener（模板每次重写都执行一次）');
+}
 ok(!/爬得比他更高|爬得比他深/.test(mainCode), 'main.js 不许再写死「爬得比他更高」（注释里提到不算）');
 // 2026-12-02 05:4x 加练社交：收码回执对「同一位朋友换码重贴」说实话。
 // 三件必须同时成立，少一件就回到「榜上那行静默变浅、回执一个字不提」：
