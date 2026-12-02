@@ -1717,11 +1717,18 @@
       const allowPer = Math.floor(s.hp / Math.max(1, pred.rounds - 1));
       if (pred.per > allowPer) defNeed = { from: s.def, to: s.def + (pred.per - allowPer), per: pred.per, allowPer };
     }
+    // 「防御加 N 点就够」得说得出要花多少钱——护甲 2026-12-02 从 60 涨到 140 之后，
+    // 差 6 点＝3 次＝540 金（旧价 240），兜里 300 金的玩家照着买会买不起（07:0x 打磨留的账）。
+    // 点数向上取整到「买得成的整数次」：差 5 点也只能 +2/+2/+2，报 5 会让玩家以为买到 5 就够。
+    const defStep = ((D.shop.find((x) => x.id === 'def')) || {}).def || 2;
+    const defGapRaw = defNeed ? defNeed.to - defNeed.from : 0;
+    const defGap = defGapRaw ? Math.ceil(defGapRaw / defStep) * defStep : 0;
+    const defCost = defGap ? Engine.trainCost('def', defGap / defStep) : 0;
     const vars = { need, atk: s.atk, gap, dmg: pred.damage || 0, hp: s.hp,
       monster: m.name,
       // 矮塔台词里的「回第几层的旧秤」——写死「第 2 层」会把玩家指到一层空屋（见 stallFloorInTower）
       stall: stallFloorInTower(s.floor),
-      defNow: s.def, defGap: defNeed ? defNeed.to - defNeed.from : 0, per: pred.per || 0, rounds: pred.rounds || 0 };
+      defNow: s.def, defGap, defCost, per: pred.per || 0, rounds: pred.rounds || 0 };
     const key = defBreak ? 'stuckDef' : 'stuckHp';
     // 矮塔里没有秦权的摊子：照原话说「我这摊上买训练」「先清怪攒钱」——
     // 前半句在那儿没人接，后半句也走不通（矮塔零商店、金币无出口）。
@@ -1737,7 +1744,7 @@
     // 主塔里诊断数字归秦权（他是管账的），矮塔里没人管账 ⇒ 换长明，与点开后的对白同一个说话人。
     renderRich(el.stuckText, defBreak
       ? `${speaker} · 卡在${m.name}这儿？攻击还差 **${gap}** 点（要 ≥ **${need}**）`
-      : `${speaker} · 这一战预计掉 **${vars.dmg}** 血，你只有 **${vars.hp}**${defNeed ? ` · 防御再加 **${defNeed.to - defNeed.from}** 就能扛住` : ''}${blockTip ? ' · 学了**格挡**能省下三成血' : ''}`);
+      : `${speaker} · 这一战预计掉 **${vars.dmg}** 血，你只有 **${vars.hp}**${defNeed ? ` · 防御再加 **${defGap}** 就能扛住` : ''}${blockTip ? ' · 学了**格挡**能省下三成血' : ''}`);
     el.stuckBar.hidden = false;
     // key 仍然是 stuckDef/stuckHp（商店面板按它判「买几次攻能过」），换说话人只动 lineKey
     stuckInfo = { key, lineKey, vars, floor: s.floor, monster: m.name, blockTip };
@@ -3800,7 +3807,7 @@
       row.innerHTML = `
         <span class="si-emoji">${r.emoji}</span>
         <span class="si-name"><b>${r.name}${r.tags.map((t) => `<small class="si-tag${t.cls ? ' ' + t.cls : ''}">${t.text}</small>`).join('')}</b><small class="si-tip"></small></span>
-        <span class="si-price">${r.price}${r.gap ? `<small class="si-gap">还差 ${r.gap}</small>` : ''}</span>
+        <span class="si-price">${r.price}<small class="si-gap">${r.gap ? `还差 ${r.gap}` : ''}</small></span>
         <button class="si-buy" data-id="${r.id}" ${r.disabled ? 'disabled' : ''}>${r.label}</button>
       `;
       // 提示里的 **重点** 走 rich 渲染：直接拼 innerHTML 会把星号原样显示出来
@@ -5629,7 +5636,7 @@
     el.cfgOverlay.classList.add('show');
   }
   // ---------- 重看提示：设置里列出全部角色台词，点一条重播 ----------
-  const BOOK_VARS = { n: '3', name: '新的誓约', need: '17', atk: '11', gap: '6', dmg: '2482', hp: '1450' };
+  const BOOK_VARS = { n: '3', name: '新的誓约', need: '17', atk: '11', gap: '6', dmg: '2482', hp: '1450', defCost: '540' };
   const bookText = (t) => String(t).replace(/\{(\w+)\}/g,
     (m, k) => (BOOK_VARS[k] != null ? BOOK_VARS[k] : k));
   function richHtml(str) {
@@ -5645,6 +5652,7 @@
     const liveVars = s ? Object.assign({}, BOOK_VARS, {
       need: stuckInfo && stuckInfo.vars.need || BOOK_VARS.need,
       atk: s.atk, hp: s.hp, defNow: s.def, defGap: stuckInfo && stuckInfo.vars.defGap || 2,
+      defCost: (stuckInfo && stuckInfo.vars.defCost) || 0,
       dmg: stuckInfo && stuckInfo.vars.dmg || BOOK_VARS.dmg, rounds: stuckInfo && stuckInfo.vars.rounds || 4,
       n: nearestShopFloor(s.floor),
     }) : BOOK_VARS;
