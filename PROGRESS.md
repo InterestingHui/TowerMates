@@ -28,6 +28,7 @@
 ═══ 并行占用表（多会话必读 · 见手册【多会话并行协议】）═══
 | 会话 | 认领事项 | 时间 | 涉及文件 |
 |---|---|---|---|
+| 自动@04:47 | [已收·实测 ~40 分钟] 全力：图鉴「下一件」推荐位方向反了（按 `RELIC_ORDER` 声明顺序截前三 ⇒ 新档首推钟塔第 8 层 / 无名塔第 5 层，而锈塔第 4 层摊 100 金能买的镜排第九）→ `D.relics[].no` 立为「最早第几层」（地图砖 / 第一台够格的摊现算、随机池记 0）、摊货 `from` 跟着写到层（删三处手写）、`collectionNext` 改「收全→排→截」、`check` 来路闸门补摊货分支；`shot.html` 的 `next3=` 是死读数 ⇒ 新增 `nextNear=` 接进 regress 合取 · 加练社交（不需要 1 / 时机未到 1）· 变体1 诊断（摊前 30 秒，金 224 对三件 380） | 05:2x | js/{data,main}.js / tools/{check,code-test,shot,regress}.js / PROGRESS.md |
 | 自动@03:27 | [已收·实测 ~35 分钟·两段] 全力：死亡页层号收口到一种刻度（`floorLabel` 唯一换算、`depthText` 变转接、顶行改 `floorNo`、码说明改人话）+ 抓出并修好 `rustdeath` 死探针（期望值停在旧塔序，`epi/deep` 长期 MISS 无人读）并接进 regress 合取 · 加练美术焦点A（五档塔印对比 6.57–13.47:1，不需要改）· 变体6 节奏审计（七项在预算内）· 第2段：`floorLabel`/`depthText` 边界取整（非整数曾吐「无名塔 第 -22.3 层」） | 04:0x | js/{data,main,view}.js / tools/{code-test.js,shot.html,regress.js} / PROGRESS.md |
 | 自动@02:04 | [已收·实测 ~22 分钟（含全量回归两次）] 全力：图鉴首开两块空态统计并成一句（`statBoards()` 单判据 + `RING_SRC_LINE` 单源）、分区跳转签上移到统计块之前；`shot.html` 新增 `?fresh=1` 档 + `regress` 两条读数（360 藏品组在首屏 / 320 跳转签够得着）；顺手修 `pace-audit` 的图鉴首屏上限 12→16（口径见该行注释）· 加练游戏性（已优化 1 / 时机未到 1）· 变体3 收敛 | 02:2x | js/main.js / css/style.css / tools/{shot.html,regress,code-test,pace-audit}.html/.js / PROGRESS.md |
 | 自动@00:45 | [已收·实测 ~17 分钟] 全力：首页「进度读不出来」这行 P0 灰字的**原句**从没被量过（`vp-check` 三键同坏走折叠支）→ 新增「只坏存档」一档 6 条读数 + `code-test` 4 条静态钉（两刀变异各验红）；量具自身 iframe 清理挪进 finally · 加练叙事（不需要 1 / 时机未到 2）· 变体1 诊断（收藏图鉴首屏两块空态统计压住藏品组 → 待办 低） | 01:0x | tools/{vp-check.html,code-test.js} / PROGRESS.md |

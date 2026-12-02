@@ -277,7 +277,26 @@ Object.keys(D.relics).forEach((id) => {
     return;
   }
   const ch = RELIC_TILE[id];
-  if (!ch) { if (/第 \d+ 层/.test(from)) err(`图鉴来源带层号的 ${D.relics[id].name} 没有登记对应的地图字符（RELIC_TILE）`); return; }
+  if (!ch) {
+    // 摊货（2026-12-03 04:5x）：来路现在写到了层（「掌柜的货摊 · 锈塔 第 4 层 · 100 金」），
+    // 但它不是地图上的某颗砖，没有 RELIC_TILE。判据换成**地理成立**：那一层真有摊，
+    // 而且它的塔内层号过了这件货的 `minFloor`（货架分级只按塔内层号判，见 data.js 的 stallFloors）。
+    const sold = D.shop.find((x) => x.relic === id);
+    if (sold) {
+      const i = (D.relics[id].no || 0) - 1;
+      const f = i >= 0 ? D.floors[i] : null;
+      if (!f || !f.map.join('').includes('M')) {
+        err(`图鉴来源说谎：${D.relics[id].name} 说在「${from}」，那一层没有摊`);
+      } else if (D.floorNo(i) < (sold.minFloor || 1)) {
+        err(`图鉴来源说谎：${D.relics[id].name} 的摊在 ${D.floorLabel(i + 1)}，而它要到第 ${sold.minFloor} 层才上架`);
+      } else if (String((from.match(/第 (\d+) 层/) || [])[1]) !== String(D.floorNo(i))) {
+        err(`图鉴来源写的层号与 no 不是同一个数：${D.relics[id].name}`);
+      }
+      return;
+    }
+    if (/第 \d+ 层/.test(from)) err(`图鉴来源带层号的 ${D.relics[id].name} 没有登记对应的地图字符（RELIC_TILE）`);
+    return;
+  }
   const where = tileSites(ch);
   if (!where.length) { err(`图鉴来源说谎：${D.relics[id].name} 在地图上根本不存在`); return; }
   const said = from.match(/^(?:锈塔|灰塔|钟塔|无名塔) · 第 (\d+) 层/);

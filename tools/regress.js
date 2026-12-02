@@ -279,12 +279,17 @@ if (!process.argv.includes('--no-shot')) {
           const reach = cs.need === 'relic'
             ? (view > 0 && rtop < view)
             : (jtop >= 0 && jtop + 34 <= view + 1);   // 跳转签按钮高 34
-          const good = one && both && reach;
+          // 「下一件」近的先说（2026-12-03 04:5x）：新档前三位必须是 `no` 最小的那几件（非降序）。
+          // 原先按声明顺序取前三，前两条落在钟塔第 8 层 / 无名塔第 5 层——推荐位给的是"最远"。
+          const nn = (/nextNear=([^\s<]*)/.exec(t) || [])[1] || '';
+          const nearOk = nn === 'asc';
+          const good = one && both && reach && nearOk;
           if (!good) failAt(false);
           console.log((good ? '✓' : '✗') + ` 图鉴首开 ${cs.w}×${cs.h}：空态 ${nEmpty} 块 / 藏品组 ${rtop}px`
             + ` / 跳转签 ${jtop}px / 视口 ${view}px`
             + (good ? '' : ' · ' + (one ? '' : '空态没合并；') + (both ? '' : '合并句丢去处：' + (bare || '读不到') + '；')
-              + (reach ? '' : (cs.need === 'relic' ? '藏品组在首屏外；' : '跳转签够不着；'))));
+              + (reach ? '' : (cs.need === 'relic' ? '藏品组在首屏外；' : '跳转签够不着；'))
+              + (nearOk ? '' : '「下一件」不是近的先说：' + (nn || '读不到 nextNear=') + '；')));
         }
       }
       // 影子勇者脚注的层号（2026-12-02 14:44）：榜上鸦/岩/川三行各带一句「停在第 N 层」，

@@ -218,7 +218,7 @@ window.GAME_DATA = (function () {
     // 之前是四份字面量 0.88，改一处另外三处不动 —— 与誓约那批「同型坑」一模一样（见 D.vows）。
     ward: { name: '守誓之盾', emoji: '🛡️', short: '盾', desc: '每场战斗承伤 −12%', takeMul: 0.88, at: 'O', tail: ' · 回声 · 柱后的盾' },
     edge: { name: '断刃之锋', emoji: '🗡️', short: '刃', desc: '攻击 +6（拾取时结算）', at: 'S', tail: ' · 第一道锁 · 锁前的断剑' },
-    ember: { name: '余烬灯芯', emoji: '🔥', short: '烬', desc: '每次击杀回复 2% 生命（至少 4）', from: '掌柜的货摊 · 120 金' },
+    ember: { name: '余烬灯芯', emoji: '🔥', short: '烬', desc: '每次击杀回复 2% 生命（至少 4）' },
     // 前八位勇者留下的行李：地图上每一处 `X` 都是一个三选一堆
     steel: { name: '鸦的铁腕', emoji: '🦾', short: '腕', desc: '攻击 +3、防御 +3', at: 'X' },
     thrift: { name: '川的账本', emoji: '📒', short: '账', desc: '商店价格 −25%', at: 'X' },
@@ -230,7 +230,7 @@ window.GAME_DATA = (function () {
     // 特性/预计掉血/边际），而且点顶栏那面镜子也会直接翻开它。这一次写的是能力本身。
     // 长度守商店货架副标题的单行预算（98px @360）：这行字直接进 .si-tip，
     // 写长一点就会被省略号吃掉——「每只怪的」四个字 2026-11-18 实测把这条断言顶红。
-    scout: { name: '无名之镜', emoji: '🔍', short: '镜', desc: '解锁怪物图鉴', from: '掌柜的货摊 · 100 金' },
+    scout: { name: '无名之镜', emoji: '🔍', short: '镜', desc: '解锁怪物图鉴' },
     heart: { name: '塔心石', emoji: '💗', short: '心', desc: '生命上限 +300（带走时结算）', at: 'K', tail: ' · 锁芯 · 三盏灯中央' },
     gate: { name: '层阶之钥', emoji: '🗝️', short: '钥', desc: '在走过的楼层间跳；头一次还能往前开一层，代价是那层两件最好的东西被封住', at: 'Q', tail: ' · 外圈 · 长柄旧钥匙' },
     cross: { name: '旧十字架', emoji: '✝️', short: '架', desc: '对亡灵类（骷髅、僵尸、怨灵、吸血鬼…）伤害 ×1.5', at: 'X' },
@@ -238,7 +238,7 @@ window.GAME_DATA = (function () {
     // 2026-11-28：撞怪不再每场弹「选打法」的面板（用户要求），战前决策收成右侧一个开关。
     // 这件神器就是那个开关的钥匙：没买＝白打，买了＝撞怪时自动挑最省血的打法（见 View.autoPickTactic）。
     // desc 要说明「要学过格挡才有得挡」——不然没拿盾谱的人会以为买了没效果。
-    tactic: { name: '战备罗盘', emoji: '🧭', short: '盘', desc: '撞怪自动挡：用格挡省血', from: '掌柜的货摊 · 160 金' },
+    tactic: { name: '战备罗盘', emoji: '🧭', short: '盘', desc: '撞怪自动挡：用格挡省血' },
   };
 
   // 祭坛的可选池（不含剧情固定的守誓之盾/断刃之锋）
@@ -1889,13 +1889,32 @@ window.GAME_DATA = (function () {
     });
     return groups.map((g) => `${g.t} ${g.ns.join('/')}`).join(' · ');
   };
+  // 货摊分层：`minFloor` 判的是**塔内层号**（与 engine 的货架分级同一判据），所以这里也按 floorNo 比，
+  // 不能拿进度号比——否则钟塔/无名塔的 minFloor 会把锈塔的摊错判成不够格。
+  const stallFloors = floors.map((f, i) => (f.map.some((row) => row.includes('M')) ? i : -1)).filter((i) => i >= 0);
   Object.keys(relics).forEach((id) => {
     const r = relics[id];
-    if (!r.at) return;
-    // 「随机」两字别删：main.js 的 RANDOM_POOL 是按这个子串认出「行李堆五件」的
-    r.from = r.at === 'X'
-      ? `行李堆三选一（${pileSiteText()}，随机）`
-      : siteOf(r.at, r.tail);
+    if (r.at) {
+      // 「随机」两字别删：main.js 的 RANDOM_POOL 是按这个子串认出「行李堆五件」的
+      r.from = r.at === 'X'
+        ? `行李堆三选一（${pileSiteText()}，随机）`
+        : siteOf(r.at, r.tail);
+      // 「最早能在第几层拿到」＝**进度号**（1–46，跨塔可比）：图鉴「下一件」按它排近的先说。
+      // 行李堆是随机池（五个 `X` 位）：没有固定层 ⇒ 0，永远垫底并标「随缘」。
+      r.no = r.at === 'X' ? 0 : floorWith(r.at) + 1;
+      return;
+    }
+    // 货摊卖的：`no` 与 `from` 同源——都是「第一台够格的摊」，别再手写那句「掌柜的货摊 · N 金」。
+    // 2026-12-03 04:5x：那句只写了摊名与价钱，**没写在哪一层**——玩家照「下一件」去攒钱，
+    // 攒够了却不知道往哪层走（地图上的遗物都写着「钟塔 · 第 8 层」，只有这三件没有）。
+    const item = shop.find((x) => x.relic === id);
+    if (!item) return;
+    const i = stallFloors.find((f) => floorNo(f) >= (item.minFloor || 1));
+    r.no = i == null ? 0 : i + 1;
+    // 措辞压到 11 字（与旧句「掌柜的货摊 · 100 金」同长）：图鉴首屏在 320×480 上只剩 4px 余量，
+    // 多一个字就让「跳转签」掉出视口（实测 +8px 直接红）。「<塔> 第 N 层摊」也正是薇洛那句话的说法
+    // （「第四层摊上有面镜子」），玩家不用再认一个方位词。
+    r.from = r.no ? `${floorLabel(r.no)}摊 · ${item.price} 金` : '掌柜的摊';
   });
 
   // 落脚残影（2026-12-01）：数值从渲染层搬到这里。

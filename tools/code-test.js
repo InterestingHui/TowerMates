@@ -467,6 +467,46 @@ ok(tie.rows[2].time === '1分40秒', '用时 100 秒渲染成 1分40秒');
     `榜单脚注点名的三位都能在 shadowRivals 里查到（${noteNames.length} 个${orphan.length ? '，查不到：' + orphan.join('、') : ''}）`);
 }
 
+// 图鉴「下一件」按**可达性**排（2026-12-03 04:5x）：原先按 `RELIC_ORDER` 的声明顺序取前三，
+// 新档第一眼是「守誓之盾 · 钟塔 第 8 层」「断刃之锋 · 无名塔 第 5 层」——二十层开外的东西，
+// 而就在锈塔第 4 层摊上、100 金就能买的无名之镜排在第九位。推荐位给的是"最远"不是"最近"。
+// 现在按 `D.relics[].no` 升序（只从地图那块砖 / 第一台够格的摊现算，不许手写层号）。
+{
+  const vm = require('vm'), fsx = require('fs'), pth = require('path');
+  const w = {};
+  vm.runInNewContext(fsx.readFileSync(pth.join(__dirname, '..', 'js', 'data.js'), 'utf8'), { window: w });
+  const RD = w.GAME_DATA || {};
+  const ids = Object.keys(RD.relics || {});
+  const pile = ids.filter((id) => (RD.relics[id].from || '').indexOf('随机') >= 0);
+  const fixed = ids.filter((id) => pile.indexOf(id) < 0);
+  ok(pile.length === 5, `行李堆随机池 5 件（现数 ${pile.length}）`);
+  ok(fixed.length > 0 && fixed.every((id) => RD.relics[id].no >= 1 && RD.relics[id].no <= RD.floors.length),
+    `每件固定来路的遗物都有 1–${RD.floors.length} 的进度号 no（缺一件「下一件」就只能靠声明顺序猜）`);
+  ok(pile.every((id) => !RD.relics[id].no), '随机池那 5 件没有固定层（no 为空 ⇒ 永远垫底）');
+  // no 与 from 必须同源：from 里那句「<塔> 第 N 层」得能由 no 换算出来（G-14 ⑮ 指路的那句必须现算）
+  // from 里是「塔 · 第 N 层」（点号分隔），floorLabel 吐「塔 第 N 层」——去点号再比，别让排版差异当红
+  const drift = fixed.filter((id) => RD.relics[id].from.replace(/\s*·\s*/g, ' ').indexOf(RD.floorLabel(RD.relics[id].no)) < 0);
+  ok(drift.length === 0, `来路里的层号与 no 同一组数（不一致：${drift.join('、') || '无'}）`);
+  // 摊货三件的 no ＝「第一台够格的摊」：minFloor 判的是**塔内层号**，拿进度号比会把钟塔/无名塔的摊错判
+  const stalls = RD.floors.map((f, i) => (f.map.some((row) => row.includes('M')) ? i : -1)).filter((i) => i >= 0);
+  const shopBad = (RD.shop || []).filter((x) => x.relic).filter((x) => {
+    const i = stalls.find((k) => RD.floorNo(k) >= (x.minFloor || 1));
+    return i == null || RD.relics[x.relic].no !== i + 1;
+  });
+  ok(shopBad.length === 0, `摊货的 no ＝第一台够格的摊（不符：${shopBad.map((x) => x.id).join('、') || '无'}）`);
+  ok(RD.relics.scout.no === 4 && RD.relics.scout.from.indexOf('锈塔 第 4 层') >= 0,
+    '无名之镜的来路写到层（此前只有「掌柜的货摊 · 100 金」——攒够钱不知道往哪层走）');
+  // 近的先说：全未见时按 no 升序，前三必须都在第一台摊上（不再是钟塔第 8 层那种二十层开外）
+  const near = fixed.slice().sort((a, b) => RD.relics[a].no - RD.relics[b].no);
+  ok(RD.relics[near[0]].no === 4 && near.slice(0, 3).every((id) => RD.relics[id].no === 4),
+    `新档「下一件」前三＝锈塔第 4 层摊（现算 ${near.slice(0, 3).map((id) => RD.relics[id].no).join('/')}）`);
+  const nextSrc = (/function collectionNext\(max\)[\s\S]*?\n  \}/.exec(mainSrc) || [])[0] || '';
+  ok(nextSrc.length > 0, '找得到 main.js 的 collectionNext');
+  ok(/pool\.sort\(/.test(nextSrc) && nextSrc.indexOf('pool.sort(') < nextSrc.indexOf('slice(0, cap)'),
+    '「下一件」先按 no 排完整池、再截前三（先截后排＝只是把远处那几件内部换了次序）');
+  ok(!/out\.length >= cap \|\| mem\.seenRelics/.test(nextSrc), '不再"遍历到够 3 件就停"（那是声明顺序，不是可达性）');
+}
+
 // 层号门槛不许写死旧世界的下标（2026-11-30 自检·条件与数值面）：本轮抓到两处同族
 // ①顶栏「💀 决战」徽记判 `s.floor >= 9 && s.floor <= 11`——13 层世界的「第 10–12 层」，
 //   22 层扩塔时没改、46 层重排后落在灰塔：徽记在灰塔亮着说「碑魔白打」，真到名墙→刻名室→

@@ -1855,6 +1855,16 @@
         // 「下一件」前三位不应含随机池遗物（有固定来源件剩余时）
         const nextKinds = Array.from(d.querySelectorAll('.col-next-chip')).map((b) => b.dataset.id);
         q2push('next3=' + nextKinds.join(','));
+        // 「下一件」近的先说（2026-12-03 04:5x）：期望值从页面数据现算（不写死 id / 不抄文案）——
+        // 判据＝这三件的 `no`（最早能拿到的进度号）在 DOM 顺序上非降；随机池那几件没有 no ⇒ 垫底。
+        // `next3=` 打了两个月没人读（算上一族"死读数"），这条把它变成真断言。
+        {
+          const G2 = w.GAME_DATA || {};
+          const noOf = (id) => (G2.relics && G2.relics[id] && G2.relics[id].no) || 1e9;
+          const seq = nextKinds.map(noOf);
+          const asc = seq.every((v, i) => i === 0 || seq[i - 1] <= v);
+          q2push('nextNear=' + (asc ? 'asc' : 'BAD:' + seq.join('/')) + ' n=' + nextKinds.length);
+        }
         q2push('COLLECTION ' + T.collectionText());
       }
       await wait(600);

@@ -1537,17 +1537,26 @@
   }
 
   // 「下一件」：还没收录的东西里挑几件给玩家看（遗物优先——来源固定、可以计划）
+  // 2026-12-03 04:5x：原先按 `RELIC_ORDER` 的**声明顺序**取前三，于是新档第一眼看到的是
+  // 「守誓之盾（钟塔 第 8 层）」「断刃之锋（无名塔 第 5 层）」——二十层开外的东西，
+  // 而就在锈塔第 4 层摊上、100 金就能买的无名之镜排在第九。推荐位给的是"最远"不是"最近"。
+  // 现在按 `D.relics[].no`（最早能拿到它的进度号，只从地图/货摊现算）升序，随机池垫底。
   function collectionNext(max) {
     const mem = Meta.memory;
     const cap = max || 3;
-    const out = [];
-    // 固定来源的遗物排前面（可规划：下一局照着拿）；随机池的排后面并标注「随缘」
+    const pool = [];
     RELIC_ORDER.forEach((id) => {
-      if (out.length >= cap || mem.seenRelics.indexOf(id) >= 0) return;
+      if (mem.seenRelics.indexOf(id) >= 0) return;
+      const r = D.relics[id];
       const rand = RANDOM_POOL.indexOf(id) >= 0;
-      out.push({ kind: 'relic', id, name: D.relics[id].name, emoji: D.relics[id].emoji,
-        from: rand ? D.relics[id].from + ' · 随缘' : D.relics[id].from, rand });
+      pool.push({ kind: 'relic', id, name: r.name, emoji: r.emoji,
+        from: rand ? r.from + ' · 随缘' : r.from, rand: rand ? 1 : 0,
+        // 0 = 没有固定来路（行李堆随机池）⇒ 垫底；同一层能拿到的几件按价钱便宜的先说
+        no: r.no || 0, cost: (D.shop.find((x) => x.relic === id) || {}).price || 0 });
     });
+    pool.sort((a, b) => ((a.no || 9999) - (b.no || 9999)) || (a.cost - b.cost));
+    const out = pool.slice(0, cap);
+    // 锁环是章末必得的（不用规划也要来），只在遗物快收齐、推荐位还空着时补上来
     for (const ch of D.chapters) {
       if (out.length >= cap) break;
       Object.keys(D.rings).filter((id) => D.rings[id].chapter === ch.id).forEach((id) => {
@@ -1555,8 +1564,6 @@
         out.push({ kind: 'ring', id, name: D.rings[id].name, emoji: D.rings[id].emoji, from: `第 ${ch.id} 章 · 锁匠倒下后的三选一` });
       });
     }
-    // 随机件不该占「下一件」的前三——它们没法规划，只有固定件不足时才顶上来
-    out.sort((a, b) => (a.rand ? 1 : 0) - (b.rand ? 1 : 0));
     return out;
   }
 
