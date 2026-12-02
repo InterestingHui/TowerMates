@@ -170,7 +170,7 @@
     try { seen = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}
     const save = () => { try { localStorage.setItem(KEY, JSON.stringify(seen)); } catch (e) {} };
     return {
-      show(key) {
+      show(key, vars) {
         if (seen[key]) return;
         // 「重点教学」走棋盘标注（高亮格子 + 虚线 + 说明卡，点击才收）；
         // 其余仍是角色台词。标注内容在 S.coach[key]，缺稿时回退台词。
@@ -180,9 +180,13 @@
           Coach.show(key, S.coach[key]);
           return;
         }
-        const lines = (S.hints && S.hints[key]) ||
+        const raw = (S.hints && S.hints[key]) ||
           (S.tips && S.tips[key] ? [['老者', S.tips[key], 'calm']] : null);
-        if (!lines) return;
+        if (!raw) return;
+        // 占位替换与 banner 同一条规则（`{where}` / `{compass}` / `{stall}`）：一句话只说一份，
+        // 层号与来路由调用处现算，别在文案里抄第二份（2026-12-03 07:2x）。
+        const fill = (t) => (vars ? t.replace(/\{(\w+)\}/g, (m, k) => (vars[k] != null ? vars[k] : m)) : t);
+        const lines = raw.map((ln) => (Array.isArray(ln) ? ln.map((c, i) => (i === 1 ? fill(c) : c)) : fill(ln)));
         seen[key] = 1;
         save();
         say(lines);
@@ -1799,7 +1803,7 @@
     // 还没学格挡时，把「学格挡」作为第三个解法一起给出——尤其血量型卡关。
     // 2026-11-24：第一层不再提格挡（用户要求）——那时玩家连盾谱都没见过，
     // 说「学了能省三成血」只是让他去记一个当层用不上的词。从第 2 层起才提。
-    const blockTip = !s.flags.hasBlock && s.floor >= 1 && s.floor <= 4;
+    const blockTip = !s.flags.hasBlock && s.floor >= 1 && D.blockSourceInTower(s.floor).kind !== 'none';
     // 卡关条也要有说话人：无主语的「卡在沈砚这儿？」会被读成怪自己开口（2026-11-20 用户反馈）。
     // 主塔里诊断数字归秦权（他是管账的），矮塔里没人管账 ⇒ 换长明，与点开后的对白同一个说话人。
     renderRich(el.stuckText, defBreak
@@ -1812,7 +1816,9 @@
     if (now - stuckSayAt > 12000) {
       stuckSayAt = now;
       if (blockTip && Tips.mark('stuckblock')) {
-        say([['老者', '这一战有点疼。你**还没学格挡**——第 2 层有半部盾谱，或去第 4 层找掌柜买。学会后每层能挡一次。', 'calm']]);
+        // 落点现算（`blockWhereText`）：这句原来写死「第 2 层有半部盾谱，或去第 4 层找掌柜买」，
+        // 而锈塔那台旧秤并不卖盾谱——玩家照字面走到第 4 层会发现白跑一趟。
+        say([['老者', `这一战有点疼。你**还没学格挡**——${blockWhereText(s.floor)}。学会后每层能挡一次。`, 'calm']]);
       } else sayHint(lineKey, vars);
     }
   }
@@ -1911,7 +1917,7 @@
         const pct = Math.round(Engine.ringBlockScale() * 100);
         el.blockPip.title = used
           ? '本层格挡已用完（进下一层恢复）'
-          : `本层还剩 ${left} 次格挡：有战备罗盘（第 4 层掌柜卖）时撞怪会自动用，承伤降到 ${pct}%${s.flags.hasBlock2 ? ' · 卸伤三成化为经验' : ''}`;
+          : `本层还剩 ${left} 次格挡${D.towerOf(s.floor).main ? `：有战备罗盘（第 ${stallFloorInTower(s.floor)} 层摊上卖）时撞怪会自动用` : ''}，承伤降到 ${pct}%${s.flags.hasBlock2 ? ' · 卸伤三成化为经验' : ''}`;
       }
     }
 
@@ -3826,14 +3832,30 @@
   // 而地图上的 `M` 逐塔不同（锈塔第 4 / 灰塔第 2·4·7 / 钟塔第 7），玩家被指去的是一层空屋。
   // 判据：本塔内、当前层及以下最近的那台秤；下面一台都没有就用本塔第一台（往上走也得给落点）。
   function stallFloorInTower(floor) {
-    const t = D.towerOf(floor);
-    // 「哪几层有秤」只从 data 一份出（`D.stallFloors`，按地图上的 `M` 砖现算）；
-    // 这里再扫一遍地图就是第二份实现——12-03 之前 renderShop / 这个函数 / code-test 各扫一次，
-    // 摊子一搬就有三处要跟着改（文案那九处正是这么漏的）。
-    const inT = D.stallFloors.filter((f) => D.towerOf(f) === t);
-    const below = inT.filter((f) => f <= floor);
-    const target = below.length ? below[below.length - 1] : inT[0];
-    return target == null ? 0 : D.floorNo(target);
+    // 「本塔哪台秤最近」的选择规则与「哪层有秤」同样只在 `D` 里一份（`stallInTower` / `stallFloors`），
+    // 这里只做「楼层下标 → 塔内层号」的转接。
+    const f = D.stallInTower(floor);
+    return f == null || f < 0 ? 0 : D.floorNo(f);
+  }
+  // 货价只从 `D.shop` 一处取（涨价阶梯在 engine，这里只说标价，别抄第二个数字）
+  const shopPriceOf = (id) => { const it = D.shop.filter((x) => x.id === id)[0]; return it ? it.price : 0; };
+  // 「本塔的盾谱在哪」三态（砖 / 摊货 / 没有）判在 `D.blockSourceInTower`——它要读 stallFloors 与
+  // bookFloors 两张表，两张都在 data 里；在这儿再判一次就是第二份实现。这里只把它说成人话。
+  function blockWhereText(floor) {
+    const b = D.blockSourceInTower(floor);
+    // 站在那一层上就说「这一层」：卡关条弹出来时玩家正卡在盾谱所在的那层很常见（锈塔第 2 层）。
+    const here = b.floor === D.floorNo(floor);
+    if (b.kind === 'brick') return `${here ? '这一层' : `第 ${b.floor} 层`}地上摊着一本半部盾谱——走过去就读`;
+    if (b.kind === 'shop') {
+      const it = D.shop.filter((x) => x.id === 'blockbook')[0];
+      return `${here ? '这一层' : `第 ${b.floor} 层`}的摊上有半部盾谱${it ? `（${it.price} 金）` : ''}`;
+    }
+    return '';
+  }
+  // 「罗盘在哪」：罗盘是主塔摊货（minFloor 3），矮塔里没有 ⇒ 在那儿说「省着用」比指一台不卖它的秤好。
+  function blockCompassText(floor) {
+    if (!D.towerOf(floor).main) return '这座塔里没有罗盘，也没有第二本盾谱——省着用';
+    return `想让它自动开，摊上有**战备罗盘**（第 ${stallFloorInTower(floor)} 层，${shopPriceOf('tactic')} 金）；后半部盾谱在锁芯那层`;
   }
   function openShop() {
     shopOpen = true;
@@ -3954,8 +3976,10 @@
           }
           if (res.item.block) {
             Renderer.ring(before.x, before.y, 'rgba(159,216,255,0.9)', TN() * 2.4, 600);
-            Tips.show('block');
-            warn('**格挡已学会**：每层一次。第 4 层掌柜那里有**战备罗盘**（160 金）——买了撞怪就自动挡。', null, 'info');
+            Tips.show('block', { compass: blockCompassText(before.floor) });
+            // 「第 4 层掌柜那里有战备罗盘」→ 买盾谱这件事**只可能发生在摊上**，
+            // 而罗盘与盾谱是同一份货架 ⇒ 说「这台秤上」永远成立，也不怕摊子搬层。
+            warn(`**格挡已学会**：每层一次。这台秤上就有**战备罗盘**（${shopPriceOf('tactic')} 金）——买了撞怪就自动挡。`, null, 'info');
           }
           if (res.item.heartShard) {
             Renderer.ring(before.x, before.y, 'rgba(255,180,200,0.9)', TN() * 2.6, 620);
@@ -3969,7 +3993,7 @@
             if (res.item.relic === 'tactic') {
               warn(before.flags.hasBlock
                 ? '**战备罗盘**已收好：右侧开关开着，撞怪会自动用格挡/架盾。'
-                : '**战备罗盘**已收好：右侧开关已出现——但你还不会格挡，先去第 2 层拿盾谱。', null, 'info');
+                : `**战备罗盘**已收好：右侧开关已出现——但你还不会格挡，这台秤上就有半部盾谱（${shopPriceOf('blockbook')} 金），先买它。`, null, 'info');
             } else {
               warn(res.msg, null, 'info');
             }
@@ -4107,7 +4131,7 @@
     if (Engine.state().flags.hasBlock && !Engine.state().flags.evBlockTaught) {
       Engine.state().flags.evBlockTaught = true;
       Engine.save();
-      Tips.show('block');
+      Tips.show('block', { compass: blockCompassText(Engine.state().floor) });
     }
     refreshHud();
   }
@@ -5177,7 +5201,7 @@
           // 小传最后一句已经把用法说完：不再接第二段全屏对白（同一机制两个弹窗，
           // 是前 3 分钟最没必要的一次打断）。商店买盾谱仍走 Tips.show('block')。
           if (ev.story) playStory(ev.story, () => { Tips.mark('block'); });
-          else Tips.show('block');
+          else Tips.show('block', { compass: blockCompassText(Engine.state().floor) });
         }
         // 后半部：小传播完提一句新比例
         if (ev.blockLearned2) {

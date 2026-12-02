@@ -494,7 +494,7 @@ window.GAME_DATA = (function () {
     P.push(`每层有一次格挡（戴某枚锁环可以两次）：挡这一场，承伤压到 ${b1 != null ? b1 + '%' : '一半多一点'}`
       + `${b2 != null ? `；读到后半部盾谱再压到 ${b2}%` : ''}。`
       + `${sp != null ? `也可以把盾架开，护住这一层剩下的每一场（各 −${100 - sp}%），本层只剩一只怪时它不划算。` : ''}`
-      + '格挡要在秤上买「半部盾谱」，或者在路上跟人讨教。'
+      + '格挡要在主塔的秤上买「半部盾谱」，或者跟路上的独臂老兵讨教（矮塔的秤只卖药、攻、防，没有盾谱）。'
       + '秤上还有「战备罗盘」：买下后撞怪前会先摆出三种打法与各自的承伤，画面上那颗开关能随时关掉它。');
     P.push('开局立一条誓约改变整局规则——越难走的誓约，通关留下的余烬越多。'
       + '每道锁倒下都能从三枚锁环里挑一枚，锁环改写的是整局规则。'
@@ -1892,6 +1892,35 @@ window.GAME_DATA = (function () {
   // 货摊分层：`minFloor` 判的是**塔内层号**（与 engine 的货架分级同一判据），所以这里也按 floorNo 比，
   // 不能拿进度号比——否则钟塔/无名塔的 minFloor 会把锈塔的摊错判成不够格。
   const stallFloors = floors.map((f, i) => (f.map.some((row) => row.includes('M')) ? i : -1)).filter((i) => i >= 0);
+  // 「地上摊着一本盾谱」的层（`j` 砖，进度号）——与 stallFloors 同一条规矩：只许从地图现算。
+  // 2026-12-03 07:2x：格挡那六句提示一直写「第 2 层有半部盾谱，或去第 4 层找掌柜买」，实测三条全错：
+  // `j` 砖只有锈塔第 2 层一处、齿塔货架根本不卖盾谱（engine 的 TOWER_SHOP_IDS 只有药/攻/防）、
+  // 灰塔钟塔连砖都没有 ⇒ 玩家在灰塔缺血时被指去两台只卖前两样东西的旧秤。
+  const bookFloors = floors.map((f, i) => (f.map.some((row) => row.includes('j')) ? i : -1)).filter((i) => i >= 0);
+  // 「这一层要去哪台秤」：本塔内、当前层及以下最近的那台；下面一台都没有就用本塔第一台。
+  // 2026-12-03 07:2x：这条选择规则原先在 main.js 的 stallFloorInTower 里、而「哪层有秤」在这里
+  // ——同一件事两份实现正是这轮要收的东西，所以整条搬进来，main.js 只留一个转接。
+  const stallInTower = (floor) => {
+    // 入口取整：`towerOf` 用 indexOf，非整数找不到塔会兜底成最后一座（主塔）——
+    // 与 03:27 `floorLabel` 那条同族，别让一个 3.7 变成「无名塔第 4 层」。
+    const fi = Math.floor(Number(floor));
+    if (!isFinite(fi) || fi < 0 || fi >= floors.length) return -1;
+    const inT = stallFloors.filter((f) => towerOf(f) === towerOf(fi));
+    const below = inT.filter((f) => f <= fi);
+    return below.length ? below[below.length - 1] : (inT.length ? inT[0] : -1);
+  };
+  // 「本塔的盾谱在哪」：地面砖（`j`）→ 摊货（只有主塔的货架有它）→ 没有。
+  // 三态一处判，文案只许引用这里的结论（层号一个都不许抄）。
+  const blockSourceInTower = (floor) => {
+    const fi = Math.floor(Number(floor));
+    if (!isFinite(fi) || fi < 0 || fi >= floors.length) return { kind: 'none', floor: 0 };
+    const t = towerOf(fi);
+    const brick = bookFloors.filter((f) => towerOf(f) === t);
+    if (brick.length) return { kind: 'brick', floor: floorNo(brick[0]) };
+    // 矮塔的旧秤只挂三件（engine 的 TOWER_SHOP_IDS），盾谱根本不上架 ⇒ 判据读塔的 main 标记。
+    if (t.main) { const s = stallInTower(fi); return { kind: 'shop', floor: s < 0 ? 0 : floorNo(s) }; }
+    return { kind: 'none', floor: 0 };
+  };
   Object.keys(relics).forEach((id) => {
     const r = relics[id];
     if (r.at) {
@@ -1923,5 +1952,5 @@ window.GAME_DATA = (function () {
   // 量具量的永远是线上真正生效的那组数，不会出现「改了 data 量具还在量旧常数」。
   const trail = { gap: 0.3, lifeMs: 500, max: 8, alpha: 0.9, falloff: 0.7 };
 
-  return { LEGEND, PALETTE, kindColor, TRAITS, monsters, items, relics, altarPool, rings, ringPools, levelExp, floors, chapters, towers, towerOf, floorNo, progressNo, depthText, floorLabel, howtoText, vows, events, shop, npcs, npcOn, trail, stallFloors };
+  return { LEGEND, PALETTE, kindColor, TRAITS, monsters, items, relics, altarPool, rings, ringPools, levelExp, floors, chapters, towers, towerOf, floorNo, progressNo, depthText, floorLabel, howtoText, vows, events, shop, npcs, npcOn, trail, stallFloors, bookFloors, stallInTower, blockSourceInTower };
 })();
