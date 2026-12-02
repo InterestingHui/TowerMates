@@ -751,6 +751,19 @@ ok(vLo.id === 'lower' && vLo.gap === 8 && /他比你高 8 层/.test(vLo.text) &&
   '朋友更深：照实说「他比你高 N 层」，不许说成自己领先');
 const vTie = V.rivalVerdict({ floor: 7 }, [{ floor: 7 }]);
 ok(vTie.id === 'tie' && /一样深/.test(vTie.text), '同层就说同层，不给一样深的人编胜负');
+// 同层还要分「两个人都走完了」与「他只是到了这儿」（2026-12-02 23:5x，18:34 记的 P2）：
+// v7 起码里带结局三态，而这一支原先只比 floor ⇒ 死在塔顶那一战的朋友（floor 相同、ending 空）与我真通关
+// 拿到同一句回执。判据只读 `rec.ending`——`mine` 只收通关局，拿它反推是绕远，且老名录没有这个字段。
+{
+  const tieDone = V.rivalVerdict({ floor: 7, ending: 'plain' }, [{ floor: 7, ending: 'true' }]);
+  const tieTrue = V.rivalVerdict({ floor: 7, ending: 'true' }, [{ floor: 7, ending: 'plain' }]);
+  ok(tieDone.id === 'tie' && !/没走到结局/.test(tieDone.text) && tieDone.text === tieTrue.text,
+    `两边都走到结局：只说同层，不编「他没打完」（${tieDone.text}）`);
+  ok(/一样深/.test(vTie.text) && /没走到结局/.test(vTie.text),
+    `他只到了同层、没走到结局（码里 ending 为空）：回执必须说出来（${vTie.text}）`);
+  const tieDup = V.rivalVerdict({ floor: 7, ending: '' }, [{ floor: 7, ending: '' }]);
+  ok(/没走到结局/.test(tieDup.text), '两边都没走到结局：仍是「一样深」，但也不能说成「都走完了」');
+}
 ok([vNone, vHi, vLo, vTie].every((v) => v.text.length <= 24), '判定句一律 ≤24 字（与战前卡副标题同一档单行上限）');
 ok(!/比他高/.test(vNone.text) && !/比他高|爬得比/.test(vLo.text), '无语境（无自己成绩 / 自己落后）时不许出现「比他高」');
 // 2026-12-02 01:xx 自动轮：层号双刻度。榜与挑战码存的是**总进度号**（1–46），HUD 写的是**塔内层号**——
@@ -1084,6 +1097,15 @@ ok(/const evicted = list\.some\(\(x\) => !kept\.has\(x\)/.test(mainCode),
 }
 ok(/function rivalHint\(/.test(mainCode) && (mainCode.match(/View\.rivalVerdict\(/g) || []).length === 1,
   '判定句只在 rivalHint 里取一次，别处不许自造一份「谁更远」');
+// 同层那一支必须读结局（2026-12-02 23:5x）：只比 floor 会把「死在塔顶那一战」与「真通关」说成同一句
+// 「和你一样深」。契约钉在**函数体内部**——把判据换回裸 floor 时这里立刻红。
+{
+  const viewCode = stripComments(viewSrc);
+  const iFn = viewCode.indexOf('function rivalVerdict(');
+  const fnBody = iFn >= 0 ? viewCode.slice(iFn, iFn + 1400) : '';
+  ok(fnBody.indexOf('rec.ending') >= 0 && /没走到结局/.test(fnBody),
+    'rivalVerdict 的同层支必须读 `rec.ending`（v7 起码带三态结局），否则塔顶死被说成通关');
+}
 // 层号说法收口（2026-12-02 01:xx）：榜/挑战一侧的数字是总进度号，**不许裸着上屏**——
 // 整句一律走 D.floorLabel（塔名 + 塔内层号），榜单窄列只留数、靠 title 交代。
 ok(/D\.floorLabel\(rec\.floor\)/.test(mainCode) && !/第 \$\{rec\.floor\} 层/.test(mainCode),

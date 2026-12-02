@@ -101,7 +101,17 @@
     if (!best) return { id: 'none', gap: 0, text: VERDICT_NONE };
     if (best > floor) return { id: 'higher', gap: best - floor, text: `你在${L(best)}——比他高 ${best - floor} 层。` };
     if (best < floor) return { id: 'lower', gap: floor - best, text: `他比你高 ${floor - best} 层（你在${L(best)}）——去追。` };
-    return { id: 'tie', gap: 0, text: `和你一样深（${L(floor)}）。` };
+    // 同层还要分两种：**两个人都走完了**，还是**他到了这儿就没走过去**（2026-12-02 23:5x，18:34 记的 P2）。
+    // 这一支只比 `floor`，而 v7 起码里是结局三态（'true' / 'plain' / 空串＝那局没走到结局）——
+    // 死在塔顶那一战的朋友 floor 与我相同、ending 为空，回执却说「和你一样深」，读起来像「他也走完了」。
+    // 判据只用 `rec.ending`：`mine` 只收通关局（`saveBoard` 只在胜局调），拿它反推「他有没有打完」是绕远，
+    // 而且老名录里没有 ending 字段，反推会得出「没打完」——那一句不必反推也成立。
+    const done = !!(rec && rec.ending);
+    return {
+      id: 'tie',
+      gap: 0,
+      text: done ? `和你一样深（${L(floor)}）。` : `和你一样深（${L(floor)}）——但他没走到结局。`,
+    };
   }
 
   // 档位 = 两条公共档（全部 / 今日）+ 三条主路（不立誓 / 利刃 / 重压）+ 一格「助力」（2026-11-26 三路改版后）
