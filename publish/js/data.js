@@ -481,8 +481,8 @@ window.GAME_DATA = (function () {
     const b1 = pct(o.block), b2 = pct(o.block2), sp = pct(o.spread);
 
     const P = [];
-    P.push('方向键 / WASD 走一格，点远处自动寻路。触屏上在地图上滑一下走一格，连续滑动连走；'
-      + '右下角的方向键可以点小箭头收起或展开。撞上怪物即战斗，打不过会被拦住。钥匙开对应的门。');
+    P.push('点远处自动寻路，触屏上在地图上滑一下走一格、连续滑动连走（电脑上也能用 WASD）。'
+      + '撞上怪物即战斗，打不过会被拦住。钥匙开对应的门。');
     P.push(`山脊上并排${titles(towers.length)}座塔：${towers.map((t) => `${t.name} ${t.floors.length} 层`).join(' → ')}。`
       + '走通前一座塔，下一座的门才认你。'
       + `${gear.length ? `${titles(gear.length)}座矮塔里没有商人，只有他留下的一台旧秤（${gear.filter((t) => stallOf(t).length).map((t) => `${t.name}第 ${stallOf(t).join('、')} 层`).join('；')}），只卖药水、力量训练、护甲强化。` : ''}`

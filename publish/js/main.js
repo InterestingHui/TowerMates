@@ -49,11 +49,11 @@
   // 设置写盘失败要说的话（与存档那条同一个口径：提示条 nowrap，92vw ≈ 27 汉字，《设置存不下…》够短）
   const CFG_TIPS = '设置存不下：这台设备不让写存储，刷新会回到上次的样子。';
   const Settings = (() => {
-    let data = { fx: 'full', sfx: true, music: true, vib: true, fast: false, critters: true, dpad: false, hintSpeed: 'normal', battleSpeed: 'normal', fullRounds: false, autoPrep: true };
+    let data = { fx: 'full', sfx: true, music: true, vib: true, fast: false, critters: true, hintSpeed: 'normal', battleSpeed: 'normal', fullRounds: false, autoPrep: true };
     // 2026-12-01 自检（错误处理面 · 旧键坏了会把现行设置打回出厂）：原先两条键挤在同一个 try 里、
     // 且 v1（`towermates_cfg`，只用来迁移）排在 v2 前面解析——v1 一旦是坏 JSON 就抛在 `cur` 那行之前，
     // 现行 v2 明明完好也被无视，data 停在默认，紧接着下面那句初始化 `save(true)` 把**默认值写回 v2**
-    // ⇒ 音效/音乐/战斗速度/方向键一次全回出厂，全程零提示（与 05:5x 修的成就档是同一族病）。
+    // ⇒ 音效/音乐/战斗速度一次全回出厂，全程零提示（与 05:5x 修的成就档是同一族病）。
     // 现在：v2 单独解析并 priority 独占；v1 只在「没有 v2」时才惰性读；v2 坏了先备份原串、不自动落盘，
     // 等玩家下次真改设置时才覆盖（读不出来的那份仍在 `_bad` 里躺着）。
     let cfgBad = '';
@@ -99,7 +99,6 @@
       get vib() { return data.vib; },
       get fast() { return !!data.fast; },
       get critters() { return data.critters !== false; },
-      get dpad() { return data.dpad === true; },
       get hintSpeed() { return HINT_SCALE[data.hintSpeed] ? data.hintSpeed : 'normal'; },
       get battleSpeed() { return BATTLE_SPEED[data.battleSpeed] ? data.battleSpeed : 'normal'; },
       get fullRounds() { return data.fullRounds === true; },
@@ -126,7 +125,6 @@
       toggleMusic() { data.music = !data.music; save(); return data.music; },
       toggleVib() { data.vib = !data.vib; save(); return data.vib; },
       toggleCritters() { data.critters = data.critters === false; save(); return data.critters !== false; },
-      toggleDpad() { data.dpad = !(data.dpad === true); save(); return data.dpad; },
       // 设置档读不出来（坏 JSON / 形状不对）：首页补一行灰字用。读不出来时**不自动落盘**，
       // 原串另存 `towermates_cfg_v2_bad`，玩家下次真改设置才会覆盖（见上面的初始化段）。
       loadFail() { return cfgBad; },
@@ -156,7 +154,7 @@
     const n = [...(text || '')].length;
     return hintMs(n > READ_LONG_CHARS ? READ_LONG : n > READ_MID_CHARS ? READ_MID : READ_SHORT);
   };
-  // 走路节奏：三套基准按入口的操作方式定（点击连走 105 / 方向键长按 135 / 键盘连按 95），
+  // 走路节奏：两套基准按入口的操作方式定（点击连走 105 / 键盘连按 95），
   // 开「快速模式」时一起收——不然打架压到 1.1s、走路还是老速度，刷层的手感全断在移动上。
   // 走路不肯跟演出一样砍到 ×0.42（44ms/格会糊成一片），收到 ×0.65 为止。
   const WALK_FAST = 0.65;
@@ -5443,72 +5441,6 @@
       }
     });
 
-    // 方向键：长按连走（320ms 后每 135ms 一格）；整体可收起/展开，状态存设置里（默认收起）
-    const dpadWrap = $('dpadWrap');
-    const dpadToggle = $('dpadToggle');
-    function refreshDpad() {
-      const collapsed = !Settings.dpad;
-      if (dpadWrap) dpadWrap.classList.toggle('dpad-hidden', collapsed);
-      if (dpadToggle) {
-        dpadToggle.textContent = collapsed ? '▲' : '▼';
-        dpadToggle.title = collapsed ? '展开方向键' : '收起方向键';
-        dpadToggle.setAttribute('aria-label', dpadToggle.title);
-      }
-    }
-    if (dpadToggle) dpadToggle.addEventListener('click', () => { Settings.toggleDpad(); refreshDpad(); vibrate(12); });
-    refreshDpad();
-    // 战备罗盘开关（2026-11-28）：点一下切换「撞怪自动挑打法 / 白打」。
-    // 显隐由 syncAutoPrep 管（只在持有 relic_tactic 时出现），这里只管交互与回执。
-    // 回执走顶栏提示条而不是对白：玩家可能连续点两下，对白会排队、像卡住。
-    if (el.autoPrepBtn) el.autoPrepBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const on = Settings.toggleAutoPrep();
-      Sound.play(on ? 'choose' : 'lock');
-      vibrate(on ? [8, 12, 6] : 14);
-      syncAutoPrep(Engine.state());
-      warn(on
-        ? '战备罗盘：**自动战备已开**——撞怪时自动用格挡/架盾。'
-        : '战备罗盘：**自动战备已关**——撞怪直接打，不再动格挡。', null, 'info');
-    });
-    // 长按连走的收尾清单：每颗方向键把 end 交进来，指针在**别处**抬起时统一收。
-    // 为什么要这一层：浮层（商店/祭坛/对白）盖住按钮那一刻，按钮既收不到 pointerup 也收不到
-    // pointerleave（hover 目标只在指针移动时重算），320ms 后的 setInterval 会一直替玩家走——
-    // 手指一抬、浮层一关，人就自己往前走（act() 的守卫只挡住浮层开着的那几秒）。
-    const dpadEnds = [];
-    const endDpadHolds = () => { dpadEnds.forEach((fn) => fn()); };
-    document.addEventListener('pointerup', endDpadHolds, true);
-    document.addEventListener('pointercancel', endDpadHolds, true);
-    window.addEventListener('blur', endDpadHolds);
-    document.addEventListener('visibilitychange', () => { if (document.hidden) endDpadHolds(); });
-    document.querySelectorAll('#dpad button').forEach((b) => {
-      let holdDelay = null, holdTimer = null;
-      const start = (e) => {
-        e.preventDefault();
-        if (holdDelay || holdTimer) return;
-        const d = dirs[b.dataset.dir];
-        if (!d) return;
-        stopWalk();
-        act(d[0], d[1]);
-        holdDelay = setTimeout(() => {
-          holdDelay = null;
-          holdTimer = setInterval(() => {
-            const d2 = dirs[b.dataset.dir];
-            if (d2) act(d2[0], d2[1]);
-          }, walkMs(135));
-        }, 320);
-      };
-      const end = () => {
-        clearTimeout(holdDelay); holdDelay = null;
-        clearInterval(holdTimer); holdTimer = null;
-      };
-      dpadEnds.push(end);
-      b.addEventListener('pointerdown', start);
-      b.addEventListener('pointerup', end);
-      b.addEventListener('pointerleave', end);
-      b.addEventListener('pointercancel', end);
-      b.addEventListener('contextmenu', (e) => e.preventDefault());
-    });
-
     el.canvas.addEventListener('click', (e) => {
       const s = Engine.state();
       if (!s || shopOpen || endShown || battleBusy) return;
@@ -6632,7 +6564,7 @@
       lastFlit = now;
       Sound.play('flit');
     });
-    // 首屏是「开始游戏」一件事：把游戏内 HUD 藏起来，别让 5 个数值和方向键
+    // 首屏是「开始游戏」一件事：把游戏内 HUD 藏起来，别让 5 个数值和底栏日志
     // 在玩家还没进塔时就露在遮罩后面（开局信息预算第 1 条）
     document.body.classList.add('at-start');
     renderRelicRow(null);

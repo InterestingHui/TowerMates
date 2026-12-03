@@ -10,7 +10,7 @@
 // 触控目标尺寸自检（闸门用）：
 // 此前所有闸门量的都是「元素在不在、会不会溢出」，没有一条量「手指点不点得中」。
 // 2026-11-15 23:xx 首次实测（390×844 / 430×900 六种界面）：**8 类可点元素短边低于 30px** ——
-// 最小的「展开方向键」34×22、「贴朋友的挑战码」输入框 17px 高、商店「购买」47×27、
+// 最小的「贴朋友的挑战码」输入框 17px 高、商店「购买」47×27、
 // 榜单六个档位 24px 高、设置行 35px 高、顶栏图标 28×24、成就入口 16px 高、复制/贴码 24px 高。
 // 手指直径约 9mm（≈44px@390），这些是点一次不成、点两次就骂人的地方。
 //
@@ -25,7 +25,6 @@ const dumps = [];
 const CASES = [{ w: 390, h: 844, tag: '390x844' }, { w: 430, h: 900, tag: '430x900' }];
 
 const NAMED = [
-  { sel: '#dpadToggle', min: { w: 40, h: 40 }, tag: '展开方向键' },
   { sel: '.icon-btn', min: { w: 30, h: 42 }, tag: '顶栏图标' },
   { sel: '.shop-item .si-buy', min: { w: 44, h: 36 }, tag: '商店购买' },
   { sel: '#btnCopyCode, #btnCopyLink, #btnPasteCode', min: { w: 44, h: 34 }, tag: '复制/贴码' },
@@ -216,15 +215,6 @@ function audit(tag, doc, win) {
     const d = f.contentDocument;
 
     audit(c.tag + ' 主界面', d, w);
-
-    // 方向键展开态：展开后的小箭头与四个方向键都要够大
-    try {
-      d.getElementById('dpadToggle').click();
-      await wait(320);
-      audit(c.tag + ' 方向键展开', d, w);
-      d.getElementById('dpadToggle').click();
-      await wait(220);
-    } catch (e) { check(c.tag + ' 方向键展开可测', false, e.message); }
 
     // 战斗面板（第 5 层才有三把打法，沿用 shot 场景的做法：直接造一场）
     try {

@@ -113,12 +113,6 @@
     localStorage.setItem('towermates_tips_v2', JSON.stringify({
       walk: 1, fight: 1, block: 1, blocksave: 1, low: 1, relic: 1, goal: 1, echo: 1, ring: 1, tooStrong: 1, opening: 1, finalLedger: 1
     }));
-    // dpadopen 场景需要在 iframe 引擎启动前预置「展开方向键」设置（dpadclosed 用默认的收起态）
-    if (scene === 'dpadopen') {
-      const cfg0 = JSON.parse(localStorage.getItem('towermates_cfg_v2') || '{}');
-      cfg0.dpad = true;
-      localStorage.setItem('towermates_cfg_v2', JSON.stringify(cfg0));
-    }
     // 今日一塔相关场景要「老玩家」态：首局（runs=0）入口是故意藏起来的，不预置就截不到；
     // 2026-11-26 起誓约要先买：今日之约只演示已解锁的三条（苦行/无名不在日历池里）
     if (scene.indexOf('daily') === 0) {
@@ -1326,7 +1320,7 @@
         s5.hp = 180; s5.maxHp = 1200;
         s5.flags.codex = true;
         T.refreshHud();
-        try { d.getElementById('guide').classList.add('show'); d.getElementById('guideText').textContent = '点你想去的格子，会自动寻路过去；方向键走一格。'; } catch (e) {}
+        try { d.getElementById('guide').classList.add('show'); d.getElementById('guideText').textContent = '点你想去的格子，会自动寻路过去。'; } catch (e) {}
         await wait(300);
       } else if (scene === 'vowfirst') {
         // 首局立誓页（2026-11-24 口径）：runs=0 也要摆出全部可选誓约，
@@ -1678,26 +1672,6 @@
           if (E.tile(x, y) === 'A') { pxy = { x, y }; break; }
         }
         if (pxy) T.openMonsterProbe(w.GAME_DATA.monsters.A, pxy.x, pxy.y);
-        await wait(600);
-      } else if (scene === 'dpadclosed' || scene === 'dpadopen') {
-        // 方向键收起/展开态：设置已在 iframe 加载前预置好
-        await startRun();
-        await wait(200);
-        const _vc = d.querySelector('#vowCards .vow-card[data-vow="none"]');
-        if (_vc) _vc.click();
-        await wait(260);
-        const dlD = d.getElementById('dialogOverlay');
-        for (let i = 0; i < 8; i++) { dlD.dispatchEvent(new MouseEvent('click', { bubbles: true })); await wait(50); }
-        await wait(400);
-        const wrapD = d.getElementById('dpadWrap');
-        const dpadState = 'DPAD scene=' + scene
-          + ' hidden=' + wrapD.classList.contains('dpad-hidden')
-          + ' toggle=' + d.getElementById('dpadToggle').textContent
-          + ' visible=' + (d.getElementById('dpad').offsetHeight > 0)
-          + ' err=' + (errs.length ? errs.join('|') : 'none');
-        document.title = dpadState;
-        errBox.textContent = dpadState;
-        window.__dpadState = dpadState;
         await wait(600);
       } else if (scene === 'showcase') {
         // 遗物高光特效播放中的一帧：延迟环负年龄曾把 arc() 炸成 IndexSizeError 冻结画面，

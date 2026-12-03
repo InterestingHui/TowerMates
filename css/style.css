@@ -547,71 +547,6 @@ html, body {
 #log .line.gold { color: var(--gold); }
 @keyframes logIn { from { opacity: 0; transform: translateY(4px); } }
 
-/* 方向键区：可整体收起（默认收起，避免挡画面），点小箭头展开 */
-#dpadWrap {
-  flex: none;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 4px;
-}
-#dpadToggle {
-  position: relative;
-  border: 1px solid var(--line-regular);
-  background: linear-gradient(180deg, #1b2230, #111726);
-  color: #a9b3c7;
-  border-radius: 9px;
-  width: 38px;
-  height: 26px;
-  font-size: var(--fs-tag);
-  cursor: pointer;
-  font-family: inherit;
-  transition: transform 0.07s, background 0.15s, color 0.15s;
-  touch-action: none;
-}
-/* 触控命中区：视觉 38×26 的小箭头，能点到 48×47。
-   只向上、向两侧撑——向下会盖住展开态的上方向键，点「上」变成收起面板；
-   向上再高也没用，#bottom 自己有 overflow 裁切（实测到 -26 就到边了）。 */
-#dpadToggle::after {
-  content: '';
-  position: absolute;
-  left: -5px;
-  right: -5px;
-  top: -21px;
-  bottom: 0;
-}
-#dpadToggle:active { transform: scale(0.93); background: #26303f; color: var(--gold); }
-
-#dpad {
-  display: grid;
-  grid-template-columns: repeat(3, 38px);
-  grid-template-rows: repeat(3, 38px);
-  gap: 4px;
-  transition: opacity 0.18s ease, transform 0.18s ease;
-}
-#dpadWrap.dpad-hidden #dpad {
-  opacity: 0;
-  transform: translateY(8px) scale(0.9);
-  pointer-events: none;
-  height: 0;
-  overflow: hidden;
-}
-#dpad button {
-  border: 1px solid var(--line-regular);
-  background: linear-gradient(180deg, #1b2230, #111726);
-  color: #a9b3c7;
-  border-radius: 10px;
-  font-size: var(--fs-body);
-  cursor: pointer;
-  font-family: inherit;
-  transition: transform 0.07s, background 0.15s, border-color 0.15s;
-  touch-action: none;
-}
-#dpad button:active { transform: scale(0.93); background: #26303f; border-color: rgba(232, 196, 106, 0.35); }
-#dpad button[data-dir="up"] { grid-area: 1 / 2; }
-#dpad button[data-dir="left"] { grid-area: 2 / 1; }
-#dpad button[data-dir="down"] { grid-area: 3 / 2; }
-#dpad button[data-dir="right"] { grid-area: 2 / 3; }
 /* ================= 通用弹层 ================= */
 .overlay {
   position: fixed;
@@ -2386,7 +2321,6 @@ html.fx-low .bd-shot { animation: sceneIn var(--scene-in) ease-out both; }
   .chip { font-size: var(--fs-tag); }
   #log { height: 80px; font-size: var(--fs-tag); }
   #bottom { min-height: 80px; }
-  #dpad { grid-template-columns: repeat(3, 34px); grid-template-rows: repeat(3, 34px); }
   /* 名字列在 341–380 之间只剩 41px（320 档反而有 68px——它丢了「步」列）：
      结局 64→58（「第六个名字」实测正好 58）、层 26→24（「13层」实测 24 够），把这 8px 全给名字。
      2026-11-30：字数变大后「1019步」要 37px 而这一档只有 30 —— 补到 40（这 10px 从名字列出，

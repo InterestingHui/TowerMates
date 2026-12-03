@@ -2807,7 +2807,7 @@ ok(mainSrc.indexOf("searchParams.set('rival'") < 0, 'main.js 不许自己拼链�
 // 首屏对白墙（2026-11-30 自动轮 · 变体 6 节奏审计的收口闸门）。
 // 薇洛那段是玩家前 90 秒里最长的一堵墙：改前 9 句 293 字 ≈ 35 秒「只听不说」，
 // 而其中三句各有更该在的地方（方向键 / 黄钥匙 / 三枚齿）。判据钉在「量」与「去处」上，不抄句子：
-// ①说话行 ≤5、总字 ≤200（16–24 秒）；②不再教「方向键一步」（它默认收起＝屏幕上看不见的控件）；
+// ①说话行 ≤5、总字 ≤200（16–24 秒）；②不再教「方向键一步」（屏幕方向键 2026-12-03 已移除）；
 // ③旧刻度的「第四层有秦权的秤」零命中；④挪走的那句必须真的挂在开门那个分支上（有稿没人放＝孤儿）。
 {
   const fs = require('fs'), p = require('path');
@@ -2819,7 +2819,7 @@ ok(mainSrc.indexOf("searchParams.set('rival'") < 0, 'main.js 不许自己拼链�
   const chars = rows.reduce((n, r) => n + (r.match(/'([^']*)'$/)[1] || '').length, 0);
   ok(rows.length <= 5 && chars <= 200,
     `薇洛首屏 ≤5 句 ≤200 字（实得 ${rows.length} 句 ${chars} 字；超了就是首分钟又变回「只听不动」）`);
-  ok(!/方向键一步/.test(src), '首屏不再教「方向键一步」——方向键默认收起，教的是屏幕上看不见的控件');
+  ok(!/方向键一步/.test(src), '首屏不再教「方向键一步」——屏幕方向键已移除，教的是屏幕上不存在的控件');
   ok(src.indexOf('第四层有秦权的秤') < 0, '「第四层有秦权的秤」不再出现（46 层之后这句话指哪一层都是错的）');
   const mainForDoor = stripComments(fs.readFileSync(p.join(__dirname, '..', 'js', 'main.js'), 'utf8'));
   ok(/firstDoor: \[/.test(src) && /playStory\(S\.firstDoor/.test(mainForDoor),
@@ -3640,33 +3640,14 @@ ok(mainSrc.indexOf("searchParams.set('rival'") < 0, 'main.js 不许自己拼链�
     '誓约卡名色默认跟 --vy（身份色），不是写死金色');
 }
 
-// 首屏那句操作教学必须点明「屏幕上真有的那个控件」：方向键默认收起（Settings.dpad=false），
-// 只说「方向键」等于教一个新手看不见的东西（2026-11-26 变体1 诊断改的）。
+// 屏幕方向键已于 2026-12-03 整体移除（用户定）：只留「点格子 / 滑动」两套触屏操作与键盘。
+// 闸门改成守「它不会回来」——页面无控件、main.js 无开关与实现、首屏也不再教它。
 {
   const startHint = (htmlSrc.match(/<p class="hint">([^<]*)<\/p>/) || [])[1] || '';
-  ok(startHint.length > 0 && (!startHint.includes('方向键') || startHint.includes('▲')),
-    `首屏操作教学提到方向键时必须同时说清 ▲ 在哪（现文：${startHint || '缺'}）`);
-  ok(/dpad:\s*false/.test(require('fs').readFileSync(require('path').join(__dirname, '..', 'js', 'main.js'), 'utf8')),
-    '方向键默认收起这条前提仍在（若改成默认展开，上面那句就该恢复成「方向键 / 点击格子」）');
-}
-
-// 方向键长按的定时器只在按钮自己的指针事件里清（2026-11-26 自检面2 · 低 → 本轮修）：
-// 浮层（商店/祭坛/对白）盖住按钮那一刻，按钮既收不到 pointerup 也收不到 pointerleave
-//（hover 目标只在指针移动时重算）⇒ 320ms 后的 setInterval 会一直替玩家走，
-// 手指一抬、浮层一关人自己就往前挪。act() 的守卫只挡住浮层开着那几秒，挡不住这个定时器。
-{
-  ok(/const dpadEnds = \[\];[\s\S]{0,200}?const endDpadHolds = \(\) =>/.test(mainSrc),
-    '长按收尾有一份统一清单（不是每颗键各管各的）');
-  ok(/document\.addEventListener\('pointerup', endDpadHolds, true\)/.test(mainSrc),
-    '指针在别处抬起也收长按（document 级 pointerup）');
-  ok(/document\.addEventListener\('pointercancel', endDpadHolds, true\)/.test(mainSrc),
-    '指针被系统取消也收（pointercancel）');
-  ok(/window\.addEventListener\('blur', endDpadHolds\)/.test(mainSrc), '切走窗口就收（blur）');
-  ok(/visibilitychange[\s\S]{0,120}?endDpadHolds\(\)/.test(mainSrc), '切到后台就收（visibilitychange）');
-  const pushAt = mainSrc.indexOf('dpadEnds.push(end)');
-  const loopAt = mainSrc.indexOf("document.querySelectorAll('#dpad button').forEach");
-  ok(pushAt > 0 && loopAt > 0 && pushAt > loopAt,
-    '每颗方向键在 forEach 里把 end 交进清单（少交一颗＝那颗键没被修到）');
+  ok(startHint.length > 0 && !startHint.includes('方向键'),
+    `首屏操作教学不再提方向键（现文：${startHint || '缺'}）`);
+  ok(!/id="dpad/.test(htmlSrc), '页面里没有方向键控件（#dpadWrap / #dpadToggle / #dpad）');
+  ok(!/Settings\.(dpad|toggleDpad)|dpadEnds/.test(mainSrc), 'main.js 里没有方向键的开关与实现');
 }
 
 // 誓约的回声（2026-11-27 加练·叙事）：玩家开局十一秒立的那条誓，必须在叙事上有回音。

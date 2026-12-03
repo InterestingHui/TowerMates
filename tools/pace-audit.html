@@ -48,7 +48,6 @@ function shown(el) {
   if (cs.display === 'none' || cs.visibility === 'hidden') return false;
   const r = el.getBoundingClientRect();
   if (!(r.width > 2 && r.height > 2)) return false;
-  if (el.closest('#dpadWrap.dpad-hidden #dpad')) return false;
   return true;
 }
 function label(el) {
@@ -99,7 +98,7 @@ function snap(tag, note) {
   on('toast', 'show', '成就吐司');
   on('warnPill', 'show', '顶部警告');
   const canvasLive = !!ov ? false : shown(d.getElementById('game'));
-  // 开始页的 HUD 必须藏起来（body.at-start）：5 个数值 + 方向键不许从遮罩后露出
+  // 开始页的 HUD 必须藏起来（body.at-start）：5 个数值不许从遮罩后露出
   const topbarEl = d.getElementById('topbar');
   const hudHidden = topbarEl ? getComputedStyle(topbarEl).visibility === 'hidden' : true;
   // 战斗遮罩整块可点（点一下跳过）；不算按钮，但算 1 个可交互面
