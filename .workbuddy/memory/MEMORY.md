@@ -15,6 +15,11 @@
   「够老」不等于「像尸体」——老靠法令纹笑纹眼袋，不靠斑点与凹陷眼窝。
 - **cg-post 会连带覆盖别人的立绘**（两次了，vera 两次中招）：它按 mtime 给每个 key 挑最新候选。
   任何一次 `node tools/cg-post.js` 之后必须 `git status assets/portraits/`，非本意的 webp 一律 checkout 回滚。
+- **多会话共享同一个 git index（2026-12-03 踩到）**：`git add` 完自己的文件、`git diff --cached` 也确认只有自己两条，
+  但 `git commit` 那一刻另一个会话正好 `git add` 了他们的 `data.js`/`render.js`，于是 8 个文件一起被提交并推送。
+  **规矩：提交一律 `git commit <path> -m ...` 指定路径**，不要用裸 `git commit -m`。真提交错了就
+  `reset --soft HEAD~1` + `reset` 退回工作区，再用 `--force-with-lease` 推正；别人的未提交改动要先用
+  `git diff > backup.patch` 备份，必要时 `git apply --include='<file>'` 单独捞回。
 - **发版前必须 `git status`**（2026-12-03 踩到）：本工作区**有并发会话**在改标题页（main/story/title/view/css），
   sync-publish 会把他们未提交的半成品一起打进 publish/ 并发上线。先看、必要时 stash，再发。
 - `deploy-prep.js in` 在目标目录已存在时**静默跳过**（只一行 `! 目标已存在`）⇒ 移出的美术目录会停在半残状态；
