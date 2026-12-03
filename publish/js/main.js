@@ -5781,6 +5781,7 @@
     $('cfgHintBook').addEventListener('click', () => { el.cfgOverlay.classList.remove('show'); openHintBook(); });
     $('hbClose').addEventListener('click', () => el.hintBookOverlay.classList.remove('show'));
     $('cfgCollection').addEventListener('click', () => { el.cfgOverlay.classList.remove('show'); openCollection(); });
+    if ($('cfgUpdate')) $('cfgUpdate').addEventListener('click', () => checkUpdate(true));
     $('colClose').addEventListener('click', closeCollection);
     if (el.stuckBar) el.stuckBar.addEventListener('click', () => {
       if (stuckInfo) sayHint(stuckInfo.lineKey || stuckInfo.key, stuckInfo.vars);
@@ -5789,7 +5790,28 @@
 
   function openCfg() {
     refreshCfg();
+    checkUpdate(false);
     el.cfgOverlay.classList.add('show');
+  }
+
+  // 版本自检（2026-12-03）：自动更新被 webview 缓存拦住时，这是玩家自己能按的第二条路。
+  // 只读 version.json（no-store + 时间戳），不一致就带 v 参数重载——行为与入口脚本一致。
+  function checkUpdate(manual) {
+    const val = $('cfgUpdateVal');
+    const cur = (document.querySelector('meta[name="build"]') || {}).content || '';
+    if (!val) return;
+    if (manual) val.textContent = '查询中…';
+    fetch('version.json?t=' + Date.now(), { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!d || !d.build) { if (manual) val.textContent = '查不到（离线？）'; return; }
+        if (!cur || d.build === cur) { val.textContent = '已是最新 · ' + cur.slice(0, 6); return; }
+        val.textContent = '发现新版，正在更新…';
+        const u = new URL(location.href);
+        u.searchParams.set('v', d.build);
+        location.replace(u.toString());
+      })
+      .catch(() => { if (manual) val.textContent = '查不到（离线？）'; });
   }
   // ---------- 重看提示：设置里列出全部角色台词，点一条重播 ----------
   const BOOK_VARS = { n: '3', name: '新的誓约', need: '17', atk: '11', gap: '6', dmg: '2482', hp: '1450', defCost: '540' };

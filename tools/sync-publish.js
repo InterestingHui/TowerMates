@@ -119,6 +119,11 @@ function copyDir(src, dst) {
   }
 }
 copyDir(path.join(ROOT, 'assets'), path.join(OUT, 'assets'));
+// Service Worker 必须落在站点根（作用域＝整站），publish/ 与镜像各留一份。
+// 它不进 build 指纹：内容不随版本变，只要逻辑没改就不该触发全量重下。
+if (fs.existsSync(path.join(ROOT, 'sw.js'))) {
+  fs.copyFileSync(path.join(ROOT, 'sw.js'), path.join(OUT, 'sw.js'));
+}
 // 源码 index.html 同步指纹：本地/无头工具吃的是源码，指纹不跟就会加载旧 js
 // （并发写回旧指纹会互相踩，这里每次 sync 都强制刷成最新 build）
 fs.writeFileSync(path.join(ROOT, 'index.html'), outHtml);
@@ -142,5 +147,6 @@ if (fs.existsSync(MIRROR)) {
   fs.writeFileSync(path.join(MIRROR, 'index.html'), outHtml);
   fs.writeFileSync(path.join(MIRROR, 'version.json'), versionJson);
   copyDir(path.join(ROOT, 'assets'), path.join(MIRROR, 'assets'));
+  if (fs.existsSync(path.join(ROOT, 'sw.js'))) fs.copyFileSync(path.join(ROOT, 'sw.js'), path.join(MIRROR, 'sw.js'));
   console.log('mirror:', MIRROR);
 }

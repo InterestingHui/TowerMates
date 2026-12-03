@@ -7,34 +7,83 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="build" content="4d286706ee">
+<meta name="build" content="21985226e4">
 <title>TowerMates · 魔塔</title>
-<!-- 稳定链接自更新（2026-11-30 用户要求：不要再发带版本参数的链接）。
-     手机（尤其微信 webview）会把整页缓存住，换了图/换了码仍看旧版；这里每次启动
-     用 no-store 拉一次 version.json 对 build，不一致就带 v 参数重载一次，重载后
-     把地址栏里的 v 参数摘掉——收藏的永远是同一个干净链接。
+<!-- 稳定链接自更新 v2（2026-12-03 重写）。
+     病根：服务器不给 Cache-Control，手机浏览器（尤其微信内置 webview）按启发式规则
+     把 index.html 整页缓存住——页面里的自更新脚本也是旧的，于是"永远看不到新版"。
+     三级自救，全在 URL 不变的干净链接下完成：
+       ① 同步拉 version.json（tiny，带时间戳），拿到线上最新 build；
+       ② 不一致 → 带 v 参数重载一次（参数一变就是新缓存键，必然回源）；
+       ③ 重载后仍是旧页（部分 webview 忽略 query 缓存）→ 直接 no-store 抓新 HTML
+          换掉当前文档，DOM 与脚本同版本，不会出现"新代码配旧 DOM"的错位。
      注意：注释里不许出现「问号 v 等号」的字面量——sync-publish 的正则会把它后面
      一路吃到引号，内联脚本会被吃断（2026-11-30 踩过）。 -->
 <script>
 (function () {
+  var cur = '';
+  try {
+    var m = document.querySelector('meta[name="build"]');
+    cur = (m && m.content) || '';
+  } catch (e) {}
+  if (!cur || cur === 'dev') return;
+
+  // ① 地址栏摘 v：收藏/转发出去永远是同一条干净链接
   try {
     var u = new URL(location.href);
-    var meta = document.querySelector('meta[name="build"]');
-    var cur = meta ? meta.content : '';
-    if (cur && u.searchParams.get('v') === cur) {
+    if (u.searchParams.get('v') === cur) {
       u.searchParams.delete('v');
       history.replaceState(null, '', u.toString());
     }
-    if (!cur || cur === 'dev') return;
-    fetch('version.json?t=' + Date.now(), { cache: 'no-store' })
-      .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (d) {
-        if (!d || !d.build || d.build === cur) return;
-        var n = new URL(location.href);
-        n.searchParams.set('v', d.build);
-        location.replace(n.toString());
+  } catch (e) {}
+
+  // ② 同步取线上最新 build（23 字节，渲染前完成，不闪）
+  var latest = '';
+  try {
+    var x = new XMLHttpRequest();
+    x.open('GET', 'version.json?t=' + Date.now(), false);
+    x.send(null);
+    var d = JSON.parse(x.responseText);
+    if (d && d.build) latest = d.build;
+  } catch (e) {}
+  if (!latest || latest === cur) return;
+
+  // ③ 换 URL 重载：query 变了就是新缓存键，绕过启发式缓存
+  var key = 'tm_v_' + latest;
+  var tried = false;
+  try { tried = sessionStorage.getItem(key) === '1'; } catch (e) {}
+  if (!tried) {
+    try { sessionStorage.setItem(key, '1'); } catch (e) {}
+    try {
+      var n = new URL(location.href);
+      n.searchParams.set('v', latest);
+      location.replace(n.toString());
+      return;
+    } catch (e) {}
+  }
+
+  // ④ query 被忽略的 webview：抓整页新 HTML 原地替换（DOM 与脚本一起换）
+  try {
+    var q = location.pathname + location.search;
+    fetch(q + (q.indexOf('?') < 0 ? '?' : '&') + 't=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.text() : ''; })
+      .then(function (html) {
+        if (!html || html.indexOf('content="' + latest + '"') < 0 || html.indexOf('</html>') < 0) return;
+        document.open();
+        document.write(html);
+        document.close();
       })
       .catch(function () {});
+  } catch (e) {}
+})();
+</script>
+<script>
+// Service Worker：接管页面导航，每次强制回源（Android webview 的缓存再顽固也拦不住）。
+// 失败一律回落普通请求——最坏回到"和没装 SW 一样"，不会开不了游戏。
+(function () {
+  try {
+    if (!('serviceWorker' in navigator)) return;
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(function () {});
   } catch (e) {}
 })();
 </script>
@@ -51,7 +100,7 @@
 <meta property="og:image:height" content="1200">
 <meta property="og:url" content="https://towermates.app.workbuddy.host/?sharecode=U7XMLC2NKJ">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="css/style.css?v=4d286706ee">
+<link rel="stylesheet" href="css/style.css?v=21985226e4">
 </head>
 <body>
 <div id="app">
@@ -431,6 +480,8 @@
       <button class="cfg-row" id="cfgStory"><span>重看序章</span><b>4 段 ›</b></button>
       <button class="cfg-row" id="cfgDev"><span>测试版 · 跳层</span><b>打开 ›</b></button>
       <button class="cfg-row" id="cfgCollection"><span>收藏图鉴</span><b id="cfgCollectionVal">遗物 —/— · 锁环 —/— ›</b></button>
+      <!-- 手动救命按钮：自动更新万一被某个 webview 拦住，这里能当场验一次并拉新版 -->
+      <button class="cfg-row" id="cfgUpdate"><span>检查更新</span><b id="cfgUpdateVal">—</b></button>
     </div>
     <div class="cfg-help">
       <div class="cfg-help-title">遗物</div>
@@ -667,24 +718,24 @@
   </div>
 </div>
 
-<script src="js/data.js?v=4d286706ee"></script>
-<script src="js/vow-icons.js?v=4d286706ee"></script>
-<script src="js/story.js?v=4d286706ee"></script>
-<script src="js/portraits.js?v=4d286706ee"></script>
-<script src="js/backdrops.js?v=4d286706ee"></script>
-<script src="js/scenes.js?v=4d286706ee"></script>
-<script src="js/achievements.js?v=4d286706ee"></script>
-<script src="js/daily.js?v=4d286706ee"></script>
-<script src="js/view.js?v=4d286706ee"></script>
-<script src="js/engine.js?v=4d286706ee"></script>
-<script src="js/render.js?v=4d286706ee"></script>
-<script src="js/devgate.js?v=4d286706ee"></script>
-<script src="js/ads.js?v=4d286706ee"></script>
-<script src="js/main.js?v=4d286706ee"></script>
-<script src="js/challenge.js?v=4d286706ee"></script>
-<script src="js/wxbridge.js?v=4d286706ee"></script>
-<script src="js/touch.js?v=4d286706ee"></script>
-<script src="js/gate-forth.js?v=4d286706ee"></script>
-<script src="js/wxwire.js?v=4d286706ee"></script>
+<script src="js/data.js?v=21985226e4"></script>
+<script src="js/vow-icons.js?v=21985226e4"></script>
+<script src="js/story.js?v=21985226e4"></script>
+<script src="js/portraits.js?v=21985226e4"></script>
+<script src="js/backdrops.js?v=21985226e4"></script>
+<script src="js/scenes.js?v=21985226e4"></script>
+<script src="js/achievements.js?v=21985226e4"></script>
+<script src="js/daily.js?v=21985226e4"></script>
+<script src="js/view.js?v=21985226e4"></script>
+<script src="js/engine.js?v=21985226e4"></script>
+<script src="js/render.js?v=21985226e4"></script>
+<script src="js/devgate.js?v=21985226e4"></script>
+<script src="js/ads.js?v=21985226e4"></script>
+<script src="js/main.js?v=21985226e4"></script>
+<script src="js/challenge.js?v=21985226e4"></script>
+<script src="js/wxbridge.js?v=21985226e4"></script>
+<script src="js/touch.js?v=21985226e4"></script>
+<script src="js/gate-forth.js?v=21985226e4"></script>
+<script src="js/wxwire.js?v=21985226e4"></script>
 </body>
 </html>
