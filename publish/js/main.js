@@ -2273,10 +2273,10 @@
       floor: d.floor,
       // 层号刻度戳（见 View.migrateFloorRecs）：带着它进名录，下次读名录时不会被再迁一遍
       fs: d.fs,
-      // 世界戳（v9）：这一局是拿哪一版数值打出来的。`adopt` 已经判过 `staleWorld`，
-      // 这里只把它写进名录——名录取的是「事实」，排不排在一起是榜单（View.boardModel）的事。
+      // 世界戳（v9）：这一局是拿哪一版数值打出来的。只存 `w` 这一个事实——
+      // 「旧不旧」是榜单按当前世界现算的（`View.boardModel` 的 isStale），
+      // 不另存一份 `staleWorld` 布尔（同一件事两份，换世界号就会分裂）。
       w: d.world,
-      staleWorld: !!d.staleWorld,
       // 码版本（v7 起）：v4–v6 的码只有两态结局，塔顶的死局需要靠「胜局必带决战余裕」倒推，
       // 这条兜底只对码来源的行生效——微信好友数据不带 ver（它本来就送三态，见 wxbridge.normalize）
       ver: d.version,
@@ -2427,8 +2427,9 @@
   const boardRowTip = (r) => {
     if (!(r.floor > 0)) return '';
     const head = `四塔合计第 ${r.floor} 层（${D.floorLabel(r.floor)}）`;
-    // 旧世界的行必须先说清「这个数不是这条尺子上的」——不然玩家会拿它跟下面几行比高低
-    return (r.worldTag ? `${r.worldTag}＝换怪物之前那版打出来的，不跟这一版比。` : '')
+    // 旧版的行必须先说清「这个数不是这条尺子上的」——不然玩家会拿它跟下面几行比高低。
+    // 只说「没有世界戳、分不清」，不替它断言是哪一版数值：v8 码横跨换数值那道线（见 view.js NOTE_WORLD）。
+    return (r.worldTag ? `${r.worldTag}＝${View.WORLD_WHY}，分不清是这一版数值还是上一版打的——不跟这一版比。` : '')
       + head + (r.margin ? ` · 决战余裕 ${r.margin}（打完碑魔剩的血）` : '');
   };
   const boardRowHtml = (r) => `<div class="bd-row ${r.mine ? 'mine' : ''} ${r.rival ? 'rival' : ''}" data-tip="${boardRowTip(r)}">
