@@ -4263,6 +4263,29 @@ ok(mainSrc.indexOf("searchParams.set('rival'") < 0, 'main.js 不许自己拼链�
   ok(badDup.length === 0, `台词不跨段复读（复读：${badDup.map(([t]) => t.slice(0, 10)).join(' / ') || '无'}）`);
 }
 
+// ---------- 锁匠的称呼：战前用塔里的活计名，打完才用真名（2026-12-03 全塔对白复核）----------
+// 口径来自 data.js 的命名注释：「name 是塔给的活计名（锁上的称呼），打完他才会用自己的名字说话」。
+// 这条规则此前**没有任何闸门**，全塔对白复核时我就把它改反了（把 bossDuo 的说话人写成「看钟的」，
+// 而战后 afterDuo 才是「看钟的」）。四位锁匠各钉一对：战前段只用活计名，战后段只用真名。
+{
+  const vmS = require('vm'), fsS = require('fs'), pthS = require('path');
+  const wS = {};
+  vmS.runInNewContext(fsS.readFileSync(pthS.join(__dirname, '..', 'js', 'story.js'), 'utf8'), { window: wS });
+  const ST = wS.STORY || {};
+  const PAIRS = [['bossYan', '墨妖', 'afterYan', '抄名的'],
+    ['bossJu', '魔王', 'afterJu', '守炉的'],
+    ['bossDuo', '钟妖', 'afterDuo', '看钟的'],
+    ['bossHeng', '碑魔', 'afterHeng', '刻碑的']];
+  const bad = [];
+  PAIRS.forEach(([pre, preName, post, postName]) => {
+    const spoken = (k) => (ST[k] || []).filter((r) => Array.isArray(r) && r[0]).map((r) => r[0]);
+    if (spoken(pre).some((w) => w !== preName)) bad.push(pre + ' 战前用了真名');
+    if (spoken(post).some((w) => w !== postName)) bad.push(post + ' 战后用了活计名');
+    if (!spoken(pre).length || !spoken(post).length) bad.push(pre + '/' + post + ' 没有说话人');
+  });
+  ok(bad.length === 0, `锁匠称呼：战前活计名 / 战后真名（错：${bad.join(', ') || '无'}）`);
+}
+
 // ---------- 长明的自我介绍必须跟着「玩家第一次听见他」的位置（2026-11-29 加练·叙事）----------
 // 多塔改造换了玩家路径：新局从锈塔起，主塔要三枚齿全拔才开 ⇒ 玩家第一次听见长明是在
 // 锈塔门口（towerRust），不是主塔门厅（candle1，全塔第 10 层）。此前「站住。……活的」与
