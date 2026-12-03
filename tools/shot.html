@@ -107,6 +107,9 @@
     final: base + '?dev=1#demo=42,2,2,424242',
     // 顶栏徽记满载：决战三章五格同时在场（盾/罗盘/明镜/战意/决战），量顶栏会不会挤爆
     hudmax: base + '?dev=1#demo=42,2,2,424242',
+    // 战备罗盘（2026-12-03 11:4x 自检）：这颗开关是「撞怪自动打法」的唯一入口，上线起零截图零断言，
+    // 11:2x 删方向键时它的 click 处理被整段卷走也没人发现。这里真点一次，读 aria-pressed 与状态字。
+    autoprep: base + '?dev=1#demo=42,2,2,424242',
   }[scene] || base + '?dev=1';
   // 截图场景不触发新手提示对白，保持被测画面干净
   try {
@@ -244,7 +247,7 @@
         const b = ov && ov.querySelector('.prep-opt[data-pick="' + kind + '"]');
         return b ? b.textContent.replace(/\s+/g, ' ').trim() : 'HIDDEN';
       };
-      if (scene === 'start' || scene === 'floor5' || scene === 'battle' || scene === 'battletwice' || scene === 'battleblock' || scene === 'prep' || scene === 'prep4' || scene === 'tanglebattle' || scene === 'guardbattle' || scene === 'threatbattle' || scene === 'shop' || scene === 'rustshop' || scene === 'tower' || scene === 'core' || scene === 'zeal' || scene === 'final' || scene === 'hudmax') {
+      if (scene === 'start' || scene === 'floor5' || scene === 'battle' || scene === 'battletwice' || scene === 'battleblock' || scene === 'prep' || scene === 'prep4' || scene === 'tanglebattle' || scene === 'guardbattle' || scene === 'threatbattle' || scene === 'shop' || scene === 'rustshop' || scene === 'tower' || scene === 'core' || scene === 'zeal' || scene === 'final' || scene === 'hudmax' || scene === 'autoprep') {
         if (scene === 'hudmax') {
           // 真满载（一局里可能的最挤一屏）：一局真实上限 9 件遗物（守誓之盾 / 断刃之锋 / 余烬灯芯 /
           // 无名之镜 / 层阶之钥 / 塔心石 + 三座祭坛各一件）+ 三枚锁环（第 3 章拿到罗盘那份）+ 三格徽记
@@ -287,6 +290,24 @@
           q2push('finalPip=' + (fp && !fp.hidden ? fp.textContent.trim() + '｜' + fp.title : 'HIDDEN')
             + ' ledger=' + JSON.stringify(E.finalLedger())
             + ' wref=' + JSON.stringify(E.fightDamage('U', false)));
+        }
+        if (scene === 'autoprep') {
+          // 战备罗盘（2026-12-03）：它是「撞怪自动打法」的唯一入口，却从未进过任何探针——
+          // 11:2x 删方向键时把它的 click 处理一起卷走，页面留着按钮、点下去没反应，无人发现。
+          await wait(200);
+          const sa = E.state();
+          sa.flags.relic_tactic = true;
+          T.refreshHud();
+          await wait(150);
+          const abtn = d.getElementById('autoPrepBtn');
+          const abox = d.getElementById('autoPrep');
+          const astate = () => ((abtn && abtn.getAttribute('aria-pressed')) + '|'
+            + ((d.getElementById('autoPrepState') || {}).textContent || '-'));
+          const before = astate();
+          if (abtn) abtn.click();
+          await wait(120);
+          const after = astate();
+          q2push('autoPrep=' + JSON.stringify({ shown: !!(abox && !abox.hidden), before, after }));
         }
         if (scene === 'battleblock') {
           await wait(200);

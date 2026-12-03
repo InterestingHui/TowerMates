@@ -921,6 +921,35 @@ if (!process.argv.includes('--no-shot')) {
         zealLine = `徽记 ${pipOk ? '🎯 12/20' : '不符'} / 下一档 ${nextOk ? '20' : '不符'}`;
         console.log((okZeal ? '✓' : '✗') + ' 过手之环顶栏 ' + zealLine);
       }
+      // 战备罗盘开关（2026-12-03 11:4x 自检）：这颗按钮是「撞怪自动打法」的唯一入口，
+      // 上线起零截图零断言——11:2x 删方向键把它的 click 处理整段卷走，页面留着按钮、
+      // 点下去一个字不响，也没人发现。这里真点一次：aria-pressed 与状态字必须一起翻面。
+      console.log('== 附加 · 战备罗盘开关 ==');
+      let okAutoPrep = true, autoPrepLine = '';
+      {
+        const os = require('os');
+        const readA = () => {
+          const args = [
+            '--headless=new', '--disable-gpu', '--no-sandbox', '--no-first-run', '--disable-extensions',
+            '--user-data-dir=' + path.join(os.tmpdir(), 'tm-autoprep-' + process.pid),
+            '--virtual-time-budget=30000',
+            '--dump-dom', `http://127.0.0.1:${PORT}/tools/shot.html?scene=autoprep`,
+          ];
+          const p = spawnSync(chrome, args, { encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 });
+          const m = /<pre id="err">([\s\S]*?)<\/pre>/.exec(p.stdout || '');
+          return m ? m[1] : '';
+        };
+        let outA = readA();
+        if (outA.indexOf('autoPrep=') < 0) outA = readA();
+        const m = /autoPrep=(\{[^\n]*\})/.exec(outA);
+        let j = null;
+        try { j = m ? JSON.parse(m[1]) : null; } catch (e) { j = null; }
+        const flipped = !!j && j.shown === true
+          && /^true\|自动战备 · 开$/.test(j.before || '') && /^false\|自动战备 · 关$/.test(j.after || '');
+        okAutoPrep = flipped;
+        autoPrepLine = j ? `shown=${j.shown} ${j.before} → ${j.after}` : '读数缺失';
+        console.log((okAutoPrep ? '✓' : '✗') + ' 战备罗盘开关 ' + autoPrepLine);
+      }
       // 缠斗（第 2 章起的第三把打法）：面板上的数字必须与引擎同源
       console.log('== 附加 · 缠斗面板自检 ==');
       let okTangle = true, tangleLine = '';
@@ -1530,8 +1559,8 @@ if (!process.argv.includes('--no-shot')) {
       const ptsize = run(process.execPath, ['tools/portrait-size-check.js']);
       const okPtSize = ptsize.code === 0;
       console.log((okPtSize ? '✓' : '✗') + ' portrait-size-check.js' + (okPtSize ? '' : '\n' + ptsize.out));
-      const all = okFuzz && okCheck && okSim && okSkip && okRoute && okTest && okCode && okBsim && okOd && okUi && okTrail && okSmoke && okStable && okPtSize && okProbe && okAds && okGeom && okBdGeom && okTopbar && okIntro && okWxb && okNew && okWx && okSwordGate && okRnote && okLnote && okWho && okBdTip && okPace && okDaily && okVowFirst && okZeal && okFinal && okTangle && okGuard && okThreat && okVp && okVm && okTap && okContrast && okMotion && okSfx && okRm && okErr && okSto && okTime && okTab && okTower2 && bad === 0;
-      if (!all) console.log('  闸门明细:', JSON.stringify({ okCheck, okSim, okSkip, okRoute, okTest, okCode, okBsim, okOd, okUi, okTrail, okSmoke, okProbe, probeA3, okAds, adsLine, okGeom, geomLine, okBdGeom, bdGeomLine, okTopbar, topbarLine, okIntro, introLine, okWxb, wxbLine, okNew, newLine, okWx, okSwordGate, okRnote, rnoteLine, okLnote, lnoteLine, okWho, whoQ, okBdTip, bdTipLine, okPace, paceLine, okDaily, dailyLine, okVowFirst, vowFirstLine, okZeal, zealLine, okFinal, finalLine, okTangle, tangleLine, okGuard, guardLine, okThreat, threatLine, okVp, vpLine, okVm, vmLine, okTap, tapLine, okContrast, contrastLine, okMotion, motionLine, okSfx, sfxLine, okRm, rmLine, okErr, errLine, okSto, stoLine, okTime, timeLine, okTab, tabLine, okTower2, towerLine, okFuzz, fzMax, bad }));
+      const all = okFuzz && okCheck && okSim && okSkip && okRoute && okTest && okCode && okBsim && okOd && okUi && okTrail && okSmoke && okStable && okPtSize && okProbe && okAds && okGeom && okBdGeom && okTopbar && okIntro && okWxb && okNew && okWx && okSwordGate && okRnote && okLnote && okWho && okBdTip && okPace && okDaily && okVowFirst && okZeal && okFinal && okAutoPrep && okTangle && okGuard && okThreat && okVp && okVm && okTap && okContrast && okMotion && okSfx && okRm && okErr && okSto && okTime && okTab && okTower2 && bad === 0;
+      if (!all) console.log('  闸门明细:', JSON.stringify({ okCheck, okSim, okSkip, okRoute, okTest, okCode, okBsim, okOd, okUi, okTrail, okSmoke, okProbe, probeA3, okAds, adsLine, okGeom, geomLine, okBdGeom, bdGeomLine, okTopbar, topbarLine, okIntro, introLine, okWxb, wxbLine, okNew, newLine, okWx, okSwordGate, okRnote, rnoteLine, okLnote, lnoteLine, okWho, whoQ, okBdTip, bdTipLine, okPace, paceLine, okDaily, dailyLine, okVowFirst, vowFirstLine, okZeal, zealLine, okFinal, finalLine, okAutoPrep, autoPrepLine, okTangle, tangleLine, okGuard, guardLine, okThreat, threatLine, okVp, vpLine, okVm, vmLine, okTap, tapLine, okContrast, contrastLine, okMotion, motionLine, okSfx, sfxLine, okRm, rmLine, okErr, errLine, okSto, stoLine, okTime, timeLine, okTab, tabLine, okTower2, towerLine, okFuzz, fzMax, bad }));
       console.log(all ? '✓ 质量闸门通过' : '✗ 质量闸门有失败项');
       process.exit(all ? 0 : 1);
     })();

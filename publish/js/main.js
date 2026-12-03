@@ -5329,6 +5329,22 @@
       if (floorBossAlive(st)) Sound.startMusic();
     });
 
+    // 战备罗盘开关（2026-11-28）：点一下切换「撞怪自动挑打法 / 白打」。
+    // 显隐由 syncAutoPrep 管（只在持有 relic_tactic 时出现），这里只管交互与回执。
+    // 回执走顶栏提示条而不是对白：玩家可能连续点两下，对白会排队、像卡住。
+    // 2026-12-03 11:4x 自检抓回：11:2x「屏幕方向键整体移除」把它一起删了——这段当时紧贴在
+    // 方向键那块代码后面，删块时整段被卷走，页面上还留着按钮、手指点下去一个字都不响。
+    if (el.autoPrepBtn) el.autoPrepBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const on = Settings.toggleAutoPrep();
+      Sound.play(on ? 'choose' : 'lock');
+      vibrate(on ? [8, 12, 6] : 14);
+      syncAutoPrep(Engine.state());
+      warn(on
+        ? '战备罗盘：**自动战备已开**——撞怪时自动用格挡/架盾。'
+        : '战备罗盘：**自动战备已关**——撞怪直接打，不再动格挡。', null, 'info');
+    });
+
     window.addEventListener('keydown', (e) => {
       if (el.startOverlay.classList.contains('show')) return;
       // 焦点在输入框（速查卡过滤框 / 贴码框）时：Esc 照常关浮层，但字母与方向键一律交还浏览器。

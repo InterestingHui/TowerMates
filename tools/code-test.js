@@ -3232,7 +3232,7 @@ ok(mainSrc.indexOf("searchParams.set('rival'") < 0, 'main.js 不许自己拼链�
   ok(leaveCard.indexOf('什么都不带走') < 0, '「放下」卡不再写「什么都不带走」（与下一行 +3 余烬自相矛盾）');
   ok(takeCard.indexOf('通关余烬') < 0 && leaveCard.indexOf('通关余烬') < 0, '两张卡都不写「通关余烬」（余烬不看胜负）');
   // 立誓页那句说明（2026-11-29 加练·叙事）：原先写的是系统口吻的规则（「选一条路进塔：越难走…」），
-  // 而「誓」是全作母题——守誓之盾「立过的誓，我守到了」、六道誓文环「只有你立过的那一道是清楚的」、
+  // 而「誓」是全作母题——守誓之盾「立过的誓，我守到了」、七道誓文环「只有你立过的那一道是清楚的」、
   // 八条誓约的结算回声，三处都在回收，**根**（谁在问你要这条誓）却一直没人说。
   // 改成门楣上的刻字：说话人＝塔门（与第 1 层「碑文」同一个声音），零新增元素、句子长度不变。
   const descHtml = (htmlSrc.match(/class="vow-desc">([^<]*)</) || [])[1] || '';
@@ -3648,6 +3648,16 @@ ok(mainSrc.indexOf("searchParams.set('rival'") < 0, 'main.js 不许自己拼链�
     `首屏操作教学不再提方向键（现文：${startHint || '缺'}）`);
   ok(!/id="dpad/.test(htmlSrc), '页面里没有方向键控件（#dpadWrap / #dpadToggle / #dpad）');
   ok(!/Settings\.(dpad|toggleDpad)|dpadEnds/.test(mainSrc), 'main.js 里没有方向键的开关与实现');
+}
+
+// 2026-12-03 11:4x 自检：11:2x 删方向键时，紧贴在它后面的「战备罗盘」点击处理被整段卷走——
+// 按钮还在页面上（买到 relic_tactic 就露出来），手指点下去一个字都不响，只有测试钩子
+// `__tmSetAutoPrep` 还能改。删代码块会带走邻居，这是代价：闸门守「控件与绑定同时在」。
+{
+  // 正则锚到行首与整条语句：`if (false && el.autoPrepBtn) …` 这种「还在但被短路」的变异也要红
+  ok(/(^|\n)\s{4}if \(el\.autoPrepBtn\) el\.autoPrepBtn\.addEventListener\('click', \(e\) => \{/.test(mainSrc),
+    '#autoPrepBtn 挂着点击处理（没绑＝战斗中那颗开关点了没反应）');
+  ok(/id="autoPrepBtn"/.test(htmlSrc), '战备罗盘按钮仍在页面上（隐显由 syncAutoPrep 管）');
 }
 
 // 誓约的回声（2026-11-27 加练·叙事）：玩家开局十一秒立的那条誓，必须在叙事上有回音。
