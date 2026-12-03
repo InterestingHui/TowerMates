@@ -5004,8 +5004,8 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
   const regSrc = readSrc('tools/regress.js');
   ok(regSrc.indexOf("+ tag + '\\\\b") >= 0,
     '节奏探针按标签取值必须带词边界（否则 [B 会先撞上 [B0 选塔]）');
-  ok(/r\.vow >= 0 && r\.vow <= 9/.test(regSrc) && /预算 1 \/ 1 \/ ≤9 \//.test(regSrc),
-    '立誓屏预算与读数同档：≤9（三条路 + 五条助力 + 换一座塔），印刷文案不许留旧的 8');
+  ok(/r\.vow >= 0 && r\.vow <= 9/.test(regSrc) && /预算 2 \/ 1 \/ ≤9 \//.test(regSrc),
+    '立誓屏预算与读数同档：≤9（三条路 + 五条助力 + 换一座塔），印刷文案不许留旧的 8（首屏 2 = 开局动词 1 + 设置 1）');
   // 2026-12-02 10:55：同一族的第二个形状，而且更彻底——`const okRoute = true` 把整张路线审计表
   // 变成了祈祷：量具内部的读数断言红了（sim 的 HP 带小数 ⇒ 四条路线全「读数失败」，结论照打），
   // 闸门仍然印 ✓。闸门必须按退出码判，软结论（等人拍板的设计问题）留在工具内部，不进合取。

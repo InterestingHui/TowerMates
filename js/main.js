@@ -4495,9 +4495,11 @@
   function refreshStartActions() {
     const has = Engine.hasSave();
     const bn = $('btnNew'), bc = $('btnContinue'), nr = $('newRunRow');
-    if (bn) bn.style.display = has ? 'none' : 'block';
+    // 空串＝交回样式表决定 display（标题页按钮是 flex，写死 block 会把图标与文字挤成方块）。
+    // 判据只看「是不是 none」，所以空串与 block 对这些闸门等价。
+    if (bn) bn.style.display = has ? 'none' : '';
     if (bc) {
-      bc.style.display = has ? 'block' : 'none';
+      bc.style.display = has ? '' : 'none';
       bc.classList.toggle('primary', has);
     }
     if (nr) nr.style.display = has ? 'flex' : 'none';
@@ -4659,16 +4661,18 @@
     // 节奏纠偏：塔友榜（社交/排行）首次结算后才露脸——首局没有可比数据，
     // 开屏就摆一个榜单入口只会挤占「1 个核心动词」的预算。
     const metaOn = !isFirstRun();
-    // 首局只留「开始游戏」一个可点项：榜单与玩法说明都收起来（玩法仍在设置 ⚙ 里可看），
-    // 第 2 局起恢复。对应闸门「首屏 ≤1」。
+    // 首局只留「开始游戏」一个开局动词：榜单与玩法说明都收起来（玩法仍在设置 ⚙ 里可看），
+    // 第 2 局起恢复。工具行整行一起藏：只藏两颗按钮会剩下一颗孤零零的分隔点。
     ['btnBoard', 'btnBoard2', 'btnHelp'].forEach((id) => {
       const b = $(id);
       if (b) b.style.display = metaOn ? '' : 'none';
     });
+    const tu = $('titleUtils');
+    if (tu) tu.hidden = !metaOn;
     // 今日一塔同样是「第 2 局起」的东西：首局没有比较对象，多一个入口只会挤占开屏
     const bd = $('btnDaily');
     if (bd) {
-      bd.style.display = metaOn ? 'block' : 'none';
+      bd.style.display = metaOn ? '' : 'none';
       // 文案里写明今天守哪条誓约：这一模式跳过开局立誓，不说清楚会让老玩家以为少了第一步；
       // 而「今日之约」每天都换，只写日期等于把「今天更难」这件事藏起来。
       const dvDef = dailyVowDef();
@@ -5676,7 +5680,10 @@
       refreshHud();
       log(r.msg, 'gold');
     });
-    $('btnHelp').addEventListener('click', () => { openCfg(); });
+    $('btnHelp').addEventListener('click', () => { openCfg(true); });
+    // 标题页右上角的齿轮（2026-12-03）：首屏唯一常驻的工具入口。设置面板本身已经能空局打开
+    // （refreshCfg 对 state 为 null 安全），这里只负责把两处接到同一个 openCfg 上。
+    if ($('btnTitleCfg')) $('btnTitleCfg').addEventListener('click', () => { openCfg(true); });
     $('cfgClearSave').addEventListener('click', () => {
       Engine.reset();
       refreshStartActions();
@@ -5788,10 +5795,16 @@
     });
   }
 
-  function openCfg() {
+  function openCfg(fromTitle) {
+    // 标题页没有「本层」可回、也没有局可重置：这两颗留在局内设置。用严格相等，
+    // 顶栏那颗 `addEventListener('click', openCfg)` 会把事件对象传进来，不能被当成 true。
+    if (el.cfgOverlay) el.cfgOverlay.classList.toggle('from-title', fromTitle === true);
     refreshCfg();
     checkUpdate(false);
     el.cfgOverlay.classList.add('show');
+    // 每次打开都从顶上看起：上一次滚到哪儿不该决定这一次的第一眼（也避免首行被裁成半截）。
+    const cfgPanel = el.cfgOverlay.querySelector('.cfg-panel');
+    if (cfgPanel) cfgPanel.scrollTop = 0;
   }
 
   // 版本自检（2026-12-03）：自动更新被 webview 缓存拦住时，这是玩家自己能按的第二条路。
