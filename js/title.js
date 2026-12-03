@@ -58,39 +58,29 @@
     return {
       x: Math.random() * W,
       y,
-      vy: -rand(7, 22),
-      drift: rand(4, 13),
+      vy: -rand(4, 13),
+      drift: rand(3, 9),
       ph: Math.random() * Math.PI * 2,
       sp: rand(0.5, 1.5),
-      r: rand(1.2, 3.4),
-      a: rand(0.4, 0.9) * (0.4 + 0.6 * (y / Math.max(1, H))),
+      r: rand(1, 2.5),
+      a: rand(0.3, 0.7) * (0.4 + 0.6 * (y / Math.max(1, H))),
       life: 0,
       max: rand(7, 15),
       tint: (Math.random() * TINTS.length) | 0,
     };
   }
 
+  // 02「一线余烬」是克制方向：整屏只有塔门一处暖光，空中不该再下一场火星雨。
+  // 十几粒慢慢飘，只用来证明「这地方还在烧」，密度压到旧版（40–100 粒）的六分之一。
   function targetCount() {
-    const n = Math.round((W * H) / 5200);
-    return Math.max(40, Math.min(100, n));
+    const n = Math.round((W * H) / 24000);
+    return Math.max(7, Math.min(22, n));
   }
 
   function seed() {
     embers.length = 0;
     const n = targetCount();
     for (let i = 0; i < n; i++) embers.push(makeEmber(true));
-    // 塔门附近的几粒大火星：整屏火星可以很淡，但光源旁边必须有「正在烧」的证据
-    for (let i = 0; i < 5; i++) {
-      const p = makeEmber(true);
-      p.x = W * rand(0.52, 0.9);
-      p.y = H * rand(0.46, 0.72);
-      p.r = rand(1.8, 3);
-      p.a = rand(0.6, 0.86);
-      p.vy = -rand(3.5, 9);
-      p.max = rand(12, 22);
-      p.life = rand(0.5, 4);
-      embers.push(p);
-    }
     sparks.length = 0;
   }
 

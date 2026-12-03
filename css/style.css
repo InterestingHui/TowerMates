@@ -612,7 +612,12 @@ html, body {
 .btn-row { display: flex; gap: 8px; }
 .btn-row .btn { margin-top: 8px; }
 .start-ghost-row { display: flex; gap: 8px; margin-top: 8px; }
+/* 放弃进度是危险动作，不该比主按钮亮——但也不能暗到看不见（首屏是图不是纯黑底，
+   --dim 这一档压在雾上就只剩 4 出头，改成 --muted 才读得出来）。 */
 .start-ghost-row .btn { font-size: var(--fs-aux); margin-top: 0; }
+/* 这颗是 .ts-link 不是 .btn——「放弃进度」要弱，但压在图上 --dim 只剩 4 出头，抬到 --muted 才读得出来 */
+#newRunRow .ts-link { color: #b0bacb; font-size: 12px; letter-spacing: 0.08em; }
+#newRunRow .ts-link:hover { color: #e2e8f2; }
 .reset-confirm { text-align: center; max-width: 320px; }
 .rc-emoji { font-size: 34px; line-height: 1; margin-bottom: 8px; }
 .rc-title { font-size: var(--fs-sub); margin: 0 0 6px; color: var(--text); }
@@ -775,85 +780,31 @@ body.ad-demo .ad-cta::after {
 .overlay.title-screen.show { animation: tsScreenIn 0.5s ease-out both; }
 @keyframes tsScreenIn { from { opacity: 0; } to { opacity: 1; } }
 
-/* ---------- 场景 ---------- */
+/* ---------- 场景：一张底图 + 两层渐变 ----------
+   02「一线余烬」：全屏只有塔门一处暖光，其余是雾与黑。图里没有字，
+   所以压暗只需要照顾「标题区能读」与「塔不要被压死」两件事。 */
 .ts-world { position: absolute; inset: 0; overflow: hidden; background: #04060a; pointer-events: none; }
-.ts-sky {
+.ts-photo { position: absolute; inset: 0; overflow: hidden; }
+.ts-photo img {
   position: absolute; inset: 0;
-  background:
-    radial-gradient(120% 76% at 66% 30%, rgba(255, 138, 60, 0.10), transparent 58%),
-    radial-gradient(90% 50% at 50% 66%, rgba(255, 122, 42, 0.08), transparent 70%),
-    linear-gradient(180deg, #04060c 0%, #060a12 28%, #0a0f1b 46%, #131423 58%, #241826 66%, #1b131b 74%, #0a0c12 84%, #05070c 100%);
+  width: 100%; height: 100%;
+  /* cover + 右对齐：图比屏幕窄时（320×480、平板竖放）两侧不会露出底色；
+     右对齐保住塔，被裁掉的左缘本来就是一片没有内容的雾。 */
+  object-fit: cover;
+  object-position: 100% 50%;
+  /* 只做淡入，不缩放：scale 会让那根细塔在入场过程中挪位，正好从字缝里穿过去 */
+  animation: tsPhotoIn 1.4s ease-out both;
 }
-.ts-stars { position: absolute; left: 0; right: 0; top: 0; height: 74%; width: 100%; opacity: 0.9; }
-.ts-clouds { position: absolute; left: 0; right: 0; top: 22%; height: 46%; width: 100%; opacity: 0.9; }
-.ts-tw { animation: tsTwinkle 5.2s ease-in-out infinite; }
-.ts-tw-b { animation-duration: 7.4s; animation-delay: -2.1s; }
-.ts-tw-c { animation-duration: 4.4s; animation-delay: -1.2s; }
-@keyframes tsTwinkle { 0%, 100% { opacity: 0.5; } 50% { opacity: 0.12; } }
+@keyframes tsPhotoIn { from { opacity: 0; } to { opacity: 1; } }
 
-.ts-moon {
-  position: absolute; right: 7%; top: 6%;
-  width: clamp(120px, 20vw, 280px); aspect-ratio: 1;
-  opacity: 0.84;
-  animation: tsMoonBreath 11s ease-in-out infinite alternate;
-}
-.ts-moon svg { display: block; width: 100%; height: 100%; }
-@keyframes tsMoonBreath { 0% { opacity: 0.74; } 100% { opacity: 0.96; } }
-
-.ts-ridges {
-  position: absolute; left: 0; right: 0; bottom: 0;
-  width: 100%; height: 44%;
-  opacity: 0.98;
-}
-.ts-heat {
-  position: absolute; right: -8%; bottom: 29%;
-  width: min(90vw, 760px); height: 34%;
-  background: radial-gradient(closest-side, rgba(255, 122, 42, 0.24), rgba(255, 122, 42, 0.08) 46%, transparent 74%);
-  animation: tsHeat 6.2s ease-in-out infinite;
-}
-@keyframes tsHeat { 0%, 100% { opacity: 0.72; transform: scale(1); } 50% { opacity: 1; transform: scale(1.04); } }
-
-.ts-tower {
-  position: absolute; right: 1%; bottom: 45%;
-  height: clamp(300px, 46vh, 560px); aspect-ratio: 320 / 900;
-}
-.ts-tower svg { display: block; width: 100%; height: 100%; }
-
-.ts-ground {
-  position: absolute; left: 0; right: 0; bottom: 0; height: 34%;
-  background:
-    radial-gradient(60% 70% at 82% 34%, rgba(255, 122, 42, 0.05), transparent 70%),
-    linear-gradient(180deg, rgba(4, 6, 10, 0) 0%, rgba(7, 10, 17, 0.66) 30%, #070a12 64%, #05070c 100%);
-}
-.ts-fore { position: absolute; left: 0; right: 0; bottom: 0; height: 28%; z-index: 5; }
-.ts-fore svg { display: block; width: 100%; height: 100%; overflow: hidden; }
-.ts-sword {
-  position: absolute; left: clamp(14px, 6vw, 84px); bottom: 3%;
-  height: clamp(58px, 11vh, 104px); aspect-ratio: 40 / 150;
-  z-index: 5; opacity: 0.62; transform: rotate(-6deg); transform-origin: 50% 100%;
-}
-.ts-sword svg { display: block; width: 100%; height: 100%; }
-.ts-fog {
-  position: absolute; left: -25%; right: -25%; bottom: 12%; height: 46%;
-  pointer-events: none;
-}
-.ts-fog-a {
-  background: radial-gradient(48% 42% at 34% 60%, rgba(255, 154, 90, 0.055), transparent 70%),
-              radial-gradient(40% 36% at 68% 52%, rgba(159, 184, 216, 0.045), transparent 72%);
-  animation: tsFogA 34s ease-in-out infinite alternate;
-}
-.ts-fog-b {
-  background: radial-gradient(46% 34% at 62% 68%, rgba(143, 123, 255, 0.03), transparent 74%),
-              radial-gradient(34% 30% at 22% 46%, rgba(214, 219, 230, 0.03), transparent 76%);
-  animation: tsFogB 46s ease-in-out infinite alternate;
-}
-@keyframes tsFogA { from { transform: translate3d(-3%, 2%, 0); } to { transform: translate3d(4%, -1%, 0); } }
-@keyframes tsFogB { from { transform: translate3d(3%, -2%, 0); } to { transform: translate3d(-4%, 1%, 0); } }
 .ts-vignette {
   position: absolute; inset: 0; z-index: 4;
   background:
-    linear-gradient(180deg, rgba(2, 4, 8, 0.62) 0%, rgba(2, 4, 8, 0) 20%, rgba(2, 4, 8, 0) 46%, rgba(3, 5, 9, 0.58) 72%, rgba(4, 6, 10, 0.88) 94%, #04060a 100%),
-    radial-gradient(128% 96% at 50% 38%, transparent 46%, rgba(2, 4, 8, 0.5) 100%);
+    /* 左：只要把标题的字托住，不要压成一条竖直暗带 */
+    linear-gradient(90deg, rgba(3, 5, 9, 0.56) 0%, rgba(3, 5, 9, 0.3) 26%, rgba(3, 5, 9, 0) 52%),
+    /* 上：收进页底色；下：轻轻落到黑，别把地面切掉 */
+    linear-gradient(180deg, rgba(3, 5, 9, 0.5) 0%, rgba(3, 5, 9, 0) 16%, rgba(3, 5, 9, 0) 62%, rgba(3, 5, 9, 0.34) 84%, rgba(4, 6, 10, 0.72) 97%),
+    radial-gradient(132% 100% at 58% 44%, transparent 52%, rgba(2, 4, 8, 0.36) 100%);
 }
 .ts-embers { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 9; pointer-events: none; }
 
@@ -916,10 +867,12 @@ body.ad-demo .ad-cta::after {
 
 .ts-main { display: flex; flex-direction: column; gap: clamp(24px, 5.2vh, 46px); width: 100%; }
 .ts-lockup { position: relative; display: flex; flex-direction: column; align-items: center; }
-/* 字后面垫一层极淡的暗雾：塔身/月亮落在同一块区域时，金字仍然立得住 */
+/* 塔已经在右缘，不再穿字，所以这里不需要「遮塔」——只留一层极宽的暗雾把字压稳，
+   半径给到 120% 是为了让边界落在画面外，不再出现一块能看出来的椭圆灰斑。 */
 .ts-lockup::before {
-  content: ''; position: absolute; inset: -18px -34px -12px;
-  background: radial-gradient(76% 66% at 50% 48%, rgba(4, 6, 10, 0.84) 0%, rgba(4, 6, 10, 0.56) 54%, rgba(4, 6, 10, 0) 100%);
+  content: ''; position: absolute; inset: -40px -120px -46px;
+  background:
+    radial-gradient(120% 96% at 50% 50%, rgba(6, 8, 12, 0.42) 0%, rgba(6, 8, 12, 0.2) 52%, rgba(6, 8, 12, 0) 100%);
   z-index: -1; pointer-events: none;
 }
 .ts-sigil { width: 44px; color: var(--gold3); transition: color 0.5s, filter 0.5s; }
@@ -1053,14 +1006,20 @@ body.ad-demo .ad-cta::after {
 }
 .ts-util:hover { color: var(--gold); }
 .ts-util-dot { width: 3px; height: 3px; border-radius: 50%; background: rgba(232, 196, 106, 0.36); }
-.daily-hint { margin: 3px 0 0; font-size: 10.5px; line-height: 1.55; color: var(--dim); text-align: center; }
+.daily-hint { margin: 7px 0 0; font-size: 10.5px; line-height: 1.55; color: var(--dim); text-align: center; }
 .daily-hint b { color: var(--gold); font-weight: 600; }
 /* 扩展位：活动 / 公告卡。默认 hidden＝零高度，填进来时菜单自然下移，不需要重排 DOM。 */
 .ts-event { display: block; }
 .ts-event:empty { display: none; }
 
 /* ---------- 履历 ---------- */
-.ts-meta { margin-top: clamp(14px, 2.6vh, 26px); text-align: center; }
+/* 履历与提示贴底：塔门那一线火在 82% 高度上，如果这两行跟着菜单走就会把它压住。
+   贴底之后，画面下段是「左边两行小字 / 右边一盏门火」的不对称构图——正好是这张图要的读法。 */
+.ts-meta {
+  position: absolute; left: 22px; right: 22px;
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  margin: 0; text-align: center;
+}
 .start-ember { margin: 0; font-size: 10.5px; line-height: 1.65; color: var(--muted); }
 .start-broken { max-width: 330px; margin: 5px auto 0; font-size: 10.5px; line-height: 1.55; color: #b58a68; }
 .ts-build { margin: 9px 0 0; font-size: 9.5px; letter-spacing: 0.14em; color: rgba(152, 162, 180, 0.9); }
@@ -1132,8 +1091,8 @@ body.ad-demo .ad-cta::after {
   .start-ember { font-size: 9.5px; }
 }
 @media (max-width: 380px) {
-  .ts-tower { right: -8%; height: clamp(250px, 44vh, 380px); bottom: 42%; }
-  .ts-moon { right: 1%; width: clamp(100px, 30vw, 130px); }
+  /* 窄屏：塔再往右收一点，给标题多留两指宽 */
+  .ts-photo img { object-position: 108% 50%; }
 }
 @media (max-width: 350px) {
   .title-screen .ts-panel { padding-left: 15px; padding-right: 15px; }
@@ -1144,16 +1103,21 @@ body.ad-demo .ad-cta::after {
 
 /* ---------- 横屏矮窗（手机横过来）：两列，左侧标题右侧菜单 ---------- */
 @media (max-height: 540px) and (min-width: 560px) {
-  .overlay.title-screen > .ts-panel { justify-content: center; max-width: 900px; padding: 54px 26px 16px; }
-  .ts-main { display: grid; grid-template-columns: 1fr 1fr; grid-template-areas: 'lock menu'; align-items: center; gap: 4vw; }
-  .ts-lockup { grid-area: lock; text-align: left; align-items: flex-start; }
+  /* 横屏：整列靠左，右三成留给塔。两列 grid 会把按钮推到塔身上，而且首局只有一颗动词，
+     右列空得像个错误——一列反而更像封面。 */
+  .overlay.title-screen > .ts-panel {
+    justify-content: safe center; align-items: flex-start;
+    max-width: 900px; padding: 48px 26px 14px;
+  }
+  .ts-main { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; max-width: 56%; }
+  .ts-lockup { text-align: left; align-items: flex-start; }
   .ts-lockup::before { inset: -10px -40px; }
   .ts-sigil { display: none; }
-  .ts-logo { font-size: 40px; margin-top: 0; }
+  .ts-logo { font-size: 38px; margin-top: 0; }
   .ts-rule { margin-left: 0; }
   .ts-panel .desc { display: none; }
   .ending-badges { justify-content: flex-start; }
-  .ts-menu { grid-area: menu; max-width: 340px; margin: 0; }
+  .ts-menu { max-width: 320px; margin: 0; }
   .ts-meta { display: none; }
 }
 
@@ -1162,14 +1126,14 @@ body.ad-demo .ad-cta::after {
   .ts-chrome { padding: calc(16px + env(safe-area-inset-top, 0px)) clamp(28px, 4vw, 56px) 0; }
   .ts-brand { font-size: 10px; }
   .ts-brand-cn { font-size: 11px; }
-  .ts-moon { right: 4%; top: 5%; width: clamp(220px, 26vw, 380px); }
-  .ts-tower { right: 6%; bottom: 24%; height: clamp(360px, 64vh, 680px); }
-  .ts-ridges { height: 42%; }
+  /* 桌面：图按高度撑满靠右，左边多出来的地方交给遮罩——雾自己淡进黑，不出现一条图片边界 */
+  /* 桌面用另一张 16:9 构图，整幅铺满、不需要遮罩；只把塔压在右三分，左侧留给标题 */
+  .ts-photo img { object-position: 100% 50%; }
   .ts-vignette {
     background:
-      linear-gradient(90deg, rgba(3, 5, 9, 0.7) 0%, rgba(3, 5, 9, 0.24) 46%, rgba(3, 5, 9, 0) 68%),
-      linear-gradient(180deg, rgba(2, 4, 8, 0.6) 0%, rgba(2, 4, 8, 0) 18%, rgba(2, 4, 8, 0) 52%, rgba(3, 5, 9, 0.55) 78%, #04060a 94%),
-      radial-gradient(130% 96% at 46% 40%, transparent 46%, rgba(2, 4, 8, 0.5) 100%);
+      linear-gradient(90deg, rgba(3, 5, 9, 0.72) 0%, rgba(3, 5, 9, 0.3) 40%, rgba(3, 5, 9, 0) 62%),
+      linear-gradient(180deg, rgba(2, 4, 8, 0.66) 0%, rgba(2, 4, 8, 0) 16%, rgba(2, 4, 8, 0) 54%, rgba(3, 5, 9, 0.5) 80%, #04060a 96%),
+      radial-gradient(130% 96% at 60% 42%, transparent 48%, rgba(2, 4, 8, 0.46) 100%);
   }
   .overlay.title-screen > .ts-panel {
     align-items: flex-start; justify-content: safe center;
@@ -1188,7 +1152,7 @@ body.ad-demo .ad-cta::after {
   .ts-menu { max-width: 380px; margin: 0; }
   .ts-btn { min-height: 58px; font-size: 16px; }
   .ts-btn.alt { min-height: 46px; font-size: 13px; }
-  .ts-meta { margin-top: clamp(24px, 4vh, 44px); text-align: left; }
+  .ts-meta { position: static; margin-top: clamp(24px, 4vh, 44px); text-align: left; }
   .ts-panel .hint { margin-top: 7px; }
 }
 @media (min-width: 1180px) {
@@ -1199,13 +1163,12 @@ body.ad-demo .ad-cta::after {
 @media (prefers-reduced-motion: reduce) {
   .overlay.title-screen.show,
   .ts-anim, #newRunRow, #dailyHint, .ts-utils, .ts-meta, .ending-badges, .ts-chrome,
-  .ts-tw, .ts-moon, .ts-heat, .ts-fog-a, .ts-fog-b { animation: none !important; }
+  .ts-photo img { animation: none !important; }
 }
 html.fx-low .overlay.title-screen.show,
 html.fx-low .ts-anim, html.fx-low #newRunRow, html.fx-low #dailyHint, html.fx-low .ts-utils,
 html.fx-low .ts-meta, html.fx-low .ending-badges, html.fx-low .ts-chrome,
-html.fx-low .ts-tw, html.fx-low .ts-moon, html.fx-low .ts-heat,
-html.fx-low .ts-fog-a, html.fx-low .ts-fog-b { animation: none !important; }
+html.fx-low .ts-photo img { animation: none !important; }
 
 /* ================= 对白 ================= */
 .overlay.dialog { padding: 16px; background: rgba(3, 5, 9, 0.78); }
@@ -3087,28 +3050,33 @@ html.fx-low .end-sign.write > span, html.fx-low .end-sign.write > span::after { 
   100% { transform: scale(1); opacity: 1; }
 }
 .tower-hint { margin-top: 12px; font-size: var(--fs-tag); color: var(--muted); }
+/* 2026-12-03 减负：标题行右端直接挂余额，省掉原来独立一行的胶囊（以及上面那段 30 字的解释） */
+.vow-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 2px; }
 .vow-kicker { font-size: var(--fs-tag); letter-spacing: 9px; color: var(--gold); opacity: 0.9; }
 /* 立誓面板顶上的「这是哪座塔」：塔色一条，名字在左、副题在右，跟塔群卡片同一套变量 */
 .vow-tower {
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  margin-top: 12px;
-  padding: 7px 15px 7px 13px;
+  padding: 6px 14px 6px 12px;
   border-radius: 22px;
   border: 1px solid var(--tw, rgba(232, 196, 106, 0.34));
   background: var(--tw-wash, rgba(232, 196, 106, 0.08));
   text-align: left;
-  max-width: 100%;
+  max-width: calc(100% - 92px);
 }
+/* 塔徽与「换一座塔」同一行：塔徽严格居中，换塔贴右——比原先「塔徽一行 + 换塔一行」省 30px */
+.vow-top { position: relative; display: flex; align-items: center; justify-content: center; margin-top: 10px; }
 .vow-tower[hidden] { display: none; }
 .vow-tower .vt-ico { font-size: 19px; line-height: 1; }
 .vow-tower b { display: block; font-size: var(--fs-aux); color: var(--tw, var(--gold)); letter-spacing: 0.5px; }
 .vow-tower i { display: block; font-style: normal; font-size: var(--fs-tag); color: var(--muted); margin-top: 1px; }
 .vow-back {
-  display: block;
-  margin: 7px auto 0;
-  padding: 2px 10px;
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 6px 8px;
   background: none;
   border: 0;
   color: var(--muted);
@@ -3118,31 +3086,34 @@ html.fx-low .end-sign.write > span, html.fx-low .end-sign.write > span::after { 
   cursor: pointer;
 }
 .vow-back:hover, .vow-back:active { color: var(--gold); }
-.vow-desc { font-size: var(--fs-aux); line-height: 1.85; color: #b9bfcc; margin: 10px 0 16px; }
+/* 换塔是这一屏唯一的退路，字只有 11px：热区往四周各撑 8px，
+   指针在塔徽边缘误点也能退出去（不影响布局与对齐）。 */
+.vow-back::after { content: ''; position: absolute; inset: -8px -6px; }
+.vow-desc { font-size: var(--fs-aux); line-height: 1.7; color: #b9bfcc; margin: 8px 0 4px; }
+/* 余额：不再是独立胶囊（那要占一整行），现在挂在标题行右端，只留 ✦ 与数 */
 .vow-ember {
+  flex: none;
   font-size: var(--fs-aux);
   color: var(--gold);
   letter-spacing: 0.5px;
-  margin: -8px 0 12px;
-  padding: 5px 10px;
+  padding: 2px 9px;
   border: 1px solid rgba(232, 196, 106, 0.22);
   background: rgba(232, 196, 106, 0.05);
   border-radius: 20px;
-  display: inline-block;
 }
 /* hidden 属性要被尊重：否则 display:inline-block 会盖掉 UA 的 display:none，留下一个空胶囊 */
 .vow-ember[hidden] { display: none; }
 /* 两段式：上面三条路整行铺开（难度点 → 回报一眼读完），下面五条助力两列成组。
    2026-11-26 用户要求「布局精美」：卡数从 8 张同形卡改成 3 行 + 2 列，视线先看难度再看价钱。 */
-.vow-cards { display: flex; flex-direction: column; gap: 10px; width: 100%; }
-.vow-paths { display: flex; flex-direction: column; gap: 7px; }
+.vow-cards { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+.vow-paths { display: flex; flex-direction: column; gap: 6px; }
 .vow-card {
   min-width: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 5px;
-  padding: 13px 9px;
+  padding: 11px 9px;
   border-radius: 13px;
   border: 1px solid rgba(232, 196, 106, 0.22);
   background: linear-gradient(180deg, rgba(30, 28, 24, 0.95), rgba(11, 11, 15, 0.96));
@@ -3204,7 +3175,7 @@ html.fx-low .end-sign.write > span, html.fx-low .end-sign.write > span::after { 
 }
 .vow-sect b { color: #b9a06a; font-weight: 600; }
 /* 五条助力：两列；最后一条（最贵的无名）横跨两列，读作压轴 */
-.vow-pool { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.vow-pool { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
 .vow-pool .vow-card:last-child { grid-column: 1 / -1; }
 .vow-card:hover { transform: translateY(-3px); border-color: rgba(232, 196, 106, 0.62); box-shadow: 0 14px 34px rgba(232, 196, 106, 0.14); }
 /* 键盘高亮（← → / ↑ ↓ / 数字键）：一档比 hover 更重，形状与 .choice-card.focus 同族，
@@ -3224,7 +3195,7 @@ html.fx-low .end-sign.write > span, html.fx-low .end-sign.write > span::after { 
   /* 徽记底一圈极淡的暖光：像被烛照亮的小铭牌，不让线刻在纯暗卡上发闷 */
   filter: drop-shadow(0 0 5px rgba(232, 196, 106, 0.28));
 }
-.vow-card .vc-head { display: flex; align-items: center; gap: 7px; }
+.vow-card .vc-top { display: flex; align-items: center; gap: 7px; max-width: 100%; min-width: 0; }
 .vc-tier { font-size: var(--fs-tag); letter-spacing: 1.5px; padding: 2px 8px; border-radius: 20px; border: 1px solid rgba(255,255,255,0.16); color: var(--muted); }
 /* 上局誓约角标：重开的人一眼认出自己那条，不再逐卡认描述 */
 .vc-last { font-size: var(--fs-tag); letter-spacing: 1px; padding: 2px 7px; border-radius: 20px; border: 1px solid rgba(232, 196, 106, 0.4); color: var(--gold); background: rgba(232, 196, 106, 0.08); }
@@ -3259,7 +3230,7 @@ html.fx-low .end-sign.write > span, html.fx-low .end-sign.write > span::after { 
 /* 开局三路的第 2 / 第 3 档：尖牙的铜橙 / 重压的暗红——与助力的琥珀、铁色分开 */
 .vc-tier.t-fang { color: #dda06b; border-color: rgba(221, 160, 107, 0.45); background: rgba(221, 160, 107, 0.09); }
 .vc-tier.t-crush { color: #e0785f; border-color: rgba(224, 120, 95, 0.5); background: rgba(224, 120, 95, 0.1); }
-.vow-card .vc-name { font-size: var(--fs-aux); font-weight: 700; color: var(--gold); letter-spacing: 0.5px; }
+.vow-card .vc-name { font-size: var(--fs-aux); font-weight: 700; color: var(--gold); letter-spacing: 0.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .vow-card .vc-desc { font-size: var(--fs-tag); line-height: 1.55; color: var(--muted); min-height: 31px; }
 .vow-card .vc-mul { font-size: var(--fs-tag); color: var(--muted); border: 1px solid rgba(255,255,255,0.12); border-radius: 20px; padding: 1px 7px; }
 .vow-card .vc-mul small { font-size: var(--fs-tag); color: var(--muted); margin-left: 3px; }
@@ -3269,7 +3240,7 @@ html.fx-low .end-sign.write > span, html.fx-low .end-sign.write > span::after { 
 /* 已解锁也留一行：同排两张卡高度一致，且不用猜「没写价格是买过了还是漏了」 */
 .vow-card .vc-unlock.owned { color: #7fae92; }
 .vow-card.hero { border-color: rgba(232, 196, 106, 0.45); }
-.vow-hint { margin-top: 13px; font-size: var(--fs-tag); color: var(--muted); letter-spacing: 1px; }
+.vow-hint { margin-top: 8px; font-size: var(--fs-tag); color: var(--muted); letter-spacing: 1px; }
 
 /* 誓约主色（data.js vows[].accent）：卡片顶一条 3px 的主色，徽记/卡名跟着染——
    六条誓约在缩略档也能一眼分开，不必逐张读描述。--vy 由 JS 写在卡上。 */
@@ -3306,7 +3277,7 @@ html.fx-low .end-sign.write > span, html.fx-low .end-sign.write > span::after { 
 .vow-flash .vf-body b { font-size: var(--fs-tag); letter-spacing: 1.4px; color: var(--vy, var(--gold)); font-weight: 700; }
 .vow-flash .vf-body i { font-style: normal; font-size: var(--fs-tag); line-height: 1.45; color: var(--muted); }
 /* 「余烬是什么」注释：只要还有锁着的誓约就显示（全解锁后自动收掉） */
-.vow-ember-note { font-size: var(--fs-tag); line-height: 1.6; color: var(--muted); margin: -4px 0 10px; }
+.vow-ember-note { font-size: var(--fs-tag); line-height: 1.6; color: var(--muted); margin: 0 0 9px; }
 @media (max-width: 380px) {
   .vow-cards { gap: 8px; }
   .vow-card { padding: 10px 6px; }
@@ -3496,6 +3467,17 @@ html.fx-low .end-sign.write > span, html.fx-low .end-sign.write > span::after { 
   border-top-color: rgba(232, 196, 106, 0.4);
 }
 /* 首局的锁卡是展柜（点不动）：不给悬停高亮、不给手型——能亮的是能点的，别让手指先答应 */
+/* 买得起但还没买：实线金边 + 亮名（与「灰虚线＝买不起」一眼分得开）。
+   2026-12-03：原先靠卡底那句「点一下买下」说明，五张卡各写一遍——同一句话的五遍回声，
+   删字之后必须留一个不靠字的信号，否则玩家看不出这三张能点。 */
+.vow-card.locked.can {
+  border-style: solid;
+  border-color: rgba(232, 196, 106, 0.46);
+  border-top-color: var(--vy, rgba(232, 196, 106, 0.7));
+  background: linear-gradient(180deg, rgba(28, 26, 22, 0.96), rgba(11, 11, 15, 0.97));
+}
+.vow-card.locked.can .vc-name { color: #c9b184; }
+.vow-card.locked.can:hover, .vow-card.locked.can.focus { border-color: rgba(232, 196, 106, 0.72); }
 .vow-card.locked.shelf { cursor: default; }
 .vow-card.locked.shelf:hover { border-color: rgba(126, 136, 154, 0.3); border-top-color: rgba(126, 136, 154, 0.3); }
 .vow-card.locked .vc-unlock.shelf { color: var(--dim); }
