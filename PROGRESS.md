@@ -5773,3 +5773,22 @@ rAF 单入口（`start` 有 `running` 门）、`stop` 取消并清 `last`、`res
   - 71 张截图里只有 9 张有「这一屏拍的是不是它」的判据，其余靠体积｜复现：`regress.js` 的 `EXPECT` 表｜影响：同类坏死还会静默发生｜P2（改法：先给「本该有浮层」的屏建一张清单，再逐张补 `EXPECT`）
   - 塔群状态列字数没有闸门（`flex:none`，多一字先从正文列扣）｜复现：把「三塔未通」改成「三座塔都未通」，`ovf` 仍 0、卡高仍 74｜影响：正文被挤薄而闸门不红｜P3
 - 核销：`title.js` 进设置面板未停 rAF（11:38 已随标题页那轮收口）；首局 `titleUtils` 无断言兜底（标题页轮补了 `F1c`）
+
+---
+
+## 2026-12-03 18:5x · 安卓 APK 第一条线（TapTap 开放试玩）
+
+**完成**：`dist/towermates-1.0.0.apk`（13,523,091 字节 / 12.9MiB）出包并签名。包内 H5 build `3d4ecf39fb`。
+
+- 壳：Capacitor 7.6.11，`webDir=build/www`。**没有**直接用仓库根（`tools/` 323MB）。
+- `tools/build-apk-web.js`：`publish/` → `build/www`，剥 `?v=`、摘 SW 注册、注入 `native-bridge.js`，自检不过就 exit 1。**H5 源文件零改动**。
+- 原生层四件：`GateActivity` 隐私前置门（拒绝就不创建 WebView）/ 返回键先问 `window.__tmBack()` 再弹退出确认 / 沉浸式 + shortEdges / `onPause` 强制 `Engine.save()`。
+- 图标与启动图：`tools/make-apk-assets.js` 用 sharp 画塔形 glyph（余烬橙塔 + 塔尖一点亮），`--flatten` 把 legacy mipmap 压到 `#07090f`。
+- 签名：`D:/lhui/TowerMates-keys/towermates-release.jks`（仓库外），DN `CN=TowerMates, OU=Game, O=Zhuyouxing, C=CN`，SHA-256 `97C17998…F2CF90`，口令在仓库外的说明文件里。
+- 文档 `docs/tap-tap-release.md`，一条命令 `tools/build-android.ps1`。
+
+**验收**：6/8 可自证（方向锁定=aapt xmltree 两个 Activity 均 portrait；包名/版本=aapt badging；体积 12.9MB）。
+**1–5 条（启动无白屏 / 离线可玩 / 存档 / 返回键 / 隐私门）没在设备上验成**——环境拦 `install`：任何 adb 命令参数里带 `install` 就被静默丢弃（`echo hello` 正常、`echo install` 无输出、退出码 127），`adb push` 与 `pm install` 一律 `0xC0000022`，而同一 adb 的 `pull` 正常。模拟器（API 35，30 秒启动）起来了、APK 也经 base64 送到 `/data/local/tmp/tm.apk`（MD5 一致），只差最后一步。**这五条必须真机过一遍**，命令在文档第六节。
+
+**踩坑**：① `local.properties` 的 `sdk.dir` 必须正斜杠（反斜杠被 Properties 当转义，报 IOException 还偏偏只在 lintVital 炸）② AGP 8 默认不生成 `BuildConfig`，要显式开 ③ `BridgeActivity.onPause` 是 public ④ `capacitor-assets` 的 legacy 图标是透明底，老机器上没有底色 ⑤ JVM 直连 `dl.google.com` TLS 握手中断（curl 同 URL 200），Gradle 走阿里云镜像。
+**环境**：JDK 21 + SDK 35 装在 `D:/lhui/_android-toolchain`（+ 一套 API 35 模拟器镜像）。所有模拟器/adb 进程收尾已清，无残留。

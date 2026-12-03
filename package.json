@@ -1,0 +1,19 @@
+{
+  "name": "towermates",
+  "version": "1.0.0",
+  "private": true,
+  "description": "余烬魔塔 · TowerMates —— Android 壳（H5 仍是唯一事实源，壳只负责装进 APK）",
+  "scripts": {
+    "apk:web": "node tools/build-apk-web.js",
+    "apk:sync": "npm run apk:web && cap sync android",
+    "apk:build": "npm run apk:sync && cd android && gradlew.bat assembleRelease"
+  },
+  "dependencies": {
+    "@capacitor/core": "^7.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/assets": "^3.0.5",
+    "@capacitor/cli": "^7.0.0"
+  }
+}

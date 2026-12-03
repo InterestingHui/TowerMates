@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Base application theme.
+         全屏深色：底色＝游戏首帧的底色，系统栏透明，刘海走 shortEdges（env(safe-area-inset-*) 才有值）。 -->
+    <style name="AppTheme" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/tm_boot_bg</item>
+        <item name="colorPrimaryDark">@color/tm_boot_bg</item>
+        <item name="colorAccent">@color/tm_gold</item>
+        <item name="windowActionBar">false</item>
+        <item name="windowNoTitle">true</item>
+        <item name="android:windowBackground">@color/tm_boot_bg</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+    </style>
+
+    <style name="AppTheme.NoActionBar" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="windowActionBar">false</item>
+        <item name="windowNoTitle">true</item>
+        <item name="android:background">@null</item>
+    </style>
+
+    <!-- 启动窗口：Theme.SplashScreen 画完 splash 之后交棒给 AppTheme，
+         中间不会回落到系统默认白底。 -->
+    <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
+        <item name="android:background">@drawable/splash</item>
+        <item name="windowSplashScreenBackground">@color/tm_boot_bg</item>
+        <item name="postSplashScreenTheme">@style/AppTheme</item>
+    </style>
+
+    <!-- 隐私门前那一屏：原生 Activity，不加载 AppCompat，也不加载 WebView -->
+    <style name="TmGate" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/tm_boot_bg</item>
+        <item name="android:colorAccent">@color/tm_gold</item>
+        <item name="android:statusBarColor">@color/tm_boot_bg</item>
+        <item name="android:navigationBarColor">@color/tm_boot_bg</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+
+    <!-- 退出确认框：跟着游戏配色走，不用系统默认的浅色弹窗 -->
+    <style name="TmDialog" parent="@android:style/Theme.Material.Dialog.Alert">
+        <item name="android:windowBackground">@drawable/tm_dialog_bg</item>
+        <item name="android:textColorPrimary">@color/tm_text</item>
+        <item name="android:textColorSecondary">@color/tm_text_dim</item>
+        <item name="android:colorAccent">@color/tm_gold</item>
+    </style>
+</resources>

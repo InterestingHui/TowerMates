@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 与 H5 的 <meta name="theme-color"> 同一个值：冷启动到首帧之间不该出现第二种底色，
+         否则就是玩家嘴里那块「白屏」。 -->
+    <color name="tm_boot_bg">#07090f</color>
+    <color name="tm_gold">#e0a13c</color>
+    <color name="tm_text">#e8e2d4</color>
+    <color name="tm_text_dim">#9aa0ab</color>
+    <color name="tm_panel">#12161f</color>
+</resources>

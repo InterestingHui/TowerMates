@@ -6,3 +6,21 @@ tools/out/
 tools/art-test/
 _backup/
 .floors.tmp
+
+# ---------- Android / Capacitor ----------
+node_modules/
+build/
+dist/
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+# 签名口令与密钥库：密钥库本身在仓库外（D:/lhui/TowerMates-keys）
+android/keystore.properties
+android/*.jks
+android/*.keystore
+# cap sync 每次都重灌，别进版本库（10MB 的重复拷贝）
+android/app/src/main/assets/public/
+android/app/src/main/assets/capacitor.config.json
+android/app/src/main/assets/capacitor.plugins.json
+android/capacitor-cordova-android-plugins/build/

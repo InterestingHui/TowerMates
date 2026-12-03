@@ -15,6 +15,22 @@ node tools/serve.js 8799 .     # 或 python -m http.server 8799
 
 直接双击 `index.html` 也能玩。
 
+## 安卓 APK（TapTap 开放试玩）
+
+网页版之外，同一份 H5 还打成一个可安装的安卓包：**纯离线、无内购、无广告、无统计 SDK**，目标包体 30MB 以内。
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools/build-android.ps1
+# 产物：dist/towermates-1.0.0.apk
+```
+
+- 壳用 Capacitor 7，`android/` 是完整工程。`webDir` 指 **`build/www`**，不是仓库根——根目录里 `tools/` 有 300MB+ 的量具，塞进去包就废了。
+- `build/www` 由 `node tools/build-apk-web.js` 从 `publish/` 生成：剥掉资源指纹 `?v=`、摘掉 Service Worker 注册、注入 `js/native-bridge.js`，并做一遍「外链 0 条 / 引用全落地」自检。**H5 源文件一个字不改**，线上版照旧独立运行。
+- 原生层只做四件事：隐私前置页（不同意就不创建 WebView，天然满足「拒绝不初始化存储」）、物理返回键（先关浮层，关不掉才弹退出确认）、沉浸式安全区、退到后台强制落盘。
+- 环境：JDK 21 + Android SDK 35，本机在 `D:\lhui\_android-toolchain`。Gradle 走阿里云镜像（这台机器 JVM 直连 dl.google.com 会 TLS 握手中断，curl 却是通的）。
+- 签名密钥库在仓库外 `D:\lhui\TowerMates-keys\towermates-release.jks`，**丢了就再也无法在 TapTap 更新同一个应用**。
+- 详细步骤、签名信息与八条验收：`docs/tap-tap-release.md`。
+
 ## 操作
 
 - `↑↓←→` / `WASD` 走一格（长按连走）；点击格子自动寻路，路上被怪挡住会走过去开打。

@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application
+        android:allowBackup="false"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:hardwareAccelerated="true"
+        android:largeHeap="true"
+        android:resizeableActivity="false"
+        android:usesCleartextTraffic="false"
+        android:theme="@style/AppTheme">
+        <!-- 启动入口是隐私门：同意之后才创建 WebView。
+             这样「拒绝」时游戏代码一行都没跑过，天然满足「拒绝则不初始化任何本地存储」。 -->
+        <activity
+            android:name=".GateActivity"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:theme="@style/TmGate"
+            android:screenOrientation="portrait"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation"
+            android:name=".MainActivity"
+            android:label="@string/title_activity_main"
+            android:theme="@style/AppTheme.NoActionBarLaunch"
+            android:launchMode="singleTask"
+            android:screenOrientation="portrait"
+            android:exported="false"
+        />
+
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" />
+        </provider>
+    </application>
+
+    <!-- 权限
+         INTERNET 是 Capacitor 模板自带的，为 WebView 内部的 localhost 服务放行。
+         游戏本身不发任何网络请求（www 产物已静态核过：外链请求 0 条），也不接广告/统计 SDK。
+         想彻底摘掉：删掉下面这行 → 真机验证一局能进能存档 → 再发布。
+         没真机验证前先留着——摘错了的表现是白屏，代价太大。 -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- 设置里的「震动反馈」走 navigator.vibrate；WebView 里没有这条权限就是静默失效 -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+
+    <uses-feature android:name="android.hardware.touchscreen" android:required="true" />
+</manifest>
