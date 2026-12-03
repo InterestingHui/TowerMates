@@ -8,6 +8,18 @@
   const View = window.View;
   const $ = (id) => document.getElementById(id);
 
+  // 键盘提示的可见性（2026-12-04 自动轮）：`或按 1–4` / `也可按 1 / 2 / 3` 是给键盘用户补的暗能力，
+  // 但手机没有数字键——这两句占着面板底部唯一一行，触屏读到的是做不出反应的指令。
+  // 判据用输入能力而不是 UA：`(hover:hover) and (pointer:fine)` 在真触屏（手机/平板/开发者工具的手机仿真）
+  // 是 false，在带鼠标的桌面是 true。取不到 matchMedia（老浏览器 / Node）时按「有键盘」写，保持旧行为。
+  // 为什么不做成「按下键盘后再显示」：那行是开打前最后一次决策的说明，等玩家先按错一次才给提示没意义。
+  const canKeyHint = () => {
+    try {
+      if (!window.matchMedia) return true;
+      return window.matchMedia('(hover:hover) and (pointer:fine)').matches;
+    } catch (e) { return true; }
+  };
+
   let shopOpen = false;
   let endShown = false;
   let typing = null;
@@ -3476,6 +3488,7 @@
       choices: echo.pending ? (s.flags['ringChoices_' + echo.chapter] || []) : [],
       owned: Engine.rings(),
       rings: D.rings,
+      canKey: canKeyHint(),
     });
     paintPanelScene(el.echoScene, ECHO_SCENE[Math.max(0, Math.min(3, echo.chapter - 1))] || 'namewall');
     el.echoKicker.textContent = m.kicker;
@@ -3610,7 +3623,7 @@
         // 2026-11-24 22:4x 加练·叙事：首遇那一次由长明开口（11-20 定的「引导必须有归属」口径），
         // 之后退回通用提示行——两次都走 View.PREP_FIRST / PREP_HINT，文案不许在装配段里再抄一份。
         const first = Tips.mark('prepfirst');
-        hintEl.textContent = first ? View.PREP_FIRST(opts.length) : View.PREP_HINT(opts.length);
+        hintEl.textContent = first ? View.PREP_FIRST(opts.length, canKeyHint()) : View.PREP_HINT(opts.length, canKeyHint());
         hintEl.classList.remove('has-last');
       }
     }
