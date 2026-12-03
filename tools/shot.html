@@ -34,6 +34,9 @@
     floor5: base + '?dev=1#demo=4,5,9',
     battle: base + '?dev=1#demo=0,9,2',
     battletwice: base + '?dev=1#demo=0,9,2',
+    // 同形第二只（2026-12-04 06:xx）：形状语言那第二声「形我念过一次了」的端到端证据。
+    // 第 4 层「锈塔·第一枚齿」有两只 `{` 锈壳（同形 idolShape、同为 solid），站 (1,7) 朝下撞 (1,8)。
+    shapesame: base + '?dev=1#demo=4,1,7',
     battleblock: base + '?dev=1#demo=4,3,6',
     // 2026-11-30 05:xx：站位 (5,5) 在 46 层新图里本身就是怪格（咬齿），改站 (4,5) 朝右
     prep: base + '?dev=1#demo=3,8,5',
@@ -247,7 +250,7 @@
         const b = ov && ov.querySelector('.prep-opt[data-pick="' + kind + '"]');
         return b ? b.textContent.replace(/\s+/g, ' ').trim() : 'HIDDEN';
       };
-      if (scene === 'start' || scene === 'floor5' || scene === 'battle' || scene === 'battletwice' || scene === 'battleblock' || scene === 'prep' || scene === 'prep4' || scene === 'tanglebattle' || scene === 'guardbattle' || scene === 'threatbattle' || scene === 'shop' || scene === 'rustshop' || scene === 'tower' || scene === 'core' || scene === 'zeal' || scene === 'final' || scene === 'hudmax' || scene === 'autoprep') {
+      if (scene === 'start' || scene === 'floor5' || scene === 'battle' || scene === 'battletwice' || scene === 'shapesame' || scene === 'battleblock' || scene === 'prep' || scene === 'prep4' || scene === 'tanglebattle' || scene === 'guardbattle' || scene === 'threatbattle' || scene === 'shop' || scene === 'rustshop' || scene === 'tower' || scene === 'core' || scene === 'zeal' || scene === 'final' || scene === 'hudmax' || scene === 'autoprep') {
         if (scene === 'hudmax') {
           // 真满载（一局里可能的最挤一屏）：一局真实上限 9 件遗物（守誓之盾 / 断刃之锋 / 余烬灯芯 /
           // 无名之镜 / 层阶之钥 / 塔心石 + 三座祭坛各一件）+ 三枚锁环（第 3 章拿到罗盘那份）+ 三格徽记
@@ -405,6 +408,39 @@
           await wait(300);
           q2push('prepBlockTwice=' + prepText('block') + ' left=' + E.blockLeft());
           await pickPrep('none');
+        }
+        if (scene === 'shapesame') {
+          // 形状语言第二声（2026-12-04）：首遇某个形时老者念的是**这一只**的规则（首遇特性），
+          // 同一个形第二次出现才补一句「这个形我念过一次了」。
+          // 取景：第 4 层「锈塔·第一枚齿」有两只 `{` 锈壳（同形 idolShape、同为 solid），站 (1,7) 朝下撞 (1,8)。
+          // 布景＝一只同形已经打过：traitSeen_solid 与 shapeSeen_idolShape 已置、shapeTaught 未置。
+          // 断言走「渲染 == 模型」：DOM 里那句必须等于 View.shapeTicket 对同一组 flags 的返回，不背文案。
+          await wait(260);
+          const sS = E.state();
+          sS.flags.traitSeen_solid = true;
+          sS.flags.shapeSeen_idolShape = true;
+          delete sS.flags.shapeTaught_idolShape;
+          // 新局默认血攻太低，撞上去会被「打不过，别硬闯」直接劝退（不开战）——给一身够打的血攻
+          sS.atk = 200; sS.def = 20; sS.hp = 2000; sS.maxHp = 2000;
+          T.refreshHud();
+          const artS = (w.Renderer.__minionArt && w.Renderer.__minionArt()) || {};
+          const keyS = artS['{'] && artS['{'].f ? artS['{'].f.name : '';
+          const modelS = w.View && w.View.shapeTicket ? w.View.shapeTicket(sS.flags, keyS, false).note : 'NOVIEW';
+          w.__battleSpeed = 30;
+          w.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'ArrowDown' }));
+          await wait(450);
+          const nmS = d.getElementById('bsName');
+          const whyS = nmS && nmS.querySelector('.bs-why');
+          const txtS = whyS ? whyS.textContent.replace(/\s+/g, ' ').trim() : 'MISS';
+          const tipS = (w.GAME_DATA.TRAITS.solid || {}).tip || '';
+          q2push('shapeKey=' + (keyS || 'EMPTY') + ' shapeModel=' + (modelS || 'EMPTY'));
+          q2push('shapeNote=' + txtS);
+          // 同一块里只能有一句：特性规则不该和形状提醒一起出现（首遇才念规则）
+          q2push('shapeTraitLeak=' + (tipS && nmS && nmS.textContent.indexOf(tipS) >= 0 ? 'LEAK' : 'clean'));
+          // 排版读数：这句 26 字要落进名字块，不许被裁
+          q2push('shapeFit=' + (nmS ? (nmS.scrollHeight <= nmS.clientHeight + 1 ? 'in' : 'CLIP') : 'MISS')
+            + ' h=' + (nmS ? Math.round(nmS.getBoundingClientRect().height) : 0)
+            + ' ' + panelBudget(d));
         }
         if (scene === 'tanglebattle') {
           // 缠斗：第 5 层战前面板上的第三把打法。数值必须与引擎同源。

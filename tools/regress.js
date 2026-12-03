@@ -16,7 +16,7 @@ const CHROME_CANDIDATES = [
   'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
   'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
 ];
-const SCENES = ['start', 'play', 'bossintro', 'codexzoom', 'critters', 'minions', 'dialog', 'hint', 'stuck', 'battle', 'battleblock', 'prep', 'prep4', 'bossphase', 'bossyan', 'bossdef', 'probecard', 'altar', 'choice', 'end', 'endplain', 'board', 'challenge', 'codex', 'cfg', 'hud', 'tower', 'core', 'heart', 'stoneidle', 'vow', 'vowfirst', 'vowflash', 'event', 'eventdeep', 'gate', 'echo', 'goal', 'flow', 'showcase', 'death', 'death1', 'rustdeath', 'collection', 'adsdeath', 'adsend', 'sword', 'daily', 'dailyboard', 'dailyend', 'floor2', 'floor3', 'shop', 'echo2', 'battletwice', 'zeal', 'final', 'tanglebattle', 'guardbattle', 'threatbattle', 'hudmax', 'towers', 'rust', 'ash', 'bell', 'rustshop', 'mainmid', 'fangs', 'belltalk', 'floorcard', 'drywarn'];
+const SCENES = ['start', 'play', 'bossintro', 'codexzoom', 'critters', 'minions', 'dialog', 'hint', 'stuck', 'battle', 'battleblock', 'prep', 'prep4', 'bossphase', 'bossyan', 'bossdef', 'probecard', 'altar', 'choice', 'end', 'endplain', 'board', 'challenge', 'codex', 'cfg', 'hud', 'tower', 'core', 'heart', 'stoneidle', 'vow', 'vowfirst', 'vowflash', 'event', 'eventdeep', 'gate', 'echo', 'goal', 'flow', 'showcase', 'death', 'death1', 'rustdeath', 'collection', 'adsdeath', 'adsend', 'sword', 'daily', 'dailyboard', 'dailyend', 'floor2', 'floor3', 'shop', 'echo2', 'battletwice', 'shapesame', 'zeal', 'final', 'tanglebattle', 'guardbattle', 'threatbattle', 'hudmax', 'towers', 'rust', 'ash', 'bell', 'rustshop', 'mainmid', 'fangs', 'belltalk', 'floorcard', 'drywarn'];
 
 function run(cmd, args) {
   const r = spawnSync(cmd, args, { cwd: ROOT, encoding: 'utf8' });
@@ -1135,6 +1135,48 @@ if (!process.argv.includes('--no-shot')) {
         threatLine = `面板 ${thTxt ? '在' : '缺'} / 还剩几只与引擎同源 ${countOkT ? thNum[1] : '不符'} / 与架盾「此后 N 场」同口径 ${sameOk ? gSameNum[1] : '不符（' + gSameTxt + '）'} / 满载预算 ${budgetT ? pb6[1] + '块·' + pb6[2] + '钮·' + pb6[3] + '字' : '超或缺'}（${thTxt || '无'}）`;
         console.log((okThreat ? '✓' : '✗') + ' 本层威胁读数 ' + threatLine);
       }
+      // 同形第二声（2026-12-04）：形状语言那句「这个形我念过一次了」必须真的渲染在名字块里。
+      // 补的是 04:00 变体1 记的缺口——上一轮改了代码、加了纯函数单测，却没有一张画面证据
+      // （`battletwice` 拍的不是同形第二只）。断言只比对「DOM == View.shapeTicket」，不背文案：
+      // 文案会改，模型不会（换一种说法仍应绿，换一个判据才该红）。
+      console.log('== 附加 · 同形提醒自检 ==');
+      let okShape = true, shapeLine = '';
+      {
+        const os = require('os');
+        const readS = () => {
+          const args = [
+            '--headless=new', '--disable-gpu', '--no-sandbox', '--no-first-run', '--disable-extensions',
+            '--user-data-dir=' + path.join(os.tmpdir(), 'tm-shape-' + process.pid),
+            '--virtual-time-budget=30000',
+            '--dump-dom', 'http://127.0.0.1:' + PORT + '/tools/shot.html?scene=shapesame',
+          ];
+          const q = spawnSync(chrome, args, { encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 });
+          const m = /<pre id="err">([\s\S]*?)<\/pre>/.exec(q.stdout || '');
+          return m ? m[1] : '';
+        };
+        let outS = readS();
+        if (outS.indexOf('shapeNote=') < 0) outS = readS();
+        const km = /shapeKey=(\w+) shapeModel=([^\r\n]*)/.exec(outS);
+        const nm = /shapeNote=([^\r\n]*)/.exec(outS);
+        const keyS = km ? km[1] : '';
+        const modelS = km ? km[2].trim() : '';
+        const noteS = nm ? nm[1].trim() : '';
+        // 形的身份必须是画面上那一个（与 Renderer 画剪影读同一张表），不是另抄一份形状名
+        const keyOk = keyS === 'idolShape';
+        const noteOk = noteS !== '' && noteS !== 'MISS' && noteS === modelS;
+        // 同一块里只能有一句：首遇特性规则不该和形状提醒同时出现
+        const leakOk = /shapeTraitLeak=clean/.test(outS);
+        const fm = /shapeFit=(in|CLIP) h=(\d+) panelBlocks=(\d+) panelButtons=(\d+) panelChars=(\d+)/.exec(outS);
+        const fitOk = !!fm && fm[1] === 'in' && Number(fm[2]) > 0;
+        // 第 4 层面板实测 5 块 / 0 钮 / 58 字：上限给到 7 块 80 字（能抓到「又塞回去一块」）
+        const budgetOk = !!fm && Number(fm[3]) <= 7 && Number(fm[4]) === 0 && Number(fm[5]) <= 80;
+        okShape = keyOk && noteOk && leakOk && fitOk && budgetOk;
+        shapeLine = '形 ' + (keyS || '缺') + ' / 渲染==模型 ' + (noteOk ? '是' : '否（' + (noteS || '空') + '）')
+          + ' / 同块不混特性规则 ' + (leakOk ? '是' : '否')
+          + ' / 名字块不被裁 ' + (fitOk ? fm[2] + 'px' : '否')
+          + ' / 预算 ' + (budgetOk ? fm[3] + '块·' + fm[4] + '钮·' + fm[5] + '字' : '超或缺');
+        console.log((okShape ? '✓' : '✗') + ' 同形第二声 ' + shapeLine);
+      }
       // 横屏留一张目视证据（闸门里只有数字断言，排版错乱还得看眼睛）
       {
         const os = require('os');
@@ -1614,7 +1656,7 @@ if (!process.argv.includes('--no-shot')) {
       const ptsize = run(process.execPath, ['tools/portrait-size-check.js']);
       const okPtSize = ptsize.code === 0;
       console.log((okPtSize ? '✓' : '✗') + ' portrait-size-check.js' + (okPtSize ? '' : '\n' + ptsize.out));
-      const all = okFuzz && okCheck && okSim && okSkip && okRoute && okTest && okCode && okBsim && okOd && okUi && okTrail && okSmoke && okStable && okPtSize && okProbe && okAds && okGeom && okBdGeom && okTopbar && okIntro && okWxb && okNew && okWx && okSwordGate && okRnote && okLnote && okWho && okBdTip && okPace && okDaily && okVowFirst && okZeal && okFinal && okAutoPrep && okPip && okTangle && okGuard && okThreat && okVp && okVm && okTap && okContrast && okMotion && okSfx && okRm && okErr && okSto && okTime && okTab && okTower2 && bad === 0;
+      const all = okFuzz && okCheck && okSim && okSkip && okRoute && okTest && okCode && okBsim && okOd && okUi && okTrail && okSmoke && okStable && okPtSize && okProbe && okAds && okGeom && okBdGeom && okTopbar && okIntro && okWxb && okNew && okWx && okSwordGate && okRnote && okLnote && okWho && okBdTip && okPace && okDaily && okVowFirst && okZeal && okFinal && okAutoPrep && okPip && okTangle && okGuard && okThreat && okShape && okVp && okVm && okTap && okContrast && okMotion && okSfx && okRm && okErr && okSto && okTime && okTab && okTower2 && bad === 0;
       if (!all) console.log('  闸门明细:', JSON.stringify({ okCheck, okSim, okSkip, okRoute, okTest, okCode, okBsim, okOd, okUi, okTrail, okSmoke, okProbe, probeA3, okAds, adsLine, okGeom, geomLine, okBdGeom, bdGeomLine, okTopbar, topbarLine, okIntro, introLine, okWxb, wxbLine, okNew, newLine, okWx, okSwordGate, okRnote, rnoteLine, okLnote, lnoteLine, okWho, whoQ, okBdTip, bdTipLine, okPace, paceLine, okDaily, dailyLine, okVowFirst, vowFirstLine, okZeal, zealLine, okFinal, finalLine, okAutoPrep, autoPrepLine, okPip, pipLine, okTangle, tangleLine, okGuard, guardLine, okThreat, threatLine, okVp, vpLine, okVm, vmLine, okTap, tapLine, okContrast, contrastLine, okMotion, motionLine, okSfx, sfxLine, okRm, rmLine, okErr, errLine, okSto, stoLine, okTime, timeLine, okTab, tabLine, okTower2, towerLine, okFuzz, fzMax, bad }));
       console.log(all ? '✓ 质量闸门通过' : '✗ 质量闸门有失败项');
       process.exit(all ? 0 : 1);
