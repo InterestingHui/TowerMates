@@ -89,6 +89,7 @@
 | 用户@16:35 | [已收·含部署] **46 层地图重做**：布局改为「房间 + 声明式连接」，密度 0.66→0.51、房间 2.8→5.1、空地 22→10、死路 0.4→0.8，空间分 11→70（38/46 及格）；新增 spatial-audit/draft/rooms-view/door-audit 四把尺子；终局血量 62.6%→40.4% | 17:20 | tools/{layouts,plans,forge,spatial-audit,draft,rooms-view,door-audit}.js / js/data.js / tools/{shot,trait-check,newplayer-check,vp-modal-check}.html |
 | 用户@10:59 | [已收·含部署] **内容密度重做 + 暗墙**：调研经典魔塔五条设计律后，怪 4.5→10.2 只/层（击杀 173→422）、加暗墙机制（6 层隐藏宝库）、强度按深度排序；终局 43.0% | 11:20 | tools/{forge,plans}.js / js/{data,engine,render}.js / tools/{shot,vp-modal-check}.html |
 | 用户@11:19 | [已收·含部署] **全做**：钥匙经济（门 11→22）+ 目标链闸门（5 层锁主路）+ 区域物价（四档 ×1~1.75）+ 剪环宝库（vault 自动造割点）；终局 48.1% | 11:40 | tools/{forge,plans}.js / js/{data,engine}.js / tools/ui-test.js |
+| 用户@15:35 | [已收·含部署] **46 层怪物与节奏重做**：每层四种角色（加攻/加防/只能加攻/加血或绕）、红蓝宝石分家（11→79 颗）、节奏表 sweep/new/drill/spike/rest；每层怪 4.5→10.2、种 2.2→3.6、全塔 470；终局 63.1% | 17:12 | tools/{monster-gen,replan,plans,forge}.js / js/{data,render}.js / docs/DESIGN-LEVELS-2026-12-03.md |
 | 自动@17:45 | [已收] 六版地图落地核数（check/engine/code/sim/spatial 五件对齐账本）+ 变体1 换视角诊断（楼层卡 tip vs 新几何，查出 4 硬 1 弱）+ 加练游戏性焦点B（首分钟 12 步 / 40.2 秒对白·只读） | 18:13 | PROGRESS.md |
 | 自动@18:53 | [已收] 楼层卡 tip/note 按七版几何重写（4/8/12/15/18 + 塔脊 42）+ forge 写入锚点 CRLF 守卫（旧段被整份复制 1761→3212 行）+ 加练社交（22→46 折算四段塔号守恒）+ 变体2 校准（gate-audit 46 层过，抓出第 45 层终极锁可绕） | 19:26 | tools/{plans,forge,code-test}.js / js/data.js / PROGRESS.md |
 | 自动@20:02 | [已收] 加练叙事（序章重写后口径复核·只读，抓出结局句「才求得动你」过期）+ 变体6 节奏审计（首 80 秒对白 59.6s） | 20:26 | PROGRESS.md / 工作日志 |
