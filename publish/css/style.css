@@ -3313,6 +3313,20 @@ html.fx-low .end-sign.write > span, html.fx-low .end-sign.write > span::after { 
   margin-left: 4px;
   vertical-align: 1px;
 }
+/* 世界戳（2026-12-04 02:xx）：金色是「誓约 / 珍稀」的语汇，旧世界这条是**免责说明**，
+   用灰档（--muted2）+ 虚线边，避免读成又一个身份徽记。
+   **必须独占一行**：名字列在 320 档只有 37–41px 且 `nowrap`，跟着名字排会被省略号一起吃掉——
+   实测 320 档标签排在 160–189px（列到 106px），也就是玩家在窄屏上根本看不到「旧版」两个字。
+   独占一行后高度与 `.bd-rnote` 那一类「第二行」相同，不会把行距顶出新档。 */
+.bd-vowtag.is-world {
+  display: inline-block;
+  margin: 2px 0 0;
+  padding: 1px;          /* 360 档名字列只有 27px：`旧版` 两字 + 左右各 3px 内边距就溢出 2px */
+  white-space: nowrap;
+  color: var(--muted2);
+  border-style: dashed;
+  border-color: rgba(169, 179, 199, 0.4);
+}
 
 .bd-empty {
   padding: 22px 10px;

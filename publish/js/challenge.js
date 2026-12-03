@@ -7,11 +7,12 @@
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.Challenge = api;
 })(typeof window !== 'undefined' ? window : globalThis, function () {
+  const PREFIX9 = 'TM9.';
   const PREFIX8 = 'TM8.';
   const PREFIX7 = 'TM7.';
   const PREFIX6 = 'TM6.';
   const PREFIX5 = 'TM5.';
-  const PREFIX = PREFIX8;
+  const PREFIX = PREFIX9;
   const PREFIX4 = 'TM4.';
   const PREFIX3 = 'TM3.';
   const isNode = typeof window === 'undefined' && typeof Buffer !== 'undefined';
@@ -83,10 +84,20 @@
   //      floor 5 → 7，朋友的深度直接读错；更糟的是「贴自己的码」守卫（`View.sameRun` 逐字段比 floor）
   //      从此永远比不上，自己刷自己的榜又通了。v8 把刻度写进码：解出来带 `fs: FLOOR_SCALE`，
       //      `adopt` 一见就原样放行。v7 及更老的码仍按 22 刻度折算（那段窗口的码确实都是老刻度）。
+  // v9 = v8 + **世界戳**（2026-12-04 02:xx 加练 社交那条「世界戳到期」）：
+  //      `fs` 只记**几何刻度**（46 层这个数字），不记**数值世界**（怪物/宝石/攻防曲线）。
+  //      2026-12-03 16:55 的 46 层怪物重做把同一批层号换了一整套数值，两边的 46 层
+  //      在榜上完全不可比（一局的 63% 终局承伤换到另一边是另一个难度）。码里原本一个字段都不差
+  //      ⇒ 旧世界的成绩贴进来照样跟新世界排在一起，玩家看到的是「我算过的那个数被别人的尺子量了」。
+  //      所以末段加一个世界号：`WORLD` 是**当前**世界，码里带出码那一刻的世界号；
+  //      与 `fs` 分开两个字段（`fs` 答「层号是哪种刻度」，`w` 答「数值是哪一版」），别复用。
+  //      加世界的时机点：**数值世界一改就 +1**（怪物数值 / 宝石投放 / 攻防曲线三者任一）。
+  //      未加戳的 v8 及更老：都产自 2026-12-03 之前 ⇒ 一律读成世界 1（与 `fs` 的老码折算同一口径）。
+  const WORLD = 2;
   function encode(sum) {
     const s = sum || {};
     const raw = [
-      8,
+      9,
       END_CODE(s.ending),
       text(s.vow || 'none', 16).replace(/\./g, ''),
       clamp(s.floor, 0, 99),
@@ -98,6 +109,7 @@
       MARGIN_CODE[s.margin] || '',
       dayCode(s.daily),
       nameOf(s.name),
+      WORLD,
     ].join('.');
     return PREFIX + b64encode(raw)
       .replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
@@ -107,12 +119,27 @@
     const raw = String(code == null ? '' : code).trim().replace(/\s+/g, '');
     if (!raw || raw.length > 400) return null;
     try {
+      // v9：v8 + 末段世界戳（数值世界的版本号；`fs` 记的是层号刻度，两者分开）
+      if (raw.indexOf(PREFIX9) === 0) {
+        const p = base(raw, PREFIX9);
+        if (p.length !== 13 || Number(p[0]) !== 9) return null;
+        return {
+          version: 9, legacy: false, fs: FLOOR_SCALE, world: clamp(p[12], 1, 99),
+          ending: CODE_END(p[1]),
+          vow: text(p[2], 16) || 'none',
+          floor: clamp(p[3], 0, 99), level: clamp(p[4], 0, 99),
+          steps: clamp(p[5], 0, 999999), time: clamp(p[6], 0, 999999),
+          seal: CODE_SEAL[text(p[7], 1)] || '', goals: clamp(p[8], 0, 99),
+          margin: MARGIN_CODE[text(p[9], 1)] || '', daily: dayKey(p[10]),
+          name: nameOf(p[11]),
+        };
+      }
       // v8：v7 + 刻度戳（解出来就带 fs，adopt 不再折算）
       if (raw.indexOf(PREFIX8) === 0) {
         const p = base(raw, PREFIX8);
         if (p.length !== 12 || Number(p[0]) !== 8) return null;
         return {
-          version: 8, legacy: false, fs: FLOOR_SCALE,
+          version: 8, legacy: false, fs: FLOOR_SCALE, world: 1,
           ending: CODE_END(p[1]),
           vow: text(p[2], 16) || 'none',
           floor: clamp(p[3], 0, 99), level: clamp(p[4], 0, 99),
@@ -243,13 +270,17 @@
     if (n <= 9) return n + 7;
     return Math.min(FLOOR_SCALE, n + 17);
   };
+  // 世界戳是读取侧的事（同 `fs`）：`decode` 只解出码里写了什么，`adopt` 才判「这份成绩与
+  // 现在这版数值是不是同一条尺子」。`staleWorld` 为真 ⇒ 收下但不进同一档排序（榜单那边打标）。
   function adopt(d) {
     if (!d) return null;
-    if (d.fs === FLOOR_SCALE) return d;   // 已经迁过：不再折算第二次
+    const world = d.world || 1;
+    const staleWorld = world !== WORLD;
+    if (d.fs === FLOOR_SCALE) return Object.assign({}, d, { world, staleWorld });   // 已经迁过：不再折算第二次
     let f = Math.round(d.floor || 0);
     if (d.version <= 5 && f === 13) f = 22;   // 13 层时代的塔顶
-    return Object.assign({}, d, { floor: map22to46(f), fs: FLOOR_SCALE });
+    return Object.assign({}, d, { floor: map22to46(f), fs: FLOOR_SCALE, world, staleWorld });
   }
 
-  return { encode, decode, adopt, nameOf, PREFIX, SEAL_CODE, CODE_SEAL, FLOOR_SCALE, END_CODE, CODE_END, recordEnd };
+  return { encode, decode, adopt, nameOf, PREFIX, SEAL_CODE, CODE_SEAL, FLOOR_SCALE, WORLD, END_CODE, CODE_END, recordEnd };
 });
