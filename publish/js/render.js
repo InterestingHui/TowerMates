@@ -965,6 +965,27 @@
     w: { c: '构', f: pendulumShape, idle: ['swing'] },   // 摆锤：吊杆 + 偏一侧的锤
     g: { c: '亡', f: ravenShape, idle: ['tilt', 'hop'] },   // 停摆鸦：回头看的鸟
     G: { c: '魂', f: candleShape, idle: ['flicker'] },   // 烛：烛台光焰（ghost 不画瞳）
+    // 2026-12-03 五种角色的新怪：同类共享轮廓、用族色区分。
+    // 甲壳系（加防就白送）：锈壳 / 灰壳 / 钟壳 / 齿轮人 / 石俑
+    '{': { c: '构', f: shellShape, idle: ['shudder', 'sink'] },
+    ':': { c: '构', f: shellShape, idle: ['shudder', 'sink'] },
+    '[': { c: '构', f: shellShape, idle: ['shudder', 'sink'] },
+    '^': { c: '构', f: shellShape, idle: ['shudder', 'sink'] },
+    '%': { c: '构', f: shellShape, idle: ['shudder', 'sink'] },
+    // 僧系（无视防御，只能加攻速杀）：灰烬僧 / 钟妖僧 / 香灰僧
+    ',': { c: '亡', f: monkShape, idle: ['drift'] },
+    ']': { c: '亡', f: monkShape, idle: ['drift'] },
+    '-': { c: '亡', f: monkShape, idle: ['drift'] },
+    // 兽系（血厚，连击，硬打亏）：锈牙 / 炉爪 / 发条犬 / 碑犬 / 刻痕兽
+    '}': { c: '兽', f: beastShape },
+    ';': { c: '异', f: beastShape },
+    _: { c: '构', f: beastShape },
+    '=': { c: '兽', f: beastShape },
+    '+': { c: '兽', f: beastShape },
+    // 蜂（一回合解决）：铁蜂
+    '`': { c: '异', f: waspShape, idle: ['flutter'] },
+    // 锁鼠沿用锈鼠的轮廓——它本来就是同一族
+    '*': { c: '兽', f: ratShape },
   };
   function batShape(c, s, L) {
     c.beginPath();
@@ -1366,6 +1387,91 @@
     c.quadraticCurveTo(0, 3 * s, -3.5 * s, 9 * s);
     c.closePath(); c.fill();
     eyes(c, -4.4, 4.4, -0.5, 1.25, L);
+  }
+  // ---- 2026-12-03 新增的四个「角色」造型 ----
+  // 设计意图：**同一角色在不同塔里共享轮廓、只换配色**。玩家学会「这个拱背的是甲虫，堆防就能白送」
+  // 之后，在灰塔、钟塔、无名塔看到同形状的东西会立刻知道该加什么点——这是可学习的视觉语言，
+  // 比 15 只各画一张更好认。四张分别对应：甲壳（加防）/ 僧（加攻）/ 兽（加血或绕）/ 蜂（速杀）。
+  function shellShape(c, s, L) {
+    // 甲壳：一道拱背压到地上，中间一道缝，两侧各一条短腿。
+    c.beginPath();
+    c.moveTo(-12 * s, 8 * s);
+    c.quadraticCurveTo(-13 * s, -4 * s, -5 * s, -8 * s);
+    c.quadraticCurveTo(0, -10 * s, 5 * s, -8 * s);
+    c.quadraticCurveTo(13 * s, -4 * s, 12 * s, 8 * s);
+    c.lineTo(6 * s, 8 * s);
+    c.quadraticCurveTo(0, 4 * s, -6 * s, 8 * s);
+    c.closePath(); c.fill();
+    // 背缝：一条细线，缩到 32px 也不糊
+    c.beginPath();
+    c.moveTo(0, -9 * s);
+    c.lineTo(0, 2 * s);
+    c.lineWidth = Math.max(1, 1.6 * s);
+    c.strokeStyle = 'rgba(0,0,0,0.35)';
+    c.stroke();
+    eyes(c, -4.6, 4.6, 3.2, 1.1, L);
+  }
+  function monkShape(c, s, L) {
+    // 僧：兜帽罩住上半身，垂袍到地，胸口一点光（魔法类的识别点）。
+    c.beginPath();
+    c.moveTo(-10 * s, 10 * s);
+    c.lineTo(-8 * s, -2 * s);
+    c.quadraticCurveTo(-8 * s, -11 * s, 0, -11 * s);
+    c.quadraticCurveTo(8 * s, -11 * s, 8 * s, -2 * s);
+    c.lineTo(10 * s, 10 * s);
+    c.lineTo(4 * s, 10 * s);
+    c.lineTo(2.5 * s, 1 * s);
+    c.lineTo(-2.5 * s, 1 * s);
+    c.lineTo(-4 * s, 10 * s);
+    c.closePath(); c.fill();
+    // 帽檐下的一线亮光当「脸」，不画五官——僧不是人
+    c.beginPath();
+    c.ellipse(0, -3.2 * s, 4.2 * s, 1.6 * s, 0, 0, Math.PI * 2);
+    c.fillStyle = 'rgba(255,255,255,0.5)';
+    c.fill();
+    c.fillStyle = L || '#cfd6e6';
+  }
+  function beastShape(c, s, L) {
+    // 兽：低伏的四足体 + 一只立耳 + 一条向后甩的尾，剪影比狼人更矮更宽。
+    c.beginPath();
+    c.moveTo(-14 * s, 8 * s);
+    c.quadraticCurveTo(-15 * s, -1 * s, -8 * s, -4 * s);
+    c.lineTo(-6 * s, -11 * s);
+    c.lineTo(-1 * s, -4.5 * s);
+    c.quadraticCurveTo(6 * s, -6 * s, 11 * s, -1 * s);
+    c.lineTo(14 * s, 1.5 * s);
+    c.quadraticCurveTo(15 * s, 4 * s, 12 * s, 4.5 * s);
+    c.lineTo(8 * s, 6 * s);
+    c.lineTo(9 * s, 10 * s);
+    c.lineTo(5 * s, 10 * s);
+    c.lineTo(4 * s, 6.5 * s);
+    c.lineTo(-6 * s, 6.5 * s);
+    c.lineTo(-7 * s, 10 * s);
+    c.lineTo(-11 * s, 10 * s);
+    c.lineTo(-10 * s, 6 * s);
+    c.closePath(); c.fill();
+    eyes(c, -2.2, 2.2, 0.6, 1.0, L);
+  }
+  function waspShape(c, s, L) {
+    // 蜂：细腰 + 两片斜翅 + 尾部一根针。它是「一回合就能解决」的那类，剪影要显得轻。
+    c.beginPath();
+    c.ellipse(0, 2 * s, 4.6 * s, 7 * s, 0, 0, Math.PI * 2);
+    c.fill();
+    c.beginPath();
+    c.arc(0, -6.5 * s, 3.4 * s, 0, Math.PI * 2);
+    c.fill();
+    // 翅
+    c.beginPath();
+    c.ellipse(-6.5 * s, -5 * s, 6 * s, 2.6 * s, -0.5, 0, Math.PI * 2);
+    c.ellipse(6.5 * s, -5 * s, 6 * s, 2.6 * s, 0.5, 0, Math.PI * 2);
+    c.fill('evenodd');
+    // 尾针
+    c.beginPath();
+    c.moveTo(0, 8.4 * s);
+    c.lineTo(-1.6 * s, 11.6 * s);
+    c.lineTo(1.6 * s, 11.6 * s);
+    c.closePath(); c.fill();
+    eyes(c, -1.6, 1.6, -6.8, 0.8, L);
   }
   function pendulumShape(c, s, L) {
     // 钟锤：从顶上垂下来的链子 + 一颗泪滴形配重。

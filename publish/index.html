@@ -7,7 +7,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="build" content="4fe1b05529">
+<meta name="build" content="329d01b516">
 <title>余烬魔塔 · TowerMates</title>
 <!-- 稳定链接自更新 v2（2026-12-03 重写）。
      病根：服务器不给 Cache-Control，手机浏览器（尤其微信内置 webview）按启发式规则
@@ -90,17 +90,17 @@
 <!-- 分享卡：挑战链接（?rival=）是全作唯一传播路径，没有这几条时粘进微信是一条裸链接 + 灰占位图，
      点开前看不出是什么。图是 tools/sharecard.html 用无头 Chrome 渲的 1200×1200 正方卡（1:1 裁切不丢字）。
      URL 带 sharecode：裸路径在本站是 403，爬虫也得走同一个门槛。 -->
-<meta name="description" content="魔塔：四座塔四十六层、四章剧情、一枚塔心石。手机直接打开，无需下载。">
+<meta name="description" content="魔塔：四座塔四十六层、四章剧情。手机直接打开，无需下载。">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="TowerMates">
 <meta property="og:title" content="余烬魔塔 · TowerMates —— 第九十九位勇者，从今夜开始">
-<meta property="og:description" content="四座塔四十六层 · 四章剧情 · 一枚塔心石。塔里的事，没有一件是看起来的样子。手机直接打开，无需下载。">
+<meta property="og:description" content="四座塔四十六层 · 四章剧情。塔里的事，没有一件是看起来的样子。手机直接打开，无需下载。">
 <meta property="og:image" content="https://towermates.app.workbuddy.host/assets/share-card.png?sharecode=U7XMLC2NKJ&v=1201">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="1200">
 <meta property="og:url" content="https://towermates.app.workbuddy.host/?sharecode=U7XMLC2NKJ">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="css/style.css?v=4fe1b05529">
+<link rel="stylesheet" href="css/style.css?v=329d01b516">
 </head>
 <body>
 <div id="app">
@@ -190,7 +190,7 @@
 </div>
 
 <!-- 开始 · 标题页（2026-12-03 重做：全屏暗黑奇幻场景，不再是居中一块面板）
-     结构三层：① .ts-world 场景（天空 / 星 / 月蚀 / 山脊 / 塔 / 门前火光 / 雾 / 断剑）
+     结构三层：① .ts-world 主视觉（一张无字底图：雾中的塔 + 塔门一线余烬）
                ② .panel.start-panel 内容列（Logo → 菜单 → 履历）
                ③ .ts-chrome 顶栏（拉丁字标 + 设置）
      DOM 顺序按焦点排：内容列在前、齿轮在后，Tab 第一站是「开始游戏」；三者都绝对定位，
@@ -200,230 +200,16 @@
      将来做活动卡直接填进去，菜单顺序与首屏预算都不用重排。 -->
 <div class="overlay show title-screen" id="startOverlay">
   <div class="ts-world" aria-hidden="true">
-    <div class="ts-sky"></div>
-    <svg class="ts-stars" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
-      <g fill="#dbe4f4">
-        <circle cx="92" cy="88" r="1.2" opacity=".38"/><circle cx="168" cy="214" r="1" opacity=".22"/>
-        <circle cx="247" cy="60" r="1.6" opacity=".52"/><circle cx="318" cy="158" r="1" opacity=".26"/>
-        <circle cx="402" cy="96" r="1.3" opacity=".34"/><circle cx="468" cy="252" r="1" opacity=".18"/>
-        <circle cx="531" cy="46" r="1.1" opacity=".3"/><circle cx="603" cy="178" r="1.7" opacity=".46"/>
-        <circle cx="688" cy="104" r="1" opacity=".24"/><circle cx="742" cy="268" r="1.2" opacity=".26"/>
-        <circle cx="812" cy="72" r="1.4" opacity=".4"/><circle cx="884" cy="196" r="1" opacity=".2"/>
-        <circle cx="951" cy="118" r="1.8" opacity=".5"/><circle cx="1018" cy="296" r="1" opacity=".2"/>
-        <circle cx="1092" cy="84" r="1.2" opacity=".32"/><circle cx="1164" cy="206" r="1.5" opacity=".42"/>
-        <circle cx="1228" cy="126" r="1" opacity=".22"/><circle cx="1301" cy="58" r="1.3" opacity=".36"/>
-        <circle cx="1378" cy="238" r="1" opacity=".2"/><circle cx="1452" cy="112" r="1.6" opacity=".44"/>
-        <circle cx="1521" cy="322" r="1.1" opacity=".24"/><circle cx="128" cy="352" r="1" opacity=".18"/>
-        <circle cx="286" cy="396" r="1.3" opacity=".24"/><circle cx="446" cy="344" r="1" opacity=".16"/>
-        <circle cx="576" cy="418" r="1.2" opacity=".2"/><circle cx="726" cy="372" r="1" opacity=".16"/>
-        <circle cx="902" cy="438" r="1.4" opacity=".22"/><circle cx="1068" cy="386" r="1" opacity=".16"/>
-        <circle cx="1214" cy="442" r="1.2" opacity=".2"/><circle cx="1398" cy="368" r="1" opacity=".16"/>
-        <circle cx="1538" cy="462" r="1.3" opacity=".2"/><circle cx="358" cy="512" r="1" opacity=".12"/>
-        <circle cx="642" cy="548" r="1.1" opacity=".14"/><circle cx="966" cy="524" r="1" opacity=".12"/>
-        <circle cx="1322" cy="556" r="1.2" opacity=".14"/>
-      </g>
-      <g fill="#ffcf8a">
-        <circle class="ts-tw" cx="214" cy="128" r="2" opacity=".55"/>
-        <circle class="ts-tw ts-tw-b" cx="846" cy="142" r="1.7" opacity=".5"/>
-        <circle class="ts-tw ts-tw-c" cx="1286" cy="330" r="2.2" opacity=".42"/>
-        <circle cx="1112" cy="240" r="1.4" opacity=".3"/>
-        <circle cx="508" cy="286" r="1.5" opacity=".28"/>
-      </g>
-    </svg>
-    <svg class="ts-clouds" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
-      <path fill="#141a26" opacity=".55" d="M0 448 Q220 416 430 444 T860 436 T1290 448 T1600 428 L1600 488 Q1200 472 840 486 T0 480 Z"/>
-      <path fill="#1d1a24" opacity=".45" d="M0 520 Q280 490 550 516 T1090 508 T1600 524 L1600 566 Q1100 552 550 566 T0 558 Z"/>
-      <path fill="#3a2218" opacity=".26" d="M0 590 Q400 570 800 588 T1600 580 L1600 618 Q1100 606 800 616 T0 618 Z"/>
-    </svg>
-    <div class="ts-moon">
-      <svg viewBox="0 0 240 240">
-        <defs>
-          <radialGradient id="tsMoonHalo">
-            <stop offset="0" stop-color="#ffb066" stop-opacity=".22"/>
-            <stop offset=".45" stop-color="#ff8a3c" stop-opacity=".07"/>
-            <stop offset="1" stop-color="#ff8a3c" stop-opacity="0"/>
-          </radialGradient>
-          <radialGradient id="tsMoonDisc" cx=".36" cy=".3" r=".86">
-            <stop offset="0" stop-color="#96714a"/><stop offset=".55" stop-color="#60462c"/><stop offset="1" stop-color="#2c211a"/>
-          </radialGradient>
-          <clipPath id="tsMoonClip"><circle cx="120" cy="120" r="64"/></clipPath>
-        </defs>
-        <circle cx="120" cy="120" r="118" fill="url(#tsMoonHalo)"/>
-        <circle cx="120" cy="120" r="64" fill="url(#tsMoonDisc)" stroke="#e8c46a" stroke-opacity=".42"/>
-        <g clip-path="url(#tsMoonClip)" fill="#241a14" opacity=".28">
-          <ellipse cx="96" cy="96" rx="25" ry="15"/>
-          <ellipse cx="141" cy="132" rx="27" ry="17"/>
-          <ellipse cx="108" cy="158" rx="17" ry="10"/>
-          <ellipse cx="152" cy="88" rx="12" ry="9"/>
-        </g>
-        <path d="M60 148 a64 64 0 0 0 92 22" fill="none" stroke="#ffd9a0" stroke-opacity=".4" stroke-width="1.6"/>
-        <circle cx="120" cy="120" r="64" fill="none" stroke="#05070c" stroke-opacity=".5" stroke-width="1"/>
-      </svg>
-    </div>
-    <svg class="ts-ridges" viewBox="0 0 1600 420" preserveAspectRatio="xMidYMax slice">
-      <path fill="#0a0e18" d="M0 250 L70 220 L120 238 L190 196 L250 224 L330 178 L400 214 L470 186 L540 220 L620 170 L700 210 L780 184 L860 218 L940 190 L1020 222 L1100 176 L1180 214 L1260 192 L1340 226 L1420 200 L1500 232 L1600 204 L1600 420 L0 420 Z"/>
-      <path fill="#070b13" d="M0 300 L80 276 L150 294 L230 250 L300 286 L380 262 L460 292 L540 268 L620 300 L700 270 L790 296 L870 264 L960 298 L1040 272 L1130 300 L1220 274 L1310 302 L1400 280 L1500 306 L1600 282 L1600 420 L0 420 Z"/>
-      <path fill="#04060a" d="M0 352 L90 330 L180 348 L270 322 L360 350 L450 334 L540 356 L640 336 L730 360 L820 340 L920 362 L1010 344 L1100 366 L1200 346 L1300 368 L1400 350 L1500 372 L1600 356 L1600 420 L0 420 Z"/>
-      <g stroke="#04060a" stroke-width="4" stroke-linecap="round" fill="none" opacity=".92">
-        <path d="M250 302 v-44 M250 278 l-15 -19 M250 286 l17 -23"/>
-        <path d="M1291 320 v-52 M1291 294 l-17 -21 M1291 302 l19 -25"/>
-        <path d="M1438 338 v-34 M1438 320 l-12 -15 M1438 326 l13 -17"/>
-      </g>
-    </svg>
-    <div class="ts-heat"></div>
-    <div class="ts-tower">
-      <svg viewBox="0 0 320 900" preserveAspectRatio="xMidYMax meet">
-        <defs>
-          <linearGradient id="tsTowerBody" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="#0d1320"/><stop offset=".42" stop-color="#080b13"/><stop offset="1" stop-color="#04060a"/>
-          </linearGradient>
-          <linearGradient id="tsTowerRim" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="#3a4a63"/><stop offset=".55" stop-color="#1d2735"/><stop offset="1" stop-color="#0e141f"/>
-          </linearGradient>
-          <radialGradient id="tsGateLight">
-            <stop offset="0" stop-color="#ffe9c2"/><stop offset=".38" stop-color="#ffb066"/><stop offset=".78" stop-color="#e2661f"/><stop offset="1" stop-color="#7a2c0c"/>
-          </radialGradient>
-          <radialGradient id="tsGateHalo">
-            <stop offset="0" stop-color="#ff8a3c" stop-opacity=".4"/>
-            <stop offset=".48" stop-color="#ff7a2a" stop-opacity=".13"/>
-            <stop offset="1" stop-color="#ff7a2a" stop-opacity="0"/>
-          </radialGradient>
-          <radialGradient id="tsWinGlow">
-            <stop offset="0" stop-color="#ffc07a" stop-opacity=".55"/>
-            <stop offset="1" stop-color="#ff8a3c" stop-opacity="0"/>
-          </radialGradient>
-        </defs>
-        <ellipse cx="160" cy="806" rx="152" ry="108" fill="url(#tsGateHalo)"/>
-        <!-- 侧塔：让剪影不是一个尖锥，读起来才像一座「塔」 -->
-        <g fill="url(#tsTowerBody)">
-          <path d="M86 470 L114 470 L118 664 L84 664 Z"/>
-          <path d="M206 452 L234 452 L236 664 L202 664 Z"/>
-          <path d="M82 470 L100 430 L120 470 Z"/>
-          <path d="M200 452 L218 412 L238 452 Z"/>
-        </g>
-        <path fill="url(#tsTowerBody)" d="M142 96 L178 96 L182 190 L188 300 L194 420 L202 540 L212 660 L224 760 L234 830 L86 830 L96 760 L108 660 L118 540 L126 420 L132 300 L138 190 Z"/>
-        <!-- 破顶与旗 -->
-        <path fill="#05070c" d="M138 98 L148 58 L155 72 L160 24 L166 66 L174 52 L182 98 Z"/>
-        <path d="M160 24 V6" stroke="#1a2431" stroke-width="2"/>
-        <path fill="#4a1218" d="M161 7 L198 16 L161 26 Z"/>
-        <!-- 铁箍（三道）：把竖直的身体切成三段，近看是层，远看是节奏 -->
-        <g fill="#0a0e17">
-          <path d="M126 300 H194 L202 318 H118 Z"/>
-          <path d="M112 560 H208 L220 582 H100 Z"/>
-          <path d="M104 720 H216 L228 744 H92 Z"/>
-        </g>
-        <g fill="#0a0e17">
-          <rect x="128" y="288" width="8" height="12" rx="1"/><rect x="144" y="290" width="8" height="10" rx="1"/>
-          <rect x="160" y="289" width="8" height="11" rx="1"/><rect x="176" y="287" width="8" height="13" rx="1"/>
-          <rect x="190" y="291" width="8" height="9" rx="1"/>
-          <rect x="114" y="548" width="10" height="12" rx="1"/><rect x="134" y="550" width="10" height="10" rx="1"/>
-          <rect x="154" y="549" width="10" height="11" rx="1"/><rect x="174" y="547" width="10" height="13" rx="1"/>
-          <rect x="194" y="550" width="10" height="10" rx="1"/>
-          <rect x="106" y="708" width="11" height="12" rx="1"/><rect x="130" y="710" width="11" height="10" rx="1"/>
-          <rect x="154" y="709" width="11" height="11" rx="1"/><rect x="178" y="707" width="11" height="13" rx="1"/>
-          <rect x="202" y="710" width="11" height="10" rx="1"/>
-        </g>
-        <!-- 扶壁 -->
-        <g fill="#05070c">
-          <path d="M110 690 L80 736 L94 830 L120 830 L112 736 Z"/>
-          <path d="M210 690 L240 736 L226 830 L200 830 L208 736 Z"/>
-          <path d="M120 560 L100 610 L108 700 L126 700 Z"/>
-          <path d="M200 560 L220 610 L212 700 L194 700 Z"/>
-        </g>
-        <!-- 月光只擦左缘；右侧留给门里的火 -->
-        <g fill="none" stroke="url(#tsTowerRim)" stroke-width="2" stroke-opacity=".6">
-          <path d="M142 98 L138 190 L132 300 L126 420 L118 540 L108 660 L96 760 L86 830"/>
-          <path d="M86 470 L84 664"/>
-          <path d="M82 470 L100 430"/>
-        </g>
-        <g fill="none" stroke="#1a2431" stroke-opacity=".4" stroke-width="1.4">
-          <path d="M110 690 L80 736 L94 830"/><path d="M210 690 L240 736 L226 830"/>
-          <path d="M206 452 L202 664"/>
-        </g>
-        <!-- 旗 -->
-        <g fill="#3a1218" opacity=".9">
-          <path d="M146 318 h9 v92 l-4.5 -12 -4.5 12 Z"/>
-          <path d="M168 582 h7 v62 l-3.5 -9 -3.5 9 Z" opacity=".72"/>
-        </g>
-        <!-- 窗：亮四暗四，两座侧塔各一盏 -->
-        <ellipse cx="158" cy="200" rx="18" ry="26" fill="url(#tsWinGlow)"/>
-        <ellipse cx="160" cy="372" rx="18" ry="26" fill="url(#tsWinGlow)"/>
-        <ellipse cx="162" cy="532" rx="19" ry="27" fill="url(#tsWinGlow)"/>
-        <ellipse cx="165" cy="680" rx="19" ry="26" fill="url(#tsWinGlow)"/>
-        <ellipse cx="101" cy="512" rx="12" ry="18" fill="url(#tsWinGlow)"/>
-        <ellipse cx="221" cy="498" rx="12" ry="18" fill="url(#tsWinGlow)"/>
-        <g fill="#ffb066">
-          <rect x="155" y="188" width="6" height="22" rx="3"/>
-          <rect x="157" y="360" width="6" height="22" rx="3"/>
-          <rect x="159" y="520" width="7" height="22" rx="3.5"/>
-          <rect x="162" y="668" width="7" height="22" rx="3.5"/>
-          <rect x="98" y="504" width="5" height="17" rx="2.5"/>
-          <rect x="218" y="490" width="5" height="17" rx="2.5"/>
-        </g>
-        <g fill="#0d131e">
-          <rect x="156" y="244" width="6" height="17" rx="3"/>
-          <rect x="157" y="416" width="6" height="17" rx="3"/>
-          <rect x="160" y="610" width="7" height="18" rx="3.5"/>
-          <rect x="163" y="730" width="7" height="18" rx="3.5"/>
-          <rect x="98" y="556" width="5" height="15" rx="2.5"/>
-          <rect x="218" y="544" width="5" height="15" rx="2.5"/>
-        </g>
-        <!-- 门：整页唯一的暖光源 -->
-        <path fill="#02040a" d="M124 830 L124 782 Q160 736 196 782 L196 830 Z"/>
-        <path fill="url(#tsGateLight)" d="M133 830 L133 788 Q160 754 187 788 L187 830 Z"/>
-        <g fill="#0a0c12" opacity=".9">
-          <rect x="144" y="772" width="3" height="58"/><rect x="155" y="768" width="3" height="62"/><rect x="166" y="772" width="3" height="58"/>
-          <rect x="135" y="804" width="50" height="3"/>
-        </g>
-        <path fill="#080b12" d="M96 830 H224 L240 850 H80 Z"/>
-        <path fill="#06080e" d="M80 850 H240 L258 870 H62 Z"/>
-        <path fill="#04060a" d="M62 870 H258 L278 892 H42 Z"/>
-        <!-- 第九十九位：站在门前，只有门火勾出一点边 -->
-        <g fill="#02040a">
-          <circle cx="108" cy="792" r="4.2"/>
-          <path d="M102 798 q6 -4 12 0 l4 30 h-20 Z"/>
-          <path d="M104 828 l-2 8 M114 828 l2 8" stroke="#02040a" stroke-width="3" stroke-linecap="round"/>
-          <path d="M119 800 l11 -17" stroke="#e8c46a" stroke-opacity=".3" stroke-width="1.6"/>
-        </g>
-      </svg>
-    </div>
-    <div class="ts-ground"></div>
-    <div class="ts-fog ts-fog-a"></div>
-    <div class="ts-fog ts-fog-b"></div>
-    <div class="ts-fore">
-      <svg viewBox="0 0 900 320" preserveAspectRatio="xMidYMax slice">
-        <path fill="#05070c" d="M0 128 L60 104 L130 122 L190 94 L262 118 L332 96 L392 122 L462 100 L540 124 L620 98 L700 122 L780 102 L850 126 L900 108 L900 320 L0 320 Z"/>
-        <path d="M0 128 L60 104 L130 122 L190 94 L262 118 L332 96 L392 122 L462 100 L540 124 L620 98 L700 122 L780 102 L850 126 L900 108" fill="none" stroke="#1b2432" stroke-opacity=".55" stroke-width="1.6"/>
-        <path fill="#03050a" d="M0 196 L44 160 L96 200 L74 320 L0 320 Z"/>
-        <path fill="#03050a" d="M900 186 L856 154 L806 198 L830 320 L900 320 Z"/>
-        <path d="M0 196 L44 160 L96 200" fill="none" stroke="#222c3a" stroke-opacity=".4" stroke-width="1.4"/>
-        <path d="M900 186 L856 154 L806 198" fill="none" stroke="#5a321c" stroke-opacity=".4" stroke-width="1.4"/>
-        <path fill="#060910" d="M300 320 Q318 244 342 206 L360 206 Q338 252 336 320 Z" opacity=".8"/>
-        <g stroke="#141c28" stroke-width="2" fill="none" opacity=".9">
-          <path d="M150 210 l16 -22 M158 210 l6 -16 M166 210 l14 -20"/>
-          <path d="M742 226 l14 -20 M750 226 l4 -14 M758 226 l12 -18"/>
-        </g>
-        <path fill="#060910" d="M430 320 Q456 262 486 238 L506 246 Q476 274 468 320 Z" opacity=".7"/>
-        <g stroke="#141c28" stroke-width="2" fill="none" opacity=".9">
-          <path d="M392 250 l12 -16 M401 250 l4 -11 M410 250 l11 -15"/>
-        </g>
-        <g fill="#0a0e16">
-          <path d="M600 290 l14 -10 12 10 -6 14 -16 2 Z"/>
-          <path d="M666 302 l10 -8 9 8 -4 10 -12 1 Z"/>
-        </g>
-      </svg>
-    </div>
-    <div class="ts-sword" aria-hidden="true">
-      <svg viewBox="0 0 40 150">
-        <path d="M18 5 L22 5 L23 102 L17 102 Z" fill="#131b28" stroke="#3a485c" stroke-width="1"/>
-        <path d="M18.6 9 L21.4 9 L22 98 L18 98 Z" fill="#232f40"/>
-        <path d="M8 102 H32" stroke="#3a485c" stroke-width="3" stroke-linecap="round"/>
-        <path d="M20 102 V128" stroke="#2a3648" stroke-width="3" stroke-linecap="round"/>
-        <circle cx="20" cy="132" r="3.5" fill="#2a3648"/>
-        <path d="M18 12 L20 12 L21 42 L18 42 Z" fill="#e8c46a" opacity=".3"/>
-        <path d="M16 106 l-6 10 M24 106 l6 10" stroke="#141c28" stroke-width="2" stroke-linecap="round"/>
-        <path d="M1 143 Q20 128 39 143 L39 150 L1 150 Z" fill="#05070c"/>
-      </svg>
+    <!-- 首屏主视觉（02「一线余烬」方向）：无字底图 1536×2205。
+         全屏只有一处暖光（塔门），其余是雾与黑——标题与按钮因此读得出来。
+         手机：按高度撑满、靠右，裁掉的是左缘的雾不是内容；桌面：整幅靠右，左缘用遮罩融进底色。
+         图里没有字，标题/菜单/履历仍是 DOM——换主视觉不动任何交互与开局逻辑。 -->
+    <div class="ts-photo">
+      <!-- 竖屏与桌面是同一张画的两套构图：宽屏用 16:9 那张，塔才不会顶到天花板 -->
+      <picture>
+        <source media="(min-width: 700px)" srcset="assets/title/one-ember-wide.jpg?v=329d01b516">
+        <img src="assets/title/one-ember.jpg?v=329d01b516" alt="" decoding="async" fetchpriority="high">
+      </picture>
     </div>
     <div class="ts-vignette"></div>
   </div>
@@ -440,10 +226,10 @@
         </svg>
       </div>
       <h1 class="ts-logo ts-anim" data-text="余烬魔塔" aria-label="余烬魔塔">余烬魔塔</h1>
-      <div class="ts-latin ts-anim">TOWERMATES</div>
       <div class="ts-rule ts-anim" aria-hidden="true"><i></i><b>✦</b><i></i></div>
-      <p class="ts-kicker ts-anim">四塔 · 四十六层 · 一枚塔心石</p>
-      <p class="desc ts-anim">公主失踪的第三天，你一个人推开了塔门。<br>塔里的事，没有一件是它看起来的样子。</p>
+      <!-- 只留一句：删 TOWERMATES / 四塔四十六层 / 两行简介——02 的图已经把「塔」说完了，
+           字只需要留下一个钩子。副标从「功能罗列」换成「悬念句」。 -->
+      <p class="desc ts-anim">塔里的事，没有一件是它看起来的样子。</p>
       <div class="ending-badges" id="endingBadges"></div>
     </div>
 
@@ -473,20 +259,15 @@
     </div>
 
     <div class="ts-meta">
+      <!-- 只放履历（第 N 次进塔 / 最远 / 余烬 / 折戟），首局为空。
+           「怎么走」不进封面：进塔后 `Coach.opening` 会高亮脚下那格 + 弹一张说明卡，
+           点「知道了，开始走」才收，比这一行字教得清楚。 -->
       <p class="start-ember" id="startEmber"></p>
-      <!-- 首屏这句是新手唯一的操作教学（2026-12-03 方向键控件移除后）：
-           屏幕上能做的只有「点格子」与「滑一下」，就只念这两件。 -->
-      <p class="hint">点格子移动 · 滑一下连续走</p>
-      <p class="ts-build">v2.3 · <span id="titleBuild">—</span></p>
     </div>
   </div>
 
   <div class="ts-chrome">
-    <div class="ts-brandline">
-      <span class="ts-brand">TOWERMATES</span>
-      <i aria-hidden="true"></i>
-      <span class="ts-brand-cn">余烬魔塔</span>
-    </div>
+    <!-- 顶栏只留齿轮：拉丁字标与中文标在大标题里已经说过一遍，重复就是噪音。 -->
     <button class="ts-gear" id="btnTitleCfg" type="button" aria-label="设置" title="设置">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <circle cx="12" cy="12" r="3.2"/>
@@ -502,13 +283,20 @@
 <!-- 对白 -->
 <!-- 立誓：进塔之前，在这座塔的门前立一条（2026-11-28 起：先选塔，再立誓） -->
 <div class="overlay" id="vowOverlay">
+  <!-- 2026-12-03 减负：一屏原本要读 16 块字、滚 130px 才看得完五张卡。
+       现在四件事各占一次：标题 + 余额同一行；塔徽与「换一座塔」同一行；
+       门楣与 ✦ 说明各收成一句；卡上的「首局走完才解锁」上移进分节标题（不再五张各写一遍）。 -->
   <div class="vow-stage">
-    <div class="vow-kicker">入 塔 立 誓</div>
-    <div class="vow-tower" id="vowTower" hidden></div>
-    <button class="vow-back" id="vowBack" type="button">← 换一座塔</button>
-    <p class="vow-desc">门楣上刻着：「立过的誓，塔才认得你。走完的人，多带一点。」</p>
-    <p class="vow-ember" id="vowEmber" hidden></p>
-    <p class="vow-ember-note" id="vowEmberNote" hidden>✦ 是塔的记忆：走得越远、路越难，留得越多 · 攒来解锁助力</p>
+    <div class="vow-head">
+      <div class="vow-kicker">入 塔 立 誓</div>
+      <span class="vow-ember" id="vowEmber" hidden></span>
+    </div>
+    <div class="vow-top">
+      <div class="vow-tower" id="vowTower" hidden></div>
+      <button class="vow-back" id="vowBack" type="button">换一座塔 ›</button>
+    </div>
+    <p class="vow-desc">门楣上刻着：立过的誓，塔才认得你。</p>
+    <p class="vow-ember-note" id="vowEmberNote" hidden>✦ 是塔的记忆：走完一局才留下，越难越远留得越多</p>
     <div class="vow-cards" id="vowCards"></div>
     <div class="vow-hint">点一张开始</div>
   </div>
@@ -967,25 +755,25 @@
   </div>
 </div>
 
-<script src="js/data.js?v=4fe1b05529"></script>
-<script src="js/vow-icons.js?v=4fe1b05529"></script>
-<script src="js/story.js?v=4fe1b05529"></script>
-<script src="js/portraits.js?v=4fe1b05529"></script>
-<script src="js/backdrops.js?v=4fe1b05529"></script>
-<script src="js/scenes.js?v=4fe1b05529"></script>
-<script src="js/achievements.js?v=4fe1b05529"></script>
-<script src="js/daily.js?v=4fe1b05529"></script>
-<script src="js/view.js?v=4fe1b05529"></script>
-<script src="js/engine.js?v=4fe1b05529"></script>
-<script src="js/render.js?v=4fe1b05529"></script>
-<script src="js/devgate.js?v=4fe1b05529"></script>
-<script src="js/ads.js?v=4fe1b05529"></script>
-<script src="js/main.js?v=4fe1b05529"></script>
-<script src="js/title.js?v=4fe1b05529"></script>
-<script src="js/challenge.js?v=4fe1b05529"></script>
-<script src="js/wxbridge.js?v=4fe1b05529"></script>
-<script src="js/touch.js?v=4fe1b05529"></script>
-<script src="js/gate-forth.js?v=4fe1b05529"></script>
-<script src="js/wxwire.js?v=4fe1b05529"></script>
+<script src="js/data.js?v=329d01b516"></script>
+<script src="js/vow-icons.js?v=329d01b516"></script>
+<script src="js/story.js?v=329d01b516"></script>
+<script src="js/portraits.js?v=329d01b516"></script>
+<script src="js/backdrops.js?v=329d01b516"></script>
+<script src="js/scenes.js?v=329d01b516"></script>
+<script src="js/achievements.js?v=329d01b516"></script>
+<script src="js/daily.js?v=329d01b516"></script>
+<script src="js/view.js?v=329d01b516"></script>
+<script src="js/engine.js?v=329d01b516"></script>
+<script src="js/render.js?v=329d01b516"></script>
+<script src="js/devgate.js?v=329d01b516"></script>
+<script src="js/ads.js?v=329d01b516"></script>
+<script src="js/main.js?v=329d01b516"></script>
+<script src="js/title.js?v=329d01b516"></script>
+<script src="js/challenge.js?v=329d01b516"></script>
+<script src="js/wxbridge.js?v=329d01b516"></script>
+<script src="js/touch.js?v=329d01b516"></script>
+<script src="js/gate-forth.js?v=329d01b516"></script>
+<script src="js/wxwire.js?v=329d01b516"></script>
 </body>
 </html>

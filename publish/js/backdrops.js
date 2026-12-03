@@ -670,9 +670,13 @@
     // candle1 首句已改成「又见面了。这回你站在主塔里头」——玩家此刻在「塔之入口」（门厅，
     // FLOOR_SCENE[0]='gate'），段级回退 KEY_SCENE 也是 gate；原先首句配 corridor 是旧台词的余留
     // （那句只说「站住」，不指地方）。首句对齐 gate，后三句按原样。
-    candle1: ['gate', 'corridor', 'corridor', 'stairs'],
-    ch2: ['market', 'market', 'market'],
-    candle2: ['reddoor', 'roof', 'core', 'reddoor'],
+    candle1: ['gate', 'corridor', 'corridor', 'stairs', 'market'],
+    // 2026-12-03：ch2 补了老者「我为什么在这儿」那一句（首局初见），多一行配景——
+    // 他站在四扇门中间的秤前说这话，仍配 market。
+    ch2: ['market', 'market', 'market', 'market'],
+    // 2026-12-03 全塔对白复核：candle2 从「主塔红门/账房」改成灰塔过半时老者讲烧掉的名字，
+    // 首尾配「空廊」、中间配「炉心」（灰塔烧名字的地方）——红门那张图不再对得上这段话。
+    candle2: ['empty', 'empty', 'core', 'empty'],
     candle3: ['stairs', 'town', 'core', 'throne'],
     ch3: ['empty', 'empty', 'empty', 'namewall'],
     ch4: ['namewall', 'namewall', 'namewall', 'forge', 'namewall', 'namewall', 'carve', 'carve'],
@@ -681,7 +685,7 @@
     merchant: ['market', 'market', 'market', 'market', 'market', 'market'],
     merchant2: ['empty', 'empty', 'empty'],
     merchant3: ['carve', 'carve', 'carve'],
-    merchant4: ['core', 'core', 'core'],
+    merchant4: ['core', 'core', 'market', 'core'],
 
     eighthSword: ['wolfhall', 'wolfhall', 'wolfhall'],
     gateLore: ['passage', 'passage', 'passage'],
@@ -697,7 +701,8 @@
 
     bossYan: ['ledger', 'ledger', 'town', 'ledger', 'ledger', 'market'],
     afterYan: ['ledger', 'ledger', 'namewall', 'throne', 'ledger'],
-    bossJu: ['throne', 'throne', 'stairs', 'town', 'stairs', 'throne', 'throne'],
+    // 2026-12-03：删掉「王座不是顶」（与 afterYan 重复），行数 7→6。
+    bossJu: ['throne', 'throne', 'stairs', 'town', 'throne', 'throne'],
     afterJu: ['throne', 'throne', 'stairs', 'core', 'stairs'],
     bossDuo: ['bell', 'bell', 'bell', 'bell', 'bell', 'bell'],
     afterDuo: ['bell', 'bell', 'carve', 'bell'],
