@@ -2557,10 +2557,17 @@ body.at-start #bottom { visibility: hidden; }
      一次性进场（popIn（--pop-in / --pop-in-ceremony）/ fadeIn / 战斗伤害飘字）保留：那是在交代"刚才发生了什么"，
      不是持续干扰；砍掉它反而会让结算、升级这些节点变成无声跳变。 */
   .g-ico, .coach-spot, .dlg-cue, .pt-aura, .pt-img, .pt-svg, .hpwrap.low .hpbar { animation: none; }
+  /* 锁卡那一下抖动：位移正是减动效要拿掉的东西，但不能连回执一起拿掉（否则又变回「点了没反应」）——
+     换成 0.32 秒的红边（类由 JS 定时摘，和抖动同寿）。
+     选择器多一个 `html`：这段媒体查询写在 `.tw-card.deny` 基础规则**之前**（塔群那一节在更后面），
+     同特异性下后写的会赢 —— 不加这一级，「减弱动效」里抖动照样跑（这条 09:0x 读代码看出来的；
+     截图环境自带 `*{animation:none!important}`，量不到，故由 code-test 的选择器契约守）。 */
+  html .tw-card.deny { animation: none; border-color: rgba(226, 106, 106, 0.72); }
 }
 /* 同上：游戏内开关那一份（名单与上面媒体查询逐项相同，code-test 现算比对）。 */
 html.fx-low .g-ico, html.fx-low .coach-spot, html.fx-low .dlg-cue, html.fx-low .pt-aura,
 html.fx-low .pt-img, html.fx-low .pt-svg, html.fx-low .hpwrap.low .hpbar { animation: none; }
+html.fx-low .tw-card.deny { animation: none; border-color: rgba(226, 106, 106, 0.72); }
 html.fx-low .end-sign.write > span, html.fx-low .end-sign.write > span::after { animation: none; }
 
 /* ---------- 塔心石（带走 / 放下） ---------- */
@@ -2691,6 +2698,17 @@ html.fx-low .end-sign.write > span, html.fx-low .end-sign.write > span::after { 
   pointer-events: none;
 }
 .tw-card.locked::before { opacity: 0.35; }
+/* 锁卡点了要有回执，且回执必须发生在**手指底下**（2026-12-03 09:0x）：
+   点一张锁着的塔此前只有顶端那条红字（`.warn-pill` 钉在屏幕顶端，而卡在屏幕中部、手指还挡着卡），
+   触屏上这跟「点了没反应」是同一种手感。抖动是唯一不加元素、不加弹层的说法（全屏元素预算 14/14 已满）。
+   `animation` 跑完自己停（不保持末态），重复点击靠 JS 侧强制回流重启；减动效开关下整段不生效。 */
+@keyframes twDeny {
+  0%, 100% { transform: translateX(0); }
+  22% { transform: translateX(-3px); }
+  52% { transform: translateX(3px); }
+  78% { transform: translateX(-2px); }
+}
+.tw-card.deny { animation: twDeny 0.28s cubic-bezier(0.2, 0.9, 0.25, 1); }
 .tw-card.done { border-color: rgba(111, 227, 160, 0.25); }
 .tw-card.now { border-color: var(--tw, var(--gold)); box-shadow: 0 0 0 1px var(--tw-wash, rgba(232,196,106,0.16)) inset; }
 .tw-ico { flex: none; width: 28px; text-align: center; font-size: 21px; }

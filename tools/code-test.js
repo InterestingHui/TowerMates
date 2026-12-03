@@ -5155,6 +5155,33 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
     '告别纸条的落款是称呼「掌柜」，与别名表的方向一致');
 }
 
+// ── 2026-12-03 09:0x：「点了没反应」在触屏上的两处（锁卡回执 / 榜行可点）──
+// 这一族不是崩，是手感：点下去屏幕上什么都没变，玩家只会再点一次、然后放弃。
+// 判据都在「说得出话」的一侧——CSS 里那段抖动真存在、JS 真去挂它、图例真在说「点一行」。
+// 不抄文案的地方：行那句现算（`boardRowTip`）由 regress 的 board 场景读渲染结果，这里只钉「有入口」。
+{
+  const cssCode = stripComments(cssSrc);
+  ok(/@keyframes twDeny \{[\s\S]*?translateX\(-3px\)[\s\S]*?translateX\(3px\)/.test(cssCode),
+    '锁卡抖动的关键帧存在，且是真的位移（不是只改个边框色就算「反馈」）');
+  ok(/\.tw-card\.deny \{ animation: twDeny 0\.28s/.test(cssCode),
+    '.tw-card.deny 绑上 twDeny（类挂上了却没有动画＝屏幕上什么都没发生）');
+  // 减动效那两条：媒体查询与 fx-low 都要给一个「不动但有回执」的替代（否则减动效玩家又回到点了没反应）。
+  // 选择器必须带 `html` 那一段：这两条写在 `.tw-card.deny` 基础规则之前，同特异性下后写的赢，
+  // 少一级就等于「减弱动效时照样抖」（不是风格问题，是眩晕）。
+  ok((cssCode.match(/html(?:\.fx-low)? \.tw-card\.deny \{ animation: none; border-color:/g) || []).length === 2,
+    '减动效与 fx-low 各有一条「不抖但红边」的替代，且都靠 `html` 那级压过基础规则');
+  ok(mainCode.indexOf('function denyCard(') >= 0 && /denyCard\(b\);\s*\n\s*warn\(/.test(mainCode),
+    '点锁卡先抖卡再补话（只抖不解释＝耍脾气；只解释不抖＝说了但不在眼前）');
+  ok(/void b\.offsetWidth;/.test(mainCode),
+    '连点同一张卡会重播（先摘类 + 强制回流再加回去，否则第二次点动画不会重启）');
+  ok((mainCode.match(/denyTimer = setTimeout\(/g) || []).length === 1,
+    '抖动的计时器只有一处：连点不叠定时器（逻辑六问·定时器与监听叠加）');
+  ok(viewSrc.indexOf('点一行看解读') >= 0,
+    '榜的图例说明「整行能点」（六列在 320 屏只剩 26–40px，角标塞不进行里；图例是唯一不加元素的去处）');
+  ok(/\.bd-row \{ cursor: pointer; \}/.test(cssSrc),
+    '桌面侧仍靠手形说「能点」，触屏侧靠图例那一句——两条入口都在');
+}
+
 console.log(`挑战码 / 触控 / 桥接 / 视图模型单测：${pass} 项通过${bad ? `，${bad} 项失败` : ''}`);
 
 process.exit(bad ? 1 : 0);

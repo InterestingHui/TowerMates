@@ -1139,17 +1139,20 @@
         // 点一张锁着的塔：只该得到一句「为什么锁着」。overlay 还在、四张卡还在、塔没换——
         // 「点了没反应 / 点了却进去了」都是 P0，而这条路径此前零断言。
         const towerBefore = E.state() ? (E.state().tower || '') : null;
-        let lockClick = { open: false, shown: false, warn: '', cards: 0 };
+        let lockClick = { open: false, shown: false, warn: '', cards: 0, deny: null };
         if (lockedT.length) {
           lockedT[0].click();
+          // 「回执在手指底下」（2026-12-03 09:0x）：点下去的那张卡必须自己挂上 `deny`。
+          // 只读类、不读计算后的 `animationName`——本页第 213 行整天挂着 `*{animation:none!important}`
+          // （截图要先冻住淡入第一帧），任何动画在这里读出来都是 `none`，那种读数是死的。
+          // 「类挂上了却真的有动画」由 code-test 的选择器契约守（关键帧 + `.tw-card.deny` 绑定）。
+          lockClick.deny = lockedT[0].classList.contains('deny');
           await wait(260);
           const pill = d.getElementById('warnPill');
-          lockClick = {
-            open: !!(ovT && ovT.classList.contains('show')),
-            shown: !!(pill && pill.classList.contains('show')),
-            warn: pill ? pill.textContent.trim() : '',
-            cards: d.querySelectorAll('#towerList .tw-card').length,
-          };
+          lockClick.open = !!(ovT && ovT.classList.contains('show'));
+          lockClick.shown = !!(pill && pill.classList.contains('show'));
+          lockClick.warn = pill ? pill.textContent.trim() : '';
+          lockClick.cards = d.querySelectorAll('#towerList .tw-card').length;
         }
         q2push('TOWERS=' + JSON.stringify({
           show: !!ovT && ovT.classList.contains('show'),

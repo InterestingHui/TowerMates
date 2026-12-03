@@ -1486,6 +1486,10 @@ if (!process.argv.includes('--no-shot')) {
           ['锁卡是实心板（整卡 opacity 1，变暗靠暗罩）', !!tw && (tw.lockSkin || []).length === 3 && tw.lockSkin.every((k) => k.op === 1), tw && tw.lockSkin ? tw.lockSkin.map((k) => k.op).join('/') : '-'],
           ['锁卡暗罩够厚且不吃点击', !!tw && (tw.lockSkin || []).length === 3 && tw.lockSkin.every((k) => k.pe === 'none' && k.alpha >= 0.4 && k.alpha <= 1), tw && tw.lockSkin ? tw.lockSkin.map((k) => k.alpha + '|' + k.pe).join(' ') : '-'],
           ['点锁卡只出一句提示（不进塔、四张卡都在）', !!tw && !!tw.lockClick && tw.lockClick.open && tw.lockClick.shown && /先走通|还没开/.test(tw.lockClick.warn || '') && tw.lockClick.cards === 4 && tw.towerSame === true, tw && tw.lockClick ? JSON.stringify(tw.lockClick) + ' same=' + tw.towerSame : '-'],
+          // 2026-12-03 09:0x：点锁卡此前只有屏幕顶端那条红字，卡本身一动没动——触屏上手指还在卡上，
+          // 回执在 20 厘米外＝「点了没反应」。这里量的是**回执挂上去没有**（`deny` 类）；
+          // 动画本身在截图页读不出来（`*{animation:none!important}` 冻首帧），改由 code-test 钉关键帧与绑定。
+          ['点锁卡卡自己抖一下（回执在手指底下）', !!tw && !!tw.lockClick && tw.lockClick.deny === true, tw && tw.lockClick ? `deny=${tw.lockClick.deny}` : '-'],
         ];
         okTower2 = checks.every((c) => c[1]);
         towerLine = `${checks.filter((c) => c[1]).length}/${checks.length} 项`;
