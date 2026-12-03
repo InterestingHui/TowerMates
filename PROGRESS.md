@@ -28,7 +28,7 @@
 ═══ 并行占用表（多会话必读 · 见手册【多会话并行协议】）═══
 | 会话 | 认领事项 | 时间 | 涉及文件 |
 |---|---|---|---|
-| 自动@15:52 | [已收·实测 ~14 分钟·两段] **谨慎**（`js/data.js` mtime 8 秒、`tools/plans.js`+新增 `tools/replan.js`、15 个新怪砖+红蓝宝石在改＝他人在做 46 层重设计）· 零运行时改动、零部署：**只读核对新世界自洽性全过**（四特性全有引擎分支且 predict/margin 同口径 / 六族全有 kindColor / 17 个新砖全进 LEGEND / 旧 A~V 数值一字未动 / sim 数据驱动无硬编码名册）+ 实跑 `engine-test` 与 `check` 全绿 + 量化落地进度（怪种 3.85/层已达 4 的目标，**宝石只 30 颗、22 层为零，目标 92–184 ⇒ 落 1/3**）· 加练社交「时机未到」（码的 `fs` 只记几何刻度不记数值世界，同 46 层两世界同榜）· 变体2 校准（冻结由用户本人解除，范围只到怪物/地图/宝石；重做期 sim 基线暂停引用）· **第 2 段**：特性首现层 vs 设计表（`double` 首现在第 5 层＝锈塔 Boss 层，「考试层」边学边考）| 16:0x | PROGRESS.md / .workbuddy/memory（**未碰** js/data.js / tools/plans.js / tools/replan.js / docs/DESIGN-LEVELS-2026-12-03.md / index.html / css） |
+| 自动@15:52 | [已收·实测 ~7 分钟·两段] **谨慎**（`js/data.js` mtime 8 秒、`tools/plans.js`+新增 `tools/replan.js`、15 个新怪砖+红蓝宝石在改＝他人在做 46 层重设计）· 零运行时改动、零部署：**只读核对新世界自洽性全过**（四特性全有引擎分支且 predict/margin 同口径 / 六族全有 kindColor / 17 个新砖全进 LEGEND / 旧 A~V 数值一字未动 / sim 数据驱动无硬编码名册）+ 实跑 `engine-test` 与 `check` 全绿 + 量化落地进度（怪种 3.85/层已达 4 的目标，**宝石只 30 颗、22 层为零，目标 92–184 ⇒ 落 1/3**）· 加练社交「时机未到」（码的 `fs` 只记几何刻度不记数值世界，同 46 层两世界同榜）· 变体2 校准（冻结由用户本人解除，范围只到怪物/地图/宝石；重做期 sim 基线暂停引用）· **第 2 段**：特性首现层 vs 设计表（`double` 首现在第 5 层＝锈塔 Boss 层，「考试层」边学边考）| 16:0x | PROGRESS.md / .workbuddy/memory（**未碰** js/data.js / tools/plans.js / tools/replan.js / docs/DESIGN-LEVELS-2026-12-03.md / index.html / css） |
 | 自动@14:39 | [已收·实测 ~25 分钟] 全力：加练美术焦点D（同一轮的主活）：次要文字散成 11 个近似灰、同一语义明度跨 2.2 倍 ⇒ 收成 `--muted2`(新立,71)/`--muted`(65)/`--dim`(50) 三档，24 处裸值改 token；`code-test` +3 守「旧值不许回来 + 可点控件的字不许降到 --muted」；同轮跑 41 屏对比度（1852 节点 / 低于门槛 0）+ 全量 regress 71 张 + 质量闸门通过；code 1315→1318，两刀变异各验红。变体3 收敛（最近三轮＝把已上桌的零件做对、修量具，零净增）。顺带核销「首页三条灰字 320 未实拍（需重锚）」——新标题页实测三键同坏＝折 1 条 58px、需滚 0px、主按钮在首屏 | 15:0x | css/style.css / tools/code-test.js / PROGRESS.md |
 | 自动@11:38 | [已收·实测 ~15 分钟] 变体4 自检抓到**阻断级**：11:2x 删方向键把紧贴其后的**战备罗盘 click 处理整段卷走**——按钮还在（买到 relic_tactic 就露）、点了没反应，上线无人发现，因这颗开关从未进过探针 ⇒ handler 原样补回 + `shot.html?scene=autoprep`（真点一次读 aria-pressed/状态字）+ `regress` 合取 `okAutoPrep` + code-test 两条静态钉（行首锚定），两刀变异各验红 · 加练叙事：锁环 `oath` 还写「六道誓文/其余五道」，誓约实为**七条** ⇒ 改七道/其余六道（注释同步）· 另五面：setInterval 4 处全成对 / title.js `sync()` 已补 cfg 遮罩 / 旧档 `dpad` 键无害 / 37 个空 catch 抽查 8 处均兜底有痕 · 闸门 code 1315、check、engine、sim 零漂移（50,481.8 · 48.1% · Lv.19 · 446）、全量 regress 71 张 + 质量闸门过（build f8e7513d1a 已上线已核） | 11:5x | js/{main,story,vow-icons}.js / tools/{code-test,shot.html,regress}.js / PROGRESS.md |
 | 自动@10:31 | [已收·实测 ~20 分钟] **谨慎**（`index.html` mtime 10:31 = 他人在做标题页重做，七处未提交）· 零运行时改动、零部署：①`js/title.js` 注释承诺「进设置遮罩都停」但没实现（`sync()` 只看标题页 show，`openCfg` 不摘它）②`newplayer-check` F1b 改成只数 `[data-primary]` 后「玩法」在首局露脸无人断言 ③首局玩家收到纯文本挑战码无处可贴（`btnPasteCode` 只在第 2 局起才露脸的榜里）· 加练社交（时机已到 / 机制三件套齐不需要加 / 1 处漏斗缺口记待办）· 变体6 节奏审计（七项无变全绿；两项首屏预算被他人改，实核对首局 2 / 返回 6 恰对上）· 核销 4 条 + 重锚 1 条 · sim 零漂移 | 10:5x | PROGRESS.md / .workbuddy/memory（**未碰** index.html / css/style.css / js/{main,title}.js / tools/*） |
@@ -209,7 +209,7 @@
 
 > 优先级排序：报错/阻断 > 半成品收尾 > 新功能 > 打磨。
 
-### 2026-12-03 15:52 自动轮（**谨慎** · ~10 分钟 · 零运行时改动、零部署 · 46 层重做的自洽核对 + 变体2 校准 + 加练社交）
+### 2026-12-03 15:52 自动轮（**谨慎** · ~7 分钟 · 零运行时改动、零部署 · 46 层重做的自洽核对 + 变体2 校准 + 加练社交）
 
 - 判定：`js/data.js` mtime **8 秒前**、`tools/plans.js`(92 行) / 新增 `tools/replan.js` / `docs/DESIGN-LEVELS-2026-12-03.md`、
   15 个新怪砖 + 红蓝宝石在改 ⇒ **他人在做 46 层重设计且会话是活的** ⇒ 谨慎：data/plans/replan/index/css/docs 一个不碰。
