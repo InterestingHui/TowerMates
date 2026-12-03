@@ -739,11 +739,37 @@
   // 首遇特性：把规则念在玩家正在看的那块面板里，而不是写进被它自己挡住的日志
   // 2026-11-20 加练美术焦点B 实测：`log()` 把「开打前它先打你一下」投到 `#log` 最下缘，
   // 而那一刻战斗遮罩正盖在上面 —— 规则投递到了被自己遮住的面，玩家只能打完之后低头找。
-  // 说话人固定是烛（引导角色），不新造系统旁白；文案原文取自 data.js TRAITS[*].tip，不另写一份。
+  // 说话人固定是老者（`TRAIT_WHY` 就是他的名字）；文案原文取自 data.js TRAITS[*].tip，不另写一份。
+  // 2026-12-04 勘误：这句注释原写「固定是烛」——名字换过一次，注释没跟着换。
   const TRAIT_WHY = '老者：';
   function traitNote(traitDef) {
     if (!traitDef || !traitDef.tip) return '';
     return TRAIT_WHY + traitDef.tip;
+  }
+
+  // 形状语言（2026-12-04 05:xx 补，04:00 变体1 诊断的 P1 缺口）：全作**没有一句话**教过
+  // 「同一个形＝同一个打法」。首遇特性只讲这一只的规则（老者念 tip），第二只同形的怪来了，
+  // 老者一声不吭——玩家于是不知道「形状」这条线索存在，只能一只只试。
+  // 这里补的是**那一声的替代**：第一次遇到「第二个同形」时说明「这次不念了，因为形已经说了」。
+  // 只教这条线索，不解释机制、不报数值（设计公理：形状是玩家能自己用的推理，不是替他算）。
+  const SHAPE_WHY = '老者：这个形我念过一次了——同一个形，同一个打法。';
+  function shapeNote() {
+    return SHAPE_WHY;
+  }
+
+  // 形状语言的记账（纯函数：只读 flags、不改它，返回该写回的两面旗）。
+  // 第一次见某个形：只记「见过」，老者不说话（这一只的规则由首遇那条念）；
+  // 第二次：念一次「形已经说了」，同时记「教过」；第三次往后：彻底安静。
+  // 抽成纯函数是为了能被单测——静态钉只能守住「那行代码在」，守不住「到底念了几次」。
+  function shapeTicket(flags, key, firstMeet) {
+    const out = { note: '', seen: false, taught: false };
+    if (!key || firstMeet) return out;
+    const f = flags || {};
+    if (!f['shapeSeen_' + key]) { out.seen = true; return out; }
+    if (f['shapeTaught_' + key]) return out;
+    out.note = SHAPE_WHY;
+    out.taught = true;
+    return out;
   }
 
   // 本层威胁读数（第 6 层起）：还剩几只、最贵的那只白打要掉多少血
@@ -1661,7 +1687,7 @@
     cmpBoard, fmtTime, endName, marginRank, sameRun, isMine, RUN_KEYS, rivalVerdict, VERDICT_NONE, NAME_FALLBACK,
     FLOOR_SCALE, migrateFloorRecs, WORLD_UNTAGGED,
     deathStatsModel, winStatsModel, memModel, migrateFloors,
-    foeName, traitNote, threatModel, blockModel, guardModel, tangleModel, prepOptions, lastTacticLine, coreRingLine, PREP_FIRST, PREP_HINT,
+    foeName, traitNote, shapeNote, shapeTicket, threatModel, blockModel, guardModel, tangleModel, prepOptions, lastTacticLine, coreRingLine, PREP_FIRST, PREP_HINT,
     autoPickTactic, AUTO_PREP_NAME, AUTO_PREP_ON, AUTO_PREP_OFF, AUTO_PREP_TIP,
     hintPicked, HINT_PICK, HINT_AUTO, HINT_WIN,
     BOARD_TABS, BOARD_CAP, SHOP_CORE, SEALS, CHAPTERS, isAid,

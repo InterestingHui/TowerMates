@@ -2747,7 +2747,21 @@
       Engine.save();
       log(`【${bTrait.name}】${bTrait.tip}`, 'warn');
     }
-    el.bsName.innerHTML = View.foeName(m, bTrait, firstMeet ? View.traitNote(bTrait) : '');
+    // 形状语言：一只都没念过时，老者只念这一只的规则；等**同一个形**第二次出现，他来一句
+    // 「这次不念了，形已经说了」。形状取 `Renderer.__minionArt()[ch].f` 的函数名——那正是
+    // 画面上画出来的那个形状（新砖无位图，玩家看到的就是它；有位图的老砖也照这张表判，
+    // 「形」在全塔只有一个口径）。只教一次，之后彻底安静。
+    let shapeWhy = '';
+    try {
+      const art = (Renderer.__minionArt && Renderer.__minionArt()) || {};
+      const f = art[info.ch] && art[info.ch].f;
+      const key = f && f.name ? f.name : '';
+      const t = View.shapeTicket(s.flags, key, firstMeet);
+      if (t.seen) { s.flags['shapeSeen_' + key] = true; Engine.save(); }
+      if (t.taught) { s.flags['shapeTaught_' + key] = true; Engine.save(); }
+      shapeWhy = t.note;
+    } catch (e) {}
+    el.bsName.innerHTML = View.foeName(m, bTrait, firstMeet ? View.traitNote(bTrait) : shapeWhy);
     // 强度预告，全文只有一个读者需求：「这一战要打几回合」。
     // 旧写法 `回合 1 / ${rounds}` 把预告写成了进度条的形状，而演出的刀数 K 是另一个人数
     // （普通压 5 刀 / Boss 压 8 刀，见下方 K = min(rounds, ...)），于是计数会停在第 5 刀、

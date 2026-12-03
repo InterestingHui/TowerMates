@@ -1646,7 +1646,9 @@ ok(mainSrc.indexOf('开打前它先打你') < 0, '规则正文不许在 main.js 
 ok(mainSrc.indexOf('View.traitNote') >= 0, '面板必须走 View.traitNote（不许自己拼「老者：」）');
 ok(V.foeName({ name: '蝙蝠' }, { icon: '⚡', name: '先攻' }, '老者：先手') === '蝙蝠 <i class="bs-trait">⚡先攻</i><em class="bs-why">老者：先手</em>', '规则行折在名字块里（不另开一块，面板块数已到顶）');
 ok(V.foeName({ name: '蝙蝠' }, { icon: '⚡', name: '先攻' }, '') === '蝙蝠 <i class="bs-trait">⚡先攻</i>', '没有规则时不渲染空 em（第二次遇见不留残影）');
-ok(mainSrc.indexOf("firstMeet ? View.traitNote(bTrait) : ''") >= 0, '只在首遇那一战把规则传进名字块');
+// 2026-12-04：名字块那个槽现在装两种话——首遇念规则（老者念 tip），同形第二只念「这次不念了」。
+// 断言改成「两种都只走 View 出品」，不再背死某一种写法（背死文案一改就假红，00:06 那轮的教训）。
+ok(/firstMeet \? View\.traitNote\(bTrait\) : shapeWhy/.test(mainSrc), '名字块只在首遇念规则、其余走 shapeWhy（同一槽两种话）');
 ok(!/bsTnote/.test(mainSrc) && !/bsTnote/.test(require('fs').readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8')), '不许另开一块放规则（首章面板预算 5 块）');
 
 // 威胁读数：一只不剩 / 破不了防 / 最贵 / 已架盾
@@ -5368,6 +5370,34 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
   const sp = readSrc('tools/sync-publish.js');
   ok(sp.indexOf('必须同一个提交') >= 0,
     'sync-publish 收尾必须提醒「publish 与源码同一提交」（04:00 那轮只部署提交了源码）');
+}
+
+// 形状语言的教学（2026-12-04）：全作原本没有一句话说「同一个形＝同一个打法」——
+// 首遇特性只讲单只规则，第二只同形的怪来了老者一声不吭，玩家不知道这条线索存在。
+// 现在「同一个形第二次出现」时老者补一句。这组钉守三件事：句子还在、说话人是老者、
+// 而且只教一次（`shapeSeen_` 之后必须还有 `shapeTaught_` 那道闸，否则每次同形都念一遍）。
+{
+  const vw = readSrc('js/view.js');
+  const mn = readSrc('js/main.js');
+  ok(/function shapeNote\(\)/.test(vw) && /SHAPE_WHY = '老者：/.test(vw),
+    'View.shapeNote 存在且说话人是老者（引导四问：谁来说）');
+  const line = /SHAPE_WHY = '([^']+)'/.exec(vw);
+  const shapeLine = line ? line[1] : '';
+  ok(shapeLine.indexOf('同一个形') >= 0 && !/[0-9]|血|攻|防|伤害|承伤/.test(shapeLine),
+    '形状语言的句子只教线索、不报数值（句子本身不许出现数字或血攻防）');
+  ok(/shapeSeen_' \+ key/.test(mn) && /shapeTaught_' \+ key/.test(mn),
+    'main 用「见过形」与「教过形」双旗（单旗会把同一句话念一整局）');
+  // 行为：念几次才是「教这条线索」，静态钉守不住——直接跑记账函数。
+  const T1 = V.shapeTicket({}, 'shellShape', false);
+  const T2 = V.shapeTicket({ shapeSeen_shellShape: true }, 'shellShape', false);
+  const T3 = V.shapeTicket({ shapeSeen_shellShape: true, shapeTaught_shellShape: true }, 'shellShape', false);
+  const T4 = V.shapeTicket({}, 'monkShape', true);
+  ok(T1.note === '' && T1.seen === true, '第一次见某个形：只记下，不开口');
+  ok(T2.note === V.shapeNote() && T2.taught === true && T2.seen === false,
+    '第二个同形：念一次「形已经说了」，并记下教过');
+  ok(T3.note === '' && T3.seen === false && T3.taught === false, '第三个同形起彻底安静');
+  ok(T4.note === '' && T4.seen === false, '首遇那一战让位给特性规则（同一槽不许两句话打架）');
+  ok(!/[0-9]|血|攻|防|伤害|承伤/.test(V.shapeNote()), '形状语言的句子不报数值（只教线索）');
 }
 
 console.log(`挑战码 / 触控 / 桥接 / 视图模型单测：${pass} 项通过${bad ? `，${bad} 项失败` : ''}`);
