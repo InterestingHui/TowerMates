@@ -96,6 +96,10 @@
 - 并行会话：改完**立即小步提交**，`git add` 逐文件，禁用 `git commit -a`。
 - **`sites_deploy` 报 `SITES_UPLOAD_FAILED` 不等于没发上去**（2026-12-01 实测）：detail 是 `gzip invalid` / `tar Unexpected EOF`（工作区 302MB，`tools/art-test`+`out`+`masters` 占 182MB），但线上 build、index、js、assets 逐文件 curl 与本地字节一致。先带 sharecode cookie 核一遍再决定重试。
 - **发版固定四步**（2026-12-01 起）：`node tools/sync-publish.js` → `node tools/deploy-prep.js out`（把上面三个美术目录 rename 到 `D:/lhui/_tm_deploy_hold`，179MB）→ 部署 → `node tools/deploy-prep.js in`。实测 302MB 报 tar EOF、125MB 一次成功。
+- **自更新是三层，不是一层**（2026-12-03，用户报「朋友手机还是老游戏」）：服务器**不发 Cache-Control**（只有 Last-Modified），
+  webview 会把 `index.html` 整页缓存住 ⇒ 写在这页里的自更新脚本可能永远不更新。现行：① 入口同步 XHR 对 `version.json`（带 v 重载，sessionStorage 防重）
+  ② 重载后仍是旧页 → `no-store` 抓整页 HTML `document.open/write` 原地替换 ③ 根目录 `sw.js` 拦导航强制回源。
+  另有设置面板「检查更新」手动口。`sw.js` 必须留在站点根（作用域），sync-publish 已负责复制到 publish 与镜像。
 
 ## 七、仍阻塞
 
