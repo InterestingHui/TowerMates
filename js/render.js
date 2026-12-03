@@ -968,8 +968,9 @@
     // 2026-12-03 五种角色的新怪：同类共享轮廓、用族色区分。
     // 加防系（堆过它的攻就少挨）：分两形——**甲虫**是拱背的壳，**石像**（solid）是蹲坐的石头。
     // 2026-12-04 分开：钟壳（甲虫）与齿轮人（石像）在 9 层同屏，同形同族色而决策相反。
-    // 甲虫：钟壳（其余甲虫各有母题形：炉壳 huskShape / 咬铁 gearToothShape）
+    // 甲虫（加防）：钟壳 / 刻痕兽共用一副拱背壳；齿塔那两只各有母题形（炉壳 huskShape / 咬铁 gearToothShape）
     '[': { c: '构', f: shellShape, idle: ['shudder', 'sink'] },
+    '+': { c: '兽', f: shellShape },   // 刻痕兽：数据是甲虫（血 584 / 防 30，堆防到 81 就零伤），原先借了拳手的兽形
     // 石像：锈壳 / 灰壳 / 齿轮人 / 石俑
     '{': { c: '构', f: idolShape, idle: ['shudder', 'sink'] },
     ':': { c: '构', f: idolShape, idle: ['shudder', 'sink'] },
@@ -979,12 +980,11 @@
     ',': { c: '亡', f: monkShape, idle: ['drift'] },
     ']': { c: '亡', f: monkShape, idle: ['drift'] },
     '-': { c: '亡', f: monkShape, idle: ['drift'] },
-    // 兽系（血厚，连击，硬打亏）：锈牙 / 炉爪 / 发条犬 / 碑犬 / 刻痕兽
+    // 兽系（血厚，连击，硬打亏）：锈牙 / 炉爪 / 发条犬 / 碑犬
     '}': { c: '兽', f: beastShape },
     ';': { c: '异', f: beastShape },
     _: { c: '构', f: beastShape },
     '=': { c: '兽', f: beastShape },
-    '+': { c: '兽', f: beastShape },
     // 蜂（一回合解决）：铁蜂
     '`': { c: '异', f: waspShape, idle: ['flutter'] },
     // 锁鼠沿用锈鼠的轮廓——它本来就是同一族

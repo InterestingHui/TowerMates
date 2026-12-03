@@ -5357,6 +5357,44 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
     'minion-check 判「同屏」而不是判全局（不同层的两只再像也不会混）');
 }
 
+// ── 小怪画法的两条覆盖率（2026-12-04 07:0x 自动轮）──
+// 起因：`+` 刻痕兽数据上是甲虫（血 584 / 防 30，堆防到 81 就零伤），却画成拳手那一副低伏兽形
+// （`} ; _ =` 四只都是 double）——形状说「血厚连击、加血或绕」，数据说「加防白送」。
+// 这是「形状承诺与数据相反」那一族（12-03 20:40 焦点D 记的）最后一只。
+{
+  const ren = readSrc('js/render.js');
+  const artBlock = ren.slice(ren.indexOf('const MINION_ART = {'), ren.indexOf('function batShape'));
+  // ① 数据表里能打的全都要有画法：漏一只就静默退 emoji（12-03 一次加 16 只，没有一条闸门会红）。
+  //    白名单＝四道锁门守（走 drawBossFigure / BOSS_LIGHT）＋会反击的门（7/8/9，画的是门不是怪）。
+  global.window = global;
+  require('../js/data.js');
+  const DD = global.GAME_DATA;
+  const artKeys = new Set([...artBlock.matchAll(/(?:'([^']{1,3})'|([A-Za-z0-9_]))\s*:\s*\{\s*c:\s*'/g)]
+    .map((m) => m[1] || m[2]));
+  const BOSS = new Set(['N', 'Z', 'Y', 'U', '7', '8', '9']);
+  const need = Object.keys(DD.monsters).filter((ch) => !BOSS.has(ch) && (DD.monsters[ch].hp | 0) > 0);
+  const missing = need.filter((ch) => !artKeys.has(ch));
+  ok(missing.length === 0, `每个能打的怪都有剪影（缺画法的：${missing.join(' ') || '无'}）`);
+  // ② 12-03 五种角色的形状分组（本版口径）：石像＝蹲坐的石头 / 甲虫＝拱背壳 / 法师＝兜帽 / 拳手＝低伏兽。
+  //    旧世界 A–V 与齿塔 8 只有各自的母题形，不在这条表里（角色系统 12-03 才有）——
+  //    所以钉的是「新砖这一张表」，不是一条能自动推导的通则（按数值推攻防会把旧世界也卷进来）。
+  const ROLE = {
+    idolShape: ['{', ':', '^', '%'],
+    shellShape: ['[', '+'],
+    monkShape: [',', ']', '-'],
+    beastShape: ['}', ';', '_', '='],
+  };
+  const wrong = [];
+  Object.keys(ROLE).forEach((fn) => {
+    ROLE[fn].forEach((ch) => {
+      const re = new RegExp(`'?\\${ch}'?:\\s*\\{\\s*c:\\s*'[^']+',\\s*f:\\s*(\\w+)`);
+      const got = (artBlock.match(re) || [])[1];
+      if (got !== fn) wrong.push(`${ch}→${got || '缺'}（应 ${fn}）`);
+    });
+  });
+  ok(wrong.length === 0, `五种角色的形状分组不串（${wrong.join(' / ') || '全对'}）`);
+}
+
 // `live-check` 的自更新链（2026-12-04）：上一轮用 curl 裸取 /version.json 拿 403，记成
 // 「线上自更新链断了」——假的。这个域名裸路径一律 403，访客靠分享门禁发的 HttpOnly
 // cookie（__wb_rsc）识别。量法必须按**访客的顺序**：先打首页拿 cookie，再要 version.json。
