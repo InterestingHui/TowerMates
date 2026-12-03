@@ -1275,16 +1275,23 @@ ok(introAll.indexOf('你还要去') < 0 && introAll.indexOf('别去' ) < 0 && in
 ok(S.bossJu.some((l) => String(l[1]).includes('肩上')), '魔王提到薇拉小时候');
 ok(S.bossJu.some((l) => String(l[1]).includes('懒得辩')), '反转在第二章 Boss 对白才揭开：魔王亲口否认掳人');
 ok(S.princessPlain.some((l) => String(l[1]).includes('魔王没抓我')) && S.princessTrue.some((l) => String(l[1]).includes('抢走我的魔王')), '公主对白补完反转');
-ok(S.merchant.some((l) => String(l[1]).includes('铜币')), '三十枚铜币移到商人台词');
+// 2026-12-03 全塔对白复核：七条断言的字面跟着新口径走，**意图一条没动**（三处互证仍然要成立）。
+// · 「三十枚铜币」→ 开局金币是 0（engine 初始 s.gold=0），且秤在锈塔第 4 层——那个数是旧开局的。商人台词改说
+//   矮塔只卖三样（与 engine 的 TOWER_SHOP_IDS 同源），断言改守「只挂三样」。
+// · 「第五层」→ 小传与薇拉台词改用「塔名＋塔内层号」（floorLabel 格式，整句说人话），断言改认「无名塔 第 5 层」。
+// · 「窗台 → 风 → 海崖 → 国王」→ 这段与序章矛盾（帕子是钉在告示角上的，不是飘下海崖被捡到的），已删。
+//   断言改守新事实：帕子是「让人钉在告示角上的」。
+ok(S.merchant.some((l) => String(l[1]).includes('只挂三样')), '商人台词说清矮塔旧秤只挂三样（与 TOWER_SHOP_IDS 同源）');
 ok(!!S.endingTrue.epilogue && !!S.endingPlain.epilogue, '两个结局都有后日谈');
 
 // 剧情锚点回归（2026-11-13）：防止并发改稿把「半路/村里」类歧义与时间线改回去
 const storyAll = JSON.stringify(S);
 ok(storyAll.indexOf('半路') < 0 && storyAll.indexOf('村里') < 0, '剧情无「半路/村里」类歧义词（登塔不是赶路，故事在灰港镇）');
-ok(S.eighthSword.some((l) => String(l[1]).includes('第五层')) && String(S.eighthSword[1][1]).includes('掌柜'), '断剑小传点破第五层，且信息源锚定掌柜（拾取在 第5层，此时玩家还没见到塔顶的薇拉）');
+const SWORD_FLOOR = '无名塔 第 5 层';   // 三处互证共用这一串（floorLabel 格式）
+ok(S.eighthSword.some((l) => String(l[1]).includes(SWORD_FLOOR)) && String(S.eighthSword[1][1]).includes('掌柜'), '断剑小传点破「无名塔 第 5 层」，且信息源锚定掌柜（拾取时玩家还没见到塔顶的薇拉）');
 ok(S.eighthSword.every((l) => !String(l[1]).includes('薇拉')), '断剑小传不得引用薇拉的话（时间线：她还没出场）');
-ok(String(S.princessPlain[1][1]).includes('第五层'), '薇拉台词与他死在第五层互证（主塔第 5 层 = 榜单进度号 31）');
-ok(String(S.princessPlain[3][1]).includes('窗台') && String(S.princessPlain[3][1]).includes('海崖'), '绣帕传递链在薇拉台词里点破（窗台 → 风 → 海崖 → 国王）');
+ok(String(S.princessPlain[1][1]).includes(SWORD_FLOOR), '薇拉台词与他死在「无名塔 第 5 层」互证（＝榜单进度号 31）');
+ok(String(S.princessPlain[3][1]).includes('告示角') && !String(S.princessPlain[3][1]).includes('窗台'), '绣帕来路与序章一致：钉在告示角上（不是飘下海崖被捡到）');
 ok(Array.isArray(S.princessPlainSword) && S.princessPlainSword.length === S.princessPlain.length && /半截剑|断剑/.test(String(S.princessPlainSword[1][1])), 'princessPlainSword 变体存在：带断剑时薇拉认出剑，行数与原段一致');
 ok(String(S.merchant[2][1]).includes('死在了上面'), '秤的铺垫仍在（断剑小传引用它）');
 // 影子勇者的坐标（2026-11-30 加练 社交）：这里只钉字面值——**本文件跑的是 22 层旧世界快照**
@@ -1294,10 +1301,10 @@ const shadowAt = (n) => 26 + n;   // 46 刻度：无名塔从下标 26 起 ⇒ �
 ok(S.shadowRivals.map((r) => r.floor).join(',') === [2, 3, 5].map(shadowAt).join(','),
   `影子勇者停在主塔第 2/3/5 层（46 刻度 ${[2, 3, 5].map(shadowAt).join('/')}；22 刻度时代的 11/12/14 已废弃）`);
 // 第八勇者线终章锚点（2026-11-13）：结局剑去处 / 榜单脚注互证 / 小传呼应
-ok(String(S.eighthSword[1][1]).includes('第五层'), '断剑小传点破第五层');
+ok(String(S.eighthSword[1][1]).includes(SWORD_FLOOR), '断剑小传点破「无名塔 第 5 层」');
 ok(S.shadowRivals.some((r) => r.name === '第二位勇者·鸦' && r.floor === shadowAt(2)) && S.shadowRivals.some((r) => r.name === '第五位勇者·岩' && r.floor === shadowAt(3)), '榜单鸦/岩停在主塔第 2/3 层（与脚注同一组数）');
-ok(String(S.relicLore.steel[0][1]).includes('第 ' + shadowAt(2) + ' 层') && String(S.relicLore.vigor[0][1]).includes('第 ' + shadowAt(3) + ' 层'), '鸦/岩遗物小传与榜单脚注呼应（小传里的层号同一组数）');
-ok(S.princessPlainSword && S.princessPlainSword.some((l) => String(l[1]).includes('第五层')), '薇拉认剑变体保留第五层互证');
+ok(String(S.relicLore.steel[0][1]).includes('无名塔 第 2 层') && String(S.relicLore.vigor[0][1]).includes('无名塔 第 3 层'), '鸦/岩遗物小传用「塔名＋塔内层号」（与 floorLabel 同口径；进度号换算由 code-test 现算守）');
+ok(S.princessPlainSword && S.princessPlainSword.some((l) => String(l[1]).includes(SWORD_FLOOR)), '薇拉认剑变体保留「无名塔 第 5 层」互证');
 ok(JSON.stringify(S).indexOf('剑断在第五层') < 0, '榜单脚注文本属于 main.js（RIVAL_NOTE），story.js 不重复维护');
 // 影子勇者的「结局」必须与「层数」是同一件事：三人都没走到塔顶（2 / 3 / 5 层），结局只能是空的。
 // 11-25 之前这里填 'plain'，榜上就成了「第五位勇者·岩 / 停在第 3 层 / 铁与霜」——

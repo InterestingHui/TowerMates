@@ -2089,6 +2089,21 @@
   }
 
   // ---------- 对白 ----------
+  // 2026-12-03 全塔对白复核：Boss 台词里凡是「你走了多少步」这类数，一律现算。
+  // 钟门（钟塔 Boss）的人物就是「数步子的人」——写死的数跟玩家真实的步数对不上，他的人物就塌了。
+  // 只替换 `{steps}` 一个占位符；其他台词原样返回。
+  function bossScript(key, st) {
+    const script = S[key];
+    if (!script || !st) return script || 'boss';
+    const steps = String(st.steps || 0);
+    return script.map((row) => {
+      if (!Array.isArray(row)) return typeof row === 'string' ? row.replace(/\{steps\}/g, steps) : row;
+      return row.map((cell, i) => (i === 1 && typeof cell === 'string'
+        ? cell.replace(/\{steps\}/g, steps)
+        : cell));
+    });
+  }
+
   function playStory(key, cb, cue, variant, opts) {
     // 对白期间画面暂停重绘，这里先补一帧，避免遮罩后面是空画布
     if (Engine.state() && !covered()) Renderer.drawSafe(Engine.state());
@@ -2986,7 +3001,7 @@
         }
       }
       // 战后对白读完，再结算这一章：三条规矩 + 锁环三选一
-      if (res.after) playStory(res.after, () => { if (res.echo) openEcho(res.echo); });
+      if (res.after) playStory(bossScript(res.after, s2), () => { if (res.echo) openEcho(res.echo); });
       else if (res.echo) setTimeout(() => openEcho(res.echo), 240);
     }
     if (res.damage > 0 && (!s2.flags.worstHit || res.damage > s2.flags.worstHit)) {
@@ -3735,7 +3750,9 @@
     if (m.boss && !s.flags['boss_seen_' + ch]) {
       s.flags['boss_seen_' + ch] = true;
       Engine.save();
-      playStory(m.story || 'boss', () => resolveBattle(dx, dy));
+      // 2026-12-03 全塔对白复核：钟门的「四千三百二十一步」是写死的数，玩家走到钟塔顶的真实步数
+      // 每局都不同（sim 均值差好几百）。换成现算——钟门「数步子」这个人物才立得住。
+      playStory(bossScript(m.story, s), () => resolveBattle(dx, dy));
       return;
     }
 

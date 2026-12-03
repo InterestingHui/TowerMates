@@ -447,9 +447,14 @@ ok(tie.rows[2].time === '1分40秒', '用时 100 秒渲染成 1分40秒');
   ok((RS.shadowRivals || []).map((r) => r.floor).join(',') === want.join(','),
     `影子勇者停在主塔第 2/3/5 层（现算 ${want.join('/')}，改刻度自动跟着走）`);
   ok(want[0] === 28 && want[2] === 31, `46 层刻度自检：主塔第 2 层＝${want[0]} / 第 5 层＝${want[2]}`);
-  ok(String(RS.relicLore.steel[0][1]).indexOf('第 ' + want[0] + ' 层') >= 0
-    && String(RS.relicLore.vigor[0][1]).indexOf('第 ' + want[1] + ' 层') >= 0,
-    '鸦/岩小传里的层号与坐标同一组数（小传是最容易被漏改的第二份实现）');
+  // 2026-12-03 全塔对白复核：小传是**整句**，按项目口径写「塔名＋塔内层号」（整句说人话，窄列才留进度号）。
+  // 此前 steel/vigor 抄进度号「第 28/29 层」、edge 写「第五层」，同一套小传混两种刻度。
+  // 判据：小传里必须出现 floorLabel(进度号) 现算出来的那串字——换刻度、换塔名都会红。
+  const lab = (n) => String(RD.floorLabel(n));
+  ok(String(RS.relicLore.steel[0][1]).indexOf(lab(want[0])) >= 0
+    && String(RS.relicLore.vigor[0][1]).indexOf(lab(want[1])) >= 0
+    && String(RS.relicNote.edge).indexOf(lab(want[2])) >= 0,
+    `鸦/岩/川小传的层号＝floorLabel 现算（${lab(want[0])} / ${lab(want[1])} / ${lab(want[2])}），整句只用塔名＋塔内层号`);
   // 榜单脚注在 main.js，也得跟同一组数走：三处（数据 / 小传 / 脚注）说同一件事。
   // 2026-12-02 14:44：脚注里的数字此前是**手抄的第二份**（'停在第 28 层'），而这座塔的刻度
   // 已经被改过两次、两次都是抄件没跟上（11-28 13→22、11-29 22→46）。改成从 shadowRivals 派生后，
@@ -777,7 +782,10 @@ ok(V.BOARD_TABS.filter((t) => t.on).length === 0 && V.boardModel({ filter: 'dmg1
     '首局锁卡走 shelf 分支（isFirstRun 同源，别另造一份首局判定）');
   ok(vowFn.indexOf("classList.contains('shelf')") > 0 && vowFn.indexOf("b.addEventListener('click'") > vowFn.indexOf("classList.contains('shelf')"),
     '展柜卡不接点击事件（先判 shelf 再绑 click）');
-  ok(/打完这局攒/.test(vowFn), '展柜卡的价目旁要写清「打完这局攒」，不能只有一把锁');
+  // 2026-12-03 减负：这句从「五张卡各印一遍」上移进分节标题，只出现一次。
+  // 断言跟着意图走——首局必须有人告诉玩家「为什么这五张是灰的、点了没反应」，
+  // 至于是印在卡底还是分节标题，是排版选择，不是行为契约。
+  ok(/首局走完即解锁/.test(vowFn), '首局写明五张助力要等这一局走完才解锁（不再每卡重复一遍）');
   // 键盘 Enter 绕开点击绑定，守卫必须落在 chooseVow 里
   const chooseFn = mainSrc.slice(mainSrc.indexOf('function chooseVow'));
   ok(chooseFn.indexOf('if (isFirstRun()) { warn(') >= 0 && chooseFn.indexOf('if (isFirstRun()) { warn(') < chooseFn.indexOf('Meta.buy('),
@@ -2873,8 +2881,10 @@ ok(mainSrc.indexOf("searchParams.set('rival'") < 0, 'main.js 不许自己拼链�
   ok(once.length === 0,
     `世界观术语在叙事里都至少出现两次（只抛一次＝问号没人收：${once.join(' / ') || '无'}）`);
   // 而且「第二次」必须是把话说完：锚要么别出现，要么当场说清它和锁环的差别（谁靠名字守着）
-  ok(/锚[^']{0,14}名字/.test(src),
-    '「六道锚」被当场解释（锚不比锁环——它不靠名字守着），不是换个地方再提一次');
+  // 2026-12-03：窗口从 14 字放宽到 40 字——锚的解释句现在是「锚在脚下，就是塔基那三座矮塔——锁环有
+  // 名字守着，锚没有」，落点是一个真实的地点（三座矮塔），不再是「六层」这种数不出来的楼层数。
+  ok(/锚[^']{0,40}名字/.test(src),
+    '「锚」被当场解释（锚不比锁环——它不靠名字守着），不是换个地方再提一次');
   // 手记那句仍是一屏读完的句子：补解释只许在同一句里，不许把它拆成两屏朗读会。
   // 上限 68 字＝同一段手记里最长、且已经上线读了几周的那句（薇拉/密档那条）——不是拍脑袋的整数，
   // 而是这屏已证明读得完的上限；新补的这半句 59 字，留了 9 字余量。
@@ -3120,10 +3130,12 @@ ok(mainSrc.indexOf("searchParams.set('rival'") < 0, 'main.js 不许自己拼链�
     `三路描述的百分比与 dmgMul 同源（对不上：${badPct.map((k) => k + ' dmgMul=' + GD.vows[k].dmgMul + ' desc=' + GD.vows[k].desc).join(' / ') || '无'}）`);
   // 首局就摆 5 张灰卡：提示行若只说「点一张开始」，点在灰卡上得到的是「余烬不够」——
   // 说法与行为对不上（自审第⑦条）。灰卡必须在提示里被交代一次，且不另开教学弹窗。
+  // 2026-12-03 减负：灰卡只在首局出现，这半句也只在首局出现（第二局起灰的只剩买不起的，
+  // 由价目颜色自己说）。所以断言改成「首局那句分支里点了灰」。
   // 断言必须限定在 openVow 函数体内：全库还有别的 hint.textContent（图鉴集齐那句），
   // 只搜文案会读到别人的提示——第一版就这么假绿了一轮。
-  const vowHint = (/function openVow\([\s\S]{0,500}?hint\.textContent\s*=\s*'([^']*)'/.exec(mainSrc) || [])[1] || '';
-  ok(vowHint.indexOf('灰卡') >= 0, `立誓页提示行交代灰卡（现文：${vowHint || '读不到'}）`);
+  const vowHint = (/function openVow\([\s\S]{0,700}?hint\.textContent\s*=\s*([^;]*);/.exec(mainSrc) || [])[1] || '';
+  ok(vowHint.indexOf('灰色的') >= 0, `立誓页首局的提示行交代灰卡（现文：${vowHint || '读不到'}）`);
   // 五条助力全买下后，「用 ✦ 解锁」就是过期说法（空态要交代）：标题必须随解锁进度换词，
   // 且「全解锁」的判据是 pool.length，不是写死的 5（加第六条助力时这条不许变成快照）。
   ok(mainSrc.indexOf("'已全解锁'") > 0 && /owned === pool\.length/.test(mainSrc),
@@ -3202,8 +3214,12 @@ ok(mainSrc.indexOf("searchParams.set('rival'") < 0, 'main.js 不许自己拼链�
   const L4 = B4.LINE_SCENE || {};
   const keys4 = Object.keys(L4);
   ok(keys4.length >= 30, `句级取景表覆盖 ${keys4.length} 段（少于 30 段说明表被拆了）`);
-  const wrong = keys4.filter((k) => !Array.isArray(S4[k]) || S4[k].length !== L4[k].length);
-  ok(wrong.length === 0, `句级表长度与剧本逐段一致（错位：${wrong.map((k) => k + ' ' + (S4[k] || []).length + '/' + L4[k].length).join(', ') || '无'}）`);
+  // 2026-12-03：`core` 播的时候 main.js 会在末尾 concat 一句现算的 coreRingLine（View），
+  // 实际播出行数 = S.core.length + 1。断言按**实际播出行数**对——原来 S.core 是 3 句、播出 4 句，
+  // 而表只有 3 行，最后一句一直错位（都是 core 景所以肉眼看不出）。
+  const PLAY_EXTRA = { core: 1 };
+  const wrong = keys4.filter((k) => !Array.isArray(S4[k]) || S4[k].length + (PLAY_EXTRA[k] || 0) !== L4[k].length);
+  ok(wrong.length === 0, `句级表长度与剧本逐段一致（错位：${wrong.map((k) => k + ' ' + ((S4[k] || []).length + (PLAY_EXTRA[k] || 0)) + '/' + L4[k].length).join(', ') || '无'}）`);
   const badScene = [];
   keys4.forEach((k) => {
     L4[k].forEach((sc, i) => { if (sc && !B4.has(sc)) badScene.push(k + '#' + i + '→' + sc); });
@@ -3241,10 +3257,12 @@ ok(mainSrc.indexOf("searchParams.set('rival'") < 0, 'main.js 不许自己拼链�
   // 单一来源：这句只许 index.html 写一份。main.js 也写一份时，改一处就会出现「开屏一句、开面板另一句」，
   // 而且两处都「有字」，任何按「非空」判绿的闸门都看不出来。
   ok(mainSrc.indexOf('.vow-desc') < 0, '立誓页说明只有 index.html 一份（main.js 不再覆盖那句）');
-  // 机制不许跟着文案一起丢：誓约的 ✦ 只在走完（结算）时给，难度越高给得越多
+  // 机制不许跟着文案一起丢：誓约的 ✦ 只在走完（结算）时给，难度越高给得越多。
+  // 2026-12-03 减负后「走完」从门楣挪进余烬注释（一句话同时说清「什么时候给 / 给多少」），
+  // 判据跟着这句话搬到 note 上——它守的是机制在不在脸上，不是哪一行写。
   const noteHtml = (htmlSrc.match(/id="vowEmberNote"[^>]*>([^<]*)</) || [])[1] || '';
-  ok(/越难/.test(noteHtml) && /越远/.test(noteHtml) && /走完/.test(descHtml),
-    `三条路的回报仍写在脸上（余烬注释「${noteHtml}」/ 门楣「走完的人」）`);
+  ok(/越难/.test(noteHtml) && /越远/.test(noteHtml) && /走完/.test(noteHtml),
+    `三条路的回报仍写在脸上（余烬注释「${noteHtml}」）`);
 }
 
 // ---------- CG 换图必须能击穿缓存（2026-11-25 叙事轮）----------
