@@ -255,7 +255,18 @@ ok(emptyAll.note === '' && emptyAll.total === 0, '空榜不出脚注');
     '不传 world 的老调用方（含单测）不出这句——没有世界这一层概念时不许凭空打标');
   ok(V.boardModel({ mine: [], shadows: [], filter: 'all', todayKey: '2026-12-04', vows: VOWS, world: 2,
     rivals: [{ name: '老档', floor: 40, level: 18, steps: 1, time: 1, ending: 'true' }] }).rows[0].worldTag === '',
-    '没有 `w` 的老记录按当前世界算（本机存档里那些行删掉比误判更糟）');
+    'boardModel 不给缺戳的裸行打标（盖章在读侧 migrateFloorRecs——只有那一处知道「缺戳＝加戳之前」）');
+  // 补漏（2026-12-04 03:xx 自检）：上一版只在写侧盖章，而名录里该标旧的是**攒了几周的老局**，
+  // 它们永远不会再被写一次 ⇒ 读侧必须补判。缺戳 = 世界 1，已有戳的行原样。
+  ok(V.migrateFloorRecs([{ floor: 46, fs: V.FLOOR_SCALE }])[0].w === V.WORLD_UNTAGGED,
+    '读侧给缺世界戳的老行盖世界 1（写侧盖章救不了已经躺着的老局）');
+  ok(V.migrateFloorRecs([{ floor: 30, fs: V.FLOOR_SCALE, w: 2 }])[0].w === 2,
+    '已带世界戳的行不被改写（幂等：重开榜不会把本版成绩标成旧版）');
+  {
+    const old = V.migrateFloorRecs([{ name: '老局', floor: 46, level: 18, steps: 500, time: 400, ending: 'true', fs: V.FLOOR_SCALE }]);
+    const m = V.boardModel({ mine: old, shadows: [], rivals: [], filter: 'all', todayKey: '2026-12-04', vows: VOWS, world: 2 });
+    ok(m.rows[0].worldTag === V.WORLD_TAG, '自家名录里的老局过榜时也带「旧版」标（不只朋友的码）');
+  }
 }
 
 // 「今日」档空态：2026-12-01 13:4x —— 原句「12月1日 这座塔零点就换掉了」是假话，
