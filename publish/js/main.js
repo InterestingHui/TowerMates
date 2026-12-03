@@ -1185,6 +1185,27 @@
     warnTimer = setTimeout(() => p.classList.remove('show'), dur);
   }
 
+  // ---------- 锁卡点下去的那一下（2026-12-03 09:0x） ----------
+  // 现象：点一张锁着的塔，只有屏幕顶端那条红字——卡在屏幕中部，手指还挡着它本身。
+  // 触屏上「回执离手指 20 厘米远」和「点了没反应」是同一种手感（12-02 17:2x 打磨记的）。
+  // 抖一下是唯一不加元素、不加弹层的说法（全屏元素预算 14/14 已满，见 PROGRESS 元素登记）。
+  // 连点同一张卡：先摘类 + 强制回流再加回去，否则第二次点类还在、动画不会重播。
+  // 只留一个计时器、只记一张卡：`openTower` 每次重写 innerHTML，旧节点被摘掉后 remove 是无害的空操作。
+  let denyEl = null, denyTimer = null;
+  function denyCard(b) {
+    if (!b) return;
+    if (denyEl && denyEl !== b) denyEl.classList.remove('deny');
+    denyEl = b;
+    b.classList.remove('deny');
+    void b.offsetWidth;
+    b.classList.add('deny');
+    clearTimeout(denyTimer);
+    denyTimer = setTimeout(() => {
+      if (denyEl) denyEl.classList.remove('deny');
+      denyEl = null;
+    }, 320);
+  }
+
   // ---------- 触屏补 hover：只把话写在 `title` 上的格子，点一下念进提示条 ----------
   // 2026-12-02 19:5x：全库还有几处「信息只挂在 `title` 上」（榜的结局/余裕/层三格、顶栏层点）。
   // 桌面悬停能读，触屏永远读不到——而这几格本身**没有任何点击行为**，所以补一层委托不会与谁抢手势。
@@ -6100,6 +6121,7 @@
       b.addEventListener('click', () => {
         const t = D.towers.find((x) => x.id === b.dataset.id);
         if (b.dataset.st === 'locked') {
+          denyCard(b);
           warn(t ? towerLockMsg(t) : '这座塔还没开');
           return;
         }
