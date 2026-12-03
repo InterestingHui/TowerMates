@@ -17,6 +17,15 @@ const SRC = path.join(ROOT, 'tools', 'art-test');
 const OUT_CG = path.join(ROOT, 'assets', 'cg');
 const OUT_PT = path.join(ROOT, 'assets', 'portraits');
 const SEED = process.argv[2] || '20261126';
+// --only=candle,vera（2026-12-03 加）：只处理点名的 key。
+// 为什么要有：这个脚本按 mtime 给每个 key 挑最新候选，**跑到哪个 key 就重写哪个 webp**——
+// 于是「只想换老者」也会把别人刚出好、还没验收的薇拉一起落盘（2026-12-01 与 12-03 各中招一次，
+// 两次都是 git checkout 回滚的）。点名之后，没点到的 key 一个字节都不动。
+const ONLY = (() => {
+  const a = process.argv.find((x) => x.startsWith('--only='));
+  if (!a) return null;
+  return new Set(a.slice('--only='.length).split(',').map((x) => x.trim()).filter(Boolean));
+})();
 
 // 只处理 cg-gen 里真的声明过的场景键。
 // 2026-11-26 踩到两次：art-test 里躺着一张 11-25 的孤儿图（ComfyUI 默认前缀
@@ -138,6 +147,7 @@ HUE_FIX = json.loads(sys.argv[10]) if len(sys.argv) > 10 else {}
 DIM_ANIME = json.loads(sys.argv[11]) if len(sys.argv) > 11 else {}
 FOCUS = json.loads(sys.argv[12]) if len(sys.argv) > 12 else {}
 PT_GRADE = json.loads(sys.argv[13]) if len(sys.argv) > 13 else {}
+ONLY = set(json.loads(sys.argv[14])) if len(sys.argv) > 14 else None
 KNOWN = set(json.loads(sys.argv[9])) if len(sys.argv) > 9 else None
 
 os.makedirs(out_cg, exist_ok=True)
@@ -196,6 +206,15 @@ for fn in os.listdir(src):
     # 结果柔版一律按暗版系数压暗（2026-11-26 实测：intro1 算出来 35.8，本该是 40.3×0.75=30.2）。
     if key not in cands or os.path.getmtime(p) > os.path.getmtime(cands[key][0]):
         cands[key] = (p, soft)
+
+# --only：只处理点名的 key（2026-12-03）。这个脚本按 mtime 给每个 key 挑最新候选，
+# 跑到哪个 key 就重写哪个 webp ⇒「只想换老者」会把别人刚出好、还没验收的立绘一起落盘
+# （12-01 与 12-03 各中招一次，两次都靠 git checkout 回滚）。点名之后没点到的 key 一个字节不动。
+if ONLY is not None:
+    drop = [k for k in cands if k not in ONLY and k[len('portrait_'):] not in ONLY]
+    for k in drop:
+        cands.pop(k, None)
+    print('--only：只处理 ' + (', '.join(sorted(cands)) or '（没有匹配的 key）'))
 
 for key, (p, soft) in sorted(cands.items()):
     im = Image.open(p).convert('RGB')
@@ -307,7 +326,7 @@ print('---', len(report), 'files', tot, 'KB total')
 const tmp = path.join(ROOT, 'tools', '_cg_post.py');
 fs.writeFileSync(tmp, py.replace(/^\n/, ''), 'utf8');
 try {
-  const out = execFileSync('python', [tmp, SRC, OUT_CG, OUT_PT, SEED, String(W), String(H), JSON.stringify(DIM), JSON.stringify(DIM_SOFT), JSON.stringify(KNOWN), JSON.stringify(HUE_FIX), JSON.stringify(DIM_ANIME), JSON.stringify(FOCUS), JSON.stringify(PT_GRADE)], {
+  const out = execFileSync('python', [tmp, SRC, OUT_CG, OUT_PT, SEED, String(W), String(H), JSON.stringify(DIM), JSON.stringify(DIM_SOFT), JSON.stringify(KNOWN), JSON.stringify(HUE_FIX), JSON.stringify(DIM_ANIME), JSON.stringify(FOCUS), JSON.stringify(PT_GRADE), JSON.stringify(ONLY ? Array.from(ONLY) : null)], {
     encoding: 'utf8',
   });
   process.stdout.write(out);

@@ -517,16 +517,26 @@ const PORTRAITS = {
   //   ③ **灰蓝尸色 + 老年斑**——上一版为了「够老」加的 ashen 与 spots，读起来是尸斑。
   //      改成暖的正常老人肤色，皱纹靠法令纹/笑纹/眼角纹讲，不靠斑点。
   // 幽灵感只留在袖口边缘那一圈淡光：他是灯里的东西，但脸是人脸。
+  // 2026-12-03 第九版（用户：「这个老头注视这灯感觉有点奇怪」）。三处，逐个改：
+  //   ① **灯太小，看着像个小瓶子**（玻璃圆肚 + 金属盖）——他是「守灯人」，手里那盏得是灯：
+  //      旧黄铜提梁、玻璃罩、里面一团真火苗；
+  //   ② **两只手一起捧着**，缩到 105px 就是一团指头。改成**单手提着提梁**，
+  //      另一只手自然垂着——剪影干净，也解决了 AI 画两只手必畸形的问题；
+  //   ③ **眼神没有落点**（第八版为了不瞪镜头改成「看灯」，结果看着像个发呆的人）。
+  //      改成**看着你**，但用放松的眼皮与一点笑压住「瞪」——看人 ≠ 瞪人。
   candle: 'a kindly old male craftsman in his early seventies, a lantern keeper, '
     + 'a round warm face with full cheeks, a soft double chin and a gentle closed-mouth smile, '
-    + 'warm friendly brown eyes, eyelids relaxed, looking down at the lamp in his hands, '
+    + 'warm friendly brown eyes, eyelids relaxed, looking at the viewer with a soft calm gaze, '
     + 'deep laugh lines beside the mouth, soft crow feet at the eye corners, '
     + 'a broad calm forehead with gentle wrinkles, '
     + 'thick bushy grey-white eyebrows, a short neat white beard, '
     + 'warm healthy human skin with a natural colour, not grey, not ashen, not pale, '
-    + 'three-quarter view, head tilted a little down toward the lamp, '
-    + 'hunched comfortable shoulders, holding a small oil lamp in both hands at his chest, '
-    + 'soft warm light from the upper left falling on his face, the lamp glow kept low and away from his chin, '
+    + 'three-quarter view, head lifted a little, '
+    + 'hunched comfortable shoulders, '
+    + 'holding an old brass oil lantern by its ring handle in one hand at chest height, '
+    + 'the lantern clearly visible with a curved brass handle, a glass chimney and a small warm flame inside, '
+    + 'only one hand raised, the other arm relaxed down at his side, '
+    + 'soft warm light from the upper left falling on his face, the lantern light kept low and away from his chin, '
     + 'a faint pale blue glow only along the edges of his sleeves, '
     + 'threadbare work clothes, the wall behind him sinking into darkness',
   // 2026-11-26 重做（用户：「公主画得充分好看一点，要有白丝」）。
@@ -663,7 +673,12 @@ const PT_NEG_EXTRA = {
     + 'dark sunken eye sockets, black eye sockets, skull-like face, corpse, zombie, undead, '
     + 'lit from below, underlit face, torch under the chin, horror, creepy, eerie, unsettling, '
     + 'sinister grin, mottled skin, age spots on the forehead, liver spots, '
-    + 'hollow stare, deadpan expression, staring straight at the viewer',
+    + 'hollow stare, deadpan expression, '
+    // 第九版：捧灯的姿势与「看傻」的眼神
+    + 'both hands cupped, cupped hands, holding a jar, holding a bottle, holding a glass jar, '
+    + 'perfume bottle, glass vial, no flame, unlit lamp, '
+    + 'looking down, looking away, gaze lowered, vacant gaze, blank expression, '
+    + 'deformed hands, fused fingers, six fingers, extra fingers, malformed hands',
 };
 
 function post(body) {
