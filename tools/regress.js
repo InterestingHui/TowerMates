@@ -1177,6 +1177,39 @@ if (!process.argv.includes('--no-shot')) {
           + ' / 预算 ' + (budgetOk ? fm[3] + '块·' + fm[4] + '钮·' + fm[5] + '字' : '超或缺');
         console.log((okShape ? '✓' : '✗') + ' 同形第二声 ' + shapeLine);
       }
+      // 双挡之环（2026-12-04 修活）：盾牌上的「本层剩 N 次」与战前面板那张格挡卡必须是同一个数。
+      // 这个场景从 46 层重排起就拍不到面板——站位 (9,2) 上方是空地，读数长期 `HIDDEN`，
+      // 而闸门只量截图体积，所以它绿了好几轮、其实一张面板都没有。现在站第 4 层 (1,3) 朝下撞咬铁。
+      console.log('== 附加 · 双挡之环自检 ==');
+      let okTwice = true, twiceLine = '';
+      {
+        const os = require('os');
+        const readT2 = () => {
+          const args = [
+            '--headless=new', '--disable-gpu', '--no-sandbox', '--no-first-run', '--disable-extensions',
+            '--user-data-dir=' + path.join(os.tmpdir(), 'tm-twice-' + process.pid),
+            '--virtual-time-budget=30000',
+            '--dump-dom', 'http://127.0.0.1:' + PORT + '/tools/shot.html?scene=battletwice',
+          ];
+          const q = spawnSync(chrome, args, { encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 });
+          const m = /<pre id="err">([\s\S]*?)<\/pre>/.exec(q.stdout || '');
+          return m ? m[1] : '';
+        };
+        let outT2 = readT2();
+        if (outT2.indexOf('prepBlockTwice=') < 0) outT2 = readT2();
+        const tm = /prepBlockTwice=([\s\S]*?) left=(\d+)/.exec(outT2);
+        const card = tm ? tm[1].trim() : '';
+        const left = tm ? tm[2] : '';
+        const shown2 = card !== '' && card !== 'HIDDEN' && card.indexOf('格挡') >= 0;
+        // 面板那句「本层剩 N 次」与 E.blockLeft() 必须同数（差 1 会被读成算错）
+        const num = /本层剩 (\d+) 次/.exec(card);
+        const sameOk = !!num && left !== '' && num[1] === left;
+        okTwice = shown2 && sameOk;
+        twiceLine = '面板 ' + (shown2 ? '在' : '缺（' + (card || '空') + '）')
+          + ' / 面板余次 ' + (num ? num[1] : '缺') + ' == 引擎 ' + (left || '缺')
+          + ' / 卡片「' + card.slice(0, 24) + '」';
+        console.log((okTwice ? '✓' : '✗') + ' 双挡之环 ' + twiceLine);
+      }
       // 横屏留一张目视证据（闸门里只有数字断言，排版错乱还得看眼睛）
       {
         const os = require('os');
@@ -1656,7 +1689,7 @@ if (!process.argv.includes('--no-shot')) {
       const ptsize = run(process.execPath, ['tools/portrait-size-check.js']);
       const okPtSize = ptsize.code === 0;
       console.log((okPtSize ? '✓' : '✗') + ' portrait-size-check.js' + (okPtSize ? '' : '\n' + ptsize.out));
-      const all = okFuzz && okCheck && okSim && okSkip && okRoute && okTest && okCode && okBsim && okOd && okUi && okTrail && okSmoke && okStable && okPtSize && okProbe && okAds && okGeom && okBdGeom && okTopbar && okIntro && okWxb && okNew && okWx && okSwordGate && okRnote && okLnote && okWho && okBdTip && okPace && okDaily && okVowFirst && okZeal && okFinal && okAutoPrep && okPip && okTangle && okGuard && okThreat && okShape && okVp && okVm && okTap && okContrast && okMotion && okSfx && okRm && okErr && okSto && okTime && okTab && okTower2 && bad === 0;
+      const all = okFuzz && okCheck && okSim && okSkip && okRoute && okTest && okCode && okBsim && okOd && okUi && okTrail && okSmoke && okStable && okPtSize && okProbe && okAds && okGeom && okBdGeom && okTopbar && okIntro && okWxb && okNew && okWx && okSwordGate && okRnote && okLnote && okWho && okBdTip && okPace && okDaily && okVowFirst && okZeal && okFinal && okAutoPrep && okPip && okTangle && okGuard && okThreat && okShape && okTwice && okVp && okVm && okTap && okContrast && okMotion && okSfx && okRm && okErr && okSto && okTime && okTab && okTower2 && bad === 0;
       if (!all) console.log('  闸门明细:', JSON.stringify({ okCheck, okSim, okSkip, okRoute, okTest, okCode, okBsim, okOd, okUi, okTrail, okSmoke, okProbe, probeA3, okAds, adsLine, okGeom, geomLine, okBdGeom, bdGeomLine, okTopbar, topbarLine, okIntro, introLine, okWxb, wxbLine, okNew, newLine, okWx, okSwordGate, okRnote, rnoteLine, okLnote, lnoteLine, okWho, whoQ, okBdTip, bdTipLine, okPace, paceLine, okDaily, dailyLine, okVowFirst, vowFirstLine, okZeal, zealLine, okFinal, finalLine, okAutoPrep, autoPrepLine, okPip, pipLine, okTangle, tangleLine, okGuard, guardLine, okThreat, threatLine, okVp, vpLine, okVm, vmLine, okTap, tapLine, okContrast, contrastLine, okMotion, motionLine, okSfx, sfxLine, okRm, rmLine, okErr, errLine, okSto, stoLine, okTime, timeLine, okTab, tabLine, okTower2, towerLine, okFuzz, fzMax, bad }));
       console.log(all ? '✓ 质量闸门通过' : '✗ 质量闸门有失败项');
       process.exit(all ? 0 : 1);
