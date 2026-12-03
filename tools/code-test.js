@@ -5332,6 +5332,29 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
     '五枚徽记都走同一条「点一下念出来」通道（少一枚就是点了没反应）');
 }
 
+// ── 小怪缩略可辨量具的清单来源（2026-12-04 04:xx 自动轮）──
+// `minion-check` 的 CHARS 与 FAM 一直手抄：清单停在 11-28 的 24 只，而 12-03 重做新增的 16 个砖
+// 整整一天**从没被量过**（同 21:47 那轮「量具自己抄旧判据」同型）。现在两者都从
+// `Renderer.__minionArt()` 派生；这条钉守「派生」这件事本身——有人把它抄回手写清单就红。
+{
+  const ren = readSrc('js/render.js');
+  const mc = readSrc('tools/minion-check.html');
+  ok(/__minionArt:\s*\(\)\s*=>\s*MINION_ART/.test(ren),
+    'Renderer 导出 __minionArt（量具清单的唯一来源）');
+  ok(mc.indexOf('var CHARS = [], FAM = {}, SHAPE = {}') >= 0
+    && /CHARS\s*=\s*Object\.keys\(art\)/.test(mc),
+    'minion-check 从 __minionArt 派生清单（不许再手写字符数组）');
+  ok(!/var CHARS = \['/.test(mc) && !/var FAM = \{ A:/.test(mc),
+    'minion-check 里没有手抄的 CHARS / FAM 字面量（抄一份就是第二份实现）');
+  // 形状分组是设计决定：甲虫（钟壳）走拱背，石像（solid 四只）走蹲坐的石头。
+  // 它们在 9 层同屏，同族同色，形状再合并回去就是「图上完全分不开而决策相反」。
+  ok(ren.indexOf("'[': { c: '构', f: shellShape") >= 0
+    && ['{', ':', '^', '%'].every((ch) => ren.indexOf(`'${ch}': { c: '构', f: idolShape`) >= 0),
+    '石像四只走 idolShape、甲虫钟壳走 shellShape（形状分开＝决策分开）');
+  ok(mc.indexOf('从不共屏') >= 0 && mc.indexOf('coFloor') >= 0,
+    'minion-check 判「同屏」而不是判全局（不同层的两只再像也不会混）');
+}
+
 console.log(`挑战码 / 触控 / 桥接 / 视图模型单测：${pass} 项通过${bad ? `，${bad} 项失败` : ''}`);
 
 process.exit(bad ? 1 : 0);

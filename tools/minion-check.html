@@ -35,9 +35,10 @@
     return (cond ? '✓ ' : '✗ ') + label + (extra ? ' · ' + extra : '');
   }
 
-  var CHARS = ['A', 'B', 'C', 'D', 'E', 'W', 'F', 'H', 'V', 'I', 'R', '1', '2', '3', '4', '5', '6', 'G',
-    // 三座齿塔的住户（2026-11-28 主题轮）：新造型也要过同一道 IoU 门槛
-    't', 'i', 'z', 'e', 'q', 'w', 'g'];
+  // 2026-12-04：清单改为**从渲染层派生**（`Renderer.__minionArt()` 的 keys）。
+  // 手抄清单曾经停在 11-28 的 24 只，12-03 重做新增的 16 个砖整整一天没被量过；
+  // 族（FAM）也是同一张表里抄的第二份。现在两者都从源头派生——以后加怪不用改量具。
+  var CHARS = [], FAM = {}, SHAPE = {};
 
   // 取近黑本体掩膜：alpha 足够 + 亮度足够低（剪影层 #0a0d14，叠加族色底光也远低于 48）
   function mask(cv) {
@@ -165,7 +166,18 @@
       say('HAS FAIL');
       return;
     }
-    say('booted=true · 小怪 ' + CHARS.length + ' 只 · 尺寸 32/48/96');
+    var art = w.Renderer.__minionArt ? w.Renderer.__minionArt() : null;
+    if (!art) {
+      say('✗ Renderer.__minionArt 缺失 · 清单没法派生（量具不该自己抄一份）');
+      say('HAS FAIL');
+      return;
+    }
+    CHARS = Object.keys(art);
+    CHARS.forEach(function (ch) {
+      FAM[ch] = art[ch].c;
+      SHAPE[ch] = (art[ch].f && art[ch].f.name) || '?';
+    });
+    say('booted=true · 小怪 ' + CHARS.length + ' 只（清单派生自 Renderer.__minionArt）· 尺寸 32/48/96');
     say('');
 
     var data = { 32: {}, 48: {}, 96: {} };
@@ -215,7 +227,27 @@
     //    圣经「同族同色」是玩法语义（威胁类型一眼分），所以同族的几只必须只凭剪影区分，
     //    跨族的多一层色相 + 尺寸线索，阈值可以松一点。这条口径不是为了让闸门变绿而设的，
     //    是「玩家在缩略档还剩下什么线索」的真实描述。
-    var FAM = { A: '兽', B: '异', C: '亡', D: '亡', E: '构', W: '亡', F: '兽', H: '亡', V: '亡', I: '兽', R: '亡', 1: '构', 2: '异', 3: '魂', 4: '亡', 5: '兽', 6: '构', G: '魂' };
+    //
+    //    2026-12-04 补第三种情况：**同形复用**（同一个 `f` 函数）。五种角色刻意让同类怪共享
+    //    轮廓（甲虫一个拱背、僧一件兜帽），这种对的 IoU 恒 ≈1.00，比 IoU 毫无意义——
+    //    该问的是「它们会不会同屏」，见 ④。
+    //    同理，**从不共屏**的两只 IoU 再高也不会混（玩家没有机会把它们摆在一起看）：
+    //    这类对只记录、不判红，但读数照打出来——哪天它们被放进同一层，闸门会立刻变红。
+    var floorChars = [];
+    (w.GAME_DATA.floors || []).forEach(function (f) {
+      var set = {};
+      (f.map || []).forEach(function (row) {
+        for (var x = 0; x < row.length; x++) set[row.charAt(x)] = 1;
+      });
+      floorChars.push(set);
+    });
+    function coFloor(A, B) {
+      var hits = [];
+      for (var i = 0; i < floorChars.length; i++) {
+        if (floorChars[i][A] && floorChars[i][B]) hits.push(i + 1);
+      }
+      return hits;
+    }
     function pairs(sz) {
       var list = [];
       for (var i = 0; i < CHARS.length; i++) {
@@ -229,21 +261,63 @@
             if (av || bv) uni++;
           }
           list.push({ a: CHARS[i], b: CHARS[j], iou: uni ? inter / uni : 0,
-            same: FAM[CHARS[i]] === FAM[CHARS[j]] });
+            same: FAM[CHARS[i]] === FAM[CHARS[j]],
+            sameShape: SHAPE[CHARS[i]] === SHAPE[CHARS[j]],
+            share: coFloor(CHARS[i], CHARS[j]).length > 0 });
         }
       }
       return list.sort(function (x, y) { return y.iou - x.iou; });
     }
     var p32 = pairs(32), p48 = pairs(48);
-    var bad32 = p32.filter(function (p) { return p.iou > (p.same ? 0.80 : 0.86); });
-    var bad48 = p48.filter(function (p) { return p.iou > (p.same ? 0.86 : 0.90); });
+    var bad32 = p32.filter(function (p) { return p.share && !p.sameShape && p.iou > (p.same ? 0.80 : 0.86); });
+    var bad48 = p48.filter(function (p) { return p.share && !p.sameShape && p.iou > (p.same ? 0.86 : 0.90); });
+    var far32 = p32.filter(function (p) { return !p.share && !p.sameShape && p.iou > (p.same ? 0.80 : 0.86); });
     function top(list, n) {
-      return list.slice(0, n).map(function (p) { return p.a + '/' + p.b + ' ' + p.iou.toFixed(2) + (p.same ? '(同族)' : ''); }).join(' · ');
+      return list.filter(function (p) { return !p.sameShape && p.share; }).slice(0, n)
+        .map(function (p) { return p.a + '/' + p.b + ' ' + p.iou.toFixed(2) + (p.same ? '(同族)' : ''); }).join(' · ');
     }
-    say(ok(bad32.length === 0, '32px 两两可辨（同族 ≤0.80 / 跨族 ≤0.86）', bad32.length ? '撞车 ' + bad32.length + ' 对：' +
+    say(ok(bad32.length === 0, '32px 同屏两两可辨（异形·同族 ≤0.80 / 跨族 ≤0.86）', bad32.length ? '撞车 ' + bad32.length + ' 对：' +
       bad32.map(function (p) { return p.a + '/' + p.b + ' ' + p.iou.toFixed(2) + (p.same ? '(同族)' : ''); }).join(' · ') : '最像 ' + top(p32, 4)));
-    say(ok(bad48.length === 0, '48px 两两可辨（同族 ≤0.86 / 跨族 ≤0.90）', bad48.length ? '撞车：' +
+    say(ok(bad48.length === 0, '48px 同屏两两可辨（异形·同族 ≤0.86 / 跨族 ≤0.90）', bad48.length ? '撞车：' +
       bad48.map(function (p) { return p.a + '/' + p.b + ' ' + p.iou.toFixed(2) + (p.same ? '(同族)' : ''); }).join(' · ') : '最像 ' + top(p48, 3)));
+    say('· 从不共屏的近似对（只记录，放进同一层就会变红）：' + (far32.length
+      ? far32.map(function (p) { return p.a + '/' + p.b + ' ' + p.iou.toFixed(2); }).join(' · ')
+      : '无'));
+
+    // ④ 同形同族 ⇒ 形状和族色**两条线索同时失效**，图上完全分不开。
+    //    口径：这里读的是 `art.f`（路径剪影）。对**没有位图**的怪，那就是玩家看到的东西
+    //    （2026-12-04 现状：`assets/minions/` 只到 12-01 的老 24 只，12-03 新增的 16 只全走矢量）；
+    //    有位图的怪由上面的 IoU 那条管（它量的是真画面）。
+    //    唯一站得住的解释是「它们永远不会在同一层出现」——那是数据事实，可以机器判。
+    //    （本轮抓到：钟壳 `[` 与齿轮人 `^` 在 9 层同屏而决策相反 ⇒ 石像另立 idolShape。）
+    var byShape = {};
+    CHARS.forEach(function (ch) {
+      if (SHAPE[ch] === '?') return;
+      (byShape[SHAPE[ch]] = byShape[SHAPE[ch]] || []).push(ch);
+    });
+    var twinBad = [], twinOK = 0, shapeGroups = [];
+    Object.keys(byShape).forEach(function (k) {
+      var g = byShape[k];
+      if (g.length < 2) return;
+      shapeGroups.push(k.replace(/Shape$/, '') + '×' + g.length);
+      var byFam = {};
+      g.forEach(function (ch) { (byFam[FAM[ch]] = byFam[FAM[ch]] || []).push(ch); });
+      Object.keys(byFam).forEach(function (fam) {
+        var arr = byFam[fam];
+        if (arr.length < 2) return;
+        for (var a = 0; a < arr.length; a++) {
+          for (var b = a + 1; b < arr.length; b++) {
+            var hits = coFloor(arr[a], arr[b]);
+            var row = arr[a] + '/' + arr[b] + '(' + fam + ')';
+            if (hits.length) twinBad.push(row + ' 同层@' + hits.join(','));
+            else twinOK++;
+          }
+        }
+      });
+    });
+    say(ok(twinBad.length === 0, '同形同族的两只必须从不共屏（形状+族色全同 ⇒ 图上是同一只）',
+      twinBad.length ? '共屏 ' + twinBad.length + ' 对：' + twinBad.join(' · ')
+        : '同形组 ' + (shapeGroups.join(' ') || '无') + '，同形同族 ' + twinOK + ' 对全部分层'));
 
     // ③ 亮边方位：只报读数，不设断言。
     // 试过两版判据都不成立：①全图亮像素 → 被族色背光稀释；②轮廓环带 + 排除内部 → 仍被
