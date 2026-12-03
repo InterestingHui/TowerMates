@@ -10,6 +10,15 @@
 - **两个必守坑**：① `links` 索引必须与 `rooms` 顺序对齐，写反会挖长走廊（forge 有 >5 格 throw）；② `autoPlace` 不许把怪放「袋的唯一出口」——玩家进支路出不来。
 - **测试分家（别动摇）**：`engine-test` 跑 `tools/fixtures-legacy-world.js`（22 层旧世界快照）守引擎行为，里面 86 处坐标是旧地图复印件 ⇒ 按层号写的断言必假红，**统一按比例取样**；地图由 `check` / `gate-audit` / `map-smoke`（46 层真引擎冒烟）守。
 - **隐藏门层坑**：`hiddenGate` 层（第 45 层）没有 `u` 砖，上楼砖由 `engine.js` 生成 ⇒ 凡「按砖找判据对象」的量具都要先问「这层有没有那种砖」，否则 null 被 `? … : true` 兜成通过。
+- **立绘「吓人」三件套（2026-12-03 用户报「老头有点吓人」）**：①灯从下巴往上照 ②睁大眼直勾勾看镜头
+  ③灰蓝尸色 + 老年斑。老者改成左上柔光 / 目光落在手里的灯 / 暖的正常老人肤色才过。
+  「够老」不等于「像尸体」——老靠法令纹笑纹眼袋，不靠斑点与凹陷眼窝。
+- **cg-post 会连带覆盖别人的立绘**（两次了，vera 两次中招）：它按 mtime 给每个 key 挑最新候选。
+  任何一次 `node tools/cg-post.js` 之后必须 `git status assets/portraits/`，非本意的 webp 一律 checkout 回滚。
+- **发版前必须 `git status`**（2026-12-03 踩到）：本工作区**有并发会话**在改标题页（main/story/title/view/css），
+  sync-publish 会把他们未提交的半成品一起打进 publish/ 并发上线。先看、必要时 stash，再发。
+- `deploy-prep.js in` 在目标目录已存在时**静默跳过**（只一行 `! 目标已存在`）⇒ 移出的美术目录会停在半残状态；
+  遇到就手工 `cp -rn` 并回、逐文件核对后再清暂存目录。
 - **立绘口径（2026-12-01）**：对白槽只有 84–108px，「全身/3-4 身」在小图里就是一件衣服。薇洛走 `PORTRAIT_BUST`
   （胸像，脸占上半幅），**薇拉不能一起改**——她的 3/4 身是用户点名要的过膝白丝。凡是「小图看不清脸」先怀疑取景，
   而不是反复压曝光（压了四版无效）。CSS 里的取景裁切（270% / 259%）是旧全身图的补丁，资产换成胸像后必须同时撤。
@@ -19,11 +28,17 @@
 - **屏幕方向键 2026-12-03 整体移除**（用户定）：右下角那组可收起控件、`Settings.dpad`、CSS、`tools/dpad-check.html`、shot 的 dpad 场景全清；操作只剩点格子 / 滑动 + 键盘 WASD（键盘保留）。code-test 用三条断言守「它不会回来」。
 
 
-## 一·五、标题页（2026-12-03，build b37b7f8214）
+## 一·五、标题页（2026-12-03 二版，build 2e96f7eade）
 
-- `#startOverlay` 已是全屏 `title-screen`：CSS 天空/星/云/月蚀/山脊 + 内联 SVG 塔（侧塔/门火/断剑）+
-  `js/title.js` 余烬 canvas（约 70 粒，点击迸溅，可随设置/降级停）。结构＝world → panel（Logo/菜单/履历）→
-  chrome（齿轮）→ canvas；chrome 在 panel 之后只为 Tab 第一站是「开始游戏」。
+- **主视觉已换成一张无字底图**（用户选定 02「一线余烬」：雾中黑塔 + 塔门一线橙火）。CSS/SVG 那套
+  天空/月蚀/山脊/断剑**已删**，别再往回加。竖屏 `assets/title/one-ember.jpg`（1536×2617）、
+  宽屏 `assets/title/one-ember-wide.jpg`（2440×1296），`<picture media="(min-width:700px)">` 自动切换。
+- 图片定位只有一条规则：`object-fit:cover; object-position:100% 50%`（右对齐保住塔，裁掉的左缘是雾不是内容）。
+  窄屏 `<380px` 用 `108%` 再右收一点。**不要用 `height:100%; width:auto`**——320×480 这类宽高比大于图的屏，
+  图会窄于容器，左右各留一条黑边。
+- `js/title.js` 余烬已降到 7–22 粒（02 是克制方向），塔门那 5 粒大火星删了：图上的门火就是唯一光源。
+- 结构＝world → panel（Logo/菜单/履历）→ chrome（齿轮）→ canvas；chrome 在 panel 之后
+  只为 Tab 第一站是「开始游戏」。
 - 设置入口：`#btnTitleCfg` 常驻齿轮 → `openCfg(true)`；`from-title` 隐藏「重来本层/重置」。顶栏 `btnCfg` 的监听器
   会把事件对象当第一参传进来，所以 `openCfg` 必须 `fromTitle === true` 严格判，否则局内设置也被当成标题页。
 - 首屏预算：1→2（1 个开局动词 + 1 颗设置），返回首屏 5→6；`newplayer-check` F1b 只数 `[data-primary]`，
@@ -109,6 +124,10 @@
   浸泡看异常与堆（`tools/soak-check.js`）。这两个是量具，不进 regress 的合取。
 
 - Windows python `io.open(...,'w')` 会写 CRLF，code-test 有按 `\n` 的正则 ⇒ 一律 `newline=''`。
+- **headless 直截根页会被裁掉右边 70px**（2026-12-03 实测）：`--window-size=430,900` 在 Windows
+  headless 下 `innerWidth` 实为 **500**（窗口最小宽），页面按 500 排版再裁成 430 输出 ⇒「换一座塔」只剩半个字、
+  右上余额整块消失。凡「直接截 index.html」的验收都必须套 **430 宽 iframe**（shot.html 一直如此，
+  所以历史截图没这病）。量尺寸同理：直接量的 `#vowOverlay` 宽 500 不是 430。
 - **`git checkout` / `git stash` 会把工作区文件重写成 CRLF**（`core.autocrlf=true`，仓库里存的是 LF）⇒
   code-test 里 `function stageOf\(f\) \{\n\s+…` 这类按 `\n` 的正则立刻假红（12-01 实测一次红 2 条，
   误判成「另一会话半成品」，白折腾半小时）。跑闸门前先查行尾：`python -c "print(open('js/render.js','rb').read().count(b'\r\n'))"`，
