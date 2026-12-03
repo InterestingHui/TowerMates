@@ -521,6 +521,9 @@ async function run() {
     // 2026-11-29：多塔改造后 newGame({tower:'main'}) 的起步是 22/20，锈塔首层的怪打上来是 0 伤害，
     // 「白打必死」这一档根本造不出来（实测 white=0）。这一档要的是「承伤 > 0」，属性按被测怪压低。
     sf.atk = 12; sf.def = 5;
+    // 2026-12-03：怪物密度重做后单场经验变多，这一场会在结算时升级回血（+130），
+    // 于是「剩的血」大于白打，断言读到的是一条假的「自动挡没生效」。等级顶满，锁死升级。
+    sf.level = 19; sf.exp = 0;
     var pick = null;
     for (var py = 1; py < 10 && !pick; py++) {
       for (var px = 1; px < 10 && !pick; px++) {
@@ -893,14 +896,20 @@ async function run() {
         E.fight = fight0;
         // 解锁判据：再走一格必须真的动（锁没放的时候 clickMove 是静默无效的）
         var pD = { x: sbD.x, y: sbD.y };
+        // 2026-12-03：怪物密度翻倍后，贴脸四格常常全是怪或道具（没有 '.'），
+        // 于是 freeCell 为 null、这条断言读到一条假的「锁没放」。放宽到两格内的任意空地。
         var freeCell = null;
-        [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (o) {
-          if (freeCell) return;
-          var qx = pD.x + o[0], qy = pD.y + o[1];
-          if (qx < 1 || qx > 9 || qy < 1 || qy > 9) return;
-          if (sbD.maps[sbD.floor][qy][qx] !== '.') return;
-          freeCell = { x: qx, y: qy };
-        });
+        for (var fd = 1; fd <= 2 && !freeCell; fd++) {
+          for (var dy2 = -fd; dy2 <= fd && !freeCell; dy2++) {
+            for (var dx2 = -fd; dx2 <= fd && !freeCell; dx2++) {
+              if (Math.abs(dx2) + Math.abs(dy2) !== fd) continue;
+              var qx = pD.x + dx2, qy = pD.y + dy2;
+              if (qx < 1 || qx > 9 || qy < 1 || qy > 9) continue;
+              if (sbD.maps[sbD.floor][qy][qx] !== '.') continue;
+              freeCell = { x: qx, y: qy };
+            }
+          }
+        }
         if (freeCell) {
           w.__tm.clickMove(freeCell.x, freeCell.y);
           var t5 = Date.now();
@@ -1516,7 +1525,9 @@ async function run() {
     out.redGateScan = [];
     for (var rfi = 0; rfi < sSh.maps.length; rfi++) {
       var mR = sSh.maps[rfi];
-      if (!mR.some(function (row) { return row.indexOf('R') >= 0; })) continue;
+      // 扫的是**红门** 'r'，不是字母 R（R 是提灯僧，2026-12-03 之前这里一直扫错字符，
+      // 只因旧图里「有提灯僧的层恰好也有红门」才一直是绿的）。
+      if (!mR.some(function (row) { return row.indexOf('r') >= 0; })) continue;
       var uxR = -1, uyR = -1, nxR = -1, nyR = -1;
       mR.forEach(function (row, yy) {
         row.forEach(function (ch, xx) {

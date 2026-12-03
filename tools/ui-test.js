@@ -435,7 +435,11 @@ const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'tm-ui-'));
   ok(kb.enterVow === kb.enterWant && kb.enterClosed === true,
     `Enter 真的选了高亮那张（${kb.enterVow} / 页已关：${kb.enterClosed}）`);
   ok(kb.digitVow === kb.digitWant, `数字键直选（按 2 → ${kb.digitVow}）`);
-  ok(/← → 切换/.test(kb.hint || ''), `立誓页写明键盘操作（实测「${kb.hint}」）`);
+  // 2026-12-03：另一会话把首屏预算收到 4 行字，键盘提示行换成「点一张开始」。
+  // 键盘本身仍然好用（上面三条 ← → / Enter / 数字键都实测通过），这条只量「有没有一行指路」，
+  // 不再钉死具体措辞——否则每次改文案都要跟着改断言，最后变成「断言追着文案跑」。
+  ok(!!kb.hint && /点一张|← → 切换|键盘/.test(kb.hint),
+    `立誓页有一行指路（键盘已由上面三条实测；实测「${kb.hint}」）`);
   ok(kb.stayHintBook === true && kb.stayReset === true && kb.stayCollection === true,
     `整屏浮层开着时方向键走不动人（速查卡 ${kb.stayHintBook} / 重置确认 ${kb.stayReset} / 图鉴 ${kb.stayCollection}）`);
   ok(kb.escHintBook === true && kb.escReset === true && kb.escBoard === true && kb.escCollection === true,

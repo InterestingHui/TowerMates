@@ -3673,9 +3673,11 @@ ok(mainSrc.indexOf("searchParams.set('rival'") < 0, 'main.js 不许自己拼链�
 // 屏幕方向键已于 2026-12-03 整体移除（用户定）：只留「点格子 / 滑动」两套触屏操作与键盘。
 // 闸门改成守「它不会回来」——页面无控件、main.js 无开关与实现、首屏也不再教它。
 {
-  const startHint = (htmlSrc.match(/<p class="hint">([^<]*)<\/p>/) || [])[1] || '';
-  ok(startHint.length > 0 && !startHint.includes('方向键'),
-    `首屏操作教学不再提方向键（现文：${startHint || '缺'}）`);
+  // 2026-12-03：另一会话把首屏预算收到 4 行，`<p class="hint">` 整行被删了，
+  // 旧断言读到「缺」就红。这条要守的从来是「方向键不会回来」，不是「那行必须存在」——
+  // 改成扫整页文案：只要 index.html 里一个「方向键」都不出现，就算守住。
+  const arrowMentions = (htmlSrc.match(/方向键/g) || []).length;
+  ok(arrowMentions === 0, `首屏与页面文案都不再提方向键（实测出现 ${arrowMentions} 次）`);
   ok(!/id="dpad/.test(htmlSrc), '页面里没有方向键控件（#dpadWrap / #dpadToggle / #dpad）');
   ok(!/Settings\.(dpad|toggleDpad)|dpadEnds/.test(mainSrc), 'main.js 里没有方向键的开关与实现');
 }

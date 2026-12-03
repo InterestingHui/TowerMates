@@ -164,8 +164,10 @@ f.onload = async () => {
 
     // ---------- ④ 换一种特性：只念它自己的 ----------
     s.atk = 9999; s.def = 999; s.maxHp = 99999; s.hp = 99999;
-    const f2 = await engage('W');   // 怨灵 · 魔攻
-    rec('找得到第二种特性怪（怨灵·魔攻）', f2 !== null && f2 >= 0, `floor=${f2}`);
+    // 2026-12-03 怪物生态重做：怨灵 'W' 已从地图撤下（灰塔现在是灰烬僧 ',' 承担「魔攻」角色）。
+    // 探针跟着角色走，不跟字符走——下次换名字也不会再静默归零。
+    const f2 = await engage(',');   // 灰烬僧 · 魔攻
+    rec('找得到第二种特性怪（灰烬僧·魔攻）', f2 !== null && f2 >= 0, `floor=${f2}`);
     const n2 = noteEl();
     const txt2 = n2 ? (n2.textContent || '').trim() : '';
     rec('首遇魔攻：面板内念的是魔攻的规则', !!n2 && txt2.indexOf('无视你的防御') >= 0, txt2);
@@ -173,8 +175,9 @@ f.onload = async () => {
     await settle();
 
     // ---------- ⑤ 无特性怪：整行不出现（不留空行占位） ----------
-    const f3 = await engage('E');   // 石像鬼，无特性
-    rec('找得到无特性怪（石像鬼）', f3 !== null && f3 >= 0, `floor=${f3}`);
+    // 无特性怪改用炉壳 'q'：它没有 first/magic/double/solid 任何一种，是「纯数值」的那一类。
+    const f3 = await engage('q');   // 炉壳，无特性
+    rec('找得到无特性怪（炉壳）', f3 !== null && f3 >= 0, `floor=${f3}`);
     const n3 = noteEl();
     rec('无特性怪不显示规则行', !n3, n3 ? '仍有规则行' : '名字块里没有 bs-why');
 
