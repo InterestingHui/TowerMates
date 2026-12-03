@@ -11,6 +11,8 @@ const { spawnSync } = require('child_process');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const https = require('https');
+const http = require('http');
 
 const ROOT = path.resolve(__dirname, '..');
 const DEFAULT_URL = 'https://towermates.app.workbuddy.host/?sharecode=U7XMLC2NKJ';
@@ -83,5 +85,88 @@ else okk('没有未捕获的脚本错误');
   if (dom.indexOf(f) < 0) err(`页面没有引用 ${f}`);
 });
 
-console.log(bad === 0 ? '\n✓ 线上冒烟通过' : `\n✗ 线上冒烟 ${bad} 项失败`);
-process.exit(bad === 0 ? 0 : 1);
+// ── 自更新链（2026-12-04 补）─────────────────────────────────────────────
+// 为什么要有这一段：上一轮用 curl 直取 /version.json 拿到 403，于是记了一条
+// 「线上自更新链断了」——是假的。真因：这个域名**裸路径一律 403**，访客身份靠
+// 分享门禁发的一枚 HttpOnly cookie（`__wb_rsc`）识别；浏览器先打开带 sharecode
+// 的首页拿到它，之后 version.json / css / js 才放行。用 curl 裸取 = 用爬虫的
+// 眼睛看站点，永远看到 403。
+//
+// 所以这里按**访客的顺序**量：① 打首页拿 cookie ② 带 cookie 取 version.json
+// ③ 带 cookie 取 sw.js（自更新第三层）。任何一步拿不到就只「跳过」，不判红——
+// 域名/门禁策略变了是环境问题，不是这一版代码的问题。
+function fetchOnce(url, cookie) {
+  return new Promise((resolve) => {
+    let u;
+    try { u = new URL(url); } catch (e) { return resolve({ error: 'URL 非法' }); }
+    const lib = u.protocol === 'http:' ? http : https;
+    const req = lib.get({
+      hostname: u.hostname,
+      port: u.port || undefined,
+      path: u.pathname + u.search,
+      headers: Object.assign(
+        { 'user-agent': 'Mozilla/5.0 (TowerMates live-check)' },
+        cookie ? { cookie } : {}
+      ),
+      timeout: 15000,
+    }, (res) => {
+      let body = '';
+      res.setEncoding('utf8');
+      res.on('data', (c) => { body += c; });
+      res.on('end', () => resolve({
+        status: res.statusCode,
+        headers: res.headers,
+        body,
+      }));
+    });
+    req.on('timeout', () => { req.destroy(new Error('timeout')); });
+    req.on('error', (e) => resolve({ error: e.message }));
+  });
+}
+
+function pickCookie(res) {
+  const raw = (res && res.headers && res.headers['set-cookie']) || [];
+  const list = Array.isArray(raw) ? raw : [raw];
+  return list.map((c) => String(c).split(';')[0]).filter(Boolean).join('; ');
+}
+
+(async function selfUpdateChain() {
+  console.log('== 自更新链（访客视角：先拿门禁 cookie，再要资源）');
+  const first = await fetchOnce(URL_, '');
+  if (first.error) {
+    console.log('  ! 首页取不到（' + first.error + '）——本轮跳过我，不判失败');
+  } else if (first.status !== 200) {
+    console.log(`  ! 首页返回 ${first.status}——域名/门禁异常，跳过自更新检查`);
+  } else {
+    const cookie = pickCookie(first);
+    const isRemote = /^https?:/.test(URL_) && !/127\.0\.0\.1|localhost/.test(URL_);
+    if (!cookie && isRemote) {
+      console.log('  ! 首页没发门禁 cookie——门禁策略可能变了，跳过（不当失败）');
+    } else {
+      // 裸取 403 是门禁，不是断链：把这件事量出来，免得下一轮又把它当事故
+      const bare = await fetchOnce(new URL('version.json', URL_).toString(), '');
+      if (bare.status === 403) okk('裸取 version.json = 403（分享门禁，正常；不是断链）');
+
+      const vURL = new URL('version.json', URL_).toString() + '?t=' + Date.now();
+      const v = await fetchOnce(vURL, cookie);
+      if (v.error) {
+        console.log('  ! version.json 取不到（' + v.error + '）——跳过');
+      } else if (v.status !== 200) {
+        err(`带门禁取 version.json 返回 ${v.status}——自更新链真的断了（访客拿不到最新版本号）`);
+      } else {
+        let vb = '';
+        try { vb = (JSON.parse(v.body) || {}).build || ''; } catch (e) {}
+        if (!vb) err('version.json 不是合法 JSON 或没有 build 字段——自更新链断了');
+        else if (localBuild && vb !== localBuild) err(`version.json 的 build ${vb} ≠ 本地 ${localBuild}——发布没同步 version.json（entry 会一直提示旧版）`);
+        else okk(`version.json 可达且与本地一致：${vb}`);
+      }
+
+      const sw = await fetchOnce(new URL('sw.js', URL_).toString(), cookie);
+      if (!sw.error && sw.status === 200) okk('sw.js 可达（第三层兜底在位）');
+      else if (!sw.error) err(`sw.js 返回 ${sw.status}——第三层兜底缺失（webview 强缓存时无救）`);
+    }
+  }
+
+  console.log(bad === 0 ? '\n✓ 线上冒烟通过' : `\n✗ 线上冒烟 ${bad} 项失败`);
+  process.exit(bad === 0 ? 0 : 1);
+})();

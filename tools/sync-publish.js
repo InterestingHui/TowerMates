@@ -150,3 +150,15 @@ if (fs.existsSync(MIRROR)) {
   if (fs.existsSync(path.join(ROOT, 'sw.js'))) fs.copyFileSync(path.join(ROOT, 'sw.js'), path.join(MIRROR, 'sw.js'));
   console.log('mirror:', MIRROR);
 }
+
+// ---------- 收尾提醒（2026-12-04）----------
+// 教训：04:00 那轮 sync + 部署都做了，唯独忘了提交 publish/ 与 version.json，
+// 下一轮开轮看到脏树，差点按「别人在改」走谨慎模式——自家的半成品被当成别人的占用。
+// 根因是「同一份代码两份拷贝」（源码 / publish），而提交这一步没有量具盯着。
+// 这里把该 add 的路径直接打出来，复制粘贴即可；仍不自动 commit（多会话共享 index，
+// 自动 add 会把别人的改动一起卷进去）。
+console.log('');
+console.log('⚠ 本次 sync 改了源码与 publish 两份拷贝——必须同一个提交，别只提交源码：');
+console.log('  git add index.html version.json ' + JS_FILES.map((f) => 'publish/js/' + f).join(' ')
+  + ' publish/css/style.css publish/index.html publish/version.json');
+console.log('  （新加/改过资源时另加 publish/assets/…；禁 git commit -a）');

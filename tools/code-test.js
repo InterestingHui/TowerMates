@@ -5355,6 +5355,21 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
     'minion-check 判「同屏」而不是判全局（不同层的两只再像也不会混）');
 }
 
+// `live-check` 的自更新链（2026-12-04）：上一轮用 curl 裸取 /version.json 拿 403，记成
+// 「线上自更新链断了」——假的。这个域名裸路径一律 403，访客靠分享门禁发的 HttpOnly
+// cookie（__wb_rsc）识别。量法必须按**访客的顺序**：先打首页拿 cookie，再要 version.json。
+// 这两条钉守两件事：① 链检查还在（别删）；② 它不许退回「裸取即判红」那种爬虫视角。
+{
+  const lc = readSrc('tools/live-check.js');
+  ok(/__wb_rsc|set-cookie/i.test(lc) && lc.indexOf('version.json') >= 0,
+    'live-check 量自更新链（按访客顺序取 version.json，不是裸取）');
+  ok(/if \(bare\.status === 403\) okk/.test(lc),
+    'live-check 把「裸取 403」判成门禁正常，而不是断链（爬虫视角≠访客视角）');
+  const sp = readSrc('tools/sync-publish.js');
+  ok(sp.indexOf('必须同一个提交') >= 0,
+    'sync-publish 收尾必须提醒「publish 与源码同一提交」（04:00 那轮只部署提交了源码）');
+}
+
 console.log(`挑战码 / 触控 / 桥接 / 视图模型单测：${pass} 项通过${bad ? `，${bad} 项失败` : ''}`);
 
 process.exit(bad ? 1 : 0);
