@@ -5993,7 +5993,9 @@
 
     // 首局的灰卡是「展柜」不是「货架」：余烬一定是 0（余烬只从这一局里赚），五张卡点了
     // 只会各弹一句同义的「余烬不够」。保留内容可见（用户 11-26 定稿：不许有看不到内容的誓约），
-    // 但第一局里把「点一下」这条路封掉——文字改成「打完这局攒」，第二局起恢复可买。
+    // 但第一局里把「点一下」这条路封掉——第二局起恢复可买。
+    // 2026-12-03 减负：「打完这局攒」原本五张卡各写一遍（同一句话的五遍回声），
+    // 现在只由分节标题说一次（「首局走完即解锁」），卡面只留价目。
     const firstRun = isFirstRun();
 
     const poolCards = pool.map((id) => {
@@ -6001,29 +6003,34 @@
       const locked = !Meta.has(id);
       const shelf = locked && firstRun;
       const affordable = locked && !shelf && Meta.ember >= (v.ember || 0);
-      // 档位签只写短签（轻羽/重金/…）：卡序与价目已经说清档位，小签不再塞序号
-      const tier = `<span class="vc-tier ${v.tier || ''}">${v.tag}</span>`;
-      // 上局用的誓约标角标：重开的人一眼认出自己那条（焦点 B：重复认卡是纯劳动）
+      // 2026-12-03 减负：档位短签（轻羽/重金…）不再上卡。五个自造词里有三个与卡名同义
+      // （无名之誓·无名、贪婪之誓·重金、苦行之誓·苦行），另两个玩家读不出意思；
+      // 而档位本来已由「卡序 + 价目 + 顶部 3px 主色条」说清——删掉这一行，五张卡各矮 20px。
+      // 「上局用的那条」标在名字右边（重开的人一眼认出自己那条）
       const lastMark = (Meta.memory.lastVow || '') === id ? '<span class="vc-last">上局</span>' : '';
-      // 锁着的只报价目：余额就在上方，五张卡各写一遍「还差 N」是同一句话的五遍回声
+      // 锁着的只报价目：余额就在上方，五张卡各写一遍「还差 N」是同一句话的五遍回声。
+      // 「点一下买下」同理——可买的那几张用金色价目（.ok）区分，点下去有 toast 接着教下一步。
       const foot = locked
-        ? (shelf
-          ? `<span class="vc-unlock shelf">🔒 ${v.ember} ✦ · 打完这局攒</span>`
-          : `<span class="vc-unlock ${affordable ? 'ok' : ''}">🔒 ${v.ember} ✦${affordable ? ' · 点一下买下' : ''}</span>`)
+        ? `<span class="vc-unlock ${shelf ? 'shelf' : (affordable ? 'ok' : '')}">🔒 ${v.ember} ✦</span>`
         : `<span class="vc-unlock owned">✓ 已解锁</span>`;
       const acc = v.accent || '#e8c46a';
-      return `<button class="vow-card ${locked ? 'locked dim' : ''}${shelf ? ' shelf' : ''}" data-vow="${id}" style="--vy:${acc};--vy-soft:${acc}66;--vy-wash:${acc}1a">
-        <span class="vc-head">${VowIcons.icon(id, 26, v.accent)}${tier}${lastMark}</span>
-        <span class="vc-name">${v.name}</span>
+      // 三种状态各有一套视觉，不靠字说明：没买但买得起＝实线金边（can）、
+      // 首局展柜＝灰虚线且不可点（shelf）、余烬还差＝灰虚线（locked dim）。
+      const state = !locked ? '' : (shelf ? 'locked shelf' : (affordable ? 'locked can' : 'locked dim'));
+      return `<button class="vow-card ${state}" data-vow="${id}" style="--vy:${acc};--vy-soft:${acc}66;--vy-wash:${acc}1a">
+        <span class="vc-top">${VowIcons.icon(id, 22, v.accent)}<span class="vc-name">${v.name}</span>${lastMark}</span>
         <span class="vc-desc">${v.desc}</span>
         ${foot}
       </button>`;
     }).join('');
 
-    // 分节标题那句「用 ✦ 解锁」在五条全买下之后就是过期说法（空态要交代，别让玩家以为还有东西没买）
-    const sectLabel = (pool.length && owned === pool.length) ? '已全解锁' : '用 ✦ 解锁';
+    // 分节标题那句「用 ✦ 解锁」在五条全买下之后就是过期说法（空态要交代，别让玩家以为还有东西没买）。
+    // 首局换「首局走完即解锁」：它同时回答「为什么这五张是灰的、点了没反应」——
+    // 这句话只出现一次，不再印在五张卡上。
+    const sectLabel = (pool.length && owned === pool.length) ? '已全解锁'
+      : (firstRun ? '首局走完即解锁' : '用 ✦ 解锁');
     el.vowCards.innerHTML = `<div class="vow-paths">${pathRows}</div>
-      <div class="vow-sect"><b>誓约</b><span>${sectLabel} · ${owned}/${pool.length}</span></div>
+      <div class="vow-sect"><b>助力</b><span>${sectLabel} · ${owned}/${pool.length}</span></div>
       <div class="vow-pool">${poolCards}</div>`;
     el.vowCards.querySelectorAll('.vow-card').forEach((b) => {
       // 展柜卡（首局的锁卡）不接点击：点它只有一句「余烬不够」，连点三张就是三遍同一句话
@@ -6182,15 +6189,19 @@
     if (kicker) kicker.textContent = '入 塔 立 誓';
     // 说明句（门楣刻字）只在 index.html 写一份：这里曾经也写一份，两处各写一遍时
     // 「页面显示哪句、打开面板覆盖成哪句」是两条路径，改一处就会出现开屏与实际不同字。
-    if (hint) hint.textContent = '点一张开始 · 灰卡＝还没买下的助力 · ← → 切换';
-    // 塔徽行：进的是哪座塔、几层、谁守门——名字先摆在最上面，誓言才像是为它立的
+    // 2026-12-03 减负：提示只留「怎么开始 / 灰的是什么」。
+    // 灰卡只在首局出现（五张全是展柜），所以只有首局需要这半句；第二局起灰的只剩「买不起」，
+    // 那几张用灰色价目自己说，提示行不必再教一遍。键盘 ← → 交给第一次按键本身。
+    if (hint) hint.textContent = isFirstRun() ? '点一张开始 · 灰色的要等这局走完' : '点一张开始';
+    // 塔徽行：进的是哪座塔、几层——名字先摆在最上面，誓言才像是为它立的。
+    // 2026-12-03 减负：守门人名（锈门/灰门/钟门）撤掉——首局玩家一个都不认得，
+    // 而这是这一屏里最贵的一行小字。塔序与副名仍由 kicker 一次说完（第一座 · 铁锈 · 5 层）。
     if (el.vowTower) {
-      const boss = D.monsters[t.boss];
       el.vowTower.hidden = false;
       el.vowTower.style.setProperty('--tw', t.color);
       el.vowTower.style.setProperty('--tw-wash', t.accent);
       el.vowTower.innerHTML = `<span class="vt-ico">${t.main ? '🗼' : (t.mark ? t.mark.emoji : '🗼')}</span>
-        <span><b>${t.name}</b><i>${t.kicker} · ${t.floors.length} 层${boss ? ' · 守门 ' + boss.name : ''}</i></span>`;
+        <span><b>${t.name}</b><i>${t.kicker} · ${t.floors.length} 层</i></span>`;
     }
     renderVowPanel();
     el.vowOverlay.classList.add('show');
