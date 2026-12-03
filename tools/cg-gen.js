@@ -508,18 +508,27 @@ const PORTRAITS = {
   //   ③ 红润：那是动漫档把「暖光 + 皮肤」画成了两团腮红。正负两侧一起压：
   //      正面写 even ashen grey tone / no blush，负面堵 blush / rosy cheeks / rouge。
   // 取景同时从 3/4 身收到腰以上：灯还得在画面里（那是他这个人），但脸要占上半幅。
-  candle: 'an extremely old male craftsman ghost in his late seventies, a lantern keeper, '
-    + 'a broad heavy-jawed face with full fleshy cheeks, sagging jowls and a soft double chin, '
-    + 'deeply weathered wrinkled skin, a few faint age spots at the temples, '
-    + 'thick bushy grey-white eyebrows over deep-set tired but kind eyes, heavy bags under the eyes, '
-    + 'deep nasolabial folds, a wide soft nose, a short white stubble beard, '
-    + 'thin wispy white hair receding at the temples, bald crown, '
-    + 'even pale ashen grey skin tone, no blush, no redness on the cheeks, '
-    + 'hunched heavy shoulders, a thick stooped body, '
-    + 'holding a small oil lamp in both hands at his chest, '
-    + 'faint pale blue translucent glow, the stone wall faintly visible through his body, '
-    + 'threadbare work clothes, '
-    + 'the lamp is the only warm light',
+  // 2026-12-03 第八版（用户：「这个老头有点吓人，能不能正常一点」）。
+  // 吓人不是「老」造成的，是三处叠出来的鬼片语法，逐条拆掉：
+  //   ① **灯从下巴往上照**——手电筒讲鬼故事的经典布光，脸上全是倒影与阴影坑。
+  //      改成「光从左上下来」，油灯抱在胸前但**光不往脸上打**；
+  //   ② **睁大眼睛直勾勾看镜头**——定格在「瞪」。改成目光落在手里的灯上、眼皮放松、
+  //      带一点笑（他不是来吓人的，他是守着门等你的那个人）；
+  //   ③ **灰蓝尸色 + 老年斑**——上一版为了「够老」加的 ashen 与 spots，读起来是尸斑。
+  //      改成暖的正常老人肤色，皱纹靠法令纹/笑纹/眼角纹讲，不靠斑点。
+  // 幽灵感只留在袖口边缘那一圈淡光：他是灯里的东西，但脸是人脸。
+  candle: 'a kindly old male craftsman in his early seventies, a lantern keeper, '
+    + 'a round warm face with full cheeks, a soft double chin and a gentle closed-mouth smile, '
+    + 'warm friendly brown eyes, eyelids relaxed, looking down at the lamp in his hands, '
+    + 'deep laugh lines beside the mouth, soft crow feet at the eye corners, '
+    + 'a broad calm forehead with gentle wrinkles, '
+    + 'thick bushy grey-white eyebrows, a short neat white beard, '
+    + 'warm healthy human skin with a natural colour, not grey, not ashen, not pale, '
+    + 'three-quarter view, head tilted a little down toward the lamp, '
+    + 'hunched comfortable shoulders, holding a small oil lamp in both hands at his chest, '
+    + 'soft warm light from the upper left falling on his face, the lamp glow kept low and away from his chin, '
+    + 'a faint pale blue glow only along the edges of his sleeves, '
+    + 'threadbare work clothes, the wall behind him sinking into darkness',
   // 2026-11-26 重做（用户：「公主画得充分好看一点，要有白丝」）。
   // 上一版的问题：脸瘦、眼窝深、表情苦、年龄感 30+，而且长裙盖到脚——没有腿、没有丝袜。
   // 第二版（20261131）白丝和开衩对了，但脸还是 30+：法令纹、脸颊凹、两坨腮红、灰白辫子。
@@ -648,7 +657,13 @@ const PT_NEG_EXTRA = {
     + 'gaunt face, hollow cheeks, sunken cheeks, emaciated, skinny face, narrow face, sharp chin, '
     + 'smooth youthful skin, young man, middle-aged man, youthful face, '
     + 'plain flat face without wrinkles, smooth forehead, tight jawline, '
-    + 'bright background, detailed background wall, lit background, masonry in focus',
+    + 'bright background, detailed background wall, lit background, masonry in focus, '
+    // 第八版补的「不吓人」组：瞪眼、凹陷眼窝、下巴打光、尸斑、骷髅感、阴森
+    + 'staring eyes, wide open eyes, bulging eyes, unblinking stare, glassy eyes, pale dead eyes, '
+    + 'dark sunken eye sockets, black eye sockets, skull-like face, corpse, zombie, undead, '
+    + 'lit from below, underlit face, torch under the chin, horror, creepy, eerie, unsettling, '
+    + 'sinister grin, mottled skin, age spots on the forehead, liver spots, '
+    + 'hollow stare, deadpan expression, staring straight at the viewer',
 };
 
 function post(body) {
