@@ -343,6 +343,13 @@ function load(url) {
       // 榜单 / 玩法 / 今日一塔仍按局数分级，首局照旧不露脸。
       const startBtns = Array.from(d.querySelectorAll('#startOverlay [data-primary]')).filter((b) => b.offsetParent !== null);
       rec('F1b 首屏只剩「开始游戏」', startBtns.length === 1 && startBtns[0].id === 'btnNew', startBtns.map((b) => b.id || b.textContent.trim()).join(',') || '无');
+      // data-primary 只数开局动词之后，「玩法」这类工具入口不再被 F1b 顺带看见：
+      // 2026-12-03 补一条点名断言，首局工具行（榜单 + 玩法）必须整行收起。
+      const tu = d.getElementById('titleUtils');
+      rec('F1c 首局工具行整行收起（榜单 / 玩法）', !!tu && tu.hidden === true
+        && d.getElementById('btnHelp').style.display === 'none'
+        && d.getElementById('btnBoard2').style.display === 'none',
+        `utils=${tu ? (tu.hidden ? 'hidden' : 'shown') : '缺失'} 玩法=${d.getElementById('btnHelp').style.display || '显示'} 榜=${d.getElementById('btnBoard2').style.display || '显示'}`);
       w.__tm.openVow();
       await wait(300);
       const cards0 = d.querySelectorAll('#vowCards .vow-card');

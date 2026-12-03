@@ -17,6 +17,25 @@
   `FULL_OVERLAYS` 判据里，表现就是「整座塔静止、怪都不见」（用户报障的原文）。量法是 `tools/inmap-alive.html`。
 - **刻度**：22 → 46，`map22to46` 按塔折算（1-3→1-3，4-6→6-8，7-9→14-16，10-22→27-39）。`view.js` 与 `challenge.js` 必须同表。
 
+
+## 一·五、标题页（2026-12-03，build b37b7f8214）
+
+- `#startOverlay` 已是全屏 `title-screen`：CSS 天空/星/云/月蚀/山脊 + 内联 SVG 塔（侧塔/门火/断剑）+
+  `js/title.js` 余烬 canvas（约 70 粒，点击迸溅，可随设置/降级停）。结构＝world → panel（Logo/菜单/履历）→
+  chrome（齿轮）→ canvas；chrome 在 panel 之后只为 Tab 第一站是「开始游戏」。
+- 设置入口：`#btnTitleCfg` 常驻齿轮 → `openCfg(true)`；`from-title` 隐藏「重来本层/重置」。顶栏 `btnCfg` 的监听器
+  会把事件对象当第一参传进来，所以 `openCfg` 必须 `fromTitle === true` 严格判，否则局内设置也被当成标题页。
+- 首屏预算：1→2（1 个开局动词 + 1 颗设置），返回首屏 5→6；`newplayer-check` F1b 只数 `[data-primary]`，
+  F1c 另点名首局工具行 `hidden`。首局仍只有「开始游戏」一颗动词。
+- **z 序坑**：`.overlay > .panel { position:relative; z-index:1 }` 在文件后段、与 `.title-screen .ts-panel`
+  同特异性 ⇒ 后写的赢，正文列会落到前景断剑/岩石（z5）下面。标题面板必须写
+  `.overlay.title-screen > .ts-panel`（0,3,0）才压得住。
+- **渐变 Logo 的对比度坑**：`color:transparent + background-clip:text` 会让 contrast-check 把元素**自己的
+  渐变背景**当底色，判成 1:1。现在 h1 用实色 `#f2d79a`，渐变放在 `::after`（伪元素不进文字树），
+  老浏览器 `@supports not` 直接不显示伪元素。小字（brand/latin/kicker/build）alpha 已抬到 4.5+。
+- 设置行高 39px 不是随意值：42px 时末行在面板 popIn 首帧（scale .975）会被裁成 27px，触控探针报
+  「设置行 ≥200×38」；39px × 14 行让出 28px，另加 `openCfg` 时 `scrollTop=0`。
+
 ## 二、数值基准（改数值必须重跑并写明差多少）
 
 - 基线（2026-12-01 21:2x 复核）：sim 全清 **50,481.8 承伤 / 真实终局 48.1% / Lv.19 / 击杀 446**（锈塔重排+抬怪后 +5.4%，
