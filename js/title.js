@@ -266,13 +266,8 @@
     el.addEventListener('click', (e) => { if (e.detail === 0) hit(null, el); });
   });
 
-  // ---------- 版本号 ----------
-  const meta = document.querySelector('meta[name="build"]');
-  const buildEl = document.getElementById('titleBuild');
-  if (meta && buildEl) {
-    const b = (meta.content || '').trim();
-    buildEl.textContent = b && b !== 'dev' ? 'build ' + b.slice(0, 6) : 'local build';
-  }
+  // 版本号不再上首屏（2026-12-03 二版精简）：自查靠设置里的「检查更新」，
+  // 页内自更新脚本读的是 version.json 的 build，不需要一颗看得见的 build 字。
 
   // ---------- 设置面板的焦点回位（键盘用户：齿轮 → 面板 → Esc 回到齿轮） ----------
   const cfg = document.getElementById('cfgOverlay');

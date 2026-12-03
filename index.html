@@ -226,10 +226,10 @@
         </svg>
       </div>
       <h1 class="ts-logo ts-anim" data-text="余烬魔塔" aria-label="余烬魔塔">余烬魔塔</h1>
-      <div class="ts-latin ts-anim">TOWERMATES</div>
       <div class="ts-rule ts-anim" aria-hidden="true"><i></i><b>✦</b><i></i></div>
-      <p class="ts-kicker ts-anim">四塔 · 四十六层 · 一枚塔心石</p>
-      <p class="desc ts-anim">公主失踪的第三天，你一个人推开了塔门。<br>塔里的事，没有一件是它看起来的样子。</p>
+      <!-- 只留一句：删 TOWERMATES / 四塔四十六层 / 两行简介——02 的图已经把「塔」说完了，
+           字只需要留下一个钩子。副标从「功能罗列」换成「悬念句」。 -->
+      <p class="desc ts-anim">塔里的事，没有一件是它看起来的样子。</p>
       <div class="ending-badges" id="endingBadges"></div>
     </div>
 
@@ -260,19 +260,14 @@
 
     <div class="ts-meta">
       <p class="start-ember" id="startEmber"></p>
-      <!-- 首屏这句是新手唯一的操作教学（2026-12-03 方向键控件移除后）：
-           屏幕上能做的只有「点格子」与「滑一下」，就只念这两件。 -->
+      <!-- 首屏底部只留这一行：它是新手唯一的操作教学（方向键控件已移除）。
+           版本号不上首屏——自查在设置里的「检查更新」，这里再印一遍只是字。 -->
       <p class="hint">点格子移动 · 滑一下连续走</p>
-      <p class="ts-build">v2.3 · <span id="titleBuild">—</span></p>
     </div>
   </div>
 
   <div class="ts-chrome">
-    <div class="ts-brandline">
-      <span class="ts-brand">TOWERMATES</span>
-      <i aria-hidden="true"></i>
-      <span class="ts-brand-cn">余烬魔塔</span>
-    </div>
+    <!-- 顶栏只留齿轮：拉丁字标与中文标在大标题里已经说过一遍，重复就是噪音。 -->
     <button class="ts-gear" id="btnTitleCfg" type="button" aria-label="设置" title="设置">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <circle cx="12" cy="12" r="3.2"/>

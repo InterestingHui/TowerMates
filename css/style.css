@@ -802,8 +802,9 @@ body.ad-demo .ad-cta::after {
   background:
     /* 左：只要把标题的字托住，不要压成一条竖直暗带 */
     linear-gradient(90deg, rgba(3, 5, 9, 0.56) 0%, rgba(3, 5, 9, 0.3) 26%, rgba(3, 5, 9, 0) 52%),
-    /* 上：收进页底色；下：轻轻落到黑，别把地面切掉 */
-    linear-gradient(180deg, rgba(3, 5, 9, 0.5) 0%, rgba(3, 5, 9, 0) 16%, rgba(3, 5, 9, 0) 62%, rgba(3, 5, 9, 0.34) 84%, rgba(4, 6, 10, 0.72) 97%),
+    /* 上：只压一点点。首屏字少了以后，上半屏如果压成死黑就是一块空白——
+       雾本身就是内容，别把它擦掉。 */
+    linear-gradient(180deg, rgba(3, 5, 9, 0.24) 0%, rgba(3, 5, 9, 0) 24%, rgba(3, 5, 9, 0) 64%, rgba(3, 5, 9, 0.3) 84%, rgba(4, 6, 10, 0.68) 97%),
     radial-gradient(132% 100% at 58% 44%, transparent 52%, rgba(2, 4, 8, 0.36) 100%);
 }
 .ts-embers { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 9; pointer-events: none; }
@@ -811,19 +812,11 @@ body.ad-demo .ad-cta::after {
 /* ---------- 顶栏 ---------- */
 .ts-chrome {
   position: absolute; left: 0; right: 0; top: 0; z-index: 8;
-  display: flex; align-items: center; justify-content: space-between;
+  display: flex; align-items: center; justify-content: flex-end;
   padding: calc(10px + env(safe-area-inset-top, 0px)) clamp(14px, 4.4vw, 34px) 0;
   animation: tsFade 0.8s 0.1s ease-out both;
 }
 @keyframes tsFade { from { opacity: 0; } to { opacity: 1; } }
-.ts-brandline { display: flex; align-items: center; gap: 9px; min-width: 0; }
-.ts-brand {
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: 9px; letter-spacing: 0.32em; color: rgba(214, 219, 230, 0.58);
-  white-space: nowrap;
-}
-.ts-brandline i { width: 1px; height: 12px; background: rgba(232, 196, 106, 0.28); }
-.ts-brand-cn { font-size: 10px; letter-spacing: 0.24em; color: rgba(232, 196, 106, 0.64); white-space: nowrap; }
 .ts-gear {
   position: relative;
   width: 40px; height: 40px; flex: 0 0 auto;
@@ -906,21 +899,20 @@ body.ad-demo .ad-cta::after {
   color: transparent;
   pointer-events: none;
 }
-.ts-latin {
-  margin-top: 8px;
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: 9.5px; letter-spacing: 0.56em; text-indent: 0.56em;
-  color: rgba(232, 196, 106, 0.64);
-}
 .ts-rule { display: flex; align-items: center; gap: 10px; width: min(220px, 64%); margin-top: 15px; }
 .ts-rule i { flex: 1; height: 1px; background: linear-gradient(90deg, rgba(232, 196, 106, 0), rgba(232, 196, 106, 0.42), rgba(232, 196, 106, 0)); }
 .ts-rule b { font-size: 9px; font-weight: 400; color: rgba(255, 159, 107, 0.8); line-height: 1; }
-.ts-kicker { margin: 13px 0 0; font-size: 10.5px; letter-spacing: 0.24em; color: rgba(214, 219, 230, 0.58); }
 .ts-panel .desc {
   max-width: 306px; margin: 11px auto 0;
   font-size: 12px; line-height: 1.9; color: rgba(214, 219, 230, 0.7);
 }
-.ts-panel .hint { margin: 9px 0 0; }
+/* 首屏底部这行是唯一还在的教学句，但它不能比副标题还大：
+   曾经继承 body 的 16px 纯白，抢了标题的视线。压在 10.5px、灰蓝一档，只做「脚注」。 */
+.ts-panel .hint {
+  margin: 9px 0 0;
+  font-size: 10.5px; line-height: 1.7; letter-spacing: 0.12em;
+  color: rgba(154, 165, 184, 0.82);
+}
 
 .ending-badges { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 13px 0 0; }
 .eb {
@@ -1022,20 +1014,17 @@ body.ad-demo .ad-cta::after {
 }
 .start-ember { margin: 0; font-size: 10.5px; line-height: 1.65; color: var(--muted); }
 .start-broken { max-width: 330px; margin: 5px auto 0; font-size: 10.5px; line-height: 1.55; color: #b58a68; }
-.ts-build { margin: 9px 0 0; font-size: 9.5px; letter-spacing: 0.14em; color: rgba(152, 162, 180, 0.9); }
 
 /* ---------- 入场（只做一次性位移，不做 blur：低端机不抖） ---------- */
 @keyframes tsRise { from { opacity: 0; transform: translate3d(0, 13px, 0); } to { opacity: 1; transform: none; } }
 .ts-anim { animation: tsRise 0.62s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
 .ts-sigil { animation-delay: 0.1s; }
 .ts-logo { animation-delay: 0.18s; }
-.ts-latin { animation-delay: 0.28s; }
-.ts-rule { animation-delay: 0.34s; }
-.ts-kicker { animation-delay: 0.4s; }
-.ts-panel .desc { animation-delay: 0.46s; }
-#btnNew, #btnContinue { animation-delay: 0.54s; }
-#newRunRow { animation: tsRise 0.62s 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
-#btnDaily { animation-delay: 0.64s; }
+.ts-rule { animation-delay: 0.3s; }
+.ts-panel .desc { animation-delay: 0.38s; }
+#btnNew, #btnContinue { animation-delay: 0.46s; }
+#newRunRow { animation: tsRise 0.62s 0.52s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+#btnDaily { animation-delay: 0.58s; }
 #dailyHint { animation: tsFade 0.7s 0.7s ease-out both; }
 .ts-utils { animation: tsFade 0.7s 0.74s ease-out both; }
 .ts-meta { animation: tsFade 0.8s 0.8s ease-out both; }
@@ -1068,7 +1057,6 @@ body.ad-demo .ad-cta::after {
   .ts-meta { margin-top: 12px; }
   .ts-logo { font-size: clamp(34px, 10vw, 50px); }
   .ts-rule { margin-top: 10px; }
-  .ts-kicker { margin-top: 9px; }
   .ts-menu { gap: 7px; }
   .ts-btn { min-height: 46px; padding: 11px 36px; }
   .ts-btn.alt { min-height: 38px; }
@@ -1076,14 +1064,12 @@ body.ad-demo .ad-cta::after {
 @media (max-height: 560px) {
   .ts-main { gap: 12px; }
   .ts-panel .desc { display: none; }
+  .ts-panel .hint { color: rgba(154, 165, 184, 0.9); }
   .ts-meta { margin-top: 8px; }
   .ts-sigil { width: 28px; }
   .ts-logo { font-size: 32px; margin-top: 4px; }
-  .ts-latin { margin-top: 4px; letter-spacing: 0.42em; text-indent: 0.42em; }
   .ts-rule { margin-top: 7px; width: min(180px, 56%); }
-  .ts-kicker { margin-top: 6px; font-size: 9.5px; }
-  .ts-build { display: none; }
-  .ts-panel .hint { font-size: 9.5px; margin-top: 6px; }
+  .ts-panel .hint { font-size: 9.5px; margin-top: 6px; letter-spacing: 0.1em; }
   .ts-menu { gap: 6px; }
   .ts-btn { min-height: 42px; padding: 9px 32px; font-size: 14px; border-radius: 12px; }
   .ts-btn.alt { min-height: 34px; font-size: 11.5px; }
@@ -1097,9 +1083,7 @@ body.ad-demo .ad-cta::after {
 @media (max-width: 350px) {
   .title-screen .ts-panel { padding-left: 15px; padding-right: 15px; }
   .ts-logo { font-size: 34px; letter-spacing: 0.1em; text-indent: 0.1em; }
-  .ts-brand-cn { display: none; }
-  .ts-brandline i { display: none; }
-}
+    }
 
 /* ---------- 横屏矮窗（手机横过来）：两列，左侧标题右侧菜单 ---------- */
 @media (max-height: 540px) and (min-width: 560px) {
@@ -1116,6 +1100,7 @@ body.ad-demo .ad-cta::after {
   .ts-logo { font-size: 38px; margin-top: 0; }
   .ts-rule { margin-left: 0; }
   .ts-panel .desc { display: none; }
+  .ts-panel .hint { color: rgba(154, 165, 184, 0.9); }
   .ending-badges { justify-content: flex-start; }
   .ts-menu { max-width: 320px; margin: 0; }
   .ts-meta { display: none; }
@@ -1124,9 +1109,7 @@ body.ad-demo .ad-cta::after {
 /* ---------- 桌面 / 平板横放：左标题、右菜单，场景铺满 ---------- */
 @media (min-width: 760px) and (min-height: 541px) {
   .ts-chrome { padding: calc(16px + env(safe-area-inset-top, 0px)) clamp(28px, 4vw, 56px) 0; }
-  .ts-brand { font-size: 10px; }
-  .ts-brand-cn { font-size: 11px; }
-  /* 桌面：图按高度撑满靠右，左边多出来的地方交给遮罩——雾自己淡进黑，不出现一条图片边界 */
+      /* 桌面：图按高度撑满靠右，左边多出来的地方交给遮罩——雾自己淡进黑，不出现一条图片边界 */
   /* 桌面用另一张 16:9 构图，整幅铺满、不需要遮罩；只把塔压在右三分，左侧留给标题 */
   .ts-photo img { object-position: 100% 50%; }
   .ts-vignette {
@@ -1146,7 +1129,6 @@ body.ad-demo .ad-cta::after {
   .ts-lockup::before { inset: -30px -70px -30px -60px; background: radial-gradient(56% 58% at 40% 50%, rgba(4, 6, 10, 0.64), rgba(4, 6, 10, 0) 74%); }
   .ts-logo { font-size: clamp(56px, 6.2vw, 88px); margin-top: 12px; }
   .ts-rule { width: min(300px, 72%); margin-left: 0; }
-  .ts-kicker { font-size: 11px; letter-spacing: 0.3em; }
   .ts-panel .desc { max-width: 430px; margin-left: 0; font-size: 13px; line-height: 1.95; }
   .ending-badges { justify-content: flex-start; }
   .ts-menu { max-width: 380px; margin: 0; }
