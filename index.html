@@ -90,11 +90,11 @@
 <!-- 分享卡：挑战链接（?rival=）是全作唯一传播路径，没有这几条时粘进微信是一条裸链接 + 灰占位图，
      点开前看不出是什么。图是 tools/sharecard.html 用无头 Chrome 渲的 1200×1200 正方卡（1:1 裁切不丢字）。
      URL 带 sharecode：裸路径在本站是 403，爬虫也得走同一个门槛。 -->
-<meta name="description" content="魔塔：四座塔四十六层、四章剧情、一枚塔心石。手机直接打开，无需下载。">
+<meta name="description" content="魔塔：四座塔四十六层、四章剧情。手机直接打开，无需下载。">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="TowerMates">
 <meta property="og:title" content="余烬魔塔 · TowerMates —— 第九十九位勇者，从今夜开始">
-<meta property="og:description" content="四座塔四十六层 · 四章剧情 · 一枚塔心石。塔里的事，没有一件是看起来的样子。手机直接打开，无需下载。">
+<meta property="og:description" content="四座塔四十六层 · 四章剧情。塔里的事，没有一件是看起来的样子。手机直接打开，无需下载。">
 <meta property="og:image" content="https://towermates.app.workbuddy.host/assets/share-card.png?sharecode=U7XMLC2NKJ&v=1201">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="1200">
@@ -259,10 +259,10 @@
     </div>
 
     <div class="ts-meta">
+      <!-- 只放履历（第 N 次进塔 / 最远 / 余烬 / 折戟），首局为空。
+           「怎么走」不进封面：进塔后 `Coach.opening` 会高亮脚下那格 + 弹一张说明卡，
+           点「知道了，开始走」才收，比这一行字教得清楚。 -->
       <p class="start-ember" id="startEmber"></p>
-      <!-- 首屏底部只留这一行：它是新手唯一的操作教学（方向键控件已移除）。
-           版本号不上首屏——自查在设置里的「检查更新」，这里再印一遍只是字。 -->
-      <p class="hint">点格子移动 · 滑一下连续走</p>
     </div>
   </div>
 

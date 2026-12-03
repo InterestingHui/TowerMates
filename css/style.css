@@ -844,7 +844,9 @@ body.ad-demo .ad-cta::after {
   max-height: none;
   background: none;
   border: 0; border-radius: 0; box-shadow: none;
-  padding: clamp(64px, 14vh, 150px) 22px calc(18px + env(safe-area-inset-bottom, 0px));
+  /* 上下留白不对称：上 9.5vh、下同样量级。删掉底部那行提示后，如果还按原来的
+     14vh/18px 居中，标题会掉到 49% 以下、下面空一大截——02 的构图是标题压在上三分之一。 */
+  padding: clamp(56px, 9.5vh, 110px) 22px calc(56px + env(safe-area-inset-bottom, 0px));
   display: flex; flex-direction: column;
   justify-content: center;
   /* 内容比屏幕高时（320×480 + 三条坏档灰字）居中会把顶部挤到滚动原点之上；
@@ -905,13 +907,6 @@ body.ad-demo .ad-cta::after {
 .ts-panel .desc {
   max-width: 306px; margin: 11px auto 0;
   font-size: 12px; line-height: 1.9; color: rgba(214, 219, 230, 0.7);
-}
-/* 首屏底部这行是唯一还在的教学句，但它不能比副标题还大：
-   曾经继承 body 的 16px 纯白，抢了标题的视线。压在 10.5px、灰蓝一档，只做「脚注」。 */
-.ts-panel .hint {
-  margin: 9px 0 0;
-  font-size: 10.5px; line-height: 1.7; letter-spacing: 0.12em;
-  color: rgba(154, 165, 184, 0.82);
 }
 
 .ending-badges { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 13px 0 0; }
@@ -1064,12 +1059,10 @@ body.ad-demo .ad-cta::after {
 @media (max-height: 560px) {
   .ts-main { gap: 12px; }
   .ts-panel .desc { display: none; }
-  .ts-panel .hint { color: rgba(154, 165, 184, 0.9); }
   .ts-meta { margin-top: 8px; }
   .ts-sigil { width: 28px; }
   .ts-logo { font-size: 32px; margin-top: 4px; }
   .ts-rule { margin-top: 7px; width: min(180px, 56%); }
-  .ts-panel .hint { font-size: 9.5px; margin-top: 6px; letter-spacing: 0.1em; }
   .ts-menu { gap: 6px; }
   .ts-btn { min-height: 42px; padding: 9px 32px; font-size: 14px; border-radius: 12px; }
   .ts-btn.alt { min-height: 34px; font-size: 11.5px; }
@@ -1100,7 +1093,6 @@ body.ad-demo .ad-cta::after {
   .ts-logo { font-size: 38px; margin-top: 0; }
   .ts-rule { margin-left: 0; }
   .ts-panel .desc { display: none; }
-  .ts-panel .hint { color: rgba(154, 165, 184, 0.9); }
   .ending-badges { justify-content: flex-start; }
   .ts-menu { max-width: 320px; margin: 0; }
   .ts-meta { display: none; }
@@ -1135,7 +1127,6 @@ body.ad-demo .ad-cta::after {
   .ts-btn { min-height: 58px; font-size: 16px; }
   .ts-btn.alt { min-height: 46px; font-size: 13px; }
   .ts-meta { position: static; margin-top: clamp(24px, 4vh, 44px); text-align: left; }
-  .ts-panel .hint { margin-top: 7px; }
 }
 @media (min-width: 1180px) {
   .overlay.title-screen > .ts-panel { max-width: 1180px; }
