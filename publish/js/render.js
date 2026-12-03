@@ -966,12 +966,15 @@
     g: { c: '亡', f: ravenShape, idle: ['tilt', 'hop'] },   // 停摆鸦：回头看的鸟
     G: { c: '魂', f: candleShape, idle: ['flicker'] },   // 烛：烛台光焰（ghost 不画瞳）
     // 2026-12-03 五种角色的新怪：同类共享轮廓、用族色区分。
-    // 甲壳系（加防就白送）：锈壳 / 灰壳 / 钟壳 / 齿轮人 / 石俑
-    '{': { c: '构', f: shellShape, idle: ['shudder', 'sink'] },
-    ':': { c: '构', f: shellShape, idle: ['shudder', 'sink'] },
+    // 加防系（堆过它的攻就少挨）：分两形——**甲虫**是拱背的壳，**石像**（solid）是蹲坐的石头。
+    // 2026-12-04 分开：钟壳（甲虫）与齿轮人（石像）在 9 层同屏，同形同族色而决策相反。
+    // 甲虫：钟壳（其余甲虫各有母题形：炉壳 huskShape / 咬铁 gearToothShape）
     '[': { c: '构', f: shellShape, idle: ['shudder', 'sink'] },
-    '^': { c: '构', f: shellShape, idle: ['shudder', 'sink'] },
-    '%': { c: '构', f: shellShape, idle: ['shudder', 'sink'] },
+    // 石像：锈壳 / 灰壳 / 齿轮人 / 石俑
+    '{': { c: '构', f: idolShape, idle: ['shudder', 'sink'] },
+    ':': { c: '构', f: idolShape, idle: ['shudder', 'sink'] },
+    '^': { c: '构', f: idolShape, idle: ['shudder', 'sink'] },
+    '%': { c: '构', f: idolShape, idle: ['shudder', 'sink'] },
     // 僧系（无视防御，只能加攻速杀）：灰烬僧 / 钟妖僧 / 香灰僧
     ',': { c: '亡', f: monkShape, idle: ['drift'] },
     ']': { c: '亡', f: monkShape, idle: ['drift'] },
@@ -1392,6 +1395,12 @@
   // 设计意图：**同一角色在不同塔里共享轮廓、只换配色**。玩家学会「这个拱背的是甲虫，堆防就能白送」
   // 之后，在灰塔、钟塔、无名塔看到同形状的东西会立刻知道该加什么点——这是可学习的视觉语言，
   // 比 15 只各画一张更好认。四张分别对应：甲壳（加防）/ 僧（加攻）/ 兽（加血或绕）/ 蜂（速杀）。
+  //
+  // 2026-12-04：这 16 只**还没有位图资产**（`assets/minions/` 只到 12-01 的老 24 只），
+  // 所以玩家看到的就是这里的路径剪影——形状分组就是画面事实，不是"兜底"。
+  // 原先石像（solid）跟着甲虫一起用 shellShape，于是钟壳（甲虫，血 292）与齿轮人（石像，
+  // 血 53 防 42）在 9 层同屏：形状同、族色同（都是构），而决策相反（一个要打几回合、
+  // 一个堆过防就白送）。石像因此另立 idolShape。
   function shellShape(c, s, L) {
     // 甲壳：一道拱背压到地上，中间一道缝，两侧各一条短腿。
     c.beginPath();
@@ -1410,6 +1419,35 @@
     c.strokeStyle = 'rgba(0,0,0,0.35)';
     c.stroke();
     eyes(c, -4.6, 4.6, 3.2, 1.1, L);
+  }
+  function idolShape(c, s, L) {
+    // 石像（solid）：蹲坐的一块石头——方头 + 平肩 + 收腰 + 更宽的石座。
+    // 宽度四段变化（头 8 / 肩 18 / 腰 15 / 座 22）对上 shellShape（一道连贯的拱背）：
+    // 竖势 vs 横势，缩到 32px 也不会混。
+    c.beginPath();
+    c.moveTo(-4 * s, -13.5 * s);
+    c.lineTo(4 * s, -13.5 * s);
+    c.lineTo(4.6 * s, -8.6 * s);            // 颈：收一下，头才立得住
+    c.lineTo(9 * s, -7.4 * s);              // 肩
+    c.lineTo(7.4 * s, 6 * s);               // 腰：往回收
+    c.lineTo(11 * s, 7 * s);                // 膝外张
+    c.lineTo(11 * s, 11 * s);
+    c.lineTo(-11 * s, 11 * s);
+    c.lineTo(-11 * s, 7 * s);
+    c.lineTo(-7.4 * s, 6 * s);
+    c.lineTo(-9 * s, -7.4 * s);
+    c.lineTo(-4.6 * s, -8.6 * s);
+    c.closePath(); c.fill();
+    // 石座上一道横凿缝（母题零件：它不是活物，是一块凿出来的石头）
+    if (!minionRim) {
+      c.strokeStyle = 'rgba(0,0,0,0.4)';
+      c.lineWidth = Math.max(1, 1.2 * s);
+      c.beginPath();
+      c.moveTo(-9.5 * s, 8.6 * s);
+      c.lineTo(9.5 * s, 8.6 * s);
+      c.stroke();
+    }
+    eyes(c, -3.2, 3.2, -11, 1.05, L);   // 瞳位在方头中线，比壳那对更靠上
   }
   function monkShape(c, s, L) {
     // 僧：兜帽罩住上半身，垂袍到地，胸口一点光（魔法类的识别点）。
@@ -3785,6 +3823,9 @@
     __debugRoute: () => routePreview,
     // 调试/测试：取某只怪在时刻 t 的 idle 动作（纯函数，探针可直接量「多久动一次 / 会不会同时动」）
     __minionAct: (ch, px, py, t) => minionAct(ch, px, py, t),
+    // 量具用：形状表本身（`tools/minion-check.html` 从 keys 派生清单、从 f 判「同形复用」）。
+    // 手抄一份清单会漏——12-03 新增的 16 个砖在量具里躺了一天没被量过。
+    __minionArt: () => MINION_ART,
     // 调试/测试：强制生成一只指定种类的小生物并放慢出生节奏
     __spawnCritter(kind) {
       if (kind === 'slow') { ambient.spawnAcc = -99999; return 'spawn slowed'; }
