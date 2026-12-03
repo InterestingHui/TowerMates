@@ -6021,19 +6021,33 @@
   //      可进哪座按「曾经走通过的塔」(Meta.towersEver) 算；点一座 → 进它的立誓页。
   //   ② 塔内（踩塔门 / 从塔底退出）：状态从本局存档现算，点塔直接换塔，不立誓。
   // 每次打开都重画，不缓存上一屏点过哪座——进度只有 Meta 与存档两个真源。
+  // 塔序（锈→灰→钟→无名）是塔群唯一的结构事实，三处读它：解锁判据 / 点锁卡的话 / 锁卡上的短因由。
+  // 2026-12-03 12:5x 收成一处——此前 `indexOf - 1` 抄了三份，改塔序时会有一条悄悄指错门。
+  const prevTower = (t) => {
+    const idx = D.towers.indexOf(t);
+    return idx > 0 ? D.towers[idx - 1] : null;
+  };
   const towerOpenEver = (t, ever) => {
     if (t.main) {
       const need = D.towers.filter((x) => !x.main).map((x) => x.id);
       return need.every((x) => ever.indexOf(x) >= 0);
     }
-    const idx = D.towers.indexOf(t);
-    return idx <= 0 || ever.indexOf(D.towers[idx - 1].id) >= 0;
+    const prev = prevTower(t);
+    return !prev || ever.indexOf(prev.id) >= 0;
   };
   const towerLockMsg = (t) => {
     if (t.main) return '三座矮塔还没走通，主塔的门不认你';
-    const idx = D.towers.indexOf(t);
-    const prev = idx > 0 ? D.towers[idx - 1] : null;
+    const prev = prevTower(t);
     return prev ? `先走通「${prev.name}」` : '这座塔还没开';
+  };
+  // 锁卡上那四个字的因由（2026-12-03 12:5x）：此前一律「未解锁」，于是「先读一圈再动手」的玩家
+  // 读到的是「不知道要满足什么」——因由只存在于点下去后 2 秒就消失的那行红字里。
+  // 四字是**排版约束不是文风**：状态列 `flex:none`，开着的卡「从这里起」实宽正好 44px（320 实拍），
+  // 锁卡多一个字就得从正文列扣 11px（正文列只有 278px，`em` 那行已经在贴边）。
+  const towerLockTag = (t) => {
+    if (t.main) return '三塔未通';
+    const prev = prevTower(t);
+    return prev ? prev.name + '未通' : '未解锁';
   };
 
   // 教练卡要等进塔对白读完再弹：固定 350ms 时塔一的 4 句剧情还在播，两层遮罩会叠在一起
@@ -6092,7 +6106,7 @@
       // 摆在选塔卡上读起来像在挑一颗牙（2026-12-01 用户「不要选齿这种说法了」）。
       const state = done
         ? '已通关'
-        : can ? (t.main ? '进主塔' : (fresh ? '从这里起' : '可进')) : '未解锁';
+        : can ? (t.main ? '进主塔' : (fresh ? '从这里起' : '可进')) : towerLockTag(t);
       const boss = D.monsters[t.boss];
       return `<button class="tw-card ${st}${t.main ? ' main' : ''}" data-id="${t.id}" data-st="${st}" style="--tw:${t.color};--tw-wash:${t.accent}">
         <span class="tw-ico">${t.main ? '🗼' : (t.mark ? t.mark.emoji : '🔒')}</span>

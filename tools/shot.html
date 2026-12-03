@@ -40,7 +40,7 @@
     // 战前面板的四张卡（第 5 层起）：三张打法 + 直接开打同屏。第 4 层只有三张（缠斗要 s.floor ≥ 4），
     // 所以 `prep` 那张截图从来拍不到缠斗卡——2026-11-25 焦点D 修的那处（副标题抄了战斗面板整块、
     // 带 emoji、重复卡名、「+40 血」用加号指向掉的血）在 57 张截图里一张都没露过脸。
-    prep4: base + '?dev=1#demo=4,2,7',
+    prep4: base + '?dev=1#demo=4,3,6',
     // 缠斗：第 5 层（map 下标 4）战前面板上的第三把打法。2026-11-30 05:xx 重锚：
     // 46 层重排后 (6,5) 不再是吸血鬼 'V'（旧 13 层世界的怪），这张卡在截图里"面板 缺"了三轮。
     // 新落点＝锈塔·第一枚齿（idx 4）的 咬齿 'z'(3,3)，站 (3,4) 朝上；血池下调到 900，
@@ -333,30 +333,37 @@
           // 战前面板本尊（第 4 层，三张卡）：直接开打 / 格挡 / 架盾。
           // 缠斗要 s.floor ≥ 4（第 5 层）才有，所以这一屏拍不到它——四张卡同屏的形态见 prep4。
           // 2026-11-30 05:xx：46 层重排后 (5,5) 本身就是怪格、不能再当站位；改站 (4,5) 朝右撞 咬齿 'z'。
+          // 2026-12-03 12:5x：站位后来落到 (8,5)，但**方向键没跟着改**（仍是 ArrowLeft）——
+          // 左边 (7,5) 是墙，这一屏拍的一直是一张空棋盘（`prepOpts=` 空、`data-show=""`），
+          // 而闸门只量截图体积（>8KB），所以「战前面板」这张图绿了好几轮、其实没有任何画面证据。
+          // 现在方向、目标格、记忆键都从**脚下现算**，不再各抄一份坐标。
           await wait(200);
           const sP = E.state();
           sP.atk = 40; sP.def = 20; sP.hp = 800; sP.maxHp = 1000;
           sP.flags.hasBlock = true;
           // 造一条「上次对这只用过格挡」的记忆，截图上能看到面板脚下那行
-          const above = E.tile(1, 5);
-          if (above) sP.flags['tac_' + above] = { p: 'b', d: 176 };
+          const above = E.tile(sP.x + 1, sP.y);
+          if (above && w.GAME_DATA.monsters[above]) sP.flags['tac_' + above] = { p: 'b', d: 176 };
           T.refreshHud();
-          w.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'ArrowLeft' }));
+          w.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'ArrowRight' }));
           await wait(520);
           q2push('prepOpts=' + Array.prototype.slice.call(d.querySelectorAll('#prepOpts .prep-opt'))
-            .map((x) => x.dataset.pick).join(','));
+            .map((x) => x.dataset.pick).join(',') + ' |target=' + above);
         }
         if (scene === 'prep4') {
           // 四张卡同屏（第 5 层）：这一屏是玩家唯一能同时看到「缠斗」副标题的地方，
           // 也是 2026-11-25 焦点D 那处缺陷（emoji / 重复卡名 / 加号指向掉血）唯一现形的地方。
           // 2026-11-30 05:xx：站位同 tanglebattle（(3,4) 朝上撞 咬齿 'z'）；血池 1800/2000 → 900/900，
           // 否则 51 承伤过不了 5% 门槛（100），四张卡永远只剩一张。
+          // 2026-12-03 12:5x：和 `prep` 同一种坏死——站位后来挪到 (2,7)，方向键仍是 ArrowLeft
+          // (1,7) 是空地，于是这一屏也一直在拍空棋盘（`prep4=` 读数整行为空，且没人读它）。
+          // 现在站 (3,6)、(4,6) 是咬齿 'z'，朝右一步撞上。**四张卡的唯一画面证据到这里才成立。**
           await wait(200);
           const sQ = E.state();
           sQ.atk = 40; sQ.def = 20; sQ.hp = 900; sQ.maxHp = 900;
           sQ.flags.hasBlock = true;
           T.refreshHud();
-          w.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'ArrowLeft' }));
+          w.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'ArrowRight' }));
           await wait(520);
           q2push('prep4=' + Array.prototype.slice.call(d.querySelectorAll('#prepOpts .prep-opt'))
             .map((x) => x.dataset.pick + ':' + x.textContent.replace(/\s+/g, ' ').trim()).join(' | '));
@@ -1126,6 +1133,7 @@
           return {
             id: b.dataset.id,
             st: b.dataset.st,
+            name: (b.querySelector('.tw-body b') || {}).textContent || '',
             state: stateEl ? stateEl.textContent.trim() : 'MISS',
             h: Math.round(r.height),
             top: Math.round(r.top),
@@ -1134,6 +1142,11 @@
             // 状态标签必须整个落在卡内（它是最右一列，被挤出卡外就只剩半个词）
             stateIn: sr ? sr.right <= r.right + 0.5 : false,
             emIn: er ? (er.right <= r.right + 0.5 && er.top >= r.top - 0.5) : false,
+            // 三格实宽：状态列是 flex:none 的，改它的字数前后都得知道还剩多少（2026-12-03 12:5x）。
+            // 只读读数，不进任何断言——它是「想加字之前先量」的那把尺子。
+            stateW: sr ? Math.round(sr.width) : -1,
+            bodyW: bodyEl ? Math.round(bodyEl.clientWidth) : -1,
+            emH: er ? Math.round(er.height) : -1,
           };
         });
         // 锁着的卡：变暗必须是「盖一层暗罩」，不是整卡 opacity——后者会把卡底那层 0.95 的黑

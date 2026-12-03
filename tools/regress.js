@@ -142,11 +142,15 @@ if (!process.argv.includes('--no-shot')) {
       for (const scene of SCENES) {
         const file = path.join(OUT, scene + '.png');
         const budget = scene === 'sword' ? 20000 : 7000;   // sword 全链路要跑「踩剑→对白→平结局」
+        // `noerr=1`（2026-12-03 12:5x）：出图关掉 `#err` 那块调试读数。它 `position:fixed;top:0;width:430px`
+        // 正好盖住整条顶栏——`prep.png` 顶上 200px 全是 `prepOpts={…}`，HUD 与楼层卡都看不见，
+        // 而闸门只量体积（>8KB），于是「以截图论画面」的美术/可读性评审看了几个月的残图。
+        // 读数一条没少：所有 `--dump-dom` 断言走的是另一次 spawn，那边不带这个参数。
         const args = [
           '--headless=new', '--disable-gpu', '--hide-scrollbars',
           '--window-size=430,900', '--virtual-time-budget=' + budget,
           '--screenshot=' + file,
-          `http://127.0.0.1:${PORT}/tools/shot.html?scene=${scene}`,
+          `http://127.0.0.1:${PORT}/tools/shot.html?scene=${scene}&noerr=1`,
         ];
         let r = spawnSync(chrome, args, { encoding: 'utf8' });
         let size = fs.existsSync(file) ? fs.statSync(file).size : 0;
@@ -168,6 +172,10 @@ if (!process.argv.includes('--no-shot')) {
         const EXPECT = {
           death: 'endOverlay', death1: 'endOverlay', rustdeath: 'endOverlay', end: 'endOverlay', endplain: 'endOverlay',
           collection: 'collectionOverlay', towers: 'towerOverlay',
+          // 2026-12-03 12:5x 补：`prep` 是**每场战斗都要过**的决策屏，它的场景从 46 层重排起
+          // 一直按错方向（撞墙），拍出来是空棋盘；而体积闸门（>8KB）照绿。加了这条，
+          // 「这一屏拍的是不是战前面板」才第一次被问到。
+          prep: 'prepOverlay', prep4: 'prepOverlay',
         };
         for (const [scene, ov] of Object.entries(EXPECT)) {
           const p = spawnSync(chrome, [
@@ -187,6 +195,13 @@ if (!process.argv.includes('--no-shot')) {
           // 不再靠目检（占位符「—— 未达结局 ——」也长得像一行字，截图判不出来）。
           // 只有结算屏（四张）断这条：collection / towers 没有码位，那里的 `——` 是元素初值不是缺陷。
           const isEnd = scene === 'end' || scene === 'endplain' || scene.indexOf('death') >= 0;
+          // 有码位的只有「结算四屏 + 图鉴 + 塔群」（后两个是面板里的 `——` 初值，照旧校验）。
+          // `prep` 这类 2026-12-03 新进本表的屏根本没有码位与说明行，不跳过的话会被
+          // 当成「胜局却印着占位符」整排判红——那红的原因跟它们一点关系都没有。
+          if (!isEnd && scene !== 'collection' && scene !== 'towers') {
+            console.log('   （无码位，跳过码 / 码宽 / 说明三条）');
+            continue;
+          }
           const em = /data-endcode="([^"]*)"/.exec(t);
           const code = em ? em[1] : '';
           // 前缀跟着版本走（v7 起三态结局）：写死 TM6 的话，码一升版这条闸门就整排红，
@@ -1505,7 +1520,17 @@ if (!process.argv.includes('--no-shot')) {
           ['塔序 锈→灰→钟→无名', rows.map((r) => r.id).join(',') === 'rust,ash,bell,main', rows.map((r) => r.id).join(',')],
           ['首局一开三锁', states.filter((x) => x === 'now').length === 1 && states.filter((x) => x === 'locked').length === 3, states.join('/')],
           ['开着的写「从这里起」', (rows[0] || {}).state === '从这里起', (rows[0] || {}).state],
-          ['锁着的都写「未解锁」', rows.slice(1).every((r) => r.state === '未解锁'), rows.slice(1).map((r) => r.state).join('/')],
+          // 锁卡上的因由（2026-12-03 12:5x）：此前一律写「未解锁」，静读一圈再动手的玩家读不到缺什么
+          // ——因由只在点下去后 2 秒的红字里。现在锁卡自带「<上一座塔名>未通」/主塔「三塔未通」。
+          // 期望值从 rows 自己推（前一张卡的 name），不写死塔名：塔序改名/换序时这条跟着走，
+          // 只剩「退回未解锁」一种改法会红（正是要守的那一种）。
+          ['锁着的卡写明缺哪座塔', (() => {
+            const lk = rows.map((r, i) => ({ r, i })).filter((x) => x.r.st === 'locked');
+            if (!lk.length) return false;
+            return lk.every(({ r, i }) => r.id === 'main'
+              ? r.state === '三塔未通'
+              : (i > 0 && r.state === rows[i - 1].name + '未通'));
+          })(), rows.filter((r) => r.st === 'locked').map((r) => r.state).join('/')],
           ['可点区高 ≥44', rows.length === 4 && rows.every((r) => r.h >= 44), rows.map((r) => r.h).join('/')],
           ['卡内文字不横溢', rows.length === 4 && rows.every((r) => r.ovf <= 0), rows.map((r) => r.ovf).join('/')],
           ['状态标签与楼层行都在卡内', rows.length === 4 && rows.every((r) => r.stateIn && r.emIn), rows.map((r) => (r.stateIn ? '' : 'S') + (r.emIn ? '' : 'E')).join('/') || 'ok'],
