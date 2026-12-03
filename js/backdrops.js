@@ -671,7 +671,9 @@
     // FLOOR_SCENE[0]='gate'），段级回退 KEY_SCENE 也是 gate；原先首句配 corridor 是旧台词的余留
     // （那句只说「站住」，不指地方）。首句对齐 gate，后三句按原样。
     candle1: ['gate', 'corridor', 'corridor', 'stairs', 'market'],
-    ch2: ['market', 'market', 'market'],
+    // 2026-12-03：ch2 补了老者「我为什么在这儿」那一句（首局初见），多一行配景——
+    // 他站在四扇门中间的秤前说这话，仍配 market。
+    ch2: ['market', 'market', 'market', 'market'],
     // 2026-12-03 全塔对白复核：candle2 从「主塔红门/账房」改成灰塔过半时老者讲烧掉的名字，
     // 首尾配「空廊」、中间配「炉心」（灰塔烧名字的地方）——红门那张图不再对得上这段话。
     candle2: ['empty', 'empty', 'core', 'empty'],
