@@ -1945,11 +1945,20 @@
         // 双挡之环把每层两次写在盾牌上：不然玩家会以为「一次已经用掉了」
         el.blockPip.classList.toggle('twice', limit > 1);
         el.blockPip.textContent = limit > 1 ? `🛡${left}` : '🛡';
-        const pct = Math.round(Engine.ringBlockScale() * 100);
-        el.blockPip.title = used
-          ? '本层格挡已用完（进下一层恢复）'
-          : `本层还剩 ${left} 次格挡${D.towerOf(s.floor).main ? `：有战备罗盘（第 ${stallFloorInTower(s.floor)} 层摊上卖）时撞怪会自动用` : ''}，承伤降到 ${pct}%${s.flags.hasBlock2 ? ' · 卸伤三成化为经验' : ''}`;
+        el.blockPip.title = blockSay(s);
       }
+    }
+    // 🛡 是 HUD 五枚徽记里最后一颗没有点开通道的（2026-12-04 02:xx 收口）：🧭/🗡️/🎯/💀 四颗
+    // 点一下都会把含义念进提示条，只有它「点了什么都不发生」——而它恰恰是最需要解释的一颗
+    // （「🛡1」这个 1 是什么意思，新玩家猜不出来）。句子与 title 同一个来源（`blockSay`），
+    // 只是 `brief` 版去掉「摊位在第几层」那半句：提示条只有一行，塞不下整句。
+    if (el.blockPip && !el.blockPip._tipBound) {
+      el.blockPip._tipBound = true;
+      el.blockPip.addEventListener('click', () => {
+        // 状态从 `Engine.state()` 现取（`E` 是 shot.html 探针里的别名，页面里没有这个对象——
+        // 第一版写成 `E.state()` 直接 ReferenceError，探针读到的是一条空提示条）
+        warn('🛡 **格挡**：' + blockSay(Engine.state(), true), null, 'info');
+      });
     }
 
     // 罗盘之环：本层还剩几件东西没捡（不进战利品统计的剧情物不算）
@@ -2264,6 +2273,10 @@
       floor: d.floor,
       // 层号刻度戳（见 View.migrateFloorRecs）：带着它进名录，下次读名录时不会被再迁一遍
       fs: d.fs,
+      // 世界戳（v9）：这一局是拿哪一版数值打出来的。`adopt` 已经判过 `staleWorld`，
+      // 这里只把它写进名录——名录取的是「事实」，排不排在一起是榜单（View.boardModel）的事。
+      w: d.world,
+      staleWorld: !!d.staleWorld,
       // 码版本（v7 起）：v4–v6 的码只有两态结局，塔顶的死局需要靠「胜局必带决战余裕」倒推，
       // 这条兜底只对码来源的行生效——微信好友数据不带 ver（它本来就送三态，见 wxbridge.normalize）
       ver: d.version,
@@ -2322,7 +2335,8 @@
   function saveBoard(entry) {
     const list = loadBoard();
     // 盖刻度戳：这份名录将来再换刻度时，靠它分辨「这条是新刻度写的」还是「老记录要迁」
-    list.push(Object.assign({ fs: View.FLOOR_SCALE }, entry));
+    // 同时盖世界戳（v9）：数值世界一换，旧行就只能列、不能跟新版排在一起
+    list.push(Object.assign({ fs: View.FLOOR_SCALE, w: window.Challenge.WORLD }, entry));
     list.sort(cmpBoard);
     try { localStorage.setItem('towermates_board', JSON.stringify(list.slice(0, 30))); } catch (e) {}
   }
@@ -2413,11 +2427,13 @@
   const boardRowTip = (r) => {
     if (!(r.floor > 0)) return '';
     const head = `四塔合计第 ${r.floor} 层（${D.floorLabel(r.floor)}）`;
-    return head + (r.margin ? ` · 决战余裕 ${r.margin}（打完碑魔剩的血）` : '');
+    // 旧世界的行必须先说清「这个数不是这条尺子上的」——不然玩家会拿它跟下面几行比高低
+    return (r.worldTag ? `${r.worldTag}＝换怪物之前那版打出来的，不跟这一版比。` : '')
+      + head + (r.margin ? ` · 决战余裕 ${r.margin}（打完碑魔剩的血）` : '');
   };
   const boardRowHtml = (r) => `<div class="bd-row ${r.mine ? 'mine' : ''} ${r.rival ? 'rival' : ''}" data-tip="${boardRowTip(r)}">
         <span class="bd-rank">${r.rank}</span>
-        <span class="bd-name">${r.name}${r.note ? `<br><i class="bd-rnote">${r.note}</i>` : ''}${r.vowTag ? `<i class="bd-vowtag">${r.vowTag}</i>` : ''}</span>
+        <span class="bd-name">${r.name}${r.note ? `<br><i class="bd-rnote">${r.note}</i>` : ''}${r.vowTag ? `<i class="bd-vowtag">${r.vowTag}</i>` : ''}${r.worldTag ? `<br><i class="bd-vowtag is-world">${r.worldTag}</i>` : ''}</span>
         <span class="bd-end ${r.ended ? 't' : ''}" title="${boardEndTip(r)}">${r.end}${r.margin
       ? `<i class="bd-margin" title="${boardMarginTip(r.margin)}">${r.margin}</i>`
       : ''}</span>
@@ -2470,6 +2486,8 @@
       rivalNotes: RIVAL_NOTE,
       // 「影子最远只走到第 N 层」也要说人话（N 是总进度号）；四塔层数只有 data.js 知道
       floorLabel: D.floorLabel,
+      // 世界戳（v9）：当前这一版数值的世界号——旧世界的行只列不排（见 View.boardModel）
+      world: window.Challenge.WORLD,
     });
     boardFilter = m.filter;
     $('boardTabs').innerHTML = m.tabs.map((t) =>
@@ -3885,6 +3903,17 @@
     // 这里只做「楼层下标 → 塔内层号」的转接。
     const f = D.stallInTower(floor);
     return f == null || f < 0 ? 0 : D.floorNo(f);
+  }
+  // HUD 🛡 那一格该说什么（2026-12-04 02:xx）：title 与「点一下念出来」共用这一处，
+  // 免得两处各算一遍「还剩几次 / 承伤几成」（同 2026-12-03 战备罗盘丢处理的教训：
+  // 同一句话写两份，改一处就分裂）。`brief` 是提示条那版——那一行放不下「摊位在第几层」。
+  function blockSay(s, brief) {
+    const left = Engine.blockLeft();
+    if (left <= 0) return '本层格挡已用完（进下一层恢复）';
+    const pct = Math.round(Engine.ringBlockScale() * 100);
+    const stall = !brief && D.towerOf(s.floor).main
+      ? `：有战备罗盘（第 ${stallFloorInTower(s.floor)} 层摊上卖）时撞怪会自动用` : '';
+    return `本层还剩 ${left} 次格挡${stall}，承伤降到 ${pct}%${s.flags.hasBlock2 ? ' · 卸伤三成化为经验' : ''}`;
   }
   // 货价只从 `D.shop` 一处取（涨价阶梯在 engine，这里只说标价，别抄第二个数字）
   const shopPriceOf = (id) => { const it = D.shop.filter((x) => x.id === id)[0]; return it ? it.price : 0; };

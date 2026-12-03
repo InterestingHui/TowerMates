@@ -17,9 +17,29 @@ function ok(cond, label) {
 
 const sum = { ending: 'true', vow: 'ascetic', floor: 13, level: 18, steps: 640, time: 512, seal: 'clear', goals: 13, margin: 'A' };
 const code = C.encode(sum);
-ok(code.indexOf(C.PREFIX) === 0 && C.PREFIX === 'TM8.', '新码带 v8 版本前缀');
+ok(code.indexOf(C.PREFIX) === 0 && C.PREFIX === 'TM9.', '新码带 v9 版本前缀');
 const d = C.decode(code);
-ok(!!d && d.version === 8 && !d.legacy, '新码可解');
+ok(!!d && d.version === 9 && !d.legacy, '新码可解');
+// v9 的世界戳（2026-12-04 02:xx）：`fs` 只记层号刻度（46），不记数值世界。2026-12-03 的怪物重做
+// 把同一批层号底下的数值整版换掉，两边的 46 层在榜上不可比；码里原本一个字段都不差 ⇒ 旧世界的
+// 成绩贴进来照样跟新版排在一起。末段加世界号，与 `fs` 分开两个字段（刻度不等于数值版本）。
+ok(d.world === C.WORLD && C.WORLD === 2, 'v9 码自带当前世界戳（数值世界第 2 版）');
+ok(C.adopt(d).staleWorld === false, '本版打出来的码不算旧世界');
+ok(C.adopt(C.decode(C.encode({ floor: 9 }))).staleWorld === false, '低层新码同样带当前世界戳');
+{
+  // v8 及更老的码都产自 12-03 之前 ⇒ 读成世界 1，并且必须被认成「旧世界」
+  const v8 = 'TM8.' + Buffer.from(['8', 'p', 'none', '30', '12', '500', '400', 'w', '3', '', '', ''].join('.'))
+    .toString('base64').replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
+  const d8 = C.decode(v8);
+  ok(!!d8 && d8.version === 8 && d8.world === 1, 'v8 老码读成世界 1（加戳之前那一版）');
+  ok(C.adopt(d8).staleWorld === true, 'v8 老码被认成旧世界（不跟这一版排在一起）');
+}
+ok(viewSrc.indexOf('const isStale = (r) => !!(world && r.w && r.w !== world)') > 0,
+  '榜单按 `w` 判旧世界（不按层号 / 不按版本号倒推）');
+ok(viewSrc.indexOf('all.sort((a, b) => (isStale(a) ? 1 : 0) - (isStale(b) ? 1 : 0) || cmpBoard(a, b))') > 0,
+  '旧世界的行排最后（收下但不当成同一条尺子上的高低）');
+ok(viewSrc.indexOf('const NOTE_WORLD = (n) =>') > 0 && mainSrc.indexOf('is-world') > 0,
+  '旧世界的行有标记（榜下的说明 + 行上的标），不是默默混排');
 // v8 的刻度戳（2026-11-29 22:xx 加练 社交）：v7 码横跨两种刻度（22 / 46），adopt 一律按老刻度折算，
 // 于是每张新码贴给朋友都会被再折一遍（floor 30 → 46）。v8 解出来就带 fs，adopt 必须原样放行。
 ok(d.fs === C.FLOOR_SCALE, 'v8 码自带当前刻度戳');
@@ -216,6 +236,27 @@ const notes = { '第二位勇者·鸦': '停在第 2 层' };
 const emptyAll = V.boardModel({ mine: [], rivals: [], shadows: [], filter: 'all', todayKey: '2026-11-16', vows: VOWS });
 ok(emptyAll.rows.length === 0 && emptyAll.empty === V.EMPTY_OTHER, '空榜给「这一档还没有人」，不是空白');
 ok(emptyAll.note === '' && emptyAll.total === 0, '空榜不出脚注');
+
+// 世界戳的排法（2026-12-04 02:xx）：旧世界的行「收下但不进同一条尺子」——排在最后、带标记、
+// 榜下一句话说明。这三点必须同时成立：只排序不说明＝玩家以为那是垫底的人（他明明写着 46 层）。
+{
+  const wr = (floor, w) => ({ name: `勇者${floor}`, floor, level: 18, steps: 500, time: 400, ending: 'true', w });
+  const mixed = V.boardModel({
+    mine: [], shadows: [], filter: 'all', todayKey: '2026-12-04', vows: VOWS, world: 2,
+    rivals: [wr(46, 1), wr(30, 2), wr(20, 2)],
+  });
+  ok(mixed.rows[0].floor === 30 && mixed.rows[2].floor === 46,
+    '旧世界那行（46 层）排最后，不许靠层数把它顶到榜首');
+  ok(mixed.rows[2].worldTag === V.WORLD_TAG && !mixed.rows[0].worldTag,
+    '旧世界的行带标记，本版的行走空');
+  ok(mixed.note.indexOf(V.NOTE_WORLD(1)) >= 0,
+    '榜下的说明点名「旧世界」，条数现算（1 条旧行 ⇒ NOTE_WORLD(1)）');
+  ok(V.boardModel({ mine: [], shadows: [], filter: 'all', todayKey: '2026-12-04', vows: VOWS, rivals: [wr(30, 2)] }).note.indexOf('旧世界') < 0,
+    '不传 world 的老调用方（含单测）不出这句——没有世界这一层概念时不许凭空打标');
+  ok(V.boardModel({ mine: [], shadows: [], filter: 'all', todayKey: '2026-12-04', vows: VOWS, world: 2,
+    rivals: [{ name: '老档', floor: 40, level: 18, steps: 1, time: 1, ending: 'true' }] }).rows[0].worldTag === '',
+    '没有 `w` 的老记录按当前世界算（本机存档里那些行删掉比误判更糟）');
+}
 
 // 「今日」档空态：2026-12-01 13:4x —— 原句「12月1日 这座塔零点就换掉了」是假话，
 // 今日一塔只钉誓约与种子，塔由玩家在塔群自选（`startDaily` 不传 tower）。
@@ -5271,6 +5312,13 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
     '榜的图例说明「整行能点」（六列在 320 屏只剩 26–40px，角标塞不进行里；图例是唯一不加元素的去处）');
   ok(/\.bd-row \{ cursor: pointer; \}/.test(cssSrc),
     '桌面侧仍靠手形说「能点」，触屏侧靠图例那一句——两条入口都在');
+  // HUD 五枚徽记的「点一下念出含义」通道（2026-12-04 02:xx）：🛡 此前是唯一没绑的一颗，
+  // 而它又最需要解释（「🛡2」那个 2 是什么）。行为侧由 regress 的 hudmax 真点一次守，
+  // 这里只加一条「绑定还在」的静态钉——两种一起才是完整的（静态守存在、探针守生效）。
+  ok(/el\.blockPip\.addEventListener\('click'/.test(mainSrc),
+    '🛡 格挡徽记有点开通道（不是只有 title：触屏没有 hover）');
+  ok((mainSrc.match(/_tipBound = true;/g) || []).length >= 5,
+    '五枚徽记都走同一条「点一下念出来」通道（少一枚就是点了没反应）');
 }
 
 console.log(`挑战码 / 触控 / 桥接 / 视图模型单测：${pass} 项通过${bad ? `，${bad} 项失败` : ''}`);

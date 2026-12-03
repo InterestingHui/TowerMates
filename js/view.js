@@ -179,6 +179,13 @@
       : `最近的一台秤在下面第 ${gap} 层。再往上一直到塔的尽头，一间也没有了。`);
   // 「今日」档把别的日子的挑战行筛掉时，得说清它们去了哪：一行字，不新增档位、不新增可点项。
   const NOTE_STALE = (n) => `名录里另有 ${n} 条挑战是别的日子的——「全部」档还看得见。`;
+  // 世界戳（2026-12-04 02:xx）：`fs` 记的是层号刻度（46），`w` 记的是数值世界。
+  // 2026-12-03 的怪物重做换了同一批层号底下的全部数值，两边的 46 层不可比 ⇒ 旧世界的成绩
+  // 照常收（删掉朋友的码比留着更糟），但不跟这一版排在一起：排在最后、名字旁打标、榜下一句话说明。
+  const NOTE_WORLD = (n) => `另有 ${n} 条是旧世界的成绩（换怪物之前的那版）——只列不排，跟这一版不能比。`;
+  // 行上的标只用**两个字**：名字列在 320 屏只剩 26–40px 的余量（同表头那条规矩），
+  // 「旧世界」三个字会把整行挤成两行；完整说法交给榜下那一句与点开的 tip。
+  const WORLD_TAG = '旧版';
   // 名录只留「这个人最新一条」⇒ 同一位朋友换了更浅的一局贴进来时，榜上他那行会静默变浅。
   // 这件事必须当场说出来（判定与文案都在这里，渲染层只负责塞进榜面板那一行）。
   const NOTE_REPLACED = (label) => `（上次那条 ${label} 更深，榜上按最新算）`;
@@ -237,7 +244,12 @@
     const all = (o.shadows || []).map((x) => Object.assign({ vow: 'none', shadow: true }, x))
       .concat(o.rivals || [])
       .concat(mine);
-    all.sort(cmpBoard);
+    // 世界戳：`o.world` 是当前这一版数值的世界号（只有 data.js/challenge.js 知道，由调用方注入）。
+    // 不传＝不做世界判定（老调用方与单测行为不变）；记录上没有 `w`＝加戳之前写的，按当前世界算
+    // （名录里那些自己名字的行都是本机存档，删掉比误判更糟）。只判**明确写着别的世界**的行。
+    const world = o.world || 0;
+    const isStale = (r) => !!(world && r.w && r.w !== world);
+    all.sort((a, b) => (isStale(a) ? 1 : 0) - (isStale(b) ? 1 : 0) || cmpBoard(a, b));
     const rows = filter === 'daily'
       ? all.filter((r) => r.daily === o.todayKey)
       : filter === 'all' ? all
@@ -294,12 +306,18 @@
       : (o.dayVowLocked
         ? `<br>今日之约：${o.dayVowWant || '那一条誓约'}——你还没解锁，这一局你按「不立誓」在走。`
         : '');
+    const worldNote = (() => {
+      const n = rows.filter(isStale).length;
+      return n ? NOTE_WORLD(n) : '';
+    })();
     const note = filter === 'daily'
       ? NOTE_DAILY + vowNote
         + (staleRivals ? `<br>${NOTE_STALE(staleRivals)}` : '')
+        + (worldNote ? `<br>${worldNote}` : '')
         + (offBoard ? `<br>${offBoard}` : '')
         + (noMineNote ? `<br>${noMineNote}` : '')
-      : (offBoard || noMineNote || (crushed ? NOTE_CRUSHED(shadowBest, o.floorLabel) : ''));
+      : [(offBoard || noMineNote || (crushed ? NOTE_CRUSHED(shadowBest, o.floorLabel) : '')), worldNote]
+        .filter(Boolean).join('<br>');
     // 空档的说法分两种：立得起的（指路去立）／还没买下的（先说要花多少）。
     // `hasVow` 不传＝按「能立」算，老调用方（含单测）行为不变。
     const emptyFor = (id) => {
@@ -325,6 +343,8 @@
         // 徽记取 tag 的**末字**：首字会撞——「重压之誓」与「重金之誓（贪婪）」首字都是「重」，
         // 榜上一行「你 重 11层」读不出这局走的是哪条路。末字（齿/压/羽/金/行/色/名）全不相同。
         vowTag: v.name === '不立誓' ? '' : (v.tag || '').slice(-1),
+        // 世界戳：这一行是旧世界那一版数值打出来的（不是同一条尺子，所以排在最后、不作高下）
+        worldTag: isStale(r) ? WORLD_TAG : '',
         mine: !!r.mine,
         rival: !!r.rival,
         end: endName(ending),
@@ -1628,7 +1648,7 @@
     autoPickTactic, AUTO_PREP_NAME, AUTO_PREP_ON, AUTO_PREP_OFF, AUTO_PREP_TIP,
     hintPicked, HINT_PICK, HINT_AUTO, HINT_WIN,
     BOARD_TABS, BOARD_CAP, SHOP_CORE, SEALS, CHAPTERS, isAid,
-    NOTE_DAILY, NOTE_STALE, NOTE_CRUSHED, NOTE_NO_RUN, NOTE_NO_MINE_TAB, EMPTY_OTHER, TIP_BLOCK, TIP_SHARD,
+    NOTE_DAILY, NOTE_STALE, NOTE_WORLD, WORLD_TAG, NOTE_CRUSHED, NOTE_NO_RUN, NOTE_NO_MINE_TAB, EMPTY_OTHER, TIP_BLOCK, TIP_SHARD,
     MEM_NOTE_DEATH, MEM_NOTE_WIN, BRIEF_SHOW,
     ALTAR_DESC_EARLY, ALTAR_DESC_LATE, ALTAR_EMPTY,
     ECHO_REWARD_PENDING, ECHO_REWARD_TAKEN, ECHO_HINT_PICK, ECHO_HINT_PICK_TOUCH, ECHO_HINT_EMPTY, ECHO_REWARD_EMPTY,

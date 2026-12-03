@@ -965,6 +965,36 @@ if (!process.argv.includes('--no-shot')) {
         autoPrepLine = j ? `shown=${j.shown} ${j.before} → ${j.after}` : '读数缺失';
         console.log((okAutoPrep ? '✓' : '✗') + ' 战备罗盘开关 ' + autoPrepLine);
       }
+      // HUD 徽记的点开通道（2026-12-04 02:xx）：五枚徽记里 🛡 是最后一颗被补上 click 的——
+      // 🧭/🗡️/🎯/💀 早就能点出含义，只有「本层还有几次格挡」这颗点了什么都不发生，
+      // 而它恰恰最需要解释（「🛡2」这个 2 是什么，新玩家猜不出来）。这里真点两次读提示条。
+      console.log('== 附加 · HUD 徽记点开通道 ==');
+      let okPip = true, pipLine = '';
+      {
+        const os = require('os');
+        const readP = () => {
+          const args = [
+            '--headless=new', '--disable-gpu', '--no-sandbox', '--no-first-run', '--disable-extensions',
+            '--user-data-dir=' + path.join(os.tmpdir(), 'tm-pip-' + process.pid),
+            '--virtual-time-budget=30000',
+            '--dump-dom', `http://127.0.0.1:${PORT}/tools/shot.html?scene=hudmax`,
+          ];
+          const p = spawnSync(chrome, args, { encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 });
+          const m = /<pre id="err">([\s\S]*?)<\/pre>/.exec(p.stdout || '');
+          return m ? m[1] : '';
+        };
+        let outP = readP();
+        if (outP.indexOf('pipTips=') < 0) outP = readP();
+        const m = /pipTips=(\[[^\n]*\])/.exec(outP);
+        let arr = null;
+        try { arr = m ? JSON.parse(m[1]) : null; } catch (e) { arr = null; }
+        // 两条断言都是「点了有话说」，不背整句文案：换一种加成（盾谱/断刃）数字会变，句子不该变红。
+        const blockOk = !!arr && /^blockPip=.*格挡.*次/.test(arr[0] || '') && /%/.test(arr[0] || '');
+        const compOk = !!arr && /^compassPip=.*罗盘.*件/.test(arr[1] || '');
+        okPip = blockOk && compOk;
+        pipLine = arr ? `${arr[0]} / ${arr[1]}` : '读数缺失';
+        console.log((okPip ? '✓' : '✗') + ' HUD 徽记点开 ' + pipLine);
+      }
       // 缠斗（第 2 章起的第三把打法）：面板上的数字必须与引擎同源
       console.log('== 附加 · 缠斗面板自检 ==');
       let okTangle = true, tangleLine = '';
@@ -1584,8 +1614,8 @@ if (!process.argv.includes('--no-shot')) {
       const ptsize = run(process.execPath, ['tools/portrait-size-check.js']);
       const okPtSize = ptsize.code === 0;
       console.log((okPtSize ? '✓' : '✗') + ' portrait-size-check.js' + (okPtSize ? '' : '\n' + ptsize.out));
-      const all = okFuzz && okCheck && okSim && okSkip && okRoute && okTest && okCode && okBsim && okOd && okUi && okTrail && okSmoke && okStable && okPtSize && okProbe && okAds && okGeom && okBdGeom && okTopbar && okIntro && okWxb && okNew && okWx && okSwordGate && okRnote && okLnote && okWho && okBdTip && okPace && okDaily && okVowFirst && okZeal && okFinal && okAutoPrep && okTangle && okGuard && okThreat && okVp && okVm && okTap && okContrast && okMotion && okSfx && okRm && okErr && okSto && okTime && okTab && okTower2 && bad === 0;
-      if (!all) console.log('  闸门明细:', JSON.stringify({ okCheck, okSim, okSkip, okRoute, okTest, okCode, okBsim, okOd, okUi, okTrail, okSmoke, okProbe, probeA3, okAds, adsLine, okGeom, geomLine, okBdGeom, bdGeomLine, okTopbar, topbarLine, okIntro, introLine, okWxb, wxbLine, okNew, newLine, okWx, okSwordGate, okRnote, rnoteLine, okLnote, lnoteLine, okWho, whoQ, okBdTip, bdTipLine, okPace, paceLine, okDaily, dailyLine, okVowFirst, vowFirstLine, okZeal, zealLine, okFinal, finalLine, okAutoPrep, autoPrepLine, okTangle, tangleLine, okGuard, guardLine, okThreat, threatLine, okVp, vpLine, okVm, vmLine, okTap, tapLine, okContrast, contrastLine, okMotion, motionLine, okSfx, sfxLine, okRm, rmLine, okErr, errLine, okSto, stoLine, okTime, timeLine, okTab, tabLine, okTower2, towerLine, okFuzz, fzMax, bad }));
+      const all = okFuzz && okCheck && okSim && okSkip && okRoute && okTest && okCode && okBsim && okOd && okUi && okTrail && okSmoke && okStable && okPtSize && okProbe && okAds && okGeom && okBdGeom && okTopbar && okIntro && okWxb && okNew && okWx && okSwordGate && okRnote && okLnote && okWho && okBdTip && okPace && okDaily && okVowFirst && okZeal && okFinal && okAutoPrep && okPip && okTangle && okGuard && okThreat && okVp && okVm && okTap && okContrast && okMotion && okSfx && okRm && okErr && okSto && okTime && okTab && okTower2 && bad === 0;
+      if (!all) console.log('  闸门明细:', JSON.stringify({ okCheck, okSim, okSkip, okRoute, okTest, okCode, okBsim, okOd, okUi, okTrail, okSmoke, okProbe, probeA3, okAds, adsLine, okGeom, geomLine, okBdGeom, bdGeomLine, okTopbar, topbarLine, okIntro, introLine, okWxb, wxbLine, okNew, newLine, okWx, okSwordGate, okRnote, rnoteLine, okLnote, lnoteLine, okWho, whoQ, okBdTip, bdTipLine, okPace, paceLine, okDaily, dailyLine, okVowFirst, vowFirstLine, okZeal, zealLine, okFinal, finalLine, okAutoPrep, autoPrepLine, okPip, pipLine, okTangle, tangleLine, okGuard, guardLine, okThreat, threatLine, okVp, vpLine, okVm, vmLine, okTap, tapLine, okContrast, contrastLine, okMotion, motionLine, okSfx, sfxLine, okRm, rmLine, okErr, errLine, okSto, stoLine, okTime, timeLine, okTab, tabLine, okTower2, towerLine, okFuzz, fzMax, bad }));
       console.log(all ? '✓ 质量闸门通过' : '✗ 质量闸门有失败项');
       process.exit(all ? 0 : 1);
     })();

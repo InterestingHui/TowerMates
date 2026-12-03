@@ -263,6 +263,18 @@
           sh.atk = 120; sh.def = 60; sh.hp = 1400; sh.maxHp = 1400;
           T.refreshHud();
           await wait(200);
+          // HUD 徽记的「点一下念出含义」通道（2026-12-04 02:xx）：🧭/🗡️/🎯/💀 四颗都有，
+          // 🛡 一直没绑（`title` 只对桌面悬停生效，触屏点了什么都不发生）。这条读数真点一次、
+          // 读提示条里的字——静态钉只守得住「绑定那行在」，「点了会不会响」只有真点能证明
+          // （2026-12-03 11:4x 战备罗盘就是这样丢了处理还没人发现）。
+          const pill = d.getElementById('warnPill');
+          const pipTip = (id) => {
+            const n = d.getElementById(id);
+            if (!n || n.hidden || n.style.display === 'none') return id + '=HIDDEN';
+            n.click();
+            return id + '=' + (pill ? (pill.textContent || '').replace(/\s+/g, ' ').trim() : 'NOPILL');
+          };
+          q2push('pipTips=' + JSON.stringify([pipTip('blockPip'), pipTip('compassPip')]));
         }
         if (scene === 'final') {
           // 塔顶的账：给一身真实攻防，让这一格显示「撑不过」的血色态（纯截图，不推调试文本）

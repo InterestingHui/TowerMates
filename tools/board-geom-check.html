@@ -33,6 +33,14 @@ const BOARD = [
   };
   try {
     try { localStorage.setItem('towermates_board', JSON.stringify(BOARD)); } catch (e) {}
+    // 旧世界的行（2026-12-04 02:xx）：世界戳上线后，一行里可能并排两枚标签（誓约末字 + 「旧版」），
+    // 而名字列是三档宽度里最窄的一格（320 档约 41px）。新建的标签若在这一档溢出，
+    // 会压到「结局」列上；行高多一行则整张榜的节奏断在半空。这里两样都量。
+    try {
+      localStorage.setItem('towermates_rivals', JSON.stringify([
+        { name: '旧世界的阿川', floor: 46, level: 19, steps: 610, time: 900, ending: 'true', vow: 'greed', w: 1, code: 'TM8.OLD' },
+      ]));
+    } catch (e) {}
     await wait(1600);
     const w = f.contentWindow, d = f.contentDocument;
     let T = w.__tm;
@@ -72,6 +80,28 @@ const BOARD = [
       });
     });
     one(rbad.length === 0, '勇者脚注折行不硬切', rbad.join(' ') || 'ok');
+    // 旧世界的行：并排两枚标签时，名字列这一格装不装得下
+    {
+      const tab = d.querySelector('#boardTabs .btab[data-f="all"]');
+      if (tab) tab.click();
+      await wait(420);
+      const rows2 = Array.from(d.querySelectorAll('#boardList .bd-row'));
+      const wtag = d.querySelector('#boardList .bd-vowtag.is-world');
+      const wcell = wtag && wtag.closest('.bd-name');
+      const cr = wcell ? wcell.getBoundingClientRect() : null;
+      const tr = wtag ? wtag.getBoundingClientRect() : null;
+      const inside = !!(cr && tr) && tr.right <= cr.right + 1 && tr.left >= cr.left - 1
+        && wtag.scrollWidth <= wtag.clientWidth + 1;
+      one(inside, '旧世界标签装在名字列里（不压结局列、字不被切）',
+        tr ? `tag ${Math.round(tr.left)}–${Math.round(tr.right)} / 列 ${Math.round(cr.left)}–${Math.round(cr.right)}` : '没找到旧世界行');
+      // 行高：这条标签独占第二行，与「影子勇者脚注」同属一类——不许比那一类还高
+      const noteH = rows2.filter((r) => r.querySelector('.bd-rnote'))
+        .map((r) => Math.round(r.getBoundingClientRect().height));
+      const wH = wtag ? Math.round(wtag.closest('.bd-row').getBoundingClientRect().height) : 0;
+      const ref = noteH.length ? Math.max.apply(null, noteH) : 0;
+      one(!!wtag && (!ref || wH <= ref + 4), '旧世界那一行没被标签顶高',
+        `旧世界行 ${wH}px / 脚注行 ${noteH.join('/') || '无'}`);
+    }
     // 层与用时之间必须留得下间距：用时右对齐，内容比列宽时向**左**溢出，先撞的就是层号
     const tight = [];
     cellRows.forEach((row, i) => {
