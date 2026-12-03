@@ -87,7 +87,11 @@ function load(url) {
       // 锁着的誓约也摆成整张卡：内容、价目、「还差 N ✦」全写在脸上（2026-11-26 起没有锁定 chip）
       const lockedCards = Array.from(d.querySelectorAll('#vowCards .vow-card.locked'));
       const priceLine = lockedCards.map((c) => (c.querySelector('.vc-unlock') || {}).textContent || '').join(' | ');
-      rec('A2 锁定誓约是整张卡，价目可循', lockedCards.length === 5 && /还差 \d+ ✦|点一下买下/.test(priceLine), priceLine || '缺失');
+      // 2026-12-03：另一会话把「还差 N ✦」从五张卡上撤了（余额就在面板上方，五遍回声＝噪音），
+      // 锁着的卡只留「🔒 N ✦」。这条跟着改成「价目可循」本身——有价、有锁、是整张卡。
+      rec('A2 锁定誓约是整张卡，价目可循',
+        lockedCards.length === 5 && lockedCards.every((c) => /🔒\s*\d+\s*✦/.test(((c.querySelector('.vc-unlock') || {}).textContent || ''))),
+        priceLine || '缺失');
       // 新手注释（vowEmberNote）：只要还有锁着的誓约就该解释 ✦ 是什么
       const note = d.getElementById('vowEmberNote');
       rec('A3 有锁着的誓约时解释 ✦ 来源', note && note.hidden === false, note ? 'hidden=' + note.hidden : '缺失');
