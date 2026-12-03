@@ -699,7 +699,8 @@
 
     bossYan: ['ledger', 'ledger', 'town', 'ledger', 'ledger', 'market'],
     afterYan: ['ledger', 'ledger', 'namewall', 'throne', 'ledger'],
-    bossJu: ['throne', 'throne', 'stairs', 'town', 'stairs', 'throne', 'throne'],
+    // 2026-12-03：删掉「王座不是顶」（与 afterYan 重复），行数 7→6。
+    bossJu: ['throne', 'throne', 'stairs', 'town', 'throne', 'throne'],
     afterJu: ['throne', 'throne', 'stairs', 'core', 'stairs'],
     bossDuo: ['bell', 'bell', 'bell', 'bell', 'bell', 'bell'],
     afterDuo: ['bell', 'bell', 'carve', 'bell'],
