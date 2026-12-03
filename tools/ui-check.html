@@ -976,6 +976,12 @@ async function run() {
       // 量两件：写了什么（键位上限必须与卡片数同源）/ 有没有横向被裁（scrollWidth 超过 clientWidth 就是切字）。
       var hintP = d.getElementById('prepHint');
       out.bsHint.prepHint = hintP ? hintP.textContent.trim() : '';
+      // 2026-12-04：这句现在按输入能力分流（触屏不写「或按 1–N」）。探针同时记下本机能力与
+      // 「模型在这台机器上应该吐的那两句」，闸门就能判「渲染 == 模型」，而不是背一句写死的文案。
+      var capK = !!((w.matchMedia || window.matchMedia) && (w.matchMedia || window.matchMedia)('(hover:hover) and (pointer:fine)').matches);
+      out.bsHint.canKey = capK;
+      out.bsHint.wantFirst = w.View ? w.View.PREP_FIRST(picks.length, capK) : '';
+      out.bsHint.wantHint = w.View ? w.View.PREP_HINT(picks.length, capK) : '';
       out.bsHint.prepHintOver = hintP ? Math.max(0, hintP.scrollWidth - hintP.clientWidth) : -1;
       out.bsHint.prepHintH = hintP ? Math.round(hintP.getBoundingClientRect().height) : 0;
       if (blkOpt) blkOpt.click();

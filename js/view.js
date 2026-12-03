@@ -786,8 +786,20 @@
   // 战前面板是 11-24 新加的第一处战前决策，原先只有一句系统口吻，玩家只能自己猜为什么突然多一屏。
   // 只首遇那一次由烛说；之后退回通用提示行——同一句规则不再请人复述，字数也回到原样。
   const PREP_WHY = '老者：';
-  const PREP_FIRST = (n) => `${PREP_WHY}撞上了就先定这一场怎么打——定下不再改 · 或按 1–${n}`;
-  const PREP_HINT = (n) => `选一种打法再开打 · 或按 1–${n} · 决定之后这一场不再改`;
+  // 2026-12-04 自动轮（承 11-24 19:5x 那条「键位是暗能力」）：键位提示只对**有键盘**的人有意义。
+  // 手机没有数字键，而这句占着战前面板底部唯一一行——触屏读到的是一句做不出反应的指令。
+  // 不能删回旧样（那就又让键盘用户看不见入口了），改成按输入能力分流：
+  // 第二个参数由装配侧给（main.js 读 `(hover:hover) and (pointer:fine)`），不给＝按有键盘写，
+  // 这样 Node 里的单测与桌面渲染都不变，只有触屏那一路少一句。
+  // 2026-12-04 换视角诊断（第一次撞上怪物那 30 秒）时抓到的：删掉「或按 1–N」之后，
+  // 触屏那版只剩一句规则（「定下不再改」），**没有一个动词说要干什么**——桌面用户至少能从
+  // 「或按 1–N」推出「有东西可选」，触屏用户读完不知道要动手指。所以触屏版把省下的字换成一个动词。
+  const PREP_FIRST = (n, canKey) => (canKey === false
+    ? `${PREP_WHY}撞上了就先定这一场怎么打——点一张卡，定下不再改`
+    : `${PREP_WHY}撞上了就先定这一场怎么打——定下不再改 · 或按 1–${n}`);
+  const PREP_HINT = (n, canKey) => (canKey === false
+    ? '选一种打法再开打 · 决定之后这一场不再改'
+    : `选一种打法再开打 · 或按 1–${n} · 决定之后这一场不再改`);
 
   // 「上次打这一种」：战前面板脚下那行记忆。只说发生过的事（打法 + 实际掉血），
   // 不给建议——建议会把这一屏从「自己算」变成「照做」。
@@ -1316,6 +1328,8 @@
   const ECHO_REWARD_PENDING = '锁匠倒下了 · 塔从墙上取下一枚锁环，让你挑';
   const ECHO_REWARD_TAKEN = '这一章的锁环你已经拿过了';
   const ECHO_HINT_PICK = '点一枚装上 · 也可按 1 / 2 / 3 · **选了不能换**';
+  // 触屏那一版：没有数字键时「也可按 1 / 2 / 3」同样是死句（同 PREP_HINT 的判据，见上）。
+  const ECHO_HINT_PICK_TOUCH = '点一枚装上 · **选了不能换**';
   // 待选却一张卡也画不出来（池被过滤空 / 候选 id 全脏）时用这句：此时面板必须允许关，
   // 「必须选一个」的前提是至少有一个可选，否则玩家被锁在一间没有按钮的屋子里。
   const ECHO_HINT_EMPTY = '这一章没有可挑的锁环 · 关门继续';
@@ -1338,7 +1352,7 @@
       ownedHead: `已装 ${owned.length} 枚`,
       owned,
       cards,
-      hint: pending ? (stuck ? ECHO_HINT_EMPTY : ECHO_HINT_PICK) : '',
+      hint: pending ? (stuck ? ECHO_HINT_EMPTY : (o.canKey === false ? ECHO_HINT_PICK_TOUCH : ECHO_HINT_PICK)) : '',
       closable: !pending || stuck,
     };
   }
@@ -1617,7 +1631,7 @@
     NOTE_DAILY, NOTE_STALE, NOTE_CRUSHED, NOTE_NO_RUN, NOTE_NO_MINE_TAB, EMPTY_OTHER, TIP_BLOCK, TIP_SHARD,
     MEM_NOTE_DEATH, MEM_NOTE_WIN, BRIEF_SHOW,
     ALTAR_DESC_EARLY, ALTAR_DESC_LATE, ALTAR_EMPTY,
-    ECHO_REWARD_PENDING, ECHO_REWARD_TAKEN, ECHO_HINT_PICK, ECHO_HINT_EMPTY, ECHO_REWARD_EMPTY,
+    ECHO_REWARD_PENDING, ECHO_REWARD_TAKEN, ECHO_HINT_PICK, ECHO_HINT_PICK_TOUCH, ECHO_HINT_EMPTY, ECHO_REWARD_EMPTY,
     KEY_NAMES,
   };
 });

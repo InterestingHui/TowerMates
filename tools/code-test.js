@@ -1841,6 +1841,23 @@ ok(stripComments(mainSrc).indexOf('选一种打法再开打') < 0
   && mainSrc.indexOf('View.PREP_FIRST') >= 0 && mainSrc.indexOf('View.PREP_HINT') >= 0
   && mainSrc.indexOf("Tips.mark('prepfirst')") >= 0,
   '提示行两版只在 view.js 定义（装配段不许再抄一份文案），首遇标记走 Tips.mark 一次性');
+// 触屏那一版（2026-12-04 自动轮）：键位只在有键盘的设备上写，触屏读到的是做不出反应的死句。
+// 三件都要守：①没有「按」字 ②该说的规则一个字不少 ③装配侧真的按输入能力分流了。
+ok(V.PREP_FIRST(4, false).indexOf('按') < 0 && V.PREP_HINT(4, false).indexOf('按') < 0,
+  `触屏不写键位（实测「${V.PREP_FIRST(4, false)}」/「${V.PREP_HINT(4, false)}」）`);
+ok(V.PREP_FIRST(4, false).indexOf('不再改') >= 0 && V.PREP_HINT(4, false).indexOf('决定之后这一场不再改') >= 0
+  && V.PREP_FIRST(4, false).indexOf('老者：') === 0,
+  '触屏版只是少了键位一句，归属与「定下不改」的规则仍在');
+// 触屏版必须留一个动词：删掉「或按 1–N」后若只剩规则，第一次撞怪的人读完不知道要动手指
+// （2026-12-04 换视角诊断抓到的就是这条）。桌面版靠「或按 1–N」暗示可选，触屏没有这句。
+ok(V.PREP_FIRST(4, false).indexOf('点一张卡') >= 0 && V.PREP_FIRST(4, false).indexOf('按') < 0,
+  '触屏版把省下的字换成一个动词（点一张卡），不是只留一句规则');
+ok(V.PREP_FIRST(4, true).indexOf('1–4') >= 0 && V.PREP_FIRST(4).indexOf('1–4') >= 0,
+  '有键盘时照旧写键位（默认值＝有键盘，桌面与 Node 单测不受影响）');
+ok(/const canKeyHint = \(\) => \{[\s\S]{0,400}?pointer:fine/.test(stripComments(mainSrc))
+  && /View\.PREP_(FIRST|HINT)\(opts\.length, canKeyHint\(\)\)/.test(stripComments(mainSrc))
+  && /canKey: canKeyHint\(\)/.test(stripComments(mainSrc)),
+  '装配侧按输入能力分流（战前两版 + 回响三选一同时给）');
 
 // ---------- 结算两页（败局 / 胜局）的标签与履历 ----------
 // 这一屏曾经同一个数有两个口径：层数（引擎 0 基 / 文案 1 基）、章回响分母（手写 4）、
@@ -2261,6 +2278,11 @@ ok(/10 只/.test(GD.rings.ledger.desc) && !/锁匠/.test(GD.rings.ledger.desc),
   '名册之环 desc 只写击杀（第 1 章那档不该冒出锁匠）');
 ok(echoPend.ownedHead === '已装 1 枚' && echoPend.owned.length === 1, '已装枚数按真实持有算');
 ok(echoPend.hint === V.ECHO_HINT_PICK && echoPend.closable === false, '待选时不能关面板（否则等于放弃这一章的空环）');
+// 触屏版：没有数字键，「也可按 1 / 2 / 3」也是死句；但「选了不能换」这条规则不能跟着掉。
+const echoTouch = V.echoModel({ title: '墨妖', pending: true, choices: ['spare'], owned: [], rings: GD.rings, canKey: false });
+ok(echoTouch.hint === V.ECHO_HINT_PICK_TOUCH && echoTouch.hint.indexOf('按') < 0
+  && echoTouch.hint.indexOf('选了不能换') >= 0 && echoTouch.closable === false,
+  `触屏那版不写键位、仍说清不能换（实测「${echoTouch.hint}」）`);
 const echoDone = V.echoModel({ title: '墨妖', pending: false, choices: ['spare'], owned: [], rings: GD.rings });
 ok(echoDone.reward === V.ECHO_REWARD_TAKEN && echoDone.muted && echoDone.cards.length === 0, '拿过的章节不摆候选，只说一句');
 ok(echoDone.hint === '' && echoDone.closable === true, '拿过的章节可以关');

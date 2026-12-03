@@ -364,9 +364,13 @@ const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'tm-ui-'));
   // 战前面板的键盘入口（2026-11-24 19:5x 加练·美术焦点B）：`pickPrepByKey` 收 1–9，面板却一个字没写——
   // 同一作里立誓页写「或 ← → 切换、Enter 确认」、回响写「也可按 1 / 2 / 3」，只有最新这屏把键盘当暗能力。
   // 上限还必须随卡片数走：三张卡却写「1–4」，那个键按下去没有任何反应（属教错，不是少写）。
-  ok(/或按 1–\d/.test(bh.prepHint || ''), `战前面板提示行写明键盘入口（实测：${bh.prepHint}）`);
-  ok((bh.prepHint || '').indexOf('或按 1–' + (bh.picks || []).length) >= 0,
-    `键位上限与卡片数同源（卡片 ${(bh.picks || []).length} 张 / 提示「${(bh.prepHint || '').match(/或按 1–\d/) || '缺'}」）`);
+  // 2026-12-04：这句改成按输入能力分流（触屏没有数字键）。闸门跟着改成「渲染 == 模型」——
+  // 拿本机实测能力去算模型该吐的那两句，而不是背一句写死的文案（背文案的闸门在触屏上会假红或假绿）。
+  ok(bh.canKey === true || bh.canKey === false, `探针读到了本机输入能力（key=${bh.canKey}）`);
+  ok(bh.prepHint === bh.wantFirst || bh.prepHint === bh.wantHint,
+    `提示行＝按本机输入能力算出来的那句（key=${bh.canKey} / 实测「${bh.prepHint}」/ 期望「${bh.wantHint}」）`);
+  ok(((bh.prepHint || '').indexOf('按') >= 0) === (bh.canKey === true),
+    `键位提示只在有键盘时出现（key=${bh.canKey} / 实测「${bh.prepHint}」）`);
   ok(bh.prepHintOver === 0,
     `提示行不被横向裁掉（实测溢出 ${bh.prepHintOver}px / 行高 ${bh.prepHintH}px）`);
   // 战前面板 → 战斗层是同一种暗，中间不许闪一帧棋盘（2026-11-24 加练美术焦点C）。
