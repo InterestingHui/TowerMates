@@ -5393,6 +5393,25 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
     });
   });
   ok(wrong.length === 0, `五种角色的形状分组不串（${wrong.join(' / ') || '全对'}）`);
+  // ③ 形状＝角色的承诺（2026-12-04 07:2x）：同一个形的怪，`trait` 必须一致——因为形状是玩家
+  //    「不点也读得出该怎么打」的唯一通道。这条不靠手写表推：直接从数据算。
+  //    `+` 刻痕兽 借拳手兽形那次，它正是唯一违反者（beastShape 里 double×4 + 无特性×1），
+  //    而 `View.shapeTicket` 的「同一个形，同一个打法」在灰塔就念过了 ⇒ 那句话在无名塔变成假话。
+  const shapeByChar = new Map();
+  for (const m of artBlock.matchAll(/(?:'([^']{1,3})'|([A-Za-z0-9_]))\s*:\s*\{\s*c:\s*'([^']+)',\s*f:\s*(\w+)/g)) {
+    shapeByChar.set(m[1] || m[2], m[4]);
+  }
+  const byShape = new Map();
+  shapeByChar.forEach((fn, ch) => {
+    if (!byShape.has(fn)) byShape.set(fn, []);
+    byShape.get(fn).push(ch);
+  });
+  const drift = [];
+  byShape.forEach((chars, fn) => {
+    const tr = chars.map((ch) => (DD.monsters[ch] || {}).trait || '-');
+    if (new Set(tr).size > 1) drift.push(`${fn}: ${chars.map((c, i) => c + '=' + tr[i]).join(' ')}`);
+  });
+  ok(drift.length === 0, `同形即同角色（串了的：${drift.join('｜') || '无'}）`);
 }
 
 // `live-check` 的自更新链（2026-12-04）：上一轮用 curl 裸取 /version.json 拿 403，记成
