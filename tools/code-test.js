@@ -3629,8 +3629,20 @@ ok(mainSrc.indexOf("searchParams.set('rival'") < 0, 'main.js 不许自己拼链�
   ok(drift.length === 0, `语义色裸值只留在 :root 定义处（越界的：${drift.join(' / ') || '无'}）`);
   ok(tokens.every(([name, hex]) => new RegExp(`${name}:\\s*${hex}`, 'i').test(cssSrc)),
     '四个 token 都真在 :root 里定义（别只改了引用、定义写错一个字符）');
-  // 弱文灰（#9aa4b5 一族）**故意不收敛**：2026-11-17 焦点D 拍板「Δ≤14 在暗底不可辨，批量改要重跑
-  // 25 屏对比度 + 全量截图，收益近零」。这里只锁「有名字的语义色」必须走 token，别顺手把灰也改了。
+  // 次要文字灰收口到三阶（2026-12-03 加练·美术 焦点D）。此前 11 个近似灰散在 24 处：2026-11-17
+  // 那次拍板「Δ≤14 在暗底不可辨、收益近零」不动它；12-02 21:16 复量改判为**系统性漂移**（同一语义
+  // 明度跨 2.2 倍，非「调过」而是「每次顺手挑一个」），本轮收成 --muted2 / --muted / --dim 三个 token，
+  // 并同轮重跑 41 屏对比度（1852 节点 / 低于门槛 0）与全量截图。这条闸门守的是「旧值不许回来」——
+  // 再加一个近似灰，等于又悄悄开一档。
+  const retired = ['#9aa4b5', '#9aa4b6', '#9aa8bb', '#a2abbd', '#9fb0c8', '#7f8a9c', '#6f7f96', '#a9b2c3', '#aeb8c6', '#6f7787'];
+  const back = retired.filter((h) => count(new RegExp(h, 'gi')) > 0);
+  ok(back.length === 0, `旧近似灰不许回到 style.css（越界的：${back.join(' / ') || '无'}）`);
+  ok(count(/#a9b3c7/gi) === 1 && /--muted2:\s*#a9b3c7/i.test(cssSrc),
+    `--muted2 只在 :root 定义一次（现 ${count(/#a9b3c7/gi)} 处）`);
+  // 可点的字要亮过说明文字：这两颗是「按钮」不是「注脚」，掉到 --muted 会读成禁用
+  ok(/\.icon-btn\s*\{[^}]*color:\s*var\(--muted2\)/.test(cssSrc)
+    && /\.ad-fake-close\s*\{[^}]*color:\s*var\(--muted2\)/.test(cssSrc),
+    '可点控件的字走 --muted2（按钮字不许比说明文字还暗）');
   // 誓约卡名色：六卡按 --vy 染，唯一例外是 .hero（推荐那条固定亮金）—— 那句只许出现一次，
   // 两份同值声明会让人以为漏改了一处（2026-11-26 去重）
   const heroName = (cssSrc.match(/\.vow-card\.hero \.vc-name\s*\{[^}]*\}/g) || []);

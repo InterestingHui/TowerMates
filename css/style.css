@@ -43,9 +43,15 @@
      三处引用（默认 / 减弱动效 / fx-low）共用这个变量，别再手写秒数。 */
   --scene-in: 0.62s;
 
-  /* ── 文字三阶：主文 13.4:1 / 次文 7.0:1 / 弱文 ≥3.2:1（最差的真实底：榜单行 #282a2c） ── */
+  /* ── 文字四阶：主文 13.4:1 / 控件字与小标题 8.2:1 / 次文 7.0:1 / 弱文 ≥3.2:1（最差的真实底：榜单行 #282a2c） ── */
   --text: #d6dbe6;
   --muted: #9aa5b8;
+  /* 2026-12-03：次要文字原本散成 11 个近似灰，同一语义的明度跨度 2.2 倍，
+     肉眼分不出、闸门全过——是「每次顺手挑一个」而不是「调过」。收成三阶：
+     控件字/小标题（--muted2，明度 71）→ 次要正文（--muted，65）→ 小注/锁态（--dim，50，见下）。
+     --muted2 是这次新立的中间档：`.icon-btn` / `.ad-fake-close` 这类**可点的字**要亮过说明文字，
+     否则按钮读起来像禁用的。旧值清单不写在这里（注释里出现色值会被语义色闸门当成裸值）。 */
+  --muted2: #a9b3c7;
   /* 2026-11-16：弱文原 #5d6577 实测只在 --l1 上够 3.2:1，落到榜单行 / 商店行这类加了白色薄底的面
      只有 2.46~2.76:1（探针 tools/contrast-check.html 逐屏量出来的），抬到 #6e7788：
      最差面 3.19:1、--l2 上 3.83:1，仍明显低于 --muted（5.8~7:1），三阶关系不变。 */
@@ -712,7 +718,7 @@ body.ad-demo .ad-cta::after {
 }
 .ad-fake-kicker { font-size: 11px; letter-spacing: 6px; color: var(--gold); opacity: 0.9; }
 .ad-fake-name { margin-top: 10px; font-size: 15px; color: #e8dcc0; }
-.ad-fake-note { margin: 10px 0 14px; font-size: 12px; line-height: 1.8; color: #9aa4b6; }
+.ad-fake-note { margin: 10px 0 14px; font-size: 12px; line-height: 1.8; color: var(--muted); }
 .ad-fake-count { font-size: 34px; font-weight: 700; line-height: 1.2; color: var(--gold-bright); }
 .ad-fake-close {
   margin-top: 14px;
@@ -720,12 +726,12 @@ body.ad-demo .ad-cta::after {
   border-radius: 9px;
   border: 1px solid var(--line-regular);
   background: transparent;
-  color: #a9b3c7;
+  color: var(--muted2);
   font: inherit;
   font-size: 12px;
   cursor: pointer;
 }
-#endOverlay.death-mode .ad-cta { border-color: rgba(174, 184, 198, 0.45); color: #aeb8c6; background: rgba(174, 184, 198, 0.06); }
+#endOverlay.death-mode .ad-cta { border-color: rgba(174, 184, 198, 0.45); color: var(--muted2); background: rgba(174, 184, 198, 0.06); }
 
 .icon-btn {
   position: relative;
@@ -735,7 +741,7 @@ body.ad-demo .ad-cta::after {
   font-size: var(--fs-aux);
   padding: 4px 8px;
   cursor: pointer;
-  color: #a9b3c7;
+  color: var(--muted2);
   font-family: inherit;
   line-height: 1.2;
   transition: background 0.15s, transform 0.07s;
@@ -1690,7 +1696,7 @@ html.fx-low .bd-shot { animation: sceneIn var(--scene-in) ease-out both; }
 /* 整行点一下就念出这一行的读法（触屏补 hover，2026-12-02 19:5x）。可点的单位是**行**不是格子：
    格子里那个「层」「A」只有 16px 高，短边 30 与长边 88 两条都不占（本项目自己的触控目标闸门量的就是这个）。 */
 .bd-row { cursor: pointer; }
-.bd-floor, .bd-steps { color: #a2abbd; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bd-floor, .bd-steps { color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 /* 决战余裕徽记（S/A/B/C）：金色留给 S，其余走中性，别抢塔印的重点 */
 .bd-margin {
   font-size: var(--fs-tag);
@@ -1746,7 +1752,7 @@ html.fx-low .bd-shot { animation: sceneIn var(--scene-in) ease-out both; }
    「点了只会说先打完一局」，而现在死亡页真的给了码，藏它就是把唯一的出口藏了。
    死亡页整块是铁灰调（见 #endOverlay.death-mode 那组），这颗按钮跟着去金，别在灰屏上亮一块金。 */
 #endOverlay.death-mode .code-acts .si-buy {
-  border-color: rgba(174, 184, 198, 0.4); color: #aeb8c6; background: rgba(174, 184, 198, 0.06);
+  border-color: rgba(174, 184, 198, 0.4); color: var(--muted2); background: rgba(174, 184, 198, 0.06);
 }
 /* 贴码按钮：与商店里的 .si-buy 同一个类，但不在 .shop-item 里，尺寸要单独给。
    2026-11-16：原先只补了尺寸，金框金字的规则是 `.shop-item .si-buy` 作用域内的，于是这两颗
@@ -1958,7 +1964,7 @@ html.fx-low .bd-shot { animation: sceneIn var(--scene-in) ease-out both; }
 .bs-bar { width: 100%; height: 7px; background: rgba(0, 0, 0, 0.55); border: 1px solid var(--line-regular); border-radius: 5px; overflow: hidden; }
 .bs-bar i { display: block; height: 100%; width: 100%; border-radius: 5px; transition: width 0.16s cubic-bezier(0.25, 0.6, 0.3, 1); background: linear-gradient(90deg, #e85f5f, #ff9f9f); }
 .bs-bar.foe i { background: linear-gradient(90deg, #c9a23a, #e8d27d); }
-.bs-num { font-size: var(--fs-tag); color: #a2abbd; font-variant-numeric: tabular-nums; }
+.bs-num { font-size: var(--fs-tag); color: var(--muted); font-variant-numeric: tabular-nums; }
 .bs-vs { font-size: var(--fs-sub); opacity: 0.6; color: var(--gold); }
 .bs-name { text-align: center; font-size: var(--fs-aux); color: #e4e8f1; margin-top: 1px; letter-spacing: 1px; }
 .bs-trait {
@@ -2255,7 +2261,7 @@ html.fx-low .bd-shot { animation: sceneIn var(--scene-in) ease-out both; }
   grid-template-columns: 1fr 1fr;
   gap: 5px;
   font-size: var(--fs-aux);
-  color: #a9b2c3;
+  color: var(--muted2);
   background: rgba(0, 0, 0, 0.22);
   border: 1px solid var(--line);
   border-radius: 11px;
@@ -2264,7 +2270,7 @@ html.fx-low .bd-shot { animation: sceneIn var(--scene-in) ease-out both; }
 }
 .end-stats b { color: var(--text); }
 /* 结算血量口径注释：决战结束时的血 vs 收尾买药后的现值 */
-.end-stats small { font-size: var(--fs-tag); color: #7f8a9c; letter-spacing: 0.2px; }
+.end-stats small { font-size: var(--fs-tag); color: var(--muted); letter-spacing: 0.2px; }
 
 /* ================= 血条 ================= */
 .hpwrap {
@@ -2420,14 +2426,14 @@ html.fx-low .bd-shot { animation: sceneIn var(--scene-in) ease-out both; }
   font-weight: 600;
   color: #8fd0ff;
 }
-.funnel-view h3 small { margin-left: 6px; font-weight: 400; font-size: var(--fs-tag); color: #6f7f96; }
-.funnel-view .fv-sum { margin: 0 0 14px; color: #9fb0c8; }
+.funnel-view h3 small { margin-left: 6px; font-weight: 400; font-size: var(--fs-tag); color: var(--muted); }
+.funnel-view .fv-sum { margin: 0 0 14px; color: var(--muted); }
 .funnel-view .fv-sum b { color: var(--gold); }
 /* 逐层到达：一条条形表。分母是开局数，条长＝到过该层的局数占比 */
 .funnel-view .fv-depth { display: flex; flex-direction: column; gap: 3px; margin: 0 0 14px; }
 .funnel-view .fv-frow { display: grid; grid-template-columns: 60px minmax(0, 1fr) auto; gap: 8px; align-items: center; }
 .funnel-view .fv-frow b { color: #cfd8e6; font-weight: 500; }
-.funnel-view .fv-frow em { font-style: normal; color: #9aa8bb; font-size: var(--fs-tag); }
+.funnel-view .fv-frow em { font-style: normal; color: var(--muted); font-size: var(--fs-tag); }
 .funnel-view .fv-track { display: block; height: 8px; border-radius: 4px; background: rgba(255,255,255,0.05); overflow: hidden; }
 .funnel-view .fv-track i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, rgba(232,196,106,0.35), rgba(232,196,106,0.75)); }
 .funnel-view .fv-runs { display: flex; flex-direction: column; gap: 5px; margin: 0 0 14px; }
@@ -2441,7 +2447,7 @@ html.fx-low .bd-shot { animation: sceneIn var(--scene-in) ease-out both; }
   background: rgba(232,196,106,0.04);
 }
 .funnel-view .fv-run b { font-size: var(--fs-aux); color: var(--gold); font-weight: 600; }
-.funnel-view .fv-run span { color: #9aa8bb; font-size: var(--fs-tag); word-break: break-all; }
+.funnel-view .fv-run span { color: var(--muted); font-size: var(--fs-tag); word-break: break-all; }
 .funnel-view .fv-copy {
   padding: 3px 10px;
   border-radius: 999px;
@@ -2460,7 +2466,7 @@ html.fx-low .bd-shot { animation: sceneIn var(--scene-in) ease-out both; }
   border-radius: 999px;
   border: 1px solid rgba(255,255,255,0.12);
   background: rgba(255,255,255,0.04);
-  color: #9fb0c8;
+  color: var(--muted);
   font: inherit;
   font-size: var(--fs-tag);
   cursor: pointer;
@@ -2469,10 +2475,10 @@ html.fx-low .bd-shot { animation: sceneIn var(--scene-in) ease-out both; }
 .funnel-view .fv-order { margin-left: auto; }
 .funnel-view .fv-list { display: flex; flex-direction: column; gap: 4px; }
 .funnel-view .fv-row { display: grid; grid-template-columns: 56px 80px minmax(0, 1fr); gap: 8px; padding: 5px 8px; border-radius: 6px; background: rgba(255,255,255,0.03); }
-.funnel-view .fv-row time { color: #6f7f96; }
+.funnel-view .fv-row time { color: var(--muted); }
 .funnel-view .fv-row b { color: #8fd0ff; font-weight: 600; }
-.funnel-view .fv-row span { color: #9aa8bb; word-break: break-all; }
-.funnel-view .fv-empty { color: #6f7f96; }
+.funnel-view .fv-row span { color: var(--muted); word-break: break-all; }
+.funnel-view .fv-empty { color: var(--muted); }
 .funnel-view .fv-note { margin-top: 16px; color: #5f6d82; }
 
 /* 开始页：游戏内 HUD 不露在遮罩后面（首屏只有「开始游戏」一件事） */
@@ -2561,12 +2567,12 @@ body.at-start #bottom { visibility: hidden; }
 .es-grade.ward { color: var(--gold-bright); }
 .es-grade.name { color: #e2cfa6; }
 .es-grade.rough { color: var(--muted); }
-.es-grade.fall { color: #9aa4b5; text-shadow: 0 0 14px rgba(120, 132, 150, 0.45); }
+.es-grade.fall { color: var(--muted); text-shadow: 0 0 14px rgba(120, 132, 150, 0.45); }
 
 /* ---------- 死亡结算：铁灰冷调 ---------- */
 /* endOverlay 挂 death-mode 时整块去金换铁：标题/金框/余烬全走冷灰，胜局不受影响 */
 #endOverlay.death-mode .end-panel { border-color: rgba(140, 150, 165, 0.3); box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55); }
-#endOverlay.death-mode .end-panel h2 { color: #aeb8c6; text-shadow: none; }
+#endOverlay.death-mode .end-panel h2 { color: var(--muted2); text-shadow: none; }
 #endOverlay.death-mode .end-score { border-color: rgba(140, 150, 165, 0.26); background: linear-gradient(90deg, rgba(140, 150, 165, 0.10), rgba(140, 150, 165, 0.02)); }
 #endOverlay.death-mode .es-num { color: #c4ccd8; }
 #endOverlay.death-mode .end-stats b { color: #c4ccd8; }
@@ -3187,7 +3193,7 @@ html.fx-low .end-sign.write > span, html.fx-low .end-sign.write > span::after { 
   gap: 9px;
   margin: 3px 2px -1px;
   font-size: var(--fs-tag);
-  color: #7f8a9c;
+  color: var(--muted);
   letter-spacing: 1.6px;
 }
 .vow-sect::before, .vow-sect::after {
@@ -3219,7 +3225,7 @@ html.fx-low .end-sign.write > span, html.fx-low .end-sign.write > span::after { 
   filter: drop-shadow(0 0 5px rgba(232, 196, 106, 0.28));
 }
 .vow-card .vc-head { display: flex; align-items: center; gap: 7px; }
-.vc-tier { font-size: var(--fs-tag); letter-spacing: 1.5px; padding: 2px 8px; border-radius: 20px; border: 1px solid rgba(255,255,255,0.16); color: #9aa4b5; }
+.vc-tier { font-size: var(--fs-tag); letter-spacing: 1.5px; padding: 2px 8px; border-radius: 20px; border: 1px solid rgba(255,255,255,0.16); color: var(--muted); }
 /* 上局誓约角标：重开的人一眼认出自己那条，不再逐卡认描述 */
 .vc-last { font-size: var(--fs-tag); letter-spacing: 1px; padding: 2px 7px; border-radius: 20px; border: 1px solid rgba(232, 196, 106, 0.4); color: var(--gold); background: rgba(232, 196, 106, 0.08); }
 
@@ -3234,7 +3240,7 @@ html.fx-low .end-sign.write > span, html.fx-low .end-sign.write > span::after { 
   font: inherit;
   font-size: var(--fs-tag);
   letter-spacing: 2px;
-  color: #9aa4b5;
+  color: var(--muted);
   background: rgba(255, 255, 255, 0.03);
   border: 1px solid var(--line-regular);
   border-radius: 8px;
@@ -3255,8 +3261,8 @@ html.fx-low .end-sign.write > span, html.fx-low .end-sign.write > span::after { 
 .vc-tier.t-crush { color: #e0785f; border-color: rgba(224, 120, 95, 0.5); background: rgba(224, 120, 95, 0.1); }
 .vow-card .vc-name { font-size: var(--fs-aux); font-weight: 700; color: var(--gold); letter-spacing: 0.5px; }
 .vow-card .vc-desc { font-size: var(--fs-tag); line-height: 1.55; color: var(--muted); min-height: 31px; }
-.vow-card .vc-mul { font-size: var(--fs-tag); color: #7f8a9c; border: 1px solid rgba(255,255,255,0.12); border-radius: 20px; padding: 1px 7px; }
-.vow-card .vc-mul small { font-size: var(--fs-tag); color: #9aa4b5; margin-left: 3px; }
+.vow-card .vc-mul { font-size: var(--fs-tag); color: var(--muted); border: 1px solid rgba(255,255,255,0.12); border-radius: 20px; padding: 1px 7px; }
+.vow-card .vc-mul small { font-size: var(--fs-tag); color: var(--muted); margin-left: 3px; }
 /* 锁着的誓约：卡底一行写清价目 / 还差多少 / 点一下买下——内容不藏，价位也不藏 */
 .vow-card .vc-unlock { font-size: var(--fs-tag); color: #cfa46e; letter-spacing: 0.3px; }
 .vow-card .vc-unlock.ok { color: var(--gold-bright); }
@@ -3481,8 +3487,8 @@ html.fx-low .end-sign.write > span, html.fx-low .end-sign.write > span::after { 
 }
 .vow-card.locked .vow-glyph { filter: grayscale(1) brightness(0.55); }
 .vow-card.locked .vc-name { color: #7d8595; }
-.vow-card.locked .vc-desc { color: #6f7787; }
-.vow-card.locked .vc-tier { color: #6f7787; border-color: rgba(120, 130, 150, 0.26); background: rgba(255, 255, 255, 0.015); }
+.vow-card.locked .vc-desc { color: var(--dim); }
+.vow-card.locked .vc-tier { color: var(--dim); border-color: rgba(120, 130, 150, 0.26); background: rgba(255, 255, 255, 0.015); }
 .vow-card.locked .vc-unlock { color: #9a875f; }
 .vow-card.locked .vc-unlock.ok { color: #d8bf85; }
 .vow-card.locked:hover, .vow-card.locked.focus {
@@ -3492,7 +3498,7 @@ html.fx-low .end-sign.write > span, html.fx-low .end-sign.write > span::after { 
 /* 首局的锁卡是展柜（点不动）：不给悬停高亮、不给手型——能亮的是能点的，别让手指先答应 */
 .vow-card.locked.shelf { cursor: default; }
 .vow-card.locked.shelf:hover { border-color: rgba(126, 136, 154, 0.3); border-top-color: rgba(126, 136, 154, 0.3); }
-.vow-card.locked .vc-unlock.shelf { color: #6f7787; }
+.vow-card.locked .vc-unlock.shelf { color: var(--dim); }
 /* 三路是横排：主色挪到左边那条脊上，顶边回到普通 1px，别横着再压一条 3px */
 .vow-card.vow-path { border-top-width: 1px; border-top-color: rgba(232, 196, 106, 0.22); }
 
@@ -3981,7 +3987,7 @@ html.fx-low .end-sign.write > span, html.fx-low .end-sign.write > span::after { 
   background: rgba(232, 196, 106, 0.035);
 }
 .col-margin .mg-S { color: var(--gold); font-weight: 700; }
-.col-margin .mg-A, .col-margin .mg-B, .col-margin .mg-C { color: #a9b2c3; }
+.col-margin .mg-A, .col-margin .mg-B, .col-margin .mg-C { color: var(--muted2); }
 .col-stat-row { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-top: 3px; }
 .col-stat-row .cs-label {
   font-size: var(--fs-tag); letter-spacing: 1.5px; color: var(--dim);
