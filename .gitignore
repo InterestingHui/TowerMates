@@ -11,6 +11,8 @@ _backup/
 node_modules/
 build/
 dist/
+# 发版时会带上的安卓安装包（线上 /towermates-1.0.0.apk 直链靠它）
+/towermates-*.apk
 android/.gradle/
 android/build/
 android/app/build/

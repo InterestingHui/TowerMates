@@ -7076,3 +7076,27 @@ story.js 残留 3 处**全在注释**里讲历史，正文已改）/ `ui-test` �
 
 **下轮**：加练 **社交**（四向 美术→社交）；变体最久＝**1 诊断**（12-03 19:35）/ 4 自检（12-04 03:0x）；
 首项候选（需树干净）＝死资产 6 张 + 一条闸门（小活，半小时内）／黄钥匙 33:16（中，要单独一轮 + 重测基线）／宝石经济（他人手）。
+
+---
+
+## 2026-12-04 18:0x · 改名：余烬魔塔 → 再生魔塔
+
+**起因**：用户看到微信链接卡片仍叫「余烬魔塔」，问为什么没改。查证结果：**这个工作区里从来没有过「再生魔塔」的任何痕迹**——源码、记忆、提交历史、实验场镜像全零。指令没落到这条线上，不是执行了又丢。
+
+**改动**：源码 12 处 / 6 个文件（`index.html` 的 title + og:title + h1 三处、`capacitor.config.json` 的 appName、`strings.xml` 两处、`privacy.txt` 两处、`docs/tap-tap-release.md`、`package.json`）。
+**明确没动**：`余烬` 这个跨局货币（main.js 41 处 / data.js 31 处）、英文名 `TowerMates`、包名 `com.zhuyouxing.towermates`、分享卡图（图上只印「魔塔」两字，不含前缀）。
+
+**发布**：`deploy-prep out` → 另把 `android/ build/ dist/`（118+79+23MB，线上用不到）一起移出 → 部署（53MB，未再撞 tar EOF）→ 全部归位。线上 build `d2c75b523a`，`<title>`/`og:title` 已为新名，`version.json` 一致。
+**并发坑（又一次）**：发完 10 分钟内，另一条会话跑 `sync-publish` 把 build 推到 `9451861a1a` 并带上它正在调的 Boss 数值（墨妖 590/116 等）。⇒ **线上是 d2c75b523a（旧数值 + 新名），APK 是 9451861a1a（新数值 + 新名）**，等那条收口后一次对齐。
+**APK**：重打，`application-label` 与包内 `<title>` 均为「再生魔塔」，13MB，`versionCode 1`。
+**下发前须知**：微信的链接卡片是**服务端缓存**，旧卡片可能还会显示旧名一段时间；换一个带参数的链接（或等缓存过期）才会刷新。
+
+### 18:1x 事故：两个发布应用的沙箱串台（已修复）
+
+为给测试的人一个 APK 下载链接，另建了一个静态站（`D:/lhui/TowerMates-apk`）单独发布。**第二次更新该站时 `SITES_UPLOAD_FAILED`（tar/gzip 损坏），这次失败不是没写，而是写了一半**：它把下载页的 `index.html` 盖到了**主站**的沙箱上 —— 实测 `towermates.app` 打开变成下载页，游戏链接当场不可用。
+
+- 处置：重新发布 `TowerMates`（移出 android/build/dist，53MB），主站恢复，`build 5dffdb2c81`，`js/main.js` 与 `assets/cg` 均 200。
+- **结论：`workbuddy_sites_deploy` 报 `SITES_UPLOAD_FAILED` 时，必须立刻回线上核对，不能当"没发出去"。**（与 2026-12-01 那条「报错不等于没发上去」同源，这次是反方向：报错等于写坏了一半。）
+- 副产物：两个域现在指向同一份内容根。APK 直链在主站可用：`/towermates-1.0.0.apk?sharecode=U7XMLC2NKJ`（200，`application/vnd.android.package-archive`，MD5 `f9fab048…`）。
+- 为免下次发版把它冲掉，APK 已复制到仓库根 `towermates-1.0.0.apk` 并加进 `.gitignore`（进包不进 git）。
+- 另一个应用条目（APP 下载）现在冗余，建议在「设置—数据管理—应用」里删掉；**不要**用 unpublish 去动它，两站共用内容根，怕连带主站。
