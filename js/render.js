@@ -68,7 +68,7 @@
     if (ctx) hardenCtx(ctx);
     // 位图按「当前档位」在首帧懒加载（见 loadMinionTier）：这里不再一次性下 150 张。
     // 64 档再在空闲时补一份：图鉴/速查卡把怪画到 96px 背板，只有 32 档时图标会糊。
-    const warmMid = () => { try { loadMinionTier('mid'); } catch (e) {} };
+    const warmMid = () => { try { loadMinionTier(bmpTier()); } catch (e) {} };
     if (window.requestIdleCallback) window.requestIdleCallback(warmMid, { timeout: 6000 });
     else setTimeout(warmMid, 3500);
     loadHeroBitmap();         // 主角同管线，未就绪时同样回退路径剪影
@@ -1755,7 +1755,8 @@
   const MIN_V = '7ded3ea4';
   const MINION_BMP = {};
   // 只加载「这一档」的位图（2026-12-01 性能）：原来一次 new Image() 150 张（25 只 × 3 档 × 深浅），
-  // 而 `pickMinionBmp` 只按 TILE 选一档（手机 ~40px 用 64 档，小屏才用 32 档，128 档永远用不到）。
+  // 而 `pickMinionBmp` 只按当前档位取图；档位由 `bmpTier()` 按**设备像素**（TILE×dpr）算——
+  // 2026-12-04 之前按 CSS 像素算，2.5× 屏的 40px 格只拿到 64 档，放大 1.6 倍，手机上就是糊的。
   // 150 个请求把 6 个并发连接占满，序章要用的 CG 只能排队——启动慢的不是字节，是队头。
   // 现在按当前档位懒加载（50 张），deep 变体随档一起取；换档（横竖屏/窗口缩放）再补一档。
   let minionTier = '';
@@ -1772,9 +1773,17 @@
     }
   }
   function bmpReady(im) { return im && im.complete && im.naturalWidth > 0; }
+  // 档位必须按**设备像素**算，不能按 CSS 像素（2026-12-04 用户报「手机上图标很糊」）：
+  // 画布是 dpr 放大后再画（canvas.width = TILE*COLS*dpr，ctx 也 setTransform(dpr)），
+  // 所以 40 CSS px 的格子在 2.5× 屏上实际是 100 物理像素——拿 64 档去填 100 像素，
+  // 等于放大 1.6 倍，手机上就是糊的。按 TILE*dpr 选档，2.5× 屏会落到 128 档。
+  function bmpTier() {
+    const px = TILE * (dpr || 1);
+    return px > 72 ? 'big' : (px > 34 ? 'mid' : 'sm');
+  }
   function pickMinionBmp(rec, deep) {
     if (!rec) return null;
-    const want = TILE > 72 ? 'big' : (TILE > 34 ? 'mid' : 'sm');
+    const want = bmpTier();
     // 档位只在首帧按 TILE 加载一档，所以别的档可能根本没被请求过（例如图鉴要把怪画到 96px）。
     // 这里按「想要的档 → 已有档」依次找，任何一档在手就用它，不要再退回矢量（那是两套造型）。
     const order = [want, want === 'big' ? 'mid' : 'sm', want === 'sm' ? 'mid' : 'big', 'mid'];
@@ -2460,6 +2469,40 @@
     ctx.moveTo(4.8, 1.2); ctx.lineTo(8.2, 3.2);
     ctx.stroke();
     ctx.restore();
+  }
+
+  // 凹龛（2026-12-04 用户报障「公主姐姐对话完之后站在墙的背景上」）：
+  // 薇洛说完话会退进墙里挖出来的一格（data.js 的 npcs.aside）。那格三面是墙，
+  // drawAO 对每面墙压掉 0.42 格 × 0.55 黑 ⇒ 整格几乎全黑，玩家读成「她被塞进墙里」。
+  // 判据用「四邻至少 3 面墙」，不认坐标——换布局时不用跟着改。
+  function nicheAt(map, x, y) {
+    if (!map || !map[y]) return false;
+    let walls = 0;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const c = map[y + dy] && map[y + dy][x + dx];
+      if (c === '#' || c === 'x' || c === undefined) walls++;
+    }
+    return walls >= 3;
+  }
+  // 石板：比地板亮一档的暖灰，四边压深（嵌在墙里，不能浮起来），中间一道横缝。
+  // 目的不是「好看」，是让凹龛的地面和墙在**一眼**里分成两套纹理。
+  function drawNicheSlab(px, py) {
+    const pad = Math.max(1, TILE * 0.05);
+    const g = ctx.createLinearGradient(px, py, px, py + TILE);
+    g.addColorStop(0, 'rgba(214,201,178,0.34)');
+    g.addColorStop(0.55, 'rgba(166,155,136,0.26)');
+    g.addColorStop(1, 'rgba(126,117,102,0.20)');
+    ctx.fillStyle = g;
+    ctx.fillRect(px + pad, py + pad, TILE - pad * 2, TILE - pad * 2);
+    ctx.strokeStyle = 'rgba(0,0,0,0.5)';
+    ctx.lineWidth = Math.max(1, TILE * 0.035);
+    ctx.strokeRect(px + pad, py + pad, TILE - pad * 2, TILE - pad * 2);
+    ctx.strokeStyle = 'rgba(255,246,226,0.12)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(px + pad, py + TILE * 0.5);
+    ctx.lineTo(px + TILE - pad, py + TILE * 0.5);
+    ctx.stroke();
   }
 
   // 长公主薇洛（2026-11-30）：棋盘上的剧情 NPC，不是怪。
@@ -3300,8 +3343,8 @@
 
     // 棋盘尺寸跟着这一层走：旧世界 11×11、新世界 9×15（换层时可能变，必须重排）
     setBoardSize(state.maps[state.floor]);
-    // 位图档位跟着格子大小走（手机 ~40px 用 64 档；小屏 32 档；128 档只有大屏才轮到）
-    const tier = TILE > 72 ? 'big' : (TILE > 34 ? 'mid' : 'sm');
+    // 位图档位跟着格子的**设备像素**走（见 bmpTier：2.5× 屏的 40 CSS px 要 128 档才不糊）
+    const tier = bmpTier();
     if (tier !== minionTier) { minionTier = tier; minionDeepFloor = -1; loadMinionTier(tier, false); }
     // deep 变体只在「这一层真有 deep 怪」时才补（每层算一次，135 格，可忽略）
     if (minionDeepFloor !== state.floor) {
@@ -3393,7 +3436,10 @@
         if (ch === 'y' || ch === 'r') safeCell(ch, () => drawDoor(ch, px, py));
         else if (ch === 'u' || ch === 'n') safeCell(ch, () => drawStairs(ch, px, py));
         else if (ch === 'M') safeCell(ch, () => drawMerchant(px, py));
-        else if (ch === '&') safeCell(ch, () => drawSister(px, py, simT));
+        else if (ch === '&') safeCell(ch, () => {
+          if (nicheAt(map, x, y)) drawNicheSlab(px, py);
+          drawSister(px, py, simT);
+        });
         else if (ch === 'T') {
           groundShadow(px, py, TILE * 0.26, 0.35);
           glow('rgba(255,240,150,0.5)', TILE * 0.52);

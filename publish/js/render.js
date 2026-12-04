@@ -68,7 +68,7 @@
     if (ctx) hardenCtx(ctx);
     // 位图按「当前档位」在首帧懒加载（见 loadMinionTier）：这里不再一次性下 150 张。
     // 64 档再在空闲时补一份：图鉴/速查卡把怪画到 96px 背板，只有 32 档时图标会糊。
-    const warmMid = () => { try { loadMinionTier('mid'); } catch (e) {} };
+    const warmMid = () => { try { loadMinionTier(bmpTier()); } catch (e) {} };
     if (window.requestIdleCallback) window.requestIdleCallback(warmMid, { timeout: 6000 });
     else setTimeout(warmMid, 3500);
     loadHeroBitmap();         // 主角同管线，未就绪时同样回退路径剪影
@@ -1755,7 +1755,8 @@
   const MIN_V = '7ded3ea4';
   const MINION_BMP = {};
   // 只加载「这一档」的位图（2026-12-01 性能）：原来一次 new Image() 150 张（25 只 × 3 档 × 深浅），
-  // 而 `pickMinionBmp` 只按 TILE 选一档（手机 ~40px 用 64 档，小屏才用 32 档，128 档永远用不到）。
+  // 而 `pickMinionBmp` 只按当前档位取图；档位由 `bmpTier()` 按**设备像素**（TILE×dpr）算——
+  // 2026-12-04 之前按 CSS 像素算，2.5× 屏的 40px 格只拿到 64 档，放大 1.6 倍，手机上就是糊的。
   // 150 个请求把 6 个并发连接占满，序章要用的 CG 只能排队——启动慢的不是字节，是队头。
   // 现在按当前档位懒加载（50 张），deep 变体随档一起取；换档（横竖屏/窗口缩放）再补一档。
   let minionTier = '';
@@ -1772,9 +1773,17 @@
     }
   }
   function bmpReady(im) { return im && im.complete && im.naturalWidth > 0; }
+  // 档位必须按**设备像素**算，不能按 CSS 像素（2026-12-04 用户报「手机上图标很糊」）：
+  // 画布是 dpr 放大后再画（canvas.width = TILE*COLS*dpr，ctx 也 setTransform(dpr)），
+  // 所以 40 CSS px 的格子在 2.5× 屏上实际是 100 物理像素——拿 64 档去填 100 像素，
+  // 等于放大 1.6 倍，手机上就是糊的。按 TILE*dpr 选档，2.5× 屏会落到 128 档。
+  function bmpTier() {
+    const px = TILE * (dpr || 1);
+    return px > 72 ? 'big' : (px > 34 ? 'mid' : 'sm');
+  }
   function pickMinionBmp(rec, deep) {
     if (!rec) return null;
-    const want = TILE > 72 ? 'big' : (TILE > 34 ? 'mid' : 'sm');
+    const want = bmpTier();
     // 档位只在首帧按 TILE 加载一档，所以别的档可能根本没被请求过（例如图鉴要把怪画到 96px）。
     // 这里按「想要的档 → 已有档」依次找，任何一档在手就用它，不要再退回矢量（那是两套造型）。
     const order = [want, want === 'big' ? 'mid' : 'sm', want === 'sm' ? 'mid' : 'big', 'mid'];
@@ -3300,8 +3309,8 @@
 
     // 棋盘尺寸跟着这一层走：旧世界 11×11、新世界 9×15（换层时可能变，必须重排）
     setBoardSize(state.maps[state.floor]);
-    // 位图档位跟着格子大小走（手机 ~40px 用 64 档；小屏 32 档；128 档只有大屏才轮到）
-    const tier = TILE > 72 ? 'big' : (TILE > 34 ? 'mid' : 'sm');
+    // 位图档位跟着格子的**设备像素**走（见 bmpTier：2.5× 屏的 40 CSS px 要 128 档才不糊）
+    const tier = bmpTier();
     if (tier !== minionTier) { minionTier = tier; minionDeepFloor = -1; loadMinionTier(tier, false); }
     // deep 变体只在「这一层真有 deep 怪」时才补（每层算一次，135 格，可忽略）
     if (minionDeepFloor !== state.floor) {
