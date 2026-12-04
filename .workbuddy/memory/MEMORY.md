@@ -32,7 +32,7 @@
 ## 一·五、标题页（02「一线余烬」，CSS/SVG 那套已删，别再往回加）
 
 - **一张无字底图**：竖 `assets/title/one-ember.jpg`、宽 `one-ember-wide.jpg`，`<picture media="(min-width:700px)">` 切换。定位只有一条：`object-fit:cover; object-position:100% 50%`（右对齐保住塔），`<380px` 用 `108%`。**不要 `height:100%; width:auto`**（宽高比大于图的屏会留黑边）。
-- **首屏只有 3 行字**：h1「余烬魔塔」/「塔里的事，没有一件是它看起来的样子。」/「开始游戏」；顶栏只剩右上齿轮。操作提示交给局内 `Coach.opening`（脚下高亮 + 「怎 么 走」卡，只弹一次）。版本号不上首屏。
+- **首屏只有 3 行字**：h1「再生魔塔」（12-04 18:0x 起改名，旧名「余烬魔塔」只在 12-04 之前的物料里）/「塔里的事，没有一件是它看起来的样子。」/「开始游戏」；顶栏只剩右上齿轮。操作提示交给局内 `Coach.opening`（脚下高亮 + 「怎 么 走」卡，只弹一次）。版本号不上首屏。
 - **主视觉必须带 `?v=`**：`sync-publish` 只替换已存在的 `?v=`、不会新增，漏了用户端永久吃旧缓存（versioned refs 23）。
 - 调色只抬暗部：随高度衰减的 gamma（`1.0-0.25*sky`）；整体提亮会冲掉塔的对比。
 - **z 序坑**：`.overlay > .panel{z-index:1}` 在后段且与 `.title-screen .ts-panel` 同特异性 ⇒ 标题面板必须写 `.overlay.title-screen > .ts-panel`（0,3,0）。
