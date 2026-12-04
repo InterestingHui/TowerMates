@@ -425,6 +425,14 @@
           // 左边 (1,6) 是锈牙 '}'（double）：这一撞会被引擎拒绝，卡关条随即钉住「掉 N 血」
           w.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'ArrowLeft' }));
           await wait(420);
+          // 撞上去先弹的是老者那句「打不过，别硬闯」（对白层盖在卡关条上面）⇒ 必须先收起它，
+          // 否则这张图拍到的是遮罩、卡关条在底下——上一版就是这么「拍到但看不见」的。
+          const dlK = d.getElementById('dialogOverlay');
+          for (let i = 0; i < 8 && dlK && dlK.classList.contains('show'); i++) {
+            dlK.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+            await wait(60);
+          }
+          await wait(200);
           const stEl = d.getElementById('stuckText');
           const rawD = (E.predict('}') || {}).damage;
           q2push('stuckBar=' + (stEl ? (stEl.hidden ? 'HIDDEN' : 'shown') : 'MISS')
