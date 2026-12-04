@@ -19,12 +19,8 @@ function ok(cond, msg) {
 
 const D = global.GAME_DATA;
 const E = window.Engine;
-// 楼梯口确认（2026-12-04）：楼梯同时是过道时 tryMove 返回 stairAsk，旧断言期待的是 floor。
-// 测试要守的是「走上去会发生什么」，所以统一在测试侧补一脚确认。
-const step = (dx, dy) => {
-  const e = E.tryMove(dx, dy);
-  return e && e.type === 'stairAsk' ? E.stairGo() : e;
-};
+// 走一步（2026-12-04：楼梯确认已撤，踩上就换层，这里只留一个可读的别名）
+const step = (dx, dy) => E.tryMove(dx, dy);
 
 // ---------- 夹具：把世界换回 22 层旧地图 ----------
 // 断言锚的是具体坐标（第 2 层的盾谱、第 9 层的钱袋、锁芯的 v……），

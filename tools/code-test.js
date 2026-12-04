@@ -2527,7 +2527,7 @@ ok(cxChars.chars[1].boss === true && cxChars.chars[0].boss === false, 'Boss 标�
 
 // ---------- 图鉴：行上那个「第几层」到底是谁的层 ----------
 // 2026-12-04 17:0x：这里原来是 `m.chapter` 拼「N章」，两处都错——
-//   ①锈门/灰门/钟门没有 chapter 字段 ⇒ 屏上写「0章」（实拍 `codexrows.png` 抓到的）；
+//   ①锈齿/灰齿/钟齿没有 chapter 字段 ⇒ 屏上写「0章」（实拍 `codexrows.png` 抓到的）；
 //   ②墨妖/魔王/钟妖/碑魔的 chapter 是「倒下给第几章的环」，它们全在无名塔 ⇒ 屏上写「1章」，
 //     而玩家读到的是位置，直接错三章。
 // 现在唯一来源＝地图（首次出现的层 → 该层的塔），所以断言也要按地图独立算一遍再比。
@@ -2559,8 +2559,8 @@ ok(cxChars.chars[1].boss === true && cxChars.chars[0].boss === false, 'Boss 标�
   ok(real2.rows.filter((r) => r.newTower).length === new Set(real2.rows.map((r) => r.tower)).size
     && real2.rows.filter((r) => r.newTower).reduce((n, r) => n + r.towerCount, 0) === real2.rows.length,
     '分塔标题条数 == 出现的塔数，且每条「N 只」加起来等于总行数');
-  // 三位塔门 Boss 曾经写「0章」——现在它们必须报自己那座塔的层号（锈门在锈塔第 5 层）
-  const gateBoss = real2.rows.filter((r) => ['锈门', '灰门', '钟门'].includes(r.name));
+  // 三位塔门 Boss 曾经写「0章」——现在它们必须报自己那座塔的层号（锈齿在锈塔第 5 层）
+  const gateBoss = real2.rows.filter((r) => ['锈齿', '灰齿', '钟齿'].includes(r.name));
   ok(gateBoss.length === 3 && gateBoss.every((r) => r.floorNo >= 1 && r.chapter >= 1),
     `三座塔门 Boss 报得出层号与章（实得 ${gateBoss.map((r) => r.name + ':' + r.floorNo + '层/' + r.chapter + '章').join(' ')}）`);
   // 四位锁匠全在无名塔：行上写「1章」会把位置说错三章
@@ -3500,7 +3500,9 @@ ok(mainSrc.indexOf("searchParams.set('rival'") < 0, 'main.js 不许自己拼链�
   // 2026-11-29 起 preload / prefetch / 「压暗等图」三处共用 ensure——它是全库唯一把
   // cgSrc 的结果塞进 Image.src 的地方，这一条改成守它，别再让每个调用方各拼一次 URL。
   const sites = [
-    [/return `<div class="bd-shot" style="background-image:url\(\$\{src\}\)"><\/div>`;/, 'imgTag'],
+    // 2026-12-04：imgTag 现在先垫一层通用兜底（return UNDER + ...），断言只看这张图怎么拼，
+    // 不绑 return 的写法——否则给兜底层加个前缀就假红。
+    [/<div class="bd-shot" style="background-image:url\(\$\{src\}\)"><\/div>/, 'imgTag'],
     [/const src = cgSrc\(key\);/, 'layer'],
     [/function ensure\(key\) \{\s*const src = cgSrc\(key\);/, 'ensure'],
     [/im\.src = src;/, 'ensure 发请求'],

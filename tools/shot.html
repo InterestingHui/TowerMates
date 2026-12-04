@@ -683,6 +683,32 @@
         T.playStory('candle2');
         await wait(500);
         q2push('ERR=' + JSON.stringify((T.funnel ? T.funnel() : []).filter((x) => x.ev === 'err')));
+      } else if (scene === 'ch2') {
+        // 秤房那屏（含旁白 → 老者三句）：验对白布局、立绘不重刷、CG 有没有出来
+        await startRun();
+        await wait(200);
+        const _vc2 = d.querySelector('#vowCards .vow-card[data-vow="' + VOWPICK + '"]');
+        if (_vc2) _vc2.click();
+        await wait(260);
+        if (w.Engine && w.Engine.state()) w.Engine.state().floor = 3;   // 秤房那一层，取景才取 market
+        T.playStory('ch2');
+        await wait(600);
+        // 前进到第 2 句（老者说话）——立绘与「名字行内」只有他出场时才能量到
+        d.getElementById('dialogOverlay').dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        await wait(1400);
+        {
+          const sc = d.getElementById('dlgScene');
+          const sh = d.querySelector('#dlgScene .bd-shot');
+          const ty = T.typingInfo ? T.typingInfo() : null;
+          q2push('BD=' + JSON.stringify({
+            cls: sc.className,
+            floor: w.Engine.state() && w.Engine.state().floor,
+            typing: ty,
+            shot: sh ? sh.style.backgroundImage : '',
+            under: d.querySelectorAll('#dlgScene svg').length,
+            ov: d.getElementById('dialogOverlay').className,
+          }));
+        }
       } else if (scene === 'boss') {
         await startRun();
         await wait(200);

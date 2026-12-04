@@ -760,7 +760,8 @@
   function imgTag(key) {
     const src = cgSrc(key);
     if (!src) return '';
-    return `<div class="bd-shot" style="background-image:url(${src})"></div>`;
+    // 序章四幕走这里（不进 layer）：兜底同样垫一层，图没到时不至于整屏黑
+    return UNDER + `<div class="bd-shot" style="background-image:url(${src})"></div>`;
   }
   const cache = {};
   // opt.lit：锁芯专用——已得几枚锁环就点亮几道（0~4）。
@@ -780,13 +781,38 @@
   }
 
   // 上屏用：矢量打底 + CG 覆盖（图没到/没图时，露出的就是下面那张矢量）
+  // 通用兜底底图（2026-12-04 用户：「很多 CG 都出不来了，背景全是黑的」）。
+  // 病根：33 个场景里 19 个（stairs/reddoor/ledger/town/forge/window + 2026-12-04 新加的九张
+  // + 序章四幕）**只有 CG、没有矢量底图**，`layer()` 给它们垫的是一块纯色 —— 图慢一秒，
+  // 玩家看到的就是一整屏黑，像坏了。这里给这类场景一张「暗室」兜底：
+  // 拱门 + 两根柱 + 地面雾 + 一点暖光，只在没图时露出来（有图时被 .bd-shot 完全盖住），
+  // 作用是「读出这是一间屋子」，不是替代美术。
+  const UNDER = '<svg class="bd-under" viewBox="0 0 430 900" preserveAspectRatio="none" aria-hidden="true">'
+    + '<defs>'
+    + '<radialGradient id="buGlow" cx="50%" cy="70%" r="62%">'
+    + '<stop offset="0" stop-color="#2b2318" stop-opacity=".5"/>'
+    + '<stop offset="1" stop-color="#070a10" stop-opacity="0"/></radialGradient>'
+    + '<linearGradient id="buFloor" x1="0" y1="0" x2="0" y2="1">'
+    + '<stop offset="0" stop-color="#0b0f17"/><stop offset="1" stop-color="#04060a"/></linearGradient>'
+    + '</defs>'
+    + '<rect width="430" height="900" fill="#070a10"/>'
+    + '<rect y="620" width="430" height="280" fill="url(#buFloor)"/>'
+    + '<path d="M124 900V486a91 91 0 0 1 182 0v414z" fill="#0a0d15"/>'
+    + '<path d="M124 900V486a91 91 0 0 1 182 0v414" fill="none" stroke="#2b3342" stroke-width="2" opacity=".5"/>'
+    + '<rect x="54" y="352" width="32" height="548" fill="#090c13"/>'
+    + '<rect x="344" y="352" width="32" height="548" fill="#090c13"/>'
+    + '<rect width="430" height="900" fill="url(#buGlow)"/>'
+    + '<ellipse cx="215" cy="796" rx="250" ry="74" fill="#0c111a" opacity=".85"/>'
+    + '<circle cx="215" cy="566" r="2.6" fill="#ffcf8a" opacity=".45"/>'
+    + '</svg>';
+
   function layer(key, opt) {
     const base = svg(key, opt);
     const src = cgSrc(key);
     // 2026-11-26：新加的场景（stairs/town/reddoor/ledger/forge/window）只有 CG、没有矢量底图。
     // 旧写法「没有 base 就 return ''」会让这些场景整块消失——垫一层同色底，图没到也不亮出棋盘。
     if (!src) return base;
-    const under = base || '<svg class="bd-under" viewBox="0 0 430 900" preserveAspectRatio="none" aria-hidden="true"><rect width="430" height="900" fill="#070a10"/></svg>';
+    const under = base || UNDER;
     return under + `<div class="bd-shot" style="background-image:url(${src})"></div>`;
   }
 

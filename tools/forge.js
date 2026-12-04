@@ -300,16 +300,31 @@ function render(plan, opts) {
 // 唯一的判据是**挪完以后左右还通不通**，不认坐标、也不要求凹龛是个死胡同——
 // 楼梯站在墙洞里就不再占走廊，它背后连着什么都无所谓。
 function stairBypass(g, plan, errs) {
+  const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
   const walk = (c) => c !== undefined && c !== '#' && c !== 'x';
+  const nbs = (x, y) => {
+    const out = [];
+    for (const [dx, dy] of DIRS) if (walk(g[y + dy] && g[y + dy][x + dx])) out.push([x + dx, y + dy]);
+    return out;
+  };
+  // 通用割点：把这一格抹掉，它原来的邻居们还在不在同一个连通块里。
+  // 只看左右是不够的——无名塔第 16 层的楼梯站在「顶部走廊 + 右侧竖廊」的转角，
+  // 左邻能走、右邻是墙，删掉它右侧 14 格全断，上一版因此漏判。
   const isCut = (x, y) => {
-    // 只有「左右两侧都能走、而它们只靠这一格相连」才算横向割点；
-    // 竖井里的楼梯（左右是墙）本来就不切走廊，跳过。
-    if (!walk(g[y][x - 1]) || !walk(g[y][x + 1])) return false;
+    const list = nbs(x, y);
+    if (list.length < 2) return false;
     const keep = g[y][x];
     g[y][x] = '#';
-    const seen = reach(g, x - 1, y);
+    const seen = reach(g, list[0][0], list[0][1]);
     g[y][x] = keep;
-    return !seen[y][x + 1];
+    return list.slice(1).some(([nx, ny]) => !seen[ny][nx]);
+  };
+  const stillConnected = (x, y) => {
+    // 原格现在是地板：邻居们必须仍然互通（否则等于把这一层劈开了）
+    const list = nbs(x, y);
+    if (list.length < 2) return true;
+    const seen = reach(g, list[0][0], list[0][1]);
+    return list.every(([nx, ny]) => seen[ny][nx]);
   };
   for (let y = 1; y < ROWS - 1; y++) {
     for (let x = 1; x < COLS - 1; x++) {
@@ -326,21 +341,19 @@ function stairBypass(g, plan, errs) {
         if (ny < 1 || ny > ROWS - 2 || nx < 1 || nx > COLS - 2) continue;
         if (g[ny][nx] !== '#') continue;
         if (via && !walk(g[via[1]][via[0]])) continue;
-        // 试挖：挪过去，看看走廊左右还通不通（以及新格能不能走到）
         g[ny][nx] = ch;
         g[y][x] = '.';
-        const ok = reach(g, x - 1, y)[y][x + 1] && reach(g, x - 1, y)[ny][nx];
+        const ok = stillConnected(x, y) && reach(g, x, y)[ny][nx];
         if (ok) {
           if (plan.exit && plan.exit[0] === x && plan.exit[1] === y) plan.exit = [nx, ny];
           if (plan.entry && plan.entry[0] === x && plan.entry[1] === y) plan.entry = [nx, ny];
           done = true;
           break;
         }
-        // 回滚
         g[ny][nx] = '#';
         g[y][x] = ch;
       }
-      if (!done) errs.push(`楼梯 (${x},${y}) 是横向割点，四周没有能挪成凹龛的墙格`);
+      if (!done) errs.push(`楼梯 (${x},${y}) 是割点，四周没有能挪成凹龛的墙格`);
       else x++;
     }
   }

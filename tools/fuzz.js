@@ -108,12 +108,6 @@ function run(seed) {
       act = roll.toFixed(3);
       const stepTo = (dx, dy) => {
         const res = E.tryMove(dx, dy);
-        // 楼梯同时是过道时会先问一句：随机选「上楼」或「留在这层再走一步」
-        if (res && res.type === 'stairAsk') {
-          if (R() < 0.55) return E.stairGo();
-          const d2 = pick(DIRS);
-          return E.tryMove(d2[0], d2[1]);
-        }
         if (res && res.type === 'battle') {
           const opt = pick([null, { block: true }, { block: 'all' }, { tangle: true }]);
           act += ' fight(' + dx + ',' + dy + ')';

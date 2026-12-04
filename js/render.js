@@ -3685,8 +3685,9 @@
         else if (ch === 'u' || ch === 'n') safeCell(ch, () => drawStairs(ch, px, py));
         else if (ch === 'M') safeCell(ch, () => drawMerchant(px, py, simT));
         else if (ch === '&') {
-          // 石板与公主各自兜底：一块石板画崩不该带走她，反过来也一样。
-          if (nicheAt(map, x, y)) safeCell(ch + ':slab', () => drawNicheSlab(px, py));
+          // 2026-12-04 用户：「公主姐姐进去后为什么背景是亮的格子，跟其他空地格不一样」。
+          // 那块暖灰石板是上一版为了「让凹龛的地面和墙分开」加的，实测读成了「她踩着一块亮砖」。
+          // 凹龛本来就有三面墙的 AO 压暗，地面不需要再提亮——这一格现在就是普通地板。
           safeCell(ch, () => drawSister(px, py, simT));
         }
         else if (ch === 'T') {
