@@ -304,8 +304,14 @@ const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'tm-ui-'));
   // 图鉴剪影（11-17 收敛轮抓到的闸门盲点：paintIcon 失败会把 canvas remove，整列留白却全绿）
   ok(out.codexRows > 20 && out.codexIcons === out.codexRows,
     `图鉴每一行都有剪影图标（行 ${out.codexRows} / 图标 ${out.codexIcons}——少一块就是 paintIcon 没画出来）`);
-  ok(Array.isArray(out.codexDark) && out.codexDark.length === out.codexRows && out.codexDark.every((p) => p >= 8 && p <= 92),
-    `每格剪影本体真的画在画布上（近黑占比 ${(out.codexDark || []).slice(0, 6).join('% / ')}%…，全 ${(out.codexDark || []).length} 格都在 8–92%）`);
+  // 判据换「不透明本体覆盖率（alpha≥200）」（2026-12-04）：旧的「近黑占比 8–92%」量的其实是
+  // **这一格是哪套管线画的**——矢量平涂 11–38%、位图带 rim 与渐变 5–25%，同一只怪冷/热两态
+  // 能差 20 个点（`W` 怨灵热态 5–6% 假红、冷态 16–21% 假绿）。覆盖率实测冷 13–39 / 热 14–32，
+  // 带 8–70 两态都留余量，空白（0）与糊成整块墨（>70）照样红。近黑占比仍打印，只作诊断。
+  ok(Array.isArray(out.codexOpaque) && out.codexOpaque.length === out.codexRows
+    && out.codexOpaque.every((p) => p >= 8 && p <= 70),
+  `每格剪影本体真的画在画布上（不透明覆盖率 ${(out.codexOpaque || []).slice(0, 6).join('% / ')}%…，`
+    + `全 ${(out.codexOpaque || []).length} 格都在 8–70%；近黑占比仅诊断：${(out.codexDark || []).slice(0, 3).join('% / ')}%）`);
   // 无名之镜点开图鉴（2026-11-18 焦点D）：它自带面板，chip 点下去要翻开图鉴而不是念说明书
   ok(out.scoutChip === true && out.scoutOpensCodex === true, '点顶栏的无名之镜会直接翻开怪物图鉴');
   ok(out.scoutChipGone === true, '（探针自检）撤掉 relic_scout 后 chip 真的消失，说明上一条测的是它');

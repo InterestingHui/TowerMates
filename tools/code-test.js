@@ -2485,8 +2485,10 @@ const cxStuck = V.codexModel(Object.assign({}, cxBase, { margin: () => null }));
 const r1s = cxStuck.rows.find((r) => r.ch === 'a');
 ok(r1s.hasTrait === true && r1s.margin === null && r1s.marginEmpty === false,
   '有特性但打不过：那一行仍要出现（写「暂时打不过」），不能因为没数字就整行消失');
-ok(r1s.trait.icon === '◈' && r1s.trait.cls === 't-first' && r1s.stat === 'HP 10 · 攻 5 · 防 1',
-  '特性图标与数值行的字段取自怪物表（换数值就跟着换）');
+// 数值行写「血」不写「HP」（2026-12-04 加练·游戏性焦点D）：战前卡说的是「你 900 血 · 它 1200 血」，
+// 图鉴是同一件事的另一屏——一句话里两个词，玩家得在脑里换算一次。
+ok(r1s.trait.icon === '◈' && r1s.trait.cls === 't-first' && r1s.stat === '血 10 · 攻 5 · 防 1',
+  '特性图标与数值行的字段取自怪物表（换数值就跟着换；血量与战前卡同词「血」）');
 ok(r1s.reward === '3💰 2✨' && r4.reward === '5💰 4✨', '掉落行按金/经验拼，币种不写错');
 
 // 人物：分母跟着人物表走（原来写死 8），没相遇只写「尚未相遇」不剧透身份
@@ -5298,6 +5300,27 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
   ok(/const complete = \(o\) => !!\(o && o\.battleAbort && o\.battleAbort\.doneMoved !== undefined\)/.test(uit)
     && /dump\(240000\)/.test(uit),
     'ui-test 有「读数不完整 → 翻倍预算重跑」的兜底（缺了它，截断的读数会被当成真红/真绿）');
+}
+
+// 图鉴剪影判据的接线（2026-12-04）：判据从「近黑占比」换成「不透明本体覆盖率」——
+// 前者量的是**这一格是哪套管线画的**（矢量平涂 11–38% / 位图带 rim 5–25%），
+// 同一只怪冷/热两态能差 20 个点，`W` 怨灵热态 5–6% 假红、冷态 16–21% 假绿（记了六轮的「偶发假红」就是它）。
+// 静态钉守三件事：①探针量 alpha≥200 ②断言读 codexOpaque 且上界 70（回到 92 等于怎么画都绿）
+// ③位图到达后图标自己重画一次（否则图鉴里的怪永久停矢量造型，与棋盘两种长相）。行为证据在 ui-test 与截图。
+{
+  const uiCheckSrc = readSrc('tools/ui-check.html');
+  const uitSrc2 = readSrc('tools/ui-test.js');
+  const rSrc2 = readSrc('js/render.js');
+  ok(/a >= 200/.test(uiCheckSrc) && /out\.codexOpaque = /.test(uiCheckSrc),
+    '剪影探针量的是不透明本体（alpha≥200），不是近黑占比');
+  ok(/out\.codexOpaque\.every\(\(p\) => p >= 8 && p <= 70\)/.test(uitSrc2)
+    && uitSrc2.indexOf('out.codexDark.every') < 0,
+    'ui-test 按覆盖率 8–70 判（不再按近黑占比判；上界回到 92 就退化成「怎么画都绿」）');
+  const iPI = rSrc2.indexOf('function paintIcon');
+  const piBody = iPI < 0 ? '' : rSrc2.slice(iPI, iPI + 2400);
+  ok(/cv\.__bmpHooked = true;/.test(piBody) && /cv\.__bmpHooked\)/.test(piBody)
+    && /addEventListener\('load', fire\)/.test(piBody),
+    'paintIcon 在位图到达后重画一次（位图没解码完时图标不许永久停在矢量造型）');
 }
 
 // ── 「去第 N 层找掌柜」里的 N（2026-12-03 06:1x 自动轮）──

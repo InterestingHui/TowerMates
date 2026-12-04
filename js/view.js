@@ -1598,7 +1598,7 @@
         kind: m.kind || '',
         boss: !!m.boss,
         chapter: m.chapter || 0,
-        stat: `HP ${m.hp} · 攻 ${m.atk} · 防 ${m.def}`,
+        stat: `血 ${m.hp} · 攻 ${m.atk} · 防 ${m.def}`,
         loss: loss.text,
         lossCls: loss.cls,
         reward: `${m.gold}💰 ${m.exp}✨`,
