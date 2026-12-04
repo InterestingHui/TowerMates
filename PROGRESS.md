@@ -7393,8 +7393,10 @@ story.js 残留 3 处**全在注释**里讲历史，正文已改）/ `ui-test` �
 
 **下轮**：加练 **美术**（四向 游戏性→美术）；变体最久＝**1 诊断**（04:00）/ 4 自检（03:0x，均已 10+ 轮）；首项候选＝
 上面那条 `normalize/merge` 收口 / 图鉴行无首现层号（低）/ 黄钥匙 33:16（中，需单独一轮）。
-**本轮未部署**：改动只删一条 H5 侧恒不执行的死路（`wxwire` 在浏览器里 `window.wx` 为 undefined），线上行为零变化；
-`publish/js/wxwire.js` 与线上副本会差这一版，下次发版随 `sync-publish` 一并带上——APK 与小游戏均不受影响（bundle 已重建、冒烟过）。
+**部署**：`sync-publish`（build **2b8d302750**，refs 24 / 同步 23）→ `sites_deploy`（`publish/` + static）→ `live-check` 四段全绿
+（标题页可交互 / 无脚本错误 / 裸取 `version.json` 403 是门禁正常 / 线上 build == 本地）。**APK 未重打**：本轮只删一条
+H5 侧恒不执行的死路（浏览器里 `window.wx` 为 undefined），玩法零变化，等下次有玩家可见改动时一并打；
+小游戏 bundle 已重建（1048KB）并冒烟过。
 
 
 
