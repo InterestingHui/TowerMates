@@ -369,30 +369,36 @@ html, body {
 .floor-card {
   position: absolute;
   z-index: 3;
-  left: 8px; right: 8px; top: 6px; bottom: 6px;
+  /* 2026-12-04（用户：进层卡挡住角色属性）：只盖顶栏最上面两行「字标 + 层名」，
+     高度到 hero-card 上沿为止，属性一条都碰不到。层里的环境描写本来就会进日志，
+     卡上不再重复第三行——这也是它能在 42px 里说清的原因。 */
+  left: 8px; right: 8px; top: 6px; bottom: auto; height: 42px;
   overflow: hidden;
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   align-items: center;
   justify-content: center;
+  gap: 10px;
   text-align: center;
   pointer-events: none;
   opacity: 0;
   transform: translateY(-8px);
   transition: opacity 0.45s ease, transform 0.55s cubic-bezier(0.2, 0.9, 0.25, 1);
-  padding: 10px 16px;
+  padding: 0 14px;
   border-radius: 12px;
   background: linear-gradient(180deg, #0d1018, #090b11);
   border: 1px solid rgba(232, 196, 106, 0.18);
 }
 .floor-card.show { opacity: 1; transform: translateY(0); }
-.fc-num { font-size: var(--fs-tag); letter-spacing: 2px; color: var(--gold); opacity: 0.9; }
+.fc-num { font-size: var(--fs-tag); letter-spacing: 2px; color: var(--gold); opacity: 0.9; white-space: nowrap; flex: none; }
 .fc-name {
   font-family: Georgia, "Microsoft YaHei", serif;
-  font-size: var(--fs-title); letter-spacing: 5px; color: var(--text); margin: 3px 0 5px;
+  font-size: var(--fs-sub); letter-spacing: 3px; color: var(--text); margin: 0;
   text-shadow: 0 2px 18px rgba(232, 196, 106, 0.3);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.fc-tip { font-size: var(--fs-aux); line-height: 1.6; color: var(--muted); }
+/* 环境描写进日志（enterFloor 已经 log(f.tip)），卡上不再重复——重复的那一行正是它压住属性的原因 */
+.fc-tip { display: none; }
 
 /* 新手引导条。同一条契约：舞台里的浮层必须自己声明层级（见 .floor-card 上方那段）。
    667 高的屏上它和棋盘只擦 3px，横屏 900×430 擦掉整条 32px —— 不声明就一起沉到画布底下。 */
@@ -1197,19 +1203,32 @@ html.fx-low .ts-photo img { animation: none !important; }
 .dlg-portrait:empty { display: none; }
 .dlg-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .dlg-who {
+  /* 2026-12-04：名字改成正文字首的「老者：」，不再单独占一行。
+     这一层还给屏幕阅读器/旧探针留着（JS 仍写 textContent），视觉上不占位。 */
+  display: none;
   font-size: var(--fs-aux);
   font-weight: 700;
   letter-spacing: 2.2px;
   color: var(--gold);
   margin-bottom: 5px;
 }
+/* 正文字首的说话人：与旧 .dlg-who 同一套颜色 */
+.dlg-say { font-weight: 800; letter-spacing: 1.2px; margin-right: 1px; color: var(--gold); }
+.dlg-say.ghost { color: var(--cyan); }
 .dlg-who.ghost { color: var(--cyan); }
+.dlg-say.vera { color: var(--pink); }
 .dlg-who.vera { color: var(--pink); }
+.dlg-say.boss { color: #ff8f8f; }
 .dlg-who.boss { color: #ff8f8f; }
+.dlg-say.merchant { color: var(--green); }
 .dlg-who.merchant { color: var(--green); }
+.dlg-say.yan { color: #b9a6ff; }
 .dlg-who.yan { color: #b9a6ff; }
+.dlg-say.duo { color: var(--warn); }
 .dlg-who.duo { color: var(--warn); }
+.dlg-say.heng { color: #bfe4ff; }
 .dlg-who.heng { color: #bfe4ff; }
+.dlg-say.sister { color: #ffe0b0; }
 .dlg-who.sister { color: #ffe0b0; }
 .dlg-text {
   font-size: var(--fs-body);
@@ -1285,6 +1304,9 @@ html.fx-low .ts-photo img { animation: none !important; }
 .dlg-scene.on { display: block; }
 .dlg-scene svg { width: 100%; height: 100%; display: block; }
 .dlg-scene > svg, .dlg-scene.on svg { animation: sceneIn 1.1s cubic-bezier(.2,.7,.3,1) both; }
+/* 对话中途换人换景：不重播淡入。每次重播都是从 .55 暗一下再亮，
+   一句一点就是用户报的「图片闪一下」。开场第一张不挂这个类，仍走 sceneIn。 */
+.dlg-scene.bd-cut.on svg { animation: none !important; }
 .overlay.dialog.scene-on { background: rgba(3, 5, 9, 0.4); }
 .overlay.dialog.scene-on .dlg-wrap { position: relative; z-index: 1; }
 /* 起手 .55 而不是 .35：换景是「同一屏里换画」，暗到三成会读成闪屏/卡帧；
@@ -4182,9 +4204,9 @@ html.fx-low .end-sign.write > span, html.fx-low .end-sign.write > span::after { 
   #topbar { grid-column: 2; grid-row: 1; padding: 7px 9px 8px; }
   /* 楼层卡的宿主是顶栏，横屏时顶栏只有 240–320 宽：层名与 tip 各收一档，
      否则 36 字的 tip 在窄栏里折成四行、卡高度撑破顶栏被裁（vp-check 量 scrollHeight）。 */
-  .floor-card { top: 4px; bottom: 4px; padding: 6px 8px; }
-  .floor-card .fc-name { font-size: 17px; letter-spacing: 3px; }
-  .floor-card .fc-tip { font-size: 11px; line-height: 1.45; }
+  .floor-card { top: 4px; bottom: auto; height: 38px; padding: 0 8px; gap: 7px; }
+  .floor-card .fc-name { font-size: 15px; letter-spacing: 2px; }
+  .floor-card .fc-num { letter-spacing: 1px; }
   #stage { grid-column: 1; grid-row: 1 / 3; }
   /* 左栏只放棋盘：装饰光晕不许漫到右栏去 */
   #stage::before { inset: 0; }
@@ -4278,3 +4300,29 @@ html.fx-low .end-sign.write > span, html.fx-low .end-sign.write > span::after { 
 .mem-toggle:active { transform: scale(0.98); }
 
 .shop-item .si-buy:active:not(:disabled) { transform: scale(0.97); }
+
+/* ================= 楼梯口确认（2026-12-04） ================= */
+/* 只在「这一格楼梯同时是过道」时出现：底部一张小条，不铺全屏暗幕，
+   玩家还看得见自己站在楼梯上、左右两边都通。 */
+.overlay.stair-ask {
+  background: rgba(3, 5, 9, 0.46);
+  align-items: flex-end;
+  padding: 0 12px calc(8vh + env(safe-area-inset-bottom, 0px));
+}
+.stair-sheet {
+  width: 100%;
+  max-width: 380px;
+  margin: 0 auto;
+  background: linear-gradient(180deg, #151b26, #0a0e16);
+  border: 1px solid rgba(232, 196, 106, 0.24);
+  border-radius: 14px;
+  padding: 14px 16px 10px;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  animation: popIn var(--pop-in) ease-out;
+}
+.ss-kicker { font-size: var(--fs-tag); letter-spacing: 4px; color: var(--gold); opacity: 0.75; }
+.ss-title { font-size: var(--fs-title); font-weight: 800; color: var(--text); margin: 3px 0 2px; letter-spacing: 2px; }
+.ss-sub { font-size: var(--fs-aux); color: var(--muted); line-height: 1.6; }
+.ss-acts { display: flex; gap: 8px; margin-top: 12px; }
+.ss-acts .btn { flex: 1; }
+.ss-note { margin: 8px 0 0; font-size: var(--fs-tag); line-height: 1.55; color: var(--dim); }

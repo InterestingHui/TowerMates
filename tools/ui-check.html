@@ -520,7 +520,7 @@ async function run() {
     sf.floor = 0;
     // 2026-11-29：多塔改造后 newGame({tower:'main'}) 的起步是 22/20，锈塔首层的怪打上来是 0 伤害，
     // 「白打必死」这一档根本造不出来（实测 white=0）。这一档要的是「承伤 > 0」，属性按被测怪压低。
-    sf.atk = 12; sf.def = 5;
+    sf.atk = 2; sf.def = 0;   // 小数值：2 攻对锈鼠 4 血是 2 回合，白打才有 6 点伤害
     // 2026-12-03：怪物密度重做后单场经验变多，这一场会在结算时升级回血（+130），
     // 于是「剩的血」大于白打，断言读到的是一条假的「自动挡没生效」。等级顶满，锁死升级。
     sf.level = 19; sf.exp = 0;
@@ -586,6 +586,7 @@ async function run() {
     var sp = E.state();
     sp.flags.hasBlock = true;
     sp.floor = 3;
+    sp.atk = 8; sp.def = 0;   // 小数值：够破锈塔秤房的怪，且会被它打疼
     var psp = null;
     for (var qy = 1; qy < 10 && !psp; qy++) {
       for (var qx = 1; qx < 10 && !psp; qx++) {

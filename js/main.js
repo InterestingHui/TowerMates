@@ -1033,6 +1033,7 @@
     toast: $('toast'), warnPill: $('warnPill'),
     battleScene: $('battleScene'),
     prepOverlay: $('prepOverlay'), prepOpts: $('prepOpts'), prepFoe: $('prepFoe'),
+    stairOverlay: $('stairOverlay'),
     autoPrep: $('autoPrep'), autoPrepBtn: $('autoPrepBtn'), autoPrepState: $('autoPrepState'),
     shopScene: $('shopScene'), altarScene: $('altarScene'), echoScene: $('echoScene'),
     bsHero: $('bsHero'), bsFoe: $('bsFoe'),
@@ -1123,8 +1124,8 @@
 
   // ---------- 富文本：把 **重点** 渲染成加粗 ----------
   // 只建文本节点，不走 innerHTML：提示里带尖括号也不会被当成 HTML 执行
-  function renderRich(node, str) {
-    node.textContent = '';
+  function renderRich(node, str, append) {
+    if (!append) node.textContent = '';
     const parts = String(str == null ? '' : str).split(/(\*\*[^*]+\*\*)/g);
     for (const part of parts) {
       if (!part) continue;
@@ -1905,10 +1906,26 @@
   // 玩家学到的是「这条文案不准」（2026-12-02 换视角诊断，视角＝第 17 层那一刻：sim 全清最深处 5/2590）。
   // 取 30 而不是 25：脉动是最响的那档信号，宁可早一格响，也不能让它比文字晚。
   const HP_LOW = 30;
+  // 战斗演出最后一帧的「预览血」：把 HUD 当场拉到这一战结束后的值。
+  // 为什么不直接等 Engine.fight：结算在面板收起之后才发生，那 370ms 里
+  // 顶栏还挂着开战前的满血、面板已经写着残血——用户看到的就是「1 血还在打，跟无敌一样」。
+  function previewHudHp(v) {
+    const s = Engine.state();
+    if (!s) return;
+    const maxHp = s.maxHp || Math.max(s.hp, 1);
+    const hp = Math.max(0, Math.min(maxHp, Math.round(v)));
+    const pct = Math.max(0, Math.min(100, (hp / maxHp) * 100));
+    $('hpBar').style.width = pct + '%';
+    el.hpGhost.style.transition = 'none';
+    el.hpGhost.style.width = pct + '%';
+    $('hpText').textContent = `${hp}/${Math.round(maxHp)}`;
+    $('hpBar').parentElement.classList.toggle('low', pct <= HP_LOW);
+    const hs = $('heroState');
+    if (hs) hs.textContent = hp <= 0 ? '倒下了' : pct <= HP_LOW ? '快撑不住了' : pct <= 60 ? '带着伤' : '还有余力';
+  }
   function refreshHud() {
     const s = Engine.state();
     if (!s) return;
-    // 卡关指引到点就撤：换了层，或攻击已经补到破防线
     if (stuckInfo && (stuckInfo.floor !== s.floor ||
         (stuckInfo.key === 'stuckDef' && s.atk >= stuckInfo.vars.need))) clearStuck();
     const next = Engine.nextLevelExp();
@@ -2201,6 +2218,11 @@
       // inmap：画面内小对话（2026-11-30 长公主）。不铺全屏背景、不打 0.78 暗幕，
       // 只把对话框压在底部——玩家仍然看得见站在道心的那个人，像魔塔 24 层的精灵。
       inmap: !!(opts && opts.inmap),
+      // 背景锁（2026-12-04 用户口径：一段对话固定一张图，只有说话的人变了才换）：
+      // 旧实现按句级取景表逐句换图，A→B→A 的乒乓每句都重播一次淡入，
+      // 读起来就是「点一下图闪一下」。说话人不变时沿用这一段第一句的景。
+      sceneWho: lines[0] ? lines[0].who : '',
+      sceneBid: undefined,
     };
     el.dialogOverlay.classList.toggle('inmap', typing.inmap);
     el.dialogOverlay.classList.add('show');
@@ -2224,22 +2246,38 @@
   let lastPortraitKey = '';
   function renderLine() {
     if (!typing) return;
-    if (window.Scenes) Scenes.sync(typing);
     const line = typing.lines[typing.idx];
+    // 换说话人才允许换景；同一段里点「下一句」不再重挂背景
+    if (typing.sceneWho !== line.who) {
+      typing.sceneWho = line.who;
+      typing.sceneBid = undefined;
+    }
+    if (window.Scenes) Scenes.sync(typing);
     const isThink = line.mood === 'think';
-    $('dlgWho').textContent = line.who;
     // 旧名（长明/秦权/裴炬/沈砚/顾铎/宋铭）一律留作别名——老存档的 metChars 里还是旧字符串。
-    $('dlgWho').className = 'dlg-who ' + ((line.who === '老者' || line.who === '守灯人' || line.who === '长明') ? 'ghost'
+    const wcls = (line.who === '老者' || line.who === '守灯人' || line.who === '长明') ? 'ghost'
       : line.who === '薇拉' ? 'vera'
         : line.who === '魔王' || line.who === '守炉的' || line.who === '裴炬' ? 'boss'
           : line.who === '墨妖' || line.who === '抄名的' || line.who === '沈砚' ? 'yan'
             : line.who === '钟妖' || line.who === '看钟的' || line.who === '顾铎' ? 'duo'
               : line.who === '碑魔' || line.who === '刻碑的' || line.who === '宋铭' ? 'heng'
                 : line.who === '薇洛' ? 'sister'
-                  : line.who === '掌柜' || line.who === '秦权' ? 'merchant' : '');
-    $('dlgWho').style.display = line.who ? '' : 'none';
+                  : line.who === '掌柜' || line.who === '秦权' ? 'merchant' : '';
+    // 名字不再单独占一行（2026-12-04 用户两次报障「两个字单独一行」）：
+    // 改成正文开头的「老者：」，读起来是「谁在说」，而不是一行悬空的标签。
+    // #dlgWho 保留给屏幕阅读器/旧探针，视觉上用 CSS 隐掉。
+    $('dlgWho').textContent = line.who;
+    $('dlgWho').className = 'dlg-who ' + wcls;
+    $('dlgWho').style.display = 'none';
     const text = $('dlgText');
-    renderRich(text, line.text);
+    text.textContent = '';
+    if (line.who) {
+      const say = document.createElement('span');
+      say.className = 'dlg-say ' + wcls;
+      say.textContent = line.who + '：';
+      text.appendChild(say);
+    }
+    renderRich(text, line.text, true);
     text.className = 'dlg-text' + (isThink ? ' think' : '');
     $('dlgBox').classList.toggle('narration', !line.who);
     const pKey = (line.who || '') + '|' + (line.mood || 'calm') + '|' + (typing.variant || '');
@@ -2974,7 +3012,7 @@
           // 演出里玩家挨打次数可能比真实战斗少：按剩余次数均摊，打完正好落在引擎结算值
           const take = Math.max(0, Math.round(heroDamageLeft / (K - 1 - i)));
           heroDamageLeft -= take;
-          heroHp = Math.max(1, heroHp - take);
+          heroHp = Math.max(0, heroHp - take);
           bars();
           if (take > 0) dmgNum(el.bsHero, '-' + take, (blockOn || guardOn || spreadActive) ? '#9fd8ff' : '#ff8f8f');
           el.bsHero.classList.add('hit');
@@ -2986,8 +3024,10 @@
       foeHp = 0;
       heroDamageLeft = 0;
       // 血条落点直接取引擎的「真实承伤」，誓约减伤/锁环减伤/格挡/缠斗都算在内
-      heroHp = Math.max(1, s.hp - finalDamage());
+      heroHp = Math.max(0, s.hp - finalDamage());
       bars();
+      // 顶栏同步到「这一战打完」的值：面板与 HUD 不许同时说两个血量
+      previewHudHp(heroHp);
       el.bsFoe.classList.add('ko');
       el.battleScene.classList.add('hero-win');
       // 怪已 KO、数已结：这一屏从此在等一次点击。提示行还写「自动战斗中」就是谎话，
@@ -3067,8 +3107,13 @@
       Sound.play('level');
       Renderer.ring(s2.x, s2.y, 'rgba(255,224,138,0.9)', TN() * 2.6, 560);
       Renderer.addFloat('LEVEL UP', s2.x * TN() + TN() / 2, s2.y * TN() - 8, '#ffe08a', true);
-      const gain = 130 + (Engine.hasRelic('vigor') ? 80 : 0);
-      log(`升级！Lv.${s2.level}　攻击+${3 * res.levelUps}　防御+${2 * res.levelUps}　生命+${gain * res.levelUps}`, 'gold');
+      const g = D.growth || { atk: 1, def: 1, defEvery: 2, maxHp: 2 };
+      let dg = 0;
+      for (let lv = s2.level - res.levelUps + 1; lv <= s2.level; lv++) {
+        if (!g.defEvery || lv % g.defEvery === 0) dg++;
+      }
+      const gain = g.maxHp + (Engine.hasRelic('vigor') ? 2 : 0);
+      log(`升级！Lv.${s2.level}　攻击+${g.atk * res.levelUps}　防御+${g.def * dg}　生命+${gain * res.levelUps}`, 'gold');
     }
     if (res.boss) {
       const m = res.monster;
@@ -4907,6 +4952,8 @@
     void card.offsetWidth;
     card.classList.add('show');
     clearTimeout(floorCardTimer);
+    // 卡上不带 tip（它进日志了），但停留仍按整段环境描写的阅读时长给：
+    // 玩家在读日志里那一行，卡在这几秒里充当「这是哪一层」的书签。
     floorCardTimer = setTimeout(() => card.classList.remove('show'), readMs(f.tip));
   }
 
@@ -5116,6 +5163,13 @@
 
     if (!first) log(`来到第 ${D.floorNo(s.floor)} 层 · ${f.name}`, 'gold');
     log(f.tip);
+    // 暗墙第一次出现：告诉他「墙上有缝」——密室本来就该藏，但藏到玩家不知道有这回事就是设计坏了。
+    // 只教一次（落在存档 flags 里），以后靠那道细缝自己认。
+    if (!s.flags.secretHint && f.map.some((row) => row.includes('x'))) {
+      s.flags.secretHint = 1;
+      Engine.save();
+      log('墙上有一道细缝，风从那边过来——拿不准就朝它撞一下。', 'warn');
+    }
     // 塔的身份一律由层号派生（`D.towerOf`）：46 层重做后 `D.floors[i]` 只剩
     // {name, chapter, tip, map} 四个字段，楼层对象上**没有** `tower` 这一项。
     const twHere = D.towerOf(s.floor);
@@ -5222,6 +5276,102 @@
   // 600ms 正好是「一按一下」与「按住不放」的分界，按住时只在开头说一次，不会刷屏。
   const BUMP_SAY_GAP = 600;
   let bumpSaidAt = 0;
+  // ---------- 楼梯口确认（2026-12-04） ----------
+  // 楼梯同时是过道时，踩上去先给「上楼 / 留在这层」；选留在这层，人已经在楼梯格上，
+  // 往另一边走就过去了。死路尽头的楼梯不经过这里（引擎直接换层）。
+  let stairPending = null;
+  function openStairAsk(ev) {
+    const s = Engine.state();
+    if (!s) return;
+    stairPending = ev;
+    const up = ev.dir > 0;
+    const tw = D.towerOf(s.floor);
+    const isTop = s.floor === tw.floors[tw.floors.length - 1];
+    const isBottom = s.floor === tw.floors[0];
+    let target = '';
+    if (up && isTop && !tw.main) target = '塔门 · 离开这座塔';
+    else if (!up && isBottom && !tw.main) target = '塔外 · 回塔群';
+    else {
+      const t = up ? Engine.nextFloorOf(s.floor) : Engine.prevFloorOf(s.floor);
+      if (t >= 0) target = D.depthText(t);
+    }
+    $('ssTitle').textContent = up ? '上楼？' : '下楼？';
+    $('ssSub').textContent = target ? `${D.depthText(s.floor)} → ${target}` : '';
+    $('ssGo').textContent = up ? '上楼' : '下楼';
+    el.stairOverlay.classList.add('show');
+  }
+  function closeStairAsk() {
+    el.stairOverlay.classList.remove('show');
+    stairPending = null;
+  }
+  function stairChoose(go) {
+    if (!el.stairOverlay.classList.contains('show')) return;
+    closeStairAsk();
+    if (!go) {
+      log('你留在这一层，从楼梯上走了过去。');
+      return;
+    }
+    const r = Engine.stairGo();
+    if (r) handleFloorEvent(r);
+    refreshHud();
+  }
+  // 换层事件的唯一落点：正常踩楼梯与「楼梯口确认」走同一条路。
+  // 原来这段直接写在 act() 的 switch 里，楼梯确认按钮要复用它，所以提出来。
+  function handleFloorEvent(ev) {
+    const T = TN();
+    const s = Engine.state();
+    Sound.play('door');
+    // 矮塔的塔门：不换层，先结算印记，再回塔群选下一座。
+    if (ev.at && ev.at.towerClear) {
+      const r = Engine.towerClear();
+      if (r) {
+        // 跨局记一笔：下次开新局时，这座塔的门在这座塔群的选塔页上就亮着。
+        Meta.markTowerEver(r.tower.id);
+        Achievements.evaluate('tower', Engine.state(), notifyAchievement);
+        const line = (S[r.tower.clear] || []).join('');
+        openTower(`<b>${r.tower.name} · 走通了</b><br>${line}<br>`
+          + (r.first
+            ? `获得「${r.mark.emoji} ${r.mark.name}」 · 攻 +${r.mark.atk} / 防 +${r.mark.def} / 上限 +${r.mark.maxHp}，带进下一座塔`
+            : `这座塔你已经走通过——「${r.mark.emoji} ${r.mark.name}」还带着。`), { newMark: r.first });
+        // 走通那一套只给「第一次」：`first=false` 时面板正文写的是「这座塔你已经走通过」，
+        // 而演出（遗物音 + 两段震动 + 白脉冲 + 日志「走通了」）照旧全给 —— 重玩一座走通过的塔，
+        // 每次踩门都像又拿到一枚印记，与同一屏那句话说反（2026-11-29 焦点A 手感回归）。
+        if (r.first) {
+          Sound.play('relic');
+          vibrate([10, 30, 10, 30]);
+          Renderer.pulse();
+          log(`塔门开了：${r.tower.name} 走通了。`, 'gold');
+        } else {
+          Sound.play('door');
+          log(`「${r.tower.name}」的塔门开着——你已经走通过这座塔。`);
+        }
+      }
+      return;
+    }
+    // 矮塔第一层的下楼：退出这座塔，回塔群重选（进度从这座塔第 1 层重来）。
+    // 这是「打不动守门的轮」时唯一的退路，所以出去这一下必须有一句话，
+    // 不能只是面板重新铺一遍（玩家会以为自己误触了什么）。
+    if (ev.at && ev.at.towerExit) {
+      const ex = Engine.towerExit();
+      const nm = ex && ex.tower ? ex.tower.name : '这座塔';
+      // 进塔那一下有 `Sound.play('door')`（塔群卡片点击处），退塔这一下原先全静音：
+      // 唯一一条退路踩下去只是整屏换成塔群，静音/戴耳机时等于「点了没反应」。
+      // 全作「门」这一族动作都是 door 音（进塔 / 上楼 / 开黄门），这里对齐，别自创一种。
+      Sound.play('door');
+      vibrate([8, 18, 8]);
+      log(`你退出了「${nm}」。`, 'gold');
+      openTower(`<b>你退出了「${nm}」</b><br>塔门在身后合上：再进来，这座塔从门厅重来——怪、钥匙、塔里捡的和金币都归位。`);
+      return;
+    }
+    // 惜挡之环：这一层一次格挡都没动，走的时候补了一笔钱——当场说明白，别让它悄悄进账
+    if (ev.at && ev.at.gold > 0) {
+      log(`惜挡之环：这一层没动格挡，上楼时留下 ${ev.at.gold} 金币。`, 'gold');
+      Renderer.addFloat(`+${ev.at.gold}💰`, Engine.state().x * T + T / 2, Engine.state().y * T - 8, '#e8c46a');
+    }
+    enterFloor(false);
+    return;
+  }
+
   function act(dx, dy) {
     if (battleBusy) return;
     if (shopOpen || endShown) return;
@@ -5295,56 +5445,11 @@
         }
         break;
       case 'floor':
-        Sound.play('door');
-        // 矮塔的塔门：不换层，先结算印记，再回塔群选下一座。
-        if (ev.at && ev.at.towerClear) {
-          const r = Engine.towerClear();
-          if (r) {
-            // 跨局记一笔：下次开新局时，这座塔的门在这座塔群的选塔页上就亮着。
-            Meta.markTowerEver(r.tower.id);
-            Achievements.evaluate('tower', Engine.state(), notifyAchievement);
-            const line = (S[r.tower.clear] || []).join('');
-            openTower(`<b>${r.tower.name} · 走通了</b><br>${line}<br>`
-              + (r.first
-                ? `获得「${r.mark.emoji} ${r.mark.name}」 · 攻 +${r.mark.atk} / 防 +${r.mark.def} / 上限 +${r.mark.maxHp}，带进下一座塔`
-                : `这座塔你已经走通过——「${r.mark.emoji} ${r.mark.name}」还带着。`), { newMark: r.first });
-            // 走通那一套只给「第一次」：`first=false` 时面板正文写的是「这座塔你已经走通过」，
-            // 而演出（遗物音 + 两段震动 + 白脉冲 + 日志「走通了」）照旧全给 —— 重玩一座走通过的塔，
-            // 每次踩门都像又拿到一枚印记，与同一屏那句话说反（2026-11-29 焦点A 手感回归）。
-            if (r.first) {
-              Sound.play('relic');
-              vibrate([10, 30, 10, 30]);
-              Renderer.pulse();
-              log(`塔门开了：${r.tower.name} 走通了。`, 'gold');
-            } else {
-              Sound.play('door');
-              log(`「${r.tower.name}」的塔门开着——你已经走通过这座塔。`);
-            }
-          }
-          break;
-        }
-        // 矮塔第一层的下楼：退出这座塔，回塔群重选（进度从这座塔第 1 层重来）。
-        // 这是「打不动守门的轮」时唯一的退路，所以出去这一下必须有一句话，
-        // 不能只是面板重新铺一遍（玩家会以为自己误触了什么）。
-        if (ev.at && ev.at.towerExit) {
-          const ex = Engine.towerExit();
-          const nm = ex && ex.tower ? ex.tower.name : '这座塔';
-          // 进塔那一下有 `Sound.play('door')`（塔群卡片点击处），退塔这一下原先全静音：
-          // 唯一一条退路踩下去只是整屏换成塔群，静音/戴耳机时等于「点了没反应」。
-          // 全作「门」这一族动作都是 door 音（进塔 / 上楼 / 开黄门），这里对齐，别自创一种。
-          Sound.play('door');
-          vibrate([8, 18, 8]);
-          log(`你退出了「${nm}」。`, 'gold');
-          openTower(`<b>你退出了「${nm}」</b><br>塔门在身后合上：再进来，这座塔从门厅重来——怪、钥匙、塔里捡的和金币都归位。`);
-          break;
-        }
-        // 惜挡之环：这一层一次格挡都没动，走的时候补了一笔钱——当场说明白，别让它悄悄进账
-        if (ev.at && ev.at.gold > 0) {
-          log(`惜挡之环：这一层没动格挡，上楼时留下 ${ev.at.gold} 金币。`, 'gold');
-          Renderer.addFloat(`+${ev.at.gold}💰`, Engine.state().x * T + T / 2, Engine.state().y * T - 8, '#e8c46a');
-        }
-        enterFloor(false);
+        handleFloorEvent(ev);
         break;
+      case 'stairAsk':
+        openStairAsk(ev);
+        return;
       case 'story':
         Sound.play('pick');
         if (ev.msg) log(ev.msg, 'good');
@@ -5511,6 +5616,12 @@
       // `code-test` 有「Esc 不许接到 prep 的选卡」守着，别再挂回去。
       if (el.prepOverlay.classList.contains('show')) {
         if (/^[1-9]$/.test(e.key)) { e.preventDefault(); pickPrepByKey(Number(e.key)); }
+        return;
+      }
+      // 楼梯口：↑/Enter 上楼，↓/Esc 留在这一层（与底部两个按钮一一对应）
+      if (el.stairOverlay.classList.contains('show')) {
+        if (e.key === 'Enter' || e.key === 'ArrowUp') { e.preventDefault(); stairChoose(true); }
+        else if (e.key === 'Escape' || e.key === 'Backspace' || e.key === 'ArrowDown') { e.preventDefault(); stairChoose(false); }
         return;
       }
       if (el.dialogOverlay.classList.contains('show') || typing) {
@@ -5828,6 +5939,9 @@
       confirmCb = null;
       if (cb) cb();
     });
+    // 楼梯口确认：两个按钮都不做「点遮罩关闭」——必须明确选一次
+    $('ssStay').addEventListener('click', () => stairChoose(false));
+    $('ssGo').addEventListener('click', () => stairChoose(true));
     $('gateClose').addEventListener('click', () => el.gateOverlay.classList.remove('show'));
     $('btnAgain').addEventListener('click', () => {
       el.endOverlay.classList.remove('show', 'death-mode');
@@ -6040,7 +6154,7 @@
 
   // 遮罩是否完全盖住画布（盖住时暂停重绘）
   const FULL_OVERLAYS = ['startOverlay', 'dialogOverlay', 'shopOverlay', 'boardOverlay',
-    'codexOverlay', 'cfgOverlay', 'hintBookOverlay', 'choiceOverlay', 'altarOverlay', 'heartOverlay', 'vowOverlay', 'eventOverlay', 'gateOverlay', 'echoOverlay', 'endOverlay', 'resetConfirmOverlay', 'collectionOverlay', 'prepOverlay',
+    'codexOverlay', 'cfgOverlay', 'hintBookOverlay', 'choiceOverlay', 'altarOverlay', 'heartOverlay', 'vowOverlay', 'eventOverlay', 'gateOverlay', 'echoOverlay', 'endOverlay', 'resetConfirmOverlay', 'collectionOverlay', 'prepOverlay', 'stairOverlay',
     // 「另一页在玩」：整屏遮罩 + 两个按钮，与速查卡 / 重置确认同一类。
     // 它从加进 index.html 那天就漏登记了——页面这时已经停止保存，方向键却还替玩家往前走，
     // 走了的路一条都进不了档（进度丢失）。加新浮层一律先看这份名单。
@@ -6781,7 +6895,7 @@
     // 只认本地预览（js/devgate.js）：上线域名上这个 hash 不再能把人一步送到任意楼层。
     // 写成「门必须在且判为本地」——门没加载到时宁可当线上（fail-closed），不能默认放行。
     const demo = window.DevGate && DevGate.local()
-      ? /demo=(\d+),(\d+),(\d+)(?:,(\d+))?/.exec(location.hash || '')
+      ? /demo=(\d+),(\d+),(\d+)(?:,(\d+))?(?:,(\d+))?(?:,(\d+))?(?:,(\d+))?/.exec(location.hash || '')
       : null;
     if (demo) {
       Engine.newGame(null, demo[4] ? { seed: +demo[4] } : undefined);
@@ -6790,6 +6904,12 @@
       st.floor = +demo[1];
       st.x = +demo[2];
       st.y = +demo[3];
+      // 2026-12-04：截图/探针需要「这一层该有的强度」，否则小数值世界里
+      // 高层的玩家还是锈塔的 1 攻 1 防，战前面板会直接判「打不过」而不出按钮。
+      // 只给可选的三段：atk, def, hp（maxHp 跟着 hp 走）。正常玩家不会带这三段。
+      if (demo[5]) st.atk = +demo[5];
+      if (demo[6]) st.def = +demo[6];
+      if (demo[7]) { st.hp = +demo[7]; st.maxHp = Math.max(st.maxHp, st.hp); }
       el.startOverlay.classList.remove('show');
       RefreshFloorDirect();
     }

@@ -69,82 +69,82 @@ window.GAME_DATA = (function () {
     // 玩家攻防和的 ±15%，保证两种加点都有对象。
     // 旧世界的 A~V 六只保留（engine-test 旧世界快照、图鉴、影子勇者都引用），数值不动。
     // ================================================================
-    A: { name: '蝙蝠', emoji: '🦇', hp: 42, atk: 20, def: 1, gold: 3, exp: 2, kind: '兽', trait: 'first' },
-    B: { name: '史莱姆', emoji: '🦠', hp: 78, atk: 25, def: 4, gold: 5, exp: 4, kind: '异' },
-    C: { name: '骷髅兵', emoji: '💀', hp: 110, atk: 37, def: 6, gold: 8, exp: 6, kind: '亡' },
-    D: { name: '僵尸', emoji: '🧟', hp: 148, atk: 47, def: 9, gold: 12, exp: 10, kind: '亡' },
-    E: { name: '石像鬼', emoji: '🗿', hp: 210, atk: 60, def: 15, gold: 20, exp: 16, kind: '构' },
-    W: { name: '怨灵', emoji: '👻', hp: 126, atk: 42, def: 6, gold: 16, exp: 16, kind: '亡', trait: 'magic' },
-    F: { name: '狼人', emoji: '🐺', hp: 265, atk: 52, def: 19, gold: 30, exp: 24, kind: '兽', trait: 'double' },
-    H: { name: '骷髅队长', emoji: '🪖', hp: 340, atk: 77, def: 25, gold: 40, exp: 30, kind: '亡' },
-    V: { name: '吸血鬼', emoji: '🧛', hp: 360, atk: 77, def: 21, gold: 45, exp: 34, kind: '亡' },
-    I: { name: '锈犬', emoji: '🐕', hp: 156, atk: 60, def: 7, gold: 24, exp: 17, kind: '兽', trait: 'first', deep: true },
-    R: { name: '提灯僧', emoji: '🏮', hp: 480, atk: 100, def: 30, gold: 58, exp: 65, kind: '亡', deep: true },
-    1: { name: '空甲', emoji: '🛡️', hp: 359, atk: 109, def: 16, gold: 40, exp: 27, kind: '构', deep: true },
-    2: { name: '锁虫', emoji: '🪱', hp: 364, atk: 58, def: 17, gold: 27, exp: 19, kind: '异', deep: true },
-    3: { name: '无面者', emoji: '👤', hp: 393, atk: 155, def: 20, gold: 33, exp: 23, kind: '魂', trait: 'magic', deep: true },
-    4: { name: '灰烬祭司', emoji: '🧙', hp: 427, atk: 116, def: 18, gold: 42, exp: 29, kind: '亡', trait: 'first', deep: true },
-    5: { name: '锈王', emoji: '👑', hp: 1168, atk: 134, def: 28, gold: 44, exp: 30, kind: '兽', trait: 'double', deep: true },
-    6: { name: '守名人', emoji: '🗿', hp: 65, atk: 101, def: 99, gold: 46, exp: 31, kind: '构', trait: 'solid', deep: true },
+    A: { name: '蝙蝠', emoji: '🦇', hp: 2, atk: 2, def: 0, gold: 1, exp: 1, kind: '兽', trait: 'first' },
+    B: { name: '史莱姆', emoji: '🦠', hp: 4, atk: 2, def: 0, gold: 1, exp: 1, kind: '异' },
+    C: { name: '骷髅兵', emoji: '💀', hp: 6, atk: 4, def: 1, gold: 1, exp: 1, kind: '亡' },
+    D: { name: '僵尸', emoji: '🧟', hp: 7, atk: 5, def: 1, gold: 1, exp: 1, kind: '亡' },
+    E: { name: '石像鬼', emoji: '🗿', hp: 10, atk: 6, def: 2, gold: 2, exp: 2, kind: '构' },
+    W: { name: '怨灵', emoji: '👻', hp: 6, atk: 4, def: 1, gold: 2, exp: 2, kind: '亡', trait: 'magic' },
+    F: { name: '狼人', emoji: '🐺', hp: 13, atk: 5, def: 2, gold: 3, exp: 2, kind: '兽', trait: 'double' },
+    H: { name: '骷髅队长', emoji: '🪖', hp: 17, atk: 8, def: 2, gold: 4, exp: 3, kind: '亡' },
+    V: { name: '吸血鬼', emoji: '🧛', hp: 18, atk: 8, def: 2, gold: 4, exp: 3, kind: '亡' },
+    I: { name: '锈犬', emoji: '🐕', hp: 4, atk: 8, def: 3, gold: 3, exp: 2, kind: '兽', trait: 'first', deep: true },
+    R: { name: '提灯僧', emoji: '🏮', hp: 24, atk: 10, def: 3, gold: 6, exp: 6, kind: '亡', deep: true },
+    1: { name: '空甲', emoji: '🛡️', hp: 5, atk: 19, def: 35, gold: 6, exp: 5, kind: '构', deep: true },
+    2: { name: '锁虫', emoji: '🪱', hp: 4, atk: 11, def: 9, gold: 3, exp: 3, kind: '异', deep: true },
+    3: { name: '无面者', emoji: '👤', hp: 4, atk: 3, def: 20, gold: 5, exp: 4, kind: '魂', trait: 'magic', deep: true },
+    4: { name: '灰烬祭司', emoji: '🧙', hp: 6, atk: 20, def: 39, gold: 6, exp: 5, kind: '亡', trait: 'first', deep: true },
+    5: { name: '锈王', emoji: '👑', hp: 8, atk: 23, def: 43, gold: 6, exp: 5, kind: '兽', trait: 'double', deep: true },
+    6: { name: '守名人', emoji: '🗿', hp: 10, atk: 20, def: 51, gold: 6, exp: 5, kind: '构', trait: 'solid', deep: true },
 
     // ---- 锈塔（1–5 层）｜玩家到达：攻 10→54 / 防 10→41 ----
     // 锈鼠 = 猎犬兼偷袭者（first）：第 1 层教「先攻」。
-    t: { name: '锈鼠', emoji: '🐀', hp: 44, atk: 33, def: 2, gold: 10, exp: 8, kind: '兽', trait: 'first' },
+    t: { name: '锈鼠', emoji: '🐀', hp: 4, atk: 2, def: 0, gold: 1, exp: 1, kind: '兽', trait: 'first' },
     // 铁屑虫 = 猎犬：攻高防低，加攻一回合解决。
-    i: { name: '铁屑虫', emoji: '🐛', hp: 95, atk: 50, def: 4, gold: 14, exp: 10, kind: '异' },
+    i: { name: '铁屑虫', emoji: '🐛', hp: 4, atk: 6, def: 0, gold: 2, exp: 2, kind: '异' },
     // 咬铁 = 甲虫：血多攻低防高，堆防到 60 以上就零伤。
-    z: { name: '咬铁', emoji: '⚙️', hp: 221, atk: 42, def: 11, gold: 15, exp: 11, kind: '构' },
+    z: { name: '咬铁', emoji: '⚙️', hp: 8, atk: 7, def: 2, gold: 2, exp: 2, kind: '构' },
     // 锈壳 = 石像（solid）：血极少但每回合只掉 1 点，防堆过 58 就白送。
-    '{': { name: '锈壳', emoji: '🦀', hp: 54, atk: 38, def: 28, gold: 16, exp: 11, kind: '构', trait: 'solid' },
+    '{': { name: '锈壳', emoji: '🦀', hp: 8, atk: 4, def: 9, gold: 3, exp: 2, kind: '构', trait: 'solid' },
     // 锈牙 = 拳手（double）：血厚攻高，硬打亏，第 4–5 层才出现。
-    '}': { name: '锈牙', emoji: '🦷', hp: 468, atk: 83, def: 11, gold: 19, exp: 13, kind: '兽', trait: 'double' },
+    '}': { name: '锈牙', emoji: '🦷', hp: 8, atk: 11, def: 10, gold: 3, exp: 3, kind: '兽', trait: 'double' },
 
     // ---- 灰塔（6–13 层）｜玩家到达：攻 25→73 / 防 20→41 ----
     // 灰蛾 = 猎犬兼偷袭者。
-    e: { name: '灰蛾', emoji: '🪰', hp: 63, atk: 38, def: 3, gold: 14, exp: 10, kind: '异', trait: 'first' },
+    e: { name: '灰蛾', emoji: '🪰', hp: 4, atk: 4, def: 0, gold: 2, exp: 1, kind: '异', trait: 'first' },
     // 炉壳 = 甲虫。
-    q: { name: '炉壳', emoji: '🪨', hp: 207, atk: 39, def: 9, gold: 18, exp: 13, kind: '构' },
+    q: { name: '炉壳', emoji: '🪨', hp: 4, atk: 6, def: 0, gold: 2, exp: 2, kind: '构' },
     // 灰烬僧 = 法师（magic）：无视防御，只能加攻。
-    ',': { name: '灰烬僧', emoji: '🧙', hp: 199, atk: 93, def: 10, gold: 21, exp: 14, kind: '亡', trait: 'magic' },
+    ',': { name: '灰烬僧', emoji: '🧙', hp: 4, atk: 2, def: 5, gold: 3, exp: 2, kind: '亡', trait: 'magic' },
     // 灰壳 = 石像（solid）。
-    ':': { name: '灰壳', emoji: '🪹', hp: 51, atk: 37, def: 28, gold: 20, exp: 14, kind: '构', trait: 'solid' },
+    ':': { name: '灰壳', emoji: '🪹', hp: 7, atk: 3, def: 8, gold: 3, exp: 2, kind: '构', trait: 'solid' },
     // 炉爪 = 拳手（double）。
-    ';': { name: '炉爪', emoji: '🔥', hp: 475, atk: 80, def: 12, gold: 24, exp: 17, kind: '异', trait: 'double' },
+    ';': { name: '炉爪', emoji: '🔥', hp: 8, atk: 10, def: 10, gold: 3, exp: 3, kind: '异', trait: 'double' },
 
     // ---- 钟塔（14–26 层）｜玩家到达：攻 31→107 / 防 26→58 ----
     // 摆锤 = 猎犬。
-    w: { name: '摆锤', emoji: '⚖️', hp: 87, atk: 44, def: 4, gold: 19, exp: 13, kind: '构' },
+    w: { name: '摆锤', emoji: '⚖️', hp: 4, atk: 6, def: 0, gold: 2, exp: 2, kind: '构' },
     // 停摆鸦 = 偷袭者（first）。
-    g: { name: '停摆鸦', emoji: '🐦', hp: 131, atk: 51, def: 5, gold: 22, exp: 15, kind: '亡', trait: 'first' },
+    g: { name: '停摆鸦', emoji: '🐦', hp: 4, atk: 6, def: 1, gold: 2, exp: 2, kind: '亡', trait: 'first' },
     // 钟壳 = 甲虫。
-    '[': { name: '钟壳', emoji: '🔔', hp: 292, atk: 45, def: 13, gold: 24, exp: 17, kind: '构' },
+    '[': { name: '钟壳', emoji: '🔔', hp: 4, atk: 9, def: 5, gold: 3, exp: 3, kind: '构' },
     // 钟妖僧 = 法师。
-    ']': { name: '钟妖僧', emoji: '🕰️', hp: 317, atk: 141, def: 16, gold: 30, exp: 21, kind: '亡', trait: 'magic' },
+    ']': { name: '钟妖僧', emoji: '🕰️', hp: 6, atk: 2, def: 16, gold: 4, exp: 4, kind: '亡', trait: 'magic' },
     // 齿轮人 = 石像（solid）。
-    '^': { name: '齿轮人', emoji: '🔩', hp: 53, atk: 44, def: 42, gold: 28, exp: 19, kind: '构', trait: 'solid' },
+    '^': { name: '齿轮人', emoji: '🔩', hp: 7, atk: 6, def: 16, gold: 4, exp: 3, kind: '构', trait: 'solid' },
     // 发条犬 = 拳手（double）。
-    '_': { name: '发条犬', emoji: '🐕‍🦺', hp: 696, atk: 89, def: 17, gold: 34, exp: 23, kind: '构', trait: 'double' },
+    '_': { name: '发条犬', emoji: '🐕‍🦺', hp: 8, atk: 14, def: 22, gold: 5, exp: 4, kind: '构', trait: 'double' },
 
     // ---- 无名塔（27–46 层）｜玩家到达：攻 41→150 / 防 35→72 ----
     // 旧八只（I/R/1~6）继续用，补六种让「加攻/加防/加血」在后段仍有取舍。
     // 铁蜂 = 猎犬。
-    '`': { name: '铁蜂', emoji: '🐝', hp: 117, atk: 54, def: 5, gold: 22, exp: 16, kind: '异', deep: true },
+    '`': { name: '铁蜂', emoji: '🐝', hp: 4, atk: 8, def: 0, gold: 2, exp: 2, kind: '异', deep: true },
     // 石俑 = 石像（solid）。
-    '%': { name: '石俑', emoji: '🗿', hp: 50, atk: 60, def: 50, gold: 30, exp: 21, kind: '构', trait: 'solid', deep: true },
+    '%': { name: '石俑', emoji: '🗿', hp: 7, atk: 9, def: 19, gold: 4, exp: 3, kind: '构', trait: 'solid', deep: true },
     // 刻痕兽 = 甲虫（血极厚，防高）。
-    '+': { name: '刻痕兽', emoji: '🪵', hp: 584, atk: 81, def: 30, gold: 36, exp: 25, kind: '兽', deep: true },
+    '+': { name: '刻痕兽', emoji: '🪵', hp: 8, atk: 16, def: 26, gold: 5, exp: 5, kind: '兽', deep: true },
     // 香灰僧 = 法师。
-    '-': { name: '香灰僧', emoji: '📿', hp: 494, atk: 179, def: 25, gold: 38, exp: 26, kind: '亡', trait: 'magic', deep: true },
+    '-': { name: '香灰僧', emoji: '📿', hp: 6, atk: 3, def: 30, gold: 6, exp: 5, kind: '亡', trait: 'magic', deep: true },
     // 碑犬 = 拳手（double）。
-    '=': { name: '碑犬', emoji: '🐺', hp: 1274, atk: 143, def: 31, gold: 47, exp: 32, kind: '兽', trait: 'double', deep: true },
+    '=': { name: '碑犬', emoji: '🐺', hp: 8, atk: 25, def: 49, gold: 6, exp: 5, kind: '兽', trait: 'double', deep: true },
     // 锁鼠 = 偷袭者（first）。
-    '*': { name: '锁鼠', emoji: '🐀', hp: 400, atk: 108, def: 34, gold: 30, exp: 30, kind: '兽', trait: 'first', deep: true },
+    '*': { name: '锁鼠', emoji: '🐀', hp: 20, atk: 11, def: 3, gold: 3, exp: 3, kind: '兽', trait: 'first', deep: true },
 
     // ---- 章节 Boss：每位守一道锁，也守着上楼的唯一一条路 ----
     // 命名（2026-11-28）：name 是塔给的「活计名」（锁上的称呼，战斗面板/图鉴尾部用它），
     // title 开头补真名——玩家在开打前就知道锁里是谁，打完他才会用自己的名字说话。
     N: {
-      name: '墨妖', emoji: '📖', hp: 590, atk: 116, def: 20, gold: 200, exp: 90, boss: true, kind: '锁',
+      name: '墨妖', emoji: '📖', hp: 40, atk: 15, def: 10, gold: 18, exp: 14, boss: true, kind: '锁',
       title: '抄名的 · 第二位工匠 · 名册之锁', story: 'bossYan', after: 'afterYan', chapter: 1,
       defeat: '名册合上了。纸页自己翻到最后一页，又慢慢停住。',
       // 战中一句（2026-11-28 用户口径：一场最多说一次，不要一掉血就开口）。
@@ -157,7 +157,7 @@ window.GAME_DATA = (function () {
       ],
     },
     Z: {
-      name: '魔王', emoji: '🐉', hp: 750, atk: 138, def: 25, gold: 300, exp: 180, boss: true, kind: '锁',
+      name: '魔王', emoji: '🐉', hp: 44, atk: 19, def: 18, gold: 24, exp: 18, boss: true, kind: '锁',
       title: '守炉的 · 第一位工匠 · 炉心之锁', story: 'bossJu', after: 'afterJu', chapter: 2,
       defeat: '魔王散成六盏灯，一层一层落了下去。',
       midLines: [
@@ -168,7 +168,7 @@ window.GAME_DATA = (function () {
       ],
     },
     Y: {
-      name: '钟妖', emoji: '🔔', hp: 980, atk: 210, def: 32, gold: 420, exp: 200, boss: true, kind: '锁',
+      name: '钟妖', emoji: '🔔', hp: 48, atk: 25, def: 32, gold: 30, exp: 22, boss: true, kind: '锁',
       title: '看钟的 · 第四位工匠 · 时辰之锁', story: 'bossDuo', after: 'afterDuo', chapter: 3,
       defeat: '钟声停了。整座塔安静得能听见灰尘落下。',
       midLines: [
@@ -179,7 +179,7 @@ window.GAME_DATA = (function () {
       ],
     },
     U: {
-      name: '碑魔', emoji: '🪶', hp: 1610, atk: 287, def: 38, gold: 600, exp: 260, boss: true, kind: '锁',
+      name: '碑魔', emoji: '🪶', hp: 170, atk: 42, def: 48, gold: 40, exp: 28, boss: true, kind: '锁',
       title: '刻碑的 · 第五位工匠 · 无名之锁', story: 'bossHeng', after: 'afterHeng', chapter: 4, finalBoss: true,
       defeat: '刻刀落在桌上。刀刃还是朝着门。',
       midLines: [
@@ -193,7 +193,7 @@ window.GAME_DATA = (function () {
     // 它们不是工匠，是那三座矮塔的门。打倒一个，主塔的锁就松一分。
     // 数值只服务各自那座 3 层小塔（塔内独立成长，不带进下一座塔）。
     7: {
-      name: '锈门', emoji: '⚙️', hp: 510, atk: 127, def: 17, gold: 120, exp: 80, boss: true, kind: '构',
+      name: '锈门', emoji: '⚙️', hp: 36, atk: 14, def: 14, gold: 20, exp: 14, boss: true, kind: '构',
       tower: 'rust', title: '锈塔 · 第一座 · 啮合', epithet: '啮合', story: 'bossRust', after: 'afterRust',
       defeat: '锈门散成一地铁锈。门框空着，风穿过去。',
       midLines: [
@@ -204,7 +204,7 @@ window.GAME_DATA = (function () {
       ],
     },
     8: {
-      name: '灰门', emoji: '🕳️', hp: 580, atk: 178, def: 20, gold: 220, exp: 150, boss: true, kind: '亡',
+      name: '灰门', emoji: '🕳️', hp: 36, atk: 13, def: 18, gold: 24, exp: 18, boss: true, kind: '亡',
       tower: 'ash', title: '灰塔 · 第二座 · 余温', epithet: '余温', story: 'bossAsh', after: 'afterAsh',
       defeat: '灰门塌成一捧冷灰。灰里有一枚没烧完的钥匙。',
       midLines: [
@@ -215,7 +215,7 @@ window.GAME_DATA = (function () {
       ],
     },
     9: {
-      name: '钟门', emoji: '⏱️', hp: 930, atk: 106, def: 31, gold: 320, exp: 220, boss: true, kind: '异',
+      name: '钟门', emoji: '⏱️', hp: 36, atk: 19, def: 32, gold: 28, exp: 22, boss: true, kind: '异',
       tower: 'bell', title: '钟塔 · 第三座 · 停摆', epithet: '停摆', story: 'bossBell', after: 'afterBell',
       defeat: '钟门裂开，里面是一圈停住的秒针。',
       midLines: [
@@ -225,7 +225,7 @@ window.GAME_DATA = (function () {
         { title: '第三座 · 让', text: '钟门：我不拦你。我只是想看看，你上不上得去。' },
       ],
     },
-    G: { name: '老者', emoji: '🕯️', hp: 50, atk: 0, def: 5, gold: 0, exp: 0, ghost: true, kind: '魂' },
+    G: { name: '老者', emoji: '🕯️', hp: 3, atk: 0, def: 1, gold: 0, exp: 0, ghost: true, kind: '魂' },
   };
 
   // 怪物特性：决定「该加攻还是该加防」——图鉴、战斗面板、地图角标共用这一份
@@ -237,21 +237,21 @@ window.GAME_DATA = (function () {
   };
 
   const items = {
-    p: { name: '红药水', emoji: '🧪', type: 'hp', value: 160 },
-    P: { name: '蓝药水', emoji: '💧', type: 'hp', value: 420 },
-    h: { name: '圣水', emoji: '🍶', type: 'hp', value: 900 },
-    s: { name: '铁剑', emoji: '🗡️', type: 'atk', value: 2 },
-    d: { name: '铁盾', emoji: '🛡️', type: 'def', value: 2 },
-    a: { name: '精钢剑', emoji: '🗡️', type: 'atk', value: 4 },
-    b: { name: '秘银甲', emoji: '🛡️', type: 'def', value: 4 },
-    m: { name: '力量宝石', emoji: '💎', type: 'both', value: 2 },
-    c: { name: '魂晶', emoji: '💠', type: 'both', value: 3 },
+    p: { name: '红药水', emoji: '🧪', type: 'hp', value: 3 },
+    P: { name: '蓝药水', emoji: '💧', type: 'hp', value: 6 },
+    h: { name: '圣水', emoji: '🍶', type: 'hp', value: 10 },
+    s: { name: '铁剑', emoji: '🗡️', type: 'atk', value: 1 },
+    d: { name: '铁盾', emoji: '🛡️', type: 'def', value: 1 },
+    a: { name: '精钢剑', emoji: '🗡️', type: 'atk', value: 2 },
+    b: { name: '秘银甲', emoji: '🛡️', type: 'def', value: 2 },
+    m: { name: '力量宝石', emoji: '💎', type: 'both', value: 1 },
+    c: { name: '魂晶', emoji: '💠', type: 'both', value: 2 },
     // 红宝石 / 蓝宝石（2026-12-03 宝石经济）：经典魔塔的「加攻 / 加防」分家。
     // 没有这两颗，「先加攻还是先加防」从来不是一个问题——力量宝石两头都加，等于没得选。
     // 红宝石只在「踩到某只怪的临界」时值得拿；蓝宝石只在「堆过某只怪的攻」时值得拿。
     // 这是每层都能做的决定：先吃哪颗、留哪颗。
-    f: { name: '红宝石', emoji: '🔴', type: 'atk', value: 3 },
-    l: { name: '蓝宝石', emoji: '🔵', type: 'def', value: 3 },
+    f: { name: '红宝石', emoji: '🔴', type: 'atk', value: 2 },
+    l: { name: '蓝宝石', emoji: '🔵', type: 'def', value: 2 },
     k: { name: '黄钥匙', emoji: '🔑', type: 'key', key: 'y' },
     L: { name: '红钥匙', emoji: '🗝️', type: 'key', key: 'r' },
     J: { name: '工匠手记', emoji: '📜', type: 'story', flag: 'journal', story: 'journal' },
@@ -262,7 +262,7 @@ window.GAME_DATA = (function () {
     Q: { name: '层阶之钥', emoji: '🗝️', type: 'relic', relic: 'gate', story: 'gateLore' },
     j: { name: '半部盾谱', emoji: '📖', type: 'block', story: 'blockLore' },
     v: { name: '盾谱·后半', emoji: '📕', type: 'block2', story: 'blockLore2' },
-    o: { name: '一袋金币', emoji: '💰', type: 'gold', value: 400, story: 'coinBagLore' },
+    o: { name: '一袋金币', emoji: '💰', type: 'gold', value: 10, story: 'coinBagLore' },
   };
 
   // 遗物说明（HUD / 设置页 / 结算都用它）
@@ -275,12 +275,12 @@ window.GAME_DATA = (function () {
     // `takeMul` 是数值单源（2026-12-01 22:0x 收口）：引擎实战 / 引擎预估 / sim 三处都读它。
     // 之前是四份字面量 0.88，改一处另外三处不动 —— 与誓约那批「同型坑」一模一样（见 D.vows）。
     ward: { name: '守誓之盾', emoji: '🛡️', short: '盾', desc: '每场战斗承伤 −12%', takeMul: 0.88, at: 'O', tail: ' · 回声 · 柱后的盾' },
-    edge: { name: '断刃之锋', emoji: '🗡️', short: '刃', desc: '攻击 +6（拾取时结算）', at: 'S', tail: ' · 第一道锁 · 锁前的断剑' },
+    edge: { name: '断刃之锋', emoji: '🗡️', short: '刃', desc: '攻击 +2（拾取时结算）', at: 'S', tail: ' · 第一道锁 · 锁前的断剑' },
     ember: { name: '余烬灯芯', emoji: '🔥', short: '烬', desc: '每次击杀回复 2% 生命（至少 4）' },
     // 前八位勇者留下的行李：地图上每一处 `X` 都是一个三选一堆
-    steel: { name: '鸦的铁腕', emoji: '🦾', short: '腕', desc: '攻击 +3、防御 +3', at: 'X' },
+    steel: { name: '鸦的铁腕', emoji: '🦾', short: '腕', desc: '攻击 +1、防御 +1', at: 'X' },
     thrift: { name: '川的账本', emoji: '📒', short: '账', desc: '商店价格 −25%', at: 'X' },
-    vigor: { name: '岩的灯油', emoji: '🏺', short: '油', desc: '每次升级额外 +80 生命', at: 'X' },
+    vigor: { name: '岩的灯油', emoji: '🏺', short: '油', desc: '每次升级额外 +2 生命', at: 'X' },
     // desc 说的必须是「拿到之后你多了什么」——旧的「直接获得窥探之镜」在玩家手里已经是镜子时
     // 读起来是个循环（它就是那面镜子）。
     // 2026-11-18 03:5x 更正：上一条改口写成「地图上标出预计伤害」，也是假话——地图上什么都不画
@@ -289,7 +289,7 @@ window.GAME_DATA = (function () {
     // 长度守商店货架副标题的单行预算（98px @360）：这行字直接进 .si-tip，
     // 写长一点就会被省略号吃掉——「每只怪的」四个字 2026-11-18 实测把这条断言顶红。
     scout: { name: '无名之镜', emoji: '🔍', short: '镜', desc: '解锁怪物图鉴' },
-    heart: { name: '塔心石', emoji: '💗', short: '心', desc: '生命上限 +300（带走时结算）', at: 'K', tail: ' · 锁芯 · 三盏灯中央' },
+    heart: { name: '塔心石', emoji: '💗', short: '心', desc: '生命上限 +3（带走时结算）', at: 'K', tail: ' · 锁芯 · 三盏灯中央' },
     gate: { name: '层阶之钥', emoji: '🗝️', short: '钥', desc: '在走过的楼层间跳；头一次还能往前开一层，代价是那层两件最好的东西被封住', at: 'Q', tail: ' · 外圈 · 长柄旧钥匙' },
     cross: { name: '旧十字架', emoji: '✝️', short: '架', desc: '对亡灵类（骷髅、僵尸、怨灵、吸血鬼…）伤害 ×1.5', at: 'X' },
     coin: { name: '幸运金币', emoji: '🪙', short: '币', desc: '战斗获得的金币 ×2', at: 'X' },
@@ -314,13 +314,13 @@ window.GAME_DATA = (function () {
   const rings = {
     ledger:   { cat: 'ember', name: '名册之环', emoji: '📖', short: '册', chapter: 1, desc: '每击败 10 只怪额外 +1 余烬' },
     lamp:     { cat: 'heal', name: '借灯之环', emoji: '🕯️', short: '灯', chapter: 1, desc: '每上一层回复 5% 生命' },
-    coin:     { cat: 'resource', name: '铜币之环', emoji: '🪙', short: '币', chapter: 1, desc: '立刻获得 280 金币' },
+    coin:     { cat: 'resource', name: '铜币之环', emoji: '🪙', short: '币', chapter: 1, desc: '立刻获得 20 金币' },
     keyring:  { cat: 'resource', name: '钥匙之环', emoji: '🔑', short: '钥', chapter: 1, desc: '立刻获得 2 黄钥匙、1 红钥匙' },
 
     parry:    { cat: 'rule', name: '断刃之环', emoji: '🗡️', short: '断', chapter: 2, desc: '格挡时承伤 ×0.45（原 ×0.55）' },
     cinder:   { cat: 'heal', name: '灰烬之环', emoji: '🔥', short: '灰', chapter: 2, desc: '每次击杀回复 0.7% 生命（至少 2）' },
     thrift2:  { cat: 'rule', name: '账期之环', emoji: '📉', short: '账', chapter: 2, desc: '商店价格再 −25%' },
-    vitality: { cat: 'heal', name: '灯油之环', emoji: '🏺', short: '油', chapter: 2, desc: '生命上限 +240，并回复 240' },
+    vitality: { cat: 'heal', name: '灯油之环', emoji: '🏺', short: '油', chapter: 2, desc: '生命上限 +3，并回复 3' },
 
     bell:     { cat: 'rule', name: '停钟之环', emoji: '🔔', short: '钟', chapter: 3, desc: 'Boss 战承伤 −15%' },
     stair:    { cat: 'heal', name: '回廊之环', emoji: '🪜', short: '廊', chapter: 3, desc: '每上一层额外回复 4% 生命' },
@@ -329,7 +329,7 @@ window.GAME_DATA = (function () {
 
     seventh:  { cat: 'ember', name: '第七格之环', emoji: '✍️', short: '格', chapter: 4, desc: '名字刻得更深：通关额外 +3 余烬；本局一次没回头（没重来本层）再 +3' },
     chisel:   { cat: 'ember', name: '刻刀之环', emoji: '🪶', short: '刀', chapter: 4, desc: '通关额外 +4 余烬' },
-    heart:    { cat: 'rule', name: '塔心之环', emoji: '💗', short: '心', chapter: 4, desc: '带走塔心石多 +100 上限；放下再多 +3 余烬' },
+    heart:    { cat: 'rule', name: '塔心之环', emoji: '💗', short: '心', chapter: 4, desc: '带走塔心石多 +2 上限；放下再多 +3 余烬' },
     oath:     { cat: 'ember', name: '守誓之环', emoji: '📿', short: '誓', chapter: 4, desc: '通关额外 +3 余烬；带着誓约通关再 +2' },
 
     // ---- 扩容池（P-3）：每章 4→6 枚，每局抽 3，同一条锁配出不同的构筑 ----
@@ -340,9 +340,9 @@ window.GAME_DATA = (function () {
     scout2:   { cat: 'info', name: '窥探之环', emoji: '👁️', short: '窥', chapter: 2, desc: '立刻获得窥探之镜；顶栏常驻显示本层还剩几件东西没捡' },
 
     ledger2:  { cat: 'ember', name: '墨账之环', emoji: '📓', short: '墨', chapter: 3, desc: '每击败 10 只怪额外 +1 余烬，且击杀金币 +15%' },
-    vitality2:{ cat: 'heal', name: '深井之环', emoji: '💧', short: '井', chapter: 3, desc: '生命上限 +280，并回复 280' },
+    vitality2:{ cat: 'heal', name: '深井之环', emoji: '💧', short: '井', chapter: 3, desc: '生命上限 +3，并回复 3' },
 
-    coin2:    { cat: 'resource', name: '夜市之环', emoji: '🪙', short: '市', chapter: 4, desc: '立刻获得 380 金币' },
+    coin2:    { cat: 'resource', name: '夜市之环', emoji: '🪙', short: '市', chapter: 4, desc: '立刻获得 30 金币' },
     lamp2:    { cat: 'heal', name: '长明之环', emoji: '🕯️', short: '明', chapter: 4, desc: '每上一层回复 4% 生命' },
 
     // ---- 扩容池（每章 6→7，组合数 20→35）：只改资源与信息，不碰攻防 ----
@@ -353,12 +353,12 @@ window.GAME_DATA = (function () {
 
     // ---- 第二轮扩容（每章 7→8，组合数 35→56）：同样只改资源与规则，不碰攻防 ----
     tally:    { cat: 'resource', name: '刻痕之环', emoji: '🪢', short: '痕', chapter: 1, desc: '每击败 8 只怪，额外交给你一把黄钥匙' },
-    toll:     { cat: 'resource', name: '过路之环', emoji: '🎫', short: '路', chapter: 2, desc: '每次路遇结算后，额外获得 40 金币' },
+    toll:     { cat: 'resource', name: '过路之环', emoji: '🎫', short: '路', chapter: 2, desc: '每次路遇结算后，额外获得 4 金币' },
     tome:     { cat: 'resource', name: '名录之环', emoji: '📜', short: '录', chapter: 3, desc: '每击败一位章节锁匠，额外得到一把黄钥匙' },
-    quill:    { cat: 'ember', name: '落笔之环', emoji: '🪶', short: '笔', chapter: 4, desc: '通关额外 +2 余烬；剩的金币每 100 再 +1（最多 6）' },
+    quill:    { cat: 'ember', name: '落笔之环', emoji: '🪶', short: '笔', chapter: 4, desc: '通关额外 +2 余烬；剩的金币每 10 再 +1（最多 6）' },
 
     // ---- 第三轮扩容（每章 8→9，组合数 56→84）：避开已有 24 种效果，只补新维度 ----
-    notch:    { cat: 'resource', name: '刻数之环', emoji: '🗓', short: '数', chapter: 1, desc: '每走 100 步，额外获得 30 金币' },
+    notch:    { cat: 'resource', name: '刻数之环', emoji: '🗓', short: '数', chapter: 1, desc: '每走 100 步，额外获得 2 金币' },
     chain:    { cat: 'rule', name: '短链之环', emoji: '⛓', short: '链', chapter: 2, desc: '商店训练不再越买越贵（涨价阶梯取消）' },
     bulwark:  { cat: 'heal', name: '基石之环', emoji: '🧱', short: '基', chapter: 3, desc: '每层进入时生命低于三成，自动回复 15%' },
     finale:   { cat: 'ember', name: '终章之环', emoji: '📖', short: '终', chapter: 4, desc: '四位锁匠全倒时，通关额外 +3 余烬' },
@@ -372,7 +372,7 @@ window.GAME_DATA = (function () {
     // 一层里一次格挡都没动，上楼时补 90 金。它不改任何数值，只把
     // 「盾留给哪一场」这道判断从「保命」扩成「保命还是换钱」。
     // 没学盾谱拿不到这笔钱，所以候选池里直接滤掉（2026-11-26 起没有禁挡誓约）。
-    spare:    { cat: 'rule', name: '惜挡之环', emoji: '✋', short: '惜', chapter: 1, desc: '一整层没动用格挡，上楼时 +90 金币' },
+    spare:    { cat: 'rule', name: '惜挡之环', emoji: '✋', short: '惜', chapter: 1, desc: '一整层没动用格挡，上楼时 +9 金币' },
 
     // ---- 第六轮扩容（第 3 章 9→10）：最后一程唯一的「打多少算够」是一道明账 ——
     // 战意（决战减伤）原本要 25 / 40 只才吃档，第 10–12 层怪密度最高，
@@ -424,12 +424,12 @@ window.GAME_DATA = (function () {
       // 1 层先捡再打、2 层看血、3 层钥匙开主路、4 层花钱、5 层见门。
       // 层数按 5 / 8 / 13 / 20 递增，越往上越深：这是玩家能感觉到的「塔在长」。
       floors: [0, 1, 2, 3, 4], boss: '7', scene: 'gate',
-      start: { hp: 1000, maxHp: 1000, atk: 10, def: 10 },
+      start: { hp: 10, maxHp: 10, atk: 1, def: 1 },
       // 新手塔的经验按 ×4.5 结算：不是给数值开后门，是让「每 2~3 只怪升一级」的节奏
       // 在 5 层里走完（塔内独立成长，这个乘区不出这座塔）。
-      expMul: 4.5,
+      expMul: 2.5,
       enter: 'towerRust', clear: 'clearRust',
-      mark: { id: 'rust', name: '锈印', emoji: '⚙️', atk: 2, def: 2, maxHp: 150, desc: '下一座塔起始：攻 +2 / 防 +2 / 上限 +150' },
+      mark: { id: 'rust', name: '锈印', emoji: '⚙️', atk: 1, def: 1, maxHp: 2, desc: '下一座塔起始：攻 +1 / 防 +1 / 上限 +2' },
     },
     {
       id: 'ash', order: 2, name: '灰塔', kicker: '第二座 · 冷灰',
@@ -441,10 +441,10 @@ window.GAME_DATA = (function () {
       // 8 层。第一座「要算账」的塔：商店变成必需品，红门第一次出现，
       // 两条路只能选一条的题从这一塔开始每层都有。
       floors: [5, 6, 7, 8, 9, 10, 11, 12], boss: '8', scene: 'namewall',
-      start: { hp: 1200, maxHp: 1200, atk: 14, def: 12 },
+      start: { hp: 14, maxHp: 14, atk: 1, def: 1 },
       expMul: 1.5,
       enter: 'towerAsh', clear: 'clearAsh',
-      mark: { id: 'ash', name: '灰印', emoji: '🕳️', atk: 2, def: 2, maxHp: 150, desc: '下一座塔起始：攻 +2 / 防 +2 / 上限 +150' },
+      mark: { id: 'ash', name: '灰印', emoji: '🕳️', atk: 1, def: 1, maxHp: 2, desc: '下一座塔起始：攻 +1 / 防 +1 / 上限 +2' },
     },
     {
       id: 'bell', order: 3, name: '钟塔', kicker: '第三座 · 停摆',
@@ -456,10 +456,10 @@ window.GAME_DATA = (function () {
       // 13 层。全塔最长的一座矮塔，用来教「规划」：双环、红门、螺旋、
       // 封死一条入口的小屋——每层一道「怎么走才不亏」的题。
       floors: [13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25], boss: '9', scene: 'bell',
-      start: { hp: 1400, maxHp: 1400, atk: 18, def: 16 },
+      start: { hp: 18, maxHp: 18, atk: 2, def: 2 },
       expMul: 1,
       enter: 'towerBell', clear: 'clearBell',
-      mark: { id: 'bell', name: '钟印', emoji: '⏱️', atk: 3, def: 3, maxHp: 200, desc: '下一座塔起始：攻 +3 / 防 +3 / 上限 +200' },
+      mark: { id: 'bell', name: '钟印', emoji: '⏱️', atk: 1, def: 1, maxHp: 3, desc: '下一座塔起始：攻 +1 / 防 +1 / 上限 +3' },
     },
     {
       id: 'main', order: 4, name: '无名塔', kicker: '主塔 · 锁芯', main: true,
@@ -468,7 +468,7 @@ window.GAME_DATA = (function () {
       // 每段 5 层；最后一段 4 层，短一格是故意的——决战前不该再有一整层的缓冲。
       floors: [26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45],
       boss: 'U', scene: 'gate',
-      start: { hp: 1600, maxHp: 1600, atk: 22, def: 20 },
+      start: { hp: 22, maxHp: 22, atk: 2, def: 2 },
     },
   ];
   const towerOf = (floor) => towers.find((t) => t.floors.indexOf(floor) >= 0) || towers[towers.length - 1];
@@ -547,7 +547,7 @@ window.GAME_DATA = (function () {
       + '进下一座塔时攻防血与金币从头算，只有塔门留下的印记带得过去。');
     P.push(`${main.name} ${main.floors.length} 层，${titles(locks.length)}道锁在第 ${locks.join('、')} 层；`
       + `全开后，最后那道锁后面的窄梯通向隐藏层「${coreName || '锁芯'}」。`
-      + (deepAt >= 0 ? `第 ${floorNo(deepAt)} 层起的怪是同族的深色变体，脚下一圈细环——威胁类型不变，只是更硬。` : '')
+      + (deepAt >= 0 ? `第 ${floorNo(deepAt)} 层起的怪是同族的深色变体——威胁类型不变，只是更硬。` : '')
       + `商人在第 ${stallOf(main).join('、')} 层。`);
     P.push(`每层有一次格挡（戴某枚锁环可以两次）：挡这一场，承伤压到 ${b1 != null ? b1 + '%' : '一半多一点'}`
       + `${b2 != null ? `；读到后半部盾谱再压到 ${b2}%` : ''}。`
@@ -567,7 +567,11 @@ window.GAME_DATA = (function () {
   // 新前段按「每级约 3~4 只当层怪」重排，增量 15/25/30/38/44/50/56/82 平滑递增；
   // Lv.10 起的 450/740/…/3060 一字未动 —— 后段是平衡验证过的锚点，且总封顶不变，
   // 所以终局等级不受影响，只是前期的等级「发放时点」后移、断崖（40→245）摊平。
-  const levelExp = [15, 40, 70, 108, 152, 202, 258, 340, 450, 740, 1030, 1320, 1610, 1900, 2190, 2480, 2770, 3060];
+  // 小数值世界（2026-12-04）：怪物经验 1–6，升级需求同步压到 3–245。
+  // 曲线形状不变（前期 3~4 只一级，后期 6~8 只一级），只是把 4 位数的门槛收掉。
+  const levelExp = [5, 12, 22, 35, 52, 72, 96, 124, 156, 192, 232, 276, 324, 376, 432, 492, 556, 624];
+  // 每级成长（引擎与 sim 同读一份，别再各写一个 +3/+2/130）
+  const growth = { atk: 1, def: 1, defEvery: 2, maxHp: 3 };
 
   const floors = [
     {
@@ -598,19 +602,19 @@ window.GAME_DATA = (function () {
       tip: "两条竖厅，中间两颗齿根。左边直，右边肥。",
       map: [
         '###########',
-        '#....u...z#',
+        '#u.......z#',
         '#..#x###.##',
-        '#..#c###.##',
-        '#..#####.##',
-        '#......#i##',
+        '#..#c###i##',
+        '#..#####p##',
+        '#.....i#z##',
         '#..#.j.#p##',
-        '#z.#i.i#z##',
-        '##i#####p##',
-        '##p#.....##',
-        '##.#.d.#..#',
+        '#..#i.z#z##',
+        '##.#####p##',
+        '##.#.....##',
+        '##.#.d.#.i#',
         '##.#...#..#',
         '##.#####.##',
-        '#z...n...z#',
+        '#n.......z#',
         '###########',
       ],
     },
@@ -1682,8 +1686,8 @@ window.GAME_DATA = (function () {
     nameless: {
       name: '无名之誓', emoji: '🕳️', tag: '无名', tier: 't-abyss', accent: '#a99cf0',
       // onLock：四位锁匠倒下时各加一次（引擎与 sim 都读它）
-      onLock: { atk: 2, def: 2, maxHp: 200, healPct: 0.25 },
-      desc: '每击败一位锁匠：攻击/防御 +2、生命上限 +200，并回复 25% 生命', reward: 0, ember: 48,
+      onLock: { atk: 1, def: 1, maxHp: 3, healPct: 0.25 },
+      desc: '每击败一位锁匠：攻击/防御 +1、生命上限 +3，并回复 25% 生命', reward: 0, ember: 48,
       echo: '你立过无名：你把名字押上去，塔记着这笔押。',
     },
   };
@@ -1694,8 +1698,8 @@ window.GAME_DATA = (function () {
       id: 'smith', tier: 'a', name: '流浪铁匠', emoji: '🔨',
       text: '铁匠把锤子架在石头上：「磨刃伤身。」他说完就不再开口。',
       options: [
-        { label: '磨刃', tip: '攻击 +2，生命上限 −120', effect: { atk: 2, maxHp: -120 }, msg: '刃口亮了一线。你的手腕到现在还在抖。' },
-        { label: '把旧铁卖他', tip: '金币 +120', effect: { gold: 120 }, msg: '他把你的旧铁收进袋里，没还价。' },
+        { label: '磨刃', tip: '攻击 +1，生命上限 −1', effect: { atk: 1, maxHp: -1 }, msg: '刃口亮了一线。你的手腕到现在还在抖。' },
+        { label: '把旧铁卖他', tip: '金币 +12', effect: { gold: 12 }, msg: '他把你的旧铁收进袋里，没还价。' },
       ],
     },
     {
@@ -1711,15 +1715,15 @@ window.GAME_DATA = (function () {
       id: 'shrine', tier: 'a', name: '旧供桌', emoji: '🕯️',
       text: '供桌上的烛早就不点了，台上还摆着没烂完的干果。',
       options: [
-        { label: '把干果吃了', tip: '生命上限 +160', effect: { maxHp: 160 }, msg: '甜得发苦，你却吃完了。' },
-        { label: '连供盘一起拿走', tip: '金币 +90，防御 −1', effect: { gold: 90, def: -1 }, msg: '你没敢回头。' },
+        { label: '把干果吃了', tip: '生命上限 +2', effect: { maxHp: 2 }, msg: '甜得发苦，你却吃完了。' },
+        { label: '连供盘一起拿走', tip: '金币 +9，防御 −1', effect: { gold: 9, def: -1 }, msg: '你没敢回头。' },
       ],
     },
     {
       id: 'veteran', tier: 'a', name: '独臂老兵', emoji: '🪖',
       text: '老兵靠在楼梯口。他只剩一条手臂，却还在磨盾。',
       options: [
-        { label: '跟他学举盾', tip: '防御 +2，攻击 −1', effect: { def: 2, atk: -1 }, msg: '他没说名字，只教了你姿势。' },
+        { label: '跟他学举盾', tip: '防御 +1，攻击 −1', effect: { def: 1, atk: -1 }, msg: '他没说名字，只教了你姿势。' },
         { label: '讨教格挡', tip: '学会格挡（撞怪时有战备罗盘就自动挡，承伤 −45%）；若已会，防御 +1', effect: { block: true, def: 1 }, msg: '「盾不是拿来硬扛的。」他抬了一下手臂——你学会了**格挡**。' },
         { label: '听他说完', tip: '回复 10% 生命', effect: { healPct: 0.1 }, msg: '你听了很久。他说的其实是另一座塔。' },
       ],
@@ -1729,7 +1733,7 @@ window.GAME_DATA = (function () {
       text: '她摊开一包草：「能救命的，也能卖钱的。」',
       options: [
         { label: '当场喝掉', tip: '回复 30% 生命', effect: { healPct: 0.3 }, msg: '苦得能看见星星。' },
-        { label: '买一把红钥匙', tip: '金币 −130，红钥匙 +1', effect: { gold: -130, keys: { r: 1 } }, msg: '她把钥匙系在布条上递给你。' },
+        { label: '买一把红钥匙', tip: '金币 −13，红钥匙 +1', effect: { gold: -13, keys: { r: 1 } }, msg: '她把钥匙系在布条上递给你。' },
       ],
     },
     {
@@ -1744,7 +1748,7 @@ window.GAME_DATA = (function () {
       id: 'jug', tier: 'a', name: '漏水的陶罐', emoji: '🏺',
       text: '陶罐斜在台阶上，水从裂缝里一线一线地漏。罐底沉着几枚金币。',
       options: [
-        { label: '倒掉水，摸罐底', tip: '金币 +110，生命 −5%', effect: { gold: 110, hpPct: -0.05 }, msg: '水凉得刺骨。金币黏着泥，你数了很久。' },
+        { label: '倒掉水，摸罐底', tip: '金币 +11，生命 −5%', effect: { gold: 11, hpPct: -0.05 }, msg: '水凉得刺骨。金币黏着泥，你数了很久。' },
         { label: '就着裂缝喝一口', tip: '回复 20% 生命', effect: { healPct: 0.2 }, msg: '水有陶土味。喝完你才发现，裂缝那边也在渗。' },
       ],
     },
@@ -1752,7 +1756,7 @@ window.GAME_DATA = (function () {
       id: 'vent', tier: 'a', name: '墙里的风', emoji: '🌬️',
       text: '有一格砖是空的。凑近听，风从很深的地方上来，带着铁锈味。',
       options: [
-        { label: '把手伸进去', tip: '金币 +130，生命 −7%', effect: { gold: 130, hpPct: -0.07 }, msg: '你摸到一把潮的金币，也摸到一层薄锈。' },
+        { label: '把手伸进去', tip: '金币 +13，生命 −7%', effect: { gold: 13, hpPct: -0.07 }, msg: '你摸到一把潮的金币，也摸到一层薄锈。' },
         { label: '按着砖缝听到底', tip: '攻击 +1，用掉这一层的格挡', effect: { atk: 1, useBlock: 1 }, msg: '风从很深的地方上来，一直在数着什么。你跟着数了一遍，出手的节奏忽然清楚了——可这一路你都贴着墙，两只手都没空去举盾。' },
       ],
     },
@@ -1763,8 +1767,8 @@ window.GAME_DATA = (function () {
       id: 'scales', tier: 'a', name: '没人看的秤', emoji: '⚖️',
       text: '货摊空了，秤还立着。两个托盘一左一右：一边压着金币，一边压着块铁。秤杆是平的。',
       options: [
-        { label: '拿走金币', tip: '金币 +260，防御 −1', effect: { gold: 260, def: -1 }, msg: '金币离盘那一瞬，秤砸了下来。你护甲上多了一道口子。' },
-        { label: '拿走那块铁', tip: '防御 +2', effect: { def: 2 }, msg: '铁很凉。你把它塞进护甲夹层，正好卡住。' },
+        { label: '拿走金币', tip: '金币 +26，防御 −1', effect: { gold: 26, def: -1 }, msg: '金币离盘那一瞬，秤砸了下来。你护甲上多了一道口子。' },
+        { label: '拿走那块铁', tip: '防御 +1', effect: { def: 1 }, msg: '铁很凉。你把它塞进护甲夹层，正好卡住。' },
         { label: '两边都不动', tip: '回复 12% 生命', effect: { healPct: 0.12 }, msg: '你把手收回来。走的时候，秤还是平的。' },
       ],
     },
@@ -1773,8 +1777,8 @@ window.GAME_DATA = (function () {
       id: 'broker', tier: 'b', name: '赌命的商人', emoji: '🎩',
       text: '他掀开大衣，里面挂满别人的东西：「挑一件。价钱我们慢慢谈。」',
       options: [
-        { label: '用一只手换', tip: '攻击 +3，防御 −1', effect: { atk: 3, def: -1 }, msg: '他把你的护腕收进内袋。' },
-        { label: '花钱买平安', tip: '金币 −300，防御 +2', effect: { gold: -300, def: 2 }, msg: '他数钱的样子很认真。' },
+        { label: '用一只手换', tip: '攻击 +2，防御 −1', effect: { atk: 2, def: -1 }, msg: '他把你的护腕收进内袋。' },
+        { label: '花钱买平安', tip: '金币 −30，防御 +1', effect: { gold: -30, def: 1 }, msg: '他数钱的样子很认真。' },
         { label: '不换', tip: '什么也不发生', effect: {}, msg: '他耸耸肩，衣襟合上了。' },
       ],
     },
@@ -1791,14 +1795,14 @@ window.GAME_DATA = (function () {
       text: '栅栏后面有人。他不喊救命，只是看着你腰上的钥匙。',
       options: [
         { label: '放他出来', tip: '黄钥匙 +2', effect: { keys: { y: 2 } }, msg: '他没道谢，把两把钥匙塞进你手里就走了。' },
-        { label: '拿走他的东西', tip: '金币 +260，防御 −2', effect: { gold: 260, def: -2 }, msg: '他一直到你走远都没有出声。' },
+        { label: '拿走他的东西', tip: '金币 +26，防御 −1', effect: { gold: 26, def: -1 }, msg: '他一直到你走远都没有出声。' },
       ],
     },
     {
       id: 'mirror', tier: 'b', name: '镜中的自己', emoji: '🪞',
       text: '镜子里的你比你先一步抬手。它看起来比你更熟悉这座塔。',
       options: [
-        { label: '伸手碰它', tip: '攻击 +1、防御 +1，生命上限 −150', effect: { atk: 1, def: 1, maxHp: -150 }, msg: '镜子碎了。碎的那一半，比你轻。' },
+        { label: '伸手碰它', tip: '攻击 +1、防御 +1，生命上限 −2', effect: { atk: 1, def: 1, maxHp: -2 }, msg: '镜子碎了。碎的那一半，比你轻。' },
         { label: '绕开', tip: '回复 8% 生命', effect: { healPct: 0.08 }, msg: '你从镜框边上挤过去。' },
       ],
     },
@@ -1807,14 +1811,14 @@ window.GAME_DATA = (function () {
       text: '他坐在台阶上守着一盏灯：「替我看一会儿。就一会儿。」',
       options: [
         { label: '替他守夜', tip: '回复 35% 生命', effect: { healPct: 0.35 }, msg: '你坐了很久。灯没灭，你也没睡。' },
-        { label: '摇头上楼', tip: '生命 −60，通关余烬 +2', effect: { hp: -60, ember: 2 }, msg: '走出十几步，你听见灯灭了。' },
+        { label: '摇头上楼', tip: '生命 −6，通关余烬 +2', effect: { hp: -6, ember: 2 }, msg: '走出十几步，你听见灯灭了。' },
       ],
     },
     {
       id: 'crack', tier: 'b', name: '塔基的裂缝', emoji: '🕳️',
       text: '砖缝下面有东西在反光。伸手进去，能摸到不止一件。',
       options: [
-        { label: '伸手进去', tip: '金币 +320，生命 −12%', effect: { gold: 320, hpPct: -0.12 }, msg: '你摸到一枚戒指，也摸到了别的东西。' },
+        { label: '伸手进去', tip: '金币 +32，生命 −12%', effect: { gold: 32, hpPct: -0.12 }, msg: '你摸到一枚戒指，也摸到了别的东西。' },
         { label: '记下位置就走', tip: '通关余烬 +2', effect: { ember: 2 }, msg: '你在墙上刻了个记号。' },
       ],
     },
@@ -1822,7 +1826,7 @@ window.GAME_DATA = (function () {
       id: 'well', tier: 'b', name: '枯井', emoji: '🪣',
       text: '井口拿木板盖了一半，绳子还在，桶不见了。往下看，水面亮得像另一层楼。',
       options: [
-        { label: '顺着绳子下去', tip: '金币 +380，生命 −14%', effect: { gold: 380, hpPct: -0.14 }, msg: '井底有别人掉下的东西。爬上来时你的手在抖。' },
+        { label: '顺着绳子下去', tip: '金币 +38，生命 −14%', effect: { gold: 38, hpPct: -0.14 }, msg: '井底有别人掉下的东西。爬上来时你的手在抖。' },
         { label: '用黄钥匙把木板锁死', tip: '黄钥匙 −1，通关余烬 +3', effect: { keys: { y: -1 }, ember: 3 }, msg: '你把一把黄钥匙拧在盖板的铁环上。盖板落到底的声音在井里回了两遍——这一次，下面是封着的。' },
       ],
     },
@@ -1832,14 +1836,14 @@ window.GAME_DATA = (function () {
       text: '钟舌掉在你脚边，断口是新的。钟还挂着，像一个张着嘴的人。',
       options: [
         { label: '敲一下', tip: '生命 −8%，通关余烬 +3', effect: { hpPct: -0.08, ember: 3 }, msg: '钟声没有传出去。它在你胸腔里响。' },
-        { label: '把钟舌带走', tip: '金币 +280，防御 −2', effect: { gold: 280, def: -2 }, msg: '铜很沉。你走了两步，听见钟自己响了一下。' },
+        { label: '把钟舌带走', tip: '金币 +28，防御 −1', effect: { gold: 28, def: -1 }, msg: '铜很沉。你走了两步，听见钟自己响了一下。' },
       ],
     },
     {
       id: 'names', tier: 'c', name: '第七个名字', emoji: '✍️',
       text: '墙上空着一格，石灰还是新的。旁边放着半截粉笔。',
       options: [
-        { label: '刻一个假名', tip: '防御 +2，生命上限 −120', effect: { def: 2, maxHp: -120 }, msg: '你刻了一个谁也不是的名字。墙没有反应。' },
+        { label: '刻一个假名', tip: '防御 +1，生命上限 −1', effect: { def: 1, maxHp: -1 }, msg: '你刻了一个谁也不是的名字。墙没有反应。' },
         { label: '什么也不刻', tip: '回复 12% 生命', effect: { healPct: 0.12 }, msg: '你把粉笔放回原处，指尖白了一层。' },
       ],
     },
@@ -1847,7 +1851,7 @@ window.GAME_DATA = (function () {
       id: 'debt', tier: 'c', name: '掌柜的欠条', emoji: '📜',
       text: '一张欠条压在砖下，落款是「川」。金额那一栏空着，像故意留给后来的人。',
       options: [
-        { label: '替他还上', tip: '金币 −400，攻击 +3', effect: { gold: -400, atk: 3 }, msg: '你把金币压在欠条上。风把它们一起吹走了。' },
+        { label: '替他还上', tip: '金币 −40，攻击 +2', effect: { gold: -40, atk: 2 }, msg: '你把金币压在欠条上。风把它们一起吹走了。' },
         { label: '把欠条烧掉', tip: '通关余烬 +3', effect: { ember: 3 }, msg: '纸烧得很快。你听见楼上有人叹了口气。' },
       ],
     },
@@ -1855,7 +1859,7 @@ window.GAME_DATA = (function () {
       id: 'lantern', tier: 'c', name: '提灯僧的灯', emoji: '🏮',
       text: '提灯僧坐在台阶上，灯里的火比他人还高。他把灯递过来，没说话。',
       options: [
-        { label: '接过来', tip: '生命上限 +200，生命 −10%', effect: { maxHp: 200, hpPct: -0.1 }, msg: '灯很烫。你的影子在墙上多留了一会儿。' },
+        { label: '接过来', tip: '生命上限 +2，生命 −10%', effect: { maxHp: 2, hpPct: -0.1 }, msg: '灯很烫。你的影子在墙上多留了一会儿。' },
         { label: '替他吹灭', tip: '回复 40% 生命', effect: { healPct: 0.4 }, msg: '灯灭的一瞬，他的肩膀塌了下去，像终于睡着了。' },
       ],
     },
@@ -1863,7 +1867,7 @@ window.GAME_DATA = (function () {
       id: 'chisel', tier: 'c', name: '桌上的刻刀', emoji: '🪶',
       text: '刻刀摆在桌上，刀刃朝着门。刀柄上缠着六圈旧布，每一圈都写着一个名字。',
       options: [
-        { label: '拿起来', tip: '攻击 +4，防御 −2', effect: { atk: 4, def: -2 }, msg: '刀比看上去重。你握住它时，六圈布同时松了一点。' },
+        { label: '拿起来', tip: '攻击 +2，防御 −1', effect: { atk: 2, def: -1 }, msg: '刀比看上去重。你握住它时，六圈布同时松了一点。' },
         { label: '放回原处', tip: '通关余烬 +3', effect: { ember: 3 }, msg: '你把刀摆正，刀刃仍然朝着门。' },
       ],
     },
@@ -1873,15 +1877,15 @@ window.GAME_DATA = (function () {
       // 与「第九十九个」整条线打架（勇者口径已改 99）。这里改成不给数——一页残页本来也不必写满整册。
       text: '一页名册卡在锁梁的砖缝里，纸很白。上面列着几行名字，最后一个被墨涂掉了。',
       options: [
-        { label: '读出声', tip: '通关余烬 +4，生命 −60', effect: { ember: 4, hp: -60 }, msg: '你把那一页从头读到尾。翻到最后一个名字时，风停了一拍。' },
-        { label: '把残页叠好收起', tip: '金币 +300', effect: { gold: 300 }, msg: '纸很轻，比三百枚金币还轻。' },
+        { label: '读出声', tip: '通关余烬 +4，生命 −6', effect: { ember: 4, hp: -6 }, msg: '你把那一页从头读到尾。翻到最后一个名字时，风停了一拍。' },
+        { label: '把残页叠好收起', tip: '金币 +30', effect: { gold: 30 }, msg: '纸很轻，比三百枚金币还轻。' },
       ],
     },
     {
       id: 'clockwork', tier: 'c', name: '钟的心脏', emoji: '⚙️',
       text: '一整箱旧机件堆在墙角，每件都停在同一刻。箱子上写着：余弦十年，勿动。',
       options: [
-        { label: '拨快一格', tip: '攻击 +2，防御 +2，生命 −10%', effect: { atk: 2, def: 2, hpPct: -0.1 }, msg: '机件咬合的声音从脚底传上来。塔比刚才年轻了一点。' },
+        { label: '拨快一格', tip: '攻击 +1，防御 +1，生命 −10%', effect: { atk: 1, def: 1, hpPct: -0.1 }, msg: '机件咬合的声音从脚底传上来。塔比刚才年轻了一点。' },
         { label: '依着字条放下', tip: '回复 25% 生命', effect: { healPct: 0.25 }, msg: '你松开手。箱盖合上时，有一只自己转了半圈。' },
       ],
     },
@@ -1889,8 +1893,8 @@ window.GAME_DATA = (function () {
       id: 'mirror2', tier: 'c', name: '第六面镜子', emoji: '🪞',
       text: '六面镜子靠墙立着，前五面都蒙着布。第六面干净得能照出你身后的楼梯。',
       options: [
-        { label: '掀开第一面', tip: '攻击 +3，生命上限 −180', effect: { atk: 3, maxHp: -180 }, msg: '镜子里的你不肯跟你一起抬手。你们对视了一会儿。' },
-        { label: '把布重新盖好', tip: '防御 +3', effect: { def: 3 }, msg: '布落下的声音很轻。玻璃后面有人松了口气。' },
+        { label: '掀开第一面', tip: '攻击 +2，生命上限 −2', effect: { atk: 2, maxHp: -2 }, msg: '镜子里的你不肯跟你一起抬手。你们对视了一会儿。' },
+        { label: '把布重新盖好', tip: '防御 +2', effect: { def: 2 }, msg: '布落下的声音很轻。玻璃后面有人松了口气。' },
       ],
     },
   ];
@@ -1906,23 +1910,23 @@ window.GAME_DATA = (function () {
   // 而且 40/41/45 三道必开，走岔一条就真的会缺一把——秤上那一把是兜底（见 main.js 4891）。
   // 判据交给闸门（check.js「钥匙账」）：富余 ≥1.5 倍的钥匙类货品不许上架，缺钥匙（门比钥匙多）直接红。
   const shop = [
-    { id: 'rkey', name: '红钥匙', emoji: '🗝️', price: 45, step: 8, key: 'r' },
-    { id: 'potion', name: '红药水', emoji: '🧪', price: 30, step: 6, hp: 160 },
-    { id: 'atk', name: '力量训练', emoji: '🗡️', price: 60, step: 20, atk: 2 },
-    { id: 'def', name: '护甲强化', emoji: '🛡️', price: 140, step: 40, def: 2 },
-    { id: 'blockbook', name: '半部盾谱', emoji: '📖', price: 150, block: true, once: true },
+    { id: 'rkey', name: '红钥匙', emoji: '🗝️', price: 5, step: 1, key: 'r' },
+    { id: 'potion', name: '红药水', emoji: '🧪', price: 3, step: 1, hp: 3 },
+    { id: 'atk', name: '力量训练', emoji: '🗡️', price: 8, step: 2, atk: 1 },
+    { id: 'def', name: '护甲强化', emoji: '🛡️', price: 16, step: 3, def: 1 },
+    { id: 'blockbook', name: '半部盾谱', emoji: '📖', price: 15, block: true, once: true },
     // 战备罗盘（2026-11-28）：撞怪不再每场弹面板，战前决策收成「右侧一个开关」。
     // 这件货就是开关的钥匙——160 金，第 3 层起上架（第一个货摊就摆出来，让玩家看见这条路）。
     // 它不授予格挡：没学盾谱的人买了也只会白打，买后的提示条会当场说明（见 main.js 的 buy 分支）。
-    { id: 'tactic', name: '战备罗盘', emoji: '🧭', price: 160, relic: 'tactic', once: true, minFloor: 3 },
-    { id: 'ember', name: '余烬灯芯', emoji: '🔥', price: 120, relic: 'ember', once: true },
+    { id: 'tactic', name: '战备罗盘', emoji: '🧭', price: 16, relic: 'tactic', once: true, minFloor: 3 },
+    { id: 'ember', name: '余烬灯芯', emoji: '🔥', price: 12, relic: 'ember', once: true },
     // 窥探之镜：既是道具也是遗物（relic: 'scout'）——2026-11-17 把它从祭坛池里摘掉时留了话
     // 「仍可在秤那里买到」，但只挂了 codex 没挂 relic，于是图鉴第 11 格永远是 ○（分母算它、途径不存在）。
     // 现在买它就是「拿到无名之镜」这一件遗物：图鉴可达、顶栏有 chip，数值仍只有情报一项。
-    { id: 'codex', name: '窥探之镜', emoji: '🔮', price: 100, codex: true, relic: 'scout', once: true },
-    { id: 'bigpotion', name: '蓝药水', emoji: '💧', price: 70, step: 10, hp: 420, minFloor: 7 },
-    { id: 'holywater', name: '圣水', emoji: '🍶', price: 150, step: 20, hp: 900, minFloor: 11 },
-    { id: 'heartshard', name: '塔心碎片', emoji: '🩷', price: 260, heartShard: true, once: true, minFloor: 12 },
+    { id: 'codex', name: '窥探之镜', emoji: '🔮', price: 10, codex: true, relic: 'scout', once: true },
+    { id: 'bigpotion', name: '蓝药水', emoji: '💧', price: 7, step: 1, hp: 6, minFloor: 7 },
+    { id: 'holywater', name: '圣水', emoji: '🍶', price: 15, step: 2, hp: 10, minFloor: 11 },
+    { id: 'heartshard', name: '塔心碎片', emoji: '🩷', price: 26, heartShard: true, once: true, minFloor: 12 },
   ];
 
   // ---------- 图鉴「来路」现算（2026-12-01 14:5x）----------
@@ -2010,5 +2014,5 @@ window.GAME_DATA = (function () {
   // 量具量的永远是线上真正生效的那组数，不会出现「改了 data 量具还在量旧常数」。
   const trail = { gap: 0.3, lifeMs: 500, max: 8, alpha: 0.9, falloff: 0.7 };
 
-  return { LEGEND, PALETTE, kindColor, TRAITS, monsters, items, relics, altarPool, rings, ringPools, levelExp, floors, chapters, towers, towerOf, floorNo, progressNo, depthText, floorLabel, howtoText, vows, events, shop, npcs, npcOn, trail, stallFloors, bookFloors, stallInTower, blockSourceInTower };
+  return { LEGEND, PALETTE, kindColor, TRAITS, monsters, items, relics, altarPool, rings, ringPools, levelExp, growth, floors, chapters, towers, towerOf, floorNo, progressNo, depthText, floorLabel, howtoText, vows, events, shop, npcs, npcOn, trail, stallFloors, bookFloors, stallInTower, blockSourceInTower };
 })();

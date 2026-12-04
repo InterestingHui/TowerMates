@@ -458,6 +458,39 @@
   }
 
   // ---------- 环境光遮蔽：地面贴墙处压暗 ----------
+
+  // 暗墙的「细缝」（2026-12-04 用户：蓝宝石四面是墙，咋进去）：
+  // 以前 x 和普通墙画得一模一样，密室就成了「看得见、猜不到」。
+  // 只加一条发丝宽的冷光裂缝 + 一点墙灰——远看仍是墙，近看才知道这面能推。
+  function drawSecretSeam(px, py) {
+    const w = TILE;
+    const seam = (ox, oy) => {
+      ctx.beginPath();
+      ctx.moveTo(px + w * 0.54 + ox, py + w * 0.1 + oy);
+      ctx.lineTo(px + w * 0.47 + ox, py + w * 0.3 + oy);
+      ctx.lineTo(px + w * 0.56 + ox, py + w * 0.46 + oy);
+      ctx.lineTo(px + w * 0.45 + ox, py + w * 0.66 + oy);
+      ctx.lineTo(px + w * 0.5 + ox, py + w * 0.9 + oy);
+      ctx.stroke();
+    };
+    ctx.save();
+    ctx.lineCap = 'round';
+    // 缝里的暗：先压一道黑，光才有「里面是空的」的深度
+    ctx.strokeStyle = 'rgba(0,0,0,0.55)';
+    ctx.lineWidth = Math.max(1, w * 0.035);
+    seam(0.6, 0.6);
+    // 冷光：低到只在近处读得出，不把墙变成霓虹
+    ctx.strokeStyle = 'rgba(159,216,255,0.26)';
+    ctx.lineWidth = Math.max(0.8, w * 0.018);
+    seam(0, 0);
+    // 缝口一点灰
+    ctx.fillStyle = 'rgba(214,219,230,0.18)';
+    ctx.beginPath();
+    ctx.arc(px + w * 0.5, py + w * 0.9, Math.max(1, w * 0.035), 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
   function drawAO(px, py, map, x, y) {
     const dirs = [[0, -1, 't'], [0, 1, 'b'], [-1, 0, 'l'], [1, 0, 'r']];
     for (const [dx, dy, side] of dirs) {
@@ -704,7 +737,8 @@
           const row = map && map[y];
           for (let x = 0; x < COLS; x++) {
             const ch = row ? row[x] : '#';
-            if (ch === '#' || ch === 'x') cellGuard(() => drawWall(x * TILE, y * TILE, x, y));
+            if (ch === '#') cellGuard(() => drawWall(x * TILE, y * TILE, x, y));
+            else if (ch === 'x') { cellGuard(() => drawWall(x * TILE, y * TILE, x, y)); cellGuard(() => drawSecretSeam(x * TILE, y * TILE)); }
             else cellGuard(() => drawAO(x * TILE, y * TILE, map, x, y));
           }
         }
@@ -866,10 +900,23 @@
     const bob = Math.sin(t / 520 + px * 0.07 + py * 0.05) * TILE * 0.035;
     groundShadow(px, py, TILE * 0.24, 0.32);
     // 2026-11-20：去掉道具格的底色圆盘（用户反馈「很多 buff 道具外有一圈，很丑」）——
-    // 原先 tint 实心圆 + shadowBlur 光晕把 emoji 框进一个色圈，剪影世界里像贴纸。
-    // 可读性交给接地阴影 + 上下浮动 + 遗物金环（仅遗物保留），够了。
+    // 圆盘不画，但**一层没有边界的颜色雾**要留：暗棋盘上 emoji 只有 0.56 格，
+    // 先被看见、再被认出。雾没有轮廓，不会读成「圈」。
+    // 2026-12-04：红/蓝宝石与盾谱不再用 emoji——🔴/🔵 是「一个红圈」，📖 在 46px 下糊成一页纸；
+    // 改画有切面的宝石与带盾徽的书，颜色和形状自己会说话。
+    if (ch === 'f') { drawGem(px, py, bob, t, '#ffb3b3', '#d83a3a', '#6e1010', 'rgba(255,70,70,0.20)'); return; }
+    if (ch === 'l') { drawGem(px, py, bob, t, '#cfe6ff', '#3a6fd8', '#102a6e', 'rgba(80,140,255,0.20)'); return; }
+    if (ch === 'j') { drawBook(px, py, bob, false); return; }
+    if (ch === 'v') { drawBook(px, py, bob, true); return; }
     const isRelic = it && it.type === 'relic';
-    drawEmoji(ch === '$' ? '💰' : ch === 'k' ? '🔑' : ch === 'L' ? '🗝️' : it ? it.emoji : '❓', px, py + bob, isRelic ? 0.62 : 0.56);
+    if (it && it.type === 'hp') itemHaze(px, py, 'rgba(111,227,160,0.15)');
+    else if (it && (it.type === 'atk' || it.type === 'both')) itemHaze(px, py, 'rgba(255,120,110,0.14)');
+    else if (it && it.type === 'def') itemHaze(px, py, 'rgba(120,180,255,0.14)');
+    else if (ch === 'k' || ch === 'L' || (it && it.type === 'key')) itemHaze(px, py, 'rgba(255,214,120,0.15)');
+    else if (ch === '$' || (it && it.type === 'gold')) itemHaze(px, py, 'rgba(255,200,90,0.14)');
+    else if (isRelic) itemHaze(px, py, 'rgba(255,210,120,0.16)');
+    else if (it && it.type === 'story') itemHaze(px, py, 'rgba(220,210,180,0.12)');
+    drawEmoji(ch === '$' ? '💰' : ch === 'k' ? '🔑' : ch === 'L' ? '🗝️' : it ? it.emoji : '❓', px, py + bob, isRelic ? 0.62 : 0.58);
     if (isRelic) {
       // 遗物：外圈金环，一眼可辨
       ctx.strokeStyle = 'rgba(255,225,150,0.5)';
@@ -928,7 +975,8 @@
   // 后半塔（第 7 层起）的「深色变体」：**同色相、压明度、提饱和**，不是第六族色。
   // 为什么这么做（2026-11-24）：族色是威胁类型编码（兽/亡/构/异/魂），加新色相会把编码搅乱；
   // 但后半塔的怪和前半塔同族同色时，玩家在棋盘上分不出「这只是第 3 层的骷髅，还是第 10 层的」。
-  // 只压明度＋脚下一圈双环，就多出一档「这一只更靠后」的读数，族色仍然是那一个色相。
+  // 只压明度（不提色相），就多出一档「这一只更靠后」的读数，族色仍然是那一个色相。
+  // 2026-12-04：脚环已删——玩家把它读成「护盾/选中」，不是「更硬」。
   const MINION_KIND_COLOR_DEEP = {
     '兽': ['#e08a45', 'rgba(224,138,69,'],
     '亡': ['#6fa6d8', 'rgba(111,166,216,'],
@@ -1824,14 +1872,9 @@
     ctx.beginPath();
     ctx.arc(cx, py + TILE * 0.6, TILE * 0.46, 0, Math.PI * 2);
     ctx.fill();
-    // 深色变体：脚下一圈细环（同族同色，只是多一道「更靠后」的读数）
-    if (m.deep) {
-      ctx.strokeStyle = L[1] + '0.55)';
-      ctx.lineWidth = 1.1;
-      ctx.beginPath();
-      ctx.arc(cx, py + TILE * 0.6, TILE * 0.44, 0, Math.PI * 2);
-      ctx.stroke();
-    }
+    // 2026-12-04 用户第二次报「怪物外面有一圈」：删掉深色变体的脚环。
+    // 它原本是「这只更靠后」的读数，但玩家读到的是「这只被选中了/有护盾」。
+    // 深色变体仍有自己的压暗族色，靠颜色分就够了，不再在脚下画圈。
 
     ctx.save();
     ctx.translate(cx + dx, cy + bob + dy);
@@ -1921,13 +1964,7 @@
     ctx.beginPath();
     ctx.arc(cx, py + TILE * 0.6, TILE * 0.46, 0, Math.PI * 2);
     ctx.fill();
-    if (m.deep) {
-      ctx.strokeStyle = L[1] + '0.55)';
-      ctx.lineWidth = 1.1;
-      ctx.beginPath();
-      ctx.arc(cx, py + TILE * 0.6, TILE * 0.44, 0, Math.PI * 2);
-      ctx.stroke();
-    }
+    // 深色变体不再画脚环（见 drawMinion 同一段注释）
 
     // 烘焙时四周留了 7% 呼吸位，所以画满 0.92 格时怪物本体约占 0.79 格 ——
     // 和路径版的 GROW 1.24（占格 ~0.68）相比略大，但位图带描边，视觉重量接近。
@@ -3301,13 +3338,224 @@
     }
   }
 
-  function drawMerchant(px, py) {
-    groundShadow(px, py, TILE * 0.3, 0.35);
-    ctx.fillStyle = 'rgba(120,255,170,0.06)';
-    ctx.fillRect(px + 1, py + 1, TILE - 2, TILE - 2);
-    glow('rgba(120,255,170,0.3)', TILE * 0.3);
-    drawEmoji('🏪', px, py, 0.54);
-    noGlow();
+  // 商店图标（2026-12-04 用户：太不显眼）：
+  // 原来是一个 🏪 emoji + 一层很淡的绿光，在暗棋盘上等于没有。
+  // 现在画成「摊」本身：暖色顶棚 + 柜台 + 一杆吊秤 + 灯，暖光压过周围的冷色，
+  // 远看是一团火，近看才知道是秤——这是全塔唯一能花钱的地方，值得这个亮度。
+  function drawMerchant(px, py, t) {
+    const cx = px + TILE / 2;
+    const cy = py + TILE / 2;
+    const u = TILE / 48;
+    const pulse = 0.9 + Math.sin((t || 0) / 700) * 0.1;
+    groundShadow(px, py, TILE * 0.34, 0.4);
+    // 暖光：整格最亮的东西
+    const g = ctx.createRadialGradient(cx, cy + 4 * u, 1, cx, cy + 4 * u, TILE * 0.62);
+    g.addColorStop(0, 'rgba(255,196,110,' + (0.30 * pulse).toFixed(2) + ')');
+    g.addColorStop(0.5, 'rgba(255,150,70,0.10)');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(px - TILE * 0.1, py - TILE * 0.1, TILE * 1.2, TILE * 1.2);
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(u, u);
+    // 两根支柱
+    ctx.strokeStyle = '#2a1d15';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(-16, -8); ctx.lineTo(-16, 15);
+    ctx.moveTo(16, -8); ctx.lineTo(16, 15);
+    ctx.stroke();
+    // 顶棚：深红布，底缘三个弧
+    ctx.fillStyle = '#5b2f2a';
+    ctx.beginPath();
+    ctx.moveTo(-21, -16); ctx.lineTo(21, -16); ctx.lineTo(17, -6);
+    ctx.quadraticCurveTo(12, -2, 7, -6);
+    ctx.quadraticCurveTo(0, -2, -7, -6);
+    ctx.quadraticCurveTo(-12, -2, -17, -6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(232,196,106,0.62)';
+    ctx.lineWidth = 1.1;
+    ctx.stroke();
+    // 顶棚的暖色镶边
+    ctx.strokeStyle = 'rgba(255,214,150,0.5)';
+    ctx.lineWidth = 0.8;
+    ctx.beginPath();
+    ctx.moveTo(-19, -13); ctx.lineTo(19, -13);
+    ctx.stroke();
+    // 柜台
+    ctx.fillStyle = '#33251b';
+    ctx.fillRect(-18, 7, 36, 9);
+    ctx.fillStyle = '#4a3524';
+    ctx.fillRect(-18, 7, 36, 2.5);
+    ctx.strokeStyle = 'rgba(232,196,106,0.4)';
+    ctx.lineWidth = 0.9;
+    ctx.strokeRect(-18, 7, 36, 9);
+    // 吊秤：横梁 + 两只盘
+    ctx.strokeStyle = '#d8b36a';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(0, -9); ctx.lineTo(0, -1);
+    ctx.moveTo(-10, -4); ctx.lineTo(10, -4);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(-10, -4, 1.4, 0, Math.PI * 2);
+    ctx.arc(10, -4, 1.4, 0, Math.PI * 2);
+    ctx.fillStyle = '#e8c46a';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(-10, 1.5, 4.2, 0, Math.PI, false);
+    ctx.arc(10, 1.5, 4.2, 0, Math.PI, false);
+    ctx.stroke();
+    // 秤盘里的金币
+    ctx.fillStyle = '#ffd77a';
+    ctx.beginPath();
+    ctx.arc(-10, 1.2, 1.6, 0, Math.PI * 2);
+    ctx.fill();
+    // 灯：挂在棚下，暖核
+    const lx = -13; const ly = -8;
+    const lg = ctx.createRadialGradient(lx, ly, 0.5, lx, ly, 10);
+    lg.addColorStop(0, 'rgba(255,238,180,0.95)');
+    lg.addColorStop(0.35, 'rgba(255,190,100,0.35)');
+    lg.addColorStop(1, 'rgba(255,150,70,0)');
+    ctx.fillStyle = lg;
+    ctx.fillRect(lx - 10, ly - 10, 20, 20);
+    ctx.fillStyle = '#ffe6a8';
+    ctx.beginPath();
+    ctx.arc(lx, ly, 1.6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // 红 / 蓝宝石（2026-12-04 用户：红圈是啥）：🔴 / 🔵 在暗棋盘上就是两个色点。
+  // 画成有切面的宝石：一眼知道「这是能捡的东西」，颜色本身说明加攻还是加防。
+  function drawGem(px, py, bob, t, top, body, deep, glow) {
+    const cx = px + TILE / 2;
+    const cy = py + TILE / 2 + bob;
+    const R = TILE * 0.23;
+    ctx.save();
+    const g = ctx.createRadialGradient(cx, cy, 1, cx, cy, TILE * 0.46);
+    g.addColorStop(0, glow);
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(px - TILE * 0.05, py - TILE * 0.05, TILE * 1.1, TILE * 1.1);
+    // 六边切面
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - R);
+    ctx.lineTo(cx + R * 0.86, cy - R * 0.42);
+    ctx.lineTo(cx + R * 0.6, cy + R * 0.8);
+    ctx.lineTo(cx - R * 0.6, cy + R * 0.8);
+    ctx.lineTo(cx - R * 0.86, cy - R * 0.42);
+    ctx.closePath();
+    const bg = ctx.createLinearGradient(cx, cy - R, cx, cy + R);
+    bg.addColorStop(0, top);
+    bg.addColorStop(0.5, body);
+    bg.addColorStop(1, deep);
+    ctx.fillStyle = bg;
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+    ctx.lineWidth = Math.max(0.8, TILE * 0.018);
+    ctx.stroke();
+    // 切面线：从顶点向两侧
+    ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+    ctx.lineWidth = Math.max(0.6, TILE * 0.012);
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - R);
+    ctx.lineTo(cx - R * 0.3, cy + R * 0.8);
+    ctx.moveTo(cx, cy - R);
+    ctx.lineTo(cx + R * 0.3, cy + R * 0.8);
+    ctx.moveTo(cx - R * 0.86, cy - R * 0.42);
+    ctx.lineTo(cx + R * 0.86, cy - R * 0.42);
+    ctx.stroke();
+    // 高光 + 星芒
+    ctx.fillStyle = 'rgba(255,255,255,0.9)';
+    ctx.beginPath();
+    ctx.ellipse(cx - R * 0.3, cy - R * 0.36, R * 0.18, R * 0.3, -0.5, 0, Math.PI * 2);
+    ctx.fill();
+    const tw = 0.6 + Math.sin((t || 0) / 380) * 0.4;
+    ctx.strokeStyle = 'rgba(255,255,255,' + (0.36 + tw * 0.3).toFixed(2) + ')';
+    ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    ctx.moveTo(cx + R * 0.55, cy - R * 1.05); ctx.lineTo(cx + R * 0.55, cy - R * 0.45);
+    ctx.moveTo(cx + R * 0.28, cy - R * 0.75); ctx.lineTo(cx + R * 0.82, cy - R * 0.75);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // 盾谱（2026-12-04 用户：图标太丑、跟文字对不上）：一本有盾徽的旧书。
+  // j = 前半部（封面缺一角），v = 后半部（完整封面 + 两道金线）。
+  function drawBook(px, py, bob, second) {
+    const cx = px + TILE / 2;
+    const cy = py + TILE / 2 + bob;
+    const w = TILE * 0.52;
+    const h = TILE * 0.4;
+    ctx.save();
+    const g = ctx.createRadialGradient(cx, cy, 1, cx, cy, TILE * 0.5);
+    g.addColorStop(0, 'rgba(255,210,130,0.18)');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(px, py, TILE, TILE);
+    // 书页（右缘露白）
+    ctx.fillStyle = '#cbbfa2';
+    ctx.fillRect(cx - w / 2 + 2, cy - h / 2 + 1.5, w, h);
+    // 封面
+    ctx.fillStyle = second ? '#4a2430' : '#3f2a1c';
+    ctx.fillRect(cx - w / 2, cy - h / 2, w - 2, h);
+    // 书脊
+    ctx.fillStyle = 'rgba(0,0,0,0.35)';
+    ctx.fillRect(cx - w / 2, cy - h / 2, Math.max(1.5, TILE * 0.045), h);
+    // 金边
+    ctx.strokeStyle = 'rgba(232,196,106,0.78)';
+    ctx.lineWidth = Math.max(0.8, TILE * 0.016);
+    ctx.strokeRect(cx - w / 2 + 1, cy - h / 2 + 1, w - 4, h - 2);
+    // 盾徽
+    const sx = cx + 2;
+    const sy = cy + 1;
+    const sw = TILE * 0.13;
+    ctx.beginPath();
+    ctx.moveTo(sx, sy - sw);
+    ctx.lineTo(sx + sw * 0.9, sy - sw * 0.6);
+    ctx.lineTo(sx + sw * 0.7, sy + sw * 0.5);
+    ctx.lineTo(sx, sy + sw);
+    ctx.lineTo(sx - sw * 0.7, sy + sw * 0.5);
+    ctx.lineTo(sx - sw * 0.9, sy - sw * 0.6);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(232,196,106,0.9)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(30,20,10,0.8)';
+    ctx.lineWidth = 0.8;
+    ctx.stroke();
+    if (second) {
+      ctx.strokeStyle = 'rgba(255,230,168,0.75)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(cx - w * 0.26, cy - h * 0.28); ctx.lineTo(cx + w * 0.2, cy - h * 0.28);
+      ctx.moveTo(cx - w * 0.26, cy - h * 0.16); ctx.lineTo(cx + w * 0.14, cy - h * 0.16);
+      ctx.stroke();
+    } else {
+      // 前半部：右上角是撕口
+      ctx.fillStyle = '#07090f';
+      ctx.beginPath();
+      ctx.moveTo(cx + w / 2 - 2, cy - h / 2);
+      ctx.lineTo(cx + w * 0.18, cy - h / 2 + 1);
+      ctx.lineTo(cx + w * 0.08, cy - h * 0.18);
+      ctx.lineTo(cx + w / 2 - 2, cy - h * 0.08);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // 道具类型的小底光：不画圆盘（2026-11-20 用户嫌「一圈」），只给 emoji 背后一层很淡的
+  // 颜色雾，让红药水 / 钥匙 / 卷轴在暗地板上先被看见，再被认出。
+  function itemHaze(px, py, color) {
+    const cx = px + TILE / 2;
+    const cy = py + TILE / 2;
+    const g = ctx.createRadialGradient(cx, cy, 1, cx, cy, TILE * 0.42);
+    g.addColorStop(0, color);
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(px, py, TILE, TILE);
   }
 
   // ---------- 主绘制 ----------
@@ -3435,7 +3683,7 @@
         }
         if (ch === 'y' || ch === 'r') safeCell(ch, () => drawDoor(ch, px, py));
         else if (ch === 'u' || ch === 'n') safeCell(ch, () => drawStairs(ch, px, py));
-        else if (ch === 'M') safeCell(ch, () => drawMerchant(px, py));
+        else if (ch === 'M') safeCell(ch, () => drawMerchant(px, py, simT));
         else if (ch === '&') {
           // 石板与公主各自兜底：一块石板画崩不该带走她，反过来也一样。
           if (nicheAt(map, x, y)) safeCell(ch + ':slab', () => drawNicheSlab(px, py));

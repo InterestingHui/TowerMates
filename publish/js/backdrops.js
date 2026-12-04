@@ -619,14 +619,14 @@
   // 这张表按「层」写，与 KEY_SCENE（按剧情键）互为兜底：有台词键就用键，没有就按人站的地方。
   const FLOOR_SCENE = [
     // 锈塔 5 层
-    'gate', 'corridor', 'passage', 'market', 'gate',
-    // 灰塔 8 层
-    'namewall', 'empty', 'passage', 'market', 'namewall', 'empty', 'corridor', 'namewall',
-    // 钟塔 13 层
-    'bell', 'bell', 'ridge', 'bell', 'empty', 'corridor', 'market', 'ridge', 'bell', 'empty', 'namewall', 'bell', 'bell',
-    // 无名塔 20 层
-    'gate', 'empty', 'corridor', 'market', 'market', 'passage', 'ridge', 'empty', 'corridor', 'throne',
-    'ridge', 'empty', 'namewall', 'bell', 'bell', 'ridge', 'namewall', 'carve', 'namewall', 'core',
+    'gate', 'corridor2', 'passage', 'market', 'gate',
+    // 灰塔 8 层（冷炉=锻炉、余温=礼拜堂、灰廊=骨室、炉口=档案）
+    'namewall', 'forge', 'passage', 'market', 'chapel', 'ossuary', 'library', 'namewall',
+    // 钟塔 13 层（机械厅 / 水窖 / 镜厅各一张，不再全是钟楼）
+    'bell', 'gearhall', 'ridge', 'bell', 'cistern', 'corridor2', 'market', 'gearhall', 'bell', 'mirrorhall', 'namewall', 'bell', 'bell',
+    // 无名塔 20 层（囚室 / 档案 / 镜厅 / 骨室按叙事落）
+    'gate', 'cell', 'corridor2', 'market', 'market', 'passage', 'ridge', 'library', 'corridor2', 'throne',
+    'ridge', 'mirrorhall', 'namewall', 'gearhall', 'bell', 'ridge', 'namewall', 'carve', 'namewall', 'core',
   ];
 
   // 剧情键 → 场景（比楼层更准：商人在货摊，锁匠在王座厅 / 钟楼 / 名墙）
@@ -635,8 +635,8 @@
     candle1: 'gate', candle2: 'corridor', candle3: 'passage', candle4: 'corridor', candle5: 'namewall',
     solitude: 'ridge',
     merchant: 'market', merchant2: 'market', merchant3: 'market', merchant4: 'market',
-    journal: 'passage', stele: 'gate',
-    blockLore: 'corridor', blockLore2: 'core',
+    journal: 'library', stele: 'gate',
+    blockLore: 'tome', blockLore2: 'tome',
     coinBagLore: 'bell', eighthSword: 'wolfhall', wardLore: 'passage',
     bossYan: 'market', afterYan: 'market',
     bossJu: 'throne', afterJu: 'throne',
@@ -690,8 +690,8 @@
     eighthSword: ['wolfhall', 'wolfhall', 'wolfhall'],
     gateLore: ['passage', 'passage', 'passage'],
     wardLore: ['passage', 'passage'],
-    blockLore: ['corridor', 'corridor', 'corridor', 'corridor'],
-    blockLore2: ['core', 'core', 'core'],
+    blockLore: ['tome', 'tome', 'tome', 'tome'],
+    blockLore2: ['tome', 'tome', 'tome'],
     coinBagLore: ['bell', 'bell', 'bell'],
     stele: ['gate', 'gate'],
 
@@ -734,12 +734,17 @@
     // 序章四幕也用 CG（矢量分镜退为兜底）：挑一张「誓约之后第一批看到」的图最要紧
     intro1: 'assets/cg/intro1.webp', intro2: 'assets/cg/intro2.webp',
     intro3: 'assets/cg/intro3.webp', intro4: 'assets/cg/intro4.webp',
+    // 2026-12-04 场景扩容（用户：都是这张走廊，看腻了）——按「对话发生的房间」各一张：
+    // 读谱 / 档案 / 礼拜 / 机械 / 水 / 囚 / 镜 / 骨 / 淹水走廊。
+    tome: 'assets/cg/tome.webp', library: 'assets/cg/library.webp', chapel: 'assets/cg/chapel.webp',
+    gearhall: 'assets/cg/gearhall.webp', cistern: 'assets/cg/cistern.webp', cell: 'assets/cg/cell.webp',
+    mirrorhall: 'assets/cg/mirrorhall.webp', ossuary: 'assets/cg/ossuary.webp', corridor2: 'assets/cg/corridor2.webp',
   };
   // CG 换图没有指纹（2026-11-25 叙事轮收口）：js/css 走 build 指纹，可 build 只算 html+css+js，
   // 换一张 assets/cg/dawn.webp 指纹不变 ⇒ 老玩家浏览器继续用旧图（结局那张已经换过一次了）。
   // 源码里是 'dev'，publish 那份由 tools/sync-publish.js 换成 assets/cg 的内容指纹——
   // 换图即换 URL，不靠人记得 bump。所有出图口子都必须走 cgSrc，别直接拼 IMG[k]。
-  const ASSET_V = '8198c4fe';
+  const ASSET_V = '7a04c3ca';
   // 2026-11-29：线上网关按 `sharecode` 放行静态资源，而 <img>/背景图是独立请求，
   // 不会继承页面 URL 的 query —— 于是每张 CG 都被 403，页面一直回落到矢量兜底图，
   // 玩家看到的「CG 没换」其实是「CG 根本没加载」。分享链接的凭证要手动带进每一张图。

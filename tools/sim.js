@@ -187,10 +187,12 @@ function predict(ch) {
 }
 
 function levelUp() {
+  const g = D.growth || { atk: 1, def: 1, defEvery: 2, maxHp: 2 };
   while (s.level <= D.levelExp.length && s.exp >= D.levelExp[s.level - 1]) {
     s.level++;
-    s.atk += 3; s.def += 2;
-    const gain = 130 + (USE_RELIC && s.flags.relic_vigor ? 80 : 0);
+    s.atk += g.atk;
+    if (!g.defEvery || s.level % g.defEvery === 0) s.def += g.def;
+    const gain = g.maxHp + (USE_RELIC && s.flags.relic_vigor ? 2 : 0);
     s.hp += gain; s.maxHp += gain;
   }
 }
@@ -200,7 +202,7 @@ function applyEff(eff) {
   if (eff.gold) s.gold = Math.max(0, s.gold + eff.gold);
   if (eff.atk) s.atk = Math.max(1, s.atk + eff.atk);
   if (eff.def) s.def = Math.max(0, s.def + eff.def);
-  if (eff.maxHp) { s.maxHp = Math.max(100, s.maxHp + eff.maxHp); s.hp = Math.min(s.hp, s.maxHp); }
+  if (eff.maxHp) { s.maxHp = Math.max(1, s.maxHp + eff.maxHp); s.hp = Math.min(s.hp, s.maxHp); }
   if (eff.healPct) s.hp = Math.min(s.maxHp, s.hp + Math.round(s.maxHp * eff.healPct));
   if (eff.hpPct) s.hp = Math.max(1, Math.min(s.maxHp, s.hp + Math.round(s.maxHp * eff.hpPct)));
   if (eff.hp) s.hp = Math.max(1, Math.min(s.maxHp, s.hp + eff.hp));
@@ -211,7 +213,7 @@ function applyItem(ch) {
   if (ch === '$') { s.gold += 50; return; }
   const it = D.items[ch];
   if (!it) return;
-  if (it.type === 'hp') { s.hp += it.value; if (s.hp > s.maxHp) s.maxHp = s.hp; }
+  if (it.type === 'hp') { s.hp = Math.min(s.maxHp, s.hp + it.value); }
   if (it.type === 'atk') s.atk += it.value;
   if (it.type === 'def') s.def += it.value;
   if (it.type === 'both') { s.atk += it.value; s.def += it.value; }
@@ -220,8 +222,8 @@ function applyItem(ch) {
   if (it.type === 'block') { s.flags.hasBlock = true; console.log(`  ◈ ${it.name} → 学会格挡`); }
   if (it.type === 'relic' && USE_RELIC) {
     s.flags['relic_' + it.relic] = true;
-    if (it.relic === 'edge') s.atk += 6;
-    if (it.relic === 'steel') { s.atk += 3; s.def += 3; }
+    if (it.relic === 'edge') s.atk += 2;
+    if (it.relic === 'steel') { s.atk += 1; s.def += 1; }
     console.log(`  ◈ 遗物 ${it.name}（${D.relics[it.relic].desc}）`);
   }
 }

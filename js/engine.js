@@ -410,8 +410,11 @@
     // 本层左上角**（上楼后关掉页面＝几乎必然发生）。实测：站 (8,9) 楼梯存档，读档落到 (1,1)。
     const map = useMap(p.maps[p.floor]);
     const STANDABLE = '.unMX?TK@';
+    // 2026-12-04：满血踩到药水会留在原地，人会站在道具格上——存档/读档也必须认这个站位，
+    // 否则读档时会被「挪到第一块空地」，玩家看到的就是「存的 A 点、回来的 B 点」。
     const stand = (x, y) => Number.isInteger(x) && Number.isInteger(y)
-      && x >= 0 && y >= 0 && x < MW && y < MH && STANDABLE.indexOf(map[y][x]) >= 0;
+      && x >= 0 && y >= 0 && x < MW && y < MH
+      && (STANDABLE.indexOf(map[y][x]) >= 0 || !!D.items[map[y][x]]);
     if (!stand(p.x, p.y)) {
       let found = false;
       for (let y = 0; y < MH && !found; y++) {
@@ -895,11 +898,11 @@
     if (choices.indexOf(id) < 0) return { type: 'refuse', msg: '这枚锁环不在候选里' };
     if (hasRing(id)) return { type: 'refuse', msg: '已经装上了' };
     s.flags.rings = rings().concat(id);
-    if (id === 'coin') s.gold += 200;
-    if (id === 'coin2') s.gold += 300;
+    if (id === 'coin') s.gold += 20;
+    if (id === 'coin2') s.gold += 2;
     if (id === 'keyring') { s.keys.y += 2; s.keys.r += 1; }
-    if (id === 'vitality') { s.maxHp += 240; s.hp += 240; }
-    if (id === 'vitality2') { s.maxHp += 200; s.hp += 200; }
+    if (id === 'vitality') { s.maxHp += 3; s.hp += 3; }
+    if (id === 'vitality2') { s.maxHp += 3; s.hp += 3; }
     if (id === 'scope' || id === 'scout2') s.flags.codex = true;
     delete s.flags['ringPending_' + ch];
     s.flags['ringRound_' + ch] = (s.flags['ringRound_' + ch] || 0) + 1;
@@ -915,7 +918,7 @@
   function moveTo(x, y) {
     s.x = x; s.y = y; s.steps++;
     // 刻数之环：按总步数走，每满 100 步给 30 金（爬完全塔约 500 步 ≈ 150 金）
-    if (hasRing('notch') && s.steps > 0 && s.steps % 100 === 0) s.gold += 30;
+    if (hasRing('notch') && s.steps > 0 && s.steps % 100 === 0) s.gold += 2;
   }
 
   // 剧情 NPC 的落位：说过话的退在凹龛，没说话的站在道心。
@@ -1017,6 +1020,18 @@
     return f - 1;
   }
 
+  // 确认之后才真的换层：楼梯口的「上楼」按钮走这里。
+  // 返回与 tryMove 的 floor 事件同型，UI 复用同一条落点。
+  function stairGo() {
+    if (!s || s.over || s.won) return null;
+    const ch = tile(s.x, s.y);
+    if (ch !== 'u' && ch !== 'n') return null;
+    const dir = ch === 'u' ? 1 : -1;
+    const r = changeFloor(dir);
+    save();
+    return { type: 'floor', msg: `来到第 ${D.floorNo(s.floor)} 层 · ${D.floors[s.floor].name}`, dir, at: r };
+  }
+
   function changeFloor(dir) {
     const from = s.floor;
     const fromTower = D.towerOf(from);
@@ -1091,7 +1106,7 @@
       // 极端档（长局反复上下楼）不该把存档撑大：只留最深 60 行，浅的先掉
       if (f.length > 60) { f.sort((a, b) => a.f - b.f); f.splice(0, f.length - 60); }
     }
-    // 惜挡之环：这一层一次格挡都没动，离开时补 90 金——盾成了「保命还是换钱」的一笔账。
+    // 惜挡之环：这一层一次格挡都没动，离开时补 9 金——盾成了「保命还是换钱」的一笔账。
     // 每层只结一次（spare_f<层>），上下楼来回走刷不到；没学盾谱拿不到这笔钱，
     // 否则它就成了无条件发钱的老好人环。
     let gold = 0;
@@ -1257,11 +1272,14 @@
 
   function levelUp() {
     let ups = 0;
+    const g = D.growth || { atk: 1, def: 1, defEvery: 2, maxHp: 2 };
     while (s.level < D.levelExp.length + 1 && s.exp >= D.levelExp[s.level - 1]) {
       s.level++;
-      s.atk += 3;
-      s.def += 2;
-      const gain = 130 + (hasRelic('vigor') ? 80 : 0);
+      s.atk += g.atk;
+      // 防御每两Level +1：小数值里 +1 防就是「一只怪从掉 3 血变成掉 2 血」，
+      // 每级都加会把后半塔的怪全变成零伤。
+      if (!g.defEvery || s.level % g.defEvery === 0) s.def += g.def;
+      const gain = g.maxHp + (hasRelic('vigor') ? 2 : 0);
       s.hp += gain;
       s.maxHp += gain;
       ups++;
@@ -1271,8 +1289,8 @@
 
   function pickup(ch) {
     if (ch === '$') {
-      s.gold += 50;
-      return { type: 'pickup', msg: '拾取金币 ×50', short: '+50💰', good: true };
+      s.gold += 5;
+      return { type: 'pickup', msg: '拾取金币 ×5', short: '+5💰', good: true };
     }
     const it = D.items[ch];
     if (!it) return null;
@@ -1286,7 +1304,7 @@
     }
     if (it.type === 'relic') {
       s.flags['relic_' + it.relic] = true;
-      if (it.relic === 'edge') s.atk += 6;
+      if (it.relic === 'edge') s.atk += 2;
       const r = D.relics[it.relic];
       return {
         type: 'relic', relic: it.relic, story: it.story || null, name: it.name,
@@ -1296,13 +1314,19 @@
     if (it.type === 'hp') {
       // 干粮之环（ration）：药水回复量 +30%，地图上的和商店买的同口径
       const heal = potionHeal(it.value);
-      s.hp += heal;
-      if (s.hp > s.maxHp) s.maxHp = s.hp;
-      return { type: 'pickup', msg: `拾取${it.name}，生命 +${heal}`, short: `+${heal}❤`, good: true };
+      // 药水只回血，不抬上限（2026-12-04 用户口径：满血还能喝出上限，上限就没有意义了）。
+      // 满血时不消耗这瓶药——留在原地，等真有伤口再回来拿。
+      const room = Math.max(0, s.maxHp - s.hp);
+      if (room <= 0) {
+        return { type: 'pickup', msg: `生命已满，${it.name}留在原处`, short: '生命已满', good: false, keep: true };
+      }
+      const real = Math.min(heal, room);
+      s.hp += real;
+      return { type: 'pickup', msg: `拾取${it.name}，生命 +${real}`, short: `+${real}❤`, good: true };
     }
     if (it.type === 'atk') { s.atk += it.value; return { type: 'pickup', msg: `拾取${it.name}，攻击 +${it.value}`, short: `+${it.value}🗡️`, good: true }; }
     if (it.type === 'def') { s.def += it.value; return { type: 'pickup', msg: `拾取${it.name}，防御 +${it.value}`, short: `+${it.value}🛡`, good: true }; }
-    if (it.type === 'both') { s.atk += it.value; s.def += it.value; return { type: 'pickup', msg: `拾取${it.name}，攻击/防御 +${it.value}`, short: `+${it.value}/+${it.value}`, good: true }; }
+    if (it.type === 'both') { s.atk += it.value; s.def += it.value; return { type: 'pickup', msg: `拾取${it.name}，攻击 +${it.value} · 防御 +${it.value}`, short: `攻+${it.value} 防+${it.value}`, good: true }; }
     if (it.type === 'key') { s.keys[it.key]++; return { type: 'pickup', msg: `拾取${it.name}`, short: '+钥匙', good: true }; }
     if (it.type === 'block') {
       const first = grantBlock();
@@ -1389,10 +1413,24 @@
     }
 
     if (ch === 'u' || ch === 'n') {
+      const dir = ch === 'u' ? 1 : -1;
+      // 楼梯同时是过道时先问一句（2026-12-04 用户：往右走就回不到左边，因为楼梯把走廊劈开了）。
+      // 判据是「这一格除来路之外还有别的可走方向」：死路尽头的楼梯照旧一踩就走，不打扰。
+      let exits = 0;
+      for (const [ax, ay] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const tx = nx + ax; const ty = ny + ay;
+        if (tx < 0 || ty < 0 || tx >= MW || ty >= MH) continue;
+        if (tile(tx, ty) !== '#') exits++;
+      }
+      if (exits >= 2) {
+        moveTo(nx, ny);
+        saveSoon();
+        return { type: 'stairAsk', dir, x: nx, y: ny };
+      }
       moveTo(nx, ny);
-      const r = changeFloor(ch === 'u' ? 1 : -1);
+      const r = changeFloor(dir);
       save();
-      return { type: 'floor', msg: `来到第 ${D.floorNo(s.floor)} 层 · ${D.floors[s.floor].name}`, dir: ch === 'u' ? 1 : -1, at: r };
+      return { type: 'floor', msg: `来到第 ${D.floorNo(s.floor)} 层 · ${D.floors[s.floor].name}`, dir, at: r };
     }
 
     if (ch === 'T') {
@@ -1440,7 +1478,8 @@
     moveTo(nx, ny);
     const res = pickup(ch);
     if (res) {
-      setTile(nx, ny, '.');
+      // keep：药水在满血时不消耗（还留在这一格），别把格子抹成地板
+      if (!res.keep) setTile(nx, ny, '.');
       save();
       if (res.type === 'story') emit('story', res.story);
       return res;
@@ -1666,7 +1705,7 @@
     if (eff.atk) s.atk = Math.max(1, s.atk + eff.atk);
     if (eff.def) s.def = Math.max(0, s.def + eff.def);
     if (eff.maxHp) {
-      s.maxHp = Math.max(100, s.maxHp + eff.maxHp);
+      s.maxHp = Math.max(1, s.maxHp + eff.maxHp);
       s.hp = Math.min(s.hp, s.maxHp);
     }
     if (eff.healPct) s.hp = Math.min(s.maxHp, s.hp + Math.round(s.maxHp * eff.healPct));
@@ -1716,7 +1755,7 @@
     if (blocked) return { type: 'refuse', msg: blocked };
     applyEffect(o.effect);
     // 过路之环：路遇结算后额外 40 金币（走哪条路都给，代价照付）
-    const tollGold = hasRing('toll') ? 40 : 0;
+    const tollGold = hasRing('toll') ? 4 : 0;
     if (tollGold) s.gold += tollGold;
     s.flags['ev_f' + s.floor] = true;
     if (tile(s.x, s.y) === '?') setTile(s.x, s.y, '.');
@@ -1735,12 +1774,12 @@
     s.flags.heart = 'taken';
     s.flags.relic_heart = true;
     s.flags.heartAt = [s.x, s.y];
-    const bonus = hasRing('heart') ? 100 : 0;
-    s.maxHp += 300 + bonus;
-    s.hp += 300 + bonus;
+    const bonus = hasRing('heart') ? 2 : 0;
+    s.maxHp += 3 + bonus;
+    s.hp += 3 + bonus;
     if (tile(s.x, s.y) === 'K') setTile(s.x, s.y, '.');
     save();
-    return { type: 'heart', choice: 'taken', name: '塔心石', msg: `你带走了塔心石 · 生命上限 +${300 + bonus}` };
+    return { type: 'heart', choice: 'taken', name: '塔心石', msg: `你带走了塔心石 · 生命上限 +${3 + bonus}` };
   }
 
   function heartLeave() {
@@ -1787,7 +1826,7 @@
   // 格挡不再是开局白送：要先学到「半部盾谱」（地图拾取 / 商店购买 / 老兵讨教）才会
   // 双挡之环把每层次数抬到 2；次数用「计数」而不是布尔记，老档只有布尔就按 1 次算
   // 惜挡之环：一整层没动格挡，上楼时补多少金（唯一数值出口，改价只改这里）
-  const SPARE_GOLD = 90;
+  const SPARE_GOLD = 9;
   const blockLimit = () => (hasRing('twice') ? 2 : 1);
   // 按层读「这一层已经挡过几次」：count 字段优先，老档只有布尔时按 1 次算。
   // 拆成按楼层参数，是因为换层后 s.floor 已经指向新层，结算上一层必须显式指定。
@@ -2182,6 +2221,8 @@
     if (item.relic && hasRelic(item.relic)) return { type: 'refuse', msg: '这件东西已经在你身上了' };
     if (item.block && s.flags.hasBlock) return { type: 'refuse', msg: '你已经学过格挡了' };
     if (item.heartShard && s.flags.heartShard) return { type: 'refuse', msg: '塔心碎片一枚就够——它认主' };
+    // 满血不卖药：先扣钱再「回复 0」是坑人，也让「上限」这件事变得含糊
+    if (item.hp && s.hp >= s.maxHp) return { type: 'refuse', msg: '你身上没有伤口，先把金币留着' };
     const price = priceOf(item);
     if (s.gold < price) return { type: 'refuse', msg: '金币不够' };
     s.gold -= price;
@@ -2189,9 +2230,9 @@
     if (item.key) s.keys[item.key]++;
     if (item.hp) {
       const heal = potionHeal(item.hp);
-      s.hp += heal;
-      if (s.hp > s.maxHp) s.maxHp = s.hp;
-      healed = heal; // 供 UI 显示实际回复量（含干粮之环加成）
+      // 药水只回血，不抬上限（与地图拾取同一条规则）
+      healed = Math.min(heal, Math.max(0, s.maxHp - s.hp));
+      s.hp += healed;
     }
     if (item.atk) s.atk += item.atk;
     if (item.def) s.def += item.def;
@@ -2229,7 +2270,7 @@
     if (!D.relics[id]) return { type: 'refuse', msg: '没有这件东西' };
     if (hasRelic(id)) return { type: 'refuse', msg: '已经拿了' };
     s.flags['relic_' + id] = true;
-    if (id === 'steel') { s.atk += 3; s.def += 3; }
+    if (id === 'steel') { s.atk += 1; s.def += 1; }
     if (id === 'scout') s.flags.codex = true;
     s.flags.altar = true;
     s.flags['altar_f' + s.floor] = true;
@@ -2493,7 +2534,7 @@
       const ch = tile(s.x + dx, s.y + dy);
       return D.monsters[ch] ? predict(ch) : null;
     },
-    tryMove, fight, lastTactic, canBlock, canGuard, blockLimit, blockLeft, blockUsedAt, grantBlock, blockSpreadAt, blockSpreadActive, blockSpreadScale, BLOCK_SPREAD, BLOCK_BASE, BLOCK_BASE2, buy, priceOf, trainCost, shopStock, dealOf, openShopAt, floorMonsterCount, floorPickupCount, floorThreat, battleMargin, potionHeal, finish, altarChoices, pickRelic, pathTo, pathThrough, pathToNear, pathsTo,
+    tryMove, fight, stairGo, lastTactic, canBlock, canGuard, blockLimit, blockLeft, blockUsedAt, grantBlock, blockSpreadAt, blockSpreadActive, blockSpreadScale, BLOCK_SPREAD, BLOCK_BASE, BLOCK_BASE2, buy, priceOf, trainCost, shopStock, dealOf, openShopAt, floorMonsterCount, floorPickupCount, floorThreat, battleMargin, potionHeal, finish, altarChoices, pickRelic, pathTo, pathThrough, pathToNear, pathsTo,
     nextLevelExp, margin, predictReal, keyName, summary, accrueActive, ACTIVE_CAP, hasRelic, ownedRelics, beginFloor, restoreFloor, npcStepAside, revealCore, heartState, heartTake, heartLeave, vow, pickEvent, eventPool, eventTier, eventCost, eventShortfall, resolveEvent, applyEffect, jumpTo, visitedMax, gateForth, sealPlan,
     enterTower, canEnterTower, towerClear, towerExit, marks, markBonus, towerById, nextFloorOf, prevFloorOf, devJump,
     rings, hasRing, ringBlockScale, zealScale, zealNext, zealNeed, finalLedger, cleanEmber, fightDamage, tangleInfo, bossLine, settleChapter, ringChoices, pendingRing, pickRing,

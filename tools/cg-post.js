@@ -62,6 +62,10 @@ const DIM = {
   // intro3 53.1 / intro4 78.7（黎明那张是紫粉晚霞）。系数按「压到 28–34」倒推，
   // 不再是同一套乘数。空镜的 raw 实测 21–35，本来就在带内，系数全部给 1.0。
   intro4: 0.43, intro2: 0.57, intro1: 1.04, intro3: 0.53,
+  // 2026-12-04 新九张：首轮按默认 0.92 压完实测 meanL 45–79，全部顶穿 bd-luma 的 20–50 带。
+  // 系数按「压到 30 上下」倒推（chapel 那张有整面彩窗，最亮）。
+  tome: 0.69, library: 0.55, chapel: 0.37, gearhall: 0.66, cistern: 0.63,
+  cell: 0.70, mirrorhall: 0.54, ossuary: 0.56, corridor2: 0.58,
   core: 1.00, corridor: 1.00, gate: 1.00, market: 1.00, namewall: 1.00,
   stairs: 1.00, reddoor: 1.00, ledger: 1.00, forge: 1.00,
 };

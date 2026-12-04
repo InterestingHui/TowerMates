@@ -1521,7 +1521,7 @@
   function lossModel(input) {
     const o = input || {};
     const pred = o.pred;
-    const maxHp = o.maxHp || 1000;
+    const maxHp = o.maxHp || 10;
     if (!pred) return { kind: 'unknown', text: '??', cls: 'danger', amount: null };
     if (pred.damage == null) {
       return {
@@ -1555,7 +1555,7 @@
     const met = o.met || (() => false);
     const predict = o.predict || (() => null);
     const margin = o.margin || (() => null);
-    const maxHp = o.maxHp || 1000;
+    const maxHp = o.maxHp || 10;
     const charsIn = o.characters || CODEX_CHARS;
     // 层号刻度与 HUD 同一把尺子（塔内层号），由调用方注入 `D.floorNo` —— view.js 是纯模块，读不到 data。
     // 没注入时退回「进度号 = 下标 + 1」：只在单测里出现，线上一定注入。

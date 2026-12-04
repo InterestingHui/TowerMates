@@ -1,12 +1,12 @@
 {
-  "generatedAt": "2026-11-30",
+  "generatedAt": "2026-12-04",
   "generatedBy": "node tools/cg-manifest.js（本文件为派生文件，勿手改；改提示词/参数请改 tools/cg-gen.js 后重跑）",
   "pipeline": "local ComfyUI 0.42.0 @ 127.0.0.1:8188 (D:/personal-video-pipline/pipeline, venv-comfy, RTX 5090 D)",
   "model": "flux-2-klein-9b-Q4_K_M.gguf",
   "textEncoder": "qwen_3_8b_fp8mixed.safetensors",
   "vae": "flux2-vae.safetensors",
   "batch": {
-    "date": "2026-11-30",
+    "date": "2026-12-04",
     "art": "anime",
     "lora": "klein9b_anime_v3_refined.safetensors:0.9",
     "scenes": "ANIME_SCENE（日系动画背景：线稿+赛璐璐）+ LoRA，CFG 5.0；场景不吃 --art",
@@ -39,7 +39,7 @@
       "size": "860x1800",
       "bytes": 213176,
       "sha1": "d50624230f",
-      "mtime": "2026-11-30"
+      "mtime": "2026-12-03"
     },
     {
       "file": "assets/cg/carve.webp",
@@ -48,7 +48,34 @@
       "size": "860x1800",
       "bytes": 218016,
       "sha1": "0495c83b7d",
-      "mtime": "2026-11-30"
+      "mtime": "2026-12-03"
+    },
+    {
+      "file": "assets/cg/cell.webp",
+      "scene": "cell",
+      "prompt": "a narrow prison cell inside a tower, heavy rusted iron bars across the right side of the frame, a stone bench with a folded dark blanket, a chain bolted to the wall, scratch marks on the stone, one thin shaft of cold moonlight falling through a slit high on the left wall, a single warm candle stub on the floor as the only warm note, straw and dust on the flagstones, no people",
+      "size": "860x1800",
+      "bytes": 147896,
+      "sha1": "92a7f2cf1f",
+      "mtime": "2026-12-04"
+    },
+    {
+      "file": "assets/cg/chapel.webp",
+      "scene": "chapel",
+      "prompt": "a small abandoned chapel inside a tower, three rows of broken wooden pews, a plain stone altar with a cracked votive slab, melted candle stubs and old wax on the stone, a single surviving candle burning on the altar as the only light, ash-grey walls, a collapsed ceiling beam, cold mist along the floor, no people, no statues, no readable letters",
+      "size": "860x1800",
+      "bytes": 85898,
+      "sha1": "14e91b50a8",
+      "mtime": "2026-12-04"
+    },
+    {
+      "file": "assets/cg/cistern.webp",
+      "scene": "cistern",
+      "prompt": "an underground stone cistern beneath a tower, a still black water surface filling the lower half of the frame, a narrow stone walkway along the left wall, water dripping from the vault, one torch in an iron bracket on the far wall as the only light, its reflection stretched long across the water, cold mist over the surface, wet stone, green algae on the lower blocks, no people",
+      "size": "860x1800",
+      "bytes": 109918,
+      "sha1": "00c67923b2",
+      "mtime": "2026-12-04"
     },
     {
       "file": "assets/cg/core.webp",
@@ -57,7 +84,7 @@
       "size": "860x1800",
       "bytes": 203086,
       "sha1": "659385b49e",
-      "mtime": "2026-11-30"
+      "mtime": "2026-12-03"
     },
     {
       "file": "assets/cg/corridor.webp",
@@ -66,7 +93,16 @@
       "size": "860x1800",
       "bytes": 216310,
       "sha1": "c3541b1ee3",
-      "mtime": "2026-11-30"
+      "mtime": "2026-12-03"
+    },
+    {
+      "file": "assets/cg/corridor2.webp",
+      "scene": "corridor2",
+      "prompt": "a flooded lower corridor inside an old tower, shallow black water covering the flagstones, a row of low arches on the right, wet brick walls with white salt stains, a broken wooden door hanging from one hinge, one oil lamp on the left wall as the only light, its reflection broken by ripples, cold fog above the water, no people",
+      "size": "860x1800",
+      "bytes": 137958,
+      "sha1": "a578371d4c",
+      "mtime": "2026-12-04"
     },
     {
       "file": "assets/cg/dawn.webp",
@@ -75,7 +111,7 @@
       "size": "860x1800",
       "bytes": 125806,
       "sha1": "045351b5ce",
-      "mtime": "2026-11-30"
+      "mtime": "2026-12-03"
     },
     {
       "file": "assets/cg/empty.webp",
@@ -84,7 +120,7 @@
       "size": "860x1800",
       "bytes": 216244,
       "sha1": "9edcfb1ef4",
-      "mtime": "2026-11-30"
+      "mtime": "2026-12-03"
     },
     {
       "file": "assets/cg/forge.webp",
@@ -93,7 +129,7 @@
       "size": "860x1800",
       "bytes": 292740,
       "sha1": "fdeb4db460",
-      "mtime": "2026-11-30"
+      "mtime": "2026-12-03"
     },
     {
       "file": "assets/cg/gate.webp",
@@ -102,7 +138,16 @@
       "size": "860x1800",
       "bytes": 312862,
       "sha1": "3ea1cb17ea",
-      "mtime": "2026-11-30"
+      "mtime": "2026-12-03"
+    },
+    {
+      "file": "assets/cg/gearhall.webp",
+      "scene": "gearhall",
+      "prompt": "the inside of a colossal clockwork mechanism, enormous bronze gears half-sunk into the walls, a vertical rack of counterweights and chains disappearing into darkness above, a narrow iron walkway crossing the frame, oil stains and metal filings on the plates, one work lamp clamped to the railing as the only warm light, cold blue rim light on the teeth of the gears, dust and oil mist, no people, no readable letters",
+      "size": "860x1800",
+      "bytes": 181286,
+      "sha1": "dadbbbb696",
+      "mtime": "2026-12-04"
     },
     {
       "file": "assets/cg/intro1.webp",
@@ -111,7 +156,7 @@
       "size": "860x1800",
       "bytes": 274460,
       "sha1": "5dd7fffcbd",
-      "mtime": "2026-11-30"
+      "mtime": "2026-12-03"
     },
     {
       "file": "assets/cg/intro2.webp",
@@ -120,7 +165,7 @@
       "size": "860x1800",
       "bytes": 138684,
       "sha1": "e9c8647953",
-      "mtime": "2026-11-30"
+      "mtime": "2026-12-03"
     },
     {
       "file": "assets/cg/intro3.webp",
@@ -129,7 +174,7 @@
       "size": "860x1800",
       "bytes": 133078,
       "sha1": "cecde50f1f",
-      "mtime": "2026-11-30"
+      "mtime": "2026-12-03"
     },
     {
       "file": "assets/cg/intro4.webp",
@@ -138,7 +183,7 @@
       "size": "860x1800",
       "bytes": 94864,
       "sha1": "7cbbf39129",
-      "mtime": "2026-11-30"
+      "mtime": "2026-12-03"
     },
     {
       "file": "assets/cg/ledger.webp",
@@ -147,7 +192,16 @@
       "size": "860x1800",
       "bytes": 238920,
       "sha1": "acfc6d432b",
-      "mtime": "2026-11-30"
+      "mtime": "2026-12-03"
+    },
+    {
+      "file": "assets/cg/library.webp",
+      "scene": "library",
+      "prompt": "a narrow archive room inside an old tower, floor-to-ceiling wooden shelves packed with rolled scrolls, cracked leather ledgers and bundled papers tied with twine, a sliding ladder leaning against the shelves, a few scrolls fallen on the floor, one hanging lantern at the far end of the aisle as the only light, warm light fading into cold blue darkness between the shelves, thick dust, cobwebs, no people, no readable letters",
+      "size": "860x1800",
+      "bytes": 184178,
+      "sha1": "8acff24f0d",
+      "mtime": "2026-12-04"
     },
     {
       "file": "assets/cg/market.webp",
@@ -156,7 +210,16 @@
       "size": "860x1800",
       "bytes": 234832,
       "sha1": "0a8edabcd6",
-      "mtime": "2026-11-30"
+      "mtime": "2026-12-03"
+    },
+    {
+      "file": "assets/cg/mirrorhall.webp",
+      "scene": "mirrorhall",
+      "prompt": "a long abandoned hall lined with tall tarnished mirrors on both walls, the silvering is eaten away in patches, the reflections are dim and incomplete, a cracked marble floor, a fallen chandelier at the far end, one candelabrum with three burning candles at the near left as the only light, warm flames repeated into the dark, cold blue haze, no people, no faces in the mirrors",
+      "size": "860x1800",
+      "bytes": 129930,
+      "sha1": "a3743527d0",
+      "mtime": "2026-12-04"
     },
     {
       "file": "assets/cg/namewall.webp",
@@ -165,7 +228,16 @@
       "size": "860x1800",
       "bytes": 215824,
       "sha1": "7ff78c4738",
-      "mtime": "2026-11-30"
+      "mtime": "2026-12-03"
+    },
+    {
+      "file": "assets/cg/ossuary.webp",
+      "scene": "ossuary",
+      "prompt": "a low vaulted ossuary beneath a tower, walls built from stacked long bones and skulls, a stone shelf holding a few cracked urns, dust and dry moss, one iron brazier burning low at the centre as the only light, warm light on the nearest bones, the rest falling into cold darkness, no people, no standing figures",
+      "size": "860x1800",
+      "bytes": 192852,
+      "sha1": "2f9d8f8b11",
+      "mtime": "2026-12-04"
     },
     {
       "file": "assets/cg/passage.webp",
@@ -174,7 +246,7 @@
       "size": "860x1800",
       "bytes": 227952,
       "sha1": "aaf42faef6",
-      "mtime": "2026-11-30"
+      "mtime": "2026-12-03"
     },
     {
       "file": "assets/cg/reddoor.webp",
@@ -183,7 +255,7 @@
       "size": "860x1800",
       "bytes": 309860,
       "sha1": "82c9d405d1",
-      "mtime": "2026-11-30"
+      "mtime": "2026-12-03"
     },
     {
       "file": "assets/cg/ridge.webp",
@@ -192,7 +264,7 @@
       "size": "860x1800",
       "bytes": 276880,
       "sha1": "22d986e877",
-      "mtime": "2026-11-30"
+      "mtime": "2026-12-03"
     },
     {
       "file": "assets/cg/roof.webp",
@@ -201,7 +273,7 @@
       "size": "860x1800",
       "bytes": 181942,
       "sha1": "c87264ead2",
-      "mtime": "2026-11-30"
+      "mtime": "2026-12-03"
     },
     {
       "file": "assets/cg/stairs.webp",
@@ -210,7 +282,7 @@
       "size": "860x1800",
       "bytes": 257260,
       "sha1": "895fedb470",
-      "mtime": "2026-11-30"
+      "mtime": "2026-12-03"
     },
     {
       "file": "assets/cg/throne.webp",
@@ -219,7 +291,16 @@
       "size": "860x1800",
       "bytes": 260206,
       "sha1": "12b8dc5f18",
-      "mtime": "2026-11-30"
+      "mtime": "2026-12-03"
+    },
+    {
+      "file": "assets/cg/tome.webp",
+      "scene": "tome",
+      "prompt": "a heavy open leather-bound manual lying on a tilted stone lectern inside a dark tower room, the pages are water-stained and half the right page is torn away, faint diagrams of a round shield and two crossed forearms drawn in faded ink, a thin iron chain holding the book to the lectern, one small clay oil lamp on the left edge of the lectern as the only light, warm amber light raking across the parchment, dust in the air, cold stone shelves behind in deep shadow, no people, no hands, no readable letters",
+      "size": "860x1800",
+      "bytes": 112390,
+      "sha1": "e6cc2e5944",
+      "mtime": "2026-12-04"
     },
     {
       "file": "assets/cg/town.webp",
@@ -228,7 +309,7 @@
       "size": "860x1800",
       "bytes": 323194,
       "sha1": "1705c52c0e",
-      "mtime": "2026-11-30"
+      "mtime": "2026-12-03"
     },
     {
       "file": "assets/cg/window.webp",
@@ -237,7 +318,7 @@
       "size": "860x1800",
       "bytes": 219352,
       "sha1": "f1539920e7",
-      "mtime": "2026-11-30"
+      "mtime": "2026-12-03"
     },
     {
       "file": "assets/cg/wolfhall.webp",
@@ -246,18 +327,18 @@
       "size": "860x1800",
       "bytes": 246558,
       "sha1": "55f2a1e63c",
-      "mtime": "2026-11-30"
+      "mtime": "2026-12-03"
     }
   ],
   "portraits": [
     {
       "file": "assets/portraits/candle.webp",
       "id": "candle",
-      "prompt": "an old male craftsman ghost holding a small oil lamp, gaunt but human face with kind gentle eyes, soft tired warm expression, no fear, hunched shoulders, faint pale blue translucent glow, the stone wall faintly visible through his body, threadbare work clothes, the lamp is the only warm light",
+      "prompt": "a kindly old male craftsman in his early seventies, a lantern keeper, a round warm face with full cheeks, a soft double chin and a gentle closed-mouth smile, warm friendly brown eyes, eyelids relaxed, looking at the viewer with a soft calm gaze, deep laugh lines beside the mouth, soft crow feet at the eye corners, a broad calm forehead with gentle wrinkles, thick bushy grey-white eyebrows, a short neat white beard, warm healthy human skin with a natural colour, not grey, not ashen, not pale, three-quarter view, head lifted a little, hunched comfortable shoulders, holding an old brass oil lantern by its ring handle in one hand at chest height, the lantern clearly visible with a curved brass handle, a glass chimney and a small warm flame inside, only one hand raised, the other arm relaxed down at his side, soft warm light from the upper left falling on his face, the lantern light kept low and away from his chin, a faint pale blue glow only along the edges of his sleeves, threadbare work clothes, the wall behind him sinking into darkness",
       "size": "768x960",
-      "bytes": 112150,
-      "sha1": "6757749cd7",
-      "mtime": "2026-11-30"
+      "bytes": 94182,
+      "sha1": "bc79b13cca",
+      "mtime": "2026-12-03"
     },
     {
       "file": "assets/portraits/cheng.webp",
@@ -266,7 +347,7 @@
       "size": "768x960",
       "bytes": 117506,
       "sha1": "a62366a7a3",
-      "mtime": "2026-11-30"
+      "mtime": "2026-12-03"
     },
     {
       "file": "assets/portraits/duo.webp",
@@ -275,7 +356,7 @@
       "size": "768x960",
       "bytes": 90394,
       "sha1": "23c877ed10",
-      "mtime": "2026-11-30"
+      "mtime": "2026-12-03"
     },
     {
       "file": "assets/portraits/heng.webp",
@@ -284,16 +365,16 @@
       "size": "768x960",
       "bytes": 108914,
       "sha1": "621ee4e6bd",
-      "mtime": "2026-11-30"
+      "mtime": "2026-12-03"
     },
     {
       "file": "assets/portraits/hero.webp",
       "id": "hero",
-      "prompt": "a young man in his early twenties, hooded wanderer cloak worn at the edges, tilted pointed hood pushed back enough to see the face, one single short sword sheathed at his belt, nothing on his back, crossed leather straps and a rough scarf, faint stubble, warm gold eyes catching the light, lean weathered face, determined quiet expression",
+      "prompt": "a young man in his early twenties, short tousled golden blond hair, bare head, no hood, no helmet, open young face with sharp amber gold eyes catching the light, a faint old scar on one cheek, determined quiet expression, dark iron breastplate over a worn leather tunic, both shoulders clear, no cloak, no cape, one single short sword sheathed at his belt, nothing on his back, a rough scarf at the throat, lean weathered face",
       "size": "768x960",
-      "bytes": 78752,
-      "sha1": "31c0de9331",
-      "mtime": "2026-11-30"
+      "bytes": 82262,
+      "sha1": "de339025fb",
+      "mtime": "2026-12-03"
     },
     {
       "file": "assets/portraits/mowang.webp",
@@ -302,25 +383,25 @@
       "size": "768x960",
       "bytes": 110816,
       "sha1": "59c233405f",
-      "mtime": "2026-11-30"
+      "mtime": "2026-12-03"
     },
     {
       "file": "assets/portraits/vera.webp",
       "id": "vera",
-      "prompt": "a young woman of twenty-two, princess Vera, heart-shaped face with a soft tapered jawline and high soft cheekbones, striking grey-blue eyes, almond shaped with slightly upturned outer corners and long dark lashes, straight fine brows, a high straight nose bridge with a small delicate tip, full lips with a defined cupid bow, closed in a calm line, luminous clear skin with fine real texture, no heavy blush, one small dark beauty mark under her left eye, long pale honey blonde hair half braided, loose strands falling over one shoulder, an elegant deep midnight-blue princess gown, fitted corseted bodice with silver embroidery, puffed short sleeves, a full skirt ending at mid-thigh, a fuller bust, a curvy feminine figure, white thigh-high stockings with a visible band of bare thigh above them, a short fur trimmed royal cloak thrown back over one shoulder, dark leather ankle boots with a low heel, a small white embroidered handkerchief knotted around her left wrist, both hands relaxed and empty, head lifted, regal poised bearing, calm resolute gaze",
+      "prompt": "a young woman of twenty-two with warm brown bronze skin, princess Vera, heart-shaped face with a soft tapered jawline and high soft cheekbones, striking grey-blue eyes, almond shaped with slightly upturned outer corners and long dark lashes, straight fine brows, a high straight nose bridge with a small delicate tip, a complete face with clearly drawn eyes, eyebrows, nose and mouth, lips slightly parted, the mouth line clearly drawn as a dark seam, rose tint, defined cupid bow, warm brown bronze skin with fine real texture, no pale skin, no heavy blush, one small dark beauty mark under her left eye, long pale honey blonde hair half braided, loose strands falling over one shoulder, an elegant deep midnight-blue princess gown, fitted corseted bodice with silver embroidery, puffed short sleeves, a full skirt ending at mid-thigh, a fuller bust, a curvy feminine figure, white thigh-high stockings with a visible band of bare thigh above them, a short fur trimmed royal cloak thrown back over one shoulder, dark leather ankle boots with a low heel, a small white embroidered handkerchief knotted around her left wrist, both hands relaxed and empty, head lifted, regal poised bearing, calm resolute gaze",
       "size": "768x960",
-      "bytes": 109706,
-      "sha1": "a46466f380",
-      "mtime": "2026-11-30"
+      "bytes": 57470,
+      "sha1": "5033d25bd9",
+      "mtime": "2026-12-03"
     },
     {
       "file": "assets/portraits/weiluo.webp",
       "id": "weiluo",
       "prompt": "a 2d anime illustration, visual novel character sprite, of an adult woman of twenty-eight, the elder princess Weiluo, the older sister of princess Vera, waist-up, head and shoulders filling the upper half of the frame, heart-shaped face with a firm tapered jawline and high cheekbones, striking grey-blue eyes, straight fine brows with a thin old scar through her left eyebrow, full lips closed in a hard calm line, flat cel shading with thin clean lineart, no rendering gradients on the skin, two-tone lighting: the right side of her face lit, the left in cool shadow, a hard shadow edge under the cheekbone and along the jaw, large anime eyes with dark lashes, clear defined eyebrows, warm ivory skin, no blown highlights, no flat white face, long pale wheat-blonde hair swept back and falling straight over her left shoulder, a slim tarnished silver circlet on her brow, an ivory and old-gold princess gown with a high collar, gold embroidery at the neckline and cuffs, a deep wine-red fur mantle over one shoulder, standing at the threshold of a dark rusted tower corridor, warm torchlight from the upper right, cold blue shadow on the left, regal, unyielding, protective, not smiling, head lifted, no armour, no breastplate, no weapon, no spear, no sword",
       "size": "768x960",
-      "bytes": 117628,
-      "sha1": "95bb144c9e",
-      "mtime": "2026-11-30"
+      "bytes": 111008,
+      "sha1": "63b912e9a8",
+      "mtime": "2026-12-03"
     },
     {
       "file": "assets/portraits/yan.webp",
@@ -329,7 +410,7 @@
       "size": "768x960",
       "bytes": 112076,
       "sha1": "be7dceef0f",
-      "mtime": "2026-11-30"
+      "mtime": "2026-12-03"
     },
     {
       "file": "assets/portraits/yanmo.webp",
@@ -338,7 +419,7 @@
       "size": "768x960",
       "bytes": 102084,
       "sha1": "baa2d97a83",
-      "mtime": "2026-11-30"
+      "mtime": "2026-12-03"
     }
   ]
 }

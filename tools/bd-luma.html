@@ -23,7 +23,9 @@ pre{white-space:pre-wrap}</style>
   // 闸门跟着扩表——新图不进闸门等于没有验收。
   const KEYS = ['gate', 'corridor', 'market', 'passage', 'wolfhall', 'empty', 'stairs', 'throne',
     'reddoor', 'ledger', 'ridge', 'town', 'bell', 'namewall', 'carve', 'forge', 'core', 'roof',
-    'window', 'dawn'];
+    'window', 'dawn',
+    // 2026-12-04 场景扩容：九张新图必须一起过亮度/暖光/焦点三把尺
+    'tome', 'library', 'chapel', 'gearhall', 'cistern', 'cell', 'mirrorhall', 'ossuary', 'corridor2'];
   // 允许没有暖光的场景（冷光是有意的叙事选择，不是漏画）
   // 2026-11-25 焦点A 复核：这份名单是「理由 + 豁免」，资产换了没人核 → 假绿。
   // dawn 原来写着「结局黎明：全作唯一一次白昼」，而当时的 dawn.webp 是一张冷夜暴风海崖（实测 warm 0.00%），
@@ -37,6 +39,10 @@ pre{white-space:pre-wrap}</style>
     core: '锁芯：同心石环的冷蓝机关，这一层的光源就是冷的（叙事如此）',
     roof: '塔顶夜空：只有天光与月光，地面没有火源',
     intro4: '黎明推门：紫金色曙光，粉紫与蓝的混合让 r/b 差过不了暖光判据，但视觉是暖的',
+    // 2026-12-04 新图：三张实测 warm≈0，理由是画面真的冷，不是漏画暖光。
+    library: '档案室：吊灯是冷白玻璃罩，唯一暖色被书架吸掉，整屏是月光与纸的灰黄',
+    chapel: '废弃礼拜堂：彩窗透进来的是夜里的冷蓝，祭坛蜡烛只剩蜡痕，没有火',
+    mirrorhall: '镜厅：烛台在近左，但三面镜子把暖色反射成碎冷光，整屏仍是冷的',
   };
   const W = 430, H = 900, STEP = 2, BW = 40;
   // 2026-11-25：背景从矢量换成 CG 位图（本地 ComfyUI SDXL，assets/cg），

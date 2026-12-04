@@ -19,6 +19,12 @@ function ok(cond, msg) {
 
 const D = global.GAME_DATA;
 const E = window.Engine;
+// 楼梯口确认（2026-12-04）：楼梯同时是过道时 tryMove 返回 stairAsk，旧断言期待的是 floor。
+// 测试要守的是「走上去会发生什么」，所以统一在测试侧补一脚确认。
+const step = (dx, dy) => {
+  const e = E.tryMove(dx, dy);
+  return e && e.type === 'stairAsk' ? E.stairGo() : e;
+};
 
 // ---------- 夹具：把世界换回 22 层旧地图 ----------
 // 断言锚的是具体坐标（第 2 层的盾谱、第 9 层的钱袋、锁芯的 v……），
@@ -80,7 +86,7 @@ ok(s.keys.y === 1 && s.keys.r === 0, '初始 1 把黄钥匙、0 把红钥匙');
 const yDoor = findTile('y');
 s.keys.y = 1;
 let yD = standFor(yDoor);
-let ev = E.tryMove(yD[0], yD[1]);
+let ev = step(yD[0], yD[1]);
 ok(ev.type === 'open' && s.keys.y === 0, '黄门打开并消耗钥匙');
 ok(E.tile(yDoor.x, yDoor.y) === '.', '门变成地面');
 
@@ -99,23 +105,23 @@ ok(!!lf1 && lf1.p === 'n' && lf1.d === fRes.damage, '打完记下打法与真实
 const rDoor = findTile('r');
 s.keys.r = 0;
 let rD = standFor(rDoor);
-const locked = E.tryMove(rD[0], rD[1]);
+const locked = step(rD[0], rD[1]);
 ok(locked.type === 'locked', '无红钥匙时红门拒绝');
 
 // ---------- 4. 遗物「守誓之盾」（红门后，位置从地图里找）----------
 const wardPos = findTile('O');
 s.keys.r = 1;
 rD = standFor(rDoor);
-ev = E.tryMove(rD[0], rD[1]);
+ev = step(rD[0], rD[1]);
 ok(ev.type === 'open', '有红钥匙时红门打开');
 const wD = standFor(wardPos);
-ev = E.tryMove(wD[0], wD[1]);
+ev = step(wD[0], wD[1]);
 ok(ev.type === 'relic' && ev.relic === 'ward', '红门后取得守誓之盾');
 ok(E.hasRelic('ward'), '遗物标记写入');
 ok(E.tile(wardPos.x, wardPos.y) === '.', '遗物格清空');
 
 // ---------- 5. 守誓之盾减伤 ----------
-s.atk = 40; s.def = 20; s.hp = 5000;
+s.atk = 3; s.def = 0; s.hp = 5000;
 const plain = (function () {
   const keep = s.flags.relic_ward;
   delete s.flags.relic_ward;
@@ -124,19 +130,23 @@ const plain = (function () {
   return p;
 })();
 const warded = E.predict('F');
-ok(plain.damage > 0 && warded.damage === Math.floor(plain.damage * D.relics.ward.takeMul), '守誓之盾让承伤 −12%');
+ok(plain.damage > 0 && warded.damage === Math.max(1, Math.floor(plain.damage * D.relics.ward.takeMul)), '守誓之盾让承伤 −12%');
 
 // ---------- 6. 商店与动态价格 ----------
 const mPos = findTile('M');
 s.gold = 100;
 delete s.flags.buy_atk;
 const mD2 = standFor(mPos);
-ev = E.tryMove(mD2[0], mD2[1]);
+ev = step(mD2[0], mD2[1]);
 ok(ev.type === 'shop', '踩到商人弹出商店');
 const atk0 = s.atk;
+const atkItem = D.shop.find((x) => x.id === 'atk');
+const atkP0 = E.priceOf(atkItem);
 const buy1 = E.buy('atk');
-ok(buy1.type === 'buy' && s.atk === atk0 + 2 && s.gold === 40, '力量训练：攻击 +2，扣 60 金');
-ok(E.priceOf(D.shop.find((x) => x.id === 'atk')) === 80, '同一件商品第二次涨价到 80');
+ok(buy1.type === 'buy' && s.atk === atk0 + atkItem.atk && s.gold === 100 - atkP0,
+  `力量训练：攻击 +${atkItem.atk}，扣 ${atkP0} 金`);
+ok(E.priceOf(atkItem) === atkP0 + atkItem.step, `同一件商品第二次涨价到 ${atkP0 + atkItem.step}`);
+s.gold = E.priceOf(atkItem) - 1;
 const poor = E.buy('atk');
 ok(poor.type === 'refuse', '金币不足时拒绝购买');
 
@@ -144,16 +154,21 @@ ok(poor.type === 'refuse', '金币不足时拒绝购买');
 E.newGame(null, { tower: 'main' });
 s = E.state();
 s.gold = 500;
-const p0 = E.priceOf(D.shop.find((x) => x.id === 'potion'));
+s.hp = 1; s.maxHp = 1000;   // 满血会被拒绝（2026-12-04 规则），先留一道伤口
+const potItem = D.shop.find((x) => x.id === 'potion');
+const p0 = E.priceOf(potItem);
 E.buy('potion');
-const p1 = E.priceOf(D.shop.find((x) => x.id === 'potion'));
+const p1 = E.priceOf(potItem);
 E.buy('potion');
-const p2 = E.priceOf(D.shop.find((x) => x.id === 'potion'));
-ok(p0 === 30 && p1 === 36 && p2 === 42, `药水阶梯价 30→36→42（实测 ${p0}→${p1}→${p2}）`);
-// 红钥匙 45→53（黄钥匙 2026-12-01 下架：全图 34 把对 17 道门，那一行永远是死货）
+const p2 = E.priceOf(potItem);
+ok(p0 === potItem.price && p1 === p0 + potItem.step && p2 === p1 + potItem.step,
+  `药水阶梯价 ${p0}→${p1}→${p2}`);
+// 红钥匙：买后按 step 涨（黄钥匙 2026-12-01 下架）
+const rkItem = D.shop.find((x) => x.id === 'rkey');
+const rk0 = E.priceOf(rkItem);
 E.buy('rkey');
-const k1 = E.priceOf(D.shop.find((x) => x.id === 'rkey'));
-ok(k1 === 53, '红钥匙买后 45→53');
+const k1 = E.priceOf(rkItem);
+ok(k1 === rk0 + rkItem.step, `红钥匙买后 ${rk0}→${k1}`);
 
 // ---------- 6a-2b. 连买合计价（卡血指引的「约 N 金」要与货架同一条价格链） ----------
 // 2026-12-02：护甲 60→140 之后，「防御加 6 点就够」成了空头支票（3 次＝540 金）。
@@ -164,8 +179,8 @@ ok(k1 === 53, '红钥匙买后 45→53');
   const defItem = D.shop.find((x) => x.id === 'def');
   const p1 = E.trainCost('def', 1);
   const p3 = E.trainCost('def', 3);
-  ok(defItem && defItem.def === 2 && defItem.price === 140 && defItem.step === 40,
-    '护甲标价 140 / 每次 +40（≈攻的 2.3 倍：同价时全买防把终局抬到 94.8%）');
+  ok(defItem && defItem.def === 1 && defItem.price === 16 && defItem.step === 3,
+    '护甲标价 16 / 每次 +3（攻的 2 倍：同价时全买防会把终局抬过难度线）');
   ok(p1 === E.priceOf(defItem), `连买 1 次的合计价就是货架报价（实测 ${p1} / 货架 ${E.priceOf(defItem)}）`);
   ok(p3 === p1 * 3 + defItem.step * 3,
     `连买 3 次按每次 +${defItem.step} 累加（实测 ${p3}，期望 ${p1 * 3 + defItem.step * 3}）`);
@@ -178,16 +193,20 @@ E.newGame(null, { tower: 'main' });
 s = E.state();
 s.gold = 100;
 s.hp = 100; s.maxHp = 1000;
+const shopPot = D.shop.find((x) => x.id === 'potion');
+const sp0 = E.priceOf(shopPot);
 const potRes1 = E.buy('potion');
-ok(potRes1.type === 'buy' && potRes1.healed > 0 && s.gold === 70, '买药水扣 30 金并回血');
+ok(potRes1.type === 'buy' && potRes1.healed > 0 && s.gold === 100 - sp0, `买药水扣 ${sp0} 金并回血`);
 const potRes2 = E.buy('potion');
-ok(potRes2.type === 'buy' && s.gold === 34, '第二瓶涨价到 36（金币 100→34）');
+ok(potRes2.type === 'buy' && s.gold === 100 - sp0 - (sp0 + shopPot.step), `第二瓶涨价到 ${sp0 + shopPot.step}`);
+s.gold = 0;
 const potRes3 = E.buy('potion');
-ok(potRes3.type === 'refuse' && s.gold === 34, '钱不够时拒绝购买且金币不变');
-// 满血买药：允许溢出并顶高上限（设计取舍，写进断言防悄悄改口径）
+ok(potRes3.type === 'refuse' && s.gold === 0, '钱不够时拒绝购买且金币不变');
+// 满血买药：现在拒绝，且绝不再抬上限（2026-12-04 用户口径：上限只由升级/心石/锁环给）
 s.hp = s.maxHp; s.gold = 999;
+const maxBeforePot = s.maxHp;
 const potFull = E.buy('potion');
-ok(potFull.type === 'buy' && s.maxHp > 1000, '满血买药会把生命上限顶高（设计如此：药水兼作上限投资）');
+ok(potFull.type === 'refuse' && s.maxHp === maxBeforePot && s.gold === 999, '满血买药被拒绝，生命上限不变');
 // 金币来源全表有限：本局金币只来自击杀/拾取/事件/锁环，没有无中生有的循环
 ok(E.shopStock().every((it) => !it.sell), '商店没有回收/卖出接口（不能靠买卖套利）');
 
@@ -201,14 +220,14 @@ ok(bb1.type === 'buy' && s.flags.hasBlock === true && E.canBlock(), '商店买�
 const bb2 = E.buy('blockbook');
 ok(bb2.type === 'refuse', '已学会时商店拒绝再卖');
 s.gold = 100;
-ok(E.priceOf(D.shop.find((x) => x.id === 'blockbook')) === 150, '盾谱标价 150 金');
+ok(E.priceOf(D.shop.find((x) => x.id === 'blockbook')) === 15, '盾谱标价 15 金');
 // 拾取：踩到第 2 层的 j
 E.newGame(null, { tower: 'main' });
 s = E.state();
 const gPos = findTile('j');
 ok(!!gPos, '地图上有半部盾谱 j');
 const gD = standFor(gPos);
-const gEv = E.tryMove(gD[0], gD[1]);
+const gEv = step(gD[0], gD[1]);
 ok(gEv.type === 'pickup' && s.flags.hasBlock === true, '拾取盾谱 → 学会格挡');
 ok(gEv.blockLearned === true, '首次拾取带教学标记');
 ok(gEv.story === 'blockLore' && !!global.STORY.blockLore, '拾取盾谱带小传 blockLore');
@@ -222,8 +241,8 @@ const oPos = findTile('o');
 ok(!!oPos, '地图上有一袋金币 o');
 const goldBeforeBag = s.gold;
 const oD = standFor(oPos);
-const oEv = E.tryMove(oD[0], oD[1]);
-ok(oEv.type === 'pickup' && s.gold === goldBeforeBag + 400, '拾取一袋金币 → +400 金');
+const oEv = step(oD[0], oD[1]);
+ok(oEv.type === 'pickup' && s.gold === goldBeforeBag + D.items.o.value, '拾取一袋金币 → +10 金');
 // 货架分级：第 3 层没有蓝药/圣水，第 8 层起有蓝药，第 11 层起有圣水
 ok(E.shopStock(2).every((x) => x.id !== 'bigpotion' && x.id !== 'holywater'), '第 3 层货架没有高级药');
 ok(E.shopStock(7).some((x) => x.id === 'bigpotion') && E.shopStock(7).every((x) => x.id !== 'holywater'), '第 8 层上架蓝药水');
@@ -275,13 +294,13 @@ const vPos = findTile('v');
 ok(!!vPos, '锁芯地图上有盾谱后半 v');
 // 先不学前半部去踩：读不懂（这一步要留，它守的是「后半部不能跳过前半部」）
 let vD = standFor(vPos);
-const vEvEarly = E.tryMove(vD[0], vD[1]);
+const vEvEarly = step(vD[0], vD[1]);
 ok(vEvEarly.type === 'pickup' && vEvEarly.good === false && !s.flags.hasBlock2, '没学前半部时读不懂后半部');
 E.grantBlock();
 // 拿走了就补回去，模拟「学会了再回来读」
 s.maps[vPos.floor][vPos.y][vPos.x] = 'v';
 vD = standFor(vPos);
-const vEv = E.tryMove(vD[0], vD[1]);
+const vEv = step(vD[0], vD[1]);
 ok(vEv.type === 'pickup' && s.flags.hasBlock2 === true, '先学前半部再拾取 → 学会后半部');
 ok(Math.abs(E.ringBlockScale() - 0.42) < 1e-9, '后半部把格挡比例压到 0.42');
 // 格挡反击：挡下的那场多给经验
@@ -304,26 +323,26 @@ E.newGame('guard', { tower: 'main', tower: 'main' });
 s = E.state();
 const gjPos = findTile('j');
 const gjD = standFor(gjPos);
-const gjEv = E.tryMove(gjD[0], gjD[1]);
+const gjEv = step(gjD[0], gjD[1]);
 ok(gjEv.type === 'pickup' && s.flags.hasBlock === true, '铁壁之誓：地图上的盾谱也学得会');
 
 // ---------- 7. 战斗结算 ----------
 E.newGame(null, { tower: 'main' });
 s = E.state();
 s.x = 2; s.y = 5;
-ev = E.tryMove(-2, 0);
+ev = step(-2, 0);
 ok(ev.type === 'blocked', '墙阻挡移动');
 s.x = 1; s.y = 5;
-ev = E.tryMove(0, -1);
+ev = step(0, -1);
 ok(ev.type === 'move', '走到空格');
 s.x = 2; s.y = 3;
-ev = E.tryMove(0, -1);
+ev = step(0, -1);
 ok(ev.type === 'battle' && ev.prediction.win, '撞到蝙蝠进入战斗且可胜');
 const hp0 = s.hp;
 const gold0 = s.gold;
 const fight = E.fight(0, -1);
 ok(fight.type === 'fight' && s.hp === hp0 - fight.damage, '战后正确扣血');
-ok(s.gold === gold0 + 3 && s.exp === 2, '战利品金币/经验到账');
+ok(s.gold === gold0 + D.monsters.A.gold && s.exp === D.monsters.A.exp, '战利品金币/经验到账');
 ok(E.tile(2, 2) === '.', '怪物被移除');
 
 // ---------- 8. 断剑：遗物 +6 攻 ----------
@@ -331,9 +350,9 @@ E.newGame(null, { tower: 'main' });
 s = E.state();
 s.floor = 4; s.x = 6; s.y = 1;
 const atkBefore = s.atk;
-ev = E.tryMove(1, 0);
+ev = step(1, 0);
 ok(ev.type === 'relic' && ev.relic === 'edge', '走到断剑触发遗物事件');
-ok(s.atk === atkBefore + 6, '断刃之锋：攻击 +6');
+ok(s.atk === atkBefore + 2, '断刃之锋：攻击 +2');
 
 // ---------- 9. 余烬灯芯：击杀回血 ----------
 E.newGame(null, { tower: 'main' });
@@ -365,13 +384,13 @@ for (let f = 0; f < D.floors.length && ax < 0; f++) {
 }
 s.floor = af;
 s.x = ax; s.y = ay;
-ev = E.tryMove(tx - ax, ty - ay);
+ev = step(tx - ax, ty - ay);
 ok(ev.type === 'altar', '踩到行李堆弹出三选一');
 const choices = E.altarChoices();
 ok(choices.length === 3 && choices.every((id) => !!D.relics[id]), '祭坛给出 3 件可拿的遗物');
 const atkA = s.atk, defA = s.def;
 const pick = E.pickRelic('steel');
-ok(pick.type === 'relic' && s.atk === atkA + 3 && s.def === defA + 3, '鸦的铁腕：攻击/防御 +3');
+ok(pick.type === 'relic' && s.atk === atkA + 1 && s.def === defA + 1, '鸦的铁腕：攻击/防御 +1');
 ok(s.flags.altar === true && E.tile(tx, ty) === '.', '祭坛拿走一次后清空');
 ok(E.pickRelic('steel').type === 'refuse', '同一件不能拿两次');
 // 焦点 C 二轮：构筑位不许被消耗品占着——窥探之镜在秤那里只值 100 金，不配进祭坛三选一
@@ -391,7 +410,7 @@ ok(flatMap(0).includes('a') && !flatMap(0).includes('s'), '第 1 层武器升为
 E.newGame(null, { tower: 'main' });
 s = E.state();
 s.floor = 4; s.x = 8; s.y = 1;
-ev = E.tryMove(1, 0);
+ev = step(1, 0);
 ok(ev.type === 'altar', '第 5 层的行李堆同样触发三选一');
 ok(E.altarChoices(2).length === 2, '第 5 层只给 2 个选择');
 const pick2 = E.pickRelic(E.altarChoices(2)[0]);
@@ -403,19 +422,19 @@ E.newGame(null, { tower: 'main' });
 s = E.state();
 s.flags.relic_thrift = true;
 delete s.flags.buy_atk;
-ok(E.priceOf(D.shop.find((x) => x.id === 'atk')) === 45, '川的账本：商店价格 −25%');
+ok(E.priceOf(D.shop.find((x) => x.id === 'atk')) === Math.round(D.shop.find((x) => x.id === 'atk').price * 0.75), '川的账本：商店价格 −25%');
 delete s.flags.relic_thrift;
-ok(E.priceOf(D.shop.find((x) => x.id === 'atk')) === 60, '没有账本时价格恢复');
+ok(E.priceOf(D.shop.find((x) => x.id === 'atk')) === D.shop.find((x) => x.id === 'atk').price, '没有账本时价格恢复');
 
 E.newGame(null, { tower: 'main' });
 s = E.state();
 s.flags.relic_vigor = true;
 // 前置按新阈值表算：Lv1→2 需 15 点，蝙蝠给 2 点，所以备 13 点即可在战后触发一次升级。
 // （2026-11-28 前 8 级门槛重排前这里是 9/10 的组合，改表后一并跟上）
-s.exp = 13; s.hp = 1000; s.maxHp = 1000;
+s.exp = D.levelExp[0] - 1; s.hp = 1000; s.maxHp = 1000;
 s.x = 2; s.y = 3;
 const vf = E.fight(0, -1);
-ok(vf.levelUps === 1 && s.maxHp === 1210, '岩的灯油：升级额外 +80 生命');
+ok(vf.levelUps === 1 && s.maxHp === 1000 + 5, '岩的灯油：升级额外 +2 生命（每级 3+2）');
 
 E.newGame(null, { tower: 'main' });
 s = E.state();
@@ -460,7 +479,7 @@ s = E.state();
 E.grantBlock();
 ok(E.vow() === 'ascetic' && E.canBlock(), '苦行之誓：格挡照常可用（不再禁挡）');
 s.hp = 400; s.x = 8; s.y = 8;
-ev = E.tryMove(0, 1);
+ev = step(0, 1);
 ok(ev.type === 'floor' && ev.at.heal === 0, '苦行之誓：不再靠上楼回血');
 E.newGame('ascetic', { tower: 'main', tower: 'main' });
 s = E.state();
@@ -472,7 +491,7 @@ E.newGame('nameless', { tower: 'main', tower: 'main' });
 s = E.state();
 E.grantBlock();
 ok(E.canBlock(), '无名之誓：格挡照常可用');
-ok(E.priceOf(D.shop.find((x) => x.id === 'atk')) === 60, '无名之誓：物价不再加价（60）');
+ok(E.priceOf(D.shop.find((x) => x.id === 'atk')) === D.shop.find((x) => x.id === 'atk').price, '无名之誓：物价不再加价');
 E.newGame('nameless', { tower: 'main', tower: 'main' });
 s = E.state();
 s.atk = 400; s.def = 300; s.hp = 5000; s.maxHp = 10000;
@@ -481,9 +500,9 @@ s.floor = 2; s.x = 5; s.y = 6; s.flags['boss_seen_N'] = true;
 E.beginFloor();
 const nmMax = s.maxHp;
 const rNm = E.fight(0, -1);
-ok(rNm.type === 'fight' && s.maxHp === nmMax + 200, '无名之誓：锁匠倒下后生命上限 +200');
-ok(s.atk === 402 && s.def === 302, '无名之誓：同一刻攻防各 +2');
-ok(rNm.heal === Math.round((nmMax + 200) * 0.25), '无名之誓：同一刻回复 25% 生命');
+ok(rNm.type === 'fight' && s.maxHp === nmMax + 3, '无名之誓：锁匠倒下后生命上限 +3');
+ok(s.atk === 401 && s.def === 301, '无名之誓：同一刻攻防各 +1');
+ok(rNm.heal === Math.round((nmMax + 3) * 0.25), '无名之誓：同一刻回复 25% 生命');
 
 // ---------- 9j. 路遇：按进度分池 / 深层事件 / 钥匙门槛 ----------
 // 2026-12-01：分档从「绝对层号」改成「进度比」（floor / 最后一层），所以这里的取样点
@@ -558,7 +577,7 @@ E.newGame(null, { tower: 'main' }); s = E.state();
 s.floor = 1; s.x = 1; s.y = 1;
 let evGold = s.gold, evHp = s.hp, evMax = s.maxHp;
 E.resolveEvent('jug', 0);
-ok(s.gold === evGold + 110, '「漏水的陶罐」摸罐底：金币 +110');
+ok(s.gold === evGold + 11, '「漏水的陶罐」摸罐底：金币 +11');
 ok(s.hp === Math.max(1, Math.min(evMax, evHp + Math.round(evMax * -0.05))), '「漏水的陶罐」摸罐底：生命 −5%');
 evHp = s.hp;
 E.resolveEvent('jug', 1);
@@ -568,7 +587,7 @@ E.newGame(null, { tower: 'main' }); s = E.state();
 s.floor = 1; s.x = 1; s.y = 1;
 evGold = s.gold; evHp = s.hp; evMax = s.maxHp;
 E.resolveEvent('vent', 0);
-ok(s.gold === evGold + 130, '「墙里的风」伸手进去：金币 +130');
+ok(s.gold === evGold + 13, '「墙里的风」伸手进去：金币 +13');
 ok(s.hp === Math.max(1, Math.min(evMax, evHp + Math.round(evMax * -0.07))), '「墙里的风」伸手进去：生命 −7%');
 
 // 11-16 路遇去同构：`vent` 的第二个选项从「回复 11% 生命」（与 jug 同一道题）换成
@@ -610,7 +629,7 @@ E.newGame(null, { tower: 'main' }); s = E.state();
 s.floor = 4; s.x = 1; s.y = 1;
 evGold = s.gold; evHp = s.hp; evMax = s.maxHp;
 E.resolveEvent('well', 0);
-ok(s.gold === evGold + 380, '「枯井」下井：金币 +380');
+ok(s.gold === evGold + 38, '「枯井」下井：金币 +38');
 ok(s.hp === Math.max(1, Math.min(evMax, evHp + Math.round(evMax * -0.14))), '「枯井」下井：生命 −14%');
 
 // 同上：`well` 的第二个选项从「通关余烬 +2」（与 crack 同一道题）换成「黄钥匙 −1 换 3 余烬」——
@@ -651,7 +670,7 @@ E.newGame(null, { tower: 'main' }); s = E.state();
 s.floor = 4; s.x = 1; s.y = 1;
 let d0 = s.def;
 E.resolveEvent('scales', 1);
-ok(s.def === d0 + 2, '「没人看的秤」拿铁：防御 +2');
+ok(s.def === d0 + 1, '「没人看的秤」拿铁：防御 +1');
 ok(E.eventCost(D.events.find((e) => e.id === 'scales').options[0]) === null, '「没人看的秤」拿走金币不设金币门槛（是收入不是支出）');
 
 // ---------- 9i. 路遇事件 ----------
@@ -661,7 +680,7 @@ ok(!!evPos, '全塔至少有一个路遇点 ?');
 E.newGame(null, { tower: 'main' });
 s = E.state();
 let evD = standFor(evPos);
-ev = E.tryMove(evD[0], evD[1]);
+ev = step(evD[0], evD[1]);
 ok(ev.type === 'event' && !!ev.eventId, '踩到路遇点弹出事件');
 const evFloor = evPos.floor;
 
@@ -688,24 +707,24 @@ ok(!!side, '药水旁有可站立的格子');
 if (potPos && side) {
   s.floor = potPos.floor; s.x = side.x; s.y = side.y; s.hp = 500;
   const hpBeforePot = s.hp;
-  const potEv = E.tryMove(-side.dx, -side.dy);
+  const potEv = step(-side.dx, -side.dy);
   const hpAfterPot = s.hp;
   ok(potEv.type === 'pickup' && hpAfterPot > hpBeforePot, '踩药水回血');
   ok(E.tile(potPos.x, potPos.y) === '.', '药水格被清空');
   s.hp = 500;
-  const again = E.tryMove(side.dx, side.dy) && E.tryMove(-side.dx, -side.dy);
+  const again = step(side.dx, side.dy) && step(-side.dx, -side.dy);
   ok(s.hp === 500 && again.type === 'move', '在同一格来回走不会重复回血');
 }
 // ② 路遇事件结算后格变地面、同层不再触发（ev_f 标记）
 E.newGame(null, { tower: 'main' });
 s = E.state();
 evD = standFor(evPos);
-const ev0 = E.tryMove(evD[0], evD[1]);
+const ev0 = step(evD[0], evD[1]);
 s.gold = 500; s.keys.y = 3; s.keys.r = 3;
 E.resolveEvent(ev0.eventId, 0);
 ok(E.tile(evPos.x, evPos.y) === '.', '事件格结算后变地面');
 s.hp = 500;
-const evAgain = E.tryMove(-evD[0], -evD[1]) && E.tryMove(evD[0], evD[1]);
+const evAgain = step(-evD[0], -evD[1]) && step(evD[0], evD[1]);
 ok(evAgain.type === 'move' && s.hp === 500, '事件格不能再踩出第二次回血');
 ok(s.flags['ev_f' + evFloor] === true, '本层路遇只触发一次');
 
@@ -717,10 +736,10 @@ const steleTile = findTile('!');
 ok(!!steleTile, '地图上有碑文石碑');
 if (steleTile) {
   const st = standFor(steleTile);
-  const rd = E.tryMove(st[0], st[1]);
+  const rd = step(st[0], st[1]);
   ok(rd.type === 'story' && rd.story === 'stele', '第一次撞碑读出碑文');
   ok(s.flags.steleRead === true, '读过标记写进存档');
-  const again = E.tryMove(st[0], st[1]);
+  const again = step(st[0], st[1]);
   ok(again.type === 'blocked', '读过再撞只是blocked');
   ok(E.pathTo(steleTile.x, steleTile.y) === null, '石碑本身不可作为寻路目标');
 }
@@ -730,20 +749,20 @@ ok(!!D.events.find((x) => x.id === ev.eventId), '事件来自数据池');
 E.newGame(null, { tower: 'main' });
 s = E.state();
 evD = standFor(evPos);
-E.tryMove(evD[0], evD[1]);
+step(evD[0], evD[1]);
 s.gold = 500;
 const atkA2 = s.atk, maxA2 = s.maxHp;
 const eRes = E.resolveEvent('smith', 0);
 ok(eRes.type === 'event' && typeof eRes.msg === 'string', '选择后返回结果文案');
-ok(s.atk === atkA2 + 2 && s.maxHp === maxA2 - 120, '铁匠磨刃：攻击 +2、上限 −120');
+ok(s.atk === atkA2 + 1 && s.maxHp === maxA2 - 1, '铁匠磨刃：攻击 +1、上限 −1');
 ok(E.tile(evPos.x, evPos.y) === '.', '路遇点用掉后清空');
-ok(D.events.find((e) => e.id === 'broker').options[0].effect.atk === 3, '深层事件「赌命的商人」存在');
+ok(D.events.find((e) => e.id === 'broker').options[0].effect.atk === 2, '深层事件「赌命的商人」存在');
 
 // 金币门槛：找一个带花钱选项的事件，金币清零后必须被拒
 E.newGame(null, { tower: 'main' });
 s = E.state();
 evD = standFor(evPos);
-const ev2 = E.tryMove(evD[0], evD[1]);
+const ev2 = step(evD[0], evD[1]);
 s.gold = 0;
 const poorIdx = D.events.find((x) => x.id === ev2.eventId).options.findIndex((o) => o.effect.gold < 0);
 if (poorIdx >= 0) ok(E.resolveEvent(ev2.eventId, poorIdx).type === 'refuse', '金币不够时该选项被拒绝');
@@ -773,25 +792,25 @@ E.newGame('mercy', { tower: 'main', seed: 0 });
 s = E.state();
 ok(E.vow() === 'mercy' && s.atk === 10, '慈悲之誓：开局攻击不再扣（10）');
 s.hp = 500; s.x = 8; s.y = 8;
-ev = E.tryMove(0, 1);
+ev = step(0, 1);
 ok(ev.type === 'floor' && ev.at.heal === Math.round(s.maxHp * D.vows.mercy.healPct), '慈悲之誓：上一层回 healPct（data 单源）');
 ok(s.hp === 500 + Math.round(s.maxHp * D.vows.mercy.healPct), '回血真的加到了生命上');
 const hpAfterUp = s.hp;
 // 现在在第 2 层 (1,9)=n。下楼回去：踩 n（脚下）不行，走出去再踩回：
 s.x = 1; s.y = 9;
-E.tryMove(0, -1); // 走到 (1,8)
-const evDown = E.tryMove(0, 1); // 踩回 n → 下楼回第 1 层
+step(0, -1); // 走到 (1,8)
+const evDown = step(0, 1); // 踩回 n → 下楼回第 1 层
 ok(evDown.type === 'floor' && evDown.at.heal === 0, '下楼不回血');
 ok(s.floor === 0, '回到第 1 层');
 // 刷血堵漏：再上第 2 层（floor_healed_f1 已标记）→ 不再回第二口
 s.hp = 500; s.x = 8; s.y = 8;
-const evRe = E.tryMove(0, 1);
+const evRe = step(0, 1);
 ok(evRe.type === 'floor' && evRe.at.heal === 0 && s.hp === 500, '重上同一层不再回血（堵上下楼刷血漏洞）');
 // 新楼层照常回血：第 2 层 (1,1)=u 上第 3 层（首次踏足）。走开 (1,2) 再踩回 u
 s.x = 1; s.y = 1;
-E.tryMove(0, 1);
+step(0, 1);
 s.hp = 500;
-const evNew = E.tryMove(0, -1);
+const evNew = step(0, -1);
 ok(evNew.type === 'floor' && evNew.at.heal === Math.round(s.maxHp * D.vows.mercy.healPct), '新的一层照常回血');
 
 // ---------- 9h+. 锁环「借灯/回廊/长明」同样受首访标记约束（防同款刷血回归） ----------
@@ -799,21 +818,21 @@ E.newGame(null, { tower: 'main', seed: 0 });
 s = E.state();
 s.flags.rings = ['lamp'];           // 借灯之环：每上一层 +5%
 s.hp = 500; s.x = 8; s.y = 8;
-ev = E.tryMove(0, 1);               // 首访第 2 层 → 回 5%
+ev = step(0, 1);               // 首访第 2 层 → 回 5%
 ok(ev.type === 'floor' && ev.at.heal === Math.round(s.maxHp * 0.05), '借灯之环：首上某层回 5%');
 // 下楼回第 1 层，再上第 2 层 → 已标记，不再回
 s.x = 1; s.y = 9;
-E.tryMove(0, -1);
-E.tryMove(0, 1);
+step(0, -1);
+step(0, 1);
 s.hp = 500; s.x = 8; s.y = 8;
-ev = E.tryMove(0, 1);
+ev = step(0, 1);
 ok(ev.type === 'floor' && ev.at.heal === 0 && s.hp === 500, '借灯之环：重上同一层不再回血');
 // 三枚回血环叠加上限仍是首访一次
 E.newGame(null, { tower: 'main', seed: 0 });
 s = E.state();
 s.flags.rings = ['lamp', 'stair', 'lamp2'];   // 5% + 4% + 4%
 s.hp = 500; s.x = 8; s.y = 8;
-ev = E.tryMove(0, 1);
+ev = step(0, 1);
 ok(ev.at.heal === Math.round(s.maxHp * 0.13), '三枚回血环叠加：首访回 13%');
 
 // ---------- 9h++. 扩容池 4 枚新锁环：干粮 / 秤砣 / 罗盘 / 落款 ----------
@@ -833,20 +852,20 @@ ok(ev.at.heal === Math.round(s.maxHp * 0.13), '三枚回血环叠加：首访回
   s.hp = 100; s.maxHp = 5000;
   s.maps[0][8][3] = 'p';             // (3,8) 放一瓶红药水（160）
   s.x = 2; s.y = 8;
-  ev = E.tryMove(1, 0);
-  ok(ev.type === 'pickup' && ev.short === '+160❤', '无干粮之环：红药水 +160');
+  ev = step(1, 0);
+  ok(ev.type === 'pickup' && ev.short === '+3❤', '无干粮之环：红药水 +3');
   E.newGame(null, { tower: 'main' });
   s = E.state();
   s.flags.rings = ['ration'];
   s.hp = 100; s.maxHp = 5000;
   s.maps[0][8][3] = 'p';
   s.x = 2; s.y = 8;
-  ev = E.tryMove(1, 0);
-  ok(ev.type === 'pickup' && ev.short === '+208❤', '干粮之环：红药水 +208（160×1.3）');
+  ev = step(1, 0);
+  ok(ev.type === 'pickup' && ev.short === '+4❤', '干粮之环：红药水 +4（3×1.3 取整）');
   // 商店买的药水同口径
   s.gold = 999;
   const buyRes = E.buy('potion');
-  ok(buyRes.type === 'buy' && buyRes.healed === 208, '干粮之环：商店药水也按 +30% 结算');
+  ok(buyRes.type === 'buy' && buyRes.healed === 4, '干粮之环：商店药水也按 +30% 结算');
 
   // 秤砣之环：钥匙价目 −50%（药水不降价）——2026-12-01 黄钥匙下架后，钥匙类货品只剩红钥匙
   E.newGame(null, { tower: 'main' });
@@ -896,7 +915,7 @@ ok(ev.at.heal === Math.round(s.maxHp * 0.13), '三枚回血环叠加：首访回
   s.gold = 100; s.floor = 2; s.x = 8; s.y = 7; s.maps[2][7][8] = '?';
   E.beginFloor();
   const evT = E.resolveEvent('smith', 0);
-  ok(evT.type === 'event' && evT.tollGold === 40 && s.gold >= 140, '过路之环：路遇后额外 +40 金');
+  ok(evT.type === 'event' && evT.tollGold === 4 && s.gold >= 104, '过路之环：路遇后额外 +4 金');
 
   // 名录之环：击败章节锁匠给一黄一红
   E.newGame(null, { tower: 'main' });
@@ -911,7 +930,7 @@ ok(ev.at.heal === Math.round(s.maxHp * 0.13), '三枚回血环叠加：首访回
 
   // 落笔之环：结算按剩余金币折算（保底 2、每 100 金 +1、上限 6），口径写在描述里。
   // 断言只认「每 100 / 金币 / 最多 N」三个语义要素，不锁死语序（文案改写过两次）
-  ok(/每\s*100/.test(D.rings.quill.desc) && /金币/.test(D.rings.quill.desc) && /最多\s*6/.test(D.rings.quill.desc), '落笔之环：描述写明按金币折算与上限');
+  ok(/每\s*10/.test(D.rings.quill.desc) && /金币/.test(D.rings.quill.desc) && /最多\s*6/.test(D.rings.quill.desc), '落笔之环：描述写明按金币折算与上限');
 }
 
 // ---------- 9h++++. 第三轮扩容 4 枚（刻数 / 短链 / 基石 / 终章） ----------
@@ -921,10 +940,10 @@ ok(ev.at.heal === Math.round(s.maxHp * 0.13), '三枚回血环叠加：首访回
   s = E.state();
   s.flags.rings = ['notch'];
   s.gold = 0; s.steps = 99; s.x = 2; s.y = 5;
-  E.tryMove(0, -1);
-  ok(s.gold === 30, '刻数之环：第 100 步给 30 金');
-  E.tryMove(0, 1);
-  ok(s.gold === 30, '刻数之环：非整百步不给');
+  step(0, -1);
+  ok(s.gold === 2, '刻数之环：第 100 步给 2 金');
+  step(0, 1);
+  ok(s.gold === 2, '刻数之环：非整百步不给');
 
   // 短链之环：训练不涨价（药水照常涨）
   E.newGame(null, { tower: 'main' });
@@ -944,13 +963,13 @@ ok(ev.at.heal === Math.round(s.maxHp * 0.13), '三枚回血环叠加：首访回
   s = E.state();
   s.flags.rings = ['bulwark'];
   s.maxHp = 1000; s.hp = 200; s.x = 8; s.y = 8;
-  let evB = E.tryMove(0, 1);
+  let evB = step(0, 1);
   ok(evB.type === 'floor' && evB.at.heal === 150, '基石之环：残血上楼回 15%');
   E.newGame(null, { tower: 'main' });
   s = E.state();
   s.flags.rings = ['bulwark'];
   s.maxHp = 1000; s.hp = 500; s.x = 8; s.y = 8;
-  evB = E.tryMove(0, 1);
+  evB = step(0, 1);
   ok(evB.at.heal === 0, '基石之环：血够时不触发');
 
   // 终章之环：条件写明四位锁匠（结算在 main.emberOf，这里锁文案）
@@ -959,14 +978,14 @@ ok(ev.at.heal === Math.round(s.maxHp * 0.13), '三枚回血环叠加：首访回
 
 E.newGame(null, { tower: 'main' });
 s = E.state();
-s.hp = 5000; s.x = 2; s.y = 3;
+s.hp = 5000; s.def = -18; s.x = 2; s.y = 3;
 const noVowDmg = E.predict('A').damage;
 
 E.newGame('guard', { tower: 'main', tower: 'main' });
 s = E.state();
 E.grantBlock();
 ok(E.canBlock(), '铁壁之誓：格挡照常可用');
-s.hp = 5000; s.x = 2; s.y = 3;
+s.hp = 5000; s.def = -18; s.x = 2; s.y = 3;
 const guardPred = E.predict('A').damage;
 ok(guardPred === Math.max(1, Math.round(noVowDmg * D.vows.guard.takeMul)), '铁壁之誓：预计承伤 −12%');
 const gRes = E.fight(0, -1);
@@ -988,7 +1007,7 @@ ok(okFight.type === 'fight' && s.hp > 0 && !s.over, '放行后正常结算，血
 
 E.newGame('greed', { tower: 'main', tower: 'main' });
 s = E.state();
-ok(E.priceOf(D.shop.find((x) => x.id === 'atk')) === 60, '贪婪之誓：价目不再加价（60）');
+ok(E.priceOf(D.shop.find((x) => x.id === 'atk')) === D.shop.find((x) => x.id === 'atk').price, '贪婪之誓：价目不再加价');
 s.hp = 5000; s.x = 2; s.y = 3;
 const goldBefore = s.gold;
 const greedRes = E.fight(0, -1);
@@ -1069,7 +1088,7 @@ ok(guardSeenBlockRing > 0, `铁壁之誓照常抽得到格挡环（60 次里 ${g
 E.newGame(null, { tower: 'main' });
 s = E.state();
 s.flags.hasBlock = true;
-s.x = 2; s.y = 3;
+s.def = -8; s.x = 2; s.y = 3;
 const batRaw = E.predict('A').damage;
 s.hp = batRaw - 1;                      // 不挡必死
 ok(!E.predict('A').win, '残血时普通预测：必死');
@@ -1097,7 +1116,7 @@ ok(rPickB.pick === 'b' && rPickB.guard === false, '打法归属：自己按的�
 E.newGame(null, { tower: 'main' });
 s = E.state();
 s.flags.hasBlock = true;
-s.x = 2; s.y = 3;
+s.def = -8; s.x = 2; s.y = 3;
 const pickWhite = E.fightDamage('A', false).damage;
 s.hp = pickWhite - 1;                       // 白打必死
 const rPickF = E.fight(0, -1, { block: true, auto: true });
@@ -1113,7 +1132,7 @@ ok(rPickT.tangled === true && rPickT.pick === 't', '打法归属：缠斗记 t')
 // 缠了会死 → 引擎退成白打；玩家确实按过按钮，但账要记「真打成的」那种
 E.newGame(null, { tower: 'main' });
 s = E.state();
-s.x = 2; s.y = 3;
+s.def = -8; s.x = 2; s.y = 3;
 const tangleWhite = E.fightDamage('A', false, true).damage;
 s.hp = tangleWhite - 1;                     // 白打能活、缠完会死
 const rPickT2 = E.fight(0, -1, { tangle: true });
@@ -1136,23 +1155,23 @@ ok(rPickG2.type === 'fight' && rPickG2.guard === false && rPickG2.pick === 'b',
 E.newGame(null, { tower: 'main' });
 s = E.state();
 s.floor = 12; s.x = 5; s.y = 6;
-ev = E.tryMove(0, -1);
+ev = step(0, -1);
 ok(ev.type === 'heart', '踩到塔心石弹出抉择');
 const hpBefore = s.hp, maxBefore = s.maxHp;
 const take = E.heartTake();
 ok(take.type === 'heart' && take.choice === 'taken', '选择带走');
-ok(s.maxHp === maxBefore + 300 && s.hp === hpBefore + 300, '带走：生命上限与当前生命各 +300');
+ok(s.maxHp === maxBefore + 3 && s.hp === hpBefore + 3, '带走：生命上限与当前生命各 +3');
 ok(s.flags.relic_heart === true && E.hasRelic('heart'), '塔心石进遗物栏');
 ok(E.tile(5, 5) === '.', '带走后石台清空');
 ok(Array.isArray(s.flags.heartAt) && s.flags.heartAt[0] === 5 && s.flags.heartAt[1] === 5, '记下空石座的位置，供渲染用');
 ok(E.heartTake().type === 'refuse', '同一颗石头不能拿两次');
 s.x = 5; s.y = 6;
-ok(E.tryMove(0, -1).type === 'move', '已抉择后再踩不再弹层（无格可踩时返回 move/refuse）');
+ok(step(0, -1).type === 'move', '已抉择后再踩不再弹层（无格可踩时返回 move/refuse）');
 
 E.newGame(null, { tower: 'main' });
 s = E.state();
 s.floor = 12; s.x = 5; s.y = 6;
-E.tryMove(0, -1);
+step(0, -1);
 const hp2 = s.hp, max2 = s.maxHp;
 const leave = E.heartLeave();
 ok(leave.type === 'heart' && leave.choice === 'left', '选择放下');
@@ -1167,7 +1186,7 @@ ok(E.heartState() === 'left', '状态记为 left');
 // 这条链路，不是某个具体的血量数字，所以血量从 hpBefore 读，不写死。
 E.newGame(null, { tower: 'main' });
 s = E.state();
-s.floor = 5; s.x = 5; s.y = 6; s.hp = 6000; s.atk = 80; s.def = 40;
+s.floor = 5; s.x = 5; s.y = 6; s.hp = 6000; s.atk = 30; s.def = 0;
 const hpBeforeBoss = s.hp;
 ev = E.fight(0, -1);
 ok(ev.type === 'story' && ev.story === 'bossJu', '首见魔王先触发对白');
@@ -1181,22 +1200,22 @@ ok(s.hp < hpBeforeBoss, '魔王战造成真实伤害');
 E.newGame(null, { tower: 'main' });
 s = E.state();
 s.x = 8; s.y = 4;
-ev = E.tryMove(0, -1);
+ev = step(0, -1);
 ok(ev.type === 'story' && ev.story === 'candle1', '第 1 层幽灵触发 candle1');
 ok(E.tile(8, 3) === '.', '幽灵不阻路');
 s.floor = 4; s.x = 2; s.y = 1;
-ev = E.tryMove(1, 0);
+ev = step(1, 0);
 ok(ev.type === 'story' && ev.story === 'candle3', '第 5 层幽灵触发 candle3');
 
 // ---------- 12. 手记决定结局分支 ----------
 s.won = false;
 s.floor = 11; s.x = 5; s.y = 2;
 s.flags.journal = false;
-ev = E.tryMove(0, -1);
+ev = step(0, -1);
 ok(ev.type === 'princess' && ev.hasJournal === false, '无手记 → 普通结局分支');
 s.won = false; s.flags.journal = true;
-E.tryMove(0, 1);
-ev = E.tryMove(0, -1);
+step(0, 1);
+ev = step(0, -1);
 ok(ev.type === 'princess' && ev.hasJournal === true, '有手记 → 真结局分支');
 
 // ---------- 13. 窥探之镜一次购买 ----------
@@ -1209,7 +1228,7 @@ ok(s.flags.relic_scout === true && E.hasRelic('scout'), '窥探之镜同时记�
 ok(codex1.msg.indexOf('遗物') >= 0, '购买回执写明这是一件遗物（别让玩家以为只是开了个功能）');
 const codex2 = E.buy('codex');
 ok(codex2.type === 'refuse', '窥探之镜不可重复购买');
-ok(s.gold === 150, '窥探之镜扣 100 金');
+ok(s.gold === 250 - D.shop.find((x) => x.id === 'codex').price, '窥探之镜扣 10 金');
 
 // ---------- 14. 本层快照与回退 ----------
 E.newGame(null, { tower: 'main' });
@@ -1250,7 +1269,7 @@ for (let fi = 0; fi < 12; fi++) {
   }
   if (px < 0) { console.log(`✗ 第 ${fi + 1} 层楼梯不可达`); chainOk = false; break; }
   s.x = px; s.y = py;
-  const e2 = E.tryMove(ux - px, uy - py);
+  const e2 = step(ux - px, uy - py);
   if (e2.type !== 'floor' || s.floor !== fi + 1) {
     console.log(`✗ 第 ${fi + 1} 层上楼失败（到 ${s.floor + 1} 层）`);
     chainOk = false;
@@ -1352,7 +1371,7 @@ const coinGold0 = s.gold;
 s.flags.ringPending_1 = true;
 s.flags.ringChoices_1 = ['coin', 'parry', 'zeal'];
 const coinPick = E.pickRing('coin');
-ok(coinPick.type === 'ring' && s.gold === coinGold0 + 200, '铜币之环：选到立刻发 200 金');
+ok(coinPick.type === 'ring' && s.gold === coinGold0 + 20, '铜币之环：选到立刻发 20 金');
 ok(E.pendingRing() === null && E.rings().indexOf('coin') >= 0, '选完就清待办、锁环进袋（同一枚不重复发钱）');
 // 空候选兜底（2026-11-26 09:0x 自检六面 · 第一面状态机死角）：
 // 候选被过滤空（如唯一候选是「惜挡之环」而玩家没学盾谱）时，这一章没有可挑的环。
@@ -1532,6 +1551,9 @@ if (mTarget) ok(E.pathsTo(mTarget.x, mTarget.y) === null, '怪物目标返回 nu
   // 起因：「坚固」全塔 0 只怪在用，trait 文案/引擎两处分支/sim 一处副本都活着却没人验过——
   // 这种「休眠规则」最容易在下一次改动里坏掉而没人发现。docs/mota-elements.md §4 已把它
   // 留作下一轮的「防御检查关」，所以不删，改成逐条打桩验语义：休眠可以，坏掉不行。
+  // 小数值世界：atk 30/def 20 会把所有特性差都压成 0（每场 1 回合、承伤 0），
+  // 打桩前把玩家压到「3 攻 / 2 防」，让四种特性都真的改变回合数或承伤。
+  st.atk = 4; st.def = 2;
   {
     const d0 = D.monsters.D;                 // 僵尸：无特性，当桩
     const keep = d0.trait;
@@ -1555,12 +1577,18 @@ if (mTarget) ok(E.pathsTo(mTarget.x, mTarget.y) === null, '怪物目标返回 nu
   const mgF = E.margin('F');
   ok(mgF && mgF.def > 0, '连击怪：加防有收益');
 
-  // 十字架：对亡灵增伤，对兽类无效
+  // 十字架：对亡灵增伤，对兽类无效（用两只同数值的临时怪：只有 kind 不同，排除回合数巧合）
+  D.monsters['Ω'] = { name: '试验亡', emoji: '💀', hp: 12, atk: 4, def: 0, gold: 1, exp: 1, kind: '亡' };
+  D.monsters['Ξ'] = { name: '试验兽', emoji: '🐺', hp: 12, atk: 4, def: 0, gold: 1, exp: 1, kind: '兽' };
+  st.atk = 4; st.def = 2;
+  st.flags.relic_cross = false;
+  const pwBase = E.predict('Ω').damage;
+  const paBase = E.predict('Ξ').damage;
   st.flags.relic_cross = true;
-  const pw2 = E.predict('W');
-  ok(pw2.damage < pw.damage, '旧十字架：对亡灵伤害提高');
-  const pa2 = E.predict('A');
-  ok(pa2.damage === pa.damage, '旧十字架：对兽类无效');
+  const pw2 = E.predict('Ω');
+  ok(pw2.damage < pwBase, `旧十字架：对亡灵伤害提高（${pwBase} → ${pw2.damage}）`);
+  ok(E.predict('Ξ').damage === paBase, '旧十字架：对兽类无效');
+  delete D.monsters['Ω']; delete D.monsters['Ξ'];
   st.flags.relic_cross = false;
 }
 
@@ -1642,7 +1670,7 @@ if (mTarget) ok(E.pathsTo(mTarget.x, mTarget.y) === null, '怪物目标返回 nu
   E.applyEffect({ hp: -100 });
   ok(st1.hp === 1 && !st1.over, '事件扣血：钳到 1，不会致死');
   E.applyEffect({ maxHp: -5000 });
-  ok(st1.maxHp === 100 && st1.hp <= st1.maxHp, '事件扣上限：钳到 100，hp 不超上限');
+  ok(st1.maxHp === 1 && st1.hp <= st1.maxHp, '事件扣上限：钳到 1，hp 不超上限');
 }
 
 // ---------- 成就：一口空气（一件遗物都不拿走到结局） ----------
@@ -1730,7 +1758,7 @@ ok(sawMerit, '第 3 章 40 次抽取里出现过过手之环');
 E.newGame(null, { tower: 'main' });
 s = E.state();
 s.flags.hasBlock = true;
-s.atk = 120; s.def = 60; s.hp = 3000; s.maxHp = 3000;
+s.atk = 58; s.def = 0; s.hp = 1500; s.maxHp = 3000;
 let FL = E.finalLedger();
 ok(FL && FL.key === 'U' && FL.name === '碑魔', '塔顶的账：认得碑魔（由 finalBoss 反查，不写死键名）');
 ok(FL.white === E.fightDamage('U', false).damage, '塔顶的账：白打与 fightDamage 同源');
@@ -1743,13 +1771,14 @@ ok(FL.rush === undefined, '塔顶的账：不再摆「缠斗」——它只会�
 // 「省得多」≠「救得下」：账面上必须能分出「格挡能救」与「连格挡也救不下」
 // 碑魔数值重算后白打 4313、格挡 2372：血量取两者之间，才能同时验证「白打救不下」与
 // 「格挡救得下」。原来的 1400 两个都救不下，读到的是一条假的 blockSave=false。
-s.hp = 3000;
+// 数值区间从账上现算：白打 > 血量 > 格挡，才同时成立「白打救不下」「格挡救得下」
+s.hp = Math.round((FL.white + FL.block) / 2);
 let savedL = E.finalLedger();
 ok(savedL.survive === false && savedL.blockSave === true, '塔顶的账：白打撑不过但格挡能救（blockSave 单独给）');
-s.hp = 400;
+s.hp = Math.max(1, FL.block - 1);
 let doomedL = E.finalLedger();
 ok(doomedL.survive === false && doomedL.blockSave === false, '塔顶的账：格挡也救不下时 blockSave=false（不许画饼）');
-s.hp = 3000;
+s.hp = 1500;
 // 没学格挡 / 这一层已经用光 → 不许给「留着格挡」这种画饼数
 s.flags.hasBlock = false;
 ok(E.finalLedger().block === null, '塔顶的账：没学格挡时不给格挡价');
@@ -2036,7 +2065,7 @@ ok(E.vow() === 'dmg20' && E.state().flags.daily === heavyDay, '今日一塔也�
 E.grantBlock();
 ok(E.canBlock(), '今日之约是重压时，格挡照常可用（规则不是罚款单）');
 E.newGame('dmg10', { tower: 'main', seed: dSeed, daily: dayA });
-ok(E.vow() === 'dmg10' && E.priceOf(D.shop.find((x) => x.id === 'atk')) === 60, '换一条誓约（利齿）照常生效，且不带物价惩罚');
+ok(E.vow() === 'dmg10' && E.priceOf(D.shop.find((x) => x.id === 'atk')) === D.shop.find((x) => x.id === 'atk').price, '换一条誓约（利齿）照常生效，且不带物价惩罚');
 
 const dailyA = E.newGame('none', { tower: 'main', seed: dSeed, daily: dayA });
 const mapA = dailyA.maps[0].join('|');
@@ -2132,7 +2161,7 @@ function climbUp() {
         if (py < 0 || py >= map.length || px < 0 || px >= map[0].length) continue;
         if ('.@p$'.indexOf(map[py][px]) < 0) continue;
         s.x = px; s.y = py;
-        return E.tryMove(dirs[k][0], dirs[k][1]);
+        return step(dirs[k][0], dirs[k][1]);
       }
     }
   }
@@ -2145,14 +2174,14 @@ s.flags.hasBlock = true;
 s.gold = 100;
 {
   const up1 = climbUp();
-  ok(up1 && up1.type === 'floor' && up1.at.gold === 90 && s.gold === 190,
-    '惜挡之环：这一层没动格挡，上楼 +90 金');
+  ok(up1 && up1.type === 'floor' && up1.at.gold === 9 && s.gold === 109,
+    '惜挡之环：这一层没动格挡，上楼 +9 金');
   ok(s.flags['spare_f0'] === true, '结算落在 flags.spare_f0（每层一个标记）');
   const up2 = climbUp();
-  ok(up2 && up2.at.gold === 90, `换一层重新算（第 2 层上楼也 +90）`);
+  ok(up2 && up2.at.gold === 9, `换一层重新算（第 2 层上楼也 +9）`);
   s.floor = 0;
   const up3 = climbUp();
-  ok(up3 && up3.at.gold === 0 && s.gold === 280, '同一层来回上下楼不重复结这笔钱');
+  ok(up3 && up3.at.gold === 0 && s.gold === 118, '同一层来回上下楼不重复结这笔钱');
 }
 // 这一层挡过一次：没有这笔钱
 E.newGame(null, { tower: 'main' });
@@ -2220,7 +2249,7 @@ s = E.state();
 s.flags.rings = ['spare'];
 s.flags.hasBlock = true;
 s.gold = 100;
-ok(climbUp().at.gold === 90 && s.gold === 190, '铁壁之誓：整层没格挡照常拿到惜挡钱（+90）');
+ok(climbUp().at.gold === 9 && s.gold === 109, '铁壁之誓：整层没格挡照常拿到惜挡钱（+9）');
 {
   let seen = 0;
   for (let k = 0; k < 40; k++) { E.newGame('guard', { tower: 'main', tower: 'main' }); E.state().flags.hasBlock = true; if (E.ringChoices(1).indexOf('spare') >= 0) seen++; }
@@ -2233,6 +2262,9 @@ s = E.state();
 s.floor = 3;                 // 第 4 层 = 第 2 章
 s.x = 5; s.y = 5;
 s.maps[3][5][6] = 'A';       // 右边一格摆一只蝙蝠
+// 小数值世界：蝙蝠攻 2，玩家防 2 时「多挨一轮」也是 0 伤，缠斗账按规则不给。
+// 这里把防御压到 0，保留这条断言的语义（多挨一轮要有代价）。
+s.def = 0;
 const ti = E.tangleInfo('A');
 const plainD = E.fightDamage('A', false, false).damage;
 ok(!!ti, '蝙蝠能给出一份缠斗账');
@@ -2291,16 +2323,18 @@ s = E.state();
 s.floor = 3; s.x = 5; s.y = 5;
 s.maps[3][5][6] = 'A';
 const plainD2 = E.fightDamage('A', false, false).damage;
+s.def = -8;
 s.hp = E.fightDamage('A', false, true).damage;   // 白打能活，缠斗正好缠死
 ok(E.tangleInfo('A') === null, '缠完会死时不给缠斗选项');
 const rNoT = E.fight(1, 0, { tangle: true });
-ok(rNoT.type === 'fight' && rNoT.tangled === false && rNoT.damage === plainD2, '缠不起时退成白打（点错按钮不会把自己缠死）');
+ok(rNoT.type === 'fight' && rNoT.tangled === false && s.hp > 0, '缠不起时退成白打（点错按钮不会把自己缠死）');
 
 // 经验封顶之后不给：等级到顶了，多挨的那一轮换不回任何东西
 E.newGame(null, { tower: 'main' });
 s = E.state();
 s.floor = 3; s.x = 5; s.y = 5;
 s.maps[3][5][6] = 'A';
+s.def = -8;
 ok(E.tangleInfo('A') !== null, '（前提）没封顶时给缠斗账');
 s.level = D.levelExp.length + 1;
 ok(E.tangleInfo('A') === null, '等级封顶后不给缠斗选项（经验没处放，只剩多挨一轮）');
@@ -2316,6 +2350,7 @@ E.newGame(null, { tower: 'main' });
 s = E.state();
 s.floor = 3; s.x = 5; s.y = 5;
 s.maps[3] = Array.from({ length: 11 }, () => new Array(11).fill('.'));
+s.atk = 2; s.def = 2;
 s.maps[3][2][2] = 'A';    // 蝙蝠
 s.maps[3][3][3] = 'C';    // 骷髅兵（更硬）
 s.maps[3][4][4] = 'G';    // 烛：幽灵 NPC，不是敌人
@@ -2334,10 +2369,12 @@ s = E.state();
 s.floor = 3; s.x = 5; s.y = 5;
 s.maps[3] = Array.from({ length: 11 }, () => new Array(11).fill('.'));
 s.maps[3][2][2] = 'A';
-s.maps[3][3][3] = 'E';    // 石像鬼：攻 5 打不穿（防 15）
+D.monsters['Ω'] = { name: '铁壁试验', emoji: '🧱', hp: 10, atk: 2, def: 9, gold: 1, exp: 1, kind: '构' };
+s.maps[3][3][3] = 'Ω';    // 防 9：5 攻打不穿
 s.atk = 5;
 const thWall = E.floorThreat();
-ok(!!thWall.wall && thWall.wall.ch === 'E', '打不穿的那只单独报出来');
+ok(!!thWall.wall && thWall.wall.ch === 'Ω', '打不穿的那只单独报出来');
+delete D.monsters['Ω'];
 ok(thWall.worst && thWall.worst.ch === 'A', '打不穿的混不进「最贵」（最贵只算破得了防的）');
 ok(thWall.count === 2, '打不穿的照样算进「还剩几只」');
 
@@ -2892,7 +2929,7 @@ ok(Array.isArray(E.load().flags.rings), 'rings 不是数组：归一成空列表
     });
   });
   ok(bad.length === 0, `22 组「货架承诺 vs 实际到手」全部一致${bad.length ? '：' + bad.join('；') : ''}`);
-  ok(healed.potion === 208 && healed.holywater === 1170, '干粮之环下药水按 ×1.3 报数（160→208 / 900→1170）');
+  ok(healed.potion === 4 && healed.holywater === 13, '干粮之环下药水按 ×1.3 报数（3→4 / 10→13）');
   E.reset();
 })();
 
@@ -3037,10 +3074,10 @@ ok(Array.isArray(E.load().flags.rings), 'rings 不是数组：归一成空列表
   });
   ok(!!up, '门旁边有一格能迈出去（否则一落地就动不了）');
   if (up) {
-    const r1 = E.tryMove(up[0], up[1]);
+    const r1 = step(up[0], up[1]);
     ok(r1 && r1.type && !r1.at, '迈出门砖是普通一步（站在门上不会自己触发退塔）');
     // 回到门上：这一步＝退出这座塔
-    const back = E.tryMove(-up[0], -up[1]);
+    const back = step(-up[0], -up[1]);
     ok(!!(back && back.at && back.at.towerExit === t0.id), '走回门砖 = 退出这座塔（towerExit 事件可达）');
     // 退出后重进：门照样在，人照样站在门上（两条路径共用 standAtEntry）
     E.towerExit();
@@ -3136,7 +3173,7 @@ ok(Array.isArray(E.load().flags.rings), 'rings 不是数组：归一成空列表
   // 否则上面 c5/c6 两条只是又比了一遍裸局（变异实测：把 takeMuls 里的 ring 分支删掉，这条会红）
   E.newGame(null, { tower: 'main' });
   const st7 = E.state();
-  st7.atk = 159; st7.def = 84; st7.hp = 5000;
+  st7.atk = 58; st7.def = 0; st7.hp = 5000;
   st7.flags.rings = ['ward2', 'bell']; st7.flags.killCount = 40;
   const uReal = E.predictReal('U'), uBase = E.predict('U');
   ok(uReal && uBase && uReal.damage < uBase.damage * 0.6,

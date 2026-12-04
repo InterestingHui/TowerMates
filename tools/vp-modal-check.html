@@ -79,7 +79,7 @@ function measurePanel(frame, sel) {
       // 要量的是那一屏；战斗面板只剩回显（量整块是否溢出即可）。
       {
         const s = w.Engine.state();
-        s.atk = 40; s.def = 20; s.hp = 800; s.maxHp = 1000;
+        s.atk = 5; s.def = 3; s.hp = 20; s.maxHp = 20;
         s.flags.hasBlock = true; s.flags.rings = ['twice'];
         w.__tm.refreshHud();
         // 2026-11-27 起战前面板改成「探针/截图专用」：正式流程一场都不弹（__prepPanel 控制的是

@@ -308,6 +308,58 @@ const SCENES = {
   // 与 intro3 / hero.webp 对齐；盘上资产出自 20261520。剪影不给脸，靠轮廓认人。
   intro4: 'the gate of a black tower at dawn seen from outside, one small hooded figure rendered as a pure black '
     + 'silhouette walking toward the open gate, warm light spilling from the doorway, cold mist on the ground',
+
+  // ---------- 2026-12-04 场景扩容（用户：都是这个背景，看腻了） ----------
+  // 目标不是「再来几张走廊」，而是给每一类**对话发生的房间**一张自己的图：
+  // 读谱、查账、礼拜、机械、水、囚、镜、骨。每张仍然只开一个暖光源，底部留给对话框。
+  tome: 'a heavy open leather-bound manual lying on a tilted stone lectern inside a dark tower room, '
+    + 'the pages are water-stained and half the right page is torn away, faint diagrams of a round shield '
+    + 'and two crossed forearms drawn in faded ink, a thin iron chain holding the book to the lectern, '
+    + 'one small clay oil lamp on the left edge of the lectern as the only light, '
+    + 'warm amber light raking across the parchment, dust in the air, cold stone shelves behind in deep shadow, '
+    + 'no people, no hands, no readable letters',
+  library: 'a narrow archive room inside an old tower, floor-to-ceiling wooden shelves packed with '
+    + 'rolled scrolls, cracked leather ledgers and bundled papers tied with twine, '
+    + 'a sliding ladder leaning against the shelves, a few scrolls fallen on the floor, '
+    + 'one hanging lantern at the far end of the aisle as the only light, '
+    + 'warm light fading into cold blue darkness between the shelves, thick dust, cobwebs, '
+    + 'no people, no readable letters',
+  chapel: 'a small abandoned chapel inside a tower, three rows of broken wooden pews, '
+    + 'a plain stone altar with a cracked votive slab, melted candle stubs and old wax on the stone, '
+    + 'a single surviving candle burning on the altar as the only light, '
+    + 'ash-grey walls, a collapsed ceiling beam, cold mist along the floor, '
+    + 'no people, no statues, no readable letters',
+  gearhall: 'the inside of a colossal clockwork mechanism, enormous bronze gears half-sunk into the walls, '
+    + 'a vertical rack of counterweights and chains disappearing into darkness above, '
+    + 'a narrow iron walkway crossing the frame, oil stains and metal filings on the plates, '
+    + 'one work lamp clamped to the railing as the only warm light, '
+    + 'cold blue rim light on the teeth of the gears, dust and oil mist, '
+    + 'no people, no readable letters',
+  cistern: 'an underground stone cistern beneath a tower, a still black water surface filling the lower half '
+    + 'of the frame, a narrow stone walkway along the left wall, water dripping from the vault, '
+    + 'one torch in an iron bracket on the far wall as the only light, '
+    + 'its reflection stretched long across the water, cold mist over the surface, '
+    + 'wet stone, green algae on the lower blocks, no people',
+  cell: 'a narrow prison cell inside a tower, heavy rusted iron bars across the right side of the frame, '
+    + 'a stone bench with a folded dark blanket, a chain bolted to the wall, scratch marks on the stone, '
+    + 'one thin shaft of cold moonlight falling through a slit high on the left wall, '
+    + 'a single warm candle stub on the floor as the only warm note, '
+    + 'straw and dust on the flagstones, no people',
+  mirrorhall: 'a long abandoned hall lined with tall tarnished mirrors on both walls, '
+    + 'the silvering is eaten away in patches, the reflections are dim and incomplete, '
+    + 'a cracked marble floor, a fallen chandelier at the far end, '
+    + 'one candelabrum with three burning candles at the near left as the only light, '
+    + 'warm flames repeated into the dark, cold blue haze, no people, no faces in the mirrors',
+  ossuary: 'a low vaulted ossuary beneath a tower, walls built from stacked long bones and skulls, '
+    + 'a stone shelf holding a few cracked urns, dust and dry moss, '
+    + 'one iron brazier burning low at the centre as the only light, '
+    + 'warm light on the nearest bones, the rest falling into cold darkness, '
+    + 'no people, no standing figures',
+  corridor2: 'a flooded lower corridor inside an old tower, shallow black water covering the flagstones, '
+    + 'a row of low arches on the right, wet brick walls with white salt stains, '
+    + 'a broken wooden door hanging from one hinge, '
+    + 'one oil lamp on the left wall as the only light, its reflection broken by ripples, '
+    + 'cold fog above the water, no people',
 };
 
 // 角色立绘：暗底半身像（面板里叠 CSS 渐隐），一律「nobody's face issues」——
@@ -477,7 +529,7 @@ const LORA = (() => {
 // 照 art-pipeline.md 敲 `node tools/cg-gen.js corridor --art=anime` 得到的仍是油画 STYLE，别以为没生效。
 const BATCH = {
   // 2026-11-30：新增薇洛立绘；日期跟盘上资产走，否则 code-test 的「BATCH 跟得上资产」会红。
-  date: '2026-11-30',
+  date: '2026-12-04',
   art: 'anime',                                  // 立绘走 ART_STYLES.anime（cfg 3.0）
   lora: 'klein9b_anime_v3_refined.safetensors:0.9', // 全批都挂（场景/立绘同一条工作流）
   // 2026-11-29：上一版这里还写着「STYLE（油画厚涂）」，而 11-28 起场景实际走 ANIME_SCENE

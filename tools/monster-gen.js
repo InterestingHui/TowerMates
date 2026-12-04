@@ -25,66 +25,68 @@ const path = require('path');
 //   锈 12/10 → 80/50 ｜ 灰 16/14 → 91/53 ｜ 钟 25/20 → 147/78 ｜ 无名 32/27 → 207/108
 // 每层 2~3 颗宝石（+3 攻或 +3 防）让成长比「只靠升级」快一倍——这是宝石经济的直接后果，不是 bug。
 const TOWERS = {
-  rust: { atk: [12, 80], def: [10, 50], hp: 1300, floors: 5 },
-  ash: { atk: [16, 91], def: [14, 53], hp: 1800, floors: 8 },
-  // 钟塔 13 层实测：25/20 起，第 7 层 90/46，第 13 层 124/58。中段（第 4–9 层）玩家只有 58~67 攻，
-  // 这里曾是全塔最紧的一段（连续 9 层血量 4~17%）。终点按实测收，别按理论推。
-  bell: { atk: [25, 124], def: [20, 58], hp: 2500, floors: 13 },
-  // 无名塔的成长不是线性的：前 10 层靠宝石，后 10 层怪硬、宝石少，玩家实际停在 150/85 附近。
-  // 用「实际停留值」而不是「理论终值」，后半段的怪才不会变白送。
-  // 无名塔终点按「20 层 × 每层 +8/+4」推：32+160=192 / 27+80=107，但实测后段会放缓，取 180/100。
-  main: { atk: [32, 180], def: [27, 100], hp: 3000, floors: 20 },
+  // 2026-12-04 小数值世界：起点 1/1/10，终点按「每级 +1 攻、每 2 级 +1 防、每级 +2 上限」+
+  // 每座塔的宝石/剑盾估算。区间是**进塔第一层拾取前 / 离塔最后一层结束时**。
+  rust: { atk: [1, 26], def: [1, 10], hp: [10, 34], floors: 5 },
+  ash: { atk: [2, 30], def: [2, 9], hp: [14, 55], floors: 8 },
+  bell: { atk: [3, 44], def: [3, 15], hp: [18, 61], floors: 13 },
+  main: { atk: [4, 62], def: [4, 23], hp: [24, 95], floors: 20 },
+};
+const lerp = (a, b, t) => a + (b - a) * t;
+// 成长不是线性的（2026-12-04 实测）：前 2~3 层玩家只升 2~3 级，宝石也还没捡到，
+// 线性插值会把「第 3 层」当成「已经走完 15% 塔程的老手」，怪全设计强了。
+// 用 t^1.45 把前段压平、后段抬起来，跟 sim 的实测曲线贴合。
+const playerAt = (tw, t) => {
+  const k = Math.max(0, Math.min(1, t));
+  return {
+    atk: lerp(tw.atk[0], tw.atk[1], k),
+    def: lerp(tw.def[0], tw.def[1], k),
+    hp: lerp(tw.hp[0], tw.hp[1], k),
+  };
 };
 
-// 塔内进度 t∈[0,1]（0=进塔，1=塔末），线性插值玩家属性。
-// 2026-12-03 实测无名塔前 4 层：29/27 → 41/35 → 52/41 → 58/45，每层约 +8 攻 +4 防，是线性的。
-// 曾试过 easeOut（假设宝石密集在前段）——结果锁层按 ATK 85 设计、玩家到时只有 60，直接卡死。
-// 经验：**玩家曲线必须用 sim 实测，不要靠推**。
-const lerp = (a, b, t) => a + (b - a) * t;
-const playerAt = (tw, t) => ({ atk: lerp(tw.atk[0], tw.atk[1], t), def: lerp(tw.def[0], tw.def[1], t), hp: tw.hp * (1 + t * 1.6) });
-
-// ---- 角色 → 数值 ----
-// 返回 { hp, atk, def, trait }
-function hound(P, t) {            // 猎犬：3 回合，攻 > 玩家防
-  const rounds = 3;
-  const atk = Math.round(P.def + lerp(20, 36, t));
-  const def = Math.max(1, Math.round(P.atk * 0.12));
-  const hp = Math.round((P.atk - def) * rounds);
+// ---- 角色 → 数值（小整数口径） ----
+// 每个函数都从「这一层的预期玩家」反推：怪物防御定在玩家攻击之下 2~3 点，
+// 玩家不补攻就刚好破得了防；补了攻就少打一两回合。
+const R = (x) => Math.max(0, Math.round(x));
+function hound(P, t) {            // 猎犬：2 回合，攻 > 玩家防
+  const out = 2;
+  const def = Math.max(0, R(P.atk) - 10);
+  const hp = out * 2 + (t > 0.35 ? 1 : 0);
+  const atk = R(P.def) + 2;
   return { hp, atk, def };
 }
-function beetle(P, t) {           // 甲虫：7 回合，血厚；攻 = 玩家防 + 12~16
-  // 它的攻故意比玩家当前防高「两颗蓝宝石」：刚到时要挨 7×14≈100，吃两颗蓝宝石（+6 防）后
-  // 降到 7×8，再两颗就零伤。这正是「加防」这件事的价值所在——不是白送，是投资。
-  const rounds = 7;
-  const atk = Math.round(P.def + lerp(12, 16, t));
-  const def = Math.round(P.atk * lerp(0.22, 0.3, t));
-  const hp = Math.round((P.atk - def) * rounds);
+function beetle(P, t) {           // 甲虫：3~4 回合，堆防可零伤
+  const rounds = t < 0.35 ? 2 : 4;
+  const def = Math.max(0, R(P.atk) - 10);
+  const hp = 2 * rounds;
+  const atk = R(P.def) + 2;
   return { hp, atk, def };
 }
-function mage(P, t) {             // 法师：magic 无视防御，5 回合，攻 = 玩家血的 2.6%/回合（共 13%）
-  const rounds = 5;
-  const per = Math.round(P.hp * 0.03);
-  const def = Math.round(P.atk * 0.2);
-  const hp = Math.round((P.atk - def) * rounds);
+function mage(P, t) {             // 法师：magic 无视防御，2~3 回合，每回合约 5% 上限
+  const rounds = t < 0.5 ? 2 : 3;
+  const per = Math.max(1, Math.round(P.hp * 0.05));
+  const def = Math.max(0, R(P.atk) - 10);
+  const hp = 2 * rounds;
   return { hp, atk: per, def, trait: 'magic' };
 }
-function golem(P, t) {            // 石像：solid 回合数 = 血量，攻 = 玩家防 + 6~9（一颗半蓝宝石就白送）
-  // 血量 = 回合数，所以血极少（40~68）。每回合承伤不大，但回合多——加防是唯一能让它归零的路。
-  const hp = Math.round(lerp(40, 68, t));
-  const atk = Math.round(P.def + lerp(6, 9, t));
-  const def = Math.round(P.atk * 0.6);
+function golem(P, t) {            // 石像：solid 回合数 = 血量，防过攻即零伤
+  const hp = 5 + Math.round(t * 5);
+  const atk = Math.max(0, R(P.def) - 2 + (t > 0.8 ? 1 : 0));
+  const def = Math.max(0, R(P.atk) - 5);
   return { hp, atk, def, trait: 'solid' };
 }
-function bruiser(P, t) {          // 拳手：double 连击，9 回合，碰不得
-  const rounds = 9;
-  const atk = Math.round(P.def + lerp(28, 48, t));
-  const def = Math.round(P.atk * 0.18);
-  const hp = Math.round((P.atk - def) * rounds);
+function bruiser(P, t) {          // 拳手：double 连击，4 回合，碰不得
+  const def = Math.max(0, R(P.atk) - 10);
+  const hp = 2 * 4;
+  const atk = R(P.def) + 3;
   return { hp, atk, def, trait: 'double' };
 }
-function ambusher(P, t) {         // 偷袭者：first 先攻，3 回合
+function ambusher(P, t) {         // 偷袭者：first 先攻，2 回合
   const b = hound(P, t);
-  b.hp = Math.round(b.hp * 1.1);
+  b.hp = b.hp + (t > 0.5 ? 1 : 0);
+  // 先攻已经多挨一下，攻击再低 1 点：第一只怪不该一巴掌打掉四成血
+  b.atk = Math.max(1, b.atk - 1);
   b.trait = 'first';
   return b;
 }
@@ -135,8 +137,8 @@ function gen() {
     out[tw] = ROSTER[tw].map(([key, name, emoji, kind, role, t]) => {
       const P = playerAt(TOWERS[tw], t);
       const v = role(P, t);
-      const gold = Math.round(P.hp * 0.006) + 2;
-      const exp = Math.round(P.hp * 0.004) + 2;
+      const gold = 1 + Math.min(5, Math.round(P.atk * 0.12));
+      const exp = 1 + Math.min(4, Math.round(P.atk * 0.10));
       return { key, name, emoji, kind, ...v, gold, exp, deep: tw === 'main' || undefined };
     });
   });

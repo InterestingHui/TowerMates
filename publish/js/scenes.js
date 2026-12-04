@@ -565,7 +565,7 @@
     return el || null;
   }
 
-  function paint(sceneId, svg, cgKey) {
+  function paint(sceneId, svg, cgKey, opts) {
     const box = node();
     if (!box) return;
     cur = sceneId;
@@ -580,6 +580,8 @@
       && !Backdrops.isReady(cgKey) && !Backdrops.isFailed(cgKey);
     // 摘 class → 换内容 → 强制 reflow → 挂回：动画同步重启，不依赖 rAF（headless 也确定）
     box.classList.remove('on');
+    // cut：中途换景不重播 sceneIn（`.dlg-scene.bd-cut.on svg` 在 CSS 里把动画关掉）
+    box.classList.toggle('bd-cut', !!(opts && opts.cut));
     box.classList.toggle('bd-wait', hold);
     box.innerHTML = svg;
     // 2026-11-27：这一屏有 .bd-shot（不透明 CG）⇒ 底下那层矢量的 13 个动效类一秒也看不见，
@@ -614,7 +616,7 @@
     const box = node();
     // has-cg 一并摘掉：它是「这一屏有 CG」的判据，屏都空了还挂着就是一条假状态
     // （下一屏若没有 CG，paint 也会切回去，但别让容器在两次 paint 之间说谎）
-    if (box) { box.classList.remove('on'); box.classList.remove('has-cg'); box.classList.remove('bd-wait'); box.innerHTML = ''; }
+    if (box) { box.classList.remove('on', 'has-cg', 'bd-wait', 'bd-cut'); box.innerHTML = ''; }
     const ov = document.getElementById('dialogOverlay');
     if (ov) ov.classList.remove('scene-on');
   }
@@ -649,8 +651,14 @@
       return;
     }
     if (!window.Backdrops || typeof t.floor !== 'number') { hide(); return; }
+    // 背景锁（2026-12-04）：这一段第一次取景之后就把 bid 钉住，换说话人才由 renderLine 清掉。
     // idx 一并传下去：句级取景表按「这一段第几句」取画（2026-11-26）
-    const bid = Backdrops.pick({ key: t.key, floor: t.floor, idx: t.idx | 0 });
+    let bid;
+    if (Object.prototype.hasOwnProperty.call(t, 'sceneBid')) bid = t.sceneBid;
+    else {
+      bid = Backdrops.pick({ key: t.key, floor: t.floor, idx: t.idx | 0 });
+      t.sceneBid = bid;
+    }
     if (!bid) { hide(); return; }
     // 锁芯场景多一个参数：已得几枚锁环就点亮几道（其余场景忽略）
     let opt = null;
@@ -662,8 +670,11 @@
       idTail = ':' + n;
     }
     if (ov) ov.classList.add('scene-on');
-    if (cur !== 'bd:' + bid + idTail) paint('bd:' + bid + idTail, Backdrops.layer(bid, opt), bid);
-    else box.classList.add('on');
+    if (cur !== 'bd:' + bid + idTail) {
+      // 对话中途换景用硬切：淡入每次重播就是用户说的「点一下图闪一下」。
+      // 开场第一张仍然走 sceneIn（那是「换到这一屏」的仪式，不是句间闪屏）。
+      paint('bd:' + bid + idTail, Backdrops.layer(bid, opt), bid, { cut: !!cur });
+    } else box.classList.add('on');
     // 预取下两句的景：换景时那张图已经在缓存里，不会白一下
     if (Backdrops.prefetch) {
       [1, 2].forEach((d) => {
