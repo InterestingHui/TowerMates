@@ -1209,9 +1209,13 @@
     if (base == null) return null;
     const up = calc(s.atk + 1, s.def);
     const dp = calc(s.atk, s.def + 1);
+    // 边际只给整数：连击（×1.7）会让承伤落在小数上（锈牙 -2488.8），
+    // 图鉴上「攻 +1 省 103.7000000000027 血」既不可心算、也不是玩家能拿到的量
+    // （血在 HUD 上是整数）。`base` 保持原值，它是「这一战掉多少」的真身，与 `predict` 逐位对齐。
+    const edgeInt = (d) => (d == null ? 0 : Math.max(0, Math.round(d)));
     return {
-      atk: up == null ? 0 : Math.max(0, base - up),
-      def: dp == null ? 0 : Math.max(0, base - dp),
+      atk: up == null ? 0 : edgeInt(base - up),
+      def: dp == null ? 0 : edgeInt(base - dp),
       base,
     };
   }

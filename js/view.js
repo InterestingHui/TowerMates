@@ -1516,9 +1516,12 @@
       };
     }
     if (pred.damage === 0) return { kind: 'zero', text: '无伤', cls: 'safe', amount: 0 };
+    // 连击（×1.7）的承伤落在小数上（锈牙 2488.8）：显示取整——血条与 HUD 都是整数，
+    // 「-2488.8」读着像算错了。`amount` 留原值，判红/黄的阈值仍按真值比。
+    const shown = Math.round(pred.damage);
     return {
       kind: 'dmg',
-      text: `-${pred.damage}`,
+      text: `-${shown}`,
       cls: pred.damage >= maxHp * LOSS_DANGER ? 'danger' : 'warn',
       amount: pred.damage,
     };
@@ -1595,6 +1598,18 @@
       // 分母跟着人物表走（原来写死 8，加人就要回来改一次）
       metLine: `已相遇 ${metCount} / ${chars.length} · 点开看大图`,
     };
+  }
+
+  // 图鉴那一行的「加 1 点攻 / 加 1 点防，各能少挨多少血」。
+  // 0 不许写成「省 0 血」——石像（solid）的回合数恒等于血量、魔攻（magic）无视防御，
+  // 这两族的 0 **正是它们的规则**；屏幕上只冒一个 0，读着像数值坏了
+  // （2026-12-04 08:0x 打磨记的 P2）。措辞「不减伤」对两族都成立，且比「省 0 血」还短一字。
+  const marginHalf = (label, n) => (n > 0 ? `${label} +1 省 <b>${n}</b> 血` : `${label} +1 不减伤`);
+  function marginLine(m) {
+    if (!m) return '';
+    // 当前就已经零伤：加攻加防都无处可省，说结果比摆两个 0 有用
+    if (m.noDamage) return '这一战已经打不伤你了';
+    return `${marginHalf('攻', m.atk)} · ${marginHalf('防', m.def)}`;
   }
 
   // ---------- 挑战链接：把码放进地址，朋友点开就一步收下 ----------
@@ -1679,7 +1694,7 @@
   }
 
   return {
-    boardModel, shopModel, codexModel, lossModel, CODEX_CHARS, drySupplyStallLine, replacedNote,
+    boardModel, shopModel, codexModel, marginLine, lossModel, CODEX_CHARS, drySupplyStallLine, replacedNote,
     rivalLink, withoutRival, rivalFromSearch, RIVAL_CAP, capRivals, dedupeRivals, replacedBy, personKey,
     altarModel, echoModel, eventModel, shortfallText,
     endScoreModel, emberDetailModel, emberDetailHtml, winBrief, deathBrief, hpLine, HP_TIGHT, briefModel, hintSweep, HINT_TTL,

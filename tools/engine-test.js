@@ -3125,6 +3125,15 @@ ok(Array.isArray(E.load().flags.rings), 'rings 不是数组：归一成空列表
       return p && p.damage !== null && mg && mg.base === p.damage;
     }), `${t} 这一支也要逐只对上（${list.length} 只）`);
   });
+  // 边际只许给整数：连击（×1.7）的承伤是小数，图鉴上曾显示「攻 +1 省 103.7000000000027 血」
+  // （2026-12-04 08:0x 第 2 段新增 `codexrows` 场景实拍抓到）。`base` 不取整——它是与
+  // `predict().damage` 逐位对齐的真身。
+  const frac = Object.keys(D.monsters).filter((ch) => {
+    if (D.monsters[ch].ghost) return false;
+    const mg = E.margin(ch);
+    return mg && (!Number.isInteger(mg.atk) || !Number.isInteger(mg.def));
+  });
+  ok(frac.length === 0, `图鉴边际一律整数（小数：${frac.join('、') || '无'}）`);
 }
 
 console.log(fail === 0 ? '\n✓ 全部通过' : `\n✗ ${fail} 项失败`);

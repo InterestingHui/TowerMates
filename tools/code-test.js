@@ -5492,6 +5492,37 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
     '两处的承伤都走 applyTakeMuls()（乘区与取整方式单源）');
 }
 
+// ── 图鉴那行边际：0 值不许写成「省 0 血」（2026-12-04 08:0x 第 2 段）──
+// 石像（solid）的回合数恒等于血量、魔攻（magic）无视防御 ⇒ 这两族「加攻 / 加防」的边际**本来就是 0**，
+// 而屏幕上只冒一个 0，读着像数值坏了——它恰恰是这一族最该被看懂的一条规则。
+{
+  const V = require('../js/view.js');
+  const say = (m) => V.marginLine(m);
+  ok(say(null) === '', '没有边际时给空串（调用方自己决定写「暂时打不过」）');
+  const both = say({ atk: 3, def: 5 });
+  ok(both.indexOf('攻 +1 省 <b>3</b> 血') >= 0 && both.indexOf('防 +1 省 <b>5</b> 血') >= 0,
+    `两项都有时照旧报数（${both}）`);
+  const solid = say({ atk: 0, def: 53 });
+  ok(solid.indexOf('攻 +1 不减伤') >= 0 && solid.indexOf('省 <b>0</b>') < 0,
+    `坚固（加攻不减回合）不写成「省 0 血」（${solid}）`);
+  const magic = say({ atk: 179, def: 0 });
+  ok(magic.indexOf('防 +1 不减伤') >= 0 && magic.indexOf('省 <b>0</b>') < 0,
+    `魔攻（加防挡不住）不写成「省 0 血」（${magic}）`);
+  const safe = say({ atk: 0, def: 0, noDamage: true });
+  ok(safe.indexOf('打不伤') >= 0 && safe.indexOf('+1') < 0,
+    `已经零伤时只说结果，不摆两个 0（${safe}）`);
+  // 渲染必须走模型（背死文案的断言换一种数据就骗人）
+  ok(mainSrc.indexOf('View.marginLine(r.margin)') >= 0 && mainSrc.indexOf('省 <b>${r.margin.atk}</b>') < 0,
+    '图鉴行由 View.marginLine 产字（main 侧不许再手拼那一句）');
+  // 连击（×1.7）的承伤是小数（锈牙 2488.8）：图鉴那一列必须取整显示——
+  // 2026-12-04 08:0x 第 2 段补 `codexrows` 场景时实拍抓到，此前一直在屏幕上。
+  const L1 = V.lossModel({ pred: { damage: 2488.8 }, maxHp: 7569 });
+  ok(L1.text === '-2489' && L1.amount === 2488.8,
+    `承伤列取整显示、判定仍用真值（text=${L1.text} / amount=${L1.amount}）`);
+  const L0 = V.lossModel({ pred: { damage: 0 }, maxHp: 7569 });
+  ok(L0.text === '无伤' && L0.kind === 'zero', '零伤仍写「无伤」，不写成 -0');
+}
+
 console.log(`挑战码 / 触控 / 桥接 / 视图模型单测：${pass} 项通过${bad ? `，${bad} 项失败` : ''}`);
 
 process.exit(bad ? 1 : 0);

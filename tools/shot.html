@@ -1054,6 +1054,34 @@
         ['烛', '薇拉', '秤', '炎魔', '墨妖', '魔王'].forEach((w) => T.Meta.metChar(w));
         T.openCodex();
         await wait(400);
+      } else if (scene === 'codexrows') {
+        // 图鉴的「怪物行」此前从来没有画面证据：`codex` 那一张只拍到人物区，
+        // 怪物行被「关闭」按钮压在折线外面 —— 而「攻 +1 省 N 血 / 防 +1 省 N 血」
+        // 那一行恰好在这里（2026-12-04 08:0x 第 2 段改的就是它）。
+        // 取景：滚到第一只 `solid`（坚固）——它的边际是「攻 +1 不减伤」，正好当零值的证据。
+        await startRun();
+        await wait(200);
+        const _vcr = d.querySelector('#vowCards .vow-card[data-vow="' + VOWPICK + '"]');
+        if (_vcr) _vcr.click();
+        await wait(260);
+        const sR = E.state();
+        sR.flags.codex = true; sR.floor = 4; sR.atk = 30; sR.def = 22;
+        ['烛', '秤', '炎魔', '墨妖'].forEach((w) => T.Meta.metChar(w));
+        T.openCodex();
+        await wait(400);
+        const listR = d.querySelector('#codexList');
+        if (listR) {
+          const rowR = Array.from(listR.querySelectorAll('.cx-row')).find((r) => {
+            const cv = r.querySelector('canvas.cx-icon');
+            const mm = cv && w.GAME_DATA.monsters[cv.dataset.ch];
+            return mm && (mm.trait || '') === 'solid';
+          });
+          if (rowR) {
+            const off = rowR.getBoundingClientRect().top - listR.getBoundingClientRect().top + listR.scrollTop;
+            listR.scrollTop = Math.max(0, off - 6);
+          }
+        }
+        await wait(300);
       } else if (scene === 'codexzoom') {
         // 图鉴大图：320px 位图展示位（点人物卡触发）
         await startRun();
