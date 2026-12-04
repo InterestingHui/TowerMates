@@ -1113,6 +1113,35 @@
     return predictBase(ch);
   }
 
+  // 怪物特性对「这场仗」的三条口径：坚固改破防线 / 魔攻改挨打线 / 连击改出手倍率。
+  // `predictBase`（战前预测、实战承伤、缠斗账都走它）与 `margin`（图鉴「加 1 点攻/防各少挨多少」）
+  // 必须同读这一处——以前两处各写一遍，改一次系数就会分裂成「面板说一套、图鉴说另一套」，
+  // 而这种分裂只在下一次调数值时才暴露（2026-12-03 自检记的待办）。
+  const TRAIT_DOUBLE_MULT = 1.7;   // 连击：第二下是收招的余劲，只有七成力
+  function traitEdge(tr, atk, def, foeDef) {
+    return {
+      eDef: tr === 'solid' ? atk - 1 : foeDef,   // 坚固：敌人防御视为我攻 −1（回合数恒等于血量）
+      myDef: tr === 'magic' ? 0 : def,            // 魔攻：你的防御视作 0，堆防在这里没有意义
+      mul: tr === 'double' ? TRAIT_DOUBLE_MULT : 1,
+    };
+  }
+
+  // 承伤的三个乘区（守誓之盾 → 铁壁之誓 → 开局难度），顺序不能换：
+  // 盾是「先挡掉一成二」（向下取整），誓约与难度是「在剩下的上面再加成」（四舍五入）。
+  // 同样只写一处——`predictBase` 与 `margin` 都从这儿拿数，图鉴的「攻 +1 省 N 血」
+  // 才能与战前面板上的「这一战掉 N 血」对上（2026-12-04 收单源）。
+  function applyTakeMuls(dmg) {
+    if (dmg <= 0) return dmg;
+    let v = dmg;
+    if (hasRelic('ward')) v = Math.max(1, Math.floor(v * D.relics.ward.takeMul));
+    // 铁壁之誓：每场承伤 −12%。写进基础承伤，预测 / 实战 / 缠斗账读的是同一个数
+    if (vow() === 'guard') v = Math.max(1, Math.round(v * D.vows.guard.takeMul));
+    // 开局三路的难度乘区（利刃 +10% / 重压 +20%）：只加怪物伤害，同样写进基础承伤
+    const vd = D.vows[vow()];
+    if (vd && vd.dmgMul && vd.dmgMul !== 1) v = Math.max(1, Math.round(v * vd.dmgMul));
+    return v;
+  }
+
   // 基础预测（不含格挡视角）
   // 怪物特性：first 先攻 / magic 魔攻 / double 连击 / solid 坚固
   // 这四种属性决定「该加攻还是该加防」——魔塔数值解谜的核心
@@ -1122,30 +1151,18 @@
     const m = D.monsters[ch];
     if (!m || m.ghost) return null;
     const tr = m.trait || '';
-    // 坚固：敌人防御视为我攻 −1，回合数恒等于血量
-    const eDef = tr === 'solid' ? s.atk - 1 : m.def;
+    const edge = traitEdge(tr, s.atk, s.def, m.def);
     // 旧十字架：对亡灵的每一次攻击按攻击力 ×1.5 结算
     const effAtk = hasRelic('cross') && m.kind === '亡' ? Math.round(s.atk * 1.5) : s.atk;
-    const out = effAtk - eDef;
+    const out = effAtk - edge.eDef;
     if (out <= 0) return { win: false, reason: '攻击力不足，无法破防', damage: null, rounds: null, m, trait: tr };
     const rounds = Math.ceil(m.hp / out);
-    // 魔攻：你的防御视作 0，堆防在这里没有意义
-    const myDef = tr === 'magic' ? 0 : s.def;
-    // 连击：每回合打两下——但第二下是收招的余劲，只有七成力
-    // （无遗物线在特性上线后被拦在 9 层，这里给全体玩家一刀软减免）
-    const doubleMult = tr === 'double' ? 1.7 : 1;
-    const per = Math.max(0, m.atk - myDef) * doubleMult;
+    const per = Math.max(0, m.atk - edge.myDef) * edge.mul;
     // 先攻：连最后一击之前也要先挨一下，残血时不能碰
     const hitsBase = tr === 'first' ? rounds : Math.max(0, rounds - 1);
     // 缠斗：故意拖长这一场，让对方多一次出手机会（多挨一轮）
     const hits = tangle ? hitsBase + 1 : hitsBase;
-    let damage = hits * per;
-    if (damage > 0 && hasRelic('ward')) damage = Math.max(1, Math.floor(damage * D.relics.ward.takeMul));
-    // 铁壁之誓：每场承伤 −12%。写进基础承伤，预测 / 实战 / 缠斗账读的是同一个数
-    if (damage > 0 && vow() === 'guard') damage = Math.max(1, Math.round(damage * D.vows.guard.takeMul));
-    // 开局三路的难度乘区（利刃 +10% / 重压 +20%）：只加怪物伤害，同样写进基础承伤
-    const vd = D.vows[vow()];
-    if (damage > 0 && vd && vd.dmgMul && vd.dmgMul !== 1) damage = Math.max(1, Math.round(damage * vd.dmgMul));
+    const damage = applyTakeMuls(hits * per);
     return {
       win: s.hp > damage,
       reason: s.hp > damage ? '' : '生命不足，这场战斗会要你的命',
@@ -1179,20 +1196,14 @@
     const tr = m.trait || '';
     const cross = hasRelic('cross') && m.kind === '亡';
     const calc = (atk, def) => {
-      const eDef = tr === 'solid' ? atk - 1 : m.def;
+      const edge = traitEdge(tr, atk, def, m.def);
       const eff = cross ? Math.round(atk * 1.5) : atk;
-      const out = eff - eDef;
+      const out = eff - edge.eDef;
       if (out <= 0) return null;
       const rounds = Math.ceil(m.hp / out);
-      const myDef = tr === 'magic' ? 0 : def;
-      const per = Math.max(0, m.atk - myDef) * (tr === 'double' ? 1.7 : 1);
+      const per = Math.max(0, m.atk - edge.myDef) * edge.mul;
       const hits = tr === 'first' ? rounds : Math.max(0, rounds - 1);
-      let dmg = hits * per;
-      if (dmg > 0 && hasRelic('ward')) dmg = Math.max(1, Math.floor(dmg * D.relics.ward.takeMul));
-      if (dmg > 0 && vow() === 'guard') dmg = Math.max(1, Math.round(dmg * D.vows.guard.takeMul));
-      const vdm = D.vows[vow()];
-      if (dmg > 0 && vdm && vdm.dmgMul && vdm.dmgMul !== 1) dmg = Math.max(1, Math.round(dmg * vdm.dmgMul));
-      return dmg;
+      return applyTakeMuls(hits * per);
     };
     const base = calc(s.atk, s.def);
     if (base == null) return null;
