@@ -1162,16 +1162,20 @@ ok(E.tile(5, 5) === 'K', '放下后石头仍在原地');
 ok(E.heartState() === 'left', '状态记为 left');
 
 // ---------- 10. 首见魔王先对白 ----------
+// 2026-12-04：魔王数值改成按「玩家到达该层时的属性」反推（480/99/22 → 750/138/25），
+// 下面这组属性是「打得过但不是白送」的一档。这条测试守的是**对白 → 挑战 → 真掉血**
+// 这条链路，不是某个具体的血量数字，所以血量从 hpBefore 读，不写死。
 E.newGame(null, { tower: 'main' });
 s = E.state();
-s.floor = 5; s.x = 5; s.y = 6; s.hp = 3000; s.atk = 50; s.def = 30;
+s.floor = 5; s.x = 5; s.y = 6; s.hp = 6000; s.atk = 80; s.def = 40;
+const hpBeforeBoss = s.hp;
 ev = E.fight(0, -1);
 ok(ev.type === 'story' && ev.story === 'bossJu', '首见魔王先触发对白');
 ok(E.tile(5, 5) === 'Z', '对白阶段魔王保留');
 ok(s.y === 6 && s.x === 5, '玩家留在原位');
 const bossFight = E.fight(0, -1);
 ok(bossFight.type === 'fight' && bossFight.boss, '对白后可正常挑战魔王');
-ok(s.hp < 3000, '魔王战造成真实伤害');
+ok(s.hp < hpBeforeBoss, '魔王战造成真实伤害');
 
 // ---------- 11. 幽灵触发剧情（按层给不同段落） ----------
 E.newGame(null, { tower: 'main' });
@@ -1726,7 +1730,7 @@ ok(sawMerit, '第 3 章 40 次抽取里出现过过手之环');
 E.newGame(null, { tower: 'main' });
 s = E.state();
 s.flags.hasBlock = true;
-s.atk = 120; s.def = 60; s.hp = 1400; s.maxHp = 1400;
+s.atk = 120; s.def = 60; s.hp = 3000; s.maxHp = 3000;
 let FL = E.finalLedger();
 ok(FL && FL.key === 'U' && FL.name === '碑魔', '塔顶的账：认得碑魔（由 finalBoss 反查，不写死键名）');
 ok(FL.white === E.fightDamage('U', false).damage, '塔顶的账：白打与 fightDamage 同源');
@@ -1737,13 +1741,15 @@ ok(FL.zeal === 1, '塔顶的账：没到门槛时 zeal=1（白打不打折）');
 // 缠斗不进这份账：它多挨一轮，只会让这一场更贵（老版「抢攻」是省血的，语义已反过来）
 ok(FL.rush === undefined, '塔顶的账：不再摆「缠斗」——它只会让这一场更贵，不是省钱选项');
 // 「省得多」≠「救得下」：账面上必须能分出「格挡能救」与「连格挡也救不下」
-s.hp = 1400;
+// 碑魔数值重算后白打 4313、格挡 2372：血量取两者之间，才能同时验证「白打救不下」与
+// 「格挡救得下」。原来的 1400 两个都救不下，读到的是一条假的 blockSave=false。
+s.hp = 3000;
 let savedL = E.finalLedger();
 ok(savedL.survive === false && savedL.blockSave === true, '塔顶的账：白打撑不过但格挡能救（blockSave 单独给）');
 s.hp = 400;
 let doomedL = E.finalLedger();
 ok(doomedL.survive === false && doomedL.blockSave === false, '塔顶的账：格挡也救不下时 blockSave=false（不许画饼）');
-s.hp = 1400;
+s.hp = 3000;
 // 没学格挡 / 这一层已经用光 → 不许给「留着格挡」这种画饼数
 s.flags.hasBlock = false;
 ok(E.finalLedger().block === null, '塔顶的账：没学格挡时不给格挡价');
@@ -1765,8 +1771,9 @@ s.flags.rings = ['merit'];
 FL = E.finalLedger();
 ok(FL.full === 33 && FL.toFull === 0, '塔顶的账：过手之环下门槛记成 33');
 s.flags.rings = [];
-// 破不了防：这时谈「掉多少血」是空话，账要说「先加攻」
-s.atk = 40;
+// 破不了防：这时谈「掉多少血」是空话，账要说「先加攻」。
+// 碑魔 def 现在是 38（原来 52），所以攻击要压到 38 以下才算「破不了防」。
+s.atk = 30;
 const wallL = E.finalLedger();
 ok(wallL.wall === true && wallL.white === null, '塔顶的账：破不了防时标 wall，不编数字');
 // 数值全在引擎里：这一格纯粹是读，不能反过来改状态

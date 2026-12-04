@@ -107,7 +107,9 @@ const dupes = [];
   if (!fs.existsSync(d)) return;
   for (const e of fs.readdirSync(d, { withFileTypes: true })) {
     const p = path.join(d, e.name);
-    if (e.isDirectory()) walk(p);
+    // node_modules 是第三方依赖（wechat/ci 下装了一份 eslint 工具链），里面的
+    // `data.js` / `main.js` 跟游戏源码无关——2026-12-04 之前这里没排除，一装依赖就满屏假红。
+    if (e.isDirectory()) { if (e.name !== 'node_modules') walk(p); }
     else if (GAME_SRC.indexOf(e.name) >= 0) dupes.push(path.relative(ROOT, p));
   }
 })(WX);

@@ -15,7 +15,10 @@ const ECO = {
   rust: ['t', 'i', 'z', '{', '}'],                   // 锈鼠 猎犬+先攻 / 铁屑虫 猎犬 / 咬铁 甲虫 / 锈壳 石像 / 锈牙 拳手
   ash: ['e', 'q', ':', ',', ';'],                    // 灰蛾 / 炉壳 / 灰壳 石像 / 灰烬僧 法师 / 炉爪 拳手
   bell: ['w', 'g', '[', '^', ']', '_'],              // 摆锤 / 停摆鸦 / 钟壳 / 齿轮人 / 钟妖僧 / 发条犬
-  main: ['`', 'I', '2', '%', '3', '+', '-', '1', '4', '5', '6', '=', '*'],
+  // 2026-12-04：`3`（无面者）和 `-`（香灰僧）原来只隔一格，而角色窗口宽 5 格——
+  // 于是每一层的窗口都同时罩住两个「无视防御」的法师，一层能出 5 只（34 层实测）。
+  // 法师只能硬吃，一层超过 2 只玩家就没有应对手段。把香灰僧挪到阵容末尾，隔开。
+  main: ['`', 'I', '2', '%', '3', '+', '1', '4', '5', '6', '=', '-', '*'],
 };
 
 // ---- 46 层节奏表 ----
@@ -50,24 +53,24 @@ const BEATS = {
   'bell-3':  { beat: 'drill', total: 10, mix: [4, 3, 2, 1],       pot: 2, gem: 1, gold: 1 },
   'bell-4':  { beat: 'spike', total: 10, mix: [3, 3, 2, 2],       pot: 2, gem: 0, gold: 0 },
   'bell-5':  { beat: 'rest',  total: 5,  mix: [2, 2, 1],          pot: 3, gem: 2, gold: 0 },
-  'bell-6':  { beat: 'drill', total: 10, mix: [4, 3, 2, 1],       pot: 2, gem: 1, gold: 0 },
-  'bell-7':  { beat: 'new',   total: 10, mix: [3, 3, 2, 2],       pot: 2, gem: 1, gold: 2 },
+  'bell-6':  { beat: 'drill', total: 10, mix: [5, 3, 1, 1],       pot: 2, gem: 1, gold: 0 },
+  'bell-7':  { beat: 'new',   total: 10, mix: [4, 4, 1, 1],       pot: 2, gem: 1, gold: 2 },
   'bell-8':  { beat: 'drill', total: 10, mix: [4, 3, 2, 1],       pot: 2, gem: 1, gold: 0 },
-  'bell-9':  { beat: 'spike', total: 10, mix: [3, 2, 3, 2],       pot: 2, gem: 0, gold: 1 },
+  'bell-9':  { beat: 'spike', total: 10, mix: [4, 3, 1, 2],       pot: 2, gem: 0, gold: 1 },
   'bell-10': { beat: 'rest',  total: 5,  mix: [2, 2, 1],          pot: 3, gem: 2, gold: 1 },
-  'bell-11': { beat: 'drill', total: 10, mix: [4, 3, 2, 1],       pot: 2, gem: 1, gold: 0 },
-  'bell-12': { beat: 'drill', total: 10, mix: [4, 3, 2, 1],       pot: 2, gem: 1, gold: 1 },
-  'bell-13': { beat: 'boss',  total: 7,  mix: [2, 2, 2, 1],       pot: 1, gem: 0, gold: 0 },
+  'bell-11': { beat: 'drill', total: 10, mix: [5, 3, 1, 1],       pot: 2, gem: 1, gold: 0 },
+  'bell-12': { beat: 'drill', total: 10, mix: [5, 3, 1, 2],       pot: 2, gem: 1, gold: 1 },
+  'bell-13': { beat: 'boss',  total: 7,  mix: [3, 3, 1, 1],       pot: 2, gem: 0, gold: 0 },
   // 无名塔：横扫 → 练(三进) → 锁1 → 喘息 → 练 → 尖峰 → 锁2 → 喘息 → 练 → 喘息 → 锁3 → 练 → 锁4 → 终局
   'main-1':  { beat: 'sweep', total: 8,  mix: [6, 2],              pot: 2, gem: 0, gold: 1 },
   'main-2':  { beat: 'new',   total: 10, mix: [4, 3, 2, 1],        pot: 2, gem: 1, gold: 0 },
   'main-3':  { beat: 'drill', total: 10, mix: [4, 3, 2, 1],        pot: 2, gem: 1, gold: 0 },
   'main-4':  { beat: 'drill', total: 10, mix: [4, 3, 2, 1],        pot: 2, gem: 1, gold: 1 },
-  'main-5':  { beat: 'lock',  total: 8,  mix: [2, 3, 2, 1],        pot: 2, gem: 0, gold: 0 },
+  'main-5':  { beat: 'lock',  total: 8,  mix: [3, 4, 1, 1],        pot: 2, gem: 0, gold: 0 },
   'main-6':  { beat: 'rest',  total: 5,  mix: [2, 2, 1],           pot: 3, gem: 2, gold: 0 },
-  'main-7':  { beat: 'drill', total: 10, mix: [4, 3, 2, 1],        pot: 2, gem: 1, gold: 1 },
-  'main-8':  { beat: 'spike', total: 10, mix: [3, 3, 2, 2],        pot: 2, gem: 0, gold: 0 },
-  'main-9':  { beat: 'drill', total: 10, mix: [4, 3, 2, 1],        pot: 2, gem: 1, gold: 1 },
+  'main-7':  { beat: 'drill', total: 10, mix: [5, 3, 1, 1],        pot: 2, gem: 1, gold: 1 },
+  'main-8':  { beat: 'spike', total: 10, mix: [4, 4, 1, 1],        pot: 2, gem: 0, gold: 0 },
+  'main-9':  { beat: 'drill', total: 10, mix: [5, 3, 1, 1],        pot: 2, gem: 1, gold: 1 },
   'main-10': { beat: 'lock',  total: 8,  mix: [2, 3, 2, 1],        pot: 2, gem: 0, gold: 0 },
   'main-11': { beat: 'rest',  total: 5,  mix: [2, 2, 1],           pot: 3, gem: 2, gold: 1 },
   'main-12': { beat: 'drill', total: 10, mix: [4, 3, 2, 1],        pot: 2, gem: 1, gold: 0 },
@@ -86,6 +89,35 @@ const BEATS = {
 function shiftFor(tower, idx, n) {
   const len = ECO[tower].length;
   return Math.min(len - 1, Math.floor((idx * (len - 1)) / Math.max(1, n - 1)));
+}
+
+// 法师（magic，无视防御）的硬上限：任何一层最多 2 只。
+// 为什么：法师是**唯一不能靠加防解决**的怪，只能加攻速杀。一层放 3 只以上，
+// 玩家除了硬吃没有别的打法——那不是难度，是没有选择。
+// 2026-12-04 实测：无名塔 34 层一度出了 5 只法师（无面者 ×4 + 香灰僧 ×1），
+// 一层吃掉 2600 血，出层只剩 13%。根因是配比按「窗口位置」分配——窗口一旦滑到
+// 两个法师角色身上，mix 的大份数就全落到法师头上。这里按**角色**兜住，与位置无关。
+const MAGE_CH = ',]-3';   // 灰烬僧 / 钟妖僧 / 香灰僧 / 无面者
+const MAGE_CAP = 2;
+function capMages(out) {
+  const isMage = (k) => MAGE_CH.indexOf(k) >= 0;
+  let total = 0;
+  Object.keys(out).forEach((k) => { if (isMage(k)) total += out[k]; });
+  if (total <= MAGE_CAP) return;
+  const mages = Object.keys(out).filter(isMage).sort((a, b) => out[b] - out[a]);
+  let excess = total - MAGE_CAP;
+  for (const k of mages) {
+    if (excess <= 0) break;
+    const cut = Math.min(excess, out[k]);
+    out[k] -= cut;
+    excess -= cut;
+    if (out[k] <= 0) delete out[k];
+  }
+  // 削掉的份数转给本层已有的非法师（补给 f/l/p/$ 不算怪）
+  const others = Object.keys(out).filter((k) => !isMage(k) && 'pP$fl'.indexOf(k) < 0);
+  if (!others.length) return;
+  const host = others.sort((a, b) => out[b] - out[a])[0];
+  out[host] += total - MAGE_CAP;
 }
 
 function expand(tower, id, shift) {
@@ -107,6 +139,7 @@ function expand(tower, id, shift) {
     const ch = list[(shift + i) % list.length];
     out[ch] = (out[ch] || 0) + c;
   });
+  capMages(out);
   // 补给
   if (b.pot) out.p = b.pot;
   if (b.gold) out.$ = b.gold;

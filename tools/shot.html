@@ -38,19 +38,22 @@
     battletwice: base + '?dev=1#demo=4,1,3',
     // 同形第二只（2026-12-04 06:xx）：形状语言那第二声「形我念过一次了」的端到端证据。
     // 第 4 层「锈塔·第一枚齿」有两只 `{` 锈壳（同形 idolShape、同为 solid），站 (1,7) 朝下撞 (1,8)。
-    shapesame: base + '?dev=1#demo=4,1,7',
+    // 2026-12-04：Boss 改走割点定位后第 5 层重排，(1,8) 不再是锈壳 '{'（现在是咬铁 'z'）。
+    // 改站 (2,4) 朝左撞 (1,4) 的锈壳——同形 idolShape、同为 solid，
+    // 「同一个形我念过一次了」那句才有前提。
+    shapesame: base + '?dev=1#demo=4,2,4',
     // 卡关条上的承伤读数（2026-12-04 09:0x）：左边 (1,6) 是锈牙 '}'（连击 ×1.7、攻 83）。
     // 站 (2,6) 朝左撞上去会被引擎拒绝 ⇒ 卡关条钉住「这一战预计掉 N 血」。
     // 这一屏此前**从没被拍过带小数的版本**：连击的承伤是 `16 × 107.1 = 1713.6000000000001`，
     // 裸插值上屏就是十八位小数（08:0x 修了图鉴那一列，这条路径漏了）。
-    stuckfrac: base + '?dev=1#demo=4,2,6',
+    stuckfrac: base + '?dev=1#demo=4,3,4',
     battleblock: base + '?dev=1#demo=4,3,6',
     // 2026-11-30 05:xx：站位 (5,5) 在 46 层新图里本身就是怪格（咬齿），改站 (4,5) 朝右
     prep: base + '?dev=1#demo=3,8,5',
     // 战前面板的四张卡（第 5 层起）：三张打法 + 直接开打同屏。第 4 层只有三张（缠斗要 s.floor ≥ 4），
     // 所以 `prep` 那张截图从来拍不到缠斗卡——2026-11-25 焦点D 修的那处（副标题抄了战斗面板整块、
     // 带 emoji、重复卡名、「+40 血」用加号指向掉的血）在 57 张截图里一张都没露过脸。
-    prep4: base + '?dev=1#demo=4,8,4',
+    prep4: base + '?dev=1#demo=4,8,6',
     // 缠斗：第 5 层（map 下标 4）战前面板上的第三把打法。2026-11-30 05:xx 重锚：
     // 46 层重排后 (6,5) 不再是吸血鬼 'V'（旧 13 层世界的怪），这张卡在截图里"面板 缺"了三轮。
     // 新落点＝锈塔·第一枚齿（idx 4）的 咬齿 'z'(3,3)，站 (3,4) 朝上；血池下调到 900，
@@ -58,7 +61,11 @@
     // 2026-12-02 04:2x：站位从 `4,2,7`（那是 prep4 的落点，(2,7) 四邻全是空地）改到 (2,4)——
     // 23:11 柱廊重排后咬齿落在 (1,4)/(4,6) 这些格上，旧哈希按左键只是走到 (1,7)，
     // 面板根本不弹，"面板 缺"红了三轮。现在站 (2,4) 朝左撞 (1,4) 的咬齿 'z'。
-    tanglebattle: base + '?dev=1#demo=4,2,4',
+    // 缠斗：第 5 层（map 下标 4）战前面板上的第三把打法。
+    // 2026-12-04：Boss 改走割点定位后第 5 层重排，(1,4) 现在是锈壳 '{'——solid 的回合数
+    // 等于血量（54 回合 × 18 = 954 > 900 血池），撞上去弹的是「打不过」。改站 (8,6)
+    // 朝右撞咬铁 'z'（承伤 154 / 血池 900 = 17%，三把打法都出得来）。
+    tanglebattle: base + '?dev=1#demo=4,8,6',
     // 架盾：第 4 层（idx 3）的 咬齿 'z'(5,5)，站 (4,5) 朝右（(5,4) 与 (5,6) 都是墙，只有左右两格可站）
     guardbattle: base + '?dev=1#demo=3,8,5',
     // 本层威胁读数：第 6 层起才有（信息类元素排在两把打法之后）。灰塔·炉底（idx 5）的 炉壳 'q'(1,3)，
@@ -423,8 +430,8 @@
           const sK = E.state();
           sK.atk = 40; sK.def = 20; sK.hp = 800; sK.maxHp = 800;
           T.refreshHud();
-          // 左边 (1,6) 是锈牙 '}'（double）：这一撞会被引擎拒绝，卡关条随即钉住「掉 N 血」
-          w.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'ArrowLeft' }));
+          // 下边 (3,5) 是锈牙 '}'（double）：这一撞会被引擎拒绝，卡关条随即钉住「掉 N 血」
+          w.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'ArrowDown' }));
           await wait(420);
           // 撞上去先弹的是老者那句「打不过，别硬闯」（对白层盖在卡关条上面）⇒ 必须先收起它，
           // 否则这张图拍到的是遮罩、卡关条在底下——上一版就是这么「拍到但看不见」的。
@@ -458,7 +465,7 @@
           const keyS = artS['{'] && artS['{'].f ? artS['{'].f.name : '';
           const modelS = w.View && w.View.shapeTicket ? w.View.shapeTicket(sS.flags, keyS, false).note : 'NOVIEW';
           w.__battleSpeed = 30;
-          w.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'ArrowDown' }));
+          w.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'ArrowLeft' }));
           await wait(450);
           const nmS = d.getElementById('bsName');
           const whyS = nmS && nmS.querySelector('.bs-why');
@@ -487,7 +494,7 @@
           const plain = E.fightDamage('z', false, false).damage;
           const deep = E.fightDamage('z', false, true).damage;
           w.__battleSpeed = 30;
-          w.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'ArrowLeft' }));
+          w.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'ArrowRight' }));
           await wait(320);
           q2push('bsTangle=' + prepText('tangle')
             + ' info=' + JSON.stringify(info)
@@ -849,13 +856,14 @@
         const sw2 = E.state();
         q2push('edge=' + !!sw2.flags.relic_edge + ' atk=' + sw2.atk + ' at=' + (sw2.floor + 1) + 'F(' + sw2.x + ',' + sw2.y + ')');
         q2push('achEdge=' + (w.Achievements && w.Achievements.isUnlocked('edge') ? 'in' : 'MISS'));
-        // 传送塔顶（无名塔·塔顶＝下标 44；公主 T 在 (2,4)，站 (3,4) 左移一步踩上。
-        // 2026-11-30 05:xx：旧世界是第 12 层 (5,2) → (5,1)，46 层重排后那套坐标全落空。）
-        sw2.floor = 44; sw2.x = 3; sw2.y = 12;
+        // 传送塔顶（无名塔·塔顶＝下标 44）。2026-12-04：公主 T 挪到了 (4,1)——它必须在碑魔
+        // 之后（原来在 (2,12) 紧挨入口，玩家不用打 Boss 就能碰到终点，sim 的假通关闸门抓的就是这个）。
+        // 站 (3,1)，右移一步踩上。
+        sw2.floor = 44; sw2.x = 3; sw2.y = 1;
         sw2.flags.relic_edge = true;
         T.refreshHud();
         await wait(150);
-        T.act(-1, 0);
+        T.act(1, 0);
         await wait(600);
         q2push('veraVariant=' + (dlW.classList.contains('show')
           ? (d.getElementById('dlgText').textContent.includes('追上来了') ? 'vera-open'

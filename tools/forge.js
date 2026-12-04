@@ -257,6 +257,7 @@ function render(plan, opts) {
   addVaults(g, plan, errs);
   autoPlace(g, plan, errs);
   addSecret(g, plan, errs);
+  anchorBoss(g, plan, errs);
   // 作者声明必须活到最后（2026-12-02）：
   // 上面三个自动阶段都直接往 `g[][]` 里写，谁后写谁赢，而且一声不响——
   // 钟塔第 5 层就这么丢了设计稿上那扇红门（`put:{r:[[3,4]]}` 被 vault 的金币袋盖掉），
@@ -270,11 +271,72 @@ function render(plan, opts) {
     if (!r) return;
     authored.push([ch, r[0] + Math.floor((r[2] - 1) / 2), r[1] + Math.floor((r[3] - 1) / 2)]);
   }));
-  Object.keys(plan.put || {}).forEach((ch) => (plan.put[ch] || []).forEach(([x, y]) => authored.push([ch, x, y])));
+  Object.keys(plan.put || {}).forEach((ch) => {
+    if (ch === plan.boss) return;   // Boss 由 anchorBoss 定位，不校验原坐标
+    (plan.put[ch] || []).forEach(([x, y]) => authored.push([ch, x, y]));
+  });
   authored.forEach(([ch, x, y]) => {
     if (g[y] && g[y][x] !== ch) errs.push(`${ch}(${x},${y}) 被自动放置覆盖成了 '${g[y][x]}'`);
   });
   return { map: g.map((r) => r.join('')), errs };
+}
+
+// Boss 必须守咽喉（2026-12-04）：Boss 原来是 `put` 死坐标，六版地图之后那格早就不是割点——
+// 玩家能从旁边的平行走廊绕过去，第一座塔的 Boss 就这么成了摆设（第 5 层实测：上下分三条竖廊，
+// Boss 只堵中间那条，从 x7 走右边就上去了）。
+//
+// 现在 Boss 的位置也交给算法：把 Boss 从地图上摘下来，找**删掉它、入口到上楼就断**的格子。
+// 判据顺序：① 必须是割点（这是「必经」的定义）；② 优先「路口」（四邻里至少 3 格能走），
+// 否则 Boss 会挤进 1 格宽的小走廊，看着像个杂兵；③ 取离上楼最近的——玩家走到它面前时
+// 已经把这一层能拿的都拿了，是这一层的期末考试；④ 不许离入口 3 格内（一进门就撞 Boss）。
+// 找不到割点就报错：那说明这层有多条完全平行的通道，Boss 卡不住，得先用 wall 封掉一条。
+const BOSS_CH = '789NZYU';
+function anchorBoss(g, plan, errs) {
+  if (!plan.boss) return;
+  const ch = plan.boss;
+  let entry = null; let up = null; let old = null;
+  for (let y = 0; y < ROWS; y++) {
+    for (let x = 0; x < COLS; x++) {
+      const c = g[y][x];
+      if ((c === 'n' || c === '@') && !entry) entry = [x, y];
+      if (c === 'u' && !up) up = [x, y];
+      if (c === ch && BOSS_CH.indexOf(c) >= 0) old = [x, y];
+    }
+  }
+  // 隐藏门层没有 u 砖（第 45 层），上楼点写在 plan.exit 或 plan.gate 里
+  if (!up && plan.exit) up = plan.exit;
+  if (!up && Array.isArray(plan.gate)) up = plan.gate;
+  if (!entry || !up) { errs.push(`anchorBoss：找不到入口或上楼点`); return; }
+  if (old) g[old[1]][old[0]] = '.';
+  const cands = [];
+  for (let y = 1; y < ROWS - 1; y++) {
+    for (let x = 1; x < COLS - 1; x++) {
+      if (g[y][x] !== '.') continue;
+      if (x === up[0] && y === up[1]) continue;
+      const dEntry = Math.abs(x - entry[0]) + Math.abs(y - entry[1]);
+      if (dEntry < 4) continue;
+      let deg = 0;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        if (g[y + dy] && g[y + dy][x + dx] !== '#') deg++;
+      }
+      if (deg < 2) continue;
+      g[y][x] = '#';
+      const after = reach(g, entry[0], entry[1]);
+      g[y][x] = '.';
+      if (after[up[1]][up[0]]) continue;      // 绕得过去，不是咽喉
+      cands.push({ x, y, deg, d: Math.abs(x - up[0]) + Math.abs(y - up[1]) });
+    }
+  }
+  if (!cands.length) {
+    errs.push(`anchorBoss：${ch} 找不到能卡住上楼的割点（这层有平行的双通道，先加 wall 封掉一条）`);
+    if (old) g[old[1]][old[0]] = ch;
+    return;
+  }
+  const wide = cands.filter((c) => c.deg >= 3);
+  const pick = (wide.length ? wide : cands).sort((a, b) => a.d - b.d)[0];
+  g[pick.y][pick.x] = ch;
+  plan._bossAt = [pick.x, pick.y];
+  plan._bossFrom = old || null;
 }
 
 // ---------- 自动放置：杂兵 / 药水 / 金币 ----------
