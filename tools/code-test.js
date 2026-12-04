@@ -528,7 +528,7 @@ ok(tie.rows[2].time === '1分40秒', '用时 100 秒渲染成 1分40秒');
 
 // 图鉴「下一件」按**可达性**排（2026-12-03 04:5x）：原先按 `RELIC_ORDER` 的声明顺序取前三，
 // 新档第一眼是「守誓之盾 · 钟塔 第 8 层」「断刃之锋 · 无名塔 第 5 层」——二十层开外的东西，
-// 而就在锈塔第 4 层摊上、100 金就能买的无名之镜排在第九位。推荐位给的是"最远"不是"最近"。
+// 而就在锈塔第 4 层摊上、10 金就能买的无名之镜排在第九位。推荐位给的是"最远"不是"最近"。
 // 现在按 `D.relics[].no` 升序（只从地图那块砖 / 第一台够格的摊现算，不许手写层号）。
 {
   const vm = require('vm'), fsx = require('fs'), pth = require('path');
@@ -5783,6 +5783,39 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
     '档位表达式只此一处（pickMinionBmp 读 bmpTier，不许自己再算一遍）');
   ok(/const warmMid = \(\) => \{ try \{ loadMinionTier\(bmpTier\(\)\);/.test(r),
     '空闲预热跟着 bmpTier 走（写死 mid 会在 2.5× 屏多下 50 张用不上的图）');
+}
+
+// ---------- 叙事报价 = 货架价（2026-12-04 22:0x） ----------
+// 12-04 小数值重做把镜子从 100 金改成 10 金（data.js shop.codex），而老者在主塔门厅那句仍报
+// 「一百枚金币」——玩家第一次听教学就被报了 10 倍的价，还和无名塔摊上小条「十金」当场对不上。
+// 这一类（改价只改价目表、叙事抄件没跟）与「某地点在第几层」同族，靠人眼必漏。
+// 判据：story.js 正文（剥注释）里凡「N 金 / N 枚金币」必须能对上 data.js 的某个 price。
+{
+  const fsx = require('fs'), pth2 = require('path');
+  const dataSrc2 = fsx.readFileSync(pth2.join(__dirname, '..', 'js', 'data.js'), 'utf8').replace(/\r\n/g, '\n');
+  const storySrc2 = fsx.readFileSync(pth2.join(__dirname, '..', 'js', 'story.js'), 'utf8').replace(/\r\n/g, '\n');
+  const prices = new Set((dataSrc2.match(/price:\s*\d+/g) || []).map((s) => Number(s.replace(/\D/g, ''))));
+  const body2 = storySrc2.replace(/(^|[^:])\/\/[^\n]*/g, '$1').replace(/\/\*[\s\S]*?\*\//g, '');
+  const cn2 = { 一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 };
+  const cnNum = (s) => {
+    if (/^[0-9]+$/.test(s)) return Number(s);
+    let total = 0, cur = 0;
+    for (const ch of s) {
+      if (ch === '百') { total += (cur || 1) * 100; cur = 0; }
+      else if (ch === '十') { total += (cur || 1) * 10; cur = 0; }
+      else if (cn2[ch]) cur = cn2[ch];
+    }
+    return total + cur;
+  };
+  const hits = [];
+  const re = /([0-9]+|[一二三四五六七八九十百]+)\s*(?:枚)?金币?/g;
+  let m2;
+  while ((m2 = re.exec(body2))) hits.push({ raw: m2[0].trim(), n: cnNum(m2[1]) });
+  const badQuote = hits.filter((h) => !prices.has(h.n));
+  ok(hits.length >= 3, `story.js 里读得到报价（${hits.length} 处）`);
+  ok(badQuote.length === 0,
+    `叙事报价都等于货架价（价目 ${[...prices].sort((a, b) => a - b).join('/')}）`
+    + (badQuote.length ? `；对不上：${badQuote.map((h) => h.raw).join('、')}` : ''));
 }
 
 console.log(`挑战码 / 触控 / 桥接 / 视图模型单测：${pass} 项通过${bad ? `，${bad} 项失败` : ''}`);

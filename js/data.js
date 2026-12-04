@@ -300,7 +300,7 @@ window.GAME_DATA = (function () {
   };
 
   // 祭坛的可选池（不含剧情固定的守誓之盾/断刃之锋）
-  // 祭坛三选一：每个位置都得能改变这一局。窥探之镜（商店 100 金）不配占这个位——
+  // 祭坛三选一：每个位置都得能改变这一局。窥探之镜（商店 10 金）不配占这个位——
   // 焦点 C 二轮实测：它是最明显的「抽到就跳过」选项，已从池里移除（仍可在秤那里买到）。
   const altarPool = ['steel', 'thrift', 'vigor', 'ember', 'cross', 'coin'];
 
@@ -1916,7 +1916,7 @@ window.GAME_DATA = (function () {
     { id: 'def', name: '护甲强化', emoji: '🛡️', price: 16, step: 3, def: 1 },
     { id: 'blockbook', name: '半部盾谱', emoji: '📖', price: 15, block: true, once: true },
     // 战备罗盘（2026-11-28）：撞怪不再每场弹面板，战前决策收成「右侧一个开关」。
-    // 这件货就是开关的钥匙——160 金，第 3 层起上架（第一个货摊就摆出来，让玩家看见这条路）。
+    // 这件货就是开关的钥匙——16 金，第 3 层起上架（第一个货摊就摆出来，让玩家看见这条路）。
     // 它不授予格挡：没学盾谱的人买了也只会白打，买后的提示条会当场说明（见 main.js 的 buy 分支）。
     { id: 'tactic', name: '战备罗盘', emoji: '🧭', price: 16, relic: 'tactic', once: true, minFloor: 3 },
     { id: 'ember', name: '余烬灯芯', emoji: '🔥', price: 12, relic: 'ember', once: true },
