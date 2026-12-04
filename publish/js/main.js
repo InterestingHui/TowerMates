@@ -2700,7 +2700,7 @@
     const model = View.codexModel({
       monsters: D.monsters, floors: D.floors, traits: D.TRAITS,
       met: Meta.hasMet, predict: Engine.predictReal, margin: Engine.margin,
-      maxHp, characters: CHARACTERS,
+      maxHp, characters: CHARACTERS, floorNo: D.floorNo, towerOf: D.towerOf,
     });
     const charHtml = `<div class="cx-sec"><span>人 物</span><small>${model.metLine}</small></div>
       <div class="cx-chars">${model.chars.map((c) => `<button class="cx-char${c.met ? '' : ' off'}" data-who="${c.who}" data-cap="${c.cap}"${c.met ? '' : ' disabled'}>
@@ -2715,9 +2715,14 @@
           ? View.marginLine(r.margin)
           : '暂时打不过，先攒属性'}</span>`
         : '';
-      return `<div class="cx-row${r.hasTrait ? ' has-trait' : ''}">
+      // 分塔小标题：36 行按首次出现升序排，没有它就看不出「排序」这回事，
+      // 也分不清两座塔里的「第 5 层」是两个地方。
+      const sec = r.newTower
+        ? `<div class="cx-sec cx-tower"><span>${r.tower}</span><small>${r.towerSpan} · ${r.towerCount} 只</small></div>`
+        : '';
+      return `${sec}<div class="cx-row${r.hasTrait ? ' has-trait' : ''}">
         <span class="cx-emoji"><canvas class="cx-icon" data-ch="${r.ch}"></canvas></span>
-        <span class="cx-name">${r.name}${r.boss ? `<i class="cx-tag boss">${r.chapter}章</i>` : ''}<i class="cx-tag">${r.kind}</i></span>
+        <span class="cx-name">${r.name}<i class="cx-tag${r.boss ? ' boss' : ' floor'}">${r.floorNo}层</i></span>
         <span class="cx-stat">${r.stat}</span>
         <span class="cx-loss ${r.lossCls}">${r.loss}</span>
         <span class="cx-reward">${r.reward}</span>

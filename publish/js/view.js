@@ -1543,7 +1543,8 @@
     };
   }
 
-  // input: { monsters, floors, traits, met(who), predict(ch), margin(ch), maxHp, characters }
+  // input: { monsters, floors, traits, met(who), predict(ch), margin(ch), maxHp, characters,
+  //          floorNo(fi), towerOf(fi) }
   // 输出：{ chars, rows, metCount, total, metLine }
   //   rows 只含「画出来要用的字段」；margin 为 null 表示没有数字可给（打不过 / 没数据）
   function codexModel(input) {
@@ -1556,6 +1557,10 @@
     const margin = o.margin || (() => null);
     const maxHp = o.maxHp || 1000;
     const charsIn = o.characters || CODEX_CHARS;
+    // 层号刻度与 HUD 同一把尺子（塔内层号），由调用方注入 `D.floorNo` —— view.js 是纯模块，读不到 data。
+    // 没注入时退回「进度号 = 下标 + 1」：只在单测里出现，线上一定注入。
+    const floorNo = o.floorNo || ((fi) => fi + 1);
+    const towerOf = o.towerOf || (() => null);
 
     // 首次出现的楼层：扫全塔地图（Boss 在第 3/6/9/12 层，锁梁怪散在各层）
     const firstFloor = {};
@@ -1587,8 +1592,20 @@
       roleText: met(c.who) ? c.role : '尚未相遇',
     }));
 
+    // 每一行报「第一次在哪一层撞见它」——这是图鉴唯一能拿来做计划的信息。
+    // 2026-12-04 17:0x：此前这里报的是 `m.chapter` 拼「N章」，两处都错：
+    //   ①三位塔门 Boss（锈门 / 灰门 / 钟门）**没有** chapter 字段 ⇒ 屏上写「0章」；
+    //   ②四位锁匠（墨妖 / 魔王 / 钟妖 / 碑魔）的 chapter 是「它倒下给第几章的环」，
+    //     而它们都在无名塔（第 27–46 层）——屏上写「1章」，玩家读到的是位置，直接错三章。
+    // 位置只从地图取（`firstFloor` → 该层的 `chapter` / 塔名），一个数只有一个来源。
+    let lastTower = null;
     const rows = order.map((ch) => {
       const m = monsters[ch];
+      const fi = firstFloor[ch];
+      const tw = towerOf(fi);
+      const tower = (tw && tw.name) || '';
+      const newTower = tower !== lastTower;
+      if (newTower) lastTower = tower;
       const loss = lossModel({ pred: predict(ch), maxHp });
       const T = m.trait && traits[m.trait] ? traits[m.trait] : null;
       const mg = margin(ch);
@@ -1597,7 +1614,11 @@
         name: m.name || '',
         kind: m.kind || '',
         boss: !!m.boss,
-        chapter: m.chapter || 0,
+        chapter: (floors[fi] && floors[fi].chapter) || 0,
+        floor: fi,
+        floorNo: floorNo(fi),
+        tower,
+        newTower,
         stat: `血 ${m.hp} · 攻 ${m.atk} · 防 ${m.def}`,
         loss: loss.text,
         lossCls: loss.cls,
@@ -1609,6 +1630,14 @@
         // 有特性但算不出边际（打不过）时那一行仍要出现，写「暂时打不过」
         marginEmpty: !T && !mg,
       };
+    });
+
+    // 分塔小标题要「这座塔几层、几只」——同一份 rows 再扫一遍，不在渲染层另算一遍分组。
+    rows.forEach((r) => {
+      if (!r.newTower) return;
+      const tw = towerOf(r.floor);
+      r.towerSpan = tw && tw.floors ? `第 1–${tw.floors.length} 层` : '';
+      r.towerCount = rows.filter((x) => x.tower === r.tower).length;
     });
 
     const metCount = chars.filter((c) => c.met).length;

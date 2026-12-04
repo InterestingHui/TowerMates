@@ -1966,12 +1966,14 @@ html.fx-low .bd-shot { animation: sceneIn var(--scene-in) ease-out both; }
 @keyframes winPulse { 50% { box-shadow: 0 0 0 3px rgba(232, 196, 106, 0.45), 0 26px 64px rgba(0, 0, 0, 0.7); } }
 
 /* ================= 图鉴 ================= */
-.codex-panel { max-width: 384px; }
+/* 384 → 396（2026-12-04 17:0x）：行上多了一枚层号签，四字名（灰烬祭司）在 384 下会把签挤到
+   第二行。宽 12px 是量出来的最小增量——再宽 430 屏就贴边，人物区四列也跟着变松。 */
+.codex-panel { max-width: 396px; }
 .codex-list { display: flex; flex-direction: column; gap: 3px; max-height: 46dvh; overflow-y: auto; }
 .cx-row {
   display: grid;
   grid-template-columns: 32px 1fr auto 50px auto;
-  gap: 6px;
+  gap: 5px;
   align-items: center;
   font-size: var(--fs-aux);
   padding: 6px 8px;
@@ -2695,8 +2697,16 @@ body.at-start #bottom { visibility: hidden; }
   vertical-align: 1px;
 }
 .cx-tag.boss { border-color: rgba(201, 74, 82, 0.55); color: #e09a9f; }
+/* 层号签：36 行都挂一枚（图鉴是拿来排计划的，位置比族群更常被读），
+   所以它比族群签更淡、且不描边——它跟的是名字，不是一件要强调的事。
+   族（构/亡/异/锁）那一枚字签在 17:0x 撤掉了：剪影的**族色环**就在同一行，字是同一份编码的第二遍。 */
+.cx-tag.floor { border: 0; color: var(--muted); padding: 0 1px; margin-left: 3px; }
 .cx-tag.trait { border-color: rgba(185, 143, 53, 0.45); color: var(--gold); background: rgba(232, 196, 106, 0.1); }
 .cx-tag { white-space: nowrap; }
+/* 图鉴里的分塔小标题（锈塔 / 灰塔 / 钟塔 / 无名塔）：
+   与顶部「人 物」同一个组件，只是夹在列表中间，所以上留白比下留白大一点 */
+.cx-sec.cx-tower { margin: 9px 0 5px; }
+.cx-sec.cx-tower:first-child { margin-top: 2px; }
 .cx-margin .cx-tag { margin: 0 4px 0 0; vertical-align: 0; }
 .cx-row.has-trait { background: rgba(232, 196, 106, 0.045); }
 .cx-margin {

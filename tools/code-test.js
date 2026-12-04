@@ -2525,6 +2525,59 @@ ok(cxChars.chars[1].boss === true && cxChars.chars[0].boss === false, 'Boss 标�
   ok(real.rows.filter((r) => r.boss).length === 7, '七位 Boss（四章 + 三齿）都带 Boss 标');
 }
 
+// ---------- 图鉴：行上那个「第几层」到底是谁的层 ----------
+// 2026-12-04 17:0x：这里原来是 `m.chapter` 拼「N章」，两处都错——
+//   ①锈门/灰门/钟门没有 chapter 字段 ⇒ 屏上写「0章」（实拍 `codexrows.png` 抓到的）；
+//   ②墨妖/魔王/钟妖/碑魔的 chapter 是「倒下给第几章的环」，它们全在无名塔 ⇒ 屏上写「1章」，
+//     而玩家读到的是位置，直接错三章。
+// 现在唯一来源＝地图（首次出现的层 → 该层的塔），所以断言也要按地图独立算一遍再比。
+{
+  const fx = V.codexModel(Object.assign({}, cxBase, {
+    floorNo: (fi) => fi + 1,
+    towerOf: (fi) => ({ name: fi < 1 ? '甲塔' : '乙塔', floors: [0, 1, 2] }),
+  }));
+  ok(fx.rows.map((r) => r.floorNo).join(',') === '1,3,3',
+    `图鉴行报的是「第一次撞见它的那一层」（实得 ${fx.rows.map((r) => r.floorNo).join(',')}）`);
+  ok(fx.rows[0].newTower === true && fx.rows[1].newTower === true && fx.rows[2].newTower === false,
+    '换塔时那一行打「分塔小标题」标记，同塔内不打（否则每行都顶一条标题）');
+  ok(fx.rows[0].towerCount === 1 && fx.rows[1].towerCount === 2, '小标题里的「N 只」按塔数，不按行数');
+
+  const real2 = V.codexModel({ monsters: GD.monsters, floors: GD.floors, traits: GD.TRAITS, maxHp: 1000, floorNo: GD.floorNo, towerOf: GD.towerOf });
+  // 独立算一遍「每只怪第一次出现在哪一层、属于哪座塔」，再和图鉴行比
+  const firstAt = {};
+  GD.floors.forEach((f, fi) => (f.map || []).forEach((row) => {
+    for (const ch of row) if (GD.monsters[ch] && !GD.monsters[ch].ghost && firstAt[ch] === undefined) firstAt[ch] = fi;
+  }));
+  const badFloor = real2.rows.filter((r) => r.floorNo !== GD.floorNo(firstAt[r.ch]));
+  ok(badFloor.length === 0,
+    `每一行的层号 == 它在地图上第一次出现的层（错：${badFloor.map((r) => r.name + '/' + r.floorNo).join(',') || '无'}）`);
+  const badTower = real2.rows.filter((r) => r.tower !== GD.towerOf(firstAt[r.ch]).name);
+  ok(badTower.length === 0, `每一行的塔名 == 它第一次出现那座塔（错：${badTower.map((r) => r.name).join(',') || '无'}）`);
+  const floorsSeq = real2.rows.map((r) => r.floor);
+  ok(floorsSeq.every((f, i) => i === 0 || f >= floorsSeq[i - 1]),
+    '层号随行号不减（升序排了就得在行上看得见，否则「下一只什么时候遇到」还是要靠猜）');
+  ok(real2.rows.filter((r) => r.newTower).length === new Set(real2.rows.map((r) => r.tower)).size
+    && real2.rows.filter((r) => r.newTower).reduce((n, r) => n + r.towerCount, 0) === real2.rows.length,
+    '分塔标题条数 == 出现的塔数，且每条「N 只」加起来等于总行数');
+  // 三位塔门 Boss 曾经写「0章」——现在它们必须报自己那座塔的层号（锈门在锈塔第 5 层）
+  const gateBoss = real2.rows.filter((r) => ['锈门', '灰门', '钟门'].includes(r.name));
+  ok(gateBoss.length === 3 && gateBoss.every((r) => r.floorNo >= 1 && r.chapter >= 1),
+    `三座塔门 Boss 报得出层号与章（实得 ${gateBoss.map((r) => r.name + ':' + r.floorNo + '层/' + r.chapter + '章').join(' ')}）`);
+  // 四位锁匠全在无名塔：行上写「1章」会把位置说错三章
+  const locks = real2.rows.filter((r) => ['墨妖', '魔王', '钟妖', '碑魔'].includes(r.name));
+  ok(locks.length === 4 && locks.every((r) => r.tower === GD.towers[GD.towers.length - 1].name),
+    `四位锁匠都报无名塔（实得 ${locks.map((r) => r.name + '@' + r.tower).join(' ')}）`);
+}
+
+// 源码契约：那个签里不许再出现怪物表的 `chapter`（它有两个意思，屏上只能有一个）
+ok(!/\$\{r\.chapter\}章/.test(mainSrc), '图鉴行不再拿怪物表的 chapter 拼「N章」（3 位塔门 Boss 没这个字段 ⇒ 屏上写「0章」）');
+ok(mainSrc.indexOf('${r.floorNo}层') >= 0, '图鉴行写层号（36 行都挂，不只是 Boss）');
+// 名字后面挂两枚签（层号 + 族）时，四字名（灰烬祭司）在 384 宽下会把第二枚挤到下一行——
+// 实拍 `codexrows.png` 抓到的。族那一枚撤掉了：剪影的族色环就在同一行，字是同一份编码的第二遍。
+ok(mainSrc.indexOf('${r.kind}') < 0, '图鉴行不再挂族字签（族由剪影的族色环表达；两枚签会把长名挤成两行）');
+ok(/cx-sec cx-tower/.test(mainSrc) && /r\.newTower/.test(mainSrc) && /r\.towerCount/.test(mainSrc),
+  '图鉴按塔分段：小标题读模型给的 newTower / towerSpan / towerCount，渲染层不再自己数一遍分组');
+
 // 源码契约：这三条规则不许在 main.js 里再手写一份
 ok(mainSrc.indexOf('View.codexModel') >= 0 && mainSrc.indexOf('View.lossModel') >= 0, '图鉴与速查卡必须走模型入口（不许绕过）');
 ok(mainSrc.indexOf('点开看大图') < 0 && mainSrc.indexOf('尚未相遇') < 0, '「已相遇 N / M」与「尚未相遇」只在 view.js 生成');
