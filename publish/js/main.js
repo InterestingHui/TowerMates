@@ -2667,7 +2667,7 @@
       // 只给数字不给结论——该加攻还是加防仍由玩家判断
       const mgRow = (r.trait || r.margin)
         ? `<span class="cx-margin">${r.trait ? `<i class="cx-tag trait ${r.trait.cls}">${r.trait.icon}${r.trait.name}</i>` : ''}${r.margin
-          ? `攻 +1 省 <b>${r.margin.atk}</b> 血 · 防 +1 省 <b>${r.margin.def}</b> 血${r.margin.noDamage ? '（已无伤）' : ''}`
+          ? View.marginLine(r.margin)
           : '暂时打不过，先攒属性'}</span>`
         : '';
       return `<div class="cx-row${r.hasTrait ? ' has-trait' : ''}">
