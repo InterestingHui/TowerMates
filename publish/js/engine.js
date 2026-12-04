@@ -1020,8 +1020,7 @@
     return f - 1;
   }
 
-  // 确认之后才真的换层：楼梯口的「上楼」按钮走这里。
-  // 返回与 tryMove 的 floor 事件同型，UI 复用同一条落点。
+  // 站在楼梯格上直接换层（探针 / 旧调用方用）。玩家路径走 tryMove，不再经过这里。
   function stairGo() {
     if (!s || s.over || s.won) return null;
     const ch = tile(s.x, s.y);
@@ -1414,19 +1413,10 @@
 
     if (ch === 'u' || ch === 'n') {
       const dir = ch === 'u' ? 1 : -1;
-      // 楼梯同时是过道时先问一句（2026-12-04 用户：往右走就回不到左边，因为楼梯把走廊劈开了）。
-      // 判据是「这一格除来路之外还有别的可走方向」：死路尽头的楼梯照旧一踩就走，不打扰。
-      let exits = 0;
-      for (const [ax, ay] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-        const tx = nx + ax; const ty = ny + ay;
-        if (tx < 0 || ty < 0 || tx >= MW || ty >= MH) continue;
-        if (tile(tx, ty) !== '#') exits++;
-      }
-      if (exits >= 2) {
-        moveTo(nx, ny);
-        saveSoon();
-        return { type: 'stairAsk', dir, x: nx, y: ny };
-      }
+      // 踩上去就换层（2026-12-04 用户：「不要每次进新一层都弹窗问，点了就直接进」）。
+      // 上一版在「楼梯同时是过道」时弹一次确认，实测 89 个楼梯里 80 个都满足，
+      // 等于每上一层都要多点一下——为了 9 处割点让 71 个正常楼梯陪绑，不值。
+      // 那 9 处已在地图上补了旁路（见 forge.js 的 stairBypass），所以这里不必再问。
       moveTo(nx, ny);
       const r = changeFloor(dir);
       save();

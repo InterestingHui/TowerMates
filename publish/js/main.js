@@ -267,7 +267,7 @@
     // 2026-11-28 改名：老档的 metChars 存的是旧名（烛 / 秤 / 炎魔 / 墨妖 / 钟妖 / 碑魔），
     // 直接比真名会让图鉴进度凭空清零——读档时就地迁移，并去重。
     // 2026-12-01：三只守门的轮原名「锈齿/灰齿/钟齿」（锁上的齿那套说法退役），老档同样要迁。
-    const CHAR_ALIAS = { 烛: '老者', 长明: '老者', 守灯人: '老者', 秤: '掌柜', 秦权: '掌柜', 炎魔: '守炉的', 裴炬: '守炉的', 墨妖: '抄名的', 沈砚: '抄名的', 钟妖: '看钟的', 顾铎: '看钟的', 碑魔: '刻碑的', 宋铭: '刻碑的', 锈齿: '锈门', 灰齿: '灰门', 钟齿: '钟门', 锈轮: '锈门', 灰轮: '灰门', 钟轮: '钟门' };
+    const CHAR_ALIAS = { 烛: '老者', 长明: '老者', 守灯人: '老者', 秤: '掌柜', 秦权: '掌柜', 炎魔: '守炉的', 裴炬: '守炉的', 墨妖: '抄名的', 沈砚: '抄名的', 钟妖: '看钟的', 顾铎: '看钟的', 碑魔: '刻碑的', 宋铭: '刻碑的', 锈门: '锈齿', 灰门: '灰齿', 钟门: '钟齿', 锈轮: '锈齿', 灰轮: '灰齿', 钟轮: '钟齿' };
     mem.metChars = mem.metChars.map((n) => CHAR_ALIAS[n] || n).filter((n, i, a) => a.indexOf(n) === i);
     if (!mem.metChars.length) mem.metChars.push('老者');
     // 塔群：曾经踩过塔门的塔（跨局）。新局先选塔时按它判「哪些塔的门认你」——
@@ -1033,7 +1033,6 @@
     toast: $('toast'), warnPill: $('warnPill'),
     battleScene: $('battleScene'),
     prepOverlay: $('prepOverlay'), prepOpts: $('prepOpts'), prepFoe: $('prepFoe'),
-    stairOverlay: $('stairOverlay'),
     autoPrep: $('autoPrep'), autoPrepBtn: $('autoPrepBtn'), autoPrepState: $('autoPrepState'),
     shopScene: $('shopScene'), altarScene: $('altarScene'), echoScene: $('echoScene'),
     bsHero: $('bsHero'), bsFoe: $('bsFoe'),
@@ -2254,7 +2253,8 @@
     }
     if (window.Scenes) Scenes.sync(typing);
     const isThink = line.mood === 'think';
-    // 旧名（长明/秦权/裴炬/沈砚/顾铎/宋铭）一律留作别名——老存档的 metChars 里还是旧字符串。
+    // 旧名（长明/秦权/裴炬/沈砚/顾铎/宋铭，以及 2026-12-04 撤掉的「锈门/灰门/钟门」）
+    // 一律留作别名——老存档的 metChars 里还是旧字符串。
     const wcls = (line.who === '老者' || line.who === '守灯人' || line.who === '长明') ? 'ghost'
       : line.who === '薇拉' ? 'vera'
         : line.who === '魔王' || line.who === '守炉的' || line.who === '裴炬' ? 'boss'
@@ -2280,12 +2280,24 @@
     renderRich(text, line.text, true);
     text.className = 'dlg-text' + (isThink ? ' think' : '');
     $('dlgBox').classList.toggle('narration', !line.who);
-    const pKey = (line.who || '') + '|' + (line.mood || 'calm') + '|' + (typing.variant || '');
+    // 立绘只在「换人 / 换变体」时重建（2026-12-04 用户：「每点一次左下角头像就重刷一次」）。
+    // 病根是 key 里带了 mood——同一个人的情绪换一下（calm→sad）就重写 innerHTML，
+    // 那一遍等于新建 <img>，ptIn 的 0.3s 入场动画再播一次，看着就是「每句闪一下」。
+    // 位图只按 who 出图，情绪是 CSS 滤镜（`.pt[data-mood]`），所以换情绪只需要改属性。
+    const pKey = (line.who || '') + '|' + (typing.variant || '');
+    const pBox = $('dlgPortrait');
     if (pKey !== lastPortraitKey) {
       lastPortraitKey = pKey;
-      $('dlgPortrait').innerHTML = window.Portraits
+      pBox.innerHTML = window.Portraits
         ? window.Portraits.render(line.who, line.mood || 'calm', typing.variant || null)
         : '';
+    } else {
+      const pt = pBox.querySelector('.pt');
+      if (pt) {
+        pt.dataset.mood = line.mood || 'calm';
+        // color 只喂给 SVG 兜底（位图挂了才会露出来），换情绪时一起更新
+        if (window.Portraits && Portraits.colorOf && Portraits.KEY[line.who]) pt.style.color = Portraits.colorOf(Portraits.KEY[line.who], line.mood || 'calm');
+      }
     }
     // 说过话就算相遇：图鉴里点亮这个人
     if (line.who && window.Portraits && Portraits.has(line.who)) Meta.metChar(line.who);
@@ -4878,14 +4890,11 @@
             : `今日之约 <b>${dvDef.name}</b>：${dvDef.desc} · 零点换下一座`;
       }
     }
-    // 首次进塔不显示徽章：新人先看到「开始游戏」，收藏品等玩过一局再露脸
-    $('endingBadges').innerHTML = (plain || tru || Achievements.count())
-      ? `
-      <span class="eb ${plain ? 'on' : ''}"><i>${plain ? '🕯' : '○'}</i>铁与霜</span>
-      <span class="eb ${tru ? 'on true' : ''}"><i>${tru ? '🕯' : '○'}</i>第六个名字</span>
-      <span class="eb ${Achievements.count() ? 'on' : ''}"><i>✦</i>成就 ${Achievements.count()}/${Achievements.DEFS.length}</span>
-    `
-      : '';
+    // 2026-12-04 用户：「不要有这个说明，没什么意义」——首屏那三个小圆片撤掉。
+    // 「铁与霜 / 第六个名字 / 成就 N」是结局与收藏的计数器，但它们既不能点、也不解释自己是什么，
+    // 摆在标题下面只是三粒要读的噪音；真要查进度有「图鉴」和结局页，那里有上下文。
+    // 容器留着（后面的探针按 id 取，且清空后不占高度），内容一律不写。
+    $('endingBadges').innerHTML = '';
     const art = $('startArt');
     art.classList.toggle('lit', plain || tru);
     art.classList.toggle('true', tru);
@@ -5276,47 +5285,7 @@
   // 600ms 正好是「一按一下」与「按住不放」的分界，按住时只在开头说一次，不会刷屏。
   const BUMP_SAY_GAP = 600;
   let bumpSaidAt = 0;
-  // ---------- 楼梯口确认（2026-12-04） ----------
-  // 楼梯同时是过道时，踩上去先给「上楼 / 留在这层」；选留在这层，人已经在楼梯格上，
-  // 往另一边走就过去了。死路尽头的楼梯不经过这里（引擎直接换层）。
-  let stairPending = null;
-  function openStairAsk(ev) {
-    const s = Engine.state();
-    if (!s) return;
-    stairPending = ev;
-    const up = ev.dir > 0;
-    const tw = D.towerOf(s.floor);
-    const isTop = s.floor === tw.floors[tw.floors.length - 1];
-    const isBottom = s.floor === tw.floors[0];
-    let target = '';
-    if (up && isTop && !tw.main) target = '塔门 · 离开这座塔';
-    else if (!up && isBottom && !tw.main) target = '塔外 · 回塔群';
-    else {
-      const t = up ? Engine.nextFloorOf(s.floor) : Engine.prevFloorOf(s.floor);
-      if (t >= 0) target = D.depthText(t);
-    }
-    $('ssTitle').textContent = up ? '上楼？' : '下楼？';
-    $('ssSub').textContent = target ? `${D.depthText(s.floor)} → ${target}` : '';
-    $('ssGo').textContent = up ? '上楼' : '下楼';
-    el.stairOverlay.classList.add('show');
-  }
-  function closeStairAsk() {
-    el.stairOverlay.classList.remove('show');
-    stairPending = null;
-  }
-  function stairChoose(go) {
-    if (!el.stairOverlay.classList.contains('show')) return;
-    closeStairAsk();
-    if (!go) {
-      log('你留在这一层，从楼梯上走了过去。');
-      return;
-    }
-    const r = Engine.stairGo();
-    if (r) handleFloorEvent(r);
-    refreshHud();
-  }
-  // 换层事件的唯一落点：正常踩楼梯与「楼梯口确认」走同一条路。
-  // 原来这段直接写在 act() 的 switch 里，楼梯确认按钮要复用它，所以提出来。
+  // 换层事件的唯一落点（2026-12-04 抽出）：正常踩楼梯走这里，UI 只有一条路。
   function handleFloorEvent(ev) {
     const T = TN();
     const s = Engine.state();
@@ -5447,9 +5416,6 @@
       case 'floor':
         handleFloorEvent(ev);
         break;
-      case 'stairAsk':
-        openStairAsk(ev);
-        return;
       case 'story':
         Sound.play('pick');
         if (ev.msg) log(ev.msg, 'good');
@@ -5616,12 +5582,6 @@
       // `code-test` 有「Esc 不许接到 prep 的选卡」守着，别再挂回去。
       if (el.prepOverlay.classList.contains('show')) {
         if (/^[1-9]$/.test(e.key)) { e.preventDefault(); pickPrepByKey(Number(e.key)); }
-        return;
-      }
-      // 楼梯口：↑/Enter 上楼，↓/Esc 留在这一层（与底部两个按钮一一对应）
-      if (el.stairOverlay.classList.contains('show')) {
-        if (e.key === 'Enter' || e.key === 'ArrowUp') { e.preventDefault(); stairChoose(true); }
-        else if (e.key === 'Escape' || e.key === 'Backspace' || e.key === 'ArrowDown') { e.preventDefault(); stairChoose(false); }
         return;
       }
       if (el.dialogOverlay.classList.contains('show') || typing) {
@@ -5939,9 +5899,6 @@
       confirmCb = null;
       if (cb) cb();
     });
-    // 楼梯口确认：两个按钮都不做「点遮罩关闭」——必须明确选一次
-    $('ssStay').addEventListener('click', () => stairChoose(false));
-    $('ssGo').addEventListener('click', () => stairChoose(true));
     $('gateClose').addEventListener('click', () => el.gateOverlay.classList.remove('show'));
     $('btnAgain').addEventListener('click', () => {
       el.endOverlay.classList.remove('show', 'death-mode');
@@ -6154,7 +6111,7 @@
 
   // 遮罩是否完全盖住画布（盖住时暂停重绘）
   const FULL_OVERLAYS = ['startOverlay', 'dialogOverlay', 'shopOverlay', 'boardOverlay',
-    'codexOverlay', 'cfgOverlay', 'hintBookOverlay', 'choiceOverlay', 'altarOverlay', 'heartOverlay', 'vowOverlay', 'eventOverlay', 'gateOverlay', 'echoOverlay', 'endOverlay', 'resetConfirmOverlay', 'collectionOverlay', 'prepOverlay', 'stairOverlay',
+    'codexOverlay', 'cfgOverlay', 'hintBookOverlay', 'choiceOverlay', 'altarOverlay', 'heartOverlay', 'vowOverlay', 'eventOverlay', 'gateOverlay', 'echoOverlay', 'endOverlay', 'resetConfirmOverlay', 'collectionOverlay', 'prepOverlay',
     // 「另一页在玩」：整屏遮罩 + 两个按钮，与速查卡 / 重置确认同一类。
     // 它从加进 index.html 那天就漏登记了——页面这时已经停止保存，方向键却还替玩家往前走，
     // 走了的路一条都进不了档（进度丢失）。加新浮层一律先看这份名单。
@@ -7035,6 +6992,9 @@
 
   // 开发/自动化用：暴露少量内部入口，便于截图与回归（不影响正常玩法）
   window.__tm = {
+    // 重画一帧（探针用）：无头虚拟时间下 rAF 会停，位图加载完不会自动补帧
+    redraw: () => { const st = Engine.state(); if (st) Renderer.drawSafe(st); },
+    typingInfo: () => (typing ? { key: typing.key, idx: typing.idx, floor: typing.floor, inmap: typing.inmap, bid: typing.sceneBid, lines: typing.lines.length } : null),
     playStory, showEnd, openShop, openCodex, openBoard, openCfg, closeCfg,
     showFloorCard, showEndingChoice, completeEnding, setChoiceFocus, openHeart, chooseHeart, setHeartFocus, openVow, chooseVow, openEvent, chooseEvent, openGate, jumpTo: (i) => doJump(i), Meta,
     // 塔群（headless 探针用）：openTower 传 {fresh:true} 即新局选塔页，

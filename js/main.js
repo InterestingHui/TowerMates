@@ -6992,6 +6992,8 @@
 
   // 开发/自动化用：暴露少量内部入口，便于截图与回归（不影响正常玩法）
   window.__tm = {
+    // 重画一帧（探针用）：无头虚拟时间下 rAF 会停，位图加载完不会自动补帧
+    redraw: () => { const st = Engine.state(); if (st) Renderer.drawSafe(st); },
     typingInfo: () => (typing ? { key: typing.key, idx: typing.idx, floor: typing.floor, inmap: typing.inmap, bid: typing.sceneBid, lines: typing.lines.length } : null),
     playStory, showEnd, openShop, openCodex, openBoard, openCfg, closeCfg,
     showFloorCard, showEndingChoice, completeEnding, setChoiceFocus, openHeart, chooseHeart, setHeartFocus, openVow, chooseVow, openEvent, chooseEvent, openGate, jumpTo: (i) => doJump(i), Meta,

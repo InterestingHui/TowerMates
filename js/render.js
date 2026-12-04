@@ -73,6 +73,9 @@
     else setTimeout(warmMid, 3500);
     loadHeroBitmap();         // 主角同管线，未就绪时同样回退路径剪影
     loadSisterBitmap();       // 长公主同管线（2026-12-04）
+    // 七张 Boss 图标一共 60KB 上下，一次拉完：它们出现在「玩家已经走到这一层」的时刻，
+    // 那时候再发请求就是「Boss 先是个黑影、半秒后才变成铁门」（2026-12-04 换了位图之后的坑）。
+    try { Object.keys(BOSS_ART).forEach((ch) => bossBmp(ch)); } catch (e) {}
   }
 
   let lastBox = { w: 0, h: 0 };
@@ -1369,19 +1372,31 @@
     eyes(c, 5, 9.6, -0.6, 1.1, L);
   }
   function swarfShape(c, s, L) {
-    // 四段铁屑串成一条斜着的 S：不是软虫，是一截会咬人的刨花
-    [[-3.4, -9], [0.6, -4.2], [3.2, 1.6], [0.2, 7]].forEach(([dx, dy], i) => {
-      c.beginPath();
-      c.ellipse(dx * s, dy * s, (4.4 - i * 0.5) * s, 3.4 * s, i * 0.5 - 0.5, 0, Math.PI * 2);
-      c.fill();
-    });
-    // 头钳 + 三只短足（虫的读点）
-    c.beginPath(); c.moveTo(-6 * s, -13 * s); c.lineTo(-10.5 * s, -15.5 * s); c.lineTo(-4 * s, -14.5 * s); c.closePath(); c.fill();
-    c.beginPath(); c.moveTo(-1.2 * s, -12.5 * s); c.lineTo(2.6 * s, -15.5 * s); c.lineTo(1.6 * s, -11.6 * s); c.closePath(); c.fill();
-    [[-4.6, -2], [5.4, -0.6], [-3.4, 9.4]].forEach(([dx, dy]) => {
-      c.fillRect(dx * s, dy * s, 3.4 * s, 1.8 * s);
-    });
-    eyes(c, -2.4, 0.6, -9.4, 1.05, L);
+    // 铁屑虫（2026-12-04 用户：「完全看不出来是啥」）。
+    // 上一版是四段椭圆串成的 S——每段半径 3px，四段叠在 34px 的格子里就是一团没边的黑。
+    // 换成「一截刨花」：一个 C 形厚卷 + 前端大头 + 两根断口毛刺。
+    // C 形是这套剪影库里没有的形状，两两可辨靠的就是它。
+    const R = 9.2;      // 卷的外半径
+    const r = 4.4;      // 卷的肉厚内缘
+    c.beginPath();
+    c.arc(0, 0, R * s, Math.PI * 0.62, Math.PI * 1.86, false);   // 外弧
+    c.arc(0, 0, r * s, Math.PI * 1.86, Math.PI * 0.62, true);    // 内弧（反向，挖空）
+    c.closePath();
+    c.fill();
+    // 卷心不用再挖：外弧 + 内弧反向围出来的本来就是一条弯月带，中间天然是空的
+    //（上一版想用 destination-out 打洞，那会把这格的地板一起擦掉——画布是同一张）
+    // 前端：卷口上接一个大头（虫的读点都在头上）
+    c.beginPath();
+    c.ellipse(1.2 * s, -9.4 * s, 4.6 * s, 3.9 * s, -0.35, 0, Math.PI * 2);
+    c.fill();
+    // 两根断口毛刺（刨花的断面）
+    c.beginPath();
+    c.moveTo(-2.4 * s, -12.6 * s); c.lineTo(-6.4 * s, -16.4 * s); c.lineTo(-0.6 * s, -13.8 * s);
+    c.closePath(); c.fill();
+    c.beginPath();
+    c.moveTo(4.4 * s, -11.6 * s); c.lineTo(8.2 * s, -15.2 * s); c.lineTo(6.4 * s, -9.8 * s);
+    c.closePath(); c.fill();
+    eyes(c, -0.4, 2.6, -10.2, 1.25, L);
   }
   function gearToothShape(c, s, L) {
     // 从锁上崩下来的一枚齿：上窄下宽，下缘一排咬口
@@ -1997,6 +2012,27 @@
   // 章节 Boss 画法 v2：**站姿**持物锁匠。v1 的坐姿剪影+膝上书被用户评「丑、还是像书」——
   // 小 emoji 摆在格中反而成了视觉主体。v2 把人占满整格、道具缩到角色手里/脚边，
   // 加王冠/帽冠让「这是个人物」一眼可读；威胁度用脚下红环表达。
+  // Boss 棋盘图标改用位图（2026-12-04 用户：「第一关 boss 的图标感觉没有 boss 感，
+  // 这种黑影图标太多了，重新绘制」）。小怪 2026-12-01 已经全量换成扁平矢量位图，
+  // 但七个 Boss 一直是 canvas 手绘的黑剪影——同一张棋盘上，Boss 反而是最不像「一个大东西」的那个。
+  //
+  // 资产：assets/bosses/<id>.webp（1:1，四周留 6% 呼吸位，深底不加边）。
+  // 位图没就绪 / 404 一律回退到下面这段手绘站姿剪影，绝不出现空格。
+  // 换图要改 BOSS_V（裸路径会被浏览器缓存住）
+  const BOSS_V = 'cc015253';
+  const BOSS_ART = { 7: 'rustfang', 8: 'ashfang', 9: 'bellfang', N: 'yanmo', Z: 'mowang', Y: 'zhongyao', U: 'beimou' };
+  const BOSS_BMP = {};
+  function bossBmp(ch) {
+    const id = BOSS_ART[ch];
+    if (!id) return null;
+    let im = BOSS_BMP[ch];
+    if (!im) {
+      im = BOSS_BMP[ch] = new Image();
+      im.src = 'assets/bosses/' + id + '.webp?v=' + BOSS_V;
+    }
+    return bmpReady(im) ? im : null;
+  }
+
   function drawBossFigure(m, ch, px, py, t) {
     const cx = px + TILE / 2;
     const light = BOSS_LIGHT[ch] || BOSS_LIGHT.Z;
@@ -2027,6 +2063,19 @@
     halo.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = halo;
     ctx.fillRect(px - TILE * 0.18, py - TILE * 0.25, TILE * 1.36, TILE * 1.45);
+
+    // 位图优先：有图就直接画，红环与光晕已经在上面铺好（那是「这是个 Boss」的语言，
+    // 与图无关，所以两种画法共用同一套）
+    const bimg = bossBmp(ch);
+    if (bimg) {
+      const bobB = Math.sin(t / 620 + px * 0.07) * TILE * 0.012;
+      const size = TILE * 1.2;
+      ctx.save();
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(bimg, cx - size / 2, py + TILE * 0.86 - size + bobB, size, size);
+      ctx.restore();
+      return;
+    }
 
     // ===== 站姿人物（坐标：脚底 = 0，头顶 ≈ -40；整格高 TILE≈48*s）=====
     ctx.save();
@@ -3338,146 +3387,181 @@
     }
   }
 
-  // 商店图标（2026-12-04 用户：太不显眼）：
-  // 原来是一个 🏪 emoji + 一层很淡的绿光，在暗棋盘上等于没有。
-  // 现在画成「摊」本身：暖色顶棚 + 柜台 + 一杆吊秤 + 灯，暖光压过周围的冷色，
-  // 远看是一团火，近看才知道是秤——这是全塔唯一能花钱的地方，值得这个亮度。
+  // 商店图标（2026-12-04 用户两次报「看不出来是商店」）：
+  // 上一版画了顶棚 + 柜台 + 吊秤，但顶棚是 #5b2f2a 的暗红，在暗褐棋盘上等于没有，
+  // 剩下的金色秤与柜台轮廓合起来像一个「金托盘」。34px 下能读成「摊子」的只有两件事：
+  // **条纹顶棚**（斜纹是市集的符号）和**柜台上的货**。这一版把这两件做大，秤缩成柜台上的小件。
   function drawMerchant(px, py, t) {
     const cx = px + TILE / 2;
     const cy = py + TILE / 2;
     const u = TILE / 48;
     const pulse = 0.9 + Math.sin((t || 0) / 700) * 0.1;
-    groundShadow(px, py, TILE * 0.34, 0.4);
-    // 暖光：整格最亮的东西
-    const g = ctx.createRadialGradient(cx, cy + 4 * u, 1, cx, cy + 4 * u, TILE * 0.62);
-    g.addColorStop(0, 'rgba(255,196,110,' + (0.30 * pulse).toFixed(2) + ')');
-    g.addColorStop(0.5, 'rgba(255,150,70,0.10)');
+    groundShadow(px, py, TILE * 0.36, 0.42);
+    // 暖光：整格最亮的一团，远看就知道这儿能花钱
+    const g = ctx.createRadialGradient(cx, cy + 2 * u, 1, cx, cy + 2 * u, TILE * 0.66);
+    g.addColorStop(0, 'rgba(255,198,112,' + (0.34 * pulse).toFixed(2) + ')');
+    g.addColorStop(0.5, 'rgba(255,150,70,0.12)');
     g.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = g;
-    ctx.fillRect(px - TILE * 0.1, py - TILE * 0.1, TILE * 1.2, TILE * 1.2);
+    ctx.fillRect(px - TILE * 0.14, py - TILE * 0.14, TILE * 1.28, TILE * 1.28);
+
     ctx.save();
     ctx.translate(cx, cy);
     ctx.scale(u, u);
-    // 两根支柱
-    ctx.strokeStyle = '#2a1d15';
-    ctx.lineWidth = 2.2;
-    ctx.beginPath();
-    ctx.moveTo(-16, -8); ctx.lineTo(-16, 15);
-    ctx.moveTo(16, -8); ctx.lineTo(16, 15);
-    ctx.stroke();
-    // 顶棚：深红布，底缘三个弧
-    ctx.fillStyle = '#5b2f2a';
-    ctx.beginPath();
-    ctx.moveTo(-21, -16); ctx.lineTo(21, -16); ctx.lineTo(17, -6);
-    ctx.quadraticCurveTo(12, -2, 7, -6);
-    ctx.quadraticCurveTo(0, -2, -7, -6);
-    ctx.quadraticCurveTo(-12, -2, -17, -6);
-    ctx.closePath();
+
+    // ① 顶棚：梯形 + 米色斜条。条纹比颜色更能说明「这是搭出来的棚」
+    const cTop = -23, cBot = -7, hTop = 20, hBot = 25;
+    const canopy = () => {
+      ctx.beginPath();
+      ctx.moveTo(-hTop, cTop);
+      ctx.lineTo(hTop, cTop);
+      ctx.lineTo(hBot, cBot);
+      ctx.quadraticCurveTo(13, cBot + 4.5, 8.5, cBot);
+      ctx.quadraticCurveTo(0, cBot + 4.5, -8.5, cBot);
+      ctx.quadraticCurveTo(-13, cBot + 4.5, -hBot, cBot);
+      ctx.closePath();
+    };
+    canopy();
+    ctx.fillStyle = '#7a332b';
     ctx.fill();
-    ctx.strokeStyle = 'rgba(232,196,106,0.62)';
-    ctx.lineWidth = 1.1;
-    ctx.stroke();
-    // 顶棚的暖色镶边
-    ctx.strokeStyle = 'rgba(255,214,150,0.5)';
-    ctx.lineWidth = 0.8;
-    ctx.beginPath();
-    ctx.moveTo(-19, -13); ctx.lineTo(19, -13);
-    ctx.stroke();
-    // 柜台
-    ctx.fillStyle = '#33251b';
-    ctx.fillRect(-18, 7, 36, 9);
-    ctx.fillStyle = '#4a3524';
-    ctx.fillRect(-18, 7, 36, 2.5);
-    ctx.strokeStyle = 'rgba(232,196,106,0.4)';
-    ctx.lineWidth = 0.9;
-    ctx.strokeRect(-18, 7, 36, 9);
-    // 吊秤：横梁 + 两只盘
-    ctx.strokeStyle = '#d8b36a';
+    // 条纹（跟着梯形往里收）
+    ctx.save();
+    canopy();
+    ctx.clip();
+    ctx.fillStyle = 'rgba(228,206,166,0.62)';
+    for (let i = -3; i <= 3; i++) {
+      const x = i * 7;
+      const k = (cBot - cTop) / 16;   // 上下宽度差的近似斜率
+      ctx.beginPath();
+      ctx.moveTo(x - 2.1, cTop);
+      ctx.lineTo(x + 2.1, cTop);
+      ctx.lineTo(x + 2.1 + k * 0.9, cBot + 5);
+      ctx.lineTo(x - 2.1 + k * 0.9, cBot + 5);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+    canopy();
+    ctx.strokeStyle = 'rgba(24,14,10,0.85)';
     ctx.lineWidth = 1.2;
+    ctx.stroke();
+
+    // ② 两根柱子：要粗，细线在 34px 上会消失
+    ctx.fillStyle = '#2b1d14';
+    ctx.fillRect(-hBot + 1.5, cBot, 3, 22);
+    ctx.fillRect(hBot - 4.5, cBot, 3, 22);
+
+    // ③ 柜台：实心木块 + 受光顶面（这是「摊」的下半身）
+    ctx.fillStyle = '#3a2718';
+    ctx.fillRect(-19, 9, 38, 9);
+    ctx.fillStyle = '#5c3f27';
+    ctx.fillRect(-19, 9, 38, 2.6);
+    ctx.strokeStyle = 'rgba(18,10,6,0.8)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(-19, 9, 38, 9);
+
+    // ④ 柜台上的货：一袋金币 + 一杆小秤（秤只占右半边，不再撑满整格）
+    ctx.fillStyle = '#d8a83c';
     ctx.beginPath();
-    ctx.moveTo(0, -9); ctx.lineTo(0, -1);
-    ctx.moveTo(-10, -4); ctx.lineTo(10, -4);
+    ctx.ellipse(-8.5, 6.6, 4.6, 4.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#f0c65c';
+    ctx.beginPath();
+    ctx.ellipse(-9.6, 5.2, 1.8, 1.6, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#e8c46a';
+    ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    ctx.moveTo(6.5, 9); ctx.lineTo(6.5, 3.2);
+    ctx.moveTo(2.6, 3.2); ctx.lineTo(10.4, 3.2);
     ctx.stroke();
     ctx.beginPath();
-    ctx.arc(-10, -4, 1.4, 0, Math.PI * 2);
-    ctx.arc(10, -4, 1.4, 0, Math.PI * 2);
-    ctx.fillStyle = '#e8c46a';
-    ctx.fill();
-    ctx.beginPath();
-    ctx.arc(-10, 1.5, 4.2, 0, Math.PI, false);
-    ctx.arc(10, 1.5, 4.2, 0, Math.PI, false);
+    ctx.arc(2.6, 5.2, 2.4, 0, Math.PI, false);
+    ctx.arc(10.4, 5.2, 2.4, 0, Math.PI, false);
     ctx.stroke();
-    // 秤盘里的金币
-    ctx.fillStyle = '#ffd77a';
-    ctx.beginPath();
-    ctx.arc(-10, 1.2, 1.6, 0, Math.PI * 2);
-    ctx.fill();
-    // 灯：挂在棚下，暖核
-    const lx = -13; const ly = -8;
-    const lg = ctx.createRadialGradient(lx, ly, 0.5, lx, ly, 10);
+
+    // ⑤ 挂在棚下的灯：暖核亮点，整格唯一的高光
+    const lx = -hTop + 3; const ly = cBot - 3;
+    const lg = ctx.createRadialGradient(lx, ly, 0.5, lx, ly, 11);
     lg.addColorStop(0, 'rgba(255,238,180,0.95)');
-    lg.addColorStop(0.35, 'rgba(255,190,100,0.35)');
+    lg.addColorStop(0.35, 'rgba(255,190,100,0.38)');
     lg.addColorStop(1, 'rgba(255,150,70,0)');
     ctx.fillStyle = lg;
-    ctx.fillRect(lx - 10, ly - 10, 20, 20);
-    ctx.fillStyle = '#ffe6a8';
+    ctx.fillRect(lx - 11, ly - 11, 22, 22);
+    ctx.fillStyle = '#ffe9b0';
     ctx.beginPath();
-    ctx.arc(lx, ly, 1.6, 0, Math.PI * 2);
+    ctx.arc(lx, ly, 1.5, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
   }
 
-  // 红 / 蓝宝石（2026-12-04 用户：红圈是啥）：🔴 / 🔵 在暗棋盘上就是两个色点。
-  // 画成有切面的宝石：一眼知道「这是能捡的东西」，颜色本身说明加攻还是加防。
+  // 红 / 蓝宝石（2026-12-04 用户两次报「还是完全看不出来是啥」）：
+  // 上一版是六边形，34px 的格子里只有一个硬币大，上半部还被高光吃掉，读成「一个红杯子」。
+  // 换成经典钻石切面：上缘平、腰部最宽、底部收成尖；台面单独提亮，四刀切面线立在中间，
+  // 外加一圈**没有边界**的色雾——暗底上先看见「亮」，再看见「红」，最后才是「宝石」。
   function drawGem(px, py, bob, t, top, body, deep, glow) {
     const cx = px + TILE / 2;
     const cy = py + TILE / 2 + bob;
-    const R = TILE * 0.23;
+    const w = TILE * 0.33;      // 半宽：占格 66%，比上一版大 43%
+    const h = TILE * 0.42;
     ctx.save();
-    const g = ctx.createRadialGradient(cx, cy, 1, cx, cy, TILE * 0.46);
+    const g = ctx.createRadialGradient(cx, cy - h * 0.1, 1, cx, cy - h * 0.1, TILE * 0.56);
     g.addColorStop(0, glow);
     g.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = g;
-    ctx.fillRect(px - TILE * 0.05, py - TILE * 0.05, TILE * 1.1, TILE * 1.1);
-    // 六边切面
-    ctx.beginPath();
-    ctx.moveTo(cx, cy - R);
-    ctx.lineTo(cx + R * 0.86, cy - R * 0.42);
-    ctx.lineTo(cx + R * 0.6, cy + R * 0.8);
-    ctx.lineTo(cx - R * 0.6, cy + R * 0.8);
-    ctx.lineTo(cx - R * 0.86, cy - R * 0.42);
-    ctx.closePath();
-    const bg = ctx.createLinearGradient(cx, cy - R, cx, cy + R);
+    ctx.fillRect(px - TILE * 0.06, py - TILE * 0.06, TILE * 1.12, TILE * 1.12);
+
+    const outline = () => {
+      ctx.beginPath();
+      ctx.moveTo(cx - w, cy - h * 0.42);
+      ctx.lineTo(cx - w * 0.46, cy - h * 0.86);
+      ctx.lineTo(cx + w * 0.46, cy - h * 0.86);
+      ctx.lineTo(cx + w, cy - h * 0.42);
+      ctx.lineTo(cx, cy + h);
+      ctx.closePath();
+    };
+    outline();
+    const bg = ctx.createLinearGradient(cx - w, cy - h, cx + w * 0.4, cy + h);
     bg.addColorStop(0, top);
-    bg.addColorStop(0.5, body);
+    bg.addColorStop(0.45, body);
     bg.addColorStop(1, deep);
     ctx.fillStyle = bg;
     ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,0.55)';
-    ctx.lineWidth = Math.max(0.8, TILE * 0.018);
-    ctx.stroke();
-    // 切面线：从顶点向两侧
-    ctx.strokeStyle = 'rgba(255,255,255,0.28)';
-    ctx.lineWidth = Math.max(0.6, TILE * 0.012);
+
+    // 台面（顶上一块）单独提亮：受光面与侧面要差一个档，宝石才「立」起来
     ctx.beginPath();
-    ctx.moveTo(cx, cy - R);
-    ctx.lineTo(cx - R * 0.3, cy + R * 0.8);
-    ctx.moveTo(cx, cy - R);
-    ctx.lineTo(cx + R * 0.3, cy + R * 0.8);
-    ctx.moveTo(cx - R * 0.86, cy - R * 0.42);
-    ctx.lineTo(cx + R * 0.86, cy - R * 0.42);
-    ctx.stroke();
-    // 高光 + 星芒
-    ctx.fillStyle = 'rgba(255,255,255,0.9)';
-    ctx.beginPath();
-    ctx.ellipse(cx - R * 0.3, cy - R * 0.36, R * 0.18, R * 0.3, -0.5, 0, Math.PI * 2);
+    ctx.moveTo(cx - w * 0.46, cy - h * 0.86);
+    ctx.lineTo(cx + w * 0.46, cy - h * 0.86);
+    ctx.lineTo(cx + w * 0.26, cy - h * 0.5);
+    ctx.lineTo(cx - w * 0.26, cy - h * 0.5);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(255,255,255,0.32)';
     ctx.fill();
-    const tw = 0.6 + Math.sin((t || 0) / 380) * 0.4;
-    ctx.strokeStyle = 'rgba(255,255,255,' + (0.36 + tw * 0.3).toFixed(2) + ')';
-    ctx.lineWidth = 0.9;
+
+    // 四刀切面线：台面两侧 + 腰线 + 底尖
     ctx.beginPath();
-    ctx.moveTo(cx + R * 0.55, cy - R * 1.05); ctx.lineTo(cx + R * 0.55, cy - R * 0.45);
-    ctx.moveTo(cx + R * 0.28, cy - R * 0.75); ctx.lineTo(cx + R * 0.82, cy - R * 0.75);
+    ctx.moveTo(cx - w * 0.46, cy - h * 0.86); ctx.lineTo(cx - w * 0.5, cy - h * 0.42);
+    ctx.moveTo(cx + w * 0.46, cy - h * 0.86); ctx.lineTo(cx + w * 0.5, cy - h * 0.42);
+    ctx.moveTo(cx - w, cy - h * 0.42); ctx.lineTo(cx + w, cy - h * 0.42);
+    ctx.moveTo(cx - w * 0.5, cy - h * 0.42); ctx.lineTo(cx, cy + h);
+    ctx.moveTo(cx + w * 0.5, cy - h * 0.42); ctx.lineTo(cx, cy + h);
+    ctx.strokeStyle = 'rgba(255,255,255,0.24)';
+    ctx.lineWidth = Math.max(0.6, TILE * 0.012);
+    ctx.stroke();
+
+    // 高光：一条斜短线。星芒在 16px 上会糊成一团白，不再用
+    ctx.beginPath();
+    ctx.moveTo(cx - w * 0.42, cy - h * 0.28);
+    ctx.lineTo(cx - w * 0.1, cy - h * 0.62);
+    ctx.strokeStyle = 'rgba(255,255,255,0.72)';
+    ctx.lineWidth = Math.max(1, TILE * 0.034);
+    ctx.lineCap = 'round';
+    ctx.stroke();
+
+    // 外轮廓压一道暗线：暗底上才立得住，也不至于糊进地板
+    outline();
+    ctx.strokeStyle = 'rgba(10,8,14,0.6)';
+    ctx.lineWidth = Math.max(1, TILE * 0.026);
     ctx.stroke();
     ctx.restore();
   }
@@ -3805,28 +3889,63 @@
           drawEmoji('📜', px, py + Math.sin(simT / 500) * TILE * 0.03, 0.56);
           noGlow();
         } else if (ch === '!') {
-          // 塔的碑文：立在路边的矮石碑，字面泛着极轻的光，读过之后光熄
+          // 塔的碑文（2026-12-04 用户：「完全没变呀，也看不出来是碑文」）。
+          // 上一版是一个圆角矩形 + 三行短横，34px 下读成「一张纸」或「一个箱子」。
+          // 碑的可读性全在三件事上：**拱顶**（上圆下方）、**比人宽的基座**、**竖排刻痕**。
+          // 这一版三件都做满格，读过之后光熄（刻痕变暗、地上冷光消失）。
           const read = state.flags && state.flags.steleRead;
-          groundShadow(px, py, TILE * 0.3, 0.42);
-          // 碑身
-          ctx.fillStyle = 'rgba(40, 46, 58, 0.96)';
-          roundRect(px + TILE * 0.24, py + TILE * 0.3, TILE * 0.52, TILE * 0.56, TILE * 0.07);
+          const bx = px + TILE * 0.5;
+          const byBase = py + TILE * 0.87;
+          const hw = TILE * 0.31;              // 碑身半宽
+          const yTop = py + TILE * 0.19;       // 拱顶最高点
+          groundShadow(px, py, TILE * 0.36, 0.46);
+          if (!read) glow('rgba(159, 216, 255, 0.18)', TILE * 0.56);
+          // 基座：两块台阶，比碑身宽一圈
+          ctx.fillStyle = 'rgba(52, 58, 72, 0.98)';
+          ctx.beginPath();
+          ctx.moveTo(bx - hw * 1.42, byBase);
+          ctx.lineTo(bx + hw * 1.42, byBase);
+          ctx.lineTo(bx + hw * 1.26, byBase - TILE * 0.09);
+          ctx.lineTo(bx - hw * 1.26, byBase - TILE * 0.09);
+          ctx.closePath();
           ctx.fill();
-          ctx.strokeStyle = 'rgba(159, 216, 255, ' + (read ? 0.14 : 0.32) + ')';
+          ctx.strokeStyle = 'rgba(12, 16, 22, 0.7)';
           ctx.lineWidth = 1;
-          roundRect(px + TILE * 0.24, py + TILE * 0.3, TILE * 0.52, TILE * 0.56, TILE * 0.07);
           ctx.stroke();
-          // 碑顶
-          ctx.fillStyle = 'rgba(52, 60, 74, 0.96)';
-          roundRect(px + TILE * 0.2, py + TILE * 0.24, TILE * 0.6, TILE * 0.12, TILE * 0.05);
+          // 碑身：上圆下方
+          const body = () => {
+            ctx.beginPath();
+            ctx.moveTo(bx - hw, byBase - TILE * 0.09);
+            ctx.lineTo(bx - hw, yTop + hw);
+            ctx.quadraticCurveTo(bx - hw, yTop, bx, yTop);
+            ctx.quadraticCurveTo(bx + hw, yTop, bx + hw, yTop + hw);
+            ctx.lineTo(bx + hw, byBase - TILE * 0.09);
+            ctx.closePath();
+          };
+          body();
+          const stg = ctx.createLinearGradient(bx - hw, yTop, bx + hw, byBase);
+          stg.addColorStop(0, 'rgba(74, 84, 102, 0.99)');
+          stg.addColorStop(0.55, 'rgba(48, 55, 70, 0.99)');
+          stg.addColorStop(1, 'rgba(34, 40, 52, 0.99)');
+          ctx.fillStyle = stg;
           ctx.fill();
-          // 刻痕：三行短横，未读时微微发亮
-          ctx.fillStyle = 'rgba(159, 216, 255, ' + (read ? 0.16 : 0.3 + Math.sin(simT / 700) * 0.1) + ')';
-          for (let ln = 0; ln < 3; ln++) {
-            const lw = TILE * (ln === 1 ? 0.3 : 0.36);
-            ctx.fillRect(px + TILE * 0.32, py + TILE * (0.42 + ln * 0.11), lw, TILE * 0.032);
+          body();
+          ctx.strokeStyle = 'rgba(159, 216, 255, ' + (read ? 0.16 : 0.44) + ')';
+          ctx.lineWidth = 1.1;
+          ctx.stroke();
+          // 拱顶内的一圈浮雕线：让「圆头」不只靠剪影
+          ctx.beginPath();
+          ctx.arc(bx, yTop + hw * 0.92, hw * 0.62, Math.PI * 1.08, Math.PI * 1.92);
+          ctx.strokeStyle = 'rgba(159, 216, 255, ' + (read ? 0.1 : 0.26) + ')';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+          // 刻痕：四行（最后一行短，像没写完的落款）
+          const lit = read ? 0.16 : 0.44 + Math.sin(simT / 700) * 0.12;
+          ctx.fillStyle = 'rgba(178, 226, 255, ' + lit.toFixed(2) + ')';
+          for (let ln = 0; ln < 4; ln++) {
+            const lw = TILE * (ln === 3 ? 0.18 : (ln === 1 ? 0.3 : 0.38));
+            ctx.fillRect(bx - TILE * 0.19, yTop + TILE * (0.24 + ln * 0.105), lw, Math.max(1, TILE * 0.036));
           }
-          if (!read) glow('rgba(159, 216, 255, 0.16)', TILE * 0.5);
         } else if (D.monsters[ch]) safeCell(ch, () => drawMonster(ch, px, py, simT));
         else if (D.items[ch] || ch === '$') safeCell(ch, () => drawItem(ch, px, py, simT));
       }

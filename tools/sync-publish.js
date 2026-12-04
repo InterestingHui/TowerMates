@@ -79,6 +79,25 @@ const minV = mh.digest('hex').slice(0, 8);
   }
 }
 
+// Boss 棋盘图标（2026-12-04）：与 minions 同一套问题——assets/bosses/*.webp 在 render.js 里
+// 是裸路径 + BOSS_V，换一张不改 build 就等于没换。七张一共 50KB，整目录算一份指纹。
+const BOSS_DIR = path.join(ROOT, 'assets', 'bosses');
+const bossFiles = fs.existsSync(BOSS_DIR)
+  ? fs.readdirSync(BOSS_DIR).filter((f) => /\.(webp|png|jpg)$/.test(f)).sort()
+  : [];
+const bh = crypto.createHash('md5');
+bossFiles.forEach((f) => { bh.update(f); bh.update(fs.readFileSync(path.join(BOSS_DIR, f))); });
+const bossV = bh.digest('hex').slice(0, 8);
+if (bossFiles.length) {
+  const bPrev = js['render.js'].toString('utf8');
+  if (!/const BOSS_V = '[^']*';/.test(bPrev)) throw new Error('boss version injection failed: BOSS_V 那行不见了');
+  const bNext = bPrev.replace(/const BOSS_V = '[^']*';/, `const BOSS_V = '${bossV}';`);
+  if (bNext !== bPrev) {
+    fs.writeFileSync(path.join(ROOT, 'js', 'render.js'), bNext);
+    js['render.js'] = Buffer.from(bNext, 'utf8');
+  }
+}
+
 // 指纹不能自引用：直接拿含旧 build/v= 的 html 算 md5，每次 sync 都会得到新指纹，
 // 于是源码 index.html 永远处于「已修改」、线上与本地也永远对不上（排查部署状态时全是假信号）。
 // 先把旧指纹抹成空再哈希——hash 只由真实内容决定，同样源码重复 sync 必须同指纹。

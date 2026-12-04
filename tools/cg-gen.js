@@ -246,17 +246,22 @@ const SCENES = {
     + 'the great stained glass ceiling above the hall shattered, shards of coloured glass falling, '
     + 'a huge horned demon in black armour diving down through the broken ceiling, airborne, '
     + 'his feet off the ground, black smoke and embers swirling beneath him, a torn black cape streaming upward, '
+    // 2026-12-04：negative 里的 wings 没管住，FLUX 给他长了一对巨大的蝠翼。
+    // 设定里他没有翅膀（是锁里的工匠，不是有翼恶魔），正文必须正面写死。
     + 'a closed iron helm with no face opening, no visible face, no mouth, no teeth, '
+    + 'his back is bare armour plating with nothing attached, absolutely no wings, no feathered wings, no bat wings, no cape spread into wings, '
     + 'horns and armour rimmed with cold light, '
-    + 'his arm reaching straight down, his gauntleted fist clamped hard around her wrist, '
-    + 'steel and skin meeting with no gap between them, his arm and her arm forming one straight line, '
-    + 'she is the only woman in the centre of the frame, lifted off the floor and pulled upward, '
-    + 'both feet in the air, shoes dangling well above the carpet, a clear gap of air under her soles, '
-    + 'knees bent, body arching back, '
-    + 'one small shoe fallen onto the crimson carpet below her, '
-    + 'her captured arm pulled taut, her shoulder wrenched upward, '
-    + 'her free hand thrown out wide, fingers spread in panic, wrist bent, '
-    + 'her body recoiling and twisting away, head twisted aside, '
+    // 2026-12-04 用户报「两个人的手变得奇形怪状」：根因就是上一版把「抓手腕」写得太具体
+    // （fist clamped around her wrist / 两臂连成一条直线），FLUX 画肢体接触必崩。
+    // 这一版改成**不接触**：他在上方俯冲、手伸下来但不碰到人，公主在下方后退、抬臂挡脸。
+    // 画面张力靠那段空与火，不靠握手。
+    + 'his gauntleted arm extended downward into the empty air below him, the fist open and empty, '
+    + 'a clear gap of empty air between his hand and everyone else, no contact of any kind, '
+    + 'below him the princess recoils backward on the carpet, both feet on the floor, '
+    + 'her body arching back, head turned up, '
+    + 'one forearm raised across her face, the other arm thrown out behind her for balance, '
+    + 'fingers open and relaxed, '
+    + 'one small shoe slipped off onto the crimson carpet below her, '
     + 'her face contorted with terror, mouth open in a scream, eyes wide with panic, brows drawn up, '
     + 'she wears a deep midnight-blue princess gown with silver embroidery and puffed short sleeves, '
     + 'a low neckline edged with white lace, a fitted bodice laced tight over a large bust, '
@@ -277,9 +282,13 @@ const SCENES = {
   // 写法回到「相机 → 主体 → 光源」三段：平视木牌；纸是主体；左侧铁提灯是唯一光。
   // 上一版（国王递帕）的教训：FLUX 画「两人交接」必崩；这一幕索性一个人都不放。
   intro2: 'a royal bounty notice nailed to a heavy wooden board beside a dark stone gate at night, '
-    + 'a single sheet of pale parchment, a broken dark red wax seal at its lower centre, '
+    // 2026-12-04 用户报「这里为什么会有两个这个」：图上帕子边钉着两个黑圆球。
+    // 来自上一版写死的 `broken dark red wax seal` + `pinned to the corner`——FLUX 把它读成
+    // 「钉了两颗黑色铆钉」。这一版把火漆整句删掉，帕子改成「用麻线系着、自然垂下」。
+    + 'a single sheet of pale parchment with nothing attached to its face, '
+    + 'no seal, no wax, no stud, no button, '
     + 'a small royal crest stamped above lines of faint illegible handwriting, '
-    + 'a small white embroidered handkerchief pinned to the lower right corner of the parchment, hanging down, '
+    + 'a small white embroidered handkerchief tied by a thin twine at the lower right corner of the parchment, hanging straight down, plain and unadorned, '
     + 'one iron lantern hanging from a bracket above the board as the only light, '
     + 'warm amber light falling across the left half of the parchment, '
     + 'the right half of the frame sinking into cold blue darkness, '
@@ -306,8 +315,17 @@ const SCENES = {
     + 'empty scene, no people, no hands, no arms',
   // 2026-11-30：同轮把剪影改成勇者那套装束（尖兜帽 + 背圆盾 + 腰挂短剑 + 破斗篷），
   // 与 intro3 / hero.webp 对齐；盘上资产出自 20261520。剪影不给脸，靠轮廓认人。
-  intro4: 'the gate of a black tower at dawn seen from outside, one small hooded figure rendered as a pure black '
-    + 'silhouette walking toward the open gate, warm light spilling from the doorway, cold mist on the ground',
+  // 2026-12-04 用户：「这个根本不是魔塔呀，感觉是城门呀，要重新绘制」。
+  // 上一版只写了 `the gate of a black tower` —— 模型照字面画了一扇巨大的城门，塔身只在画面上缘露出一点。
+  // 魔塔的读法必须是「整座塔入画、底下的门只有一个人高」。
+  intro4: 'a colossal black tower standing alone at dawn, the entire tower visible in one frame from base to summit, '
+    + 'the camera far back and slightly below, the tower fills the centre of the frame and tapers as it rises, '
+    + 'its silhouette is narrow and impossibly tall, dozens of small arched windows in irregular rows up the shaft, '
+    + 'iron bands, buttresses and a few jutting balconies break the outline, '
+    + 'at its foot a single small doorway only one person tall, dwarfed by the height above it, '
+    + 'one tiny hooded figure rendered as a pure black silhouette standing at that doorway, '
+    + 'pale cold dawn sky behind the tower, low mist on the ground, no city wall, no castle gate, '
+    + 'no battlements at the base',
 
   // ---------- 2026-12-04 场景扩容（用户：都是这个背景，看腻了） ----------
   // 目标不是「再来几张走廊」，而是给每一类**对话发生的房间**一张自己的图：
@@ -846,7 +864,11 @@ const SCENE_NEG = {
   // 不补这一句，FLUX 很容易给一张空桌添一个坐着的人、或一只搭在纸上的手。
   intro2: ', people, person, figure, crowd, soldiers, hands, '
     + 'sky, clouds, stars, moon, rooftops, street scene, market street, '
-    + 'readable text, large lettering, headline, printed text, english words, poster title, ',
+    // 2026-12-04：帕子角上那两个黑圆球——把「封印 / 铆钉 / 纽扣」这一族整片堵掉
+    + 'wax seal, black seal, round seal, medallion, badge, metal stud, rivet, button, knob, '
+    // 2026-12-04：左侧旧告示被画上了清晰的英文「BOUNTY」——缩到 860 宽后仍可读，很出戏
+    + 'readable text, large lettering, headline, printed text, english words, poster title, '
+    + 'the word bounty, lettering on paper, words on parchment, title banner, ',
   intro3: ', people, person, figure, hands, arms, fingers, sitting person, '
     // 2026-11-30 第一版实测：告示被画成大字标题（BONT BONT）＋满纸可读伪文字；
     // 帕子绣成彩色花草、铺了半张桌（读成桌布）；陶钵画成一满碗粥（读成宵夜，不卑微）。
@@ -855,6 +877,9 @@ const SCENE_NEG = {
     + 'lace, tablecloth, napkin, full bowl, soup, cooked food, meat, '
     + 'window, window frame, light shaft, sunbeam, sun rays, light beam, daylight, moonlight, ',
   intro1: ', wings, feathered wings, bat wings, soldiers standing at attention, straight rigid posture, '
+    // 2026-12-04 用户报「两个人的手变得奇形怪状」：接触类构图统一堵死
+    + 'holding hands, gripping, grasping, interlocked fingers, merged hands, deformed hands, '
+    + 'extra fingers, missing fingers, fused arms, two hands touching, '
     + 'calm onlookers, smiling, applauding, standing still, queue, parade formation, '
     // 2026-11-29 实测：三人以上的画面里 FLUX 会把公主复制成两个（1300 号就是双胞胎公主）。
     // 「one young woman」压不住，必须把复制体写进负向。

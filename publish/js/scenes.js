@@ -603,8 +603,9 @@
     box.classList.add('on');
     if (hold) {
       Backdrops.ensure(cgKey).then(() => { if (seq === paintSeq) box.classList.remove('bd-wait'); });
-      // 网太慢时别一直暗着：1.8s 还没到就露矢量底图——读得出这一屏在哪儿，比对着暗屏强
-      holdTimer = setTimeout(() => { if (seq === paintSeq) box.classList.remove('bd-wait'); }, 1800);
+      // 网太慢时别一直暗着：1.0s 还没到就放行——兜底层会亮回来（压暗 0.42），读得出这是间屋子。
+      // 上一版是 1.8s 且兜底也被藏起来，那 1.8 秒就是纯黑。
+      holdTimer = setTimeout(() => { if (seq === paintSeq) box.classList.remove('bd-wait'); }, 1000);
     }
   }
 
@@ -654,7 +655,11 @@
     // 背景锁（2026-12-04）：这一段第一次取景之后就把 bid 钉住，换说话人才由 renderLine 清掉。
     // idx 一并传下去：句级取景表按「这一段第几句」取画（2026-11-26）
     let bid;
-    if (Object.prototype.hasOwnProperty.call(t, 'sceneBid')) bid = t.sceneBid;
+    // 2026-12-04 真机报障「很多 CG 都出不来了，背景全是黑的」：上一版用 hasOwnProperty 判
+    // 「这一段有没有锁过景」，而 playStory 里写着 `sceneBid: undefined` —— 属性在、值是 undefined，
+    // 于是每一段对白第一次 sync 就把 bid 判成 undefined 直接 hide()，一幕 CG 都不出。
+    // 锁景的语义是「这个值被赋过」，那就直接比 undefined，别拿属性存在性当判据。
+    if (t.sceneBid !== undefined) bid = t.sceneBid;
     else {
       bid = Backdrops.pick({ key: t.key, floor: t.floor, idx: t.idx | 0 });
       t.sceneBid = bid;

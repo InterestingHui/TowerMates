@@ -210,9 +210,9 @@ html, body {
   border: 1px solid var(--line-subtle);
   overflow: hidden;
 }
-.hero-portrait::after {     /* 底部沉入面板，避免像贴纸 */
+.hero-portrait::after {     /* 底部沉入面板，避免像贴纸（2026-12-04：14 → 8px，别再盖住下巴） */
   content: "";
-  position: absolute; left: 0; right: 0; bottom: 0; height: 14px;
+  position: absolute; left: 0; right: 0; bottom: 0; height: 8px;
   background: linear-gradient(180deg, transparent, var(--l1));
   pointer-events: none;
 }
@@ -221,8 +221,14 @@ html, body {
 .hero-portrait .pt-svg { filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.7)); animation: none; }
 /* 2026-11-26：HUD 换成 CG 立绘后，58×72 的槽里暗部糊成一块——提亮 15% + 加一点对比，
    只提这一处（对白槽 84px 更大，不需要）。呼吸动画在 HUD 里停掉，和 .pt-svg 一致。 */
+/* 2026-12-04 用户：「左上角的勇者头像好像没有看到嘴巴」。
+   58×72 的槽把 768×960 整张立绘塞进去，脸只剩 25px 高，嘴唇那道线连 1 个像素都不到。
+   这里不再「缩略整张」，而是把取景推到脸上（2.2 倍，原点落在 47%,19%）。
+   底部那层「沉入面板」的渐变也压到 8px——下巴和嘴原来正好埋在它下面。 */
 .hero-portrait .pt-img {
-  filter: brightness(1.15) contrast(1.06) saturate(1.04) drop-shadow(0 2px 6px rgba(0, 0, 0, 0.7));
+  transform: scale(2.2);
+  transform-origin: 47% 19%;
+  filter: brightness(1.12) contrast(1.08) saturate(1.04) drop-shadow(0 2px 6px rgba(0, 0, 0, 0.7));
   animation: none;
 }
 .hero-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
@@ -1198,8 +1204,10 @@ html.fx-low .ts-photo img { animation: none !important; }
 }
 /* 立绘贴底居中，尺寸只由槽高决定（aspect-ratio 4/5 反算宽度），与文字多少无关 */
 .dlg-portrait .pt { position: absolute; left: 50%; transform: translateX(-50%); bottom: 0; height: 100%; width: auto; aspect-ratio: 4 / 5; }
-/* 光晕原来往上溢 -18%，出框的那圈雾也在框外；收进框内一点，只当人物背后的一层底光 */
-.dlg-portrait .pt-aura { inset: -6% -10% -6%; }
+/* 2026-12-04 用户报「对话框左边空了一块」：那不是留白，是 `.pt-aura` 那个圆。
+   它是给纯黑剪影立绘打的底光，位图立绘自带明暗，这层光在暗框里就变成一个空黑洞。
+   位图在就整层不画——槽里只剩人。 */
+.dlg-portrait .pt-aura { display: none; }
 .dlg-portrait:empty { display: none; }
 .dlg-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .dlg-who {
@@ -1382,8 +1390,12 @@ html.fx-low .sc-sway, html.fx-low .sc-pulse, html.fx-low .sc-tw { animation: non
    矢量底图——上一版美术。先把两层一起藏起来、只留一块深色，图到了由 scenes.js 摘掉
    `.bd-wait`，`.bd-shot` 自带的 sceneIn 从头淡入；图挂了 ensure 立刻返回、矢量兜底照常露。
    类由 scenes.js `paint()` 挂/摘，别在别处写这个类名。 */
+/* 2026-12-04：等待期不再「整屏按黑」。上一版把兜底层也设成 opacity:0，
+   而 19 个场景只有 CG、没有矢量底图 —— 图慢一秒，玩家看到的就是纯黑（用户报「背景全黑」）。
+   现在只藏 .bd-shot（它才是那张还没到的图），兜底层留着、压暗到 0.42：
+   读起来是「这间屋子还没点灯」，不是「游戏坏了」。 */
 .dlg-scene.bd-wait { background: #060910; }
-.dlg-scene.bd-wait > svg,
+.dlg-scene.bd-wait > svg { opacity: 0.42; animation: none; }
 .dlg-scene.bd-wait > .bd-shot { opacity: 0; animation: none; }
 
 /* 与序章同一套动画语言：镜头缓推、火苗呼吸、雾对漂。类名前缀 bd- 以示分开，
@@ -4301,28 +4313,5 @@ html.fx-low .end-sign.write > span, html.fx-low .end-sign.write > span::after { 
 
 .shop-item .si-buy:active:not(:disabled) { transform: scale(0.97); }
 
-/* ================= 楼梯口确认（2026-12-04） ================= */
-/* 只在「这一格楼梯同时是过道」时出现：底部一张小条，不铺全屏暗幕，
-   玩家还看得见自己站在楼梯上、左右两边都通。 */
-.overlay.stair-ask {
-  background: rgba(3, 5, 9, 0.46);
-  align-items: flex-end;
-  padding: 0 12px calc(8vh + env(safe-area-inset-bottom, 0px));
-}
-.stair-sheet {
-  width: 100%;
-  max-width: 380px;
-  margin: 0 auto;
-  background: linear-gradient(180deg, #151b26, #0a0e16);
-  border: 1px solid rgba(232, 196, 106, 0.24);
-  border-radius: 14px;
-  padding: 14px 16px 10px;
-  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.05);
-  animation: popIn var(--pop-in) ease-out;
-}
-.ss-kicker { font-size: var(--fs-tag); letter-spacing: 4px; color: var(--gold); opacity: 0.75; }
-.ss-title { font-size: var(--fs-title); font-weight: 800; color: var(--text); margin: 3px 0 2px; letter-spacing: 2px; }
-.ss-sub { font-size: var(--fs-aux); color: var(--muted); line-height: 1.6; }
-.ss-acts { display: flex; gap: 8px; margin-top: 12px; }
-.ss-acts .btn { flex: 1; }
-.ss-note { margin: 8px 0 0; font-size: var(--fs-tag); line-height: 1.55; color: var(--dim); }
+/* 楼梯口确认（2026-12-04）已撤：89 个楼梯里 80 个都在过道中间，逐次弹窗等于每上一层多点一下。
+   改为「踩上就换层」，那 9 处真正的割点在地图上补了旁路（forge.js stairBypass）。 */

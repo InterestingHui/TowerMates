@@ -117,6 +117,10 @@
     // 第 2–3 层散落物换位后的样子：固定种子，截图可复现（换位只挪 p/$，骨架不变）
     floor2: base + '?dev=1#demo=1,2,2,424242',
     floor3: base + '?dev=1#demo=2,2,2,424242',
+    // 2026-12-04 图标复核：第 1 层（碑文 ! / 薇洛 &）、第 4 层（商店 M / 红宝石 f）、第 5 层（Boss 锈齿）
+    floor1: base + '?dev=1#demo=0,2,2,424242',
+    floor4: base + '?dev=1#demo=3,2,2,424242',
+    bossrust: base + '?dev=1#demo=4,5,9,424242',
     // 过手之环：决战三章第一层（名墙，下标 42）顶栏「🎯 击杀/门槛」那一格
     zeal: base + '?dev=1#demo=42,2,2,424242',
     // 塔顶的账：同层顶栏「💀 决战」那一格（只截图、不推调试文本，否则 #err 会盖住顶栏）
@@ -2063,6 +2067,9 @@
         q2push('COLLECTION ' + T.collectionText());
       }
       await wait(600);
+      // 补一帧再拍：无头虚拟时间下 rAF 会停在首帧，位图（小怪/Boss/主角）加载完不会自己重绘，
+      // 拍到的是「矢量回退」，看着像位图没生效（2026-12-04 排查 Boss 图标时踩到）。
+      if (T.redraw) { T.redraw(); await wait(80); }
       const q2 = Q2.slice();   // 场景分支里可能已经 q2push 过
       if (q.get('measure') === '1') ['bsHeroBar','bsFoeBar','bsHero','bsFoe','bsName','battleScene'].forEach((id) => {
         const n = d.getElementById(id);
