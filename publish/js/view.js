@@ -1512,7 +1512,6 @@
   const CODEX_BOSSES = { 魔王: 1, 抄名的: 1, 看钟的: 1, 刻碑的: 1, 锈门: 1, 灰门: 1, 钟门: 1 };
   // 承伤占最大生命 1/4 以上＝这一战会要命，标红；比它轻的只提醒（warn）
   const LOSS_DANGER = 0.25;
-  const NO_FIRST_FLOOR = 99;
 
   // 承伤这一格的唯一判据：图鉴与「怪物速查卡」两处都要显示这一格，
   // 以前两处各写一份（连「破不了防」的写法都不一样：图鉴写「无法破防」、速查卡写「攻 +N 才能破防」），
@@ -1570,11 +1569,14 @@
     });
     const order = Object.keys(monsters)
       .filter((ch) => monsters[ch] && !monsters[ch].ghost)
-      .sort((a, b) => {
-        const fa = firstFloor[a] === undefined ? NO_FIRST_FLOOR : firstFloor[a];
-        const fb = firstFloor[b] === undefined ? NO_FIRST_FLOOR : firstFloor[b];
-        return fa - fb;
-      });
+      // 只列这座塔里真会出现的怪（2026-12-04 加练·叙事）。
+      // 旧世界留下 10 只（蝙蝠/史莱姆/骷髅兵/僵尸/石像鬼/怨灵/狼人/骷髅队长/吸血鬼/提灯僧）
+      // 在全塔 46 层地图里**一格都没有**，却被排在最后——正好在碑魔（塔顶 Boss）之后。
+      // 玩家读到的不是「名册」，是一排假钩子：「还有 10 只我从没遇到」。
+      // 这里是「按当前属性测算」的量具，测算一只不存在于本塔的怪没有意义。
+      // data.js 保留它们的数值不动（旧档/旧挑战码仍能解析），这里只是不列。
+      .filter((ch) => firstFloor[ch] !== undefined)
+      .sort((a, b) => firstFloor[a] - firstFloor[b]);
 
     const chars = charsIn.map((c) => ({
       who: c.who,
