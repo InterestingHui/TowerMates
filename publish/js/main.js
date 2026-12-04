@@ -1819,7 +1819,7 @@
     const defGapRaw = defNeed ? defNeed.to - defNeed.from : 0;
     const defGap = defGapRaw ? Math.ceil(defGapRaw / defStep) * defStep : 0;
     const defCost = defGap ? Engine.trainCost('def', defGap / defStep) : 0;
-    const vars = { need, atk: s.atk, gap, dmg: pred.damage || 0, hp: s.hp,
+    const vars = { need, atk: s.atk, gap, dmg: View.hpInt(pred.damage || 0), hp: View.hpInt(s.hp),
       monster: m.name,
       // 矮塔台词里的「回第几层的旧秤」——写死「第 2 层」会把玩家指到一层空屋（见 stallFloorInTower）
       stall: stallFloorInTower(s.floor),
@@ -2046,7 +2046,7 @@
         el.finalPip.textContent = '💀 决战';
         el.finalPip.title = L.wall
           ? '攻击破不了碑魔的防——先加攻'
-          : `碑魔白打 −${L.white} · 你 ${L.hp} 血${deadly ? '（撑不过）' : `（打完剩 ${L.hp - L.white}）`}`;
+          : `碑魔白打 −${View.hpInt(L.white)} · 你 ${View.hpInt(L.hp)} 血${deadly ? '（撑不过）' : `（打完剩 ${View.hpInt(L.hp - L.white)}）`}`;
         // 第一次见到这一格：等楼层卡收掉后，用提示条点一句（不走对白——
         // 第 10 层入口弹全屏对白会打断玩家正在点的寻路/商店，ui-test 会直接红）
         if (Tips.mark('finalLedger')) setTimeout(() => warn(S.tips.finalLedger, 5600, 'info'), hintMs(2400));
@@ -2070,11 +2070,11 @@
         let saveTxt = '';
         if (saves.length && saves[0].dmg < L.white) {
           if (L.survive) {
-            saveTxt = ` · 最省的一招：${saves[0].txt}可压到 −${saves[0].dmg}`;
+            saveTxt = ` · 最省的一招：${saves[0].txt}可压到 −${View.hpInt(saves[0].dmg)}`;
           } else if (L.blockSave) {
-            saveTxt = ` · **格挡能撑住**（−${L.block}）`;
+            saveTxt = ` · **格挡能撑住**（−${View.hpInt(L.block)}）`;
           } else if (L.block !== null) {
-            saveTxt = ` · 格挡也只能压到 −${L.block}，还是撑不过——先回去加攻防/补血`;
+            saveTxt = ` · 格挡也只能压到 −${View.hpInt(L.block)}，还是撑不过——先回去加攻防/补血`;
           } else {
             saveTxt = ' · 没格挡可用，这一场撑不过——先回去加攻防/补血';
           }
@@ -2082,7 +2082,7 @@
         const fullTxt = L.toFull > 0
           ? ` · 再打 ${L.toFull} 只满战意（${L.full} 只 −36%）`
           : ' · 战意已满 −36%';
-        warn(`💀 **塔顶的账**：碑魔白打 −${L.white} · 你 ${L.hp} 血${L.survive ? `，打完剩 ${L.hp - L.white}` : '，白打撑不过'}${saveTxt}${fullTxt}`);
+        warn(`💀 **塔顶的账**：碑魔白打 −${View.hpInt(L.white)} · 你 ${View.hpInt(L.hp)} 血${L.survive ? `，打完剩 ${View.hpInt(L.hp - L.white)}` : '，白打撑不过'}${saveTxt}${fullTxt}`);
       });
     }
 
@@ -2590,7 +2590,9 @@
     const loss = View.lossModel({ pred, maxHp, needAtk: m.def + 1 - s.atk });
     const lossCls = loss.cls;
     // 三种状态同一视觉权重：数字 / 破防 / 未照面都要显眼，别让「打不动」比「−50」看着轻
-    const lossHtml = loss.kind === 'dmg' ? `<b>-${loss.amount}</b> 生命`
+    // 显示走 `loss.text`（已过 `hpInt`）；`loss.amount` 是真身，只给阈值用——
+    // 直接用 amount 插值会让「-2488.8000000000002」重新上屏（2026-12-04 收口）。
+    const lossHtml = loss.kind === 'dmg' ? `<b>${loss.text}</b> 生命`
       : loss.kind === 'nopen' ? `<b>${loss.text}</b>` : loss.text;
     const bossTag = m.boss && m.title ? `<i class="cx-tag boss">${m.title}</i>` : '';
     const TR = D.TRAITS && m.trait ? D.TRAITS[m.trait] : null;
@@ -3004,11 +3006,13 @@
     shakeHp();
 
     const T = TN();
-    Renderer.addFloat(`-${res.damage}`, tx * T + T / 2, ty * T + 6, '#ff8f8f', heavy || isBoss);
+    // 承伤飘字与日志也过同一把尺子：`heavy` 判据仍按真值（阈值不该受显示取整影响），只有字取整
+    const dmgShown = View.hpInt(res.damage);
+    Renderer.addFloat(`-${dmgShown}`, tx * T + T / 2, ty * T + 6, '#ff8f8f', heavy || isBoss);
     Renderer.addFloat(`+${res.gold}💰`, tx * T + T / 2 - 14, ty * T + 16, '#e8c46a');
     if (res.exp > 0) Renderer.addFloat(`+${res.exp}✨`, tx * T + T / 2 + 14, ty * T + 16, '#9fd8ff');
     if (res.heal > 0) Renderer.addFloat(`+${res.heal}❤`, tx * T + T / 2, ty * T + 26, '#6fe3a0');
-    log(`击败${res.monster.name}，损失 ${res.damage} 生命，获得 ${res.gold} 金币 / ${res.exp} 经验`, 'good');
+    log(`击败${res.monster.name}，损失 ${dmgShown} 生命，获得 ${res.gold} 金币 / ${res.exp} 经验`, 'good');
     if (res.heal > 0) log(`余烬灯芯亮了一下，回复 ${res.heal} 生命`, 'good');
 
     if (res.levelUps > 0) {
@@ -3672,7 +3676,8 @@
     };
     prepKeyPick = choose;
     el.prepOpts.innerHTML = opts.map((o) => {
-      const after = Math.max(0, Math.round(s.hp - o.dmg));
+      // 卡面右侧两个数同尺：−N 与「剩 N」都过 `hpInt` / `hpLeft`（连击承伤会带小数，见 view.js）
+      const after = View.hpLeft(s.hp, o.dmg);
       // 这里没有「撑不住 / disabled」这一档了（2026-11-24 加练游戏性焦点A 收口）：
       // 全作唯一会撑不住的一张是「直接开打」，而它在「只有格挡能活」那一场由 View 撤掉了；
       // 格挡 / 架盾永远比白打便宜（比例 <1），缠斗在引擎 `tangleInfo` 里就把「缠完会死」滤掉了
@@ -3681,7 +3686,7 @@
       return `<button class="prep-opt ${o.id === 'none' ? '' : 'safe'}" data-pick="${o.id}">
         <span class="po-ico">${o.ico}</span>
         <span class="po-main"><b>${o.name}</b><i>${o.sub}</i></span>
-        <span class="po-dmg"><b>−${o.dmg}</b><small>剩 ${after}</small></span>
+        <span class="po-dmg"><b>−${View.hpInt(o.dmg)}</b><small>剩 ${after}</small></span>
       </button>`;
     }).join('');
     el.prepOpts.querySelectorAll('.prep-opt').forEach((b) => {
@@ -5864,7 +5869,7 @@
     const s = Engine.state();
     const liveVars = s ? Object.assign({}, BOOK_VARS, {
       need: stuckInfo && stuckInfo.vars.need || BOOK_VARS.need,
-      atk: s.atk, hp: s.hp, defNow: s.def, defGap: stuckInfo && stuckInfo.vars.defGap || 2,
+      atk: s.atk, hp: View.hpInt(s.hp), defNow: s.def, defGap: stuckInfo && stuckInfo.vars.defGap || 2,
       defCost: (stuckInfo && stuckInfo.vars.defCost) || 0,
       dmg: stuckInfo && stuckInfo.vars.dmg || BOOK_VARS.dmg, rounds: stuckInfo && stuckInfo.vars.rounds || 4,
       n: nearestShopFloor(s.floor),
