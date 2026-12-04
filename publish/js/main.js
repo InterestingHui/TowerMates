@@ -3151,6 +3151,12 @@
     Sound.stopMotif();
     Sound.play('hitBig');
     const s = Engine.state();
+    // 折戟页会重演（2026-12-04 自检）：这一页是对局的终局，可「终局之后还在读这一页」是常态——
+    // 玩家看完就切走 / 自更新重载 / webview 被系统回收。再进来点「继续游戏」，读到的是
+    // `over:true, hp:0` 那一档：怪一律 idle（点了没反应）、这一页也再进不来——一条 0 血的死局。
+    // 所以读档时把这一页重弹一次，但**入账只许一次**：`flags.died` 就是「这一局已经结过账」的凭据。
+    const settled = !!s.flags.died;
+    s.flags.died = true;
     if (!REDUCED()) {
       Renderer.shake(500, 8);
       Renderer.burst(s.x * TN() + TN() / 2, s.y * TN() + TN() / 2, {
@@ -3190,11 +3196,17 @@
     // （「死在半路也有收获」这件事，此前只能靠立誓页那句反着说「通关留下的」去猜）
     const ed = $('endEmberDetail');
     if (ed) {
-      // 明细与胜局同一块、同一个拼装函数：空态（死在半路、击杀不足一档）由 View 交代「差几只」
-      ed.innerHTML = View.emberDetailHtml({
-        parts: ember.parts, total: emberGain, before: Meta.ember,
-        killCount: ember.killCount, killStep: ember.killStep,
-      });
+      if (settled) {
+        // 重演时不能摆「之前 → 现在」那张明细：余烬总额里已经含了这一局，再按 before/after 算一遍
+        // 会写成「之前 X、现在 X+N」，而实际总额就是 X——明知对不上还要给两个数，比不给更坏。
+        ed.innerHTML = `<span class="ed-note">这一局的余烬已经记在墙上了${emberGain > 0 ? `（+${emberGain} ✦）` : ''}——从这里站起来，这一次倒下不会再算一次。</span>`;
+      } else {
+        // 明细与胜局同一块、同一个拼装函数：空态（死在半路、击杀不足一档）由 View 交代「差几只」
+        ed.innerHTML = View.emberDetailHtml({
+          parts: ember.parts, total: emberGain, before: Meta.ember,
+          killCount: ember.killCount, killStep: ember.killStep,
+        });
+      }
     }
     const adUsedDeath = s.flags.adsUsed || 0;
     // 「这一局比以往走得都远」——折戟页唯一的个人纪录瞬间，也是玩家最想告诉别人的那一下。
@@ -3208,9 +3220,13 @@
       + (adUsedDeath ? ` · 视频助力 ${adUsedDeath} 次` : '');
     // 首局没立过誓（面板只给确认卡）：结算页给一张「下一局预告」卡
     renderNextVow((Meta.memory.runs || 0) === 0);
-    Meta.recordRun({ ending: null, won: false, vow: s.flags.vow || 'none', fullChapters: 0, heart: null, floor: D.progressNo(s.floor), time: sum.time, seal, ember: emberGain });
-    Funnel.push('run_end', { n: Meta.memory.runs, won: 0, floor: D.progressNo(s.floor), seal, time: sum.time, dmg: s.damageTaken || 0, dec: decSummary(s), sinceLoad: Math.max(0, Math.round((Date.now() - LOAD_AT) / 1000)) });
-    Meta.add(emberGain);
+    // 余烬 / 履历 / 漏斗只在第一次进这一页时入账：重演时再入一次＝同一局发两遍余烬
+    // （折戟是跨局收集，多发的那份直接改了下一次立誓的可用范围）
+    if (!settled) {
+      Meta.recordRun({ ending: null, won: false, vow: s.flags.vow || 'none', fullChapters: 0, heart: null, floor: D.progressNo(s.floor), time: sum.time, seal, ember: emberGain });
+      Funnel.push('run_end', { n: Meta.memory.runs, won: 0, floor: D.progressNo(s.floor), seal, time: sum.time, dmg: s.damageTaken || 0, dec: decSummary(s), sinceLoad: Math.max(0, Math.round((Date.now() - LOAD_AT) / 1000)) });
+      Meta.add(emberGain);
+    }
     // 折戟里程碑：recordRun 之后喂事件，falls 已含本次（3 次「塔的常客」/ 10 次「不死不休」）
     const deathState = Object.assign({}, s, { flags: Object.assign({}, s.flags, { falls: Meta.memory.falls }) });
     Achievements.evaluate('dead', deathState, notifyAchievement);
@@ -3351,6 +3367,8 @@
     Object.keys(keep).forEach((k) => { s.flags[k] = keep[k]; });
     s.flags.adRevived = (keep.adRevived || 0) + 1;
     s.flags.adsUsed = (keep.adsUsed || 0) + 1;
+    // 站起来了就不再是「结过账的死局」：下一次倒下要重新走一遍余烬与履历
+    s.flags.died = false;
     Ads.spend('revive');
     Engine.save();
     deathShown = false;
@@ -6526,7 +6544,14 @@
     Renderer.fade(400);
     refreshHud();
     if (s.won) showEnd();
-    else resumePendingRing();
+    // 死在折戟页就切走 / 被重载的局（2026-12-04 自检）：这一档是 `over:true, hp:0`。
+    // 静默继续就是一条「怪都打不动」的死局——`fight()` 对 over 直接 idle（点了没反应），
+    // 而折戟页只能从战后回调里弹出来 ⇒ 玩家既死不了也活不了，只能靠首页「放下重来」丢进度。
+    // 所以读档时把那一页补回来（`showDeath` 里的 `settled` 保证余烬不会发第二次）。
+    else if (s.over && s.hp <= 0) {
+      deathShown = false;
+      showDeath({ name: s.flags.worstName || '塔' }, Math.round(s.flags.worstHit || 0));
+    } else resumePendingRing();
     if (floorBossAlive(s)) Sound.startMusic();
   }
 
@@ -6851,7 +6876,9 @@
         const now = performance.now();
         // 局内用时＝活跃时间：只有真出了一帧才累加（切后台 rAF 不跑，那段不算进去）。
         // 单帧上限在引擎里（ACTIVE_CAP=250ms），所以「切回来后第一帧」那一大段也进不去。
-        if (s) Engine.accrueActive(now - frameAt);
+        // `over` 之后停表（2026-12-04 自检）：折戟页上读履历、犹豫复活的那些秒数不是「在打」，
+        // 从前它照累不误——重演那条路径上，挑战码里的用时会长出一大截（死档可能挂了几小时）。
+        if (s && !s.over) Engine.accrueActive(now - frameAt);
         frameAt = now;
         // 跨零点：开始页的「今日一塔 · M月D日」是渲染那一刻算的，页面挂着过零点会一直写昨天。
         // 约每秒对一次日期键（一次 Date 分配，可忽略），变了就刷开始页、开着的「今日」榜重筛。
@@ -6916,6 +6943,9 @@
     sound: Sound,
     Settings, hintMs, readMs, hintAutoMs, openHintBook, showStuck, clearStuck,
     openMonsterProbe, showDeath, reviveFromAd, adOfferRevive, adOfferDouble,
+    // 读档重演（2026-12-04 自检）：探针要能按玩家的顺序「重载后点继续游戏」，
+    // 不只是直调 showDeath（那条路径绕过了 Engine.load，正是这个 bug 藏身的地方）
+    resume: (f) => continueGame(f === true),
     // 祭坛的广告槽（换一批）要能被无头探针走到：openAltar 与玩家踩上 X 格同一条入口
     openAltar, adOfferSupply: renderShopAd, adOfferReroll: renderAltarAd,
     // 自动化专用：清死亡防重入标记再重弹——shot.html 折戟成就链路要连死多次
