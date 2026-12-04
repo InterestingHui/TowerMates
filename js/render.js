@@ -3436,10 +3436,11 @@
         if (ch === 'y' || ch === 'r') safeCell(ch, () => drawDoor(ch, px, py));
         else if (ch === 'u' || ch === 'n') safeCell(ch, () => drawStairs(ch, px, py));
         else if (ch === 'M') safeCell(ch, () => drawMerchant(px, py));
-        else if (ch === '&') safeCell(ch, () => {
-          if (nicheAt(map, x, y)) drawNicheSlab(px, py);
-          drawSister(px, py, simT);
-        });
+        else if (ch === '&') {
+          // 石板与公主各自兜底：一块石板画崩不该带走她，反过来也一样。
+          if (nicheAt(map, x, y)) safeCell(ch + ':slab', () => drawNicheSlab(px, py));
+          safeCell(ch, () => drawSister(px, py, simT));
+        }
         else if (ch === 'T') {
           groundShadow(px, py, TILE * 0.26, 0.35);
           glow('rgba(255,240,150,0.5)', TILE * 0.52);

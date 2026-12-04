@@ -2471,6 +2471,40 @@
     ctx.restore();
   }
 
+  // 凹龛（2026-12-04 用户报障「公主姐姐对话完之后站在墙的背景上」）：
+  // 薇洛说完话会退进墙里挖出来的一格（data.js 的 npcs.aside）。那格三面是墙，
+  // drawAO 对每面墙压掉 0.42 格 × 0.55 黑 ⇒ 整格几乎全黑，玩家读成「她被塞进墙里」。
+  // 判据用「四邻至少 3 面墙」，不认坐标——换布局时不用跟着改。
+  function nicheAt(map, x, y) {
+    if (!map || !map[y]) return false;
+    let walls = 0;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const c = map[y + dy] && map[y + dy][x + dx];
+      if (c === '#' || c === 'x' || c === undefined) walls++;
+    }
+    return walls >= 3;
+  }
+  // 石板：比地板亮一档的暖灰，四边压深（嵌在墙里，不能浮起来），中间一道横缝。
+  // 目的不是「好看」，是让凹龛的地面和墙在**一眼**里分成两套纹理。
+  function drawNicheSlab(px, py) {
+    const pad = Math.max(1, TILE * 0.05);
+    const g = ctx.createLinearGradient(px, py, px, py + TILE);
+    g.addColorStop(0, 'rgba(214,201,178,0.34)');
+    g.addColorStop(0.55, 'rgba(166,155,136,0.26)');
+    g.addColorStop(1, 'rgba(126,117,102,0.20)');
+    ctx.fillStyle = g;
+    ctx.fillRect(px + pad, py + pad, TILE - pad * 2, TILE - pad * 2);
+    ctx.strokeStyle = 'rgba(0,0,0,0.5)';
+    ctx.lineWidth = Math.max(1, TILE * 0.035);
+    ctx.strokeRect(px + pad, py + pad, TILE - pad * 2, TILE - pad * 2);
+    ctx.strokeStyle = 'rgba(255,246,226,0.12)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(px + pad, py + TILE * 0.5);
+    ctx.lineTo(px + TILE - pad, py + TILE * 0.5);
+    ctx.stroke();
+  }
+
   // 长公主薇洛（2026-11-30）：棋盘上的剧情 NPC，不是怪。
   // 与勇者必须 30px 下两两可分——勇者是歪尖兜帽 + 斜挎短剑 + 金瞳；
   // 她是**没有兜帽**的长发、一侧垂到腰、手边立着一杆比她高的长枪（唯一贯穿头顶的竖线）。
@@ -3402,7 +3436,11 @@
         if (ch === 'y' || ch === 'r') safeCell(ch, () => drawDoor(ch, px, py));
         else if (ch === 'u' || ch === 'n') safeCell(ch, () => drawStairs(ch, px, py));
         else if (ch === 'M') safeCell(ch, () => drawMerchant(px, py));
-        else if (ch === '&') safeCell(ch, () => drawSister(px, py, simT));
+        else if (ch === '&') {
+          // 石板与公主各自兜底：一块石板画崩不该带走她，反过来也一样。
+          if (nicheAt(map, x, y)) safeCell(ch + ':slab', () => drawNicheSlab(px, py));
+          safeCell(ch, () => drawSister(px, py, simT));
+        }
         else if (ch === 'T') {
           groundShadow(px, py, TILE * 0.26, 0.35);
           glow('rgba(255,240,150,0.5)', TILE * 0.52);
