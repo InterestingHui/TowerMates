@@ -32,16 +32,24 @@ function floorStats() {
   const out = execSync('node ' + JSON.stringify(path.join(__dirname, 'sim.js')), {
     cwd: path.join(__dirname, '..'), encoding: 'utf8', maxBuffer: 1 << 24,
   });
-  return parseSim(out).filter((e) => e.atk > 0 && e.def > 0);
+  const all = parseSimRaw(out);
+  // 只丢「连入口都取不到」的层，且丢之前先记账（别静默缩短表）
+  const ok = all.filter((e) => e.atk > 0 && e.def > 0);
+  const lost = all.length - ok.length;
+  if (lost) console.log(`[warn] ${lost} 层取不到入口状态，已从表中剔除（其余层按层号配对，不会错位）`);
+  return ok;
 }
 
-// 纯解析：喂 sim 的 stdout，吐每层入口状态。
+// 纯解析：喂 sim 的 stdout，吐每层原始记录（入口状态 + 结束状态都留着）。
 // 抽成纯函数的理由是可测——闸门要能塞一段「带小数的合成输出」验它收不收小数，
 // 而不是跑一遍真 sim 再看巧合。
-function parseSim(out) {
+// 2026-12-04 第 2 段：`door-audit.js` 原本自己写了一份一模一样的「结束行」解析
+// （层末属性当参照），两份实现迟早漂开——它现在也读这里。
+function parseSimRaw(out) {
   const floors = [];
   let cur = null;
-  const upd = (o, atk, def, hp, lv) => ({
+  // 只改传进来的那几项，其余字段（maxHp 等）原样带着走
+  const upd = (o, atk, def, hp, lv) => Object.assign({}, o, {
     atk: atk != null ? +atk : o.atk,
     def: def != null ? +def : o.def,
     hp: hp != null ? +hp : o.hp,
@@ -51,9 +59,17 @@ function parseSim(out) {
     const h = ln.match(/——\s*第\s*(\d+)\s*层\s*(.*?)\s*——/);
     if (h) { cur = { floor: +h[1], name: h[2], entry: null, end: null, fought: false }; floors.push(cur); continue; }
     if (!cur) continue;
-    const pk = ln.match(/拾取\s*\d+\s*件\s*→\s*HP\s*([\d.]+)\/[\d.]+\s*ATK\s*(\d+)\s*DEF\s*(\d+).*?Lv\.(\d+)/);
+    // 结束行先判、判完就 continue：它的 `Lv.n` 与 `HP a/b` 若落进下面的入口更新，
+    // 会把本层入口的等级/血量改写成层末的（空手层与无怪层立刻读错）。
+    const en = ln.match(/结束：HP\s*([\d.]+)\/([\d.]+)\s*ATK\s*(\d+)\s*DEF\s*(\d+).*?Lv\.(\d+)/);
+    if (en) {
+      cur.end = { hp: +en[1], maxHp: +en[2], atk: +en[3], def: +en[4], lv: +en[5] };
+      cur.fought = true;
+      continue;
+    }
+    const pk = ln.match(/拾取\s*\d+\s*件\s*→\s*HP\s*([\d.]+)\/([\d.]+)\s*ATK\s*(\d+)\s*DEF\s*(\d+).*?Lv\.(\d+)/);
     if (pk && !cur.entry) {
-      cur.entry = { hp: +pk[1], atk: +pk[2], def: +pk[3], lv: +pk[4] };
+      cur.entry = { hp: +pk[1], maxHp: +pk[2], atk: +pk[3], def: +pk[4], lv: +pk[5] };
       continue;
     }
     // 层首的秤上训练 / 补药：只认第一场战斗之前的行（开打之后再变，就与「入口」无关了）
@@ -66,19 +82,20 @@ function parseSim(out) {
       if (lv) cur.entry = upd(cur.entry, null, null, null, lv[1]);
     }
     if (/击败\s*\S+\s*损失/.test(ln)) cur.fought = true;
-    const en = ln.match(/结束：HP\s*([\d.]+)\/[\d.]+\s*ATK\s*(\d+)\s*DEF\s*(\d+).*?Lv\.(\d+)/);
-    if (en) cur.end = { hp: +en[1], atk: +en[2], def: +en[3], lv: +en[4] };
   }
-  const withState = floors.map((f, i) => {
+  return floors.map((f, i) => {
     const src = f.entry || (i > 0 ? floors[i - 1].end : null) || START;
     const from = f.entry ? '层首拾取' : (i > 0 && floors[i - 1].end ? '上层结尾' : '开局值');
-    return { floor: f.floor, name: f.name, atk: src.atk, def: src.def, hp: src.hp, lv: src.lv, from };
+    return {
+      floor: f.floor, name: f.name, atk: src.atk, def: src.def, hp: src.hp, lv: src.lv,
+      from, maxHp: src.maxHp, entry: f.entry, end: f.end,
+    };
   });
-  // 只丢「连入口都取不到」的层，且丢之前先记账（别静默缩短表）
-  const ok = withState.filter((e) => e.atk > 0 && e.def > 0);
-  const lost = withState.length - ok.length;
-  if (lost) console.log(`[warn] ${lost} 层取不到入口状态，已从表中剔除（其余层按层号配对，不会错位）`);
-  return ok;
+}
+
+// 只要入口状态的薄壳（本文件自用）
+function parseSim(out) {
+  return parseSimRaw(out).filter((e) => e.atk > 0 && e.def > 0);
 }
 
 // ---------- 2. 承伤公式（与 engine.js predictBase 同口径） ----------
@@ -262,6 +279,6 @@ function main() {
 if (require.main === module) main();
 
 module.exports = {
-  parseSim, floorStats, dmgOf, roster, playStyleRows, shopRows, tangleRows, vowRows,
+  parseSim, parseSimRaw, floorStats, dmgOf, roster, playStyleRows, shopRows, tangleRows, vowRows,
   BLOCK, BLOCK2, SPREAD, DOUBLE_MULT, GUARD_FROM_FLOOR, GUARD_MIN_TARGETS, START,
 };

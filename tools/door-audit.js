@@ -32,18 +32,18 @@ const DOOR = new Set(['y', 'r']);
 const isMon = (ch) => !!(D.monsters[ch] && !D.monsters[ch].ghost);
 
 // 参照属性：sim 全清一路的「这一层走完时」ATK/DEF/HP
+// 2026-12-04：原来这里自己写了一份 sim 输出的正则（与 `decision-audit.js` 的第二份并立）。
+// 同一行文本两份解析器，改一处另一处就成了谎——改为直接复用那边的 `parseSimRaw`。
+const { parseSimRaw } = require('./decision-audit.js');
+
 function refStats() {
   const out = cp.execSync('node tools/sim.js --vow=none', { encoding: 'utf8', cwd: __dirname + '/..' });
   const table = [];
-  let cur = -1;
-  out.split('\n').forEach((ln) => {
-    const h = /—— 第 (\d+) 层/.exec(ln);
-    if (h) { cur = Number(h[1]) - 1; return; }
-    const e = /结束：HP ([\d.]+)\/([\d.]+) ATK (\d+) DEF (\d+)/.exec(ln);
-    if (e && cur >= 0) { // 分母用**上限**不用「这一层走完时的残血」：残血可能只剩 121（第 16 层），
+  for (const f of parseSimRaw(out)) {
+    // 分母用**上限**不用「这一层走完时的残血」：残血可能只剩 121（第 16 层），
     // 拿它当分母会把「30 点承伤」印成 25%，读起来像绕路要命，其实只是那一刻血薄。
-    table[cur] = { atk: Number(e[3]), def: Number(e[4]), hp: Number(e[1]), maxHp: Number(e[2]) }; }
-  });
+    if (f.end) table[f.floor - 1] = { atk: f.end.atk, def: f.end.def, hp: f.end.hp, maxHp: f.end.maxHp };
+  }
   return table;
 }
 
