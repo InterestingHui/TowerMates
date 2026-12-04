@@ -21,6 +21,7 @@ const PICK = {
   V: '20261209', R: '20261209',
   z: '20261205', e: '20261205',
   HERO: '20261222',   // 2026-12-01 重画：摘掉兜帽（用户报障「主人公图标是个斗篷」）
+  SISTER: '20261232', // 2026-12-04 长公主进管线：她此前只有 Canvas 手绘，是棋盘上唯一没位图的人
 };
 
 // 与 minion-vector.js 的 M 同序（这里只用来遍历字符，描述不重复维护）
@@ -28,7 +29,7 @@ const PICK = {
 const ONLY = (process.argv[3] || '').split(',').filter(Boolean);
 const ALL_CHARS = ['A', 'B', 'C', 'D', 'E', 'W', 'F', 'H', 'V', 'I', 'R',
   '1', '2', '3', '4', '5', '6', 'G', 't', 'i', 'z', 'e', 'q', 'w', 'g',
-  'HERO'];   // 主角走同一条管线，只是不在怪表里
+  'HERO', 'SISTER'];   // 主角/长公主走同一条管线，只是不在怪表里
 const CHARS = ONLY.length ? ONLY : ALL_CHARS;
 
 fs.mkdirSync(DST, { recursive: true });

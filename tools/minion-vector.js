@@ -34,6 +34,8 @@ const FAMILY = {
   '魂': { base: 'very dark deep teal', accent: 'pale spirit blue' },
   // 玩家本人：全塔唯一暖光源在他身上（烛金），底色压到炭灰让那双金瞳自己跳出来
   '勇': { base: 'very dark charcoal grey', accent: 'warm candle gold' },
+  // 长公主：暖象牙主色 + 酒红第二色。她和勇者都是金发，靠「长发 + 裙 + 酒红披肩 + 长枪」分开
+  '姊': { base: 'very dark muted wine red', accent: 'pale ivory' },
 };
 
 // ---------- 25 只：字符 → [族, 主体句] ----------
@@ -78,6 +80,15 @@ const M = {
     + 'dark iron chest armour over a worn leather tunic, both arms and legs fully visible in dark trousers, '
     + 'a leather belt, one long sword held diagonally across the body with a bright steel blade, '
     + 'standing in a three-quarter action stance with one boot slightly forward, facing the viewer'],
+  // 长公主（2026-12-04 用户「她的地图图标还是太丑」）：她原先只有 Canvas 手绘剪影，
+  // 是棋盘上唯一没进小图标管线的人。三条锚点：① 长到腰的浅麦金长发（与勇者短发分开）；
+  // ② 象牙白高领长裙 + 一条酒红披肩（唯一的暖红块面）；③ 一杆高过她头顶的长枪（唯一贯穿轮廓的竖线）。
+  SISTER: ['姊', 'a noble young woman of twenty-eight, long pale wheat blonde hair falling straight over one shoulder to her waist, '
+    + 'bare head, no hood, no helmet, a slim tarnished silver circlet on her brow, clearly visible calm face, grey blue eyes, '
+    + 'a long pale ivory gown, the skirt a bright cream colour, high collar with old gold embroidery at the neck and cuffs, '
+    + 'a deep wine red fur mantle over one shoulder, the long gown reaching the ground, both arms visible, '
+    + 'one tall spear held upright beside her, the shaft a straight vertical line taller than her head, '
+    + 'standing still and upright, facing the viewer'],
 };
 
 // ---------- 第一轮 25 只里画偏的 8 只（2026-12-01 复盘）----------

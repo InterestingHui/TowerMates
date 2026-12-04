@@ -72,6 +72,7 @@
     if (window.requestIdleCallback) window.requestIdleCallback(warmMid, { timeout: 6000 });
     else setTimeout(warmMid, 3500);
     loadHeroBitmap();         // 主角同管线，未就绪时同样回退路径剪影
+    loadSisterBitmap();       // 长公主同管线（2026-12-04）
   }
 
   let lastBox = { w: 0, h: 0 };
@@ -1751,7 +1752,7 @@
   // 位图指纹（2026-12-01）：换成 bitmap 之后，`assets/minions/*.webp` 是**裸路径**——
   // 换一张主角图标，老玩家浏览器照用缓存里的旧图，等于没换。这个值由 tools/sync-publish.js
   // 按目录内容指纹重写，源码里是 'dev'（与 PT_V / ASSET_V 同一套路）。
-  const MIN_V = '3b46bfab';
+  const MIN_V = '7ded3ea4';
   const MINION_BMP = {};
   // 只加载「这一档」的位图（2026-12-01 性能）：原来一次 new Image() 150 张（25 只 × 3 档 × 深浅），
   // 而 `pickMinionBmp` 只按 TILE 选一档（手机 ~40px 用 64 档，小屏才用 32 档，128 档永远用不到）。
@@ -2212,6 +2213,21 @@
     HERO_BMP.sm = mk('assets/minions/HERO_32.webp');
   }
 
+  // 长公主位图（2026-12-04 用户「她的地图图标还是太丑」）：她此前是棋盘上唯一还用 Canvas
+  // 手绘剪影的角色，和 25 只小怪 + 主角的扁平矢量图标不是一套东西。走同一条管线：
+  // tools/minion-vector.js 出图（品红底）→ minion-bake.js 抠图烘 128/64/32。
+  // 造型锚点：长到腰的浅麦金长发 + 象牙长裙 + 酒红披肩 + 一杆高过头顶的长枪。
+  const SISTER_BMP = {};
+  let sisterBmpBooted = false;
+  function loadSisterBitmap() {
+    if (sisterBmpBooted) return;
+    sisterBmpBooted = true;
+    const mk = (src) => { const im = new Image(); im.src = src + '?v=' + MIN_V; return im; };
+    SISTER_BMP.big = mk('assets/minions/SISTER_128.webp');
+    SISTER_BMP.mid = mk('assets/minions/SISTER_64.webp');
+    SISTER_BMP.sm = mk('assets/minions/SISTER_32.webp');
+  }
+
   function drawPlayerBmp(img, px, py, t) {
     const bob = Math.sin(t / 380) * 1.6;
     const cx = px + TILE / 2;
@@ -2476,6 +2492,19 @@
     hg.addColorStop(1, 'rgba(255,224,176,0)');
     ctx.fillStyle = hg;
     ctx.fillRect(px - TILE * 0.12, py - TILE * 0.12, TILE * 1.24, TILE * 1.24);
+
+    // 位图优先（2026-12-04）：和小怪/主角同一套扁平矢量图标；未就绪时退回下面的手绘剪影。
+    const sImg = pickMinionBmp(SISTER_BMP, false);
+    if (sImg) {
+      // 她的位图 bbox 瘦高（345×821），按 0.96 画出来比主角矮一截；放到 1.14 才和主角同高
+      const sSize = TILE * 1.14;
+      ctx.save();
+      ctx.imageSmoothingQuality = 'high';
+      ctx.translate(cx, cy + bob);
+      ctx.drawImage(sImg, -sSize / 2, -sSize / 2, sSize, sSize);
+      ctx.restore();
+      return;
+    }
 
     ctx.save();
     ctx.translate(cx, cy + bob);
