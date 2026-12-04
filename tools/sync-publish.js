@@ -133,6 +133,22 @@ console.log('build:', build);
 console.log('assetV:', assetV, `(${cgFiles.length} 张 CG)`);
 console.log('versioned refs:', refs.length);
 console.log('synced files:', JS_FILES.length + 2);
+
+// 双版本提醒（2026-12-04 用户定：凡是改动 Web 与 APK 必须同时改）。
+// 判据用「包内快照的 build」而不是 mtime——sync 每次都会重写 publish/index.html，
+// 按时间比会永远报警；android/.../assets/public 那份是上次 cap sync 的产物，它的 build
+// 就是上一次打进 APK 的版本。
+try {
+  const packed = path.join(ROOT, 'android/app/src/main/assets/public/index.html');
+  if (fs.existsSync(packed)) {
+    const m = /<meta name="build" content="([^"]*)"/.exec(fs.readFileSync(packed, 'utf8'));
+    const inApk = m ? m[1] : '';
+    if (inApk !== build) {
+      console.log('⚠ APK 还没跟上：Web build ' + build + ' / 包内 ' + (inApk || '?') +
+        ' —— 重打 APK 后跑 node tools/apk-sync-check.js 复核');
+    }
+  }
+} catch (e) { /* 提醒失败不该阻断发版 */ }
 if (refs.some((r) => !r.includes(build))) throw new Error('version injection failed');
 
 // ---------- 实验场镜像（2026-11-30）----------

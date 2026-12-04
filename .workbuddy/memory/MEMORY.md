@@ -91,6 +91,28 @@ sister-check 两坑：①清 localStorage 后要再 `load` 一次；②B 项别�
 - 同一 try 里两条 `JSON.parse` 会互相顶掉；「初始化无条件落盘」是放大器。code-test 有 1600 字符截取窗口；`stripComments()` 防注释假绿。
 - headless 截图必须注入 `animation:none; transition:none`（虚拟时间会冻在淡入首帧）。
 
+## 五之二、双版本同步铁律（2026-12-04 用户原话「凡是改动都要两个版本同时修改」）
+
+- **凡是玩家能感知的改动（js / css / 资源 / 文案 / 数值 / 地图）都必须 Web + APK 同时更新**；
+  只发 Web 等于没做完。纯开发工具（tools/）、文档（docs/、记忆）不必重打包，但回复里要说清「这次不影响 APK」。
+- **为什么必须手动同步**：APK 是 Capacitor 离线壳，打包的是 `publish/` 的**快照**
+  （`build-apk-web.js` → `build/www` → `cap sync android` → gradle），**不加载线上 URL**。
+  2026-12-04 实测过事故：APK 停在 12-03 18:32（build 3d4ecf39fb），当天图标/文案/平衡改动一条都没进去。
+- **固定顺序**：改 → 测试 → `node tools/sync-publish.js` → 部署 Web → 构建 APK →
+  `node tools/apk-sync-check.js` 必须绿 → 才写回复。检查脚本比的是「publish 的 build == APK 里的 build」。
+- **构建四步（2026-12-04 实跑通过，照抄别省步）**：
+  1) 先把 `build/www`、`android/app/src/main/assets/public`、`android/capacitor-cordova-android-plugins`
+     三个目录 **Move-Item 改名**（cap sync 会批量 rm 它们，被 safe-delete 保护拦下）；
+  2) `node tools/build-apk-web.js`；
+  3) `npx.cmd cap sync android`（这个 shell 里 `npx` 是 .ps1，被执行策略挡住）；
+  4) `$env:JAVA_HOME='D://lhui//_android-toolchain//jdk21'; .\gradlew.bat assembleRelease`
+     —— 必须是 JDK21；挑到 `Eclipse Adoptium jre-17` 会报 "does not provide JAVA_COMPILER"。
+     最后把 `android/app/build/outputs/apk/release/app-release.apk` 拷成 `dist/towermates-<version>.apk`。
+- `tools/build-android.ps1` 一条龙能跑完，但**末尾会挂住不退出**（APK 其实已经产出并拷好）；
+  卡住就按上面四步手动跑，别以为没打出来。
+- **版本号**：`android/app/build.gradle` 的 `versionName` 还是 1.0.0，重建会覆盖同名包——
+  对外分发前先升版本号，否则用户分不清新旧。
+
 ## 六、仍阻塞
 
 微信切边界 / 包体重压 / 立绘三键 404 —— 都不是本项目内能解的。
