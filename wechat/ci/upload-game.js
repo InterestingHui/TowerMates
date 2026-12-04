@@ -13,8 +13,8 @@ const project = new ci.Project({
   try {
     const result = await ci.upload({
       project,
-      version: '0.1.8',
-      desc: '标题/选塔/立誓 按 H5 样式还原（真底图 + 真排版）',
+      version: '0.1.10',
+      desc: '含 16 项体验修复（二）的源码 + 进塔离屏合成',
       setting: { es6: true, minify: true },
       onProgressUpdate: console.log,
     })

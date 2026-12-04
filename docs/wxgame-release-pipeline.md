@@ -2,7 +2,7 @@
 
 > **用途**：给任何新会话/新代理照着执行——把 `D:/lhui/TowerMates` 最新代码发布成「再生魔塔」微信小游戏的体验版，并持续迭代。
 > **账号**：再生魔塔（AppID `wx5a8d5df3a36cdbdb`）· 个人主体 · **小游戏**类目（不是小程序！）
-> **最后验证**：2026-12-04 21:29，v0.1.8 已上传并可扫（标题/选塔/立誓三屏按 CSS 复原；包体 1.13MB，含首屏底图 479KB）
+> **最后验证**：2026-12-04 22:2x，v0.1.10 已上传并可扫（标题/选塔/立誓/进塔棋盘四屏；包体 1.37MB）
 
 ---
 
@@ -48,7 +48,7 @@ D:/lhui/TowerMates/               ← 游戏真源码（H5 版，21 个 JS，≈
 v0.1.8 起三屏都已按 `css/style.css` 的 `.ts-*` / `.tw-card` / `.vow-card` 逐项对齐，
 不再是「素版占位」；判断标准见 §3.5 的版式量具，改完必须出图看一眼。
 
-### 0.3 当前已知边界（v0.1.8 状态）
+### 0.3 当前已知边界（v0.1.10 状态，完整清单见 `docs/wxgame-port-plan.md`）
 
 | 部分 | 状态 |
 |---|---|
@@ -56,7 +56,7 @@ v0.1.8 起三屏都已按 `css/style.css` 的 `.ts-*` / `.tw-card` / `.vow-card`
 | 点「开始游戏」→ 选塔页（四塔卡，塔色/状态/锁态都按 CSS 画） | ✅ |
 | 点塔卡 → 立誓页（路径 3 条 + 助力 5 条，含 ✦ 价目与锁态） | ✅ |
 | 点誓约 → 引擎开局 | ✅ Node 端到端验证通过（Engine.state() floor=0） |
-| 进塔后棋盘渲染（render.js 接管） | ⏳ 待真机确认 |
+| 进塔后棋盘（离屏 boardCanvas + 主画布合成） | ✅ 量具出图：棋盘居中、顶栏四行数正常；触摸走路还没接 |
 | **图片资产** | ⚠️ 包内只有 `assets/title/one-ember.jpg`（首屏那一张，build.js 拷入）。CG 34 张 6.5MB、小人位图 162 张 836KB 都**还没进包**，主包 4MB 上限装不下，要走分包 |
 | 触摸走路（touch.js 手势） | ⏳ 待适配验证（touch.js 监听的是 canvas 的 DOM 事件，shim 需路由） |
 | 音效/音乐 | ❌ AudioContext 是空壳静音，待换 wx.createInnerAudioContext |
@@ -142,6 +142,8 @@ node tools/wxgame-shot.js --stage=title   # 只出一张
 | `window.document` 只读 | 游戏代码拿到 null，整包加载期抛错 | 浏览器里 `g.document = shim.document` 被静默丢弃 → 量具用函数形参把 `document/window` 遮住 |
 | `window.location` 有 setter | 整页变成 `ERR_FILE_NOT_FOUND`，标题是 `[object Object]` | `g.location = shim.location` 在浏览器里等于导航到 `[object Object]` → 用 Proxy 吞掉 |
 | `<base href>` + `file://` | 整页 `ERR_FILE_NOT_FOUND` | headless Chrome 不接受；路径改写交给 `mock.js` 的 `assetPath()` |
+| 无限 rAF / 定时器 | `--screenshot` 挂死、进程不退出 | Chrome 等不到 idle ⇒ 量具改用 **CDP + 真实 sleep + `Page.captureScreenshot`** |
+| 缺 `<meta viewport>` | 截图内容只占中间一小块（约 0.4 倍） | 移动仿真下无 viewport 时按 980 布局再缩放；量具页必须写 `width=device-width` |
 
 ---
 
@@ -196,6 +198,8 @@ node tools/wxgame-shot.js --stage=title   # 只出一张
 | 封面只有黑底+渐变 | 底图永远不出现 | 包内没有 `assets/title/one-ember.jpg`：build.js 要拷（小游戏只认包内相对路径） |
 | 图片一律加载失败 | CG/小人/立绘全是空白 | ① `document.createElement('canvas')` 造的假元素不能 drawImage；② H5 的 `?v=build` 缓存串在包内路径上会 404 → shim 的 `makeImage` 统一剥 query，`Image` 直接返**原生** `wx.createImage()` |
 | 选塔/立誓卡面空白 | 只有边框没文字 | 两组卡模板不同：路径卡是 `.vp-name/.vp-desc`，助力卡是 `.vc-name/.vc-desc/.vc-unlock`——只抠 vp-* 就会漏掉助力那 5 张 |
+| 进塔后棋盘缩在左上角 | 棋盘只占屏幕一角，标题也被擦掉 | `Renderer.layout()` 会写 `canvas.width = TILE*COLS*dpr`；全屏主画布被它改小 ⇒ 必须给棋盘一张离屏画布（main-entry §1.6） |
+| 离屏棋盘被裁 | 只画出左上 300×150 | `Elem.width/height` 只是存数字，要转发到离屏 canvas |
 
 ---
 

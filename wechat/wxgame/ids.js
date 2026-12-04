@@ -257,10 +257,5 @@ module.exports = [
   "endCodeHint",
   "btnEndShare",
   "btnAgain",
-  "btnBoard3",
-  "stairOverlay",
-  "ssTitle",
-  "ssSub",
-  "ssStay",
-  "ssGo"
+  "btnBoard3"
 ];

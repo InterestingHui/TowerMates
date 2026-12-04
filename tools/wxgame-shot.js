@@ -1,7 +1,12 @@
-// 小游戏版式量具：把 wxgame 的 canvas 版封面/选塔/立誓真正渲染出来，落成 png 看版式。
+// 小游戏版式量具：把 wxgame 的 canvas 版界面真正渲染出来，落成 png 看版式。
 //
 // 为什么需要：小游戏里 DOM+CSS 全不生效，这些屏是 main-entry 手绘的。改完肉眼没法验
 // （真机要上传 + 扫码），所以用浏览器 + wx 替身把同一份代码跑起来截图。
+//
+// 为什么用 CDP 而不是 --screenshot --virtual-time-budget：
+// 游戏里有两处「永不结束」的循环（Renderer 的 rAF、main-entry 的合成定时器），
+// 虚拟时间模式下 Chrome 永远等不到 idle，进程直接挂死（实测 budget=3000 就卡住）。
+// 所以：CDP 导航 → 真实 sleep → Page.captureScreenshot。
 //
 // 关键坑（第一次做就踩了）：浏览器里 `window.document` 是只读的，main-entry 那句
 // `g.document = shim.document` 会被静默丢掉，游戏代码里的裸 `document` 仍然指向真 DOM
@@ -10,12 +15,15 @@
 // 留真身，遮了 rAF 会撞上 shim 自引用那个 RangeError 老坑）。
 //
 // 用法：
-//   node tools/wxgame-shot.js                  # 出 title / tower / vow 三张
-//   node tools/wxgame-shot.js --stage=title    # 只出一张
+//   node tools/wxgame-shot.js                  # 出 title / tower / vow / game 四张
+//   node tools/wxgame-shot.js --stage=game     # 只出一张
 // 产物：.workbuddy/wxgame-<stage>.png
 const fs = require('fs');
 const path = require('path');
-const { spawnSync } = require('child_process');
+const os = require('os');
+const net = require('net');
+const http = require('http');
+const { spawn } = require('child_process');
 
 const ROOT = path.resolve(__dirname, '..');
 const OUT_DIR = path.join(ROOT, '.workbuddy');
@@ -27,6 +35,14 @@ const arg = (n, d) => {
   const h = process.argv.find((a) => a.indexOf(pre) === 0);
   return h ? h.slice(pre.length) : d;
 };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const freePort = () => new Promise((res) => {
+  const s = net.createServer();
+  s.listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => res(p)); });
+});
+const getJSON = (u) => new Promise((res, rej) => {
+  http.get(u, (r) => { let b = ''; r.on('data', (c) => (b += c)); r.on('end', () => { try { res(JSON.parse(b)); } catch (e) { rej(e); } }); }).on('error', rej);
+});
 
 const CHROME = [
   'C:/Program Files/Google/Chrome/Application/chrome.exe',
@@ -36,66 +52,127 @@ const CHROME = [
 ].find((p) => fs.existsSync(p));
 if (!CHROME) { console.log('! 没找到 Chrome/Edge，跳过版式截图'); process.exit(0); }
 
-fs.mkdirSync(OUT_DIR, { recursive: true });
-fs.mkdirSync(SHOTDIR, { recursive: true });
-
 const COMMON = { bundle: true, format: 'iife', target: 'es2019', platform: 'browser', logLevel: 'error' };
 
 (async () => {
-// 1) shim 单独打一份，挂到 window.__DOMSHIM__（下面 main 包的形参从它取）
-await esbuild.build({
-  ...COMMON,
-  stdin: {
-    contents: "window.__DOMSHIM__ = require('./src/dom-shim.js');",
-    resolveDir: path.join(ROOT, 'wechat/wxgame'),
-    loader: 'js',
-  },
-  outfile: path.join(SHOTDIR, 'shim.bundle.js'),
-});
+  fs.mkdirSync(OUT_DIR, { recursive: true });
+  fs.mkdirSync(SHOTDIR, { recursive: true });
 
-// 2) main 打包：dom-shim 换成「取 window.__DOMSHIM__」，保证两份是同一个实例
-const mainFile = path.join(SHOTDIR, 'wxgame.bundle.js');
-const built = await esbuild.build({
-  ...COMMON,
-  entryPoints: [path.join(ROOT, 'wechat/wxgame/src/main-entry.js')],
-  write: false,
-  plugins: [{
-    name: 'reuse-shim',
-    setup(b) {
-      b.onResolve({ filter: /dom-shim\.js$/ }, () => ({ path: 'dom-shim', namespace: 'stub' }));
-      b.onLoad({ filter: /.*/, namespace: 'stub' }, () => ({
-        // 注意用 globalThis：包在 wrapper 里时裸 window 已经被遮成 shim.window 了
-        contents: 'module.exports = globalThis.__DOMSHIM__;', loader: 'js',
-      }));
+  // 1) shim 单独打一份，挂到 window.__DOMSHIM__（main 包的形参从它取，保证同一个实例）
+  await esbuild.build({
+    ...COMMON,
+    stdin: {
+      contents: "window.__DOMSHIM__ = require('./src/dom-shim.js');",
+      resolveDir: path.join(ROOT, 'wechat/wxgame'),
+      loader: 'js',
     },
-  }],
-});
-const code = built.outputFiles[0].text;
-fs.writeFileSync(mainFile,
-  '(function(document, window){\n' + code +
-  '\n})(window.__DOMSHIM__.document, window.__DOMSHIM__.window);\n');
-console.log('[shot] bundle:', (code.length / 1024).toFixed(0) + 'KB');
+    outfile: path.join(SHOTDIR, 'shim.bundle.js'),
+  });
 
-// 3) 逐屏截
-const stages = arg('stage', 'title,tower,vow').split(',').map((s) => s.trim()).filter(Boolean);
-const url = 'file:///' + path.join(ROOT, 'tools/wxgame-shot.html').replace(/\\/g, '/');
-let bad = 0;
-for (const stage of stages) {
-  const out = path.join(OUT_DIR, 'wxgame-' + stage + '.png');
-  try { fs.unlinkSync(out); } catch (e) {}
-  const r = spawnSync(CHROME, [
+  // 2) main 打包：dom-shim 换成「取 globalThis.__DOMSHIM__」，再用形参遮住 document / window
+  const built = await esbuild.build({
+    ...COMMON,
+    entryPoints: [path.join(ROOT, 'wechat/wxgame/src/main-entry.js')],
+    write: false,
+    plugins: [{
+      name: 'reuse-shim',
+      setup(b) {
+        b.onResolve({ filter: /dom-shim\.js$/ }, () => ({ path: 'dom-shim', namespace: 'stub' }));
+        b.onLoad({ filter: /.*/, namespace: 'stub' }, () => ({
+          // 注意用 globalThis：包在 wrapper 里时裸 window 已经被遮成 shim.window 了
+          contents: 'module.exports = globalThis.__DOMSHIM__;', loader: 'js',
+        }));
+      },
+    }],
+  });
+  const code = built.outputFiles[0].text;
+  fs.writeFileSync(path.join(SHOTDIR, 'wxgame.bundle.js'),
+    '(function(document, window){\n' + code +
+    '\n})(window.__DOMSHIM__.document, window.__DOMSHIM__.window);\n');
+  console.log('[shot] bundle:', (code.length / 1024).toFixed(0) + 'KB');
+
+  // 3) 起 Chrome（CDP）
+  const CDP = await freePort();
+  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'tm-wxshot-'));
+  const chrome = spawn(CHROME, [
     '--headless=new', '--disable-gpu', '--hide-scrollbars', '--no-first-run',
-    '--allow-file-access-from-files', '--force-device-scale-factor=2',
-    '--window-size=390,844', '--virtual-time-budget=6000',
-    '--screenshot=' + out,
-    url + '?stage=' + stage,
-  ], { cwd: ROOT, encoding: 'utf8' });
-  if (fs.existsSync(out)) {
-    console.log('[shot]', stage, '->', path.relative(ROOT, out), (fs.statSync(out).size / 1024).toFixed(0) + 'KB');
-  } else {
-    bad++;
-    console.log('[shot]', stage, 'FAIL', (r.stderr || '').split('\n').slice(-3).join(' '));
+    '--allow-file-access-from-files', '--mute-audio',
+    '--remote-debugging-port=' + CDP, '--user-data-dir=' + profile, 'about:blank',
+  ], { stdio: 'ignore' });
+
+  const kill = () => { try { chrome.kill(); } catch (e) {} };
+  process.on('exit', kill);
+
+  let ws = null;
+  try {
+    let list = null;
+    for (let i = 0; i < 80 && !list; i++) {
+      try { const l = await getJSON('http://127.0.0.1:' + CDP + '/json/list'); if (l && l.length) list = l; } catch (e) {}
+      if (!list) await sleep(200);
+    }
+    if (!list) throw new Error('CDP 没起来');
+
+    ws = new WebSocket(list.find((t) => t.type === 'page').webSocketDebuggerUrl);
+    let id = 0;
+    const pending = new Map();
+    ws.addEventListener('message', (ev) => {
+      const m = JSON.parse(ev.data);
+      if (m.id && pending.has(m.id)) { pending.get(m.id)(m); pending.delete(m.id); }
+    });
+    await new Promise((r) => ws.addEventListener('open', r));
+    const send = (method, params) => new Promise((res) => {
+      const i = ++id;
+      pending.set(i, res);
+      ws.send(JSON.stringify({ id: i, method, params }));
+    });
+    const E = async (expr) => {
+      const r = await send('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true });
+      if (r.result && r.result.exceptionDetails) {
+        const d = r.result.exceptionDetails;
+        throw new Error('页面内异常：' + String((d.exception && d.exception.description) || d.text).split('\n')[0]);
+      }
+      return r.result && r.result.result ? r.result.result.value : undefined;
+    };
+
+    await send('Page.enable');
+    await send('Runtime.enable');
+    // 设备参数显式钉死：--window-size 在 headless 里不保证等于 innerWidth（老坑）
+    await send('Emulation.setDeviceMetricsOverride', {
+      width: 390, height: 844, deviceScaleFactor: 2, mobile: true,
+    });
+
+    const stages = arg('stage', 'title,tower,vow,game').split(',').map((s) => s.trim()).filter(Boolean);
+    const url = 'file:///' + path.join(ROOT, 'tools/wxgame-shot.html').replace(/\\/g, '/');
+
+    for (const stage of stages) {
+      await send('Page.navigate', { url: url + '?stage=' + stage });
+      // 等主画布真的画起来（标题首帧是同步画的，热区出来了就说明 paintTitle 跑过）
+      let ready = false;
+      for (let i = 0; i < 40 && !ready; i++) {
+        await sleep(150);
+        ready = await E('!!(window.__TM_HITBOXES__ && window.__TM_HITBOXES__().title.length)').catch(() => false);
+      }
+      if (!ready) throw new Error(stage + '：标题屏没画出来');
+      // game 要多等引擎真的开局
+      if (stage === 'game') {
+        let started = false;
+        for (let i = 0; i < 40 && !started; i++) {
+          await sleep(150);
+          started = await E('!!(window.Engine && window.Engine.state && window.Engine.state())').catch(() => false);
+        }
+        if (!started) throw new Error('game：没进到开局状态');
+      }
+      await sleep(600);   // 让渲染循环多跑几帧
+
+      const shot = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
+      const data = shot.result && shot.result.data;
+      if (!data) throw new Error(stage + '：截图失败');
+      const out = path.join(OUT_DIR, 'wxgame-' + stage + '.png');
+      fs.writeFileSync(out, Buffer.from(data, 'base64'));
+      console.log('[shot]', stage, '->', path.relative(ROOT, out), (fs.statSync(out).size / 1024).toFixed(0) + 'KB');
+    }
+  } finally {
+    try { if (ws) ws.close(); } catch (e) {}
+    kill();
   }
-}
-process.exit(bad ? 1 : 0);
 })().catch((e) => { console.error('[shot] FAIL', e && e.message || e); process.exit(1); });

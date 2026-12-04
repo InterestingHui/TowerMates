@@ -32,11 +32,8 @@ shim.window.devicePixelRatio = DPR;
 shim.window.innerWidth = sysInfo.screenWidth;
 shim.window.innerHeight = sysInfo.screenHeight;
 
-// 把 game canvas 挂给 #game，让 Renderer.init(el.canvas) 拿到的就是它
+// #game 元素先占位；真正绑哪张画布在 §1.6 决定（棋盘走离屏，主画布只做合成）
 const gameElem = shim.ensureElem('game', 'canvas');
-gameElem._bindCanvas = canvas;
-gameElem.width = canvas.width;
-gameElem.height = canvas.height;
 gameElem.style.width = sysInfo.screenWidth + 'px';
 gameElem.style.height = sysInfo.screenHeight + 'px';
 
@@ -96,13 +93,39 @@ if (typeof g.TextDecoder !== 'function') { g.TextDecoder = class { decode() { re
 g.requestIdleCallback = shim.window.requestIdleCallback;
 g.matchMedia = shim.window.matchMedia;
 
-// Renderer.init 期望 canvas 元素上的 getContext —— 把主画布的 2d 上下文桥给它
+// ---------- 1.6 棋盘用离屏画布，主画布只负责合成 ----------
+// 为什么必须分开：H5 里棋盘是 #game 这张独立 canvas，靠 CSS 摆在 #stage 中区；
+// 小游戏只有一块全屏画布，而 Renderer.layout() 会把 canvas.width/height 改成「棋盘大小」
+// ——直接绑主画布的话，棋盘会缩在左上角，而且一改尺寸就把标题屏擦掉。
+// 所以：#game 绑到离屏画布，Renderer 在离屏里随便折腾；主画布每帧只做「清屏 + 贴棋盘 + 画 HUD」。
 const realCtx = canvas.getContext('2d');
-gameElem.getContext = function (type) {
-  if (type === '2d') return realCtx;
-  return null;
-};
-gameElem._bindCanvas = canvas;
+const boardCanvas = wx.createCanvas();
+shim.bindCanvas('game', boardCanvas);
+const boardElem = shim.ensureElem('game', 'canvas');
+boardElem.getContext = function (type) { return type === '2d' ? boardCanvas.getContext('2d') : null; };
+// Renderer 会写 canvas.width/height（它以为这就是真画布）——必须转发到离屏画布上，
+// 否则 Elem 上只是存了个数字，离屏画布还是默认 300×150，棋盘被裁掉。
+try {
+  Object.defineProperty(boardElem, 'width', {
+    configurable: true, get: () => boardCanvas.width, set: (v) => { boardCanvas.width = v; },
+  });
+  Object.defineProperty(boardElem, 'height', {
+    configurable: true, get: () => boardCanvas.height, set: (v) => { boardCanvas.height = v; },
+  });
+} catch (e) {}
+
+// 版面分区：顶栏要画楼层/属性，底部留一行日志，中间是棋盘
+const HUD_H = 76, FOOT_H = 52;
+function layoutBox() {
+  const g2 = shim.gameScreen();
+  return { x: 0, y: HUD_H, w: g2.w, h: Math.max(90, g2.h - HUD_H - FOOT_H) };
+}
+// Renderer 只认容器尺寸：把 #stage 的 clientWidth/Height 说成中区大小（shim 的 LAYOUT 是近似值，不能用）
+const stageElem = shim.ensureElem('stage', 'main');
+try {
+  Object.defineProperty(stageElem, 'clientWidth', { configurable: true, get: () => layoutBox().w });
+  Object.defineProperty(stageElem, 'clientHeight', { configurable: true, get: () => layoutBox().h });
+} catch (e) {}
 
 // 标题屏余烬画布 #titleEmbers：给一个小离屏（画到主画布之外，先不显示但接口要通）
 // 小游戏 wx.createCanvas() 第二次调用返回离屏画布
@@ -866,6 +889,113 @@ setInterval(() => {
   const inGame = W.__tm && W.Engine && W.Engine.state && W.Engine.state();
   if (!inGame) repaintScreens();
 }, 400);
+
+
+// ---------- 3.8 开局后：主画布 = 贴棋盘 + 顶栏 HUD + 底部日志 ----------
+// Renderer 在离屏 boardCanvas 里画棋盘（尺寸、帧率都由它自己管），这里每帧把它贴到主画布上，
+// 再画 canvas 版顶栏/日志。顺序无所谓：哪怕我们比 Renderer 早一帧，看到的也只是上一帧（16ms）。
+function gameState() {
+  const W = shim.window;
+  return (W.__tm && W.Engine && W.Engine.state) ? W.Engine.state() : null;
+}
+
+function paintHud(ctx, w, h) {
+  // 顶栏
+  const g1 = ctx.createLinearGradient(0, 0, 0, HUD_H);
+  g1.addColorStop(0, 'rgba(12,15,22,0.98)');
+  g1.addColorStop(1, 'rgba(7,9,14,0.98)');
+  ctx.fillStyle = g1;
+  ctx.fillRect(0, 0, w, HUD_H);
+  ctx.fillStyle = 'rgba(232,196,106,0.18)';
+  ctx.fillRect(0, HUD_H - 1, w, 1);
+
+  const floorName = textOf('floorName') || '';
+  const ky = textOf('keyY'), kr = textOf('keyR');
+  ctx.textBaseline = 'alphabetic';
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#e8c46a';
+  ctx.font = '600 14px sans-serif';
+  ctx.fillText(floorName, 14, 28);
+
+  // 钥匙只在有钥匙时出现（黄/红各一个数）
+  ctx.textAlign = 'right';
+  ctx.font = '12px sans-serif';
+  let kx = w - 14;
+  if (String(kr) && String(kr) !== '0') { ctx.fillStyle = '#e06a6a'; ctx.fillText('红 ' + kr, kx, 28); kx -= 52; }
+  if (String(ky) && String(ky) !== '0') { ctx.fillStyle = '#e8c46a'; ctx.fillText('黄 ' + ky, kx, 28); }
+
+  // 属性行：攻 / 防 / 金 / 等级
+  ctx.textAlign = 'left';
+  ctx.font = '12px sans-serif';
+  const stats = [['攻', textOf('statAtk'), '#e0a56a'], ['防', textOf('statDef'), '#9fb0c8'],
+    ['金', textOf('statGold'), '#e8c46a'], ['', textOf('statLv'), '#8b93a5']];
+  let x = 14;
+  for (const [label, val, color] of stats) {
+    if (val === '' || val === undefined) continue;
+    const txt = label ? label + ' ' + val : String(val);
+    ctx.fillStyle = color;
+    ctx.fillText(txt, x, 54);
+    x += ctx.measureText(txt).width + 16;
+  }
+
+  // 底部日志：只留最后一行（H5 那种可滚动日志在 canvas 里没有意义）
+  const log = textOf('log');
+  ctx.fillStyle = 'rgba(7,9,14,0.95)';
+  ctx.fillRect(0, h - FOOT_H, w, FOOT_H);
+  ctx.fillStyle = 'rgba(255,255,255,0.06)';
+  ctx.fillRect(0, h - FOOT_H, w, 1);
+  // shim 的父节点不会聚合子节点文本，textContent 常是空的——退回去剥 innerHTML 的标签
+  const raw = String(log || '').trim() || String((_ov('log') && _ov('log').innerHTML) || '')
+    .replace(/<[^>]*>/g, '\n');
+  if (raw) {
+    const lines = raw.split('\n').map((x) => x.trim()).filter(Boolean);
+    const last = lines[lines.length - 1] || '';
+    ctx.fillStyle = '#8b93a5';
+    ctx.font = '11.5px sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText(last.length > 26 ? last.slice(0, 26) + '…' : last, 14, h - FOOT_H + 24);
+  }
+}
+
+function paintGameFrame() {
+  const g2 = shim.gameScreen();
+  const w = g2.w, h = g2.h;
+  // 清屏走设备像素空间：离屏棋盘是 dpr 放大的，1:1 贴上去最清晰
+  realCtx.setTransform(1, 0, 0, 1, 0, 0);
+  realCtx.fillStyle = '#07090f';
+  realCtx.fillRect(0, 0, w * DPR, h * DPR);
+
+  const bb = layoutBox();
+  const bw = boardCanvas.width / DPR, bh = boardCanvas.height / DPR;
+  if (bw > 0 && bh > 0) {
+    // 棋盘在中区居中（H5 是 CSS flex 居中，canvas 里得自己算）
+    const ox = bb.x + Math.max(0, (bb.w - bw) / 2);
+    const oy = bb.y + Math.max(0, (bb.h - bh) / 2);
+    try { realCtx.drawImage(boardCanvas, ox * DPR, oy * DPR, bw * DPR, bh * DPR); } catch (e) {}
+  }
+
+  realCtx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  paintHud(realCtx, w, h);
+}
+
+// 开局后的合成循环。标题/选塔/立誓阶段完全不碰主画布（那几屏自己会画）。
+let _frameOn = false;
+function startFrameLoop() {
+  if (_frameOn) return;
+  _frameOn = true;
+  // 量具（tools/wxgame-shot.js）里必须限帧：无限定时器链会让 headless Chrome 永远等不到 idle，
+  // 截图/取 DOM 全被卡死。真机不设这个上限。
+  const cap = typeof globalThis.__TM_FRAME_CAP__ === 'number' ? globalThis.__TM_FRAME_CAP__ : Infinity;
+  let frames = 0;
+  const tick = () => {
+    try { if (gameState()) paintGameFrame(); } catch (e) {}
+    if (++frames >= cap) return;
+    // 用 setTimeout 而不是 rAF：部分机型切后台再回来 rAF 会停摆，棋盘就冻住了
+    setTimeout(tick, 16);
+  };
+  tick();
+}
+startFrameLoop();
 
 // ---------- 4. 首帧兜底渲染 ----------
 // H5 的 render.js 自带 rAF 循环；若 boot 未跑起来，这里保证屏幕不是纯黑

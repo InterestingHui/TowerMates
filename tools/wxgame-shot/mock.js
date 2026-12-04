@@ -20,6 +20,7 @@
     return __origDrawImage.apply(this, arguments);
   };
 
+
   // 小游戏全局对象：main-entry 里 `GameGlobal || globalThis` 是裸标识符，浏览器里不存在会直接抛错。
   // 但不能直接给 window —— main-entry 会写 `g.location = shim.location`，
   // 而 window.location 有 setter，赋值在浏览器里等于「导航到 [object Object]」，

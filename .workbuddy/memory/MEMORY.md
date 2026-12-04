@@ -95,10 +95,17 @@
 - 同一 try 里两条 `JSON.parse` 会互相顶掉；「初始化无条件落盘」是放大器。code-test 有 1600 字符截取窗口；`stripComments()` 防注释假绿。
 - **跨模块数据契约不能只用字符串存在性断言**（`wxwire` 四条钉全绿而行为全错：好友行缺 `fs`/`w` ⇒ 9 层折成 16 层）。同族＝「字段写进盘、读回来没人接」。
 
-## 五之二 双版本同步铁律（12-04：「凡是改动都要两个版本同时修改」）
-- 玩家能感知的改动（js/css/资源/文案/数值/地图）**必须 Web + APK 同时更新**，只发 Web＝没做完。纯 tools/、docs/、记忆不必重打包，但回复要说清「这次不影响 APK」。
-- 原因：APK 是 Capacitor 离线壳，打包 `publish/` **快照**（`build-apk-web.js`→`build/www`→`cap sync android`→gradle），不加载线上 URL。12-04 事故：APK 停在 12-03 18:32。
-- 顺序：改 → 测试 → `sync-publish` → 部署 Web → 构建 APK → `apk-sync-check.js` 绿 → 才写回复。
+## 五之二 双版本同步铁律（12-04 改口径：**APK + 微信小游戏** 两头都要；网页版不再单独交付）
+- 用户原话：「后续不维护 html 版本了，只维护 apk 和微信小游戏版本」+「以后的改动两个版本都同时进行」。
+- **口径落地**：`index.html` / `css/` / `js/` 仍是唯一真源（APK 就是打包它、小游戏就是 bundle 它），**不能删**；停掉的是「网页版作为单独交付渠道」。两个交付物＝**APK** 与**微信小游戏**。
+- **玩家能感知的改动（js/css/资源/文案/数值/地图）必须两端同时落地**：①APK 重新打包（下面四步）②小游戏 `build.js` + 冒烟 + 上传。只做一个＝没做完。
+- **界面类改动额外一步**：小游戏没有 CSS，凡改了靠 CSS 摆放的界面，必须同步改 `main-entry.js` 对应 paint 函数，并跑 `node tools/wxgame-shot.js` 出图核对（否则两端长得不一样）。
+- 纯 tools/、docs/、记忆不必重打包，但回复要说清「这次不影响 APK/小游戏」。
+- APK 为什么必须重打包：它是 Capacitor 离线壳，打包 `publish/` **快照**（`build-apk-web.js`→`build/www`→`cap sync android`→gradle），不加载线上 URL。12-04 事故：APK 停在 12-03 18:32。
+- APK 构建四步（实跑通过，别省）：①先把 `build/www`、`android/app/src/main/assets/public`、`android/capacitor-cordova-android-plugins` **Move-Item 改名**（cap sync 会批量 rm，被 safe-delete 拦）②`node tools/build-apk-web.js` ③`npx.cmd cap sync android`（`npx` 是 .ps1，被执行策略挡）④`$env:JAVA_HOME='D://lhui//_android-toolchain//jdk21'; .\gradlew.bat assembleRelease`（必须 JDK21；jre-17 报 "does not provide JAVA_COMPILER"）。产物拷成 `dist/towermates-<version>.apk`。
+- `tools/build-android.ps1` 能跑完但**末尾挂住不退出**（APK 已产出）；卡住按四步手跑。
+- `android/app/build.gradle` 的 `versionName` 仍 1.0.0，重建覆盖同名包 ⇒ 分发前先升。
+- 小游戏侧的完整转换清单见 `docs/wxgame-port-plan.md`（S2 触摸走路 → S3 资产分包 → S4 16 屏浮层 → S5 音频 → S6 好友榜）。
 - 构建四步（实跑通过，别省）：①先把 `build/www`、`android/app/src/main/assets/public`、`android/capacitor-cordova-android-plugins` **Move-Item 改名**（cap sync 会批量 rm，被 safe-delete 拦）②`node tools/build-apk-web.js` ③`npx.cmd cap sync android`（`npx` 是 .ps1，被执行策略挡）④`$env:JAVA_HOME='D://lhui//_android-toolchain//jdk21'; .\gradlew.bat assembleRelease`（必须 JDK21；jre-17 报 "does not provide JAVA_COMPILER"）。产物拷成 `dist/towermates-<version>.apk`。
 - `tools/build-android.ps1` 能跑完但**末尾挂住不退出**（APK 已产出）；卡住按四步手跑。
 - `android/app/build.gradle` 的 `versionName` 仍 1.0.0，重建覆盖同名包 ⇒ 分发前先升。

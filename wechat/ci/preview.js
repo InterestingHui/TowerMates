@@ -13,8 +13,8 @@ const project = new ci.Project({
   try {
     const result = await ci.preview({
       project,
-      version: '0.1.8',
-      desc: 'TowerMates 预览（标题屏 = 真封面）',
+      version: '0.1.10',
+      desc: 'TowerMates 预览（进塔可玩）',
       setting: { es6: true, minify: true },
       qrcodeFormat: 'image',
       qrcodeOutputDest: path.resolve(__dirname, 'preview-qr.png'),
