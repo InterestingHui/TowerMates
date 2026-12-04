@@ -5457,6 +5457,41 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
   ok(!/[0-9]|血|攻|防|伤害|承伤/.test(V.shapeNote()), '形状语言的句子不报数值（只教线索）');
 }
 
+// ── 战斗公式的特性口径只许有一份（2026-12-04 08:0x）──
+// `predictBase`（战前面板 / 实战承伤 / 缠斗账）与 `margin`（图鉴边际收益）原先各写了一遍
+// solid（敌防视为我攻−1）/ magic（我防视 0）/ double（×1.7）。行为断言在 `engine-test`（逐只相等），
+// 这里守的是「不许再长出第二份」：同一口径出现两次，改一处就分裂，而分裂只在下一次调数值时才暴露。
+{
+  const eng = stripComments(readSrc('js/engine.js'));
+  const body = (name) => {
+    const m = eng.match(new RegExp('function ' + name + '\\([^)]*\\) \\{([\\s\\S]*?)\\n  \\}'));
+    return m ? m[1] : '';
+  };
+  const pb = body('predictBase');
+  const mg = body('margin');
+  ok(!!pb && !!mg, '找得到 predictBase 与 margin 的函数体（找不到就等于这条断言没在守任何东西）');
+  const solid = (eng.match(/=== 'solid' \?/g) || []).length;
+  const magic = (eng.match(/=== 'magic' \?/g) || []).length;
+  ok(solid === 1, `「坚固＝敌防视为我攻−1」全库只写一次（实 ${solid} 处）`);
+  ok(magic === 1, `「魔攻＝我防视 0」全库只写一次（实 ${magic} 处）`);
+  ok(/const TRAIT_DOUBLE_MULT = 1\.7;/.test(eng), '连击倍率是具名常量（1.7 不许散落在算式里）');
+  ok(pb.indexOf('traitEdge(') >= 0 && mg.indexOf('traitEdge(') >= 0,
+    '两处都读 traitEdge()：预测与图鉴不许各算一套');
+  // 这三支（solid / magic / double）在函数体里一个都不许出现——不管写的是 1.7 还是别的数，
+  // 只要就地分叉，就等于又把同一口径抄了第二份（`first` 不在 traitEdge 里，不在管辖范围）。
+  const inlined = [['predictBase', pb], ['margin', mg]]
+    .filter(([, b]) => /tr === '(solid|magic|double)' \?/.test(b)).map(([n]) => n);
+  ok(inlined.length === 0, `两个函数体里都不许再内联特性分支（回潮：${inlined.join('、') || '无'}）`);
+  // 同一类病的下半截：承伤乘区（盾向下取整 / 铁壁四舍五入 / 难度乘区）也各写过一遍。
+  // 这两条守的是「乘区只算一次」——顺序与取整方式变了，图鉴与面板会各说一套（差 1 点血也算分裂）。
+  const wardMul = (eng.match(/D\.relics\.ward\.takeMul/g) || []).length;
+  const guardMul = (eng.match(/D\.vows\.guard\.takeMul/g) || []).length;
+  ok(wardMul === 1, `守誓之盾的乘区只算一处（实 ${wardMul} 处）`);
+  ok(guardMul === 1, `铁壁之誓的乘区只算一处（实 ${guardMul} 处）`);
+  ok(pb.indexOf('applyTakeMuls(') >= 0 && mg.indexOf('applyTakeMuls(') >= 0,
+    '两处的承伤都走 applyTakeMuls()（乘区与取整方式单源）');
+}
+
 console.log(`挑战码 / 触控 / 桥接 / 视图模型单测：${pass} 项通过${bad ? `，${bad} 项失败` : ''}`);
 
 process.exit(bad ? 1 : 0);

@@ -3075,5 +3075,57 @@ ok(Array.isArray(E.load().flags.rings), 'rings 不是数组：归一成空列表
   ok(store[SAVE_KEY] === '{', '只读：坏档不许被它清掉或搬去 _broken（隔离是 load 的事）');
 }
 
+// ---------- 特性口径 + 承伤乘区：预测与图鉴边际不许各算一套（2026-12-04 08:0x） ----------
+// `predictBase`（战前面板 / 实战承伤 / 缠斗账）与 `margin`（图鉴「加 1 点攻/防各少挨多少」）
+// 各写了一遍 solid（敌防视为我攻−1）/ magic（我防视 0）/ double（×1.7），
+// 底下还各写了一遍承伤乘区（守誓之盾向下取整 / 铁壁四舍五入 / 开局难度）。两份实现等价时看不出问题，
+// 但只要下一次调系数只改一处，玩家就会同时看到两套数：面板说「这场掉 240」，
+// 图鉴的「攻 +1 省 N 血」却是照旧公式算的。这条断言把两份钉成同一把尺子。
+// 判据：margin().base 必须逐只等于 predict().damage——四种局面各比一遍，
+// 因为乘区分支只在「有盾 / 有誓约 / 有难度档」时才走到，光比裸局等于没验乘区。
+{
+  const cmpAll = (label) => {
+    const st = E.state();
+    st.atk = 60; st.def = 30; st.hp = 5000;
+    let checked = 0; const mismatch = [];
+    Object.keys(D.monsters).forEach((ch) => {
+      const m = D.monsters[ch];
+      if (m.ghost) return;
+      const p = E.predict(ch);
+      const mg = E.margin(ch);
+      if (!p || p.damage === null) {
+        if (mg !== null) mismatch.push(ch + '(破不了防却给出了边际)');
+        return;
+      }
+      if (!mg || mg.base !== p.damage) mismatch.push(ch + '(' + (mg ? mg.base : 'null') + '≠' + p.damage + ')');
+      checked++;
+    });
+    ok(mismatch.length === 0, `${label}：图鉴边际与战前预测同读一套口径（${checked} 只逐只相等；不一致：${mismatch.join('、') || '无'}）`);
+    return checked;
+  };
+  E.newGame(null, { tower: 'main' });
+  const c1 = cmpAll('无遗物·无誓约');
+  E.newGame(null, { tower: 'main' });
+  E.state().flags.relic_ward = true;
+  const c2 = cmpAll('守誓之盾（向下取整那一支）');
+  E.newGame('guard', { tower: 'main' });
+  const c3 = cmpAll('铁壁之誓（四舍五入那一支）');
+  E.newGame('dmg10', { tower: 'main' });
+  const c4 = cmpAll('利刃之誓（开局难度乘区那一支）');
+  // 覆盖度：别让这条断言靠「一只怪都没比上」变绿
+  ok([c1, c2, c3, c4].every((n) => n >= 20), `四种局面都比到了足够多的怪（${[c1, c2, c3, c4].join(' / ')}，每种需 ≥20）`);
+  // `solid` / `magic` / `double` 三支必须各自真被比到，否则上面几条只验了普通怪
+  E.newGame(null, { tower: 'main' });
+  const s3 = E.state(); s3.atk = 60; s3.def = 30; s3.hp = 5000;
+  const byTrait = (t) => Object.keys(D.monsters).filter((ch) => (D.monsters[ch].trait || '') === t && !D.monsters[ch].ghost);
+  ['solid', 'magic', 'double'].forEach((t) => {
+    const list = byTrait(t);
+    ok(list.length > 0 && list.every((ch) => {
+      const p = E.predict(ch), mg = E.margin(ch);
+      return p && p.damage !== null && mg && mg.base === p.damage;
+    }), `${t} 这一支也要逐只对上（${list.length} 只）`);
+  });
+}
+
 console.log(fail === 0 ? '\n✓ 全部通过' : `\n✗ ${fail} 项失败`);
 process.exit(fail ? 1 : 0);
