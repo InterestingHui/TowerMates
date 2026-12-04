@@ -107,16 +107,21 @@ const FAKE = `
 
     const silent = [];
     const loud = [];
+    // 2026-12-04 口径变更：音乐的峰值从 −34dBFS 抬到 −13dBFS 之后，音效必须跟着抬
+    // （main.js 的 FX_GAIN＝3.5），旧阈值 0.2 是当年音乐几乎听不见时的经验值，已经过时。
+    // 新的「不爆音」判据落到总线上：main.js 给音效加了一条 tanh 软限幅（fxOf），
+    // 所以这里守的是「单个预置自己叠起来不越 0.75」——再往上就该由总线去压了。
+    const PEAK_MAX = 0.75;
     table.forEach((n) => {
       fw.__sfxProbe.osc = 0;
       fw.__sfxProbe.gainPeaks = [];
       fw.__tm.sound.play(n);
       if (fw.__sfxProbe.osc < 1) silent.push(n);
       const peak = fw.__sfxProbe.gainPeaks.reduce((a, g) => a + (g.__peak || 0), 0);
-      if (peak > 0.2) loud.push(n + '=' + peak.toFixed(3));
+      if (peak > PEAK_MAX) loud.push(n + '=' + peak.toFixed(3));
     });
     rec('C1 每个预置都发声（振荡器 ≥1）', silent.length === 0, silent.length ? '静音：' + silent.join(' ') : table.length + ' 个全响');
-    rec('C2 单个预置峰值 < 0.2（不爆音）', loud.length === 0, loud.length ? '偏响：' + loud.join(' ') : '全部在预算内');
+    rec(`C2 单个预置叠加峰值 < ${PEAK_MAX}（不越总线限幅）`, loud.length === 0, loud.length ? '偏响：' + loud.join(' ') : '全部在预算内');
 
     // ---------- D. 验收基线五项：走 / 打 / 买 / 拾取 / 开门 ----------
     const base = { step: '走', hit: '打', buy: '买', pick: '拾取', door: '开门' };

@@ -2771,20 +2771,37 @@ ok(mainSrc.indexOf("searchParams.set('rival'") < 0, 'main.js 不许自己拼链�
   ok(/D\.towerOf\(floor\)/.test(grab('paintOf')), 'paintOf 按楼层查塔，主塔回落原来的按层表');
 }
 
-// ---------- 每层都得有音乐动机（2026-11-28 主题轮） ----------
+// ---------- 每层都得有曲子（2026-12-04 换成 js/score.js 之后） ----------
 // 13–21 层曾经整段没有 MOTIFS 条目 ⇒ 进齿塔之后音乐直接静音，而「有没有声音」没人量过。
-// 判据：floors 的每一层下标都必须在 MOTIFS 里出现（不是只数条数——中间缺一层同样算漏）。
+// 现在乐谱由 SCORE.forFloor 按「塔 + 层号」派生，手写条目已经没有了——那就逐层真算一遍：
+// 四塔每一层都要拿到非空的小节表与事件表，且实际最低音不低于 80Hz（掉进次低频就等于静音）。
 {
   const vm = require('vm');
   const ctx = { window: {} };
   ctx.window = ctx;
   vm.createContext(ctx);
   vm.runInContext(require('fs').readFileSync(require('path').join(__dirname, '..', 'js', 'data.js'), 'utf8'), ctx);
-  const total = ctx.GAME_DATA.floors.length;
-  const keys = (mainSrc.match(/^\s{6}(\d+): \{ root: /gm) || []).map((s) => Number(s.trim().split(':')[0]));
-  const missing = [];
-  for (let i = 0; i < total; i++) if (keys.indexOf(i) < 0) missing.push(i);
-  ok(mainSrc.indexOf('function motifFor') >= 0, `每层都有音乐动机（四塔 ${total} 层，由 motifFor 按塔派生，不再手写 ${total} 条）`);
+  const G = ctx.GAME_DATA;
+  const SCORE = require(require('path').join(__dirname, '..', 'js', 'score.js'));
+  const towers = G.towers || [];
+  const bad = [];
+  let checked = 0;
+  towers.forEach((t) => {
+    const len = (t.floors && t.floors.length) || 0;
+    for (let n = 1; n <= len; n++) {
+      checked++;
+      const p = SCORE.forFloor({ tower: t.id, floorNo: n, floorLen: len });
+      const evs = SCORE.eventsOf(p);
+      if (!p || !p.bars || !p.bars.length || !evs.length) { bad.push(t.id + ':' + n + ' 空谱'); continue; }
+      let lo = Infinity;
+      evs.forEach((e) => {
+        (Array.isArray(e.semi) ? e.semi : [e.semi]).forEach((s) => { lo = Math.min(lo, SCORE.hz(p.key, s)); });
+      });
+      if (!(lo >= 80)) bad.push(t.id + ':' + n + ' 最低 ' + lo.toFixed(1) + 'Hz');
+    }
+  });
+  ok(checked > 0 && !bad.length,
+    `每层都有曲子（四塔逐层展开 ${checked} 层，最低音不低于 80Hz）：${bad.length ? bad.slice(0, 6).join(' / ') : '全通'}`);
 }
 
 // 图鉴详情条的进场动效（2026-11-17 焦点C）：点卡片换内容是「插入一块可读的东西」，
