@@ -2,6 +2,7 @@
 // 只读，不改任何东西：跑 sim 取每层入口的真实攻防 → 用引擎同一套承伤公式算每个选项的账。
 //
 // 用法：node tools/decision-audit.js      基线（跑一遍 sim 主路线取逐层状态）
+// 也可 require：`require('./decision-audit.js').dmgOf(...)`（闸门用，不会顺带跑 sim）
 global.window = global;
 require('../js/data.js');
 const D = global.GAME_DATA;
@@ -9,38 +10,92 @@ const { execSync } = require('child_process');
 const path = require('path');
 
 // ---------- 1. 取每层开打时的攻防 ----------
-// sim 每层结尾打一行「结束：HP a/b ATK x DEF y ... Lv.n」，那是**下一层**的入口状态。
-// 所以第 N 层用第 N−1 层的结尾读数；第 1 层用开局值（atk 10 / def 10 / hp 100）。
+// 2026-12-04 整修（11:0x 轮定的规格，五条）：
+//
+// ① **入口取本层自己的「拾取 N 件」行，不是上一层结尾**。拾取、秤上训练、塔门换装都在
+//    **层首**发生，用上一层结尾会少算这一层开头白拿的攻防。旧版就是这么错的：
+//    第 4 层读 96，真实 37（差 2.59 倍）。
+// ② **按层号配对，不按下标**。旧版先 `filter` 掉解析失败的层、再 `list[i-1]`，
+//    每滤掉一层就整体错位一位（第 6 层拿第 4 层的 74/47 去打灰塔，承伤读 0、真实 3500）。
+// ③ **HP 要收小数**。连击 ×1.7 让承伤带小数，存档里的血也是小数（`HP 3244.2/4451`）；
+//    旧正则 `HP\s*(\d+)\/` 在 15/45 层直接解析失败。`door-audit.js` 早用 `[\d.]+`——那是正解。
+// ④ 没有拾取行的层（层首空手）回落到上一层的「结束」行，第 1 层用开局值。
+// ⑤ **拾取之后本层秤上训练还要算进去**。第 20 层拾取时 ATK 70，开打前买了 10 攻 ⇒ 真正开打是 ATK 90；
+//    用 70 算承伤会多一倍（950 vs sim 的 658）。2026-12-04 逐场核对才抓到这条。
+//
+// 注：这里的承伤是**裸承伤**，不含守誓之盾 / 誓约 / 锁环乘区。那些乘区对「集中挡」与
+// 「摊平架盾」是同一个系数（引擎都在格挡之后乘），不改变两种打法的胜负判定，
+// 只让绝对值差一成二。工具只做同层内比较，故不引入（引进来还得逐层知道几时拿到盾）。
 const START = { atk: 10, def: 10, hp: 100, lv: 1 };
+
 function floorStats() {
   const out = execSync('node ' + JSON.stringify(path.join(__dirname, 'sim.js')), {
     cwd: path.join(__dirname, '..'), encoding: 'utf8', maxBuffer: 1 << 24,
   });
-  const ends = [];
+  return parseSim(out).filter((e) => e.atk > 0 && e.def > 0);
+}
+
+// 纯解析：喂 sim 的 stdout，吐每层入口状态。
+// 抽成纯函数的理由是可测——闸门要能塞一段「带小数的合成输出」验它收不收小数，
+// 而不是跑一遍真 sim 再看巧合。
+function parseSim(out) {
+  const floors = [];
   let cur = null;
-  for (const ln of out.split(/\r?\n/)) {
-    const t = ln.match(/第\s*(\d+)\s*层\s*(.*?)\s*—/);
-    if (t && !ln.includes('结束')) { cur = { floor: Number(t[1]), name: t[2] }; ends.push(cur); }
-    const f = ln.match(/结束：HP\s*(\d+)\/\d+\s*ATK\s*(\d+)\s*DEF\s*(\d+).*?Lv\.(\d+)/);
-    if (f && cur) { cur.hp = +f[1]; cur.atk = +f[2]; cur.def = +f[3]; cur.lv = +f[4]; }
-  }
-  // 先滤掉没读到结尾读数的层，再按下标取「上一层结尾」当本层入口——顺序反了会取错层
-  const list = ends.filter((e) => e.atk);
-  return list.map((e, i) => {
-    const prev = i === 0 ? START : list[i - 1];
-    return { floor: e.floor, name: e.name, atk: prev.atk, def: prev.def, hp: prev.hp, lv: prev.lv };
+  const upd = (o, atk, def, hp, lv) => ({
+    atk: atk != null ? +atk : o.atk,
+    def: def != null ? +def : o.def,
+    hp: hp != null ? +hp : o.hp,
+    lv: lv != null ? +lv : o.lv,
   });
+  for (const ln of out.split(/\r?\n/)) {
+    const h = ln.match(/——\s*第\s*(\d+)\s*层\s*(.*?)\s*——/);
+    if (h) { cur = { floor: +h[1], name: h[2], entry: null, end: null, fought: false }; floors.push(cur); continue; }
+    if (!cur) continue;
+    const pk = ln.match(/拾取\s*\d+\s*件\s*→\s*HP\s*([\d.]+)\/[\d.]+\s*ATK\s*(\d+)\s*DEF\s*(\d+).*?Lv\.(\d+)/);
+    if (pk && !cur.entry) {
+      cur.entry = { hp: +pk[1], atk: +pk[2], def: +pk[3], lv: +pk[4] };
+      continue;
+    }
+    // 层首的秤上训练 / 补药：只认第一场战斗之前的行（开打之后再变，就与「入口」无关了）
+    if (cur.entry && !cur.fought) {
+      const tr = ln.match(/训练了\s*\d+\s*(?:攻|防).*?→\s*ATK\s*(\d+)\s*DEF\s*(\d+)/);
+      if (tr) cur.entry = upd(cur.entry, tr[1], tr[2]);
+      const hp = ln.match(/→\s*HP\s*([\d.]+)\/[\d.]+/);
+      if (hp) cur.entry = upd(cur.entry, null, null, hp[1]);
+      const lv = ln.match(/Lv\.(\d+)/);
+      if (lv) cur.entry = upd(cur.entry, null, null, null, lv[1]);
+    }
+    if (/击败\s*\S+\s*损失/.test(ln)) cur.fought = true;
+    const en = ln.match(/结束：HP\s*([\d.]+)\/[\d.]+\s*ATK\s*(\d+)\s*DEF\s*(\d+).*?Lv\.(\d+)/);
+    if (en) cur.end = { hp: +en[1], atk: +en[2], def: +en[3], lv: +en[4] };
+  }
+  const withState = floors.map((f, i) => {
+    const src = f.entry || (i > 0 ? floors[i - 1].end : null) || START;
+    const from = f.entry ? '层首拾取' : (i > 0 && floors[i - 1].end ? '上层结尾' : '开局值');
+    return { floor: f.floor, name: f.name, atk: src.atk, def: src.def, hp: src.hp, lv: src.lv, from };
+  });
+  // 只丢「连入口都取不到」的层，且丢之前先记账（别静默缩短表）
+  const ok = withState.filter((e) => e.atk > 0 && e.def > 0);
+  const lost = withState.length - ok.length;
+  if (lost) console.log(`[warn] ${lost} 层取不到入口状态，已从表中剔除（其余层按层号配对，不会错位）`);
+  return ok;
 }
 
 // ---------- 2. 承伤公式（与 engine.js predictBase 同口径） ----------
-// hits = 回合数 − 1（先攻另算），per = (怪攻 − 我防) × 连击系数，魔攻视我防为 0
+// hits = 回合数 − 1（先攻另算），per = (怪攻 − 我防) × 连击系数，魔攻视我防为 0。
+// 坚固（solid）：引擎 `traitEdge` 把敌人防御视为「我攻 − 1」⇒ 回合数恒等于血量，
+// 承伤 = (血 − 1) × (怪攻 − 我防)。2026-12-04 补：旧版漏了这条，石像被读成 0–2 血，
+// 26/45 层的承伤是假的（第 16 层 0→624、第 28 层 0→1225、第 44 层 17→1088）。
+const DOUBLE_MULT = 1.7;   // 连击：与 engine.js `TRAIT_DOUBLE_MULT` 同值，code-test 有钉
+
 function dmgOf(m, atk, def) {
   const tr = m.trait || '';
-  const out = atk - m.def;
-  if (out <= 0) return null;
+  const eDef = tr === 'solid' ? atk - 1 : m.def;
+  const out = atk - eDef;
+  if (out <= 0) return null;   // 破不了防：null = 「这一场打不动」，不是 0 血
   const rounds = Math.ceil(m.hp / out);
   const myDef = tr === 'magic' ? 0 : def;
-  const per = Math.max(0, m.atk - myDef) * (tr === 'double' ? 1.7 : 1);
+  const per = Math.max(0, m.atk - myDef) * (tr === 'double' ? DOUBLE_MULT : 1);
   const hits = tr === 'first' ? rounds : Math.max(0, rounds - 1);
   return { rounds, per, dmg: hits * per, out };
 }
@@ -63,8 +118,13 @@ function playStyleRows(stats) {
   const rows = [];
   for (const st of stats) {
     const chars = roster(st.floor);
-    const ds = chars.map((ch) => ({ ch, name: D.monsters[ch].name, ...dmgOf(D.monsters[ch], st.atk, st.def) }))
-      .filter((x) => x.dmg !== null);
+    // `{...null}` 会静默展开成 `{}`（dmg: undefined），而旧判据写 `x.dmg !== null`——
+    // `undefined !== null` 是真 ⇒ 打不动的怪混进求和，整层变成 NaN，还被印成「架盾更优」。
+    // 打不动的怪用 `if (!d)` 显式挡掉，别指望 `!== null`。
+    const ds = chars.map((ch) => {
+      const d = dmgOf(D.monsters[ch], st.atk, st.def);
+      return d ? { ch, name: D.monsters[ch].name, ...d } : null;
+    }).filter(Boolean);
     if (!ds.length) { rows.push({ floor: st.floor, name: st.name, chars, ds, note: '无可战怪' }); continue; }
     const S = ds.reduce((a, b) => a + b.dmg, 0);
     // 每只怪轮到它当「当前这一场」时，架盾比集中挡省下多少血（正 = 架盾更优）
@@ -125,61 +185,83 @@ function vowRows() {
   return Object.values(D.vows || {}).map((v) => ({ name: v.name, reward: v.reward, ember: v.ember, desc: v.desc || '' }));
 }
 
-// ---------- 输出 ----------
-const stats = floorStats();
-if (!stats.length) { console.log('未取到 sim 逐层状态（可用 --no-sim 走快照）'); process.exit(2); }
-
-console.log('=== 打法：架盾 vs 集中挡（正数 = 架盾更省血）===');
-console.log('层  名称        本层怪  全层承伤   架盾最优场景（当前这场）        省血   判读');
-const style = playStyleRows(stats);
-// 活按钮里的死按钮：架盾的实际上架闸门有两道——①引擎 canGuard 要本层至少 2 只怪；
-// ②战前面板 `prepOptions` 里 `o.floor >= 3`（map 下标，即进度号第 4 层起才摆这张卡）。
+// 架盾的实际上架闸门有两道：①引擎 canGuard 要本层至少 2 只怪；②战前面板 `prepOptions` 里
+// `o.floor >= 3`（map 下标）⇒ 进度号第 4 层起才摆这张卡。两道都要算。
 // 2026-11-30 05:xx 加练·游戏性焦点C：此前只算第①道，于是「第 1 层（2 只）」被报成
-// 「按钮摆着只有教学意义」——那一屏根本没有这张卡，量具自己在说谎（读数会诱使下一轮去修
-// 一个不存在的教学问题）。两道闸门都要算。
-const GUARD_FROM_FLOOR = 4;   // 进度号：prepOptions 的 `o.floor >= 3` 是 map 下标 3 ⇒ 第 4 层
-let guardDead = [];
-for (const r of style) {
-  if (r.note) { console.log(String(r.floor).padEnd(3) + r.name.padEnd(13) + '—'); continue; }
-  const b = r.best;
-  const offered = r.ds.length >= 2 && r.floor >= GUARD_FROM_FLOOR;
-  if (b.gain < 0 && offered) guardDead.push(r);
-  const verdict = b.gain < 0 ? (offered ? '架盾恒劣' : '架盾恒劣（这一层不摆这张卡）')
-    : b.gain === 0 ? '打平' : '架盾更优（当前这场：' + b.name + '）';
-  console.log(
-    String(r.floor).padEnd(3) + r.name.padEnd(14) +
-    String(r.ds.length).padEnd(7) + String(r.S).padEnd(10) +
-    (b.name + `(${b.ch})`).padEnd(30) +
-    String(b.gain).padStart(5) + '  ' + verdict +
-    (r.bestWithBook && r.bestWithBook.gain < 0 ? ' / 学了盾谱恒劣' : '')
-  );
-}
+// 「按钮摆着只有教学意义」——那一屏根本没有这张卡，量具自己在说谎。
+const GUARD_FROM_FLOOR = 4;
+const GUARD_MIN_TARGETS = 2;
 
-console.log('\n=== 商店：60 金买 2 攻 vs 2 防（本层承伤降幅）===');
-const shopTbl = shopRows(stats);
-for (const r of shopTbl) {
-  const win = r.atkCut > r.defCut ? '攻' : r.atkCut < r.defCut ? '防' : '平';
-  console.log(`第 ${String(r.floor).padStart(2)} 层 ${r.name.padEnd(12)} 本层承伤 ${String(r.base).padStart(6)}  +2攻 −${String(r.atkCut).padStart(5)}  +2防 −${String(r.defCut).padStart(5)}  → ${win}`);
-}
-console.log(`→ 同价 60 金：攻胜 ${shopTbl.filter((r) => r.atkCut > r.defCut).length}/${shopTbl.length} 层，防胜 ${shopTbl.filter((r) => r.defCut > r.atkCut).length} 层`);
+// ---------- 输出 ----------
+function main() {
+  const stats = floorStats();
+  if (!stats.length) { console.log('未取到 sim 逐层状态（可用 --no-sim 走快照）'); process.exit(2); }
+  // 入口来源并入读数：全走「层首拾取」才是对的；若大量层回落「上层结尾」，说明 sim 输出格式变了，
+  // 下面所有数都得打折看。这一行是量具自己的体检。
+  const pick = stats.filter((s) => s.from === '层首拾取').length;
+  console.log(`入口状态：${stats.length} 层，层首拾取 ${pick} 层 / 上层结尾 ${stats.filter((s) => s.from === '上层结尾').length} 层 / 开局值 ${stats.filter((s) => s.from === '开局值').length} 层`);
 
-console.log('\n=== 缠斗：多挨一轮换经验 ×2（兑换率 = 经验 ÷ 多挨的血）===');
-for (const r of tangleRows(stats)) {
-  console.log(`第 ${String(r.floor).padStart(2)} 层 ${r.name.padEnd(12)} Lv.${String(r.lv).padStart(2)}  最划算 ${r.best.name} 1血=${r.best.rate.toFixed(2)}经验` +
-    `  最差 ${r.worst.name} 1血=${r.worst.rate.toFixed(2)}经验` + (r.need ? `  本级缺口 ${r.need}` : '  已封顶'));
-}
+  console.log('=== 打法：架盾 vs 集中挡（正数 = 架盾更省血；承伤为裸值，不含盾/誓约乘区）===');
+  console.log('层  名称        本层怪  全层承伤   架盾最优场景（当前这场）        省血   判读');
+  const style = playStyleRows(stats);
+  const guardDead = [];
+  for (const r of style) {
+    if (r.note) { console.log(String(r.floor).padEnd(3) + r.name.padEnd(13) + '—'); continue; }
+    const b = r.best;
+    const offered = r.ds.length >= GUARD_MIN_TARGETS && r.floor >= GUARD_FROM_FLOOR;
+    if (b.gain < 0 && offered) guardDead.push(r);
+    const verdict = b.gain < 0 ? (offered ? '架盾恒劣' : '架盾恒劣（这一层不摆这张卡）')
+      : b.gain === 0 ? '打平' : '架盾更优（当前这场：' + b.name + '）';
+    console.log(
+      String(r.floor).padEnd(3) + r.name.padEnd(14) +
+      String(r.ds.length).padEnd(7) + String(Math.round(r.S)).padEnd(10) +
+      (b.name + `(${b.ch})`).padEnd(30) +
+      String(b.gain).padStart(5) + '  ' + verdict +
+      (r.bestWithBook && r.bestWithBook.gain < 0 ? ' / 学了盾谱恒劣' : '')
+    );
+  }
 
-if (vowRows().length) {
-  console.log('\n=== 立誓（结算余烬档 reward，按实测难度升序；解锁价 ember 另计）===');
-  for (const v of vowRows()) {
-    console.log(`${v.name}  reward ${v.reward}${v.ember ? `  解锁价 ${v.ember} ✦（首通回本 ${Math.round(v.ember / 2)}）` : '  免费'}  ${v.desc.slice(0, 28)}`);
+  console.log('\n=== 商店：60 金买 2 攻 vs 2 防（本层承伤降幅）===');
+  const shopTbl = shopRows(stats);
+  for (const r of shopTbl) {
+    const win = r.atkCut > r.defCut ? '攻' : r.atkCut < r.defCut ? '防' : '平';
+    console.log(`第 ${String(r.floor).padStart(2)} 层 ${r.name.padEnd(12)} 本层承伤 ${String(r.base).padStart(6)}  +2攻 −${String(r.atkCut).padStart(5)}  +2防 −${String(r.defCut).padStart(5)}  → ${win}`);
+  }
+  console.log(`→ 同价 60 金：攻胜 ${shopTbl.filter((r) => r.atkCut > r.defCut).length}/${shopTbl.length} 层，防胜 ${shopTbl.filter((r) => r.defCut > r.atkCut).length} 层`);
+
+  console.log('\n=== 缠斗：多挨一轮换经验 ×2（兑换率 = 经验 ÷ 多挨的血）===');
+  for (const r of tangleRows(stats)) {
+    // 兑换率为 Infinity = 这只怪打不动你，多挨一轮不掉血 ⇒ 白拿经验，别说成「1 血换无穷经验」
+    const fmt = (x) => (x.rate === Infinity ? `${x.name}（不掉你的血，白拿经验）` : `${x.name} 1血=${x.rate.toFixed(2)}经验`);
+    console.log(`第 ${String(r.floor).padStart(2)} 层 ${r.name.padEnd(12)} Lv.${String(r.lv).padStart(2)}  最划算 ${fmt(r.best)}` +
+      `  最差 ${fmt(r.worst)}` + (r.need ? `  本级缺口 ${r.need}` : '  已封顶'));
+  }
+
+  if (vowRows().length) {
+    console.log('\n=== 立誓（结算余烬档 reward，按实测难度升序；解锁价 ember 另计）===');
+    for (const v of vowRows()) {
+      console.log(`${v.name}  reward ${v.reward}${v.ember ? `  解锁价 ${v.ember} ✦（首通回本 ${Math.round(v.ember / 2)}）` : '  免费'}  ${v.desc.slice(0, 28)}`);
+    }
+  }
+
+  console.log('\n=== 结论 ===');
+  // 2026-12-04 修口径后重算：架盾更优 42 层 / 打平 3 层（第 23、37、40 层）/ **集中挡最优 0 层**。
+  // 所以正确的一句话是「没有亏的层」，而不是旧版那句「每一个会摆按钮的层都有正收益」——
+  // 打平的层上两种打法等价，说「正收益」是把 0 说成了正数。
+  if (guardDead.length) {
+    console.log('死按钮：' + guardDead.map((r) => `第${r.floor}层(${r.ds.length}只)`).join('、') +
+      ' —— 这一层的架盾在任何一场都比集中挡差，按钮摆着只有教学意义。');
+  } else {
+    const ties = style.filter((r) => !r.note && r.best.gain === 0);
+    console.log('架盾没有亏的层：' + (style.filter((r) => !r.note).length - ties.length) + ' 层更优' +
+      (ties.length ? `、${ties.length} 层打平（第 ${ties.map((r) => r.floor).join('、')} 层，两种打法等价）` : '') +
+      '、集中挡最优 0 层 —— 打法四选里的「集中挡」是假选择，只在打平层与架盾同价。');
   }
 }
 
-console.log('\n=== 结论 ===');
-if (guardDead.length) {
-  console.log('死按钮：' + guardDead.map((r) => `第${r.floor}层(${r.ds.length}只)`).join('、') +
-    ' —— 这一层的架盾在任何一场都比集中挡差，按钮摆着只有教学意义。');
-} else {
-  console.log('架盾在每一个「会摆出按钮的层」都有正收益场景，不构成死按钮。');
-}
+if (require.main === module) main();
+
+module.exports = {
+  parseSim, floorStats, dmgOf, roster, playStyleRows, shopRows, tangleRows, vowRows,
+  BLOCK, BLOCK2, SPREAD, DOUBLE_MULT, GUARD_FROM_FLOOR, GUARD_MIN_TARGETS, START,
+};

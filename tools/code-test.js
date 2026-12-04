@@ -2448,8 +2448,12 @@ const CX_FLOORS = [
 ];
 const cxBase = { monsters: CX_MON, floors: CX_FLOORS, traits: { first: { icon: '◈', name: '先攻' } }, maxHp: 400 };
 const cxEmpty = V.codexModel(cxBase);
-ok(cxEmpty.rows.map((r) => r.ch).join(',') === 'b,a,c,d',
-  `怪物按首次出现楼层排序、没出场的排末尾、ghost 不列（实得 ${cxEmpty.rows.map((r) => r.ch).join(',')}）`);
+// 2026-12-04 改口径：没出场的怪**不列**（此前是「排末尾」）。
+// 理由：图鉴是「按当前属性测算」的量具，末尾那排永不出现的怪读起来是假钩子——
+// 全塔 46 层里 10 只旧世界的怪（蝙蝠/史莱姆/骷髅兵…）都排在碑魔之后，玩家会以为还漏了 10 只。
+ok(cxEmpty.rows.map((r) => r.ch).join(',') === 'b,a,c',
+  `怪物按首次出现楼层排序、没出场的整行不列、ghost 不列（实得 ${cxEmpty.rows.map((r) => r.ch).join(',')}）`);
+ok(cxEmpty.rows.every((r) => r.ch !== 'd'), '零出场怪不进图鉴（这一行原来排在末尾，是悬念链尽头的假钩子）');
 ok(cxEmpty.rows.every((r) => r.ch !== 'g'), '幽灵不占图鉴格子（它是地图上的陷阱，不是可打的怪）');
 
 // 承伤档位：破不了防 / 无伤 / ≥1/4 最大生命 / 其它
@@ -2473,7 +2477,7 @@ const cxMg = V.codexModel(Object.assign({}, cxBase, {
 }));
 const r1 = cxMg.rows.find((r) => r.ch === 'a');
 const r3 = cxMg.rows.find((r) => r.ch === 'c');
-const r4 = cxMg.rows.find((r) => r.ch === 'd');
+const r4 = cxMg.rows.find((r) => r.ch === 'b');   // 2026-12-04：丁零出场、已不进图鉴，改拿乙（有出场、无特性）验同一判据
 ok(r1.margin && r1.margin.atk === 3 && r1.margin.noDamage === true, '已无伤：base 0 传给展示层写「（已无伤）」');
 ok(r3.margin.noDamage === false && r3.hasTrait === false, '没有特性的怪照样能报边际收益');
 ok(r4.margin === null && r4.marginEmpty === true, '既无特性又算不出边际：整行不摆（不许画出空行）');
@@ -2483,7 +2487,7 @@ ok(r1s.hasTrait === true && r1s.margin === null && r1s.marginEmpty === false,
   '有特性但打不过：那一行仍要出现（写「暂时打不过」），不能因为没数字就整行消失');
 ok(r1s.trait.icon === '◈' && r1s.trait.cls === 't-first' && r1s.stat === 'HP 10 · 攻 5 · 防 1',
   '特性图标与数值行的字段取自怪物表（换数值就跟着换）');
-ok(r1s.reward === '3💰 2✨' && r4.reward === '9💰 8✨', '掉落行按金/经验拼，币种不写错');
+ok(r1s.reward === '3💰 2✨' && r4.reward === '5💰 4✨', '掉落行按金/经验拼，币种不写错');
 
 // 人物：分母跟着人物表走（原来写死 8），没相遇只写「尚未相遇」不剧透身份
 const cxChars = V.codexModel(Object.assign({}, cxBase, {
@@ -2498,12 +2502,19 @@ ok(cxChars.metLine === '已相遇 2 / 3 · 点开看大图', `已相遇分母取
 ok(cxChars.chars[2].roleText === '尚未相遇' && cxChars.chars[0].roleText === '塔里的向导', '没相遇不报身份');
 ok(cxChars.chars[1].boss === true && cxChars.chars[0].boss === false, 'Boss 标记来自 view.js 的名单（不在渲染层各写一份）');
 
-// 真数据：怪物一个不漏、一个不重，Boss 出现在它自己的楼层之前
+// 真数据：会出现的怪一个不漏、一个不重，Boss 出现在它自己的楼层之前
+// 2026-12-04 改口径：分母从「怪物表全部」改成「地图上真出现过的」——
+// 图鉴是测算量具，列一只本塔一格都没有的怪（旧世界 10 只）等于给玩家一个假钩子。
 {
   const real = V.codexModel({ monsters: GD.monsters, floors: GD.floors, traits: GD.TRAITS, maxHp: 1000 });
+  const onMap = new Set();
+  GD.floors.forEach((f) => (f.map || []).forEach((row) => { for (const c of row) onMap.add(c); }));
   const live = Object.keys(GD.monsters).filter((ch) => GD.monsters[ch] && !GD.monsters[ch].ghost);
+  const want = live.filter((ch) => onMap.has(ch));
   const seq = real.rows.map((r) => r.ch);
-  ok(seq.length === live.length && new Set(seq).size === seq.length, `真数据里每只怪都在图鉴里且只出现一次（${seq.length} / ${live.length}）`);
+  const stray = seq.filter((ch) => !onMap.has(ch));
+  ok(seq.length === want.length && new Set(seq).size === seq.length && stray.length === 0,
+    `真数据图鉴：出现的怪一个不漏一个不重、不出现的整行不列（${seq.length} / ${want.length}，多出 ${stray.join(',') || '无'}）`);
   const names = real.rows.map((r) => r.name);
   ok(names.indexOf('墨妖') >= 0 && names.indexOf('墨妖') < names.indexOf('碑魔'), '第 3 层的锁匠排在第 12 层之前（顺序＝认识它们的顺序）');
   // 2026-11-28：四位章节 Boss + 三枚齿塔守门兽，共 7 位
@@ -2877,6 +2888,56 @@ ok(mainSrc.indexOf("searchParams.set('rival'") < 0, 'main.js 不许自己拼链�
     `decision-audit 的格挡比例必须与引擎同源（${m ? m[1] + '/' + m[2] : '-'} vs ${base}/${base2}）`);
   ok(!!m && Number(m[3]) === spread,
     `decision-audit 的架盾摊平比例必须与引擎同源（${m ? m[3] : '-'} vs ${spread}）`);
+}
+
+// 决策审计的**解析器与承伤公式**（2026-12-04 整修后补钉）。
+// 这些读数工具每轮都在报数，报错了没人看得见——只能拿真函数跑合成输入。
+// 这一组的由来：11:0x 轮抓出旧版 26/45 层承伤失真，四条错因里三条在解析层。
+{
+  const A = require('./decision-audit.js');
+
+  // ① 小数要收（连击 ×1.7 让血带小数，旧正则 `HP (\d+)/` 在 15/45 层解析失败）
+  // ② 层首训练要算进去（第 20 层拾取 ATK 70 → 开打前买 10 攻 = 90，漏了承伤翻倍）
+  // ③ 没有拾取行的层回落上一层结尾，且**层号不许错位**（旧版 filter 后按下标取，每滤一层错一位）
+  const synth = [
+    '—— 第 1 层 甲 ——',
+    '  拾取 3 件 → HP 3244.2/4451 ATK 70 DEF 46 金 0 经验 0 Lv.11',
+    '  在秤那里训练了 10 攻（1500 金）→ ATK 80 DEF 46，余 0 金',
+    '  击败 怪甲 损失 12 → HP 3232 经验 1',
+    '  结束：HP 3232.5/4451 ATK 80 DEF 46 金 0 Lv.11',
+    '—— 第 2 层 乙 ——',
+    '  击败 怪乙 损失 5 → HP 3227 经验 2',
+    '  结束：HP 3227/4451 ATK 80 DEF 46 金 0 Lv.11',
+  ].join('\n');
+  const p = A.parseSim(synth);
+  ok(p.length === 2 && p[0].floor === 1 && p[1].floor === 2,
+    `decision-audit 解析器：两层都要读到且层号不许错位（读到 ${p.map((e) => e.floor).join(',') || '无'}）`);
+  ok(p[0] && p[0].hp === 3244.2, `decision-audit 解析器：HP 要收小数（读到 ${p[0] && p[0].hp}，期望 3244.2）`);
+  ok(p[0] && p[0].atk === 80, `decision-audit 解析器：层首秤上训练要计入入口攻（读到 ${p[0] && p[0].atk}，期望 80）`);
+  ok(p[1] && p[1].from === '上层结尾' && p[1].atk === 80 && p[1].hp === 3232.5,
+    `decision-audit 解析器：无拾取行要回落上一层结尾（读到 ${p[1] && p[1].from} ${p[1] && p[1].atk}/${p[1] && p[1].hp}）`);
+
+  // ④ 坚固（solid）：引擎把敌防视为「我攻 − 1」⇒ 承伤 = (血 − 1) × (怪攻 − 我防)。
+  //    这只要点：**同一只怪去掉 solid 就完全打不动**，加上 solid 反而能打——
+  //    「防过攻即零伤」是石像的规则，不是「血多」。
+  const solid = { hp: 100, atk: 50, def: 999, trait: 'solid' };
+  const ds = A.dmgOf(solid, 200, 10);
+  const dn = A.dmgOf({ ...solid, trait: '' }, 200, 10);
+  ok(!!ds && ds.rounds === 100 && ds.dmg === 99 * 40,
+    `decision-audit 承伤：solid 必须按 (血−1)×(怪攻−我防) 算（读到 ${ds ? ds.rounds + '回合/' + ds.dmg : 'null'}，期望 100回合/3960）`);
+  ok(dn === null, `decision-audit 承伤：非 solid 的同款怪破不了防必须是 null 而不是 0（读到 ${dn === null ? 'null' : JSON.stringify(dn)}）`);
+
+  // ⑤ 打不动的怪不许混进求和变成 NaN（旧版 `{...null}` 展开成 `{}`、判据写 `!== null` 漏过）
+  const D2 = global.GAME_DATA || (global.window && global.window.GAME_DATA);
+  const all = D2.floors.map((f, i) => ({ floor: i + 1, name: f.name, atk: 1, def: 1, hp: 1, lv: 1 }));
+  const bad = A.playStyleRows(all).filter((r) => !r.note && !Number.isFinite(r.S));
+  ok(bad.length === 0,
+    `decision-audit 求和：打不动的怪必须显式挡掉，不许出现 NaN（${bad.map((r) => '第' + r.floor + '层').join('、') || '无'}）`);
+
+  // ⑥ 连击系数与引擎同源（换成 1.6 之类会让每一层 double 怪的账都对不上）
+  const engSrc2 = require('fs').readFileSync(require('path').join(__dirname, '..', 'js', 'engine.js'), 'utf8');
+  const dbl = Number((/const TRAIT_DOUBLE_MULT = ([\d.]+)/.exec(engSrc2) || [])[1]);
+  ok(A.DOUBLE_MULT === dbl, `decision-audit 的连击系数必须与引擎同源（${A.DOUBLE_MULT} vs ${dbl}）`);
 }
 
 // 名墙上的每个名字都必须有戏份（2026-11-24 19:3x 加练 · 叙事）：
