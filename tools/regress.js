@@ -62,6 +62,16 @@ const okSmoke = smoke.code === 0;
 console.log((okSmoke ? '✓' : '✗') + ' map-smoke.js' + (okSmoke ? '' : '\n' + smoke.out));
 if (!okSmoke) process.exitCode = 1;
 
+// 必经战斗（2026-12-04）：地图冒烟只回答「走不走得到」，不回答「要不要打」。
+// 以前每层都能一只怪不打直接上楼（45 层里 26 层），就是没有这道闸门。
+console.log('== 2c/7 必经战斗 ==');
+const gaunt = run(process.execPath, ['tools/gauntlet.js']);
+const okGaunt = gaunt.code === 0;
+const gauntTail = gaunt.out.trim().split('\n');
+console.log((okGaunt ? '✓' : '✗') + ' ' + (gauntTail[gauntTail.length - 1] || 'gauntlet.js')
+  + (okGaunt ? '' : '\n' + gaunt.out));
+if (!okGaunt) process.exitCode = 1;
+
 console.log('== 3/7 引擎单测 ==');
 const test = run(process.execPath, ['tools/engine-test.js']);
 // 计数只数「断言」，不数结尾那行 `✓ 全部通过`——它也是以 ✓ 开头，一直被算成第 636 条，

@@ -27,17 +27,22 @@ const path = require('path');
 const TOWERS = {
   // 2026-12-04 小数值世界：起点 1/1/10，终点按「每级 +1 攻、每 2 级 +1 防、每级 +2 上限」+
   // 每座塔的宝石/剑盾估算。区间是**进塔第一层拾取前 / 离塔最后一层结束时**。
-  rust: { atk: [1, 26], def: [1, 10], hp: [10, 34], floors: 5 },
-  ash: { atk: [2, 30], def: [2, 9], hp: [14, 55], floors: 8 },
-  bell: { atk: [3, 44], def: [3, 15], hp: [18, 61], floors: 13 },
-  main: { atk: [4, 62], def: [4, 23], hp: [24, 95], floors: 20 },
+  // 2026-12-04 修曲线：原来 [1,26]/[10,34] 这套是按「旧世界 + 只靠升级」估的，
+  // 而小数值世界实测（sim）：锈 2/1/10 → 30/11/40，灰 2/2/16 → 35/9/58，
+  // 钟 4/4/22 → 55/18/67，无名 5/5/29 → 78/28/103。
+  // 低 16~25% 的直接后果是后期怪防比玩家攻低一大截，全被一刀秒（27 层零伤）。
+  rust: { atk: [2, 30], def: [1, 11], hp: [10, 40], floors: 5 },
+  ash: { atk: [2, 35], def: [2, 9], hp: [16, 58], floors: 8 },
+  bell: { atk: [4, 55], def: [4, 18], hp: [22, 67], floors: 13 },
+  main: { atk: [5, 78], def: [5, 28], hp: [29, 103], floors: 20 },
 };
 const lerp = (a, b, t) => a + (b - a) * t;
 // 成长不是线性的（2026-12-04 实测）：前 2~3 层玩家只升 2~3 级，宝石也还没捡到，
 // 线性插值会把「第 3 层」当成「已经走完 15% 塔程的老手」，怪全设计强了。
 // 用 t^1.45 把前段压平、后段抬起来，跟 sim 的实测曲线贴合。
 const playerAt = (tw, t) => {
-  const k = Math.max(0, Math.min(1, t));
+  // t^1.45：前段压平、后段抬起（注释早写了，代码一直是线性——2026-12-04 补上）。
+  const k = Math.pow(Math.max(0, Math.min(1, t)), 1.45);
   return {
     atk: lerp(tw.atk[0], tw.atk[1], k),
     def: lerp(tw.def[0], tw.def[1], k),
@@ -49,25 +54,31 @@ const playerAt = (tw, t) => {
 // 每个函数都从「这一层的预期玩家」反推：怪物防御定在玩家攻击之下 2~3 点，
 // 玩家不补攻就刚好破得了防；补了攻就少打一两回合。
 const R = (x) => Math.max(0, Math.round(x));
+// 每击伤害：**防御必须压在「任何加点口味都破得了」的线上**。
+// 原来 def = P.atk - 10（P 是全攻曲线），终局 74 攻 ⇒ 怪防 64；而全防加点只有 44 攻，
+// 44-64 ≤ 0 就是「攻击力不足，无法破防」——以前能绕着走所以没人发现，关卡一挡就死。
+// 现在取 min(atk-10, 0.55×atk)：低攻段维持原来的「刚好破防」，高攻段收敛到 55%，
+// 全防 build（约 0.6×）也留 5% 的伤害余量。
+const foeDef = (P) => Math.max(0, Math.min(R(P.atk) - 10, R(P.atk * 0.55)));
+const perHit = (P, def) => Math.max(2, R(P.atk) - def);
 function hound(P, t) {            // 猎犬：2 回合，攻 > 玩家防
-  const out = 2;
-  const def = Math.max(0, R(P.atk) - 10);
-  const hp = out * 2 + (t > 0.35 ? 1 : 0);
+  const def = foeDef(P);
+  const hp = 2 * perHit(P, def);
   const atk = R(P.def) + 2;
   return { hp, atk, def };
 }
 function beetle(P, t) {           // 甲虫：3~4 回合，堆防可零伤
   const rounds = t < 0.35 ? 2 : 4;
-  const def = Math.max(0, R(P.atk) - 10);
-  const hp = 2 * rounds;
+  const def = foeDef(P);
+  const hp = rounds * perHit(P, def);
   const atk = R(P.def) + 2;
   return { hp, atk, def };
 }
 function mage(P, t) {             // 法师：magic 无视防御，2~3 回合，每回合约 5% 上限
   const rounds = t < 0.5 ? 2 : 3;
   const per = Math.max(1, Math.round(P.hp * 0.05));
-  const def = Math.max(0, R(P.atk) - 10);
-  const hp = 2 * rounds;
+  const def = foeDef(P);
+  const hp = rounds * perHit(P, def);
   return { hp, atk: per, def, trait: 'magic' };
 }
 function golem(P, t) {            // 石像：solid 回合数 = 血量，防过攻即零伤
@@ -77,8 +88,8 @@ function golem(P, t) {            // 石像：solid 回合数 = 血量，防过�
   return { hp, atk, def, trait: 'solid' };
 }
 function bruiser(P, t) {          // 拳手：double 连击，4 回合，碰不得
-  const def = Math.max(0, R(P.atk) - 10);
-  const hp = 2 * 4;
+  const def = foeDef(P);
+  const hp = 4 * perHit(P, def);
   const atk = R(P.def) + 3;
   return { hp, atk, def, trait: 'double' };
 }

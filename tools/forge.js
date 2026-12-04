@@ -264,8 +264,12 @@ function render(plan, opts) {
   });
   addVaults(g, plan, errs);
   autoPlace(g, plan, errs);
-  addSecret(g, plan, errs);
+  // Boss 先落位（它守的是离上楼最近的那个咽喉），闸门再补其余咽喉——
+  // 反过来会让普通怪占掉 Boss 位，把 Boss 挤到半路上去。
   anchorBoss(g, plan, errs);
+  anchorGates(g, plan, errs);
+  addSecret(g, plan, errs);
+  stairBypass(g, plan, errs);
   // 作者声明必须活到最后（2026-12-02）：
   // 上面三个自动阶段都直接往 `g[][]` 里写，谁后写谁赢，而且一声不响——
   // 钟塔第 5 层就这么丢了设计稿上那扇红门（`put:{r:[[3,4]]}` 被 vault 的金币袋盖掉），
@@ -287,6 +291,59 @@ function render(plan, opts) {
     if (g[y] && g[y][x] !== ch) errs.push(`${ch}(${x},${y}) 被自动放置覆盖成了 '${g[y][x]}'`);
   });
   return { map: g.map((r) => r.join('')), errs };
+}
+
+// 楼梯不许把走廊劈开（2026-12-04 用户：「不要每次进新一层都弹窗问，点了就直接进」）。
+// 89 个楼梯里有 9 个是**横向割点**——它站在一层唯一那条走廊正中，踩上去就换层，
+// 于是这层的左右两半被它切断（上一版为此加过一次确认框，结果 80 个正常楼梯陪绑）。
+// 现在改成：踩上就换层，把那 9 个楼梯挪进旁边的墙格做成凹龛，走廊那格还回地板。
+// 唯一的判据是**挪完以后左右还通不通**，不认坐标、也不要求凹龛是个死胡同——
+// 楼梯站在墙洞里就不再占走廊，它背后连着什么都无所谓。
+function stairBypass(g, plan, errs) {
+  const walk = (c) => c !== undefined && c !== '#' && c !== 'x';
+  const isCut = (x, y) => {
+    // 只有「左右两侧都能走、而它们只靠这一格相连」才算横向割点；
+    // 竖井里的楼梯（左右是墙）本来就不切走廊，跳过。
+    if (!walk(g[y][x - 1]) || !walk(g[y][x + 1])) return false;
+    const keep = g[y][x];
+    g[y][x] = '#';
+    const seen = reach(g, x - 1, y);
+    g[y][x] = keep;
+    return !seen[y][x + 1];
+  };
+  for (let y = 1; y < ROWS - 1; y++) {
+    for (let x = 1; x < COLS - 1; x++) {
+      const ch = g[y][x];
+      if (ch !== 'u' && ch !== 'n') continue;
+      if (!isCut(x, y)) continue;
+      // 候选：水平两格（直接平移），再看斜上/斜下（转角凹龛）。
+      // 斜格要求它的水平邻格是人能站的走廊，否则挖出来自己也到不了。
+      const cands = [];
+      for (const dx of [1, -1]) cands.push([x + dx, y, null]);
+      for (const dx of [1, -1]) for (const dy of [1, -1]) cands.push([x + dx, y + dy, [x + dx, y]]);
+      let done = false;
+      for (const [nx, ny, via] of cands) {
+        if (ny < 1 || ny > ROWS - 2 || nx < 1 || nx > COLS - 2) continue;
+        if (g[ny][nx] !== '#') continue;
+        if (via && !walk(g[via[1]][via[0]])) continue;
+        // 试挖：挪过去，看看走廊左右还通不通（以及新格能不能走到）
+        g[ny][nx] = ch;
+        g[y][x] = '.';
+        const ok = reach(g, x - 1, y)[y][x + 1] && reach(g, x - 1, y)[ny][nx];
+        if (ok) {
+          if (plan.exit && plan.exit[0] === x && plan.exit[1] === y) plan.exit = [nx, ny];
+          if (plan.entry && plan.entry[0] === x && plan.entry[1] === y) plan.entry = [nx, ny];
+          done = true;
+          break;
+        }
+        // 回滚
+        g[ny][nx] = '#';
+        g[y][x] = ch;
+      }
+      if (!done) errs.push(`楼梯 (${x},${y}) 是横向割点，四周没有能挪成凹龛的墙格`);
+      else x++;
+    }
+  }
 }
 
 // Boss 必须守咽喉（2026-12-04）：Boss 原来是 `put` 死坐标，六版地图之后那格早就不是割点——
@@ -347,17 +404,271 @@ function anchorBoss(g, plan, errs) {
   plan._bossFrom = old || null;
 }
 
-// ---------- 自动放置：杂兵 / 药水 / 金币 ----------
+// ---------- 闸门：主路上必须站着怪（2026-12-04）----------
+//
+// 为什么重写这一层：以前 autoPlace 有一条规则「不放割点——保证任何一只怪都不焊死主路」。
+// 本意是别把玩家卡死，实际结果正好反过来：**每只普通怪天生都能绕开**，于是 45 层里
+// 26 层可以一只怪不打直接上楼（平均必打 0.67 只）。玩家看到的是一条空走廊直通楼梯，
+// 右边一屋子怪全是装饰。经典魔塔不是这样运作的：怪就是过路费，绕开是例外，不是常态。
+//
+// 现在分两类怪，各管一件事：
+//   ① filler（auto 摆的）：仍在袋子里、走廊边，负责「绕路能拿到的资源」；
+//   ② gate（这里摆的）：**必须站在割点上**，删掉它入口到上楼就断。
+// 每层默认 2 个闸门（BOSS 层 1 个，第一层 1 个）。闸门不是新加的怪——是**把一只 filler
+// 从袋子里挪到咽喉上**，总数和数值曲线都不变，只改站位。
+//
+// 为什么不用最小割：入口本身常常是一条死胡同（第 2 层入口 (1,13) 只有一个邻居），
+// 最小割会选「入口上方那格」把玩家堵死在门口——数学上对，玩起来是灾难。
+// 改用「枚举 1-割 / 2-割 + 按位置打分」：
+//   · 1-割 = 真割点，一层有 1~12 个，优先；
+//   · 没有 1-割（纯环，两条平行道）= 2-割，两条道各堵一只，玩家选哪条都要交一次税；
+//   · 割完要求「入口侧还剩 ≥20% 的地面」，否则这刀切在门口，丢掉重选。
+const MON_CH = 'ABCDEFGHIVRtiz{}eq,:;wg[]^_`%+-=*123456';
+const isMon = (c) => MON_CH.indexOf(c) >= 0;
+const INF_D = 9999;
+// 强度表：越硬的怪越先放，而 cand 是按「离出入口远」排的 —— 于是强怪自然落在深处，
+// 弱怪补在近处。这是经典魔塔的「越往上越难」，不是把数值都堆在最后一层。
+// 强度表：越硬的怪越先放，而 cand 是按「离出入口远」排的 —— 于是强怪自然落在深处，
+// 弱怪补在近处。这是经典魔塔的「越往上越难」，不是把数值都堆在最后一层。
+// 2026-12-04：改成按 data 里的实际数值排序（score = hp/2 + atk + def）。
+// 旧表是手写的，漏了 ` % + - = * [ ] ^ _ 这些——它们按 0 处理，闸门就专挑最硬的怪去守路
+// （第 31 层把 40/17/26 的刻痕兽放到关卡上，玩家 30 攻打它要 10 回合，直接卡死）。
+const POWER = {
+  G: 3, A: 3, B: 4, t: 4, e: 6, C: 8, W: 8, D: 10, w: 11, ':': 12,
+  E: 13, i: 13, q: 13, ',': 13, F: 14, '{': 14, g: 15, '`': 15, I: 17, H: 19,
+  V: 19, '[': 21, '*': 24, '^': 25, '2': 25, R: 25, z: 27, '%': 28, '3': 31, ']': 32,
+  ';': 39, '}': 41, N: 45, '7': 46, '8': 49, '-': 49, '_': 59, Z: 59, '+': 63,
+  '9': 69, '1': 70, '4': 79, Y: 81, '6': 92, '5': 99, '=': 112, U: 175,
+};
+
+function bfsDist(g, src) {
+  const d = Array.from({ length: ROWS }, () => new Array(COLS).fill(INF_D));
+  const q = [src]; d[src[1]][src[0]] = 0;
+  while (q.length) {
+    const [x, y] = q.shift();
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nx = x + dx; const ny = y + dy;
+      if (nx < 0 || ny < 0 || nx >= COLS || ny >= ROWS) continue;
+      if (g[ny][nx] === '#' || d[ny][nx] < INF_D) continue;
+      d[ny][nx] = d[y][x] + 1; q.push([nx, ny]);
+    }
+  }
+  return d;
+}
+// 0-1 BFS：踩到怪 +1，踩到空地 +0。返回值 = 这层「最少要杀几只」。
+function minFights(g, entry, exit) {
+  const dist = Array.from({ length: ROWS }, () => new Array(COLS).fill(INF_D));
+  const dq = [entry]; dist[entry[1]][entry[0]] = 0;
+  while (dq.length) {
+    const [x, y] = dq.shift();
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nx = x + dx; const ny = y + dy;
+      if (nx < 0 || ny < 0 || nx >= COLS || ny >= ROWS) continue;
+      if (g[ny][nx] === '#') continue;
+      const c = isMon(g[ny][nx]) ? 1 : 0;
+      if (dist[ny][nx] > dist[y][x] + c) {
+        dist[ny][nx] = dist[y][x] + c;
+        if (c === 0) dq.unshift([nx, ny]); else dq.push([nx, ny]);
+      }
+    }
+  }
+  return dist[exit[1]][exit[0]];
+}
+const reachable = (g, from, to) => bfsDist(g, from)[to[1]][to[0]] < INF_D;
+
+function passable(g) {
+  let n = 0;
+  for (let y = 1; y < ROWS - 1; y++) for (let x = 1; x < COLS - 1; x++) if (g[y][x] !== '#') n++;
+  return n;
+}
+
+// 枚举割集：1-割 → 2-割 → 3-割（三通道大厅）。一次 BFS 同时算「通不通」和「入口侧多大」。
+// 上限 3 是有理由的：割集越大，为了 +1 次必打要牺牲的怪越多，超过 3 就不值得，该改布局。
+function enumCuts(g, entry, exit, forbid, areaFloor) {
+  const cand = [];
+  for (let y = 1; y < ROWS - 1; y++) {
+    for (let x = 1; x < COLS - 1; x++) {
+      if (g[y][x] !== '.' || forbid.has(x + ',' + y)) continue;
+      if (x === entry[0] && y === entry[1]) continue;
+      if (x === exit[0] && y === exit[1]) continue;
+      cand.push([x, y]);
+    }
+  }
+  const probe = (set) => {
+    for (const [x, y] of set) g[y][x] = '#';
+    const d = bfsDist(g, entry);
+    for (const [x, y] of set) g[y][x] = '.';
+    if (d[exit[1]][exit[0]] < INF_D) return null;      // 绕得过去，不是割
+    let a = 0;
+    for (let y = 1; y < ROWS - 1; y++) for (let x = 1; x < COLS - 1; x++) if (d[y][x] < INF_D) a++;
+    return a >= areaFloor ? a : null;
+  };
+  for (let i = 0; i < cand.length; i++) {
+    const area = probe([cand[i]]);
+    if (area) return [{ cells: [cand[i]], area }];
+  }
+  const pairs = [];
+  for (let i = 0; i < cand.length; i++) {
+    for (let j = i + 1; j < cand.length; j++) {
+      const area = probe([cand[i], cand[j]]);
+      if (area) pairs.push({ cells: [cand[i], cand[j]], area });
+    }
+  }
+  if (pairs.length) return pairs;
+  const triples = [];
+  for (let i = 0; i < cand.length; i++) {
+    for (let j = i + 1; j < cand.length; j++) {
+      for (let k = j + 1; k < cand.length; k++) {
+        const area = probe([cand[i], cand[j], cand[k]]);
+        if (area) triples.push({ cells: [cand[i], cand[j], cand[k]], area });
+      }
+    }
+  }
+  return triples;
+}
+
+// 上楼口收成单入口（2026-12-04）：楼梯如果在一条 2 格宽的道里，任何怪都守不住——
+// 玩家从另一边绕进来就完事了。经典魔塔的楼梯永远是死路尽头：走到底，才能上去。
+// 做法：逐个把上楼格的邻居改回墙，每改一格都验「全层仍连通」；改不动就停（不硬来）。
+function narrowExit(g, entry, exit, errs) {
+  for (let pass = 0; pass < 4; pass++) {
+    const nb = [];
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nx = exit[0] + dx; const ny = exit[1] + dy;
+      if (!g[ny] || g[ny][nx] === '#' || g[ny][nx] === undefined) continue;
+      nb.push([nx, ny]);
+    }
+    if (nb.length <= 1) return;
+    let walled = false;
+    for (const [nx, ny] of nb) {
+      if (g[ny][nx] !== '.') continue;                    // 只封空地，不带道具/门/怪一起埋
+      g[ny][nx] = '#';
+      const d = bfsDist(g, entry);
+      let ok = d[exit[1]][exit[0]] < INF_D;
+      if (ok) {
+        for (let y = 1; y < ROWS - 1 && ok; y++) {
+          for (let x = 1; x < COLS - 1; x++) if (g[y][x] !== '#' && d[y][x] >= INF_D) { ok = false; break; }
+        }
+      }
+      if (ok) {
+        // 收窄之后剩下的那一个入口不能是「会弹遮罩的格子」（商店/祭坛/路遇/剧情 NPC）。
+        // 否则玩家每次上楼都得先关一次弹窗——第 30 层就这么把摊主焊在楼梯口上了。
+        const rest = [];
+        for (const [ax, ay] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const mx = exit[0] + ax; const my = exit[1] + ay;
+          if (g[my] && g[my][mx] !== '#' && g[my][mx] !== undefined) rest.push(g[my][mx]);
+        }
+        if (rest.length === 1 && 'M&?!OQ'.indexOf(rest[0]) >= 0) ok = false;
+      }
+      if (ok) { walled = true; break; }
+      g[ny][nx] = '.';
+    }
+    if (!walled) return;
+  }
+  errs.push('narrowExit：上楼口收不到 1 格宽（还留着 2 个以上入口）');
+}
+
+// 把一只 filler 挪到 (x,y)：挑**最弱**的那只（闸门要打得过），同强度里挑离目标最远的
+// （别把两只闸门从同一个袋子里抽走）。返回是否成功。
+function moveFillerTo(g, plan, x, y) {
+  const list = plan._auto || [];
+  let best = -1; let bestKey = null;
+  for (let i = 0; i < list.length; i++) {
+    const [ax, ay, ch] = list[i];
+    if (g[ay][ax] !== ch) continue;
+    const d = Math.abs(ax - x) + Math.abs(ay - y);
+    if (d < 3) continue;
+    const key = [(POWER[ch] || 0), -d];
+    if (!bestKey || key[0] < bestKey[0] || (key[0] === bestKey[0] && key[1] < bestKey[1])) {
+      best = i; bestKey = key;
+    }
+  }
+  if (best < 0) return false;
+  const [ax, ay, ch] = list[best];
+  g[ay][ax] = '.';
+  g[y][x] = ch;
+  list.splice(best, 1);
+  return true;
+}
+
+function anchorGates(g, plan, errs) {
+  const need = plan.gateN != null ? plan.gateN
+    : (plan.boss ? 1 : (plan.id === 'rust-1' ? 1 : 2));
+  if (need <= 0) return;
+  let entry = null; let exit = null;
+  for (let y = 0; y < ROWS; y++) {
+    for (let x = 0; x < COLS; x++) {
+      const c = g[y][x];
+      if ((c === 'n' || c === '@') && !entry) entry = [x, y];
+      if (c === 'u' && !exit) exit = [x, y];
+    }
+  }
+  if (!exit && Array.isArray(plan.gate)) exit = plan.gate;
+  // 终局层（第 46 层）没有上楼砖：这一层不需要守楼梯，直接跳过。
+  if (!exit) return;
+  if (!entry) { errs.push('anchorGates：找不到入口'); return; }
+  narrowExit(g, entry, exit, errs);
+  plan._gateAt = [];
+  const total = passable(g);
+  let guard = 0;
+  while (minFights(g, entry, exit) < need && guard++ < 6) {
+    const dE = bfsDist(g, entry);
+    const maxD = dE[exit[1]][exit[0]];
+    // 入口 4 格内不设卡；已有闸门 3 格内不重复（两只闸门贴在一起等于一只）
+    const forbid = new Set();
+    for (let y = 1; y < ROWS - 1; y++) {
+      for (let x = 1; x < COLS - 1; x++) {
+        if (Math.abs(x - entry[0]) + Math.abs(y - entry[1]) <= 3) forbid.add(x + ',' + y);
+      }
+    }
+    (plan._gateAt || []).forEach(([gx, gy]) => {
+      for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) forbid.add((gx + dx) + ',' + (gy + dy));
+    });
+    const cuts = enumCuts(g, entry, exit, forbid, Math.max(6, Math.floor(total * 0.2)));
+    if (!cuts.length) { errs.push('anchorGates：这层找不到能设卡的位置（需要 wall 封一条平行通道）'); break; }
+    // 均匀铺开：第 k 个闸门落在全程的 (k+1)/(need+1) 处；同深度优先「路口」（三面能走）
+    const ideal = maxD * ((plan._gateAt.length + 1) / (need + 1));
+    const score = ({ cells, area }) => {
+      let s = 0;
+      for (const [x, y] of cells) {
+        let deg = 0;
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          if (g[y + dy] && g[y + dy][x + dx] && g[y + dy][x + dx] !== '#') deg++;
+        }
+        s += Math.abs(dE[y][x] - ideal) - (deg >= 3 ? 1.5 : 0);
+      }
+      // 割完入口侧剩太少 = 把人堵在门口；剩太多 = 等于在楼梯口收税，两种都扣分
+      if (area < total * 0.2) s += 50;
+      return s;
+    };
+    const pick = cuts.sort((a, b) => score(a) - score(b))[0];
+    let moved = 0;
+    for (const [x, y] of pick.cells) {
+      if (!moveFillerTo(g, plan, x, y)) {
+        const cnt = {};
+        (plan._auto || []).forEach(([, , ch]) => { cnt[ch] = (cnt[ch] || 0) + 1; });
+        const ch = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0] || 't';
+        g[y][x] = ch;
+      }
+      plan._gateAt.push([x, y]);
+      moved++;
+    }
+    if (!moved) break;
+  }
+}
+
 // 46 层每层十来个元素，全写死坐标既慢、换布局时又一整片失效。
 // 关键元素（门/钥匙/Boss/遗物/楼层）仍然手写——那是设计；杂兵与补给交给规则：
 //   ① 贴墙优先（贴墙的怪像在守，站路中间的像在堵）；
-//   ② 不放割点（删掉这格会断路的格）——保证任何一只怪都不焊死主路；
+//   ② 这里只摆 filler：**避开割点**，这些怪负责「绕路/清袋子的收益」，允许被绕开。
+//      主路上的闸门由 anchorGates 另外摆——它专挑割点。两条规则分家，别再合成一条。
 //   ③ 离入口/门/钥匙/宝箱至少 2 格；同一只怪四周 1 格不再放东西（别挤成一坨）；
 //   ④ sym 层成对放（左右镜像）——对称是「看得出设计过」最便宜的办法。
 function autoPlace(g, plan, errs) {
   const specs = plan.auto || {};
   const keys = Object.keys(specs);
   if (!keys.length) return;
+  plan._auto = plan._auto || [];
   // & = 剧情 NPC（长公主薇洛）：自动摆杂兵时要当成「交互点」一起避开，
   // 否则凹龛里会先站一只锈鼠，薇洛说完话没地方退。
   const KEYCH = 'un@yrkLOQSXMKJTv!&';
@@ -431,7 +742,8 @@ function autoPlace(g, plan, errs) {
     if (isCut(x, y)) return false;
     if (isPocketMouth(x, y)) return false;
     g[y][x] = ch;
-    // 只把「自己 + 十字四邻」标成已占，不再占满 3×3。
+    // 记下来：anchorGates 只会挪这些「机器摆的」怪；put/at 里的怪是设计，不许动。
+    if (isMon(ch)) plan._auto.push([x, y, ch]);
     // 2026-12-01 密度重做：3×3 互斥下每层最多摆 8~9 个元素就满（70 格地板 ÷ 9），
     // 而经典魔塔每层要 15~20 个元素。缩到十字四邻后能摆 15~18 个，仍有留白不显得挤。
     if (!isItemCh) {
@@ -439,15 +751,8 @@ function autoPlace(g, plan, errs) {
     }
     return true;
   };
-  // 强度表：越硬的怪越先放，而 cand 是按「离出入口远」排的 —— 于是强怪自然落在深处，
-  // 弱怪补在近处。这是经典魔塔的「越往上越难」，不是把数值都堆在最后一层。
-  // 表里没有的字符按 0 处理（药水/金币这类不是怪，不受顺序影响）。
-  const POWER = {
-    A: 1, B: 2, C: 3, t: 1, i: 2, z: 3, e: 3, q: 4,
-    D: 5, E: 6, W: 5, F: 7, H: 8, V: 8,
-    I: 9, R: 10, 1: 10, 2: 10, 3: 10, 4: 11, 5: 12, 6: 12, '7': 20, '8': 20, '9': 20, N: 21, Z: 21, Y: 21, U: 22,
-  };
   // 先按强度降序排一遍字符，再逐个放；同一字符内部仍按 cand 顺序（远处优先）。
+  // 强度表 POWER 在文件上方（闸门也用同一张表挑「最弱的那只」去守路）。
   const order = keys.slice().sort((a, b) => (POWER[b] || 0) - (POWER[a] || 0));
   order.forEach((ch) => {
     let left = specs[ch];
