@@ -2,7 +2,7 @@
 
 > **用途**：给任何新会话/新代理照着执行——把 `D:/lhui/TowerMates` 最新代码发布成「再生魔塔」微信小游戏的体验版，并持续迭代。
 > **账号**：再生魔塔（AppID `wx5a8d5df3a36cdbdb`）· 个人主体 · **小游戏**类目（不是小程序！）
-> **最后验证**：2026-12-04 21:02，v0.1.7 已上传并可扫（源码 81ac5d4「小数值世界」＝ Web/APK build `b3ddefbca4` 同一份代码；包体 630 KB）
+> **最后验证**：2026-12-04 21:29，v0.1.8 已上传并可扫（标题/选塔/立誓三屏按 CSS 复原；包体 1.13MB，含首屏底图 479KB）
 
 ---
 
@@ -42,20 +42,26 @@ D:/lhui/TowerMates/               ← 游戏真源码（H5 版，21 个 JS，≈
 等浏览器 API，让 21 个 H5 源文件「以为」自己跑在浏览器里，零改动执行。
 游戏棋盘本来就由 `render.js` 的 canvas 绘制，所以**进塔后的游戏画面是真游戏**。
 标题屏/选塔页/立誓页原版是 DOM+CSS，shim 没有样式引擎，由 `main-entry.js` 的
-`paintTitle()/paintOverlays()` 直接在 canvas 上手绘替代（这就是「封面是素版」的原因）。
+`paintTitle()/paintTowerScreen()/paintVowScreen()` 在 canvas 上**照 CSS 重画**。
 
-### 0.3 当前已知边界（v0.1.6 状态）
+⚠️ 这意味着 **H5 首屏一改，这里就得跟着改**（换图/改字号/改文案/改菜单项/改卡结构）。
+v0.1.8 起三屏都已按 `css/style.css` 的 `.ts-*` / `.tw-card` / `.vow-card` 逐项对齐，
+不再是「素版占位」；判断标准见 §3.5 的版式量具，改完必须出图看一眼。
+
+### 0.3 当前已知边界（v0.1.8 状态）
 
 | 部分 | 状态 |
 |---|---|
-| 标题屏（canvas 手绘版） | ✅ 可显示可点击 |
-| 点「进入塔门」→ 选塔页（canvas 卡片） | ✅ Node 端到端验证通过 |
-| 点塔卡 → 立誓页 → 点誓约 → 引擎开局 | ✅ Node 端到端验证通过（Engine.state() STARTED） |
+| 标题屏（canvas 复原：真底图 one-ember.jpg + 熔金标题 + 开始游戏） | ✅ 版式量具出图核对过 |
+| 点「开始游戏」→ 选塔页（四塔卡，塔色/状态/锁态都按 CSS 画） | ✅ |
+| 点塔卡 → 立誓页（路径 3 条 + 助力 5 条，含 ✦ 价目与锁态） | ✅ |
+| 点誓约 → 引擎开局 | ✅ Node 端到端验证通过（Engine.state() floor=0） |
 | 进塔后棋盘渲染（render.js 接管） | ⏳ 待真机确认 |
+| **图片资产** | ⚠️ 包内只有 `assets/title/one-ember.jpg`（首屏那一张，build.js 拷入）。CG 34 张 6.5MB、小人位图 162 张 836KB 都**还没进包**，主包 4MB 上限装不下，要走分包 |
 | 触摸走路（touch.js 手势） | ⏳ 待适配验证（touch.js 监听的是 canvas 的 DOM 事件，shim 需路由） |
 | 音效/音乐 | ❌ AudioContext 是空壳静音，待换 wx.createInnerAudioContext |
 | 好友榜（开放数据域） | ⏳ 子域代码在 wechat/wxgame/openDataContext/，未联调 |
-| DOM 面板类 UI（商店/图鉴/设置/结算等 16 屏） | ❌ 未画 canvas 版，需要逐屏补（参考 port-plan §七） |
+| DOM 面板类 UI（商店/图鉴/设置/对白/战斗/结算等 16 屏） | ❌ 未画 canvas 版，需要逐屏补（参考 port-plan §七） |
 
 ---
 
@@ -118,6 +124,25 @@ node D:/lhui/TowerMates/wechat/ci/smoke-game.js
 
 ⚠️ 断言顺序坑：塔卡/誓约一点下去浮层就换，**要先读当前 overlay 的 show 再点下一步**，反过来读会拿到 false 假红。
 
+### 3.5 版式量具（改完 canvas 屏必须看这一眼）
+
+小游戏里 DOM+CSS 全不生效，标题/选塔/立誓都是 canvas 重画的 —— 改完不上真机根本看不出对错。
+
+```bash
+node tools/wxgame-shot.js                 # 出 title / tower / vow 三张
+node tools/wxgame-shot.js --stage=title   # 只出一张
+# 产物：.workbuddy/wxgame-<stage>.png
+```
+
+原理：浏览器 + `wx` 替身跑同一份 `main-entry.js`，再把画面截下来。
+踩过的三个坑都写在 `tools/wxgame-shot/mock.js` 里，别删注释：
+
+| 坑 | 症状 | 原因 |
+|---|---|---|
+| `window.document` 只读 | 游戏代码拿到 null，整包加载期抛错 | 浏览器里 `g.document = shim.document` 被静默丢弃 → 量具用函数形参把 `document/window` 遮住 |
+| `window.location` 有 setter | 整页变成 `ERR_FILE_NOT_FOUND`，标题是 `[object Object]` | `g.location = shim.location` 在浏览器里等于导航到 `[object Object]` → 用 Proxy 吞掉 |
+| `<base href>` + `file://` | 整页 `ERR_FILE_NOT_FOUND` | headless Chrome 不接受；路径改写交给 `mock.js` 的 `assetPath()` |
+
 ---
 
 ## 4. 预览码 vs 体验版二维码（给用户扫码用哪个）
@@ -168,6 +193,9 @@ node D:/lhui/TowerMates/wechat/ci/smoke-game.js
 | `parentElement` 缺失 | 同上 | Elem getter 已挂 |
 | innerHTML 动态卡片点不到 | 点了没反应 | queryAllIn 惰性建树 + 实例缓存（_dynChildren）+ 热区存 Elem 引用 |
 | 卡在微信启动页 | logo 转圈不进 | 主 canvas 没有首笔绘制；`paintTitle()` 必须在 bundle 加载后立即执行 |
+| 封面只有黑底+渐变 | 底图永远不出现 | 包内没有 `assets/title/one-ember.jpg`：build.js 要拷（小游戏只认包内相对路径） |
+| 图片一律加载失败 | CG/小人/立绘全是空白 | ① `document.createElement('canvas')` 造的假元素不能 drawImage；② H5 的 `?v=build` 缓存串在包内路径上会 404 → shim 的 `makeImage` 统一剥 query，`Image` 直接返**原生** `wx.createImage()` |
+| 选塔/立誓卡面空白 | 只有边框没文字 | 两组卡模板不同：路径卡是 `.vp-name/.vp-desc`，助力卡是 `.vc-name/.vc-desc/.vc-unlock`——只抠 vp-* 就会漏掉助力那 5 张 |
 
 ---
 

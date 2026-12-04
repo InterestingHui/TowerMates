@@ -16,12 +16,33 @@ const SHIELD = {
   onTouchStart() {}, onTouchMove() {}, onTouchEnd() {},
   getStorageSync: () => '', setStorageSync() {}, removeStorageSync() {}, clearStorageSync() {},
   getImageInfo: (o) => o.fail && o.fail(new Error('no image in smoke')),
+  // 小游戏原生 createImage：Node 里没法真解码，给一个「赋 src 即 onload、报个尺寸」的假图
+  createImage: () => {
+    const im = { width: 0, height: 0, onload: null, onerror: null };
+    let v = '';
+    Object.defineProperty(im, 'src', {
+      get: () => v,
+      set: (nv) => {
+        v = nv;
+        setTimeout(() => {
+          if (typeof v === 'string' && v.indexOf('assets/title/') === 0) { im.width = 1536; im.height = 2205; if (im.onload) im.onload(); }
+          else if (im.onerror) im.onerror(new Error('404 ' + v));
+        }, 0);
+      },
+    });
+    return im;
+  },
   getOpenDataContext: () => null,
 };
 
-// 万能 canvas 上下文：任何属性/方法都返回自身，setter 吞掉
+// 万能 canvas 上下文：任何属性/方法都返回自身，setter 吞掉。
+// 例外：measureText 必须回数字宽度，否则 canvas 里的排版计算（字距/居中）会拿代理对象去算。
 const chain = new Proxy(function () {}, {
-  get: (t, p) => (typeof p === 'symbol' ? undefined : chain),
+  get: (t, p) => {
+    if (typeof p === 'symbol') return undefined;
+    if (p === 'measureText') return () => ({ width: 8 });
+    return chain;
+  },
   set: () => true,
   apply: () => chain,
 });
@@ -45,15 +66,27 @@ const tap = (x, y) => touchEndHandlers.forEach((h) => h({ changedTouches: [{ cli
 const doc = () => globalThis.document;
 
 const show = (id) => doc().getElementById(id).classList.contains('show');
+// 按「当前这屏的真实热区」点，不写死坐标（布局一改就对不上）
+const box = (kind, i) => {
+  const all = globalThis.__TM_HITBOXES__ ? globalThis.__TM_HITBOXES__() : {};
+  const list = all[kind] || [];
+  return list[i || 0] || null;
+};
+const tapBox = (kind, i) => {
+  const b = box(kind, i);
+  if (!b) return null;
+  tap(b.x + b.w / 2, b.y + b.h / 2);
+  return b;
+};
 
 setTimeout(() => {
-  tap(195, 844 * 0.72 + 26);   // 标题页「进入塔门」
+  if (!tapBox('title')) { console.error('SMOKE_FAIL 标题屏没有热区（paintTitle 没跑？）'); process.exit(1); }
   setTimeout(() => {
     const towerOk = show('towerOverlay');
-    tap(195, 844 * 0.20 + 48); // 选塔页第一张塔卡
+    tapBox('tower', 0); // 选塔页第一张塔卡
     setTimeout(() => {
       const vowOk = show('vowOverlay');
-      tap(195, 844 * 0.24 + 55); // 立誓页第一条誓约
+      tapBox('vow', 0);   // 立誓页第一条誓约
       setTimeout(() => {
         const s = globalThis.window.Engine && globalThis.window.Engine.state && globalThis.window.Engine.state();
         console.log('选塔页:', towerOk ? 'OK' : 'FAIL',
@@ -63,4 +96,4 @@ setTimeout(() => {
       }, 600);
     }, 500);
   }, 600);
-}, 900);
+}, 1000);

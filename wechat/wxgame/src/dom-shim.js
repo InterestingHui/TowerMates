@@ -371,12 +371,16 @@
     decodeAudioData() { return Promise.resolve({ getChannelData() { return new Float32Array(0); } }); }
   }
 
-  // ---------- Image stub ----------
-  class WxImage {
+  // ---------- Image ----------
+  // 关键：必须返回「能被 ctx.drawImage 画」的对象。早先这里是自造 stub（只报 width/height），
+  // 结果所有 drawImage 画出来都是空白——封面、CG、小怪位图全都没了。
+  // 小游戏原生 wx.createImage() 返回的就是真正的 Image：赋 src 即按包内相对路径加载。
+  // 另一个坑：H5 给所有图片拼了 '?v=build' 做缓存击穿，包内路径带 query 会直接加载失败，
+  // 所以本地路径一律把 query 摘掉（http(s) 的保留，交给 CDN）。
+  class WxImageStub {                       // 没有 wx.createImage 的环境（Node 冒烟）
     constructor() { this._src = ''; this.width = 0; this.height = 0; this.onload = null; this.onerror = null; }
     set src(v) {
       this._src = v;
-      // 小游戏：wx.getImageInfo 拉本地/远程图。异步回 onload/onerror
       try {
         wx.getImageInfo({
           src: v,
@@ -386,6 +390,29 @@
       } catch (e) { if (this.onerror) this.onerror(e); }
     }
     get src() { return this._src; }
+  }
+  function stripVersion(p) {
+    const s = String(p);
+    if (/^https?:\/\//i.test(s) || /^(data|wxfile|blob):/i.test(s)) return s;
+    const q = s.indexOf('?');
+    return q < 0 ? s : s.slice(0, q);
+  }
+  // new Image() 必须拿到原生对象 → 用工厂 + 包装作用域里的 setter 无法做到，
+  // 直接给一个「返回对象」的构造函数（new F() 返回对象时以返回值为准）。
+  function makeImage() {
+    const native = (typeof wx !== 'undefined' && typeof wx.createImage === 'function') ? wx.createImage() : new WxImageStub();
+    try {
+      // src 的 setter 可能挂在实例上，也可能挂在原型上，两处都找。
+      // 注意：必须 bind 原生 getter/setter，不能在自己的 setter 里读 inner.src ——
+      // inner 就是 native 自己，那样会无限递归。
+      const ownD = Object.getOwnPropertyDescriptor(native, 'src');
+      const d = ownD || Object.getOwnPropertyDescriptor(Object.getPrototypeOf(native) || {}, 'src');
+      if (d && typeof d.get === 'function' && typeof d.set === 'function') {
+        const g = d.get.bind(native), s = d.set.bind(native);
+        Object.defineProperty(native, 'src', { configurable: true, get: g, set: (v) => s(stripVersion(v)) });
+      }
+    } catch (e) {}
+    return native;
   }
 
   // ---------- 安装 ----------
@@ -400,7 +427,7 @@
     installAudioClasses() {
       windowShim.AudioContext = NullAudioContext;
       windowShim.webkitAudioContext = NullAudioContext;
-      windowShim.Image = WxImage;
+      windowShim.Image = makeImage;
     },
     querySelector(sel, root) { return queryIn(root || documentShim.body, sel); },
     querySelectorAll(sel, root) { const out = []; queryAllIn(root || documentShim.body, sel, out); return out; },

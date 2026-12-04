@@ -1,0 +1,105 @@
+// 小游戏环境在浏览器里的最小替身：只够 main-entry + bundle 跑起来、把 canvas 画出来。
+// 用途：tools/wxgame-shot.js 用它把「小游戏版」的标题/选塔/立誓屏渲染成图片验收。
+// 注意：这不是真机环境，尺寸/DPR/字体都是桌面 Chrome 的，看的是版式不是像素级一致。
+(function () {
+  // 真身先存下来：main-entry 之后会把 window.Image 换成 makeImage（→ wx.createImage），
+  // 这时候再 new Image() 就是自己调自己（无限递归）。
+  var NativeImage = window.Image;
+  var DESIGN = { w: 390, h: 844, dpr: 2 };
+  var canvases = [];
+  var handlers = { start: [], move: [], end: [] };
+
+  // 真机的 wx canvas 对「非图片」的 drawImage 参数是静默画不出来，Chrome 会直接抛错。
+  // 量具按真机行为对齐，否则 shim 造出来的假 canvas 元素（余烬光点等）会把整包打挂。
+  var __origDrawImage = CanvasRenderingContext2D.prototype.drawImage;
+  CanvasRenderingContext2D.prototype.drawImage = function (img) {
+    var ok = img && (img instanceof NativeImage || img instanceof HTMLCanvasElement ||
+      (typeof ImageBitmap !== 'undefined' && img instanceof ImageBitmap) ||
+      (typeof HTMLVideoElement !== 'undefined' && img instanceof HTMLVideoElement));
+    if (!ok) return;
+    return __origDrawImage.apply(this, arguments);
+  };
+
+  // 小游戏全局对象：main-entry 里 `GameGlobal || globalThis` 是裸标识符，浏览器里不存在会直接抛错。
+  // 但不能直接给 window —— main-entry 会写 `g.location = shim.location`，
+  // 而 window.location 有 setter，赋值在浏览器里等于「导航到 [object Object]」，
+  // 整页立刻变成 ERR_FILE_NOT_FOUND（这个坑排查了很久）。所以用 Proxy 吞掉 location/document 的写。
+  window.GameGlobal = new Proxy(window, {
+    get: function (t, p) { return t[p]; },
+    set: function (t, p, v) {
+      // location / document / window 在真 window 上是不可写不可配置的：按 Proxy 不变量必须返回 false，
+      // 返回 false 在非严格模式下就是「静默失败」——正是我们要的（写 location 会触发导航）。
+      // location 必须无条件吞掉：它有 setter（[PutForwards=href]），真赋值就等于导航
+      if (p === 'location') return true;
+      var d = Object.getOwnPropertyDescriptor(t, p);
+      if (d && d.configurable === false) {
+        // accessor（window.window / location / document）：没有 setter 就不能算写成功
+        if (!('value' in d) && typeof d.set !== 'function') return false;
+        if ('value' in d && d.writable === false) return false;
+      }
+      try { t[p] = v; return true; } catch (e) { return false; }
+    },
+  });
+
+  // 小游戏里图片路径相对「小游戏根目录」；量具页面在 tools/ 下，所以补一层 ../
+  function assetPath(p) {
+    var s = String(p);
+    if (/^assets\//.test(s)) return '../' + s;
+    return s;
+  }
+
+  window.wx = {
+    createCanvas: function () {
+      var c = document.createElement('canvas');
+      c.width = DESIGN.w * DESIGN.dpr;
+      c.height = DESIGN.h * DESIGN.dpr;
+      c.style.width = DESIGN.w + 'px';
+      c.style.height = DESIGN.h + 'px';
+      var first = canvases.length === 0;
+      canvases.push(c);
+      if (first) { c.style.display = 'block'; document.body.appendChild(c); }
+      else { c.style.display = 'none'; document.body.appendChild(c); }
+      return c;
+    },
+    getSystemInfoSync: function () {
+      return { screenWidth: DESIGN.w, screenHeight: DESIGN.h, pixelRatio: DESIGN.dpr, platform: 'devtools', system: 'harness' };
+    },
+    // 原生 Image：包一层 src setter 把包内路径改成相对 tools/
+    createImage: function () {
+      var im = new NativeImage();
+      var d = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src');
+      var s = d.set.bind(im), g = d.get.bind(im);
+      Object.defineProperty(im, 'src', {
+        configurable: true,
+        get: g,
+        set: function (v) { s(assetPath(v)); },
+      });
+      return im;
+    },
+    getImageInfo: function (o) {
+      var im = new NativeImage();
+      im.onload = function () { o.success && o.success({ width: im.width, height: im.height, path: o.src }); };
+      im.onerror = function () { o.fail && o.fail(new Error('img fail ' + o.src)); };
+      im.src = assetPath(o.src);
+    },
+    onTouchStart: function (f) { handlers.start.push(f); },
+    onTouchMove: function (f) { handlers.move.push(f); },
+    onTouchEnd: function (f) { handlers.end.push(f); },
+    getStorageSync: function (k) { try { return localStorage.getItem('wx:' + k) || ''; } catch (e) { return ''; } },
+    setStorageSync: function (k, v) { try { localStorage.setItem('wx:' + k, v); } catch (e) {} },
+    removeStorageSync: function (k) { try { localStorage.removeItem('wx:' + k); } catch (e) {} },
+    clearStorageSync: function () { try { localStorage.clear(); } catch (e) {} },
+    getOpenDataContext: function () { return null; },
+    request: function (o) { o && o.fail && o.fail(new Error('no network in harness')); },
+    createInnerAudioContext: function () {
+      return { play: function () {}, stop: function () {}, pause: function () {}, destroy: function () {},
+        src: '', loop: false, volume: 1, onEnded: null, onError: null, seek: function () {} };
+    },
+  };
+
+  // 给量具用：按坐标点一下（走的是真机同一条 onTouchEnd 路径）
+  window.__wxTap = function (x, y) {
+    handlers.end.forEach(function (h) { h({ changedTouches: [{ clientX: x, clientY: y, x: x, y: y }] }); });
+  };
+  window.__wxHandlers = handlers;
+})();

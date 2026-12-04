@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>wxgame 版式量具</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #000; overflow: hidden; }
+  canvas { display: block; }
+  * { animation: none !important; transition: none !important; }
+</style>
+</head>
+<body>
+<!-- 不要写 <base>：headless Chrome 在 file:// 下遇到 base 会直接把整页判成 ERR_FILE_NOT_FOUND。
+     资源路径由 mock.js 把「包内相对路径」改写成「相对 tools/」，见该文件的 assetPath()。 -->
+<script src="wxgame-shot/mock.js"></script>
+<script src="wxgame-shot/shim.bundle.js"></script>
+<script src="wxgame-shot/wxgame.bundle.js"></script>
+<script>
+// 用 ?stage=title|tower|vow 让小游戏自己走到那一屏，然后截图。
+// 点击走的是真机同一条路：wx.onTouchEnd → main-entry 的触控路由 → 浮层热区。
+(function () {
+  var stage = new URLSearchParams(location.search).get('stage') || 'title';
+  var tapBox = function (kind, i) {
+    var all = window.__TM_HITBOXES__ ? window.__TM_HITBOXES__() : {};
+    var b = (all[kind] || [])[i || 0];
+    if (!b) return false;
+    window.__wxTap(b.x + b.w / 2, b.y + b.h / 2);
+    return true;
+  };
+  if (stage === 'title') return;
+  setTimeout(function () { tapBox('title', 0); }, 700);
+  if (stage === 'tower') return;
+  setTimeout(function () { tapBox('tower', 0); }, 1500);
+  if (stage === 'vow') return;
+  setTimeout(function () { tapBox('vow', 0); }, 2300);
+})();
+</script>
+</body>
+</html>

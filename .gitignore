@@ -27,3 +27,8 @@ android/app/src/main/assets/capacitor.config.json
 android/app/src/main/assets/capacitor.plugins.json
 android/capacitor-cordova-android-plugins/build/
 private.*.key
+
+# 小游戏包内资产由 build.js 从 assets/ 拷入，不进 git
+wechat/wxgame/assets/
+# 版式量具的临时打包产物
+tools/wxgame-shot/*.bundle.js

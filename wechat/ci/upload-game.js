@@ -13,8 +13,8 @@ const project = new ci.Project({
   try {
     const result = await ci.upload({
       project,
-      version: '0.1.7',
-      desc: '小数值世界 + 16 项体验修复（攻1防1血10 / 药水只回血 / 楼梯确认 / 新 9 张 CG）',
+      version: '0.1.8',
+      desc: '标题/选塔/立誓 按 H5 样式还原（真底图 + 真排版）',
       setting: { es6: true, minify: true },
       onProgressUpdate: console.log,
     })
