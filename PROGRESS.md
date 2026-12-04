@@ -6799,6 +6799,8 @@ click 里写成 `E.state()`（`E` 是 shot.html 探针的别名，页面里没�
 ｜薄弱层：量具层（第五次落在这里；这次不是量错数，是**量错了对象**——判据落在渲染分支上，且挂了六轮没人查）
 ｜阻塞：无（`project.config.json` 仍挂；「交集为空即放行」这条口径已连续三轮使用，该写进 MEMORY）
 
+**部署**：`sync-publish` → build **`bc30dd66bb`**（assetV `8198c4fe` / 24 张 CG / versioned refs 24）→ `publish/` 静态发布 → `live-check` 四段全绿（页面 build = version.json = 本地 `bc30dd66bb`；`sw.js` 第三层兜底在位）。分享链仍 `https://towermates.app.workbuddy.host/?sharecode=U7XMLC2NKJ`（不带 `?v=`）。
+
 **待办（本轮新增）**
 - [ ] 图鉴 36 行按首现层升序，但行上不给层号 ⇒ 排序不可见 | 复现：开图鉴往下滚，看不出"下一只什么时候遇到" | 影响：体验（"提前算后面的怪"变成扫读）| 优先级：低（加列会提密度，需与 14:0x「保持升序」一起看）
 - [ ] 「他人未提交改动（`wechat/miniprogram/project.config.json`）」与本轮目标零交集 ⇒ 自动轮按「交集为空即放行」走全力（连续三轮：13:0x / 14:0x / 15:0x）| 复现：`git status --short` | 影响：口径只写在 PROGRESS 里，换会话或压缩后会丢 | 优先级：中（写进 `.workbuddy/memory/MEMORY.md`「代码坑」一节）
