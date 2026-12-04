@@ -1,6 +1,6 @@
 {
   "appId": "com.zhuyouxing.towermates",
-  "appName": "余烬魔塔",
+  "appName": "再生魔塔",
   "webDir": "build/www",
   "server": {
     "androidScheme": "https"
