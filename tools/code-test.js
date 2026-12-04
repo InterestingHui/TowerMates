@@ -5768,6 +5768,21 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
   ok(mainSrc.indexOf('const pred = Engine.predictReal(ch);') > 0, '怪物速查卡读 predictReal');
 }
 
+// ---------- 位图档位按「设备像素」选（2026-12-04 18:1x 用户报「手机上图标很糊」） ----------
+// 40 CSS px 的格子在 2.5× 屏上是 100 物理像素：按 CSS 像素选档只拿到 64 档，等于放大 1.6 倍。
+// 修好之后**没有任何闸门守着**——谁把公式改回 `TILE > 72`，糊会原地复发而全套闸门仍然全绿
+// （这正是这个项目反复栽的那一类：修好一次、没人守、第三次又被改回去）。
+// 判据只认两件事：档位表达式**只此一处**、且乘了 `dpr`。阈值同款散到第二处就是这条的老病。
+{
+  const r = String(renderSrc).replace(/(^|[^:])\/\/[^\n]*/g, '$1').replace(/\/\*[\s\S]*?\*\//g, '');
+  ok(/function bmpTier\(\)\s*\{\s*const px = TILE \* \(dpr \|\| 1\);/.test(r),
+    '位图档位按设备像素算（TILE × dpr）——按 CSS 像素算在 2.5× 屏上必然糊');
+  ok(/const want = bmpTier\(\);/.test(r) && !/TILE > 72/.test(r),
+    '档位表达式只此一处（pickMinionBmp 读 bmpTier，不许自己再算一遍）');
+  ok(/const warmMid = \(\) => \{ try \{ loadMinionTier\(bmpTier\(\)\);/.test(r),
+    '空闲预热跟着 bmpTier 走（写死 mid 会在 2.5× 屏多下 50 张用不上的图）');
+}
+
 console.log(`挑战码 / 触控 / 桥接 / 视图模型单测：${pass} 项通过${bad ? `，${bad} 项失败` : ''}`);
 
 process.exit(bad ? 1 : 0);
