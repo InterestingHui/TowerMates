@@ -5588,6 +5588,27 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
   ok(mainSrc.indexOf('−${o.dmg}') < 0, '战前卡 −N 必须过 View.hpInt');
   ok(mainSrc.indexOf('-${res.damage}') < 0, '承伤飘字必须过 View.hpInt');
   ok(mainSrc.indexOf('白打 −${L.white}') < 0, '塔顶的账必须过 View.hpInt');
+
+  // 折戟页重演契约（2026-12-04 自检）：`over:true, hp:0` 那一档必须能接回折戟页，
+  // 而入账只许一次。这两件事缺一件，要么是「0 血死局」（怪点了没反应、页再也进不来），
+  // 要么是「同一局发两遍余烬」（折戟是跨局收集，多发那份直接改了下一次立誓的可用范围）。
+  // 静态钉只能守「这几行在」——行为证据在 `regress` 的「折戟重演」段（真跑一次读档）。
+  const iDeath = mainSrc.indexOf('function showDeath');
+  const drBody = iDeath < 0 ? '' : mainSrc.slice(iDeath, iDeath + 9000);
+  ok(/const settled = !!s\.flags\.died/.test(drBody) && /s\.flags\.died = true/.test(drBody),
+    'showDeath 必须读一次、写一次 flags.died（入账凭据）');
+  const iSettled = drBody.indexOf('if (!settled) {');
+  ok(iSettled > 0 && drBody.indexOf('Meta.add(emberGain)') > iSettled,
+    '余烬入账必须在 !settled 分支里（重演只许看，不许再发）');
+  // 读档那一支必须**自己是活的**：只钉「showDeath 这行在」守不住——把条件换成 `else if (false)`
+  // 行还在、闸门照样绿（变异实测过）。所以钉「条件 + 清重入标志 + 调用」这一段连着在。
+  const iCG = mainSrc.indexOf('function continueGame');
+  const cgBody = iCG < 0 ? '' : mainSrc.slice(iCG, iCG + 6000);
+  ok(/else if \(s\.over && s\.hp <= 0\) \{\s*deathShown = false;\s*showDeath\(/.test(cgBody),
+    '读档必须能把 over+0 血的一档接回折戟页（continueGame 的 over 分支）');
+  const iRV = mainSrc.indexOf('function reviveFromAd');
+  const rvBody = iRV < 0 ? '' : mainSrc.slice(iRV, iRV + 3000);
+  ok(/s\.flags\.died = false/.test(rvBody), '复活必须清 flags.died（否则第二次倒下不再入账）');
 }
 
 console.log(`挑战码 / 触控 / 桥接 / 视图模型单测：${pass} 项通过${bad ? `，${bad} 项失败` : ''}`);

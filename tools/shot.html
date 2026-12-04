@@ -31,6 +31,7 @@
   const src = {
     // 首局立誓页（runs=0）：只有「不立誓」可选，其余五条锁着但内容全可见——不带 dev=1，正是用户看到的形态
     vowfirst: base,
+    deathresume: base + '?dev=1#demo=4,3,2',
     floor5: base + '?dev=1#demo=4,5,9',
     battle: base + '?dev=1#demo=0,9,2',
     // 2026-12-04：站位重定。原 (9,2) 上方是空地，这个场景只拍出一张站着的棋盘（读数 `HIDDEN`）。
@@ -924,6 +925,47 @@
           // 码说明那一行 03:3x 起也走人话刻度：它此前**故意**留进度号
           + ' hint=' + (has(hintR, wantLab) ? 'in' : 'MISS(' + say(hintR) + ')')
           + ' mem=' + (has(memR, progNo) ? 'MISS(' + say(memR) + ')' : 'in'));
+      } else if (scene === 'deathresume') {
+        // 折戟页之后的重载（2026-12-04 自检）：这一页是对局的终局，可「终局之后还停在这一页」是常态
+        // （切后台被回收 / 自更新重载 / 玩家关了标签再开）。再点「继续游戏」读到的就是
+        // `over:true, hp:0` 那一档：`fight()` 对 over 直接 idle（怪点了没反应），折戟页又只能从
+        // 战后回调里弹 ⇒ 一条既死不了也活不了的死局。这个场景按玩家顺序走一遍：
+        // 死一次（真结算）→ 存盘 → 「重载后」点继续游戏 → 折戟页必须回来，且余烬不许发第二遍。
+        await startRun();
+        await wait(200);
+        const _vcDR = d.querySelector('#vowCards .vow-card[data-vow="none"]');
+        if (_vcDR) _vcDR.click();
+        await wait(300);
+        const dlDR = d.getElementById('dialogOverlay');
+        for (let i = 0; i < 8; i++) { dlDR.dispatchEvent(new MouseEvent('click', { bubbles: true })); await wait(50); }
+        const sDR = E.state();
+        sDR.over = true; sDR.hp = 0; sDR.floor = 2; sDR.flags.killCount = 30;
+        sDR.flags.worstHit = 620; sDR.flags.worstName = '墨妖';
+        T.showDeath({ name: '墨妖' }, 620);     // 第一次结算：余烬入账、flags.died 落盘
+        await wait(300);
+        const emberSettled = T.Meta.ember;
+        const fallsSettled = T.Meta.memory.falls || 0;
+        E.save();
+        // 「重载」：面板必须先从 DOM 里摘掉——真实重载后这块 overlay 是隐藏的，
+        // 留着它会让「页回来了」变成假的（第一次 showDeath 挂的 show 类还在，
+        // 分支被禁用时这行断言照样绿，变异实测过）。
+        d.getElementById('endOverlay').classList.remove('show');
+        T.resetDeath();
+        T.resume(true);
+        await wait(600);
+        const shownDR = d.getElementById('endOverlay').classList.contains('show');
+        const titleDR = d.getElementById('endTitle').textContent;
+        const noteDR = (d.getElementById('endEmberDetail') || {}).textContent || '';
+        const sameEmber = T.Meta.ember === emberSettled;
+        const sameFalls = (T.Meta.memory.falls || 0) === fallsSettled;
+        const stDR = E.state();
+        q2push('deathresume=' + (shownDR ? 'shown' : 'HIDDEN')
+          + ' title=' + titleDR
+          + ' note=' + (noteDR.indexOf('已经记在墙上') >= 0 ? 'in' : 'MISS(' + noteDR.replace(/\s+/g, ' ').slice(0, 20) + ')')
+          + ' emberSame=' + sameEmber
+          + ' fallsSame=' + sameFalls
+          + ' hp=' + (stDR ? stDR.hp : '?')
+          + ' over=' + (stDR ? stDR.over : '?'));
       } else if (scene === 'challenge') {
         // 收码回执：这一屏是「谁走得更远」唯一现形的地方。2026-11-25 之前那句话无条件写
         // 「爬得比他更高」——而这张图里朋友第 12 层、我第 6 层，他明明排在我前面。
