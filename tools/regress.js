@@ -16,7 +16,7 @@ const CHROME_CANDIDATES = [
   'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
   'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
 ];
-const SCENES = ['start', 'play', 'bossintro', 'codexzoom', 'critters', 'minions', 'dialog', 'hint', 'stuck', 'battle', 'battleblock', 'prep', 'prep4', 'bossphase', 'bossyan', 'bossdef', 'probecard', 'altar', 'choice', 'end', 'endplain', 'board', 'challenge', 'codex', 'codexrows', 'cfg', 'hud', 'tower', 'core', 'heart', 'stoneidle', 'vow', 'vowfirst', 'vowflash', 'event', 'eventdeep', 'gate', 'echo', 'goal', 'flow', 'showcase', 'death', 'death1', 'rustdeath', 'collection', 'adsdeath', 'adsend', 'sword', 'daily', 'dailyboard', 'dailyend', 'floor2', 'floor3', 'shop', 'echo2', 'battletwice', 'shapesame', 'zeal', 'final', 'tanglebattle', 'guardbattle', 'threatbattle', 'hudmax', 'towers', 'rust', 'ash', 'bell', 'rustshop', 'mainmid', 'fangs', 'belltalk', 'floorcard', 'drywarn'];
+const SCENES = ['start', 'play', 'bossintro', 'codexzoom', 'critters', 'minions', 'dialog', 'hint', 'stuck', 'battle', 'battleblock', 'prep', 'prep4', 'bossphase', 'bossyan', 'bossdef', 'probecard', 'altar', 'choice', 'end', 'endplain', 'board', 'challenge', 'codex', 'codexrows', 'cfg', 'hud', 'tower', 'core', 'heart', 'stoneidle', 'vow', 'vowfirst', 'vowflash', 'event', 'eventdeep', 'gate', 'echo', 'goal', 'flow', 'showcase', 'death', 'death1', 'rustdeath', 'collection', 'adsdeath', 'adsend', 'sword', 'daily', 'dailyboard', 'dailyend', 'floor2', 'floor3', 'shop', 'echo2', 'battletwice', 'shapesame', 'stuckfrac', 'zeal', 'final', 'tanglebattle', 'guardbattle', 'threatbattle', 'hudmax', 'towers', 'rust', 'ash', 'bell', 'rustshop', 'mainmid', 'fangs', 'belltalk', 'floorcard', 'drywarn'];
 
 function run(cmd, args) {
   const r = spawnSync(cmd, args, { cwd: ROOT, encoding: 'utf8' });
@@ -1177,6 +1177,40 @@ if (!process.argv.includes('--no-shot')) {
           + ' / 预算 ' + (budgetOk ? fm[3] + '块·' + fm[4] + '钮·' + fm[5] + '字' : '超或缺');
         console.log((okShape ? '✓' : '✗') + ' 同形第二声 ' + shapeLine);
       }
+      // 卡关条的承伤读数（2026-12-04 09:0x）：连击怪（×1.7）的承伤落在小数上
+      // （锈牙 16 回合 × 107.1 = 1713.6），裸插值上屏就是「1713.6000000000001」。
+      // 判据不是背死文案，而是「渲染 == 引擎真值取整」：这条路径此前六轮没有一张截图、一条断言。
+      console.log('== 附加 · 卡关条取整自检 ==');
+      let okStuckFrac = true, stuckFracLine = '';
+      {
+        const os = require('os');
+        const readSF = () => {
+          const args = [
+            '--headless=new', '--disable-gpu', '--no-sandbox', '--no-first-run', '--disable-extensions',
+            '--user-data-dir=' + path.join(os.tmpdir(), 'tm-stuckfrac-' + process.pid),
+            '--virtual-time-budget=30000',
+            '--dump-dom', 'http://127.0.0.1:' + PORT + '/tools/shot.html?scene=stuckfrac',
+          ];
+          const q = spawnSync(chrome, args, { encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 });
+          const m = /<pre id="err">([\s\S]*?)<\/pre>/.exec(q.stdout || '');
+          return m ? m[1] : '';
+        };
+        let outSF = readSF();
+        if (outSF.indexOf('stuckBar=') < 0) outSF = readSF();
+        const mm = /stuckBar=(shown|HIDDEN|MISS)[^\n]*?text=([^\n]*?)\sraw=([\d.]+|undefined|null)/.exec(outSF);
+        const shown = mm && mm[1] === 'shown';
+        const text = mm ? mm[2] : '';
+        const raw = mm ? Number(mm[3]) : NaN;
+        const num = /掉 (\d+(?:\.\d+)?) 血/.exec(text);
+        const noDecimal = !/\d\.\d/.test(text);
+        const sameOk = !!num && isFinite(raw) && Number(num[1]) === Math.round(raw);
+        okStuckFrac = !!shown && noDecimal && sameOk;
+        stuckFracLine = (shown ? '卡关条 在' : '卡关条 缺（' + text.slice(0, 20) + '）')
+          + ' / 屏上 ' + (num ? num[1] : '缺') + ' == 引擎 ' + (isFinite(raw) ? raw : '缺')
+          + ' / 无小数 ' + (noDecimal ? '是' : '否')
+          + '（' + (text || '空').slice(0, 40) + '）';
+        console.log((okStuckFrac ? '✓' : '✗') + ' 卡关条取整 ' + stuckFracLine);
+      }
       // 双挡之环（2026-12-04 修活）：盾牌上的「本层剩 N 次」与战前面板那张格挡卡必须是同一个数。
       // 这个场景从 46 层重排起就拍不到面板——站位 (9,2) 上方是空地，读数长期 `HIDDEN`，
       // 而闸门只量截图体积，所以它绿了好几轮、其实一张面板都没有。现在站第 4 层 (1,3) 朝下撞咬铁。
@@ -1689,8 +1723,8 @@ if (!process.argv.includes('--no-shot')) {
       const ptsize = run(process.execPath, ['tools/portrait-size-check.js']);
       const okPtSize = ptsize.code === 0;
       console.log((okPtSize ? '✓' : '✗') + ' portrait-size-check.js' + (okPtSize ? '' : '\n' + ptsize.out));
-      const all = okFuzz && okCheck && okSim && okSkip && okRoute && okTest && okCode && okBsim && okOd && okUi && okTrail && okSmoke && okStable && okPtSize && okProbe && okAds && okGeom && okBdGeom && okTopbar && okIntro && okWxb && okNew && okWx && okSwordGate && okRnote && okLnote && okWho && okBdTip && okPace && okDaily && okVowFirst && okZeal && okFinal && okAutoPrep && okPip && okTangle && okGuard && okThreat && okShape && okTwice && okVp && okVm && okTap && okContrast && okMotion && okSfx && okRm && okErr && okSto && okTime && okTab && okTower2 && bad === 0;
-      if (!all) console.log('  闸门明细:', JSON.stringify({ okCheck, okSim, okSkip, okRoute, okTest, okCode, okBsim, okOd, okUi, okTrail, okSmoke, okProbe, probeA3, okAds, adsLine, okGeom, geomLine, okBdGeom, bdGeomLine, okTopbar, topbarLine, okIntro, introLine, okWxb, wxbLine, okNew, newLine, okWx, okSwordGate, okRnote, rnoteLine, okLnote, lnoteLine, okWho, whoQ, okBdTip, bdTipLine, okPace, paceLine, okDaily, dailyLine, okVowFirst, vowFirstLine, okZeal, zealLine, okFinal, finalLine, okAutoPrep, autoPrepLine, okPip, pipLine, okTangle, tangleLine, okGuard, guardLine, okThreat, threatLine, okVp, vpLine, okVm, vmLine, okTap, tapLine, okContrast, contrastLine, okMotion, motionLine, okSfx, sfxLine, okRm, rmLine, okErr, errLine, okSto, stoLine, okTime, timeLine, okTab, tabLine, okTower2, towerLine, okFuzz, fzMax, bad }));
+      const all = okFuzz && okCheck && okSim && okSkip && okRoute && okTest && okCode && okBsim && okOd && okUi && okTrail && okSmoke && okStable && okPtSize && okProbe && okAds && okGeom && okBdGeom && okTopbar && okIntro && okWxb && okNew && okWx && okSwordGate && okRnote && okLnote && okWho && okBdTip && okPace && okDaily && okVowFirst && okZeal && okFinal && okAutoPrep && okPip && okTangle && okGuard && okThreat && okShape && okStuckFrac && okTwice && okVp && okVm && okTap && okContrast && okMotion && okSfx && okRm && okErr && okSto && okTime && okTab && okTower2 && bad === 0;
+      if (!all) console.log('  闸门明细:', JSON.stringify({ okCheck, okSim, okSkip, okRoute, okTest, okCode, okBsim, okOd, okUi, okTrail, okSmoke, okProbe, probeA3, okAds, adsLine, okGeom, geomLine, okBdGeom, bdGeomLine, okTopbar, topbarLine, okIntro, introLine, okWxb, wxbLine, okNew, newLine, okWx, okSwordGate, okRnote, rnoteLine, okLnote, lnoteLine, okWho, whoQ, okBdTip, bdTipLine, okPace, paceLine, okDaily, dailyLine, okVowFirst, vowFirstLine, okZeal, zealLine, okFinal, finalLine, okAutoPrep, autoPrepLine, okPip, pipLine, okTangle, tangleLine, okGuard, guardLine, okThreat, threatLine, okStuckFrac, stuckFracLine, okVp, vpLine, okVm, vmLine, okTap, tapLine, okContrast, contrastLine, okMotion, motionLine, okSfx, sfxLine, okRm, rmLine, okErr, errLine, okSto, stoLine, okTime, timeLine, okTab, tabLine, okTower2, towerLine, okFuzz, fzMax, bad }));
       console.log(all ? '✓ 质量闸门通过' : '✗ 质量闸门有失败项');
       process.exit(all ? 0 : 1);
     })();

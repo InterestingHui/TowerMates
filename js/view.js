@@ -772,6 +772,22 @@
     return out;
   }
 
+  // ---------- 屏上一把尺子：血量 / 承伤 / 剩余血 ----------
+  // 引擎的承伤是真值，落到小数上是常态：连击（×1.7）把 `per` 变成 35.7、再乘回合数，
+  // 于是「这一场掉 1428.0000000000002 血」这种数会直接印到屏上（12-04 图鉴实拍抓到 -2488.8）。
+  // 血条与 HUD 都是整数刻度 ⇒ **判定用真值，显示一律过这里**。
+  // 从此不许在模型里各写一份 `Math.round`：同一个数在两屏上要写成同一个样子。
+  function hpInt(n) {
+    const v = Number(n);
+    return Number.isFinite(v) ? Math.max(0, Math.round(v)) : 0;
+  }
+  // 「还剩多少血」的唯一算式：判死用**原始差值**（引擎也是 `hp > damage` 才算活），
+  // 活着至少写 1——0.4 血取整成 0 会被读成「已经死了」，而血条上那个 0 其实是满格的最后一格。
+  function hpLeft(hp, dmg) {
+    const left = (Number(hp) || 0) - (Number(dmg) || 0);
+    return left > 0 ? Math.max(1, Math.round(left)) : 0;
+  }
+
   // 本层威胁读数（第 6 层起）：还剩几只、最贵的那只白打要掉多少血
   // th 是引擎 floorThreat 的原样结果（已经排除正在打的这只），这里只做措辞与取舍
   const THREAT_TITLE_BARE = '白打这一只要掉多少血（不格挡、不缠斗）——破不了防的另算';
@@ -783,21 +799,20 @@
     const label = th.spread ? '架盾后' : '白打';
     const html = th.wall
       ? `这一层还剩 ${th.count} 只 · <b>打不穿</b> ${th.wall.name}`
-      : `这一层还剩 ${th.count} 只 · 最贵 ${th.worst.name} ${label} <b>−${th.worst.damage}</b>`;
+      : `这一层还剩 ${th.count} 只 · 最贵 ${th.worst.name} ${label} <b>−${hpInt(th.worst.damage)}</b>`;
     return { show: true, html, title: th.spread ? THREAT_TITLE_SPREAD : THREAT_TITLE_BARE };
   }
 
   // 格挡：本层额度 + 承伤比例 + 挡完还剩多少血
-  // 剩多少血直接由「当前血量 − 引擎承伤」算：判死用原始差值（引擎也是 `hp > damage` 才算活），
-  // 显示才取整并把存活钳到 1——先取整再比会把 0.4 血写成「倒下」（连击 1.7 倍会出小数）
+  // 剩多少血走 `hpLeft`（判死用原始差值、活着至少写 1）——先取整再比会把 0.4 血写成「倒下」
   function blockModel(f) {
     const pct = Math.round((1 - (f && f.scale ? f.scale : 1)) * 100);
     const quota = f && f.limit > 1 ? `本层剩 ${f.left} 次` : '本层一次';
     let tail = '';
     if (f && typeof f.hp === 'number' && typeof f.damage === 'number') {
-      const left = f.hp - f.damage;
       // 原来这里只在「剩 > 0」时说话，于是「挡了照样死」这件事被静默吞掉
-      tail = left <= 0 ? ' · 挡后仍会倒下' : ` · 挡后剩 ${Math.max(1, Math.round(left))}`;
+      const left = hpLeft(f.hp, f.damage);
+      tail = left > 0 ? ` · 挡后剩 ${left}` : ' · 挡后仍会倒下';
     }
     return { pct, quota, html: `<b>🛡 格挡</b><span>${quota} · 承伤 −${pct}%${tail}</span>` };
   }
@@ -812,7 +827,7 @@
     // 「此后 N 场」＝本层怪数减掉正在打的这只：这一场的账由「这战剩」交代，
     // 两处并排时口径必须对齐（威胁读数「这一层还剩 N 只」也是同一个减法）
     const rest = Math.max(0, (f.count || 0) - 1);
-    const after = Math.max(0, Math.round((f.heroHp || 0) - (f.guardDamage || 0)));
+    const after = hpLeft(f.heroHp || 0, f.guardDamage || 0);
     const blockPct = Math.round((1 - (f.blockScale ? f.blockScale : 1)) * 100);
     return {
       mode: 'offer',
@@ -826,9 +841,9 @@
   // 战前卡还要这两个数自己造句（`extra` 是多掉的伤、`mult` 是经验倍数），所以一并给出——
   // 卡面与战斗面板用的是同一笔账，只是句子各自写给自己的那一屏。
   function tangleModel(f) {
-    const after = Math.max(0, Math.round((f.heroHp || 0) - (f.damage || 0)));
+    const after = hpLeft(f.heroHp || 0, f.damage || 0);
     return {
-      html: `<b>🗡️ 缠斗</b><span>多挨一轮 +${f.extra} 血 · 经验 ×${f.mult}</span>`,
+      html: `<b>🗡️ 缠斗</b><span>多挨一轮 +${hpInt(f.extra)} 血 · 经验 ×${f.mult}</span>`,
       title: `缠完还剩 ${after} 血：多挨这一轮是为了把它的招数看全，这一战经验 ${f.exp} → ${f.expGain}`,
       extra: f.extra, mult: f.mult, exp: f.exp, expGain: f.expGain,
     };
@@ -875,7 +890,7 @@
   function lastTacticLine(last) {
     if (!last || !last.p) return '';
     const name = TAC_NAME[last.p] || '直接打';
-    const dmg = typeof last.d === 'number' ? ` · 掉了 ${last.d} 血` : '';
+    const dmg = typeof last.d === 'number' ? ` · 掉了 ${hpInt(last.d)} 血` : '';
     // 走 **强调** 而不是 <b>：这行由 renderRich 渲染（与全站文案同一条管线），
     // 直接塞 HTML 标签会被转义成字面量「<b>格挡</b>」（2026-11-24 实测踩到）。
     return `上次打这一种：**${name}**${dmg}`;
@@ -961,7 +976,7 @@
         // 而卡面两个数（多掉 N 血 / 经验 A→B）并排就能自己比。腾位置的办法是把
         // 「这一场不能格挡」从这里撤掉（格挡是并列的另一张卡，这句是在解释一条看不到的规则），
         // 24 字预算留给两端数字；改动后 `code-test` 连「三位数经验也单行」一起钉住。
-        sub: `多掉 ${tm.extra} 血 · 经验 ${tm.exp}→${tm.expGain}`,
+        sub: `多掉 ${hpInt(tm.extra)} 血 · 经验 ${tm.exp}→${tm.expGain}`,
         dmg: o.tangle.damage,
       });
     }
@@ -1062,10 +1077,12 @@
     const o = input || {};
     const fh = o.finalHp;
     const fm = o.finalMaxHp;
-    const cur = Math.round(o.curHp || 0);
+    const cur = hpInt(o.curHp || 0);
+    const fhShown = fh == null ? null : hpInt(fh);
+    const fmShown = fm == null ? null : hpInt(fm);
     let hp;
-    if (fh != null && fh !== cur) hp = { value: `${fh} / ${fm}`, sub: `决战结束时（现 ${cur}）` };
-    else if (fh != null) hp = { value: `${fh} / ${fm}`, sub: '决战结束时' };
+    if (fhShown != null && fhShown !== cur) hp = { value: `${fhShown} / ${fmShown}`, sub: `决战结束时（现 ${cur}）` };
+    else if (fhShown != null) hp = { value: `${fhShown} / ${fmShown}`, sub: '决战结束时' };
     else hp = { value: String(cur) };
     const rows = [
       { label: '结局', value: endName(o.ending) },
@@ -1516,9 +1533,9 @@
       };
     }
     if (pred.damage === 0) return { kind: 'zero', text: '无伤', cls: 'safe', amount: 0 };
-    // 连击（×1.7）的承伤落在小数上（锈牙 2488.8）：显示取整——血条与 HUD 都是整数，
+    // 连击（×1.7）的承伤落在小数上（锈牙 2488.8）：显示走 `hpInt`——屏上的血一律整数，
     // 「-2488.8」读着像算错了。`amount` 留原值，判红/黄的阈值仍按真值比。
-    const shown = Math.round(pred.damage);
+    const shown = hpInt(pred.damage);
     return {
       kind: 'dmg',
       text: `-${shown}`,
@@ -1694,6 +1711,7 @@
   }
 
   return {
+    hpInt, hpLeft,
     boardModel, shopModel, codexModel, marginLine, lossModel, CODEX_CHARS, drySupplyStallLine, replacedNote,
     rivalLink, withoutRival, rivalFromSearch, RIVAL_CAP, capRivals, dedupeRivals, replacedBy, personKey,
     altarModel, echoModel, eventModel, shortfallText,

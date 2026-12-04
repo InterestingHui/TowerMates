@@ -5523,6 +5523,56 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
   ok(L0.text === '无伤' && L0.kind === 'zero', '零伤仍写「无伤」，不写成 -0');
 }
 
+// ── 屏上一把尺子：血量 / 承伤 / 剩余血一律整数（2026-12-04 09:0x）──
+// 连击（×1.7）把承伤推到小数上：`2488.8000000000002` 这种数会直接印屏。08:0x 只修了图鉴那一列，
+// 而威胁读数 / 缠斗卡 / 战前卡 / 速查卡 / 塔顶账 / 飘字 / 上次打法仍是裸插真值（同屏两种写法）。
+// 这里守三件事：①`hpInt` 本身；②模型吐出来的**字**是整数；③装配侧不许绕开尺子自己插真值。
+{
+  const V = require('../js/view.js');
+  const FR = 2488.8000000000002;
+  ok(V.hpInt(FR) === 2489, `承伤取整到整数（实 ${V.hpInt(FR)}）`);
+  ok(V.hpInt(-3) === 0 && V.hpInt(NaN) === 0 && V.hpInt(undefined) === 0,
+    '负数 / NaN / 空值都落到 0（屏上的血不许出负数、更不许出 NaN）');
+  ok(V.hpInt(0) === 0 && String(V.hpInt(0)) === '0', '0 仍是 0（不写 -0）');
+
+  const th = V.threatModel({ count: 3, worst: { name: '锈牙', damage: FR } });
+  ok(th.html.indexOf('−2489') >= 0 && th.html.indexOf('2488.8') < 0, `威胁读数取整（${th.html}）`);
+
+  const tm = V.tangleModel({ extra: 121.80000000000018, mult: 2, exp: 10, expGain: 20, damage: 1121.8, heroHp: 5000 });
+  ok(tm.html.indexOf('+122 血') >= 0 && tm.html.indexOf('121.8') < 0, `缠斗面板取整（${tm.html}）`);
+  ok(tm.title.indexOf('缠完还剩 3878 血') >= 0, `缠斗提示行同尺（${tm.title}）`);
+
+  const po = V.prepOptions({ base: 1000, hp: 5000, floor: 5, hasBlock: true, nonTrivial: true,
+    tangle: { extra: 121.8, mult: 2, exp: 10, expGain: 20, damage: 1121.8 } });
+  const tc = po.find((x) => x.id === 'tangle');
+  ok(tc && tc.sub.indexOf('多掉 122 血') >= 0 && tc.sub.indexOf('121.8') < 0,
+    `战前缠斗卡取整（${tc && tc.sub}）`);
+
+  const lastLine = V.lastTacticLine({ p: 'b', d: FR });
+  ok(lastLine.indexOf('掉了 2489 血') >= 0 && lastLine.indexOf('2488.8') < 0,
+    `上次打法那行取整（${lastLine}）`);
+
+  // 血量本身也会带小数：引擎 `s.hp -= dmg` 用的是真值，打过一只连击怪之后存档里的血就不是整数了
+  const wsRows = V.winStatsModel({ finalHp: 1234.8000000000002, finalMaxHp: 5000, curHp: 1234.8000000000002 });
+  const hpRow = wsRows.find((r) => r.label === '剩余生命');
+  ok(hpRow && hpRow.value === '1235 / 5000', `胜局「剩余生命」取整（${hpRow && hpRow.value}）`);
+
+  // 剩血：判死用真值、活着至少写 1（0.4 血写成 0 会被读成「已经死了」）
+  ok(V.hpLeft(100.4, 100) === 1, `活着剩 0.4 血写成 1（实 ${V.hpLeft(100.4, 100)}）`);
+  ok(V.hpLeft(100.4, 100.4) === 0, '正好打光写 0（不写成 1）');
+  ok(V.hpLeft(300, 100.4) === 200, '正常剩血取整');
+  ok(V.blockModel({ hp: 100.4, damage: 100, scale: .55, limit: 2, left: 1 }).html.indexOf('挡后剩 1') >= 0,
+    '格挡「挡后剩」同尺（0.4 血不写成倒下）');
+  ok(V.blockModel({ hp: 300, damage: 400, scale: .55, limit: 2, left: 1 }).html.indexOf('挡后仍会倒下') >= 0,
+    '挡了照样死仍说「倒下」（不许静默）');
+
+  // 装配侧（DOM 模板，单测够不着，只能钉住「那行在不在」）：这四处曾经直接插真值
+  ok(mainSrc.indexOf('-${loss.amount}') < 0, '速查卡走 loss.text，不许再插 amount（真值）');
+  ok(mainSrc.indexOf('−${o.dmg}') < 0, '战前卡 −N 必须过 View.hpInt');
+  ok(mainSrc.indexOf('-${res.damage}') < 0, '承伤飘字必须过 View.hpInt');
+  ok(mainSrc.indexOf('白打 −${L.white}') < 0, '塔顶的账必须过 View.hpInt');
+}
+
 console.log(`挑战码 / 触控 / 桥接 / 视图模型单测：${pass} 项通过${bad ? `，${bad} 项失败` : ''}`);
 
 process.exit(bad ? 1 : 0);

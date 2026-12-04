@@ -38,6 +38,11 @@
     // 同形第二只（2026-12-04 06:xx）：形状语言那第二声「形我念过一次了」的端到端证据。
     // 第 4 层「锈塔·第一枚齿」有两只 `{` 锈壳（同形 idolShape、同为 solid），站 (1,7) 朝下撞 (1,8)。
     shapesame: base + '?dev=1#demo=4,1,7',
+    // 卡关条上的承伤读数（2026-12-04 09:0x）：左边 (1,6) 是锈牙 '}'（连击 ×1.7、攻 83）。
+    // 站 (2,6) 朝左撞上去会被引擎拒绝 ⇒ 卡关条钉住「这一战预计掉 N 血」。
+    // 这一屏此前**从没被拍过带小数的版本**：连击的承伤是 `16 × 107.1 = 1713.6000000000001`，
+    // 裸插值上屏就是十八位小数（08:0x 修了图鉴那一列，这条路径漏了）。
+    stuckfrac: base + '?dev=1#demo=4,2,6',
     battleblock: base + '?dev=1#demo=4,3,6',
     // 2026-11-30 05:xx：站位 (5,5) 在 46 层新图里本身就是怪格（咬齿），改站 (4,5) 朝右
     prep: base + '?dev=1#demo=3,8,5',
@@ -251,7 +256,7 @@
         const b = ov && ov.querySelector('.prep-opt[data-pick="' + kind + '"]');
         return b ? b.textContent.replace(/\s+/g, ' ').trim() : 'HIDDEN';
       };
-      if (scene === 'start' || scene === 'floor5' || scene === 'battle' || scene === 'battletwice' || scene === 'shapesame' || scene === 'battleblock' || scene === 'prep' || scene === 'prep4' || scene === 'tanglebattle' || scene === 'guardbattle' || scene === 'threatbattle' || scene === 'shop' || scene === 'rustshop' || scene === 'tower' || scene === 'core' || scene === 'zeal' || scene === 'final' || scene === 'hudmax' || scene === 'autoprep') {
+      if (scene === 'start' || scene === 'floor5' || scene === 'battle' || scene === 'battletwice' || scene === 'shapesame' || scene === 'stuckfrac' || scene === 'battleblock' || scene === 'prep' || scene === 'prep4' || scene === 'tanglebattle' || scene === 'guardbattle' || scene === 'threatbattle' || scene === 'shop' || scene === 'rustshop' || scene === 'tower' || scene === 'core' || scene === 'zeal' || scene === 'final' || scene === 'hudmax' || scene === 'autoprep') {
         if (scene === 'hudmax') {
           // 真满载（一局里可能的最挤一屏）：一局真实上限 9 件遗物（守誓之盾 / 断刃之锋 / 余烬灯芯 /
           // 无名之镜 / 层阶之钥 / 塔心石 + 三座祭坛各一件）+ 三枚锁环（第 3 章拿到罗盘那份）+ 三格徽记
@@ -411,6 +416,20 @@
           await wait(420);
           q2push('prepBlockTwice=' + prepText('block') + ' left=' + E.blockLeft());
           await pickPrep('none');
+        }
+        if (scene === 'stuckfrac') {            // 卡关条的承伤读数：连击承伤是小数，屏上必须取整
+          await wait(200);
+          const sK = E.state();
+          sK.atk = 40; sK.def = 20; sK.hp = 800; sK.maxHp = 800;
+          T.refreshHud();
+          // 左边 (1,6) 是锈牙 '}'（double）：这一撞会被引擎拒绝，卡关条随即钉住「掉 N 血」
+          w.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'ArrowLeft' }));
+          await wait(420);
+          const stEl = d.getElementById('stuckText');
+          const rawD = (E.predict('}') || {}).damage;
+          q2push('stuckBar=' + (stEl ? (stEl.hidden ? 'HIDDEN' : 'shown') : 'MISS')
+            + ' text=' + (stEl ? String(stEl.textContent).replace(/\s+/g, ' ').trim() : '')
+            + ' raw=' + rawD);
         }
         if (scene === 'shapesame') {
           // 形状语言第二声（2026-12-04）：首遇某个形时老者念的是**这一只**的规则（首遇特性），
