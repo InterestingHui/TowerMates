@@ -3826,10 +3826,36 @@
     const light = m.boss
       ? (BOSS_LIGHT[ch] || BOSS_LIGHT.Z)[1]
       : (pal[(MINION_ART[ch] || {}).c] || pal['构'])[1];
-    return paintInto(cv, size, (ss) => {
+    const okPaint = paintInto(cv, size, (ss) => {
       iconBackdrop(ss, light);
       drawMonster(ch, 0, 0, simT);
     }, show);
+    // 位图是懒加载的：图标只画一次，位图没解码完就**永久**停在矢量造型
+    // （图鉴里的怪与棋盘上的怪两种长相——2026-12-04 量出来的冷/热两态差就是这个）。
+    // 这里给它挂一次「到了再画一遍」，只挂一次、画完即摘，不叠监听。
+    if (okPaint && !m.boss && MINION_ART[ch]) {
+      const rec = MINION_BMP[ch];
+      if (rec && !pickMinionBmp(rec, m.deep) && !cv.__bmpHooked) {
+        cv.__bmpHooked = true;
+        const again = () => {
+          if (!cv.isConnected) return;
+          if (!pickMinionBmp(rec, m.deep)) return;
+          paintInto(cv, size, (ss) => { iconBackdrop(ss, light); drawMonster(ch, 0, 0, simT); }, show);
+        };
+        Object.keys(rec).forEach((k) => {
+          const im = rec[k];
+          if (!im || bmpReady(im)) return;
+          const fire = () => {
+            im.removeEventListener('load', fire);
+            im.removeEventListener('error', fire);
+            again();
+          };
+          im.addEventListener('load', fire);
+          im.addEventListener('error', fire);
+        });
+      }
+    }
+    return okPaint;
   }
 
   function paintHeroIcon(cv, size) {
