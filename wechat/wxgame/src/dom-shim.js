@@ -1,0 +1,464 @@
+// TowerMates · DOM/Web API shim for 微信小游戏
+// 目标：让现有 H5 代码（data/engine/render/main/title/touch 等 22 文件）在
+// 小游戏环境零改动跑起来。策略：
+//   1. canvas 全屏 = 主画布；所有 DOM 元素都是这个画布上的「虚拟节点」
+//   2. game.* 的 querySelector/getElementById 返回带 style/classList/事件 的 stub
+//   3. requestAnimationFrame → requestAnimationFrame（小游戏原生有）
+//   4. localStorage → wx.setStorageSync / getStorageSync
+//   5. AudioContext → 空实现（先无声，后面换 wx.createInnerAudioContext）
+//   6. touch 事件 → 合成 mouse 事件（click/mousedown/mousemove/mouseup）
+// 版式约束：现有 CSS 布局在 shim 里不解析——UI 元素位置全部来自 index.html 的
+// 布局换算（浅实现：主要面板按比例摆，HUD 文本直接画）。所以这个 shim 还提供
+// 「布局表」：每个 known id 的屏幕坐标，点击命中按这张表算。
+(function () {
+  'use strict';
+
+  // ---------- 存储 ----------
+  const storage = {
+    _k: (k) => 'tm_' + k,
+    getItem(k) {
+      try { const v = wx.getStorageSync(this._k(k)); return v === '' ? null : v; } catch (e) { return null; }
+    },
+    setItem(k, v) { try { wx.setStorageSync(this._k(k), String(v)); } catch (e) {} },
+    removeItem(k) { try { wx.removeStorageSync(this._k(k)); } catch (e) {} },
+    clear() { try { wx.clearStorageSync(); } catch (e) {} },
+    key(i) { return null; },
+    get length() { return 0; },
+  };
+
+  // ---------- 布局表：H5 各元素在竖屏画布上的落位（css px） ----------
+  // 设计稿 900 高基准，实际按屏幕缩放。这里只列「可点击 + 要画」的。
+  // 命中判定用。布局随 screen.w/h 动态换算，不写死。
+  const LAYOUT = {
+    // 标题屏
+    startOverlay: 'fullscreen',
+    btnStart: { r: 0.5, bY: 0.72, w: 200, h: 52, label: '进入塔门' },
+    btnContinue: { r: 0.5, bY: 0.72 + 64, w: 200, h: 44, label: '继续爬塔' },
+    btnCodex: { r: 0.5, bY: 0.72 + 118, w: 200, h: 44, label: '图鉴' },
+    btnCfg: { r: 0.5, bY: 0.72 + 172, w: 200, h: 44, label: '设置' },
+    // HUD（游戏内）
+    stage: { x: 0, y: 92, w: 1.0, h: 'rest' },   // 棋盘区
+    topbar: { x: 0, y: 0, w: 1.0, h: 84 },
+    statAtk: { x: 12, y: 8, w: 90, h: 30, label: '攻' },
+    statDef: { x: 12, y: 42, w: 90, h: 30, label: '防' },
+    statGold: { x: 12, y: 76, w: 90, h: 30, label: '魂' },
+    statLv: { x: 0.5, y: 8, w: 120, h: 30 },
+    keyY: { x: 0.5, y: 44, w: 100, h: 26, label: '黄钥匙' },
+    keyR: { x: 0.5, y: 44 + 30, w: 100, h: 26, label: '红钥匙' },
+    floorName: { x: 1.0 - 12 - 140, y: 8, w: 140, h: 30 },
+    floorDots: { x: 1.0 - 12 - 140, y: 42, w: 140, h: 40 },
+    log: { x: 0, y: 1.0 - 96, w: 1.0, h: 60 },
+    relicRow: { x: 1.0 - 12 - 220, y: 84, w: 220, h: 36 },
+  };
+
+  // ---------- 虚拟 DOM ----------
+  const attrProps = ['hidden', 'disabled', 'className'];
+
+  class ClassList {
+    constructor(el) { this.el = el; this.set = new Set(); }
+    add(...cs) { cs.forEach((c) => this.set.add(c)); this.el._dirty = true; }
+    remove(...cs) { cs.forEach((c) => this.set.delete(c)); this.el._dirty = true; }
+    toggle(c) { this.set.has(c) ? this.set.delete(c) : this.set.add(c); this.el._dirty = true; }
+    contains(c) { return this.set.has(c); }
+    toString() { return [...this.set].join(' '); }
+  }
+
+  class Elem {
+    constructor(id, tag) {
+      this.id = id || '';
+      this.tagName = (tag || 'div').toUpperCase();
+      this.children = [];
+      this.parentNode = null;
+      this.style = { cssText: '' };
+      // style.setProperty：CSS 变量赋值（--chapter 等），shim 无样式引擎只记账
+      this.style.setProperty = (k, v) => { this.style[k] = v; };
+      this._classList = new ClassList(this);
+      this.dataset = {};
+      this.attributes = {};
+      this._listeners = {};
+      this.textContent = '';
+      this._innerHTML = '';
+      this._innerHTMLIds = new Set();
+      this.value = '';
+      this.hidden = false;
+      this.disabled = false;
+      this._dirty = true;
+      this._installInnerHTML();
+    }
+    get classList() { return this._classList; }
+    get parentElement() { return this.parentNode; }
+    get parent() { return this.parentNode; }
+    appendChild(c) { c.parentNode = this; this.children.push(c); this._dirty = true; return c; }
+    removeChild(c) { const i = this.children.indexOf(c); if (i >= 0) this.children.splice(i, 1); c.parentNode = null; this._dirty = true; return c; }
+    remove() { if (this.parentNode) this.parentNode.removeChild(this); }
+    insertBefore(c, ref) { c.parentNode = this; const i = this.children.indexOf(ref); if (i < 0) this.children.push(c); else this.children.splice(i, 0, c); this._dirty = true; return c; }
+    contains(c) { let p = c; while (p) { if (p === this) return true; p = p.parentNode; } return false; }
+    setAttribute(k, v) { this.attributes[k] = String(v); if (attrProps.includes(k)) this[k] = v; this._dirty = true; }
+    getAttribute(k) { return this.attributes[k] != null ? this.attributes[k] : null; }
+    removeAttribute(k) { delete this.attributes[k]; }
+    // innerHTML setter：抓出 id 集合供 querySelector('#id') 惰性建树（gate-forth 等动态注入）
+    set innerHTMLHtml(v) { this._innerHTML = v; }
+    get styleCssText() { return this.style.cssText; }
+    // 真正生效的 innerHTML 拦截：在 Elem 上定义为 property
+    _installInnerHTML() {
+      const self = this;
+      Object.defineProperty(this, 'innerHTML', {
+        get() { return self._innerHTML; },
+        set(v) {
+          self._innerHTML = String(v);
+          self._dirty = true;
+          // 抓 id
+          const re = /id="([^"]+)"/g; let m;
+          while ((m = re.exec(self._innerHTML))) self._innerHTMLIds.add(m[1]);
+        },
+        configurable: true,
+      });
+    }
+    addEventListener(t, fn) { (this._listeners[t] = this._listeners[t] || []).push(fn); }
+    removeEventListener(t, fn) { const l = this._listeners[t]; if (l) { const i = l.indexOf(fn); if (i >= 0) l.splice(i, 1); } }
+    dispatch(type, ev) {
+      const l = this._listeners[type];
+      let stopped = false;
+      if (l) for (let i = 0; i < l.length; i++) { try { l[i].call(this, ev); } catch (e) { console.error('[shim] handler err', type, e); } }
+      // 冒泡
+      if (!stopped && this.parentNode && this.parentNode.dispatch) this.parentNode.dispatch(type, ev);
+      return !ev.defaultPrevented;
+    }
+    focus() {}
+    blur() {}
+    select() {}
+    getContext(type) {
+      // 标题屏余烬画布等：绑定过真实 canvas 的元素直接给真上下文；没绑定的给空壳
+      if (this._bindCanvas && this._bindCanvas.getContext) return this._bindCanvas.getContext(type);
+      if (this._ctx) return this._ctx;
+      // 链式空壳：任何方法调用返回可继续调用的对象（createRadialGradient().addColorStop() 这类）
+      const chain = new Proxy(function () {}, {
+        get: (t, p) => { if (typeof p === 'symbol') return undefined; if (p === 'canvas') return {}; return chain; },
+        set: () => true,
+        apply: () => chain,
+      });
+      this._ctx = chain;
+      return this._ctx;
+    }
+    get offsetWidth() { const L = LAYOUT[this.id]; return L && L.w || 0; }
+    get offsetHeight() { const L = LAYOUT[this.id]; return L && L.h || 0; }
+    get clientWidth() { const L = LAYOUT[this.id]; return L && L.w || 0; }
+    get clientHeight() { const L = LAYOUT[this.id]; return L && L.h || 0; }
+    click() { this.dispatch('click', { target: this, preventDefault() {}, stopPropagation() {} }); }
+    getBoundingClientRect() {
+      const g = gameScreen();
+      const L = LAYOUT[this.id];
+      if (L && L.r != null) return { left: g.w * L.r - L.w / 2, top: g.h * L.bY, width: L.w, height: L.h, right: g.w * L.r + L.w / 2, bottom: g.h * L.bY + L.h };
+      if (L && typeof L.x === 'number') return { left: L.x, top: L.y, width: L.w, height: L.h, right: L.x + L.w, bottom: L.y + L.h };
+      return { left: 0, top: 0, width: g.w, height: g.h, right: g.w, bottom: g.h };
+    }
+    querySelector(sel) { return shim.querySelector(sel, this); }
+    querySelectorAll(sel) { return shim.querySelectorAll(sel, this); }
+    // style.cssText 解析：只支持 a:b;c:d 的形态（H5 代码动态 set style.cssText 的地方不多）
+    set styleCssText(v) {
+      this.style.cssText = v;
+      String(v).split(';').forEach((kv) => {
+        const i = kv.indexOf(':');
+        if (i > 0) {
+          const k = kv.slice(0, i).trim().replace(/-([a-z])/g, (_, c) => c.toUpperCase());
+          this.style[k] = kv.slice(i + 1).trim();
+        }
+      });
+      this._dirty = true;
+    }
+  }
+
+  // ---------- 文档树 ----------
+  const registry = new Map(); // id -> Elem
+  const byClass = new Map();  // class -> [Elem]
+
+  function ensureElem(id, tag, cls) {
+    if (id && registry.has(id)) return registry.get(id);
+    const el = new Elem(id, tag);
+    if (id) registry.set(id, el);
+    if (cls) {
+      el.classList.add(cls);
+      if (!byClass.has(cls)) byClass.set(cls, []);
+      byClass.get(cls).push(el);
+    }
+    return el;
+  }
+
+  // index.html 里的全部 id（201 div + 70 span + 56 button + canvas）：
+  // 从打包好的 idlist 读取（build 脚本扫 index.html 生成）
+  const IDS = globalThis.__TM_ELEMENT_IDS__ || [];
+
+  const documentShim = {
+    readyState: 'complete',
+    documentElement: null,
+    body: null,
+    head: null,
+    title: 'TowerMates',
+    hidden: false,
+    visibilityState: 'visible',
+    addEventListener(t, fn) { docListeners[t] = docListeners[t] || []; docListeners[t].push(fn); },
+    removeEventListener(t, fn) { const l = docListeners[t]; if (l) { const i = l.indexOf(fn); if (i >= 0) l.splice(i, 1); } },
+    getElementById(id) { return registry.get(id) || null; },
+    querySelector(sel) { return shim.querySelector(sel, null); },
+    querySelectorAll(sel) { return shim.querySelectorAll(sel, null); },
+    createElement(tag) { return new Elem('', tag); },
+    createTextNode(t) { const e = new Elem('', '#text'); e.textContent = t; return e; },
+    createEvent() { return { initEvent() {} }; },
+    execCommand() { return false; },
+  };
+
+  const docListeners = {};
+
+  // ---------- selector 引擎（浅） ----------
+  // 支持：#id  .cls  tag  [data-x="y"]  简单组合「#a .b」「#a > #b」——够覆盖 H5 的用法
+  function matches(el, sel) {
+    if (!sel) return false;
+    if (sel.startsWith('#')) return el.id === sel.slice(1);
+    if (sel.startsWith('.')) return el.classList.contains(sel.slice(1));
+    return el.tagName.toLowerCase() === sel.toLowerCase();
+  }
+  function queryIn(root, sel) {
+    if (!root) return null;
+    // 只处理第一个 token（H5 代码里复合选择器主要用于 closest 查找，命中不了就 null，可接受）
+    const first = sel.split(/[\s>]+/)[0];
+    // innerHTML 赋值的子树没建 Elem——补一个「按 id 找回自身」的兜底（gate-forth 等动态注入的按钮）
+    if (first.startsWith('#')) {
+      const want = first.slice(1);
+      if (root.id === want) return root;
+      // 动态 innerHTML 子元素：innerHTML 里出现的 id 惰性生成一个 Elem
+      if (root._innerHTMLIds && root._innerHTMLIds.has(want)) {
+        const el = ensureElem(want);
+        el.parentNode = root;
+        root.children.push(el);
+        return el;
+      }
+    }
+    // class/tag 形态：先查 queryAllIn 建好的动态子树缓存（tw-card 等无 id 卡片）
+    if (root._dynChildren && root._dynChildren.size && (first.startsWith('.') || /^[a-z][a-z0-9-]*$/i.test(first))) {
+      for (const [, el] of root._dynChildren) {
+        if (matches(el, first)) {
+          // 复合选择器（#towerList .tw-card[data-id="x"]）：后续 [data-id] 过滤在这里做
+          const rest = sel.slice(sel.indexOf(first) + first.length);
+          if (/\[data-id="([^"]+)"\]/.test(rest)) {
+            const want = rest.match(/\[data-id="([^"]+)"\]/)[1];
+            if (el.dataset.id !== want) continue;
+          }
+          return el;
+        }
+      }
+    }
+    for (const c of root.children || []) {
+      if (matches(c, first)) return c;
+      const hit = queryIn(c, sel);
+      if (hit) return hit;
+    }
+    return null;
+  }
+  function queryAllIn(root, sel, out) {
+    if (!root) return out;
+    const first = sel.split(/[\s>]+/)[0];
+    // innerHTML 动态子树：按 class/tag 惰性建树（tw-card 等无 id 元素）。同一 innerHTML 快照
+    // 产生的元素要稳定复用（addEventListener 与 click 必须落在同一实例），以 root._dynId 映射缓存。
+    if (root._innerHTMLIds && root._innerHTMLIds.size === 0 && root._innerHTML && /class=/.test(first) === false) {
+      // #id 形态已在 queryIn 处理；这里只处理 .cls / tag 的首扫
+    }
+    if (root._dynChildren === undefined) root._dynChildren = new Map();
+    // 从 _innerHTML 文本中抽出 first 匹配的元素开标签，按出现序生成/复用键
+    if (root._innerHTML && (first.startsWith('.') || /^[a-z][a-z0-9-]*$/i.test(first))) {
+      const tagRe = first.startsWith('.')
+        ? new RegExp('<([a-z][a-z0-9-]*)[^>]*class="[^"]*\\b' + first.slice(1) + '\\b[^"]*"[^>]*>', 'gi')
+        : new RegExp('<(' + first + ')[^>]*>', 'gi');
+      let m, idx = 0;
+      const openTags = [];
+      while ((m = tagRe.exec(root._innerHTML))) openTags.push(m[0]);
+      for (const open of openTags) {
+        const key = first + '#' + idx++;
+        if (!root._dynChildren.has(key)) {
+          const el = new Elem('', (open.match(/^<([a-z][a-z0-9-]*)/i) || [, 'div'])[1]);
+          // 抠 data-* 与 class 到 dataset/classList
+          const dm = open.match(/data-([a-z-]+)="([^"]*)"/g) || [];
+          for (const d of dm) {
+            const mm = d.match(/data-([a-z-]+)="([^"]*)"/);
+            el.dataset[mm[1].replace(/-([a-z])/g, (_, c) => c.toUpperCase())] = mm[2];
+          }
+          const clsM = open.match(/class="([^"]*)"/);
+          if (clsM) clsM[1].split(/\s+/).forEach((c) => c && el.classList.add(c));
+          el.parentNode = root;
+          root._dynChildren.set(key, el);
+        }
+        out.push(root._dynChildren.get(key));
+      }
+    }
+    for (const c of root.children || []) {
+      if (matches(c, first)) out.push(c);
+      queryAllIn(c, sel, out);
+    }
+    return out;
+  }
+
+  // ---------- 全局虚拟树 ----------
+  // 把 registry 里的元素组织成一颗以 body 为根的树（按 registry 插入序）
+  function buildTree() {
+    const body = new Elem('', 'body');
+    documentShim.body = body;
+    const html = new Elem('', 'html');
+    html.appendChild(body);
+    documentShim.documentElement = html;
+    documentShim.head = new Elem('', 'head');
+    html.children.unshift(documentShim.head);
+    for (const [id, el] of registry) { if (!el.parentNode) body.appendChild(el); }
+  }
+
+  // ---------- screen ----------
+  let _screen = { w: 0, h: 0, dpr: 1 };
+  function gameScreen() { return _screen; }
+
+  // ---------- window shim ----------
+  const windowShim = {
+    document: null, // 后填
+    navigator: { userAgent: 'TowerMates-wxgame', clipboard: null },
+    location: { href: 'https://towermates.wxgame/', search: '', hash: '', reload() {} },
+    history: { replaceState() {}, pushState() {} },
+    Math, Date, JSON, Promise, Array, Object, String, Number, Boolean, Map, Set, WeakMap, WeakSet, Symbol,
+    parseInt, parseFloat, isNaN, isFinite, encodeURIComponent, decodeURIComponent,
+    setTimeout, clearTimeout, setInterval, clearInterval,
+    requestAnimationFrame: (fn) => { try { return globalThis.__realRAF__(fn); } catch (e) { return setTimeout(() => fn(Date.now()), 16); } },
+    cancelAnimationFrame: (id) => { try { return globalThis.__realCAF__(id); } catch (e) { return clearTimeout(id); } },
+    performance: (typeof performance !== 'undefined' ? performance : { now: () => Date.now() }),
+    console,
+    devicePixelRatio: 1,
+    innerWidth: 0, innerHeight: 0,
+    addEventListener(t, fn) { (docListeners['w_' + t] = docListeners['w_' + t] || []).push(fn); },
+    removeEventListener(t, fn) { const l = docListeners['w_' + t]; if (l) { const i = l.indexOf(fn); if (i >= 0) l.splice(i, 1); } },
+    dispatchEvent(ev) { return true; },
+    matchMedia() { return { matches: false, addEventListener() {}, removeEventListener() {} }; },
+    getComputedStyle(el) {
+      return new Proxy({ getPropertyValue(k) { return el.style[k] || ''; } }, {
+        get(t, p) { if (p in t) return t[p]; return () => ''; }
+      });
+    },
+    ResizeObserver: class { observe() {} unobserve() {} disconnect() {} },
+    MutationObserver: class { observe() {} disconnect() {} },
+    IntersectionObserver: class { observe() {} unobserve() {} disconnect() {} },
+    requestIdleCallback: (fn) => setTimeout(() => fn({ timeRemaining: () => 5, didTimeout: false }), 0),
+    CustomEvent: class { constructor(t, o) { this.type = t; Object.assign(this, o || {}); } },
+    Event: class { constructor(t) { this.type = t; this.defaultPrevented = false; } preventDefault() { this.defaultPrevented = true; } },
+    // 音频：小游戏环境先给空壳，AudioContext API 表面齐全但完全静音
+    AudioContext: null, // 类声明提升问题，安装阶段再补（见 installAudioClasses）
+    webkitAudioContext: null,
+    localStorage: storage,
+    sessionStorage: storage,
+    Image: null, // 安装阶段补（见 installAudioClasses）
+    fetch: (url, opt) => Promise.reject(new Error('wxgame: fetch disabled, use wx.request')),
+    XMLHttpRequest: class { open() {} send() {} setRequestHeader() {} addEventListener() {} },
+    WebSocket: (typeof WebSocket !== 'undefined' ? WebSocket : class {}),
+  };
+
+  // ---------- 空音频 ----------
+  class NullAudioContext {
+    constructor() { this.state = 'running'; this.currentTime = 0; this.sampleRate = 44100; this.destination = { connect() { return this; } }; }
+    resume() {}
+    suspend() {}
+    close() {}
+    createGain() { return { gain: { value: 1, setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {}, setTargetAtTime() {}, cancelScheduledValues() {} }, connect() { return this; }, disconnect() {} }; }
+    createOscillator() { return { type: '', frequency: { value: 0, setValueAtTime() {}, exponentialRampToValueAtTime() {}, linearRampToValueAtTime() {} }, connect() { return this; }, start() {}, stop() {}, disconnect() {}, onended: null }; }
+    createWaveShaper() { return { curve: null, oversample: '', connect() { return this; } }; }
+    createBuffer(ch, len, rate) { return { getChannelData() { return new Float32Array(len); } }; }
+    createBufferSource() { return { connect() { return this; }, start() {}, stop() {}, disconnect() {}, buffer: null, onended: null }; }
+    createBiquadFilter() { return { type: '', frequency: { value: 0 }, Q: { value: 0 }, connect() { return this; } }; }
+    createDynamicsCompressor() { return { threshold: { value: 0 }, knee: { value: 0 }, ratio: { value: 0 }, attack: { value: 0 }, release: { value: 0 }, connect() { return this; } }; }
+    createDelay() { return { delayTime: { value: 0 }, connect() { return this; } }; }
+    decodeAudioData() { return Promise.resolve({ getChannelData() { return new Float32Array(0); } }); }
+  }
+
+  // ---------- Image stub ----------
+  class WxImage {
+    constructor() { this._src = ''; this.width = 0; this.height = 0; this.onload = null; this.onerror = null; }
+    set src(v) {
+      this._src = v;
+      // 小游戏：wx.getImageInfo 拉本地/远程图。异步回 onload/onerror
+      try {
+        wx.getImageInfo({
+          src: v,
+          success: (res) => { this.width = res.width; this.height = res.height; if (this.onload) this.onload(); },
+          fail: () => { if (this.onerror) this.onerror(new Error('img load fail: ' + v)); },
+        });
+      } catch (e) { if (this.onerror) this.onerror(e); }
+    }
+    get src() { return this._src; }
+  }
+
+  // ---------- 安装 ----------
+  const shim = {
+    Elem, registry, ensureElem, buildTree, gameScreen, LAYOUT,
+    document: documentShim, window: windowShim,
+    // 主画布绑定：#game 与 #titleEmbers 都由 main-entry 把真实 canvas 塞进来
+    bindCanvas(id, cv) {
+      const el = registry.get(id);
+      if (el) { el._bindCanvas = cv; el._isCanvas = true; }
+    },
+    installAudioClasses() {
+      windowShim.AudioContext = NullAudioContext;
+      windowShim.webkitAudioContext = NullAudioContext;
+      windowShim.Image = WxImage;
+    },
+    querySelector(sel, root) { return queryIn(root || documentShim.body, sel); },
+    querySelectorAll(sel, root) { const out = []; queryAllIn(root || documentShim.body, sel, out); return out; },
+    // 把全部 id 预生成（index.html 的 329 个元素一次性建好）
+    preload(ids) { ids.forEach((id) => ensureElem(id)); },
+    // 触摸 → 鼠标事件合成
+    dispatchPointer(type, x, y) {
+      const g = gameScreen();
+      const ev = {
+        type, clientX: x, clientY: y, pageX: x, pageY: y, button: 0, which: 1,
+        target: hitTest(x, y), currentTarget: null,
+        preventDefault() {}, stopPropagation() {}, stopImmediatePropagation() {},
+      };
+      // 从最深处命中元素向上冒泡 click/mousedown/mouseup
+      const t = ev.target;
+      if (t) { t.dispatch(type === 'click' ? 'click' : type, ev); }
+      const wl = docListeners['w_' + type]; if (wl) wl.forEach((fn) => { try { fn(ev); } catch (e) {} });
+    },
+  };
+
+  // 命中检测：按 LAYOUT 表从上往下（后画的说了算），没命中给 body
+  function hitTest(x, y) {
+    const g = gameScreen();
+    // 1) shim 自绘标题帧的按钮区（paintTitle 画的「进入塔门」，落在 #btnNew 上）
+    const cx = g.w / 2;
+    const bw = 200, bh = 52, by = g.h * 0.72;
+    if (Math.abs(x - cx) <= bw / 2 && y >= by && y <= by + bh) {
+      return registry.get('btnNew') || documentShim.body;
+    }
+    // 继续爬塔 / 图鉴 / 设置（纯文字行，热区加宽到 44 高）
+    const rows = [['btnContinue', 64], ['btnCodex', 118], ['btnCfg', 172]];
+    for (const [id, dy] of rows) {
+      const ry = g.h * 0.72 + dy;
+      if (Math.abs(x - cx) <= 120 && y >= ry && y <= ry + 44) return registry.get(id) || documentShim.body;
+    }
+    // 2) LAYOUT 表里的其余已知元素
+    for (const id of ['btnDaily', 'btnNewRun']) {
+      const L = LAYOUT[id];
+      if (!L) continue;
+      const el0 = registry.get(id);
+      if (!el0) continue;
+      const r = el0.getBoundingClientRect();
+      if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return el0;
+    }
+    return documentShim.body;
+  }
+
+  // 挂到全局供 CommonJS 导出使用
+  if (typeof globalThis !== 'undefined') globalThis.__TM_SHIM__ = shim;
+
+  return shim;
+})();
+
+// CommonJS 导出（小游戏 require 用）
+if (typeof module === 'object' && module.exports) {
+  // IIFE 没把 shim 挂出来，这里通过 windowShim 引用重建导出面
+  module.exports = (function () {
+    // 重新执行一次代价高；改为在 IIFE 里挂 globalThis.__TM_SHIM__，这里直接读
+    return globalThis.__TM_SHIM__ || null;
+  })();
+}

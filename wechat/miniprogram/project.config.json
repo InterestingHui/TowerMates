@@ -2,7 +2,7 @@
   "description": "TowerMates 小程序壳（web-view 嵌 H5）",
   "miniprogramRoot": "./",
   "compileType": "miniprogram",
-  "appid": "",
+  "appid": "wx5a8d5df3a36cdbdb",
   "projectname": "towermates-h5",
   "setting": {
     "urlCheck": true,
@@ -10,5 +10,6 @@
     "enhance": true,
     "minified": true,
     "postcss": true
-  }
+  },
+  "libVersion": "latest"
 }
