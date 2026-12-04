@@ -13,8 +13,8 @@ const project = new ci.Project({
   try {
     const result = await ci.upload({
       project,
-      version: '0.1.0',
-      desc: 'TowerMates 小游戏骨架首传（占位页，验证管线）',
+      version: '0.1.7',
+      desc: '小数值世界 + 16 项体验修复（攻1防1血10 / 药水只回血 / 楼梯确认 / 新 9 张 CG）',
       setting: { es6: true, minify: true },
       onProgressUpdate: console.log,
     })

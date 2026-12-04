@@ -135,83 +135,83 @@
           // 玩家攻防和的 ±15%，保证两种加点都有对象。
           // 旧世界的 A~V 六只保留（engine-test 旧世界快照、图鉴、影子勇者都引用），数值不动。
           // ================================================================
-          A: { name: "\u8759\u8760", emoji: "\u{1F987}", hp: 42, atk: 20, def: 1, gold: 3, exp: 2, kind: "\u517D", trait: "first" },
-          B: { name: "\u53F2\u83B1\u59C6", emoji: "\u{1F9A0}", hp: 78, atk: 25, def: 4, gold: 5, exp: 4, kind: "\u5F02" },
-          C: { name: "\u9AB7\u9AC5\u5175", emoji: "\u{1F480}", hp: 110, atk: 37, def: 6, gold: 8, exp: 6, kind: "\u4EA1" },
-          D: { name: "\u50F5\u5C38", emoji: "\u{1F9DF}", hp: 148, atk: 47, def: 9, gold: 12, exp: 10, kind: "\u4EA1" },
-          E: { name: "\u77F3\u50CF\u9B3C", emoji: "\u{1F5FF}", hp: 210, atk: 60, def: 15, gold: 20, exp: 16, kind: "\u6784" },
-          W: { name: "\u6028\u7075", emoji: "\u{1F47B}", hp: 126, atk: 42, def: 6, gold: 16, exp: 16, kind: "\u4EA1", trait: "magic" },
-          F: { name: "\u72FC\u4EBA", emoji: "\u{1F43A}", hp: 265, atk: 52, def: 19, gold: 30, exp: 24, kind: "\u517D", trait: "double" },
-          H: { name: "\u9AB7\u9AC5\u961F\u957F", emoji: "\u{1FA96}", hp: 340, atk: 77, def: 25, gold: 40, exp: 30, kind: "\u4EA1" },
-          V: { name: "\u5438\u8840\u9B3C", emoji: "\u{1F9DB}", hp: 360, atk: 77, def: 21, gold: 45, exp: 34, kind: "\u4EA1" },
-          I: { name: "\u9508\u72AC", emoji: "\u{1F415}", hp: 156, atk: 60, def: 7, gold: 24, exp: 17, kind: "\u517D", trait: "first", deep: true },
-          R: { name: "\u63D0\u706F\u50E7", emoji: "\u{1F3EE}", hp: 480, atk: 100, def: 30, gold: 58, exp: 65, kind: "\u4EA1", deep: true },
-          1: { name: "\u7A7A\u7532", emoji: "\u{1F6E1}\uFE0F", hp: 359, atk: 109, def: 16, gold: 40, exp: 27, kind: "\u6784", deep: true },
-          2: { name: "\u9501\u866B", emoji: "\u{1FAB1}", hp: 364, atk: 58, def: 17, gold: 27, exp: 19, kind: "\u5F02", deep: true },
-          3: { name: "\u65E0\u9762\u8005", emoji: "\u{1F464}", hp: 393, atk: 155, def: 20, gold: 33, exp: 23, kind: "\u9B42", trait: "magic", deep: true },
-          4: { name: "\u7070\u70EC\u796D\u53F8", emoji: "\u{1F9D9}", hp: 427, atk: 116, def: 18, gold: 42, exp: 29, kind: "\u4EA1", trait: "first", deep: true },
-          5: { name: "\u9508\u738B", emoji: "\u{1F451}", hp: 1168, atk: 134, def: 28, gold: 44, exp: 30, kind: "\u517D", trait: "double", deep: true },
-          6: { name: "\u5B88\u540D\u4EBA", emoji: "\u{1F5FF}", hp: 65, atk: 101, def: 99, gold: 46, exp: 31, kind: "\u6784", trait: "solid", deep: true },
+          A: { name: "\u8759\u8760", emoji: "\u{1F987}", hp: 2, atk: 2, def: 0, gold: 1, exp: 1, kind: "\u517D", trait: "first" },
+          B: { name: "\u53F2\u83B1\u59C6", emoji: "\u{1F9A0}", hp: 4, atk: 2, def: 0, gold: 1, exp: 1, kind: "\u5F02" },
+          C: { name: "\u9AB7\u9AC5\u5175", emoji: "\u{1F480}", hp: 6, atk: 4, def: 1, gold: 1, exp: 1, kind: "\u4EA1" },
+          D: { name: "\u50F5\u5C38", emoji: "\u{1F9DF}", hp: 7, atk: 5, def: 1, gold: 1, exp: 1, kind: "\u4EA1" },
+          E: { name: "\u77F3\u50CF\u9B3C", emoji: "\u{1F5FF}", hp: 10, atk: 6, def: 2, gold: 2, exp: 2, kind: "\u6784" },
+          W: { name: "\u6028\u7075", emoji: "\u{1F47B}", hp: 6, atk: 4, def: 1, gold: 2, exp: 2, kind: "\u4EA1", trait: "magic" },
+          F: { name: "\u72FC\u4EBA", emoji: "\u{1F43A}", hp: 13, atk: 5, def: 2, gold: 3, exp: 2, kind: "\u517D", trait: "double" },
+          H: { name: "\u9AB7\u9AC5\u961F\u957F", emoji: "\u{1FA96}", hp: 17, atk: 8, def: 2, gold: 4, exp: 3, kind: "\u4EA1" },
+          V: { name: "\u5438\u8840\u9B3C", emoji: "\u{1F9DB}", hp: 18, atk: 8, def: 2, gold: 4, exp: 3, kind: "\u4EA1" },
+          I: { name: "\u9508\u72AC", emoji: "\u{1F415}", hp: 4, atk: 8, def: 3, gold: 3, exp: 2, kind: "\u517D", trait: "first", deep: true },
+          R: { name: "\u63D0\u706F\u50E7", emoji: "\u{1F3EE}", hp: 24, atk: 10, def: 3, gold: 6, exp: 6, kind: "\u4EA1", deep: true },
+          1: { name: "\u7A7A\u7532", emoji: "\u{1F6E1}\uFE0F", hp: 5, atk: 19, def: 35, gold: 6, exp: 5, kind: "\u6784", deep: true },
+          2: { name: "\u9501\u866B", emoji: "\u{1FAB1}", hp: 4, atk: 11, def: 9, gold: 3, exp: 3, kind: "\u5F02", deep: true },
+          3: { name: "\u65E0\u9762\u8005", emoji: "\u{1F464}", hp: 4, atk: 3, def: 20, gold: 5, exp: 4, kind: "\u9B42", trait: "magic", deep: true },
+          4: { name: "\u7070\u70EC\u796D\u53F8", emoji: "\u{1F9D9}", hp: 6, atk: 20, def: 39, gold: 6, exp: 5, kind: "\u4EA1", trait: "first", deep: true },
+          5: { name: "\u9508\u738B", emoji: "\u{1F451}", hp: 8, atk: 23, def: 43, gold: 6, exp: 5, kind: "\u517D", trait: "double", deep: true },
+          6: { name: "\u5B88\u540D\u4EBA", emoji: "\u{1F5FF}", hp: 10, atk: 20, def: 51, gold: 6, exp: 5, kind: "\u6784", trait: "solid", deep: true },
           // ---- 锈塔（1–5 层）｜玩家到达：攻 10→54 / 防 10→41 ----
           // 锈鼠 = 猎犬兼偷袭者（first）：第 1 层教「先攻」。
-          t: { name: "\u9508\u9F20", emoji: "\u{1F400}", hp: 44, atk: 33, def: 2, gold: 10, exp: 8, kind: "\u517D", trait: "first" },
+          t: { name: "\u9508\u9F20", emoji: "\u{1F400}", hp: 4, atk: 2, def: 0, gold: 1, exp: 1, kind: "\u517D", trait: "first" },
           // 铁屑虫 = 猎犬：攻高防低，加攻一回合解决。
-          i: { name: "\u94C1\u5C51\u866B", emoji: "\u{1F41B}", hp: 95, atk: 50, def: 4, gold: 14, exp: 10, kind: "\u5F02" },
+          i: { name: "\u94C1\u5C51\u866B", emoji: "\u{1F41B}", hp: 4, atk: 6, def: 0, gold: 2, exp: 2, kind: "\u5F02" },
           // 咬铁 = 甲虫：血多攻低防高，堆防到 60 以上就零伤。
-          z: { name: "\u54AC\u94C1", emoji: "\u2699\uFE0F", hp: 221, atk: 42, def: 11, gold: 15, exp: 11, kind: "\u6784" },
+          z: { name: "\u54AC\u94C1", emoji: "\u2699\uFE0F", hp: 8, atk: 7, def: 2, gold: 2, exp: 2, kind: "\u6784" },
           // 锈壳 = 石像（solid）：血极少但每回合只掉 1 点，防堆过 58 就白送。
-          "{": { name: "\u9508\u58F3", emoji: "\u{1F980}", hp: 54, atk: 38, def: 28, gold: 16, exp: 11, kind: "\u6784", trait: "solid" },
+          "{": { name: "\u9508\u58F3", emoji: "\u{1F980}", hp: 8, atk: 4, def: 9, gold: 3, exp: 2, kind: "\u6784", trait: "solid" },
           // 锈牙 = 拳手（double）：血厚攻高，硬打亏，第 4–5 层才出现。
-          "}": { name: "\u9508\u7259", emoji: "\u{1F9B7}", hp: 468, atk: 83, def: 11, gold: 19, exp: 13, kind: "\u517D", trait: "double" },
+          "}": { name: "\u9508\u7259", emoji: "\u{1F9B7}", hp: 8, atk: 11, def: 10, gold: 3, exp: 3, kind: "\u517D", trait: "double" },
           // ---- 灰塔（6–13 层）｜玩家到达：攻 25→73 / 防 20→41 ----
           // 灰蛾 = 猎犬兼偷袭者。
-          e: { name: "\u7070\u86FE", emoji: "\u{1FAB0}", hp: 63, atk: 38, def: 3, gold: 14, exp: 10, kind: "\u5F02", trait: "first" },
+          e: { name: "\u7070\u86FE", emoji: "\u{1FAB0}", hp: 4, atk: 4, def: 0, gold: 2, exp: 1, kind: "\u5F02", trait: "first" },
           // 炉壳 = 甲虫。
-          q: { name: "\u7089\u58F3", emoji: "\u{1FAA8}", hp: 207, atk: 39, def: 9, gold: 18, exp: 13, kind: "\u6784" },
+          q: { name: "\u7089\u58F3", emoji: "\u{1FAA8}", hp: 4, atk: 6, def: 0, gold: 2, exp: 2, kind: "\u6784" },
           // 灰烬僧 = 法师（magic）：无视防御，只能加攻。
-          ",": { name: "\u7070\u70EC\u50E7", emoji: "\u{1F9D9}", hp: 199, atk: 93, def: 10, gold: 21, exp: 14, kind: "\u4EA1", trait: "magic" },
+          ",": { name: "\u7070\u70EC\u50E7", emoji: "\u{1F9D9}", hp: 4, atk: 2, def: 5, gold: 3, exp: 2, kind: "\u4EA1", trait: "magic" },
           // 灰壳 = 石像（solid）。
-          ":": { name: "\u7070\u58F3", emoji: "\u{1FAB9}", hp: 51, atk: 37, def: 28, gold: 20, exp: 14, kind: "\u6784", trait: "solid" },
+          ":": { name: "\u7070\u58F3", emoji: "\u{1FAB9}", hp: 7, atk: 3, def: 8, gold: 3, exp: 2, kind: "\u6784", trait: "solid" },
           // 炉爪 = 拳手（double）。
-          ";": { name: "\u7089\u722A", emoji: "\u{1F525}", hp: 475, atk: 80, def: 12, gold: 24, exp: 17, kind: "\u5F02", trait: "double" },
+          ";": { name: "\u7089\u722A", emoji: "\u{1F525}", hp: 8, atk: 10, def: 10, gold: 3, exp: 3, kind: "\u5F02", trait: "double" },
           // ---- 钟塔（14–26 层）｜玩家到达：攻 31→107 / 防 26→58 ----
           // 摆锤 = 猎犬。
-          w: { name: "\u6446\u9524", emoji: "\u2696\uFE0F", hp: 87, atk: 44, def: 4, gold: 19, exp: 13, kind: "\u6784" },
+          w: { name: "\u6446\u9524", emoji: "\u2696\uFE0F", hp: 4, atk: 6, def: 0, gold: 2, exp: 2, kind: "\u6784" },
           // 停摆鸦 = 偷袭者（first）。
-          g: { name: "\u505C\u6446\u9E26", emoji: "\u{1F426}", hp: 131, atk: 51, def: 5, gold: 22, exp: 15, kind: "\u4EA1", trait: "first" },
+          g: { name: "\u505C\u6446\u9E26", emoji: "\u{1F426}", hp: 4, atk: 6, def: 1, gold: 2, exp: 2, kind: "\u4EA1", trait: "first" },
           // 钟壳 = 甲虫。
-          "[": { name: "\u949F\u58F3", emoji: "\u{1F514}", hp: 292, atk: 45, def: 13, gold: 24, exp: 17, kind: "\u6784" },
+          "[": { name: "\u949F\u58F3", emoji: "\u{1F514}", hp: 4, atk: 9, def: 5, gold: 3, exp: 3, kind: "\u6784" },
           // 钟妖僧 = 法师。
-          "]": { name: "\u949F\u5996\u50E7", emoji: "\u{1F570}\uFE0F", hp: 317, atk: 141, def: 16, gold: 30, exp: 21, kind: "\u4EA1", trait: "magic" },
+          "]": { name: "\u949F\u5996\u50E7", emoji: "\u{1F570}\uFE0F", hp: 6, atk: 2, def: 16, gold: 4, exp: 4, kind: "\u4EA1", trait: "magic" },
           // 齿轮人 = 石像（solid）。
-          "^": { name: "\u9F7F\u8F6E\u4EBA", emoji: "\u{1F529}", hp: 53, atk: 44, def: 42, gold: 28, exp: 19, kind: "\u6784", trait: "solid" },
+          "^": { name: "\u9F7F\u8F6E\u4EBA", emoji: "\u{1F529}", hp: 7, atk: 6, def: 16, gold: 4, exp: 3, kind: "\u6784", trait: "solid" },
           // 发条犬 = 拳手（double）。
-          "_": { name: "\u53D1\u6761\u72AC", emoji: "\u{1F415}\u200D\u{1F9BA}", hp: 696, atk: 89, def: 17, gold: 34, exp: 23, kind: "\u6784", trait: "double" },
+          "_": { name: "\u53D1\u6761\u72AC", emoji: "\u{1F415}\u200D\u{1F9BA}", hp: 8, atk: 14, def: 22, gold: 5, exp: 4, kind: "\u6784", trait: "double" },
           // ---- 无名塔（27–46 层）｜玩家到达：攻 41→150 / 防 35→72 ----
           // 旧八只（I/R/1~6）继续用，补六种让「加攻/加防/加血」在后段仍有取舍。
           // 铁蜂 = 猎犬。
-          "`": { name: "\u94C1\u8702", emoji: "\u{1F41D}", hp: 117, atk: 54, def: 5, gold: 22, exp: 16, kind: "\u5F02", deep: true },
+          "`": { name: "\u94C1\u8702", emoji: "\u{1F41D}", hp: 4, atk: 8, def: 0, gold: 2, exp: 2, kind: "\u5F02", deep: true },
           // 石俑 = 石像（solid）。
-          "%": { name: "\u77F3\u4FD1", emoji: "\u{1F5FF}", hp: 50, atk: 60, def: 50, gold: 30, exp: 21, kind: "\u6784", trait: "solid", deep: true },
+          "%": { name: "\u77F3\u4FD1", emoji: "\u{1F5FF}", hp: 7, atk: 9, def: 19, gold: 4, exp: 3, kind: "\u6784", trait: "solid", deep: true },
           // 刻痕兽 = 甲虫（血极厚，防高）。
-          "+": { name: "\u523B\u75D5\u517D", emoji: "\u{1FAB5}", hp: 584, atk: 81, def: 30, gold: 36, exp: 25, kind: "\u517D", deep: true },
+          "+": { name: "\u523B\u75D5\u517D", emoji: "\u{1FAB5}", hp: 8, atk: 16, def: 26, gold: 5, exp: 5, kind: "\u517D", deep: true },
           // 香灰僧 = 法师。
-          "-": { name: "\u9999\u7070\u50E7", emoji: "\u{1F4FF}", hp: 494, atk: 179, def: 25, gold: 38, exp: 26, kind: "\u4EA1", trait: "magic", deep: true },
+          "-": { name: "\u9999\u7070\u50E7", emoji: "\u{1F4FF}", hp: 6, atk: 3, def: 30, gold: 6, exp: 5, kind: "\u4EA1", trait: "magic", deep: true },
           // 碑犬 = 拳手（double）。
-          "=": { name: "\u7891\u72AC", emoji: "\u{1F43A}", hp: 1274, atk: 143, def: 31, gold: 47, exp: 32, kind: "\u517D", trait: "double", deep: true },
+          "=": { name: "\u7891\u72AC", emoji: "\u{1F43A}", hp: 8, atk: 25, def: 49, gold: 6, exp: 5, kind: "\u517D", trait: "double", deep: true },
           // 锁鼠 = 偷袭者（first）。
-          "*": { name: "\u9501\u9F20", emoji: "\u{1F400}", hp: 400, atk: 108, def: 34, gold: 30, exp: 30, kind: "\u517D", trait: "first", deep: true },
+          "*": { name: "\u9501\u9F20", emoji: "\u{1F400}", hp: 20, atk: 11, def: 3, gold: 3, exp: 3, kind: "\u517D", trait: "first", deep: true },
           // ---- 章节 Boss：每位守一道锁，也守着上楼的唯一一条路 ----
           // 命名（2026-11-28）：name 是塔给的「活计名」（锁上的称呼，战斗面板/图鉴尾部用它），
           // title 开头补真名——玩家在开打前就知道锁里是谁，打完他才会用自己的名字说话。
           N: {
             name: "\u58A8\u5996",
             emoji: "\u{1F4D6}",
-            hp: 590,
-            atk: 116,
-            def: 20,
-            gold: 200,
-            exp: 90,
+            hp: 40,
+            atk: 15,
+            def: 10,
+            gold: 18,
+            exp: 14,
             boss: true,
             kind: "\u9501",
             title: "\u6284\u540D\u7684 \xB7 \u7B2C\u4E8C\u4F4D\u5DE5\u5320 \xB7 \u540D\u518C\u4E4B\u9501",
@@ -231,11 +231,11 @@
           Z: {
             name: "\u9B54\u738B",
             emoji: "\u{1F409}",
-            hp: 750,
-            atk: 138,
-            def: 25,
-            gold: 300,
-            exp: 180,
+            hp: 44,
+            atk: 19,
+            def: 18,
+            gold: 24,
+            exp: 18,
             boss: true,
             kind: "\u9501",
             title: "\u5B88\u7089\u7684 \xB7 \u7B2C\u4E00\u4F4D\u5DE5\u5320 \xB7 \u7089\u5FC3\u4E4B\u9501",
@@ -253,11 +253,11 @@
           Y: {
             name: "\u949F\u5996",
             emoji: "\u{1F514}",
-            hp: 980,
-            atk: 210,
+            hp: 48,
+            atk: 25,
             def: 32,
-            gold: 420,
-            exp: 200,
+            gold: 30,
+            exp: 22,
             boss: true,
             kind: "\u9501",
             title: "\u770B\u949F\u7684 \xB7 \u7B2C\u56DB\u4F4D\u5DE5\u5320 \xB7 \u65F6\u8FB0\u4E4B\u9501",
@@ -275,11 +275,11 @@
           U: {
             name: "\u7891\u9B54",
             emoji: "\u{1FAB6}",
-            hp: 1610,
-            atk: 287,
-            def: 38,
-            gold: 600,
-            exp: 260,
+            hp: 170,
+            atk: 42,
+            def: 48,
+            gold: 40,
+            exp: 28,
             boss: true,
             kind: "\u9501",
             title: "\u523B\u7891\u7684 \xB7 \u7B2C\u4E94\u4F4D\u5DE5\u5320 \xB7 \u65E0\u540D\u4E4B\u9501",
@@ -301,11 +301,11 @@
           7: {
             name: "\u9508\u95E8",
             emoji: "\u2699\uFE0F",
-            hp: 510,
-            atk: 127,
-            def: 17,
-            gold: 120,
-            exp: 80,
+            hp: 36,
+            atk: 14,
+            def: 14,
+            gold: 20,
+            exp: 14,
             boss: true,
             kind: "\u6784",
             tower: "rust",
@@ -324,11 +324,11 @@
           8: {
             name: "\u7070\u95E8",
             emoji: "\u{1F573}\uFE0F",
-            hp: 580,
-            atk: 178,
-            def: 20,
-            gold: 220,
-            exp: 150,
+            hp: 36,
+            atk: 13,
+            def: 18,
+            gold: 24,
+            exp: 18,
             boss: true,
             kind: "\u4EA1",
             tower: "ash",
@@ -347,11 +347,11 @@
           9: {
             name: "\u949F\u95E8",
             emoji: "\u23F1\uFE0F",
-            hp: 930,
-            atk: 106,
-            def: 31,
-            gold: 320,
-            exp: 220,
+            hp: 36,
+            atk: 19,
+            def: 32,
+            gold: 28,
+            exp: 22,
             boss: true,
             kind: "\u5F02",
             tower: "bell",
@@ -367,7 +367,7 @@
               { title: "\u7B2C\u4E09\u5EA7 \xB7 \u8BA9", text: "\u949F\u95E8\uFF1A\u6211\u4E0D\u62E6\u4F60\u3002\u6211\u53EA\u662F\u60F3\u770B\u770B\uFF0C\u4F60\u4E0A\u4E0D\u4E0A\u5F97\u53BB\u3002" }
             ]
           },
-          G: { name: "\u8001\u8005", emoji: "\u{1F56F}\uFE0F", hp: 50, atk: 0, def: 5, gold: 0, exp: 0, ghost: true, kind: "\u9B42" }
+          G: { name: "\u8001\u8005", emoji: "\u{1F56F}\uFE0F", hp: 3, atk: 0, def: 1, gold: 0, exp: 0, ghost: true, kind: "\u9B42" }
         };
         const TRAITS = {
           first: { icon: "\u26A1", name: "\u5148\u653B", tip: "\u5F00\u6253\u524D\u5B83\u5148\u6253\u4F60\u4E00\u4E0B\uFF0C\u6B8B\u8840\u65F6\u4E0D\u80FD\u78B0" },
@@ -376,21 +376,21 @@
           solid: { icon: "\u{1F6E1}\uFE0F", name: "\u575A\u56FA", tip: "\u5B83\u7684\u9632\u5FA1\u89C6\u4E3A\u4F60\u7684\u653B\u51FB \u22121\uFF0C\u53EA\u80FD\u9760\u52A0\u9632\u786C\u625B" }
         };
         const items = {
-          p: { name: "\u7EA2\u836F\u6C34", emoji: "\u{1F9EA}", type: "hp", value: 160 },
-          P: { name: "\u84DD\u836F\u6C34", emoji: "\u{1F4A7}", type: "hp", value: 420 },
-          h: { name: "\u5723\u6C34", emoji: "\u{1F376}", type: "hp", value: 900 },
-          s: { name: "\u94C1\u5251", emoji: "\u{1F5E1}\uFE0F", type: "atk", value: 2 },
-          d: { name: "\u94C1\u76FE", emoji: "\u{1F6E1}\uFE0F", type: "def", value: 2 },
-          a: { name: "\u7CBE\u94A2\u5251", emoji: "\u{1F5E1}\uFE0F", type: "atk", value: 4 },
-          b: { name: "\u79D8\u94F6\u7532", emoji: "\u{1F6E1}\uFE0F", type: "def", value: 4 },
-          m: { name: "\u529B\u91CF\u5B9D\u77F3", emoji: "\u{1F48E}", type: "both", value: 2 },
-          c: { name: "\u9B42\u6676", emoji: "\u{1F4A0}", type: "both", value: 3 },
+          p: { name: "\u7EA2\u836F\u6C34", emoji: "\u{1F9EA}", type: "hp", value: 3 },
+          P: { name: "\u84DD\u836F\u6C34", emoji: "\u{1F4A7}", type: "hp", value: 6 },
+          h: { name: "\u5723\u6C34", emoji: "\u{1F376}", type: "hp", value: 10 },
+          s: { name: "\u94C1\u5251", emoji: "\u{1F5E1}\uFE0F", type: "atk", value: 1 },
+          d: { name: "\u94C1\u76FE", emoji: "\u{1F6E1}\uFE0F", type: "def", value: 1 },
+          a: { name: "\u7CBE\u94A2\u5251", emoji: "\u{1F5E1}\uFE0F", type: "atk", value: 2 },
+          b: { name: "\u79D8\u94F6\u7532", emoji: "\u{1F6E1}\uFE0F", type: "def", value: 2 },
+          m: { name: "\u529B\u91CF\u5B9D\u77F3", emoji: "\u{1F48E}", type: "both", value: 1 },
+          c: { name: "\u9B42\u6676", emoji: "\u{1F4A0}", type: "both", value: 2 },
           // 红宝石 / 蓝宝石（2026-12-03 宝石经济）：经典魔塔的「加攻 / 加防」分家。
           // 没有这两颗，「先加攻还是先加防」从来不是一个问题——力量宝石两头都加，等于没得选。
           // 红宝石只在「踩到某只怪的临界」时值得拿；蓝宝石只在「堆过某只怪的攻」时值得拿。
           // 这是每层都能做的决定：先吃哪颗、留哪颗。
-          f: { name: "\u7EA2\u5B9D\u77F3", emoji: "\u{1F534}", type: "atk", value: 3 },
-          l: { name: "\u84DD\u5B9D\u77F3", emoji: "\u{1F535}", type: "def", value: 3 },
+          f: { name: "\u7EA2\u5B9D\u77F3", emoji: "\u{1F534}", type: "atk", value: 2 },
+          l: { name: "\u84DD\u5B9D\u77F3", emoji: "\u{1F535}", type: "def", value: 2 },
           k: { name: "\u9EC4\u94A5\u5319", emoji: "\u{1F511}", type: "key", key: "y" },
           L: { name: "\u7EA2\u94A5\u5319", emoji: "\u{1F5DD}\uFE0F", type: "key", key: "r" },
           J: { name: "\u5DE5\u5320\u624B\u8BB0", emoji: "\u{1F4DC}", type: "story", flag: "journal", story: "journal" },
@@ -401,7 +401,7 @@
           Q: { name: "\u5C42\u9636\u4E4B\u94A5", emoji: "\u{1F5DD}\uFE0F", type: "relic", relic: "gate", story: "gateLore" },
           j: { name: "\u534A\u90E8\u76FE\u8C31", emoji: "\u{1F4D6}", type: "block", story: "blockLore" },
           v: { name: "\u76FE\u8C31\xB7\u540E\u534A", emoji: "\u{1F4D5}", type: "block2", story: "blockLore2" },
-          o: { name: "\u4E00\u888B\u91D1\u5E01", emoji: "\u{1F4B0}", type: "gold", value: 400, story: "coinBagLore" }
+          o: { name: "\u4E00\u888B\u91D1\u5E01", emoji: "\u{1F4B0}", type: "gold", value: 10, story: "coinBagLore" }
         };
         const relics = {
           // from = 图鉴里的获取途径（追收集用；不参与任何数值）
@@ -412,12 +412,12 @@
           // `takeMul` 是数值单源（2026-12-01 22:0x 收口）：引擎实战 / 引擎预估 / sim 三处都读它。
           // 之前是四份字面量 0.88，改一处另外三处不动 —— 与誓约那批「同型坑」一模一样（见 D.vows）。
           ward: { name: "\u5B88\u8A93\u4E4B\u76FE", emoji: "\u{1F6E1}\uFE0F", short: "\u76FE", desc: "\u6BCF\u573A\u6218\u6597\u627F\u4F24 \u221212%", takeMul: 0.88, at: "O", tail: " \xB7 \u56DE\u58F0 \xB7 \u67F1\u540E\u7684\u76FE" },
-          edge: { name: "\u65AD\u5203\u4E4B\u950B", emoji: "\u{1F5E1}\uFE0F", short: "\u5203", desc: "\u653B\u51FB +6\uFF08\u62FE\u53D6\u65F6\u7ED3\u7B97\uFF09", at: "S", tail: " \xB7 \u7B2C\u4E00\u9053\u9501 \xB7 \u9501\u524D\u7684\u65AD\u5251" },
+          edge: { name: "\u65AD\u5203\u4E4B\u950B", emoji: "\u{1F5E1}\uFE0F", short: "\u5203", desc: "\u653B\u51FB +2\uFF08\u62FE\u53D6\u65F6\u7ED3\u7B97\uFF09", at: "S", tail: " \xB7 \u7B2C\u4E00\u9053\u9501 \xB7 \u9501\u524D\u7684\u65AD\u5251" },
           ember: { name: "\u4F59\u70EC\u706F\u82AF", emoji: "\u{1F525}", short: "\u70EC", desc: "\u6BCF\u6B21\u51FB\u6740\u56DE\u590D 2% \u751F\u547D\uFF08\u81F3\u5C11 4\uFF09" },
           // 前八位勇者留下的行李：地图上每一处 `X` 都是一个三选一堆
-          steel: { name: "\u9E26\u7684\u94C1\u8155", emoji: "\u{1F9BE}", short: "\u8155", desc: "\u653B\u51FB +3\u3001\u9632\u5FA1 +3", at: "X" },
+          steel: { name: "\u9E26\u7684\u94C1\u8155", emoji: "\u{1F9BE}", short: "\u8155", desc: "\u653B\u51FB +1\u3001\u9632\u5FA1 +1", at: "X" },
           thrift: { name: "\u5DDD\u7684\u8D26\u672C", emoji: "\u{1F4D2}", short: "\u8D26", desc: "\u5546\u5E97\u4EF7\u683C \u221225%", at: "X" },
-          vigor: { name: "\u5CA9\u7684\u706F\u6CB9", emoji: "\u{1F3FA}", short: "\u6CB9", desc: "\u6BCF\u6B21\u5347\u7EA7\u989D\u5916 +80 \u751F\u547D", at: "X" },
+          vigor: { name: "\u5CA9\u7684\u706F\u6CB9", emoji: "\u{1F3FA}", short: "\u6CB9", desc: "\u6BCF\u6B21\u5347\u7EA7\u989D\u5916 +2 \u751F\u547D", at: "X" },
           // desc 说的必须是「拿到之后你多了什么」——旧的「直接获得窥探之镜」在玩家手里已经是镜子时
           // 读起来是个循环（它就是那面镜子）。
           // 2026-11-18 03:5x 更正：上一条改口写成「地图上标出预计伤害」，也是假话——地图上什么都不画
@@ -426,7 +426,7 @@
           // 长度守商店货架副标题的单行预算（98px @360）：这行字直接进 .si-tip，
           // 写长一点就会被省略号吃掉——「每只怪的」四个字 2026-11-18 实测把这条断言顶红。
           scout: { name: "\u65E0\u540D\u4E4B\u955C", emoji: "\u{1F50D}", short: "\u955C", desc: "\u89E3\u9501\u602A\u7269\u56FE\u9274" },
-          heart: { name: "\u5854\u5FC3\u77F3", emoji: "\u{1F497}", short: "\u5FC3", desc: "\u751F\u547D\u4E0A\u9650 +300\uFF08\u5E26\u8D70\u65F6\u7ED3\u7B97\uFF09", at: "K", tail: " \xB7 \u9501\u82AF \xB7 \u4E09\u76CF\u706F\u4E2D\u592E" },
+          heart: { name: "\u5854\u5FC3\u77F3", emoji: "\u{1F497}", short: "\u5FC3", desc: "\u751F\u547D\u4E0A\u9650 +3\uFF08\u5E26\u8D70\u65F6\u7ED3\u7B97\uFF09", at: "K", tail: " \xB7 \u9501\u82AF \xB7 \u4E09\u76CF\u706F\u4E2D\u592E" },
           gate: { name: "\u5C42\u9636\u4E4B\u94A5", emoji: "\u{1F5DD}\uFE0F", short: "\u94A5", desc: "\u5728\u8D70\u8FC7\u7684\u697C\u5C42\u95F4\u8DF3\uFF1B\u5934\u4E00\u6B21\u8FD8\u80FD\u5F80\u524D\u5F00\u4E00\u5C42\uFF0C\u4EE3\u4EF7\u662F\u90A3\u5C42\u4E24\u4EF6\u6700\u597D\u7684\u4E1C\u897F\u88AB\u5C01\u4F4F", at: "Q", tail: " \xB7 \u5916\u5708 \xB7 \u957F\u67C4\u65E7\u94A5\u5319" },
           cross: { name: "\u65E7\u5341\u5B57\u67B6", emoji: "\u271D\uFE0F", short: "\u67B6", desc: "\u5BF9\u4EA1\u7075\u7C7B\uFF08\u9AB7\u9AC5\u3001\u50F5\u5C38\u3001\u6028\u7075\u3001\u5438\u8840\u9B3C\u2026\uFF09\u4F24\u5BB3 \xD71.5", at: "X" },
           coin: { name: "\u5E78\u8FD0\u91D1\u5E01", emoji: "\u{1FA99}", short: "\u5E01", desc: "\u6218\u6597\u83B7\u5F97\u7684\u91D1\u5E01 \xD72", at: "X" },
@@ -439,19 +439,19 @@
         const rings = {
           ledger: { cat: "ember", name: "\u540D\u518C\u4E4B\u73AF", emoji: "\u{1F4D6}", short: "\u518C", chapter: 1, desc: "\u6BCF\u51FB\u8D25 10 \u53EA\u602A\u989D\u5916 +1 \u4F59\u70EC" },
           lamp: { cat: "heal", name: "\u501F\u706F\u4E4B\u73AF", emoji: "\u{1F56F}\uFE0F", short: "\u706F", chapter: 1, desc: "\u6BCF\u4E0A\u4E00\u5C42\u56DE\u590D 5% \u751F\u547D" },
-          coin: { cat: "resource", name: "\u94DC\u5E01\u4E4B\u73AF", emoji: "\u{1FA99}", short: "\u5E01", chapter: 1, desc: "\u7ACB\u523B\u83B7\u5F97 280 \u91D1\u5E01" },
+          coin: { cat: "resource", name: "\u94DC\u5E01\u4E4B\u73AF", emoji: "\u{1FA99}", short: "\u5E01", chapter: 1, desc: "\u7ACB\u523B\u83B7\u5F97 20 \u91D1\u5E01" },
           keyring: { cat: "resource", name: "\u94A5\u5319\u4E4B\u73AF", emoji: "\u{1F511}", short: "\u94A5", chapter: 1, desc: "\u7ACB\u523B\u83B7\u5F97 2 \u9EC4\u94A5\u5319\u30011 \u7EA2\u94A5\u5319" },
           parry: { cat: "rule", name: "\u65AD\u5203\u4E4B\u73AF", emoji: "\u{1F5E1}\uFE0F", short: "\u65AD", chapter: 2, desc: "\u683C\u6321\u65F6\u627F\u4F24 \xD70.45\uFF08\u539F \xD70.55\uFF09" },
           cinder: { cat: "heal", name: "\u7070\u70EC\u4E4B\u73AF", emoji: "\u{1F525}", short: "\u7070", chapter: 2, desc: "\u6BCF\u6B21\u51FB\u6740\u56DE\u590D 0.7% \u751F\u547D\uFF08\u81F3\u5C11 2\uFF09" },
           thrift2: { cat: "rule", name: "\u8D26\u671F\u4E4B\u73AF", emoji: "\u{1F4C9}", short: "\u8D26", chapter: 2, desc: "\u5546\u5E97\u4EF7\u683C\u518D \u221225%" },
-          vitality: { cat: "heal", name: "\u706F\u6CB9\u4E4B\u73AF", emoji: "\u{1F3FA}", short: "\u6CB9", chapter: 2, desc: "\u751F\u547D\u4E0A\u9650 +240\uFF0C\u5E76\u56DE\u590D 240" },
+          vitality: { cat: "heal", name: "\u706F\u6CB9\u4E4B\u73AF", emoji: "\u{1F3FA}", short: "\u6CB9", chapter: 2, desc: "\u751F\u547D\u4E0A\u9650 +3\uFF0C\u5E76\u56DE\u590D 3" },
           bell: { cat: "rule", name: "\u505C\u949F\u4E4B\u73AF", emoji: "\u{1F514}", short: "\u949F", chapter: 3, desc: "Boss \u6218\u627F\u4F24 \u221215%" },
           stair: { cat: "heal", name: "\u56DE\u5ECA\u4E4B\u73AF", emoji: "\u{1FA9C}", short: "\u5ECA", chapter: 3, desc: "\u6BCF\u4E0A\u4E00\u5C42\u989D\u5916\u56DE\u590D 4% \u751F\u547D" },
           scope: { cat: "info", name: "\u660E\u955C\u4E4B\u73AF", emoji: "\u{1F52E}", short: "\u660E", chapter: 3, desc: "\u9876\u680F\u663E\u793A\u672C\u5C42\u8FD8\u5269\u51E0\u53EA\u602A" },
           hour: { cat: "ember", name: "\u65F6\u8FB0\u4E4B\u73AF", emoji: "\u23F3", short: "\u8FB0", chapter: 3, desc: "\u901A\u5173\u989D\u5916 +2 \u4F59\u70EC\uFF1B20 \u5206\u949F\u5185\u901A\u5173\u518D +2" },
           seventh: { cat: "ember", name: "\u7B2C\u4E03\u683C\u4E4B\u73AF", emoji: "\u270D\uFE0F", short: "\u683C", chapter: 4, desc: "\u540D\u5B57\u523B\u5F97\u66F4\u6DF1\uFF1A\u901A\u5173\u989D\u5916 +3 \u4F59\u70EC\uFF1B\u672C\u5C40\u4E00\u6B21\u6CA1\u56DE\u5934\uFF08\u6CA1\u91CD\u6765\u672C\u5C42\uFF09\u518D +3" },
           chisel: { cat: "ember", name: "\u523B\u5200\u4E4B\u73AF", emoji: "\u{1FAB6}", short: "\u5200", chapter: 4, desc: "\u901A\u5173\u989D\u5916 +4 \u4F59\u70EC" },
-          heart: { cat: "rule", name: "\u5854\u5FC3\u4E4B\u73AF", emoji: "\u{1F497}", short: "\u5FC3", chapter: 4, desc: "\u5E26\u8D70\u5854\u5FC3\u77F3\u591A +100 \u4E0A\u9650\uFF1B\u653E\u4E0B\u518D\u591A +3 \u4F59\u70EC" },
+          heart: { cat: "rule", name: "\u5854\u5FC3\u4E4B\u73AF", emoji: "\u{1F497}", short: "\u5FC3", chapter: 4, desc: "\u5E26\u8D70\u5854\u5FC3\u77F3\u591A +2 \u4E0A\u9650\uFF1B\u653E\u4E0B\u518D\u591A +3 \u4F59\u70EC" },
           oath: { cat: "ember", name: "\u5B88\u8A93\u4E4B\u73AF", emoji: "\u{1F4FF}", short: "\u8A93", chapter: 4, desc: "\u901A\u5173\u989D\u5916 +3 \u4F59\u70EC\uFF1B\u5E26\u7740\u8A93\u7EA6\u901A\u5173\u518D +2" },
           // ---- 扩容池（P-3）：每章 4→6 枚，每局抽 3，同一条锁配出不同的构筑 ----
           pace: { cat: "ember", name: "\u66F4\u6F0F\u4E4B\u73AF", emoji: "\u23F1\uFE0F", short: "\u6F0F", chapter: 1, desc: "\u901A\u5173\u989D\u5916 +2 \u4F59\u70EC" },
@@ -459,8 +459,8 @@
           ash: { cat: "ember", name: "\u62FE\u67F4\u4E4B\u73AF", emoji: "\u{1FAB5}", short: "\u67F4", chapter: 2, desc: "\u6BCF\u51FB\u8D25 10 \u53EA\u602A\u989D\u5916 +1 \u4F59\u70EC\uFF0C\u6BCF\u51FB\u8D25\u4E00\u4F4D\u9501\u5320\u518D +1" },
           scout2: { cat: "info", name: "\u7AA5\u63A2\u4E4B\u73AF", emoji: "\u{1F441}\uFE0F", short: "\u7AA5", chapter: 2, desc: "\u7ACB\u523B\u83B7\u5F97\u7AA5\u63A2\u4E4B\u955C\uFF1B\u9876\u680F\u5E38\u9A7B\u663E\u793A\u672C\u5C42\u8FD8\u5269\u51E0\u4EF6\u4E1C\u897F\u6CA1\u6361" },
           ledger2: { cat: "ember", name: "\u58A8\u8D26\u4E4B\u73AF", emoji: "\u{1F4D3}", short: "\u58A8", chapter: 3, desc: "\u6BCF\u51FB\u8D25 10 \u53EA\u602A\u989D\u5916 +1 \u4F59\u70EC\uFF0C\u4E14\u51FB\u6740\u91D1\u5E01 +15%" },
-          vitality2: { cat: "heal", name: "\u6DF1\u4E95\u4E4B\u73AF", emoji: "\u{1F4A7}", short: "\u4E95", chapter: 3, desc: "\u751F\u547D\u4E0A\u9650 +280\uFF0C\u5E76\u56DE\u590D 280" },
-          coin2: { cat: "resource", name: "\u591C\u5E02\u4E4B\u73AF", emoji: "\u{1FA99}", short: "\u5E02", chapter: 4, desc: "\u7ACB\u523B\u83B7\u5F97 380 \u91D1\u5E01" },
+          vitality2: { cat: "heal", name: "\u6DF1\u4E95\u4E4B\u73AF", emoji: "\u{1F4A7}", short: "\u4E95", chapter: 3, desc: "\u751F\u547D\u4E0A\u9650 +3\uFF0C\u5E76\u56DE\u590D 3" },
+          coin2: { cat: "resource", name: "\u591C\u5E02\u4E4B\u73AF", emoji: "\u{1FA99}", short: "\u5E02", chapter: 4, desc: "\u7ACB\u523B\u83B7\u5F97 30 \u91D1\u5E01" },
           lamp2: { cat: "heal", name: "\u957F\u660E\u4E4B\u73AF", emoji: "\u{1F56F}\uFE0F", short: "\u660E", chapter: 4, desc: "\u6BCF\u4E0A\u4E00\u5C42\u56DE\u590D 4% \u751F\u547D" },
           // ---- 扩容池（每章 6→7，组合数 20→35）：只改资源与信息，不碰攻防 ----
           ration: { cat: "rule", name: "\u5E72\u7CAE\u4E4B\u73AF", emoji: "\u{1F35E}", short: "\u7CAE", chapter: 1, desc: "\u6240\u6709\u836F\u6C34\u56DE\u590D\u91CF +30%" },
@@ -469,11 +469,11 @@
           signature: { cat: "ember", name: "\u843D\u6B3E\u4E4B\u73AF", emoji: "\u{1F58A}\uFE0F", short: "\u6B3E", chapter: 4, desc: "\u56FE\u9274\u6BCF\u65B0\u6536\u5F55 1 \u4EF6\uFF0C\u901A\u5173\u989D\u5916 +1 \u4F59\u70EC\uFF08\u6700\u591A 5\uFF09" },
           // ---- 第二轮扩容（每章 7→8，组合数 35→56）：同样只改资源与规则，不碰攻防 ----
           tally: { cat: "resource", name: "\u523B\u75D5\u4E4B\u73AF", emoji: "\u{1FAA2}", short: "\u75D5", chapter: 1, desc: "\u6BCF\u51FB\u8D25 8 \u53EA\u602A\uFF0C\u989D\u5916\u4EA4\u7ED9\u4F60\u4E00\u628A\u9EC4\u94A5\u5319" },
-          toll: { cat: "resource", name: "\u8FC7\u8DEF\u4E4B\u73AF", emoji: "\u{1F3AB}", short: "\u8DEF", chapter: 2, desc: "\u6BCF\u6B21\u8DEF\u9047\u7ED3\u7B97\u540E\uFF0C\u989D\u5916\u83B7\u5F97 40 \u91D1\u5E01" },
+          toll: { cat: "resource", name: "\u8FC7\u8DEF\u4E4B\u73AF", emoji: "\u{1F3AB}", short: "\u8DEF", chapter: 2, desc: "\u6BCF\u6B21\u8DEF\u9047\u7ED3\u7B97\u540E\uFF0C\u989D\u5916\u83B7\u5F97 4 \u91D1\u5E01" },
           tome: { cat: "resource", name: "\u540D\u5F55\u4E4B\u73AF", emoji: "\u{1F4DC}", short: "\u5F55", chapter: 3, desc: "\u6BCF\u51FB\u8D25\u4E00\u4F4D\u7AE0\u8282\u9501\u5320\uFF0C\u989D\u5916\u5F97\u5230\u4E00\u628A\u9EC4\u94A5\u5319" },
-          quill: { cat: "ember", name: "\u843D\u7B14\u4E4B\u73AF", emoji: "\u{1FAB6}", short: "\u7B14", chapter: 4, desc: "\u901A\u5173\u989D\u5916 +2 \u4F59\u70EC\uFF1B\u5269\u7684\u91D1\u5E01\u6BCF 100 \u518D +1\uFF08\u6700\u591A 6\uFF09" },
+          quill: { cat: "ember", name: "\u843D\u7B14\u4E4B\u73AF", emoji: "\u{1FAB6}", short: "\u7B14", chapter: 4, desc: "\u901A\u5173\u989D\u5916 +2 \u4F59\u70EC\uFF1B\u5269\u7684\u91D1\u5E01\u6BCF 10 \u518D +1\uFF08\u6700\u591A 6\uFF09" },
           // ---- 第三轮扩容（每章 8→9，组合数 56→84）：避开已有 24 种效果，只补新维度 ----
-          notch: { cat: "resource", name: "\u523B\u6570\u4E4B\u73AF", emoji: "\u{1F5D3}", short: "\u6570", chapter: 1, desc: "\u6BCF\u8D70 100 \u6B65\uFF0C\u989D\u5916\u83B7\u5F97 30 \u91D1\u5E01" },
+          notch: { cat: "resource", name: "\u523B\u6570\u4E4B\u73AF", emoji: "\u{1F5D3}", short: "\u6570", chapter: 1, desc: "\u6BCF\u8D70 100 \u6B65\uFF0C\u989D\u5916\u83B7\u5F97 2 \u91D1\u5E01" },
           chain: { cat: "rule", name: "\u77ED\u94FE\u4E4B\u73AF", emoji: "\u26D3", short: "\u94FE", chapter: 2, desc: "\u5546\u5E97\u8BAD\u7EC3\u4E0D\u518D\u8D8A\u4E70\u8D8A\u8D35\uFF08\u6DA8\u4EF7\u9636\u68AF\u53D6\u6D88\uFF09" },
           bulwark: { cat: "heal", name: "\u57FA\u77F3\u4E4B\u73AF", emoji: "\u{1F9F1}", short: "\u57FA", chapter: 3, desc: "\u6BCF\u5C42\u8FDB\u5165\u65F6\u751F\u547D\u4F4E\u4E8E\u4E09\u6210\uFF0C\u81EA\u52A8\u56DE\u590D 15%" },
           finale: { cat: "ember", name: "\u7EC8\u7AE0\u4E4B\u73AF", emoji: "\u{1F4D6}", short: "\u7EC8", chapter: 4, desc: "\u56DB\u4F4D\u9501\u5320\u5168\u5012\u65F6\uFF0C\u901A\u5173\u989D\u5916 +3 \u4F59\u70EC" },
@@ -485,7 +485,7 @@
           // 一层里一次格挡都没动，上楼时补 90 金。它不改任何数值，只把
           // 「盾留给哪一场」这道判断从「保命」扩成「保命还是换钱」。
           // 没学盾谱拿不到这笔钱，所以候选池里直接滤掉（2026-11-26 起没有禁挡誓约）。
-          spare: { cat: "rule", name: "\u60DC\u6321\u4E4B\u73AF", emoji: "\u270B", short: "\u60DC", chapter: 1, desc: "\u4E00\u6574\u5C42\u6CA1\u52A8\u7528\u683C\u6321\uFF0C\u4E0A\u697C\u65F6 +90 \u91D1\u5E01" },
+          spare: { cat: "rule", name: "\u60DC\u6321\u4E4B\u73AF", emoji: "\u270B", short: "\u60DC", chapter: 1, desc: "\u4E00\u6574\u5C42\u6CA1\u52A8\u7528\u683C\u6321\uFF0C\u4E0A\u697C\u65F6 +9 \u91D1\u5E01" },
           // ---- 第六轮扩容（第 3 章 9→10）：最后一程唯一的「打多少算够」是一道明账 ——
           // 战意（决战减伤）原本要 25 / 40 只才吃档，第 10–12 层怪密度最高，
           // 玩家在名墙与刻名室之间反复算的正是「再清几只才值」。
@@ -530,13 +530,13 @@
             floors: [0, 1, 2, 3, 4],
             boss: "7",
             scene: "gate",
-            start: { hp: 1e3, maxHp: 1e3, atk: 10, def: 10 },
+            start: { hp: 10, maxHp: 10, atk: 1, def: 1 },
             // 新手塔的经验按 ×4.5 结算：不是给数值开后门，是让「每 2~3 只怪升一级」的节奏
             // 在 5 层里走完（塔内独立成长，这个乘区不出这座塔）。
-            expMul: 4.5,
+            expMul: 2.5,
             enter: "towerRust",
             clear: "clearRust",
-            mark: { id: "rust", name: "\u9508\u5370", emoji: "\u2699\uFE0F", atk: 2, def: 2, maxHp: 150, desc: "\u4E0B\u4E00\u5EA7\u5854\u8D77\u59CB\uFF1A\u653B +2 / \u9632 +2 / \u4E0A\u9650 +150" }
+            mark: { id: "rust", name: "\u9508\u5370", emoji: "\u2699\uFE0F", atk: 1, def: 1, maxHp: 2, desc: "\u4E0B\u4E00\u5EA7\u5854\u8D77\u59CB\uFF1A\u653B +1 / \u9632 +1 / \u4E0A\u9650 +2" }
           },
           {
             id: "ash",
@@ -559,11 +559,11 @@
             floors: [5, 6, 7, 8, 9, 10, 11, 12],
             boss: "8",
             scene: "namewall",
-            start: { hp: 1200, maxHp: 1200, atk: 14, def: 12 },
+            start: { hp: 14, maxHp: 14, atk: 1, def: 1 },
             expMul: 1.5,
             enter: "towerAsh",
             clear: "clearAsh",
-            mark: { id: "ash", name: "\u7070\u5370", emoji: "\u{1F573}\uFE0F", atk: 2, def: 2, maxHp: 150, desc: "\u4E0B\u4E00\u5EA7\u5854\u8D77\u59CB\uFF1A\u653B +2 / \u9632 +2 / \u4E0A\u9650 +150" }
+            mark: { id: "ash", name: "\u7070\u5370", emoji: "\u{1F573}\uFE0F", atk: 1, def: 1, maxHp: 2, desc: "\u4E0B\u4E00\u5EA7\u5854\u8D77\u59CB\uFF1A\u653B +1 / \u9632 +1 / \u4E0A\u9650 +2" }
           },
           {
             id: "bell",
@@ -586,11 +586,11 @@
             floors: [13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25],
             boss: "9",
             scene: "bell",
-            start: { hp: 1400, maxHp: 1400, atk: 18, def: 16 },
+            start: { hp: 18, maxHp: 18, atk: 2, def: 2 },
             expMul: 1,
             enter: "towerBell",
             clear: "clearBell",
-            mark: { id: "bell", name: "\u949F\u5370", emoji: "\u23F1\uFE0F", atk: 3, def: 3, maxHp: 200, desc: "\u4E0B\u4E00\u5EA7\u5854\u8D77\u59CB\uFF1A\u653B +3 / \u9632 +3 / \u4E0A\u9650 +200" }
+            mark: { id: "bell", name: "\u949F\u5370", emoji: "\u23F1\uFE0F", atk: 1, def: 1, maxHp: 3, desc: "\u4E0B\u4E00\u5EA7\u5854\u8D77\u59CB\uFF1A\u653B +1 / \u9632 +1 / \u4E0A\u9650 +3" }
           },
           {
             id: "main",
@@ -606,7 +606,7 @@
             floors: [26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45],
             boss: "U",
             scene: "gate",
-            start: { hp: 1600, maxHp: 1600, atk: 22, def: 20 }
+            start: { hp: 22, maxHp: 22, atk: 2, def: 2 }
           }
         ];
         const towerOf = (floor) => towers.find((t) => t.floors.indexOf(floor) >= 0) || towers[towers.length - 1];
@@ -657,12 +657,13 @@
           const P = [];
           P.push("\u70B9\u8FDC\u5904\u81EA\u52A8\u5BFB\u8DEF\uFF0C\u89E6\u5C4F\u4E0A\u5728\u5730\u56FE\u4E0A\u6ED1\u4E00\u4E0B\u8D70\u4E00\u683C\u3001\u8FDE\u7EED\u6ED1\u52A8\u8FDE\u8D70\uFF08\u7535\u8111\u4E0A\u4E5F\u80FD\u7528 WASD\uFF09\u3002\u649E\u4E0A\u602A\u7269\u5373\u6218\u6597\uFF0C\u6253\u4E0D\u8FC7\u4F1A\u88AB\u62E6\u4F4F\u3002\u94A5\u5319\u5F00\u5BF9\u5E94\u7684\u95E8\u3002");
           P.push(`\u5C71\u810A\u4E0A\u5E76\u6392${titles(towers.length)}\u5EA7\u5854\uFF1A${towers.map((t) => `${t.name} ${t.floors.length} \u5C42`).join(" \u2192 ")}\u3002\u8D70\u901A\u524D\u4E00\u5EA7\u5854\uFF0C\u4E0B\u4E00\u5EA7\u7684\u95E8\u624D\u8BA4\u4F60\u3002${gear.length ? `${titles(gear.length)}\u5EA7\u77EE\u5854\u91CC\u6CA1\u6709\u5546\u4EBA\uFF0C\u53EA\u6709\u4ED6\u7559\u4E0B\u7684\u4E00\u53F0\u65E7\u79E4\uFF08${gear.filter((t) => stallOf(t).length).map((t) => `${t.name}\u7B2C ${stallOf(t).join("\u3001")} \u5C42`).join("\uFF1B")}\uFF09\uFF0C\u53EA\u5356\u836F\u6C34\u3001\u529B\u91CF\u8BAD\u7EC3\u3001\u62A4\u7532\u5F3A\u5316\u3002` : ""}\u8FDB\u4E0B\u4E00\u5EA7\u5854\u65F6\u653B\u9632\u8840\u4E0E\u91D1\u5E01\u4ECE\u5934\u7B97\uFF0C\u53EA\u6709\u5854\u95E8\u7559\u4E0B\u7684\u5370\u8BB0\u5E26\u5F97\u8FC7\u53BB\u3002`);
-          P.push(`${main.name} ${main.floors.length} \u5C42\uFF0C${titles(locks.length)}\u9053\u9501\u5728\u7B2C ${locks.join("\u3001")} \u5C42\uFF1B\u5168\u5F00\u540E\uFF0C\u6700\u540E\u90A3\u9053\u9501\u540E\u9762\u7684\u7A84\u68AF\u901A\u5411\u9690\u85CF\u5C42\u300C${coreName || "\u9501\u82AF"}\u300D\u3002` + (deepAt >= 0 ? `\u7B2C ${floorNo(deepAt)} \u5C42\u8D77\u7684\u602A\u662F\u540C\u65CF\u7684\u6DF1\u8272\u53D8\u4F53\uFF0C\u811A\u4E0B\u4E00\u5708\u7EC6\u73AF\u2014\u2014\u5A01\u80C1\u7C7B\u578B\u4E0D\u53D8\uFF0C\u53EA\u662F\u66F4\u786C\u3002` : "") + `\u5546\u4EBA\u5728\u7B2C ${stallOf(main).join("\u3001")} \u5C42\u3002`);
+          P.push(`${main.name} ${main.floors.length} \u5C42\uFF0C${titles(locks.length)}\u9053\u9501\u5728\u7B2C ${locks.join("\u3001")} \u5C42\uFF1B\u5168\u5F00\u540E\uFF0C\u6700\u540E\u90A3\u9053\u9501\u540E\u9762\u7684\u7A84\u68AF\u901A\u5411\u9690\u85CF\u5C42\u300C${coreName || "\u9501\u82AF"}\u300D\u3002` + (deepAt >= 0 ? `\u7B2C ${floorNo(deepAt)} \u5C42\u8D77\u7684\u602A\u662F\u540C\u65CF\u7684\u6DF1\u8272\u53D8\u4F53\u2014\u2014\u5A01\u80C1\u7C7B\u578B\u4E0D\u53D8\uFF0C\u53EA\u662F\u66F4\u786C\u3002` : "") + `\u5546\u4EBA\u5728\u7B2C ${stallOf(main).join("\u3001")} \u5C42\u3002`);
           P.push(`\u6BCF\u5C42\u6709\u4E00\u6B21\u683C\u6321\uFF08\u6234\u67D0\u679A\u9501\u73AF\u53EF\u4EE5\u4E24\u6B21\uFF09\uFF1A\u6321\u8FD9\u4E00\u573A\uFF0C\u627F\u4F24\u538B\u5230 ${b1 != null ? b1 + "%" : "\u4E00\u534A\u591A\u4E00\u70B9"}${b2 != null ? `\uFF1B\u8BFB\u5230\u540E\u534A\u90E8\u76FE\u8C31\u518D\u538B\u5230 ${b2}%` : ""}\u3002${sp != null ? `\u4E5F\u53EF\u4EE5\u628A\u76FE\u67B6\u5F00\uFF0C\u62A4\u4F4F\u8FD9\u4E00\u5C42\u5269\u4E0B\u7684\u6BCF\u4E00\u573A\uFF08\u5404 \u2212${100 - sp}%\uFF09\uFF0C\u672C\u5C42\u53EA\u5269\u4E00\u53EA\u602A\u65F6\u5B83\u4E0D\u5212\u7B97\u3002` : ""}\u683C\u6321\u8981\u5728\u4E3B\u5854\u7684\u79E4\u4E0A\u4E70\u300C\u534A\u90E8\u76FE\u8C31\u300D\uFF0C\u6216\u8005\u8DDF\u8DEF\u4E0A\u7684\u72EC\u81C2\u8001\u5175\u8BA8\u6559\uFF08\u77EE\u5854\u7684\u79E4\u53EA\u5356\u836F\u3001\u653B\u3001\u9632\uFF0C\u6CA1\u6709\u76FE\u8C31\uFF09\u3002\u79E4\u4E0A\u8FD8\u6709\u300C\u6218\u5907\u7F57\u76D8\u300D\uFF1A\u4E70\u4E0B\u540E\u649E\u602A\u524D\u4F1A\u5148\u6446\u51FA\u4E09\u79CD\u6253\u6CD5\u4E0E\u5404\u81EA\u7684\u627F\u4F24\uFF0C\u753B\u9762\u4E0A\u90A3\u9897\u5F00\u5173\u80FD\u968F\u65F6\u5173\u6389\u5B83\u3002`);
           P.push("\u5F00\u5C40\u7ACB\u4E00\u6761\u8A93\u7EA6\u6539\u53D8\u6574\u5C40\u89C4\u5219\u2014\u2014\u8D8A\u96BE\u8D70\u7684\u8A93\u7EA6\uFF0C\u901A\u5173\u7559\u4E0B\u7684\u4F59\u70EC\u8D8A\u591A\u3002\u6BCF\u9053\u9501\u5012\u4E0B\u90FD\u80FD\u4ECE\u4E09\u679A\u9501\u73AF\u91CC\u6311\u4E00\u679A\uFF0C\u9501\u73AF\u6539\u5199\u7684\u662F\u6574\u5C40\u89C4\u5219\u3002\u8D70\u5230\u9501\u82AF\uFF0C\u5854\u5FC3\u77F3\u5468\u56F4\u4F1A\u4EAE\u8D77\u4F60\u5E26\u4E0B\u6765\u7684\u9501\u73AF\u3002");
           return P.join("\n\n");
         }
-        const levelExp = [15, 40, 70, 108, 152, 202, 258, 340, 450, 740, 1030, 1320, 1610, 1900, 2190, 2480, 2770, 3060];
+        const levelExp = [5, 12, 22, 35, 52, 72, 96, 124, 156, 192, 232, 276, 324, 376, 432, 492, 556, 624];
+        const growth = { atk: 1, def: 1, defEvery: 2, maxHp: 3 };
         const floors = [
           {
             // 一根竖脊串两只耳袋，左右完全对称——新手第一眼要能看懂「路在哪」。铁剑在左耳，绕四步；黄钥匙在右耳，绕六步。脊中段收成一个凹龛，长公主薇洛守在道心。
@@ -694,19 +695,19 @@
             tip: "\u4E24\u6761\u7AD6\u5385\uFF0C\u4E2D\u95F4\u4E24\u9897\u9F7F\u6839\u3002\u5DE6\u8FB9\u76F4\uFF0C\u53F3\u8FB9\u80A5\u3002",
             map: [
               "###########",
-              "#....u...z#",
+              "#u.......z#",
               "#..#x###.##",
-              "#..#c###.##",
-              "#..#####.##",
-              "#......#i##",
+              "#..#c###i##",
+              "#..#####p##",
+              "#.....i#z##",
               "#..#.j.#p##",
-              "#z.#i.i#z##",
-              "##i#####p##",
-              "##p#.....##",
-              "##.#.d.#..#",
+              "#..#i.z#z##",
+              "##.#####p##",
+              "##.#.....##",
+              "##.#.d.#.i#",
               "##.#...#..#",
               "##.#####.##",
-              "#z...n...z#",
+              "#n.......z#",
               "###########"
             ]
           },
@@ -1898,8 +1899,8 @@
             tier: "t-abyss",
             accent: "#a99cf0",
             // onLock：四位锁匠倒下时各加一次（引擎与 sim 都读它）
-            onLock: { atk: 2, def: 2, maxHp: 200, healPct: 0.25 },
-            desc: "\u6BCF\u51FB\u8D25\u4E00\u4F4D\u9501\u5320\uFF1A\u653B\u51FB/\u9632\u5FA1 +2\u3001\u751F\u547D\u4E0A\u9650 +200\uFF0C\u5E76\u56DE\u590D 25% \u751F\u547D",
+            onLock: { atk: 1, def: 1, maxHp: 3, healPct: 0.25 },
+            desc: "\u6BCF\u51FB\u8D25\u4E00\u4F4D\u9501\u5320\uFF1A\u653B\u51FB/\u9632\u5FA1 +1\u3001\u751F\u547D\u4E0A\u9650 +3\uFF0C\u5E76\u56DE\u590D 25% \u751F\u547D",
             reward: 0,
             ember: 48,
             echo: "\u4F60\u7ACB\u8FC7\u65E0\u540D\uFF1A\u4F60\u628A\u540D\u5B57\u62BC\u4E0A\u53BB\uFF0C\u5854\u8BB0\u7740\u8FD9\u7B14\u62BC\u3002"
@@ -1913,8 +1914,8 @@
             emoji: "\u{1F528}",
             text: "\u94C1\u5320\u628A\u9524\u5B50\u67B6\u5728\u77F3\u5934\u4E0A\uFF1A\u300C\u78E8\u5203\u4F24\u8EAB\u3002\u300D\u4ED6\u8BF4\u5B8C\u5C31\u4E0D\u518D\u5F00\u53E3\u3002",
             options: [
-              { label: "\u78E8\u5203", tip: "\u653B\u51FB +2\uFF0C\u751F\u547D\u4E0A\u9650 \u2212120", effect: { atk: 2, maxHp: -120 }, msg: "\u5203\u53E3\u4EAE\u4E86\u4E00\u7EBF\u3002\u4F60\u7684\u624B\u8155\u5230\u73B0\u5728\u8FD8\u5728\u6296\u3002" },
-              { label: "\u628A\u65E7\u94C1\u5356\u4ED6", tip: "\u91D1\u5E01 +120", effect: { gold: 120 }, msg: "\u4ED6\u628A\u4F60\u7684\u65E7\u94C1\u6536\u8FDB\u888B\u91CC\uFF0C\u6CA1\u8FD8\u4EF7\u3002" }
+              { label: "\u78E8\u5203", tip: "\u653B\u51FB +1\uFF0C\u751F\u547D\u4E0A\u9650 \u22121", effect: { atk: 1, maxHp: -1 }, msg: "\u5203\u53E3\u4EAE\u4E86\u4E00\u7EBF\u3002\u4F60\u7684\u624B\u8155\u5230\u73B0\u5728\u8FD8\u5728\u6296\u3002" },
+              { label: "\u628A\u65E7\u94C1\u5356\u4ED6", tip: "\u91D1\u5E01 +12", effect: { gold: 12 }, msg: "\u4ED6\u628A\u4F60\u7684\u65E7\u94C1\u6536\u8FDB\u888B\u91CC\uFF0C\u6CA1\u8FD8\u4EF7\u3002" }
             ]
           },
           {
@@ -1936,8 +1937,8 @@
             emoji: "\u{1F56F}\uFE0F",
             text: "\u4F9B\u684C\u4E0A\u7684\u70DB\u65E9\u5C31\u4E0D\u70B9\u4E86\uFF0C\u53F0\u4E0A\u8FD8\u6446\u7740\u6CA1\u70C2\u5B8C\u7684\u5E72\u679C\u3002",
             options: [
-              { label: "\u628A\u5E72\u679C\u5403\u4E86", tip: "\u751F\u547D\u4E0A\u9650 +160", effect: { maxHp: 160 }, msg: "\u751C\u5F97\u53D1\u82E6\uFF0C\u4F60\u5374\u5403\u5B8C\u4E86\u3002" },
-              { label: "\u8FDE\u4F9B\u76D8\u4E00\u8D77\u62FF\u8D70", tip: "\u91D1\u5E01 +90\uFF0C\u9632\u5FA1 \u22121", effect: { gold: 90, def: -1 }, msg: "\u4F60\u6CA1\u6562\u56DE\u5934\u3002" }
+              { label: "\u628A\u5E72\u679C\u5403\u4E86", tip: "\u751F\u547D\u4E0A\u9650 +2", effect: { maxHp: 2 }, msg: "\u751C\u5F97\u53D1\u82E6\uFF0C\u4F60\u5374\u5403\u5B8C\u4E86\u3002" },
+              { label: "\u8FDE\u4F9B\u76D8\u4E00\u8D77\u62FF\u8D70", tip: "\u91D1\u5E01 +9\uFF0C\u9632\u5FA1 \u22121", effect: { gold: 9, def: -1 }, msg: "\u4F60\u6CA1\u6562\u56DE\u5934\u3002" }
             ]
           },
           {
@@ -1947,7 +1948,7 @@
             emoji: "\u{1FA96}",
             text: "\u8001\u5175\u9760\u5728\u697C\u68AF\u53E3\u3002\u4ED6\u53EA\u5269\u4E00\u6761\u624B\u81C2\uFF0C\u5374\u8FD8\u5728\u78E8\u76FE\u3002",
             options: [
-              { label: "\u8DDF\u4ED6\u5B66\u4E3E\u76FE", tip: "\u9632\u5FA1 +2\uFF0C\u653B\u51FB \u22121", effect: { def: 2, atk: -1 }, msg: "\u4ED6\u6CA1\u8BF4\u540D\u5B57\uFF0C\u53EA\u6559\u4E86\u4F60\u59FF\u52BF\u3002" },
+              { label: "\u8DDF\u4ED6\u5B66\u4E3E\u76FE", tip: "\u9632\u5FA1 +1\uFF0C\u653B\u51FB \u22121", effect: { def: 1, atk: -1 }, msg: "\u4ED6\u6CA1\u8BF4\u540D\u5B57\uFF0C\u53EA\u6559\u4E86\u4F60\u59FF\u52BF\u3002" },
               { label: "\u8BA8\u6559\u683C\u6321", tip: "\u5B66\u4F1A\u683C\u6321\uFF08\u649E\u602A\u65F6\u6709\u6218\u5907\u7F57\u76D8\u5C31\u81EA\u52A8\u6321\uFF0C\u627F\u4F24 \u221245%\uFF09\uFF1B\u82E5\u5DF2\u4F1A\uFF0C\u9632\u5FA1 +1", effect: { block: true, def: 1 }, msg: "\u300C\u76FE\u4E0D\u662F\u62FF\u6765\u786C\u625B\u7684\u3002\u300D\u4ED6\u62AC\u4E86\u4E00\u4E0B\u624B\u81C2\u2014\u2014\u4F60\u5B66\u4F1A\u4E86**\u683C\u6321**\u3002" },
               { label: "\u542C\u4ED6\u8BF4\u5B8C", tip: "\u56DE\u590D 10% \u751F\u547D", effect: { healPct: 0.1 }, msg: "\u4F60\u542C\u4E86\u5F88\u4E45\u3002\u4ED6\u8BF4\u7684\u5176\u5B9E\u662F\u53E6\u4E00\u5EA7\u5854\u3002" }
             ]
@@ -1960,7 +1961,7 @@
             text: "\u5979\u644A\u5F00\u4E00\u5305\u8349\uFF1A\u300C\u80FD\u6551\u547D\u7684\uFF0C\u4E5F\u80FD\u5356\u94B1\u7684\u3002\u300D",
             options: [
               { label: "\u5F53\u573A\u559D\u6389", tip: "\u56DE\u590D 30% \u751F\u547D", effect: { healPct: 0.3 }, msg: "\u82E6\u5F97\u80FD\u770B\u89C1\u661F\u661F\u3002" },
-              { label: "\u4E70\u4E00\u628A\u7EA2\u94A5\u5319", tip: "\u91D1\u5E01 \u2212130\uFF0C\u7EA2\u94A5\u5319 +1", effect: { gold: -130, keys: { r: 1 } }, msg: "\u5979\u628A\u94A5\u5319\u7CFB\u5728\u5E03\u6761\u4E0A\u9012\u7ED9\u4F60\u3002" }
+              { label: "\u4E70\u4E00\u628A\u7EA2\u94A5\u5319", tip: "\u91D1\u5E01 \u221213\uFF0C\u7EA2\u94A5\u5319 +1", effect: { gold: -13, keys: { r: 1 } }, msg: "\u5979\u628A\u94A5\u5319\u7CFB\u5728\u5E03\u6761\u4E0A\u9012\u7ED9\u4F60\u3002" }
             ]
           },
           {
@@ -1981,7 +1982,7 @@
             emoji: "\u{1F3FA}",
             text: "\u9676\u7F50\u659C\u5728\u53F0\u9636\u4E0A\uFF0C\u6C34\u4ECE\u88C2\u7F1D\u91CC\u4E00\u7EBF\u4E00\u7EBF\u5730\u6F0F\u3002\u7F50\u5E95\u6C89\u7740\u51E0\u679A\u91D1\u5E01\u3002",
             options: [
-              { label: "\u5012\u6389\u6C34\uFF0C\u6478\u7F50\u5E95", tip: "\u91D1\u5E01 +110\uFF0C\u751F\u547D \u22125%", effect: { gold: 110, hpPct: -0.05 }, msg: "\u6C34\u51C9\u5F97\u523A\u9AA8\u3002\u91D1\u5E01\u9ECF\u7740\u6CE5\uFF0C\u4F60\u6570\u4E86\u5F88\u4E45\u3002" },
+              { label: "\u5012\u6389\u6C34\uFF0C\u6478\u7F50\u5E95", tip: "\u91D1\u5E01 +11\uFF0C\u751F\u547D \u22125%", effect: { gold: 11, hpPct: -0.05 }, msg: "\u6C34\u51C9\u5F97\u523A\u9AA8\u3002\u91D1\u5E01\u9ECF\u7740\u6CE5\uFF0C\u4F60\u6570\u4E86\u5F88\u4E45\u3002" },
               { label: "\u5C31\u7740\u88C2\u7F1D\u559D\u4E00\u53E3", tip: "\u56DE\u590D 20% \u751F\u547D", effect: { healPct: 0.2 }, msg: "\u6C34\u6709\u9676\u571F\u5473\u3002\u559D\u5B8C\u4F60\u624D\u53D1\u73B0\uFF0C\u88C2\u7F1D\u90A3\u8FB9\u4E5F\u5728\u6E17\u3002" }
             ]
           },
@@ -1992,7 +1993,7 @@
             emoji: "\u{1F32C}\uFE0F",
             text: "\u6709\u4E00\u683C\u7816\u662F\u7A7A\u7684\u3002\u51D1\u8FD1\u542C\uFF0C\u98CE\u4ECE\u5F88\u6DF1\u7684\u5730\u65B9\u4E0A\u6765\uFF0C\u5E26\u7740\u94C1\u9508\u5473\u3002",
             options: [
-              { label: "\u628A\u624B\u4F38\u8FDB\u53BB", tip: "\u91D1\u5E01 +130\uFF0C\u751F\u547D \u22127%", effect: { gold: 130, hpPct: -0.07 }, msg: "\u4F60\u6478\u5230\u4E00\u628A\u6F6E\u7684\u91D1\u5E01\uFF0C\u4E5F\u6478\u5230\u4E00\u5C42\u8584\u9508\u3002" },
+              { label: "\u628A\u624B\u4F38\u8FDB\u53BB", tip: "\u91D1\u5E01 +13\uFF0C\u751F\u547D \u22127%", effect: { gold: 13, hpPct: -0.07 }, msg: "\u4F60\u6478\u5230\u4E00\u628A\u6F6E\u7684\u91D1\u5E01\uFF0C\u4E5F\u6478\u5230\u4E00\u5C42\u8584\u9508\u3002" },
               { label: "\u6309\u7740\u7816\u7F1D\u542C\u5230\u5E95", tip: "\u653B\u51FB +1\uFF0C\u7528\u6389\u8FD9\u4E00\u5C42\u7684\u683C\u6321", effect: { atk: 1, useBlock: 1 }, msg: "\u98CE\u4ECE\u5F88\u6DF1\u7684\u5730\u65B9\u4E0A\u6765\uFF0C\u4E00\u76F4\u5728\u6570\u7740\u4EC0\u4E48\u3002\u4F60\u8DDF\u7740\u6570\u4E86\u4E00\u904D\uFF0C\u51FA\u624B\u7684\u8282\u594F\u5FFD\u7136\u6E05\u695A\u4E86\u2014\u2014\u53EF\u8FD9\u4E00\u8DEF\u4F60\u90FD\u8D34\u7740\u5899\uFF0C\u4E24\u53EA\u624B\u90FD\u6CA1\u7A7A\u53BB\u4E3E\u76FE\u3002" }
             ]
           },
@@ -2006,8 +2007,8 @@
             emoji: "\u2696\uFE0F",
             text: "\u8D27\u644A\u7A7A\u4E86\uFF0C\u79E4\u8FD8\u7ACB\u7740\u3002\u4E24\u4E2A\u6258\u76D8\u4E00\u5DE6\u4E00\u53F3\uFF1A\u4E00\u8FB9\u538B\u7740\u91D1\u5E01\uFF0C\u4E00\u8FB9\u538B\u7740\u5757\u94C1\u3002\u79E4\u6746\u662F\u5E73\u7684\u3002",
             options: [
-              { label: "\u62FF\u8D70\u91D1\u5E01", tip: "\u91D1\u5E01 +260\uFF0C\u9632\u5FA1 \u22121", effect: { gold: 260, def: -1 }, msg: "\u91D1\u5E01\u79BB\u76D8\u90A3\u4E00\u77AC\uFF0C\u79E4\u7838\u4E86\u4E0B\u6765\u3002\u4F60\u62A4\u7532\u4E0A\u591A\u4E86\u4E00\u9053\u53E3\u5B50\u3002" },
-              { label: "\u62FF\u8D70\u90A3\u5757\u94C1", tip: "\u9632\u5FA1 +2", effect: { def: 2 }, msg: "\u94C1\u5F88\u51C9\u3002\u4F60\u628A\u5B83\u585E\u8FDB\u62A4\u7532\u5939\u5C42\uFF0C\u6B63\u597D\u5361\u4F4F\u3002" },
+              { label: "\u62FF\u8D70\u91D1\u5E01", tip: "\u91D1\u5E01 +26\uFF0C\u9632\u5FA1 \u22121", effect: { gold: 26, def: -1 }, msg: "\u91D1\u5E01\u79BB\u76D8\u90A3\u4E00\u77AC\uFF0C\u79E4\u7838\u4E86\u4E0B\u6765\u3002\u4F60\u62A4\u7532\u4E0A\u591A\u4E86\u4E00\u9053\u53E3\u5B50\u3002" },
+              { label: "\u62FF\u8D70\u90A3\u5757\u94C1", tip: "\u9632\u5FA1 +1", effect: { def: 1 }, msg: "\u94C1\u5F88\u51C9\u3002\u4F60\u628A\u5B83\u585E\u8FDB\u62A4\u7532\u5939\u5C42\uFF0C\u6B63\u597D\u5361\u4F4F\u3002" },
               { label: "\u4E24\u8FB9\u90FD\u4E0D\u52A8", tip: "\u56DE\u590D 12% \u751F\u547D", effect: { healPct: 0.12 }, msg: "\u4F60\u628A\u624B\u6536\u56DE\u6765\u3002\u8D70\u7684\u65F6\u5019\uFF0C\u79E4\u8FD8\u662F\u5E73\u7684\u3002" }
             ]
           },
@@ -2019,8 +2020,8 @@
             emoji: "\u{1F3A9}",
             text: "\u4ED6\u6380\u5F00\u5927\u8863\uFF0C\u91CC\u9762\u6302\u6EE1\u522B\u4EBA\u7684\u4E1C\u897F\uFF1A\u300C\u6311\u4E00\u4EF6\u3002\u4EF7\u94B1\u6211\u4EEC\u6162\u6162\u8C08\u3002\u300D",
             options: [
-              { label: "\u7528\u4E00\u53EA\u624B\u6362", tip: "\u653B\u51FB +3\uFF0C\u9632\u5FA1 \u22121", effect: { atk: 3, def: -1 }, msg: "\u4ED6\u628A\u4F60\u7684\u62A4\u8155\u6536\u8FDB\u5185\u888B\u3002" },
-              { label: "\u82B1\u94B1\u4E70\u5E73\u5B89", tip: "\u91D1\u5E01 \u2212300\uFF0C\u9632\u5FA1 +2", effect: { gold: -300, def: 2 }, msg: "\u4ED6\u6570\u94B1\u7684\u6837\u5B50\u5F88\u8BA4\u771F\u3002" },
+              { label: "\u7528\u4E00\u53EA\u624B\u6362", tip: "\u653B\u51FB +2\uFF0C\u9632\u5FA1 \u22121", effect: { atk: 2, def: -1 }, msg: "\u4ED6\u628A\u4F60\u7684\u62A4\u8155\u6536\u8FDB\u5185\u888B\u3002" },
+              { label: "\u82B1\u94B1\u4E70\u5E73\u5B89", tip: "\u91D1\u5E01 \u221230\uFF0C\u9632\u5FA1 +1", effect: { gold: -30, def: 1 }, msg: "\u4ED6\u6570\u94B1\u7684\u6837\u5B50\u5F88\u8BA4\u771F\u3002" },
               { label: "\u4E0D\u6362", tip: "\u4EC0\u4E48\u4E5F\u4E0D\u53D1\u751F", effect: {}, msg: "\u4ED6\u8038\u8038\u80A9\uFF0C\u8863\u895F\u5408\u4E0A\u4E86\u3002" }
             ]
           },
@@ -2043,7 +2044,7 @@
             text: "\u6805\u680F\u540E\u9762\u6709\u4EBA\u3002\u4ED6\u4E0D\u558A\u6551\u547D\uFF0C\u53EA\u662F\u770B\u7740\u4F60\u8170\u4E0A\u7684\u94A5\u5319\u3002",
             options: [
               { label: "\u653E\u4ED6\u51FA\u6765", tip: "\u9EC4\u94A5\u5319 +2", effect: { keys: { y: 2 } }, msg: "\u4ED6\u6CA1\u9053\u8C22\uFF0C\u628A\u4E24\u628A\u94A5\u5319\u585E\u8FDB\u4F60\u624B\u91CC\u5C31\u8D70\u4E86\u3002" },
-              { label: "\u62FF\u8D70\u4ED6\u7684\u4E1C\u897F", tip: "\u91D1\u5E01 +260\uFF0C\u9632\u5FA1 \u22122", effect: { gold: 260, def: -2 }, msg: "\u4ED6\u4E00\u76F4\u5230\u4F60\u8D70\u8FDC\u90FD\u6CA1\u6709\u51FA\u58F0\u3002" }
+              { label: "\u62FF\u8D70\u4ED6\u7684\u4E1C\u897F", tip: "\u91D1\u5E01 +26\uFF0C\u9632\u5FA1 \u22121", effect: { gold: 26, def: -1 }, msg: "\u4ED6\u4E00\u76F4\u5230\u4F60\u8D70\u8FDC\u90FD\u6CA1\u6709\u51FA\u58F0\u3002" }
             ]
           },
           {
@@ -2053,7 +2054,7 @@
             emoji: "\u{1FA9E}",
             text: "\u955C\u5B50\u91CC\u7684\u4F60\u6BD4\u4F60\u5148\u4E00\u6B65\u62AC\u624B\u3002\u5B83\u770B\u8D77\u6765\u6BD4\u4F60\u66F4\u719F\u6089\u8FD9\u5EA7\u5854\u3002",
             options: [
-              { label: "\u4F38\u624B\u78B0\u5B83", tip: "\u653B\u51FB +1\u3001\u9632\u5FA1 +1\uFF0C\u751F\u547D\u4E0A\u9650 \u2212150", effect: { atk: 1, def: 1, maxHp: -150 }, msg: "\u955C\u5B50\u788E\u4E86\u3002\u788E\u7684\u90A3\u4E00\u534A\uFF0C\u6BD4\u4F60\u8F7B\u3002" },
+              { label: "\u4F38\u624B\u78B0\u5B83", tip: "\u653B\u51FB +1\u3001\u9632\u5FA1 +1\uFF0C\u751F\u547D\u4E0A\u9650 \u22122", effect: { atk: 1, def: 1, maxHp: -2 }, msg: "\u955C\u5B50\u788E\u4E86\u3002\u788E\u7684\u90A3\u4E00\u534A\uFF0C\u6BD4\u4F60\u8F7B\u3002" },
               { label: "\u7ED5\u5F00", tip: "\u56DE\u590D 8% \u751F\u547D", effect: { healPct: 0.08 }, msg: "\u4F60\u4ECE\u955C\u6846\u8FB9\u4E0A\u6324\u8FC7\u53BB\u3002" }
             ]
           },
@@ -2065,7 +2066,7 @@
             text: "\u4ED6\u5750\u5728\u53F0\u9636\u4E0A\u5B88\u7740\u4E00\u76CF\u706F\uFF1A\u300C\u66FF\u6211\u770B\u4E00\u4F1A\u513F\u3002\u5C31\u4E00\u4F1A\u513F\u3002\u300D",
             options: [
               { label: "\u66FF\u4ED6\u5B88\u591C", tip: "\u56DE\u590D 35% \u751F\u547D", effect: { healPct: 0.35 }, msg: "\u4F60\u5750\u4E86\u5F88\u4E45\u3002\u706F\u6CA1\u706D\uFF0C\u4F60\u4E5F\u6CA1\u7761\u3002" },
-              { label: "\u6447\u5934\u4E0A\u697C", tip: "\u751F\u547D \u221260\uFF0C\u901A\u5173\u4F59\u70EC +2", effect: { hp: -60, ember: 2 }, msg: "\u8D70\u51FA\u5341\u51E0\u6B65\uFF0C\u4F60\u542C\u89C1\u706F\u706D\u4E86\u3002" }
+              { label: "\u6447\u5934\u4E0A\u697C", tip: "\u751F\u547D \u22126\uFF0C\u901A\u5173\u4F59\u70EC +2", effect: { hp: -6, ember: 2 }, msg: "\u8D70\u51FA\u5341\u51E0\u6B65\uFF0C\u4F60\u542C\u89C1\u706F\u706D\u4E86\u3002" }
             ]
           },
           {
@@ -2075,7 +2076,7 @@
             emoji: "\u{1F573}\uFE0F",
             text: "\u7816\u7F1D\u4E0B\u9762\u6709\u4E1C\u897F\u5728\u53CD\u5149\u3002\u4F38\u624B\u8FDB\u53BB\uFF0C\u80FD\u6478\u5230\u4E0D\u6B62\u4E00\u4EF6\u3002",
             options: [
-              { label: "\u4F38\u624B\u8FDB\u53BB", tip: "\u91D1\u5E01 +320\uFF0C\u751F\u547D \u221212%", effect: { gold: 320, hpPct: -0.12 }, msg: "\u4F60\u6478\u5230\u4E00\u679A\u6212\u6307\uFF0C\u4E5F\u6478\u5230\u4E86\u522B\u7684\u4E1C\u897F\u3002" },
+              { label: "\u4F38\u624B\u8FDB\u53BB", tip: "\u91D1\u5E01 +32\uFF0C\u751F\u547D \u221212%", effect: { gold: 32, hpPct: -0.12 }, msg: "\u4F60\u6478\u5230\u4E00\u679A\u6212\u6307\uFF0C\u4E5F\u6478\u5230\u4E86\u522B\u7684\u4E1C\u897F\u3002" },
               { label: "\u8BB0\u4E0B\u4F4D\u7F6E\u5C31\u8D70", tip: "\u901A\u5173\u4F59\u70EC +2", effect: { ember: 2 }, msg: "\u4F60\u5728\u5899\u4E0A\u523B\u4E86\u4E2A\u8BB0\u53F7\u3002" }
             ]
           },
@@ -2086,7 +2087,7 @@
             emoji: "\u{1FAA3}",
             text: "\u4E95\u53E3\u62FF\u6728\u677F\u76D6\u4E86\u4E00\u534A\uFF0C\u7EF3\u5B50\u8FD8\u5728\uFF0C\u6876\u4E0D\u89C1\u4E86\u3002\u5F80\u4E0B\u770B\uFF0C\u6C34\u9762\u4EAE\u5F97\u50CF\u53E6\u4E00\u5C42\u697C\u3002",
             options: [
-              { label: "\u987A\u7740\u7EF3\u5B50\u4E0B\u53BB", tip: "\u91D1\u5E01 +380\uFF0C\u751F\u547D \u221214%", effect: { gold: 380, hpPct: -0.14 }, msg: "\u4E95\u5E95\u6709\u522B\u4EBA\u6389\u4E0B\u7684\u4E1C\u897F\u3002\u722C\u4E0A\u6765\u65F6\u4F60\u7684\u624B\u5728\u6296\u3002" },
+              { label: "\u987A\u7740\u7EF3\u5B50\u4E0B\u53BB", tip: "\u91D1\u5E01 +38\uFF0C\u751F\u547D \u221214%", effect: { gold: 38, hpPct: -0.14 }, msg: "\u4E95\u5E95\u6709\u522B\u4EBA\u6389\u4E0B\u7684\u4E1C\u897F\u3002\u722C\u4E0A\u6765\u65F6\u4F60\u7684\u624B\u5728\u6296\u3002" },
               { label: "\u7528\u9EC4\u94A5\u5319\u628A\u6728\u677F\u9501\u6B7B", tip: "\u9EC4\u94A5\u5319 \u22121\uFF0C\u901A\u5173\u4F59\u70EC +3", effect: { keys: { y: -1 }, ember: 3 }, msg: "\u4F60\u628A\u4E00\u628A\u9EC4\u94A5\u5319\u62E7\u5728\u76D6\u677F\u7684\u94C1\u73AF\u4E0A\u3002\u76D6\u677F\u843D\u5230\u5E95\u7684\u58F0\u97F3\u5728\u4E95\u91CC\u56DE\u4E86\u4E24\u904D\u2014\u2014\u8FD9\u4E00\u6B21\uFF0C\u4E0B\u9762\u662F\u5C01\u7740\u7684\u3002" }
             ]
           },
@@ -2099,7 +2100,7 @@
             text: "\u949F\u820C\u6389\u5728\u4F60\u811A\u8FB9\uFF0C\u65AD\u53E3\u662F\u65B0\u7684\u3002\u949F\u8FD8\u6302\u7740\uFF0C\u50CF\u4E00\u4E2A\u5F20\u7740\u5634\u7684\u4EBA\u3002",
             options: [
               { label: "\u6572\u4E00\u4E0B", tip: "\u751F\u547D \u22128%\uFF0C\u901A\u5173\u4F59\u70EC +3", effect: { hpPct: -0.08, ember: 3 }, msg: "\u949F\u58F0\u6CA1\u6709\u4F20\u51FA\u53BB\u3002\u5B83\u5728\u4F60\u80F8\u8154\u91CC\u54CD\u3002" },
-              { label: "\u628A\u949F\u820C\u5E26\u8D70", tip: "\u91D1\u5E01 +280\uFF0C\u9632\u5FA1 \u22122", effect: { gold: 280, def: -2 }, msg: "\u94DC\u5F88\u6C89\u3002\u4F60\u8D70\u4E86\u4E24\u6B65\uFF0C\u542C\u89C1\u949F\u81EA\u5DF1\u54CD\u4E86\u4E00\u4E0B\u3002" }
+              { label: "\u628A\u949F\u820C\u5E26\u8D70", tip: "\u91D1\u5E01 +28\uFF0C\u9632\u5FA1 \u22121", effect: { gold: 28, def: -1 }, msg: "\u94DC\u5F88\u6C89\u3002\u4F60\u8D70\u4E86\u4E24\u6B65\uFF0C\u542C\u89C1\u949F\u81EA\u5DF1\u54CD\u4E86\u4E00\u4E0B\u3002" }
             ]
           },
           {
@@ -2109,7 +2110,7 @@
             emoji: "\u270D\uFE0F",
             text: "\u5899\u4E0A\u7A7A\u7740\u4E00\u683C\uFF0C\u77F3\u7070\u8FD8\u662F\u65B0\u7684\u3002\u65C1\u8FB9\u653E\u7740\u534A\u622A\u7C89\u7B14\u3002",
             options: [
-              { label: "\u523B\u4E00\u4E2A\u5047\u540D", tip: "\u9632\u5FA1 +2\uFF0C\u751F\u547D\u4E0A\u9650 \u2212120", effect: { def: 2, maxHp: -120 }, msg: "\u4F60\u523B\u4E86\u4E00\u4E2A\u8C01\u4E5F\u4E0D\u662F\u7684\u540D\u5B57\u3002\u5899\u6CA1\u6709\u53CD\u5E94\u3002" },
+              { label: "\u523B\u4E00\u4E2A\u5047\u540D", tip: "\u9632\u5FA1 +1\uFF0C\u751F\u547D\u4E0A\u9650 \u22121", effect: { def: 1, maxHp: -1 }, msg: "\u4F60\u523B\u4E86\u4E00\u4E2A\u8C01\u4E5F\u4E0D\u662F\u7684\u540D\u5B57\u3002\u5899\u6CA1\u6709\u53CD\u5E94\u3002" },
               { label: "\u4EC0\u4E48\u4E5F\u4E0D\u523B", tip: "\u56DE\u590D 12% \u751F\u547D", effect: { healPct: 0.12 }, msg: "\u4F60\u628A\u7C89\u7B14\u653E\u56DE\u539F\u5904\uFF0C\u6307\u5C16\u767D\u4E86\u4E00\u5C42\u3002" }
             ]
           },
@@ -2120,7 +2121,7 @@
             emoji: "\u{1F4DC}",
             text: "\u4E00\u5F20\u6B20\u6761\u538B\u5728\u7816\u4E0B\uFF0C\u843D\u6B3E\u662F\u300C\u5DDD\u300D\u3002\u91D1\u989D\u90A3\u4E00\u680F\u7A7A\u7740\uFF0C\u50CF\u6545\u610F\u7559\u7ED9\u540E\u6765\u7684\u4EBA\u3002",
             options: [
-              { label: "\u66FF\u4ED6\u8FD8\u4E0A", tip: "\u91D1\u5E01 \u2212400\uFF0C\u653B\u51FB +3", effect: { gold: -400, atk: 3 }, msg: "\u4F60\u628A\u91D1\u5E01\u538B\u5728\u6B20\u6761\u4E0A\u3002\u98CE\u628A\u5B83\u4EEC\u4E00\u8D77\u5439\u8D70\u4E86\u3002" },
+              { label: "\u66FF\u4ED6\u8FD8\u4E0A", tip: "\u91D1\u5E01 \u221240\uFF0C\u653B\u51FB +2", effect: { gold: -40, atk: 2 }, msg: "\u4F60\u628A\u91D1\u5E01\u538B\u5728\u6B20\u6761\u4E0A\u3002\u98CE\u628A\u5B83\u4EEC\u4E00\u8D77\u5439\u8D70\u4E86\u3002" },
               { label: "\u628A\u6B20\u6761\u70E7\u6389", tip: "\u901A\u5173\u4F59\u70EC +3", effect: { ember: 3 }, msg: "\u7EB8\u70E7\u5F97\u5F88\u5FEB\u3002\u4F60\u542C\u89C1\u697C\u4E0A\u6709\u4EBA\u53F9\u4E86\u53E3\u6C14\u3002" }
             ]
           },
@@ -2131,7 +2132,7 @@
             emoji: "\u{1F3EE}",
             text: "\u63D0\u706F\u50E7\u5750\u5728\u53F0\u9636\u4E0A\uFF0C\u706F\u91CC\u7684\u706B\u6BD4\u4ED6\u4EBA\u8FD8\u9AD8\u3002\u4ED6\u628A\u706F\u9012\u8FC7\u6765\uFF0C\u6CA1\u8BF4\u8BDD\u3002",
             options: [
-              { label: "\u63A5\u8FC7\u6765", tip: "\u751F\u547D\u4E0A\u9650 +200\uFF0C\u751F\u547D \u221210%", effect: { maxHp: 200, hpPct: -0.1 }, msg: "\u706F\u5F88\u70EB\u3002\u4F60\u7684\u5F71\u5B50\u5728\u5899\u4E0A\u591A\u7559\u4E86\u4E00\u4F1A\u513F\u3002" },
+              { label: "\u63A5\u8FC7\u6765", tip: "\u751F\u547D\u4E0A\u9650 +2\uFF0C\u751F\u547D \u221210%", effect: { maxHp: 2, hpPct: -0.1 }, msg: "\u706F\u5F88\u70EB\u3002\u4F60\u7684\u5F71\u5B50\u5728\u5899\u4E0A\u591A\u7559\u4E86\u4E00\u4F1A\u513F\u3002" },
               { label: "\u66FF\u4ED6\u5439\u706D", tip: "\u56DE\u590D 40% \u751F\u547D", effect: { healPct: 0.4 }, msg: "\u706F\u706D\u7684\u4E00\u77AC\uFF0C\u4ED6\u7684\u80A9\u8180\u584C\u4E86\u4E0B\u53BB\uFF0C\u50CF\u7EC8\u4E8E\u7761\u7740\u4E86\u3002" }
             ]
           },
@@ -2142,7 +2143,7 @@
             emoji: "\u{1FAB6}",
             text: "\u523B\u5200\u6446\u5728\u684C\u4E0A\uFF0C\u5200\u5203\u671D\u7740\u95E8\u3002\u5200\u67C4\u4E0A\u7F20\u7740\u516D\u5708\u65E7\u5E03\uFF0C\u6BCF\u4E00\u5708\u90FD\u5199\u7740\u4E00\u4E2A\u540D\u5B57\u3002",
             options: [
-              { label: "\u62FF\u8D77\u6765", tip: "\u653B\u51FB +4\uFF0C\u9632\u5FA1 \u22122", effect: { atk: 4, def: -2 }, msg: "\u5200\u6BD4\u770B\u4E0A\u53BB\u91CD\u3002\u4F60\u63E1\u4F4F\u5B83\u65F6\uFF0C\u516D\u5708\u5E03\u540C\u65F6\u677E\u4E86\u4E00\u70B9\u3002" },
+              { label: "\u62FF\u8D77\u6765", tip: "\u653B\u51FB +2\uFF0C\u9632\u5FA1 \u22121", effect: { atk: 2, def: -1 }, msg: "\u5200\u6BD4\u770B\u4E0A\u53BB\u91CD\u3002\u4F60\u63E1\u4F4F\u5B83\u65F6\uFF0C\u516D\u5708\u5E03\u540C\u65F6\u677E\u4E86\u4E00\u70B9\u3002" },
               { label: "\u653E\u56DE\u539F\u5904", tip: "\u901A\u5173\u4F59\u70EC +3", effect: { ember: 3 }, msg: "\u4F60\u628A\u5200\u6446\u6B63\uFF0C\u5200\u5203\u4ECD\u7136\u671D\u7740\u95E8\u3002" }
             ]
           },
@@ -2155,8 +2156,8 @@
             // 与「第九十九个」整条线打架（勇者口径已改 99）。这里改成不给数——一页残页本来也不必写满整册。
             text: "\u4E00\u9875\u540D\u518C\u5361\u5728\u9501\u6881\u7684\u7816\u7F1D\u91CC\uFF0C\u7EB8\u5F88\u767D\u3002\u4E0A\u9762\u5217\u7740\u51E0\u884C\u540D\u5B57\uFF0C\u6700\u540E\u4E00\u4E2A\u88AB\u58A8\u6D82\u6389\u4E86\u3002",
             options: [
-              { label: "\u8BFB\u51FA\u58F0", tip: "\u901A\u5173\u4F59\u70EC +4\uFF0C\u751F\u547D \u221260", effect: { ember: 4, hp: -60 }, msg: "\u4F60\u628A\u90A3\u4E00\u9875\u4ECE\u5934\u8BFB\u5230\u5C3E\u3002\u7FFB\u5230\u6700\u540E\u4E00\u4E2A\u540D\u5B57\u65F6\uFF0C\u98CE\u505C\u4E86\u4E00\u62CD\u3002" },
-              { label: "\u628A\u6B8B\u9875\u53E0\u597D\u6536\u8D77", tip: "\u91D1\u5E01 +300", effect: { gold: 300 }, msg: "\u7EB8\u5F88\u8F7B\uFF0C\u6BD4\u4E09\u767E\u679A\u91D1\u5E01\u8FD8\u8F7B\u3002" }
+              { label: "\u8BFB\u51FA\u58F0", tip: "\u901A\u5173\u4F59\u70EC +4\uFF0C\u751F\u547D \u22126", effect: { ember: 4, hp: -6 }, msg: "\u4F60\u628A\u90A3\u4E00\u9875\u4ECE\u5934\u8BFB\u5230\u5C3E\u3002\u7FFB\u5230\u6700\u540E\u4E00\u4E2A\u540D\u5B57\u65F6\uFF0C\u98CE\u505C\u4E86\u4E00\u62CD\u3002" },
+              { label: "\u628A\u6B8B\u9875\u53E0\u597D\u6536\u8D77", tip: "\u91D1\u5E01 +30", effect: { gold: 30 }, msg: "\u7EB8\u5F88\u8F7B\uFF0C\u6BD4\u4E09\u767E\u679A\u91D1\u5E01\u8FD8\u8F7B\u3002" }
             ]
           },
           {
@@ -2166,7 +2167,7 @@
             emoji: "\u2699\uFE0F",
             text: "\u4E00\u6574\u7BB1\u65E7\u673A\u4EF6\u5806\u5728\u5899\u89D2\uFF0C\u6BCF\u4EF6\u90FD\u505C\u5728\u540C\u4E00\u523B\u3002\u7BB1\u5B50\u4E0A\u5199\u7740\uFF1A\u4F59\u5F26\u5341\u5E74\uFF0C\u52FF\u52A8\u3002",
             options: [
-              { label: "\u62E8\u5FEB\u4E00\u683C", tip: "\u653B\u51FB +2\uFF0C\u9632\u5FA1 +2\uFF0C\u751F\u547D \u221210%", effect: { atk: 2, def: 2, hpPct: -0.1 }, msg: "\u673A\u4EF6\u54AC\u5408\u7684\u58F0\u97F3\u4ECE\u811A\u5E95\u4F20\u4E0A\u6765\u3002\u5854\u6BD4\u521A\u624D\u5E74\u8F7B\u4E86\u4E00\u70B9\u3002" },
+              { label: "\u62E8\u5FEB\u4E00\u683C", tip: "\u653B\u51FB +1\uFF0C\u9632\u5FA1 +1\uFF0C\u751F\u547D \u221210%", effect: { atk: 1, def: 1, hpPct: -0.1 }, msg: "\u673A\u4EF6\u54AC\u5408\u7684\u58F0\u97F3\u4ECE\u811A\u5E95\u4F20\u4E0A\u6765\u3002\u5854\u6BD4\u521A\u624D\u5E74\u8F7B\u4E86\u4E00\u70B9\u3002" },
               { label: "\u4F9D\u7740\u5B57\u6761\u653E\u4E0B", tip: "\u56DE\u590D 25% \u751F\u547D", effect: { healPct: 0.25 }, msg: "\u4F60\u677E\u5F00\u624B\u3002\u7BB1\u76D6\u5408\u4E0A\u65F6\uFF0C\u6709\u4E00\u53EA\u81EA\u5DF1\u8F6C\u4E86\u534A\u5708\u3002" }
             ]
           },
@@ -2177,29 +2178,29 @@
             emoji: "\u{1FA9E}",
             text: "\u516D\u9762\u955C\u5B50\u9760\u5899\u7ACB\u7740\uFF0C\u524D\u4E94\u9762\u90FD\u8499\u7740\u5E03\u3002\u7B2C\u516D\u9762\u5E72\u51C0\u5F97\u80FD\u7167\u51FA\u4F60\u8EAB\u540E\u7684\u697C\u68AF\u3002",
             options: [
-              { label: "\u6380\u5F00\u7B2C\u4E00\u9762", tip: "\u653B\u51FB +3\uFF0C\u751F\u547D\u4E0A\u9650 \u2212180", effect: { atk: 3, maxHp: -180 }, msg: "\u955C\u5B50\u91CC\u7684\u4F60\u4E0D\u80AF\u8DDF\u4F60\u4E00\u8D77\u62AC\u624B\u3002\u4F60\u4EEC\u5BF9\u89C6\u4E86\u4E00\u4F1A\u513F\u3002" },
-              { label: "\u628A\u5E03\u91CD\u65B0\u76D6\u597D", tip: "\u9632\u5FA1 +3", effect: { def: 3 }, msg: "\u5E03\u843D\u4E0B\u7684\u58F0\u97F3\u5F88\u8F7B\u3002\u73BB\u7483\u540E\u9762\u6709\u4EBA\u677E\u4E86\u53E3\u6C14\u3002" }
+              { label: "\u6380\u5F00\u7B2C\u4E00\u9762", tip: "\u653B\u51FB +2\uFF0C\u751F\u547D\u4E0A\u9650 \u22122", effect: { atk: 2, maxHp: -2 }, msg: "\u955C\u5B50\u91CC\u7684\u4F60\u4E0D\u80AF\u8DDF\u4F60\u4E00\u8D77\u62AC\u624B\u3002\u4F60\u4EEC\u5BF9\u89C6\u4E86\u4E00\u4F1A\u513F\u3002" },
+              { label: "\u628A\u5E03\u91CD\u65B0\u76D6\u597D", tip: "\u9632\u5FA1 +2", effect: { def: 2 }, msg: "\u5E03\u843D\u4E0B\u7684\u58F0\u97F3\u5F88\u8F7B\u3002\u73BB\u7483\u540E\u9762\u6709\u4EBA\u677E\u4E86\u53E3\u6C14\u3002" }
             ]
           }
         ];
         const shop = [
-          { id: "rkey", name: "\u7EA2\u94A5\u5319", emoji: "\u{1F5DD}\uFE0F", price: 45, step: 8, key: "r" },
-          { id: "potion", name: "\u7EA2\u836F\u6C34", emoji: "\u{1F9EA}", price: 30, step: 6, hp: 160 },
-          { id: "atk", name: "\u529B\u91CF\u8BAD\u7EC3", emoji: "\u{1F5E1}\uFE0F", price: 60, step: 20, atk: 2 },
-          { id: "def", name: "\u62A4\u7532\u5F3A\u5316", emoji: "\u{1F6E1}\uFE0F", price: 140, step: 40, def: 2 },
-          { id: "blockbook", name: "\u534A\u90E8\u76FE\u8C31", emoji: "\u{1F4D6}", price: 150, block: true, once: true },
+          { id: "rkey", name: "\u7EA2\u94A5\u5319", emoji: "\u{1F5DD}\uFE0F", price: 5, step: 1, key: "r" },
+          { id: "potion", name: "\u7EA2\u836F\u6C34", emoji: "\u{1F9EA}", price: 3, step: 1, hp: 3 },
+          { id: "atk", name: "\u529B\u91CF\u8BAD\u7EC3", emoji: "\u{1F5E1}\uFE0F", price: 8, step: 2, atk: 1 },
+          { id: "def", name: "\u62A4\u7532\u5F3A\u5316", emoji: "\u{1F6E1}\uFE0F", price: 16, step: 3, def: 1 },
+          { id: "blockbook", name: "\u534A\u90E8\u76FE\u8C31", emoji: "\u{1F4D6}", price: 15, block: true, once: true },
           // 战备罗盘（2026-11-28）：撞怪不再每场弹面板，战前决策收成「右侧一个开关」。
           // 这件货就是开关的钥匙——160 金，第 3 层起上架（第一个货摊就摆出来，让玩家看见这条路）。
           // 它不授予格挡：没学盾谱的人买了也只会白打，买后的提示条会当场说明（见 main.js 的 buy 分支）。
-          { id: "tactic", name: "\u6218\u5907\u7F57\u76D8", emoji: "\u{1F9ED}", price: 160, relic: "tactic", once: true, minFloor: 3 },
-          { id: "ember", name: "\u4F59\u70EC\u706F\u82AF", emoji: "\u{1F525}", price: 120, relic: "ember", once: true },
+          { id: "tactic", name: "\u6218\u5907\u7F57\u76D8", emoji: "\u{1F9ED}", price: 16, relic: "tactic", once: true, minFloor: 3 },
+          { id: "ember", name: "\u4F59\u70EC\u706F\u82AF", emoji: "\u{1F525}", price: 12, relic: "ember", once: true },
           // 窥探之镜：既是道具也是遗物（relic: 'scout'）——2026-11-17 把它从祭坛池里摘掉时留了话
           // 「仍可在秤那里买到」，但只挂了 codex 没挂 relic，于是图鉴第 11 格永远是 ○（分母算它、途径不存在）。
           // 现在买它就是「拿到无名之镜」这一件遗物：图鉴可达、顶栏有 chip，数值仍只有情报一项。
-          { id: "codex", name: "\u7AA5\u63A2\u4E4B\u955C", emoji: "\u{1F52E}", price: 100, codex: true, relic: "scout", once: true },
-          { id: "bigpotion", name: "\u84DD\u836F\u6C34", emoji: "\u{1F4A7}", price: 70, step: 10, hp: 420, minFloor: 7 },
-          { id: "holywater", name: "\u5723\u6C34", emoji: "\u{1F376}", price: 150, step: 20, hp: 900, minFloor: 11 },
-          { id: "heartshard", name: "\u5854\u5FC3\u788E\u7247", emoji: "\u{1FA77}", price: 260, heartShard: true, once: true, minFloor: 12 }
+          { id: "codex", name: "\u7AA5\u63A2\u4E4B\u955C", emoji: "\u{1F52E}", price: 10, codex: true, relic: "scout", once: true },
+          { id: "bigpotion", name: "\u84DD\u836F\u6C34", emoji: "\u{1F4A7}", price: 7, step: 1, hp: 6, minFloor: 7 },
+          { id: "holywater", name: "\u5723\u6C34", emoji: "\u{1F376}", price: 15, step: 2, hp: 10, minFloor: 11 },
+          { id: "heartshard", name: "\u5854\u5FC3\u788E\u7247", emoji: "\u{1FA77}", price: 26, heartShard: true, once: true, minFloor: 12 }
         ];
         const floorWith = (ch) => floors.findIndex((f) => f.map.some((row) => row.includes(ch)));
         const siteOf = (ch, tail) => {
@@ -2256,7 +2257,7 @@
           r.from = r.no ? `${floorLabel(r.no)}\u644A \xB7 ${item.price} \u91D1` : "\u638C\u67DC\u7684\u644A";
         });
         const trail = { gap: 0.3, lifeMs: 500, max: 8, alpha: 0.9, falloff: 0.7 };
-        return { LEGEND, PALETTE, kindColor, TRAITS, monsters, items, relics, altarPool, rings, ringPools, levelExp, floors, chapters, towers, towerOf, floorNo, progressNo, depthText, floorLabel, howtoText, vows, events, shop, npcs, npcOn, trail, stallFloors, bookFloors, stallInTower, blockSourceInTower };
+        return { LEGEND, PALETTE, kindColor, TRAITS, monsters, items, relics, altarPool, rings, ringPools, levelExp, growth, floors, chapters, towers, towerOf, floorNo, progressNo, depthText, floorLabel, howtoText, vows, events, shop, npcs, npcOn, trail, stallFloors, bookFloors, stallInTower, blockSourceInTower };
       })();
     }
   });
@@ -2574,7 +2575,7 @@
         merchant4: [
           ["", "\u56DB\u9053\u9501\u90FD\u5728\u697C\u4E0A\u3002\u9501\u5E95\u4E0B\u6446\u7740\u4E00\u526F\u8D27\u644A\u2014\u2014\u8FD9\u4E0D\u5408\u7406\uFF0C\u4F46\u4ED6\u4ECE\u6765\u4E0D\u8BB2\u7406\uFF0C\u53EA\u8BB2\u79E4\u3002"],
           ["", "\u7EB8\u6761\u53EA\u6709\u4E00\u884C\uFF1A\u300C\u6700\u540E\u4E00\u6279\u8D27\u3002\u4E70\u4E0D\u4E70\uFF0C\u4F60\u90FD\u8981\u8FDB\u90A3\u6247\u95E8\u4E86\u3002\u300D"],
-          ["", "\u644A\u89D2\u53E6\u538B\u7740\u4E00\u5F20\u5C0F\u6761\uFF1A\u300C\u95E8\u53E3\u59D1\u5A18\u8BF4\u7684\u90A3\u9762\u955C\u5B50\uFF0C\u5C31\u5728\u8FD9\u644A\u4E0A\u3002\u4E00\u767E\u91D1\u3002\u7167\u4E00\u773C\uFF0C\u602A\u7684\u8840\u653B\u9632\u5168\u5199\u7740\u3002\u300D"],
+          ["", "\u644A\u89D2\u53E6\u538B\u7740\u4E00\u5F20\u5C0F\u6761\uFF1A\u300C\u95E8\u53E3\u59D1\u5A18\u8BF4\u7684\u90A3\u9762\u955C\u5B50\uFF0C\u5C31\u5728\u8FD9\u644A\u4E0A\u3002\u5341\u91D1\u3002\u7167\u4E00\u773C\uFF0C\u602A\u7684\u8840\u653B\u9632\u5168\u5199\u7740\u3002\u300D"],
           ["", "\u94DC\u76D8\u91CC\u7684\u91D1\u5E01\u6392\u6210\u4E86\u4E00\u884C\uFF0C\u50CF\u63D0\u524D\u66FF\u4F60\u6570\u597D\u4E86\u4F59\u6570\u3002"]
         ],
         // ---------- 承：第八位勇者的断剑（无名塔第 5 层「第一道锁」拾取——他倒下的地方） ----------
@@ -2614,7 +2615,7 @@
           // 教学句必须跟着改口，否则它教的是一个已经不会出现的面板。
           // 2026-12-03 07:2x：原句「第 4 层掌柜那里有件战备罗盘」——这一整段只在锈塔第 2 层捡到 `j` 时播，
           // 而锈塔那台旧秤只有药/攻/防三件，罗盘（主塔摊货）在那座塔里根本买不到 ⇒ 换成说清「它在主塔的摊上」。
-          ["\u8001\u8005", "\u8BB0\u4F4F\u8FD9\u4E00\u4E0B\uFF1A**\u6BCF\u5C42\u4E00\u6B21**\uFF0C\u6321\u7684\u662F\u90A3\u4E00\u6574\u573A\uFF0C\u627F\u4F24 \u221245%\u3002\u4E3B\u5854\u7684\u79E4\u4E0A\u6709\u4EF6**\u6218\u5907\u7F57\u76D8**\uFF08160 \u91D1\uFF09\u2014\u2014\u4E70\u4E86\u5B83\uFF0C\u649E\u602A\u65F6\u4F1A\u81EA\u52A8\u66FF\u4F60\u683C\u6321\u3002", "calm"]
+          ["\u8001\u8005", "\u8BB0\u4F4F\u8FD9\u4E00\u4E0B\uFF1A**\u6BCF\u5C42\u4E00\u6B21**\uFF0C\u6321\u7684\u662F\u90A3\u4E00\u6574\u573A\uFF0C\u627F\u4F24 \u221245%\u3002\u4E3B\u5854\u7684\u79E4\u4E0A\u6709\u4EF6**\u6218\u5907\u7F57\u76D8**\uFF0816 \u91D1\uFF09\u2014\u2014\u4E70\u4E86\u5B83\uFF0C\u649E\u602A\u65F6\u4F1A\u81EA\u52A8\u66FF\u4F60\u683C\u6321\u3002", "calm"]
         ],
         // ---------- 承：盾谱后半（锁芯里的全本结局） ----------
         blockLore2: [
@@ -4409,48 +4410,48 @@
         const FLOOR_SCENE = [
           // 锈塔 5 层
           "gate",
-          "corridor",
+          "corridor2",
           "passage",
           "market",
           "gate",
-          // 灰塔 8 层
+          // 灰塔 8 层（冷炉=锻炉、余温=礼拜堂、灰廊=骨室、炉口=档案）
           "namewall",
-          "empty",
+          "forge",
           "passage",
           "market",
+          "chapel",
+          "ossuary",
+          "library",
           "namewall",
-          "empty",
-          "corridor",
-          "namewall",
-          // 钟塔 13 层
+          // 钟塔 13 层（机械厅 / 水窖 / 镜厅各一张，不再全是钟楼）
           "bell",
-          "bell",
+          "gearhall",
           "ridge",
           "bell",
-          "empty",
-          "corridor",
+          "cistern",
+          "corridor2",
           "market",
-          "ridge",
+          "gearhall",
           "bell",
-          "empty",
+          "mirrorhall",
           "namewall",
           "bell",
           "bell",
-          // 无名塔 20 层
+          // 无名塔 20 层（囚室 / 档案 / 镜厅 / 骨室按叙事落）
           "gate",
-          "empty",
-          "corridor",
+          "cell",
+          "corridor2",
           "market",
           "market",
           "passage",
           "ridge",
-          "empty",
-          "corridor",
+          "library",
+          "corridor2",
           "throne",
           "ridge",
-          "empty",
+          "mirrorhall",
           "namewall",
-          "bell",
+          "gearhall",
           "bell",
           "ridge",
           "namewall",
@@ -4471,10 +4472,10 @@
           merchant2: "market",
           merchant3: "market",
           merchant4: "market",
-          journal: "passage",
+          journal: "library",
           stele: "gate",
-          blockLore: "corridor",
-          blockLore2: "core",
+          blockLore: "tome",
+          blockLore2: "tome",
           coinBagLore: "bell",
           eighthSword: "wolfhall",
           wardLore: "passage",
@@ -4541,8 +4542,8 @@
           eighthSword: ["wolfhall", "wolfhall", "wolfhall"],
           gateLore: ["passage", "passage", "passage"],
           wardLore: ["passage", "passage"],
-          blockLore: ["corridor", "corridor", "corridor", "corridor"],
-          blockLore2: ["core", "core", "core"],
+          blockLore: ["tome", "tome", "tome", "tome"],
+          blockLore2: ["tome", "tome", "tome"],
           coinBagLore: ["bell", "bell", "bell"],
           stele: ["gate", "gate"],
           solitude: ["stairs", "stairs", "wolfhall"],
@@ -4592,9 +4593,20 @@
           intro1: "assets/cg/intro1.webp",
           intro2: "assets/cg/intro2.webp",
           intro3: "assets/cg/intro3.webp",
-          intro4: "assets/cg/intro4.webp"
+          intro4: "assets/cg/intro4.webp",
+          // 2026-12-04 场景扩容（用户：都是这张走廊，看腻了）——按「对话发生的房间」各一张：
+          // 读谱 / 档案 / 礼拜 / 机械 / 水 / 囚 / 镜 / 骨 / 淹水走廊。
+          tome: "assets/cg/tome.webp",
+          library: "assets/cg/library.webp",
+          chapel: "assets/cg/chapel.webp",
+          gearhall: "assets/cg/gearhall.webp",
+          cistern: "assets/cg/cistern.webp",
+          cell: "assets/cg/cell.webp",
+          mirrorhall: "assets/cg/mirrorhall.webp",
+          ossuary: "assets/cg/ossuary.webp",
+          corridor2: "assets/cg/corridor2.webp"
         };
-        const ASSET_V = "8198c4fe";
+        const ASSET_V = "7a04c3ca";
         const SHARECODE = (() => {
           try {
             return new URLSearchParams(location.search).get("sharecode") || "";
@@ -5275,7 +5287,7 @@
           el = document.getElementById("dlgScene");
           return el || null;
         }
-        function paint(sceneId, svg, cgKey) {
+        function paint(sceneId, svg, cgKey, opts) {
           const box = node();
           if (!box) return;
           cur = sceneId;
@@ -5284,6 +5296,7 @@
           const srcOf = cgKey && window.Backdrops && Backdrops.cgUrl ? Backdrops.cgUrl(cgKey) : "";
           const hold = !!srcOf && !!window.Backdrops.ensure && !Backdrops.isReady(cgKey) && !Backdrops.isFailed(cgKey);
           box.classList.remove("on");
+          box.classList.toggle("bd-cut", !!(opts && opts.cut));
           box.classList.toggle("bd-wait", hold);
           box.innerHTML = svg;
           const shot = box.querySelector(".bd-shot");
@@ -5314,9 +5327,7 @@
           holdTimer = null;
           const box = node();
           if (box) {
-            box.classList.remove("on");
-            box.classList.remove("has-cg");
-            box.classList.remove("bd-wait");
+            box.classList.remove("on", "has-cg", "bd-wait", "bd-cut");
             box.innerHTML = "";
           }
           const ov = document.getElementById("dialogOverlay");
@@ -5355,7 +5366,12 @@
             hide();
             return;
           }
-          const bid = Backdrops.pick({ key: t.key, floor: t.floor, idx: t.idx | 0 });
+          let bid;
+          if (Object.prototype.hasOwnProperty.call(t, "sceneBid")) bid = t.sceneBid;
+          else {
+            bid = Backdrops.pick({ key: t.key, floor: t.floor, idx: t.idx | 0 });
+            t.sceneBid = bid;
+          }
           if (!bid) {
             hide();
             return;
@@ -5369,8 +5385,9 @@
             idTail = ":" + n;
           }
           if (ov) ov.classList.add("scene-on");
-          if (cur !== "bd:" + bid + idTail) paint("bd:" + bid + idTail, Backdrops.layer(bid, opt), bid);
-          else box.classList.add("on");
+          if (cur !== "bd:" + bid + idTail) {
+            paint("bd:" + bid + idTail, Backdrops.layer(bid, opt), bid, { cut: !!cur });
+          } else box.classList.add("on");
           if (Backdrops.prefetch) {
             [1, 2].forEach((d) => {
               const nx = Backdrops.pick({ key: t.key, floor: t.floor, idx: (t.idx | 0) + d });
@@ -6580,7 +6597,7 @@
         function lossModel(input) {
           const o = input || {};
           const pred = o.pred;
-          const maxHp = o.maxHp || 1e3;
+          const maxHp = o.maxHp || 10;
           if (!pred) return { kind: "unknown", text: "??", cls: "danger", amount: null };
           if (pred.damage == null) {
             return {
@@ -6607,7 +6624,7 @@
           const met = o.met || (() => false);
           const predict = o.predict || (() => null);
           const margin = o.margin || (() => null);
-          const maxHp = o.maxHp || 1e3;
+          const maxHp = o.maxHp || 10;
           const charsIn = o.characters || CODEX_CHARS;
           const floorNo = o.floorNo || ((fi) => fi + 1);
           const towerOf = o.towerOf || (() => null);
@@ -7216,7 +7233,7 @@
           p.keys.r = Math.max(0, Math.floor(isFiniteNum(p.keys.r) ? p.keys.r : 0));
           const map = useMap(p.maps[p.floor]);
           const STANDABLE = ".unMX?TK@";
-          const stand = (x, y) => Number.isInteger(x) && Number.isInteger(y) && x >= 0 && y >= 0 && x < MW && y < MH && STANDABLE.indexOf(map[y][x]) >= 0;
+          const stand = (x, y) => Number.isInteger(x) && Number.isInteger(y) && x >= 0 && y >= 0 && x < MW && y < MH && (STANDABLE.indexOf(map[y][x]) >= 0 || !!D.items[map[y][x]]);
           if (!stand(p.x, p.y)) {
             let found = false;
             for (let y = 0; y < MH && !found; y++) {
@@ -7646,19 +7663,19 @@
           if (choices.indexOf(id) < 0) return { type: "refuse", msg: "\u8FD9\u679A\u9501\u73AF\u4E0D\u5728\u5019\u9009\u91CC" };
           if (hasRing(id)) return { type: "refuse", msg: "\u5DF2\u7ECF\u88C5\u4E0A\u4E86" };
           s.flags.rings = rings().concat(id);
-          if (id === "coin") s.gold += 200;
-          if (id === "coin2") s.gold += 300;
+          if (id === "coin") s.gold += 20;
+          if (id === "coin2") s.gold += 2;
           if (id === "keyring") {
             s.keys.y += 2;
             s.keys.r += 1;
           }
           if (id === "vitality") {
-            s.maxHp += 240;
-            s.hp += 240;
+            s.maxHp += 3;
+            s.hp += 3;
           }
           if (id === "vitality2") {
-            s.maxHp += 200;
-            s.hp += 200;
+            s.maxHp += 3;
+            s.hp += 3;
           }
           if (id === "scope" || id === "scout2") s.flags.codex = true;
           delete s.flags["ringPending_" + ch];
@@ -7673,7 +7690,7 @@
           s.x = x;
           s.y = y;
           s.steps++;
-          if (hasRing("notch") && s.steps > 0 && s.steps % 100 === 0) s.gold += 30;
+          if (hasRing("notch") && s.steps > 0 && s.steps % 100 === 0) s.gold += 2;
         }
         function settleNpcs() {
           if (!s || !D.npcs) return;
@@ -7772,6 +7789,15 @@
           const ti = D.towers.indexOf(tw);
           if (ti > 0) return D.towers[ti - 1].floors[D.towers[ti - 1].floors.length - 1];
           return f - 1;
+        }
+        function stairGo() {
+          if (!s || s.over || s.won) return null;
+          const ch = tile(s.x, s.y);
+          if (ch !== "u" && ch !== "n") return null;
+          const dir = ch === "u" ? 1 : -1;
+          const r = changeFloor(dir);
+          save();
+          return { type: "floor", msg: `\u6765\u5230\u7B2C ${D.floorNo(s.floor)} \u5C42 \xB7 ${D.floors[s.floor].name}`, dir, at: r };
         }
         function changeFloor(dir) {
           const from = s.floor;
@@ -7979,11 +8005,12 @@
         }
         function levelUp() {
           let ups = 0;
+          const g = D.growth || { atk: 1, def: 1, defEvery: 2, maxHp: 2 };
           while (s.level < D.levelExp.length + 1 && s.exp >= D.levelExp[s.level - 1]) {
             s.level++;
-            s.atk += 3;
-            s.def += 2;
-            const gain = 130 + (hasRelic("vigor") ? 80 : 0);
+            s.atk += g.atk;
+            if (!g.defEvery || s.level % g.defEvery === 0) s.def += g.def;
+            const gain = g.maxHp + (hasRelic("vigor") ? 2 : 0);
             s.hp += gain;
             s.maxHp += gain;
             ups++;
@@ -7992,8 +8019,8 @@
         }
         function pickup(ch) {
           if (ch === "$") {
-            s.gold += 50;
-            return { type: "pickup", msg: "\u62FE\u53D6\u91D1\u5E01 \xD750", short: "+50\u{1F4B0}", good: true };
+            s.gold += 5;
+            return { type: "pickup", msg: "\u62FE\u53D6\u91D1\u5E01 \xD75", short: "+5\u{1F4B0}", good: true };
           }
           const it = D.items[ch];
           if (!it) return null;
@@ -8007,7 +8034,7 @@
           }
           if (it.type === "relic") {
             s.flags["relic_" + it.relic] = true;
-            if (it.relic === "edge") s.atk += 6;
+            if (it.relic === "edge") s.atk += 2;
             const r = D.relics[it.relic];
             return {
               type: "relic",
@@ -8020,9 +8047,13 @@
           }
           if (it.type === "hp") {
             const heal = potionHeal(it.value);
-            s.hp += heal;
-            if (s.hp > s.maxHp) s.maxHp = s.hp;
-            return { type: "pickup", msg: `\u62FE\u53D6${it.name}\uFF0C\u751F\u547D +${heal}`, short: `+${heal}\u2764`, good: true };
+            const room = Math.max(0, s.maxHp - s.hp);
+            if (room <= 0) {
+              return { type: "pickup", msg: `\u751F\u547D\u5DF2\u6EE1\uFF0C${it.name}\u7559\u5728\u539F\u5904`, short: "\u751F\u547D\u5DF2\u6EE1", good: false, keep: true };
+            }
+            const real = Math.min(heal, room);
+            s.hp += real;
+            return { type: "pickup", msg: `\u62FE\u53D6${it.name}\uFF0C\u751F\u547D +${real}`, short: `+${real}\u2764`, good: true };
           }
           if (it.type === "atk") {
             s.atk += it.value;
@@ -8035,7 +8066,7 @@
           if (it.type === "both") {
             s.atk += it.value;
             s.def += it.value;
-            return { type: "pickup", msg: `\u62FE\u53D6${it.name}\uFF0C\u653B\u51FB/\u9632\u5FA1 +${it.value}`, short: `+${it.value}/+${it.value}`, good: true };
+            return { type: "pickup", msg: `\u62FE\u53D6${it.name}\uFF0C\u653B\u51FB +${it.value} \xB7 \u9632\u5FA1 +${it.value}`, short: `\u653B+${it.value} \u9632+${it.value}`, good: true };
           }
           if (it.type === "key") {
             s.keys[it.key]++;
@@ -8111,10 +8142,23 @@
             return { type: "locked", msg: `\u9700\u8981${keyName(ch)}\u624D\u80FD\u6253\u5F00` };
           }
           if (ch === "u" || ch === "n") {
+            const dir = ch === "u" ? 1 : -1;
+            let exits = 0;
+            for (const [ax, ay] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+              const tx = nx + ax;
+              const ty = ny + ay;
+              if (tx < 0 || ty < 0 || tx >= MW || ty >= MH) continue;
+              if (tile(tx, ty) !== "#") exits++;
+            }
+            if (exits >= 2) {
+              moveTo(nx, ny);
+              saveSoon();
+              return { type: "stairAsk", dir, x: nx, y: ny };
+            }
             moveTo(nx, ny);
-            const r = changeFloor(ch === "u" ? 1 : -1);
+            const r = changeFloor(dir);
             save();
-            return { type: "floor", msg: `\u6765\u5230\u7B2C ${D.floorNo(s.floor)} \u5C42 \xB7 ${D.floors[s.floor].name}`, dir: ch === "u" ? 1 : -1, at: r };
+            return { type: "floor", msg: `\u6765\u5230\u7B2C ${D.floorNo(s.floor)} \u5C42 \xB7 ${D.floors[s.floor].name}`, dir, at: r };
           }
           if (ch === "T") {
             moveTo(nx, ny);
@@ -8161,7 +8205,7 @@
           moveTo(nx, ny);
           const res = pickup(ch);
           if (res) {
-            setTile(nx, ny, ".");
+            if (!res.keep) setTile(nx, ny, ".");
             save();
             if (res.type === "story") emit("story", res.story);
             return res;
@@ -8382,7 +8426,7 @@
           if (eff.atk) s.atk = Math.max(1, s.atk + eff.atk);
           if (eff.def) s.def = Math.max(0, s.def + eff.def);
           if (eff.maxHp) {
-            s.maxHp = Math.max(100, s.maxHp + eff.maxHp);
+            s.maxHp = Math.max(1, s.maxHp + eff.maxHp);
             s.hp = Math.min(s.hp, s.maxHp);
           }
           if (eff.healPct) s.hp = Math.min(s.maxHp, s.hp + Math.round(s.maxHp * eff.healPct));
@@ -8424,7 +8468,7 @@
           const blocked = eventCost(o);
           if (blocked) return { type: "refuse", msg: blocked };
           applyEffect(o.effect);
-          const tollGold = hasRing("toll") ? 40 : 0;
+          const tollGold = hasRing("toll") ? 4 : 0;
           if (tollGold) s.gold += tollGold;
           s.flags["ev_f" + s.floor] = true;
           if (tile(s.x, s.y) === "?") setTile(s.x, s.y, ".");
@@ -8440,12 +8484,12 @@
           s.flags.heart = "taken";
           s.flags.relic_heart = true;
           s.flags.heartAt = [s.x, s.y];
-          const bonus = hasRing("heart") ? 100 : 0;
-          s.maxHp += 300 + bonus;
-          s.hp += 300 + bonus;
+          const bonus = hasRing("heart") ? 2 : 0;
+          s.maxHp += 3 + bonus;
+          s.hp += 3 + bonus;
           if (tile(s.x, s.y) === "K") setTile(s.x, s.y, ".");
           save();
-          return { type: "heart", choice: "taken", name: "\u5854\u5FC3\u77F3", msg: `\u4F60\u5E26\u8D70\u4E86\u5854\u5FC3\u77F3 \xB7 \u751F\u547D\u4E0A\u9650 +${300 + bonus}` };
+          return { type: "heart", choice: "taken", name: "\u5854\u5FC3\u77F3", msg: `\u4F60\u5E26\u8D70\u4E86\u5854\u5FC3\u77F3 \xB7 \u751F\u547D\u4E0A\u9650 +${3 + bonus}` };
         }
         function heartLeave() {
           if (!s) return { type: "refuse", msg: "\u6CA1\u6709\u8FDB\u884C\u6E38\u620F" };
@@ -8476,7 +8520,7 @@
         function vow() {
           return s && s.flags && D.vows[s.flags.vow] ? s.flags.vow : "none";
         }
-        const SPARE_GOLD = 90;
+        const SPARE_GOLD = 9;
         const blockLimit = () => hasRing("twice") ? 2 : 1;
         function blockUsedAt(f) {
           if (!s) return 0;
@@ -8801,6 +8845,7 @@
           if (item.relic && hasRelic(item.relic)) return { type: "refuse", msg: "\u8FD9\u4EF6\u4E1C\u897F\u5DF2\u7ECF\u5728\u4F60\u8EAB\u4E0A\u4E86" };
           if (item.block && s.flags.hasBlock) return { type: "refuse", msg: "\u4F60\u5DF2\u7ECF\u5B66\u8FC7\u683C\u6321\u4E86" };
           if (item.heartShard && s.flags.heartShard) return { type: "refuse", msg: "\u5854\u5FC3\u788E\u7247\u4E00\u679A\u5C31\u591F\u2014\u2014\u5B83\u8BA4\u4E3B" };
+          if (item.hp && s.hp >= s.maxHp) return { type: "refuse", msg: "\u4F60\u8EAB\u4E0A\u6CA1\u6709\u4F24\u53E3\uFF0C\u5148\u628A\u91D1\u5E01\u7559\u7740" };
           const price = priceOf(item);
           if (s.gold < price) return { type: "refuse", msg: "\u91D1\u5E01\u4E0D\u591F" };
           s.gold -= price;
@@ -8808,9 +8853,8 @@
           if (item.key) s.keys[item.key]++;
           if (item.hp) {
             const heal = potionHeal(item.hp);
-            s.hp += heal;
-            if (s.hp > s.maxHp) s.maxHp = s.hp;
-            healed = heal;
+            healed = Math.min(heal, Math.max(0, s.maxHp - s.hp));
+            s.hp += healed;
           }
           if (item.atk) s.atk += item.atk;
           if (item.def) s.def += item.def;
@@ -8840,8 +8884,8 @@
           if (hasRelic(id)) return { type: "refuse", msg: "\u5DF2\u7ECF\u62FF\u4E86" };
           s.flags["relic_" + id] = true;
           if (id === "steel") {
-            s.atk += 3;
-            s.def += 3;
+            s.atk += 1;
+            s.def += 1;
           }
           if (id === "scout") s.flags.codex = true;
           s.flags.altar = true;
@@ -9108,6 +9152,7 @@
           },
           tryMove,
           fight,
+          stairGo,
           lastTactic,
           canBlock,
           canGuard,
@@ -9610,6 +9655,31 @@
             ctx.fill();
           }
         }
+        function drawSecretSeam(px, py) {
+          const w = TILE;
+          const seam = (ox, oy) => {
+            ctx.beginPath();
+            ctx.moveTo(px + w * 0.54 + ox, py + w * 0.1 + oy);
+            ctx.lineTo(px + w * 0.47 + ox, py + w * 0.3 + oy);
+            ctx.lineTo(px + w * 0.56 + ox, py + w * 0.46 + oy);
+            ctx.lineTo(px + w * 0.45 + ox, py + w * 0.66 + oy);
+            ctx.lineTo(px + w * 0.5 + ox, py + w * 0.9 + oy);
+            ctx.stroke();
+          };
+          ctx.save();
+          ctx.lineCap = "round";
+          ctx.strokeStyle = "rgba(0,0,0,0.55)";
+          ctx.lineWidth = Math.max(1, w * 0.035);
+          seam(0.6, 0.6);
+          ctx.strokeStyle = "rgba(159,216,255,0.26)";
+          ctx.lineWidth = Math.max(0.8, w * 0.018);
+          seam(0, 0);
+          ctx.fillStyle = "rgba(214,219,230,0.18)";
+          ctx.beginPath();
+          ctx.arc(px + w * 0.5, py + w * 0.9, Math.max(1, w * 0.035), 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
         function drawAO(px, py, map, x, y) {
           const dirs = [[0, -1, "t"], [0, 1, "b"], [-1, 0, "l"], [1, 0, "r"]];
           for (const [dx, dy, side] of dirs) {
@@ -9823,8 +9893,11 @@
                 const row = map && map[y];
                 for (let x = 0; x < COLS; x++) {
                   const ch = row ? row[x] : "#";
-                  if (ch === "#" || ch === "x") cellGuard(() => drawWall(x * TILE, y * TILE, x, y));
-                  else cellGuard(() => drawAO(x * TILE, y * TILE, map, x, y));
+                  if (ch === "#") cellGuard(() => drawWall(x * TILE, y * TILE, x, y));
+                  else if (ch === "x") {
+                    cellGuard(() => drawWall(x * TILE, y * TILE, x, y));
+                    cellGuard(() => drawSecretSeam(x * TILE, y * TILE));
+                  } else cellGuard(() => drawAO(x * TILE, y * TILE, map, x, y));
                 }
               }
               cellGuard(() => drawTowerMotif(map));
@@ -9965,8 +10038,31 @@
           const it = D.items[ch];
           const bob = Math.sin(t / 520 + px * 0.07 + py * 0.05) * TILE * 0.035;
           groundShadow(px, py, TILE * 0.24, 0.32);
+          if (ch === "f") {
+            drawGem(px, py, bob, t, "#ffb3b3", "#d83a3a", "#6e1010", "rgba(255,70,70,0.20)");
+            return;
+          }
+          if (ch === "l") {
+            drawGem(px, py, bob, t, "#cfe6ff", "#3a6fd8", "#102a6e", "rgba(80,140,255,0.20)");
+            return;
+          }
+          if (ch === "j") {
+            drawBook(px, py, bob, false);
+            return;
+          }
+          if (ch === "v") {
+            drawBook(px, py, bob, true);
+            return;
+          }
           const isRelic = it && it.type === "relic";
-          drawEmoji(ch === "$" ? "\u{1F4B0}" : ch === "k" ? "\u{1F511}" : ch === "L" ? "\u{1F5DD}\uFE0F" : it ? it.emoji : "\u2753", px, py + bob, isRelic ? 0.62 : 0.56);
+          if (it && it.type === "hp") itemHaze(px, py, "rgba(111,227,160,0.15)");
+          else if (it && (it.type === "atk" || it.type === "both")) itemHaze(px, py, "rgba(255,120,110,0.14)");
+          else if (it && it.type === "def") itemHaze(px, py, "rgba(120,180,255,0.14)");
+          else if (ch === "k" || ch === "L" || it && it.type === "key") itemHaze(px, py, "rgba(255,214,120,0.15)");
+          else if (ch === "$" || it && it.type === "gold") itemHaze(px, py, "rgba(255,200,90,0.14)");
+          else if (isRelic) itemHaze(px, py, "rgba(255,210,120,0.16)");
+          else if (it && it.type === "story") itemHaze(px, py, "rgba(220,210,180,0.12)");
+          drawEmoji(ch === "$" ? "\u{1F4B0}" : ch === "k" ? "\u{1F511}" : ch === "L" ? "\u{1F5DD}\uFE0F" : it ? it.emoji : "\u2753", px, py + bob, isRelic ? 0.62 : 0.58);
           if (isRelic) {
             ctx.strokeStyle = "rgba(255,225,150,0.5)";
             ctx.lineWidth = 1.2;
@@ -10970,13 +11066,6 @@
           ctx.beginPath();
           ctx.arc(cx, py + TILE * 0.6, TILE * 0.46, 0, Math.PI * 2);
           ctx.fill();
-          if (m.deep) {
-            ctx.strokeStyle = L[1] + "0.55)";
-            ctx.lineWidth = 1.1;
-            ctx.beginPath();
-            ctx.arc(cx, py + TILE * 0.6, TILE * 0.44, 0, Math.PI * 2);
-            ctx.stroke();
-          }
           ctx.save();
           ctx.translate(cx + dx, cy + bob + dy);
           if (rot) ctx.rotate(rot);
@@ -11047,13 +11136,6 @@
           ctx.beginPath();
           ctx.arc(cx, py + TILE * 0.6, TILE * 0.46, 0, Math.PI * 2);
           ctx.fill();
-          if (m.deep) {
-            ctx.strokeStyle = L[1] + "0.55)";
-            ctx.lineWidth = 1.1;
-            ctx.beginPath();
-            ctx.arc(cx, py + TILE * 0.6, TILE * 0.44, 0, Math.PI * 2);
-            ctx.stroke();
-          }
           const size = TILE * 0.92;
           ctx.save();
           ctx.translate(cx + P.dx, cy + bob + P.dy);
@@ -12292,13 +12374,206 @@
             }
           }
         }
-        function drawMerchant(px, py) {
-          groundShadow(px, py, TILE * 0.3, 0.35);
-          ctx.fillStyle = "rgba(120,255,170,0.06)";
-          ctx.fillRect(px + 1, py + 1, TILE - 2, TILE - 2);
-          glow("rgba(120,255,170,0.3)", TILE * 0.3);
-          drawEmoji("\u{1F3EA}", px, py, 0.54);
-          noGlow();
+        function drawMerchant(px, py, t) {
+          const cx = px + TILE / 2;
+          const cy = py + TILE / 2;
+          const u = TILE / 48;
+          const pulse2 = 0.9 + Math.sin((t || 0) / 700) * 0.1;
+          groundShadow(px, py, TILE * 0.34, 0.4);
+          const g = ctx.createRadialGradient(cx, cy + 4 * u, 1, cx, cy + 4 * u, TILE * 0.62);
+          g.addColorStop(0, "rgba(255,196,110," + (0.3 * pulse2).toFixed(2) + ")");
+          g.addColorStop(0.5, "rgba(255,150,70,0.10)");
+          g.addColorStop(1, "rgba(0,0,0,0)");
+          ctx.fillStyle = g;
+          ctx.fillRect(px - TILE * 0.1, py - TILE * 0.1, TILE * 1.2, TILE * 1.2);
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.scale(u, u);
+          ctx.strokeStyle = "#2a1d15";
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.moveTo(-16, -8);
+          ctx.lineTo(-16, 15);
+          ctx.moveTo(16, -8);
+          ctx.lineTo(16, 15);
+          ctx.stroke();
+          ctx.fillStyle = "#5b2f2a";
+          ctx.beginPath();
+          ctx.moveTo(-21, -16);
+          ctx.lineTo(21, -16);
+          ctx.lineTo(17, -6);
+          ctx.quadraticCurveTo(12, -2, 7, -6);
+          ctx.quadraticCurveTo(0, -2, -7, -6);
+          ctx.quadraticCurveTo(-12, -2, -17, -6);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = "rgba(232,196,106,0.62)";
+          ctx.lineWidth = 1.1;
+          ctx.stroke();
+          ctx.strokeStyle = "rgba(255,214,150,0.5)";
+          ctx.lineWidth = 0.8;
+          ctx.beginPath();
+          ctx.moveTo(-19, -13);
+          ctx.lineTo(19, -13);
+          ctx.stroke();
+          ctx.fillStyle = "#33251b";
+          ctx.fillRect(-18, 7, 36, 9);
+          ctx.fillStyle = "#4a3524";
+          ctx.fillRect(-18, 7, 36, 2.5);
+          ctx.strokeStyle = "rgba(232,196,106,0.4)";
+          ctx.lineWidth = 0.9;
+          ctx.strokeRect(-18, 7, 36, 9);
+          ctx.strokeStyle = "#d8b36a";
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(0, -9);
+          ctx.lineTo(0, -1);
+          ctx.moveTo(-10, -4);
+          ctx.lineTo(10, -4);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(-10, -4, 1.4, 0, Math.PI * 2);
+          ctx.arc(10, -4, 1.4, 0, Math.PI * 2);
+          ctx.fillStyle = "#e8c46a";
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(-10, 1.5, 4.2, 0, Math.PI, false);
+          ctx.arc(10, 1.5, 4.2, 0, Math.PI, false);
+          ctx.stroke();
+          ctx.fillStyle = "#ffd77a";
+          ctx.beginPath();
+          ctx.arc(-10, 1.2, 1.6, 0, Math.PI * 2);
+          ctx.fill();
+          const lx = -13;
+          const ly = -8;
+          const lg = ctx.createRadialGradient(lx, ly, 0.5, lx, ly, 10);
+          lg.addColorStop(0, "rgba(255,238,180,0.95)");
+          lg.addColorStop(0.35, "rgba(255,190,100,0.35)");
+          lg.addColorStop(1, "rgba(255,150,70,0)");
+          ctx.fillStyle = lg;
+          ctx.fillRect(lx - 10, ly - 10, 20, 20);
+          ctx.fillStyle = "#ffe6a8";
+          ctx.beginPath();
+          ctx.arc(lx, ly, 1.6, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+        function drawGem(px, py, bob, t, top, body, deep, glow2) {
+          const cx = px + TILE / 2;
+          const cy = py + TILE / 2 + bob;
+          const R = TILE * 0.23;
+          ctx.save();
+          const g = ctx.createRadialGradient(cx, cy, 1, cx, cy, TILE * 0.46);
+          g.addColorStop(0, glow2);
+          g.addColorStop(1, "rgba(0,0,0,0)");
+          ctx.fillStyle = g;
+          ctx.fillRect(px - TILE * 0.05, py - TILE * 0.05, TILE * 1.1, TILE * 1.1);
+          ctx.beginPath();
+          ctx.moveTo(cx, cy - R);
+          ctx.lineTo(cx + R * 0.86, cy - R * 0.42);
+          ctx.lineTo(cx + R * 0.6, cy + R * 0.8);
+          ctx.lineTo(cx - R * 0.6, cy + R * 0.8);
+          ctx.lineTo(cx - R * 0.86, cy - R * 0.42);
+          ctx.closePath();
+          const bg = ctx.createLinearGradient(cx, cy - R, cx, cy + R);
+          bg.addColorStop(0, top);
+          bg.addColorStop(0.5, body);
+          bg.addColorStop(1, deep);
+          ctx.fillStyle = bg;
+          ctx.fill();
+          ctx.strokeStyle = "rgba(255,255,255,0.55)";
+          ctx.lineWidth = Math.max(0.8, TILE * 0.018);
+          ctx.stroke();
+          ctx.strokeStyle = "rgba(255,255,255,0.28)";
+          ctx.lineWidth = Math.max(0.6, TILE * 0.012);
+          ctx.beginPath();
+          ctx.moveTo(cx, cy - R);
+          ctx.lineTo(cx - R * 0.3, cy + R * 0.8);
+          ctx.moveTo(cx, cy - R);
+          ctx.lineTo(cx + R * 0.3, cy + R * 0.8);
+          ctx.moveTo(cx - R * 0.86, cy - R * 0.42);
+          ctx.lineTo(cx + R * 0.86, cy - R * 0.42);
+          ctx.stroke();
+          ctx.fillStyle = "rgba(255,255,255,0.9)";
+          ctx.beginPath();
+          ctx.ellipse(cx - R * 0.3, cy - R * 0.36, R * 0.18, R * 0.3, -0.5, 0, Math.PI * 2);
+          ctx.fill();
+          const tw = 0.6 + Math.sin((t || 0) / 380) * 0.4;
+          ctx.strokeStyle = "rgba(255,255,255," + (0.36 + tw * 0.3).toFixed(2) + ")";
+          ctx.lineWidth = 0.9;
+          ctx.beginPath();
+          ctx.moveTo(cx + R * 0.55, cy - R * 1.05);
+          ctx.lineTo(cx + R * 0.55, cy - R * 0.45);
+          ctx.moveTo(cx + R * 0.28, cy - R * 0.75);
+          ctx.lineTo(cx + R * 0.82, cy - R * 0.75);
+          ctx.stroke();
+          ctx.restore();
+        }
+        function drawBook(px, py, bob, second) {
+          const cx = px + TILE / 2;
+          const cy = py + TILE / 2 + bob;
+          const w = TILE * 0.52;
+          const h = TILE * 0.4;
+          ctx.save();
+          const g = ctx.createRadialGradient(cx, cy, 1, cx, cy, TILE * 0.5);
+          g.addColorStop(0, "rgba(255,210,130,0.18)");
+          g.addColorStop(1, "rgba(0,0,0,0)");
+          ctx.fillStyle = g;
+          ctx.fillRect(px, py, TILE, TILE);
+          ctx.fillStyle = "#cbbfa2";
+          ctx.fillRect(cx - w / 2 + 2, cy - h / 2 + 1.5, w, h);
+          ctx.fillStyle = second ? "#4a2430" : "#3f2a1c";
+          ctx.fillRect(cx - w / 2, cy - h / 2, w - 2, h);
+          ctx.fillStyle = "rgba(0,0,0,0.35)";
+          ctx.fillRect(cx - w / 2, cy - h / 2, Math.max(1.5, TILE * 0.045), h);
+          ctx.strokeStyle = "rgba(232,196,106,0.78)";
+          ctx.lineWidth = Math.max(0.8, TILE * 0.016);
+          ctx.strokeRect(cx - w / 2 + 1, cy - h / 2 + 1, w - 4, h - 2);
+          const sx = cx + 2;
+          const sy = cy + 1;
+          const sw = TILE * 0.13;
+          ctx.beginPath();
+          ctx.moveTo(sx, sy - sw);
+          ctx.lineTo(sx + sw * 0.9, sy - sw * 0.6);
+          ctx.lineTo(sx + sw * 0.7, sy + sw * 0.5);
+          ctx.lineTo(sx, sy + sw);
+          ctx.lineTo(sx - sw * 0.7, sy + sw * 0.5);
+          ctx.lineTo(sx - sw * 0.9, sy - sw * 0.6);
+          ctx.closePath();
+          ctx.fillStyle = "rgba(232,196,106,0.9)";
+          ctx.fill();
+          ctx.strokeStyle = "rgba(30,20,10,0.8)";
+          ctx.lineWidth = 0.8;
+          ctx.stroke();
+          if (second) {
+            ctx.strokeStyle = "rgba(255,230,168,0.75)";
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(cx - w * 0.26, cy - h * 0.28);
+            ctx.lineTo(cx + w * 0.2, cy - h * 0.28);
+            ctx.moveTo(cx - w * 0.26, cy - h * 0.16);
+            ctx.lineTo(cx + w * 0.14, cy - h * 0.16);
+            ctx.stroke();
+          } else {
+            ctx.fillStyle = "#07090f";
+            ctx.beginPath();
+            ctx.moveTo(cx + w / 2 - 2, cy - h / 2);
+            ctx.lineTo(cx + w * 0.18, cy - h / 2 + 1);
+            ctx.lineTo(cx + w * 0.08, cy - h * 0.18);
+            ctx.lineTo(cx + w / 2 - 2, cy - h * 0.08);
+            ctx.closePath();
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+        function itemHaze(px, py, color) {
+          const cx = px + TILE / 2;
+          const cy = py + TILE / 2;
+          const g = ctx.createRadialGradient(cx, cy, 1, cx, cy, TILE * 0.42);
+          g.addColorStop(0, color);
+          g.addColorStop(1, "rgba(0,0,0,0)");
+          ctx.fillStyle = g;
+          ctx.fillRect(px, py, TILE, TILE);
         }
         let drawStage = "";
         function layer(name, fn) {
@@ -12399,7 +12674,7 @@
               }
               if (ch === "y" || ch === "r") safeCell(ch, () => drawDoor(ch, px, py));
               else if (ch === "u" || ch === "n") safeCell(ch, () => drawStairs(ch, px, py));
-              else if (ch === "M") safeCell(ch, () => drawMerchant(px, py));
+              else if (ch === "M") safeCell(ch, () => drawMerchant(px, py, simT));
               else if (ch === "&") {
                 if (nicheAt(map, x, y)) safeCell(ch + ":slab", () => drawNicheSlab(px, py));
                 safeCell(ch, () => drawSister(px, py, simT));
@@ -14454,6 +14729,7 @@
           prepOverlay: $("prepOverlay"),
           prepOpts: $("prepOpts"),
           prepFoe: $("prepFoe"),
+          stairOverlay: $("stairOverlay"),
           autoPrep: $("autoPrep"),
           autoPrepBtn: $("autoPrepBtn"),
           autoPrepState: $("autoPrepState"),
@@ -14565,8 +14841,8 @@
         window.addEventListener("storage", (e) => {
           if (e && e.key === Engine2.saveKey) Engine2.noteStorageWrite(e.newValue);
         });
-        function renderRich(node, str) {
-          node.textContent = "";
+        function renderRich(node, str, append) {
+          if (!append) node.textContent = "";
           const parts = String(str == null ? "" : str).split(/(\*\*[^*]+\*\*)/g);
           for (const part of parts) {
             if (!part) continue;
@@ -15189,6 +15465,20 @@
         }
         let heroMood = "";
         const HP_LOW = 30;
+        function previewHudHp(v) {
+          const s = Engine2.state();
+          if (!s) return;
+          const maxHp = s.maxHp || Math.max(s.hp, 1);
+          const hp = Math.max(0, Math.min(maxHp, Math.round(v)));
+          const pct = Math.max(0, Math.min(100, hp / maxHp * 100));
+          $("hpBar").style.width = pct + "%";
+          el.hpGhost.style.transition = "none";
+          el.hpGhost.style.width = pct + "%";
+          $("hpText").textContent = `${hp}/${Math.round(maxHp)}`;
+          $("hpBar").parentElement.classList.toggle("low", pct <= HP_LOW);
+          const hs = $("heroState");
+          if (hs) hs.textContent = hp <= 0 ? "\u5012\u4E0B\u4E86" : pct <= HP_LOW ? "\u5FEB\u6491\u4E0D\u4F4F\u4E86" : pct <= 60 ? "\u5E26\u7740\u4F24" : "\u8FD8\u6709\u4F59\u529B";
+        }
         function refreshHud() {
           const s = Engine2.state();
           if (!s) return;
@@ -15415,7 +15705,12 @@
             floor: stNow ? stNow.floor : null,
             // inmap：画面内小对话（2026-11-30 长公主）。不铺全屏背景、不打 0.78 暗幕，
             // 只把对话框压在底部——玩家仍然看得见站在道心的那个人，像魔塔 24 层的精灵。
-            inmap: !!(opts && opts.inmap)
+            inmap: !!(opts && opts.inmap),
+            // 背景锁（2026-12-04 用户口径：一段对话固定一张图，只有说话的人变了才换）：
+            // 旧实现按句级取景表逐句换图，A→B→A 的乒乓每句都重播一次淡入，
+            // 读起来就是「点一下图闪一下」。说话人不变时沿用这一段第一句的景。
+            sceneWho: lines[0] ? lines[0].who : "",
+            sceneBid: void 0
           };
           el.dialogOverlay.classList.toggle("inmap", typing.inmap);
           el.dialogOverlay.classList.add("show");
@@ -15433,14 +15728,26 @@
         let lastPortraitKey = "";
         function renderLine() {
           if (!typing) return;
-          if (window.Scenes) Scenes.sync(typing);
           const line = typing.lines[typing.idx];
+          if (typing.sceneWho !== line.who) {
+            typing.sceneWho = line.who;
+            typing.sceneBid = void 0;
+          }
+          if (window.Scenes) Scenes.sync(typing);
           const isThink = line.mood === "think";
+          const wcls = line.who === "\u8001\u8005" || line.who === "\u5B88\u706F\u4EBA" || line.who === "\u957F\u660E" ? "ghost" : line.who === "\u8587\u62C9" ? "vera" : line.who === "\u9B54\u738B" || line.who === "\u5B88\u7089\u7684" || line.who === "\u88F4\u70AC" ? "boss" : line.who === "\u58A8\u5996" || line.who === "\u6284\u540D\u7684" || line.who === "\u6C88\u781A" ? "yan" : line.who === "\u949F\u5996" || line.who === "\u770B\u949F\u7684" || line.who === "\u987E\u94CE" ? "duo" : line.who === "\u7891\u9B54" || line.who === "\u523B\u7891\u7684" || line.who === "\u5B8B\u94ED" ? "heng" : line.who === "\u8587\u6D1B" ? "sister" : line.who === "\u638C\u67DC" || line.who === "\u79E6\u6743" ? "merchant" : "";
           $("dlgWho").textContent = line.who;
-          $("dlgWho").className = "dlg-who " + (line.who === "\u8001\u8005" || line.who === "\u5B88\u706F\u4EBA" || line.who === "\u957F\u660E" ? "ghost" : line.who === "\u8587\u62C9" ? "vera" : line.who === "\u9B54\u738B" || line.who === "\u5B88\u7089\u7684" || line.who === "\u88F4\u70AC" ? "boss" : line.who === "\u58A8\u5996" || line.who === "\u6284\u540D\u7684" || line.who === "\u6C88\u781A" ? "yan" : line.who === "\u949F\u5996" || line.who === "\u770B\u949F\u7684" || line.who === "\u987E\u94CE" ? "duo" : line.who === "\u7891\u9B54" || line.who === "\u523B\u7891\u7684" || line.who === "\u5B8B\u94ED" ? "heng" : line.who === "\u8587\u6D1B" ? "sister" : line.who === "\u638C\u67DC" || line.who === "\u79E6\u6743" ? "merchant" : "");
-          $("dlgWho").style.display = line.who ? "" : "none";
+          $("dlgWho").className = "dlg-who " + wcls;
+          $("dlgWho").style.display = "none";
           const text = $("dlgText");
-          renderRich(text, line.text);
+          text.textContent = "";
+          if (line.who) {
+            const say2 = document.createElement("span");
+            say2.className = "dlg-say " + wcls;
+            say2.textContent = line.who + "\uFF1A";
+            text.appendChild(say2);
+          }
+          renderRich(text, line.text, true);
           text.className = "dlg-text" + (isThink ? " think" : "");
           $("dlgBox").classList.toggle("narration", !line.who);
           const pKey = (line.who || "") + "|" + (line.mood || "calm") + "|" + (typing.variant || "");
@@ -16015,7 +16322,7 @@
                 el.bsFoe.classList.remove("lunge-l");
                 const take = Math.max(0, Math.round(heroDamageLeft / (K - 1 - i)));
                 heroDamageLeft -= take;
-                heroHp = Math.max(1, heroHp - take);
+                heroHp = Math.max(0, heroHp - take);
                 bars();
                 if (take > 0) dmgNum(el.bsHero, "-" + take, blockOn || guardOn || spreadActive ? "#9fd8ff" : "#ff8f8f");
                 el.bsHero.classList.add("hit");
@@ -16026,8 +16333,9 @@
             }
             foeHp = 0;
             heroDamageLeft = 0;
-            heroHp = Math.max(1, s.hp - finalDamage());
+            heroHp = Math.max(0, s.hp - finalDamage());
             bars();
+            previewHudHp(heroHp);
             el.bsFoe.classList.add("ko");
             el.battleScene.classList.add("hero-win");
             if (el.bsHint) el.bsHint.textContent = View.HINT_WIN;
@@ -16089,8 +16397,13 @@
             Sound.play("level");
             Renderer.ring(s2.x, s2.y, "rgba(255,224,138,0.9)", TN() * 2.6, 560);
             Renderer.addFloat("LEVEL UP", s2.x * TN() + TN() / 2, s2.y * TN() - 8, "#ffe08a", true);
-            const gain = 130 + (Engine2.hasRelic("vigor") ? 80 : 0);
-            log(`\u5347\u7EA7\uFF01Lv.${s2.level}\u3000\u653B\u51FB+${3 * res.levelUps}\u3000\u9632\u5FA1+${2 * res.levelUps}\u3000\u751F\u547D+${gain * res.levelUps}`, "gold");
+            const g = D.growth || { atk: 1, def: 1, defEvery: 2, maxHp: 2 };
+            let dg = 0;
+            for (let lv = s2.level - res.levelUps + 1; lv <= s2.level; lv++) {
+              if (!g.defEvery || lv % g.defEvery === 0) dg++;
+            }
+            const gain = g.maxHp + (Engine2.hasRelic("vigor") ? 2 : 0);
+            log(`\u5347\u7EA7\uFF01Lv.${s2.level}\u3000\u653B\u51FB+${g.atk * res.levelUps}\u3000\u9632\u5FA1+${g.def * dg}\u3000\u751F\u547D+${gain * res.levelUps}`, "gold");
           }
           if (res.boss) {
             const m = res.monster;
@@ -17877,6 +18190,11 @@
           Sound.setMotif(s.floor);
           if (!first) log(`\u6765\u5230\u7B2C ${D.floorNo(s.floor)} \u5C42 \xB7 ${f.name}`, "gold");
           log(f.tip);
+          if (!s.flags.secretHint && f.map.some((row) => row.includes("x"))) {
+            s.flags.secretHint = 1;
+            Engine2.save();
+            log("\u5899\u4E0A\u6709\u4E00\u9053\u7EC6\u7F1D\uFF0C\u98CE\u4ECE\u90A3\u8FB9\u8FC7\u6765\u2014\u2014\u62FF\u4E0D\u51C6\u5C31\u671D\u5B83\u649E\u4E00\u4E0B\u3002", "warn");
+          }
           const twHere = D.towerOf(s.floor);
           if (!twHere.main && s.floor === twHere.floors[0]) {
             log("\u5854\u95E8\u5C31\u5728\u4F60\u811A\u4E0B\uFF1A\u8D70\u5F00\u518D\u8E29\u56DE\u6765\u5C31\u51FA\u5854\u2014\u2014\u8FD9\u5EA7\u5854\u4ECE\u95E8\u5385\u91CD\u6765\uFF0C\u5854\u91CC\u6512\u7684\u91D1\u5E01\u548C\u5C5E\u6027\u4E5F\u4E00\u5E76\u5F52\u4F4D\u3002");
@@ -17969,6 +18287,81 @@
         }
         const BUMP_SAY_GAP = 600;
         let bumpSaidAt = 0;
+        let stairPending = null;
+        function openStairAsk(ev) {
+          const s = Engine2.state();
+          if (!s) return;
+          stairPending = ev;
+          const up = ev.dir > 0;
+          const tw = D.towerOf(s.floor);
+          const isTop = s.floor === tw.floors[tw.floors.length - 1];
+          const isBottom = s.floor === tw.floors[0];
+          let target = "";
+          if (up && isTop && !tw.main) target = "\u5854\u95E8 \xB7 \u79BB\u5F00\u8FD9\u5EA7\u5854";
+          else if (!up && isBottom && !tw.main) target = "\u5854\u5916 \xB7 \u56DE\u5854\u7FA4";
+          else {
+            const t = up ? Engine2.nextFloorOf(s.floor) : Engine2.prevFloorOf(s.floor);
+            if (t >= 0) target = D.depthText(t);
+          }
+          $("ssTitle").textContent = up ? "\u4E0A\u697C\uFF1F" : "\u4E0B\u697C\uFF1F";
+          $("ssSub").textContent = target ? `${D.depthText(s.floor)} \u2192 ${target}` : "";
+          $("ssGo").textContent = up ? "\u4E0A\u697C" : "\u4E0B\u697C";
+          el.stairOverlay.classList.add("show");
+        }
+        function closeStairAsk() {
+          el.stairOverlay.classList.remove("show");
+          stairPending = null;
+        }
+        function stairChoose(go) {
+          if (!el.stairOverlay.classList.contains("show")) return;
+          closeStairAsk();
+          if (!go) {
+            log("\u4F60\u7559\u5728\u8FD9\u4E00\u5C42\uFF0C\u4ECE\u697C\u68AF\u4E0A\u8D70\u4E86\u8FC7\u53BB\u3002");
+            return;
+          }
+          const r = Engine2.stairGo();
+          if (r) handleFloorEvent(r);
+          refreshHud();
+        }
+        function handleFloorEvent(ev) {
+          const T = TN();
+          const s = Engine2.state();
+          Sound.play("door");
+          if (ev.at && ev.at.towerClear) {
+            const r = Engine2.towerClear();
+            if (r) {
+              Meta.markTowerEver(r.tower.id);
+              Achievements.evaluate("tower", Engine2.state(), notifyAchievement);
+              const line = (S2[r.tower.clear] || []).join("");
+              openTower(`<b>${r.tower.name} \xB7 \u8D70\u901A\u4E86</b><br>${line}<br>` + (r.first ? `\u83B7\u5F97\u300C${r.mark.emoji} ${r.mark.name}\u300D \xB7 \u653B +${r.mark.atk} / \u9632 +${r.mark.def} / \u4E0A\u9650 +${r.mark.maxHp}\uFF0C\u5E26\u8FDB\u4E0B\u4E00\u5EA7\u5854` : `\u8FD9\u5EA7\u5854\u4F60\u5DF2\u7ECF\u8D70\u901A\u8FC7\u2014\u2014\u300C${r.mark.emoji} ${r.mark.name}\u300D\u8FD8\u5E26\u7740\u3002`), { newMark: r.first });
+              if (r.first) {
+                Sound.play("relic");
+                vibrate([10, 30, 10, 30]);
+                Renderer.pulse();
+                log(`\u5854\u95E8\u5F00\u4E86\uFF1A${r.tower.name} \u8D70\u901A\u4E86\u3002`, "gold");
+              } else {
+                Sound.play("door");
+                log(`\u300C${r.tower.name}\u300D\u7684\u5854\u95E8\u5F00\u7740\u2014\u2014\u4F60\u5DF2\u7ECF\u8D70\u901A\u8FC7\u8FD9\u5EA7\u5854\u3002`);
+              }
+            }
+            return;
+          }
+          if (ev.at && ev.at.towerExit) {
+            const ex = Engine2.towerExit();
+            const nm = ex && ex.tower ? ex.tower.name : "\u8FD9\u5EA7\u5854";
+            Sound.play("door");
+            vibrate([8, 18, 8]);
+            log(`\u4F60\u9000\u51FA\u4E86\u300C${nm}\u300D\u3002`, "gold");
+            openTower(`<b>\u4F60\u9000\u51FA\u4E86\u300C${nm}\u300D</b><br>\u5854\u95E8\u5728\u8EAB\u540E\u5408\u4E0A\uFF1A\u518D\u8FDB\u6765\uFF0C\u8FD9\u5EA7\u5854\u4ECE\u95E8\u5385\u91CD\u6765\u2014\u2014\u602A\u3001\u94A5\u5319\u3001\u5854\u91CC\u6361\u7684\u548C\u91D1\u5E01\u90FD\u5F52\u4F4D\u3002`);
+            return;
+          }
+          if (ev.at && ev.at.gold > 0) {
+            log(`\u60DC\u6321\u4E4B\u73AF\uFF1A\u8FD9\u4E00\u5C42\u6CA1\u52A8\u683C\u6321\uFF0C\u4E0A\u697C\u65F6\u7559\u4E0B ${ev.at.gold} \u91D1\u5E01\u3002`, "gold");
+            Renderer.addFloat(`+${ev.at.gold}\u{1F4B0}`, Engine2.state().x * T + T / 2, Engine2.state().y * T - 8, "#e8c46a");
+          }
+          enterFloor(false);
+          return;
+        }
         function act(dx, dy) {
           if (battleBusy) return;
           if (shopOpen || endShown) return;
@@ -18028,41 +18421,11 @@
               }
               break;
             case "floor":
-              Sound.play("door");
-              if (ev.at && ev.at.towerClear) {
-                const r = Engine2.towerClear();
-                if (r) {
-                  Meta.markTowerEver(r.tower.id);
-                  Achievements.evaluate("tower", Engine2.state(), notifyAchievement);
-                  const line = (S2[r.tower.clear] || []).join("");
-                  openTower(`<b>${r.tower.name} \xB7 \u8D70\u901A\u4E86</b><br>${line}<br>` + (r.first ? `\u83B7\u5F97\u300C${r.mark.emoji} ${r.mark.name}\u300D \xB7 \u653B +${r.mark.atk} / \u9632 +${r.mark.def} / \u4E0A\u9650 +${r.mark.maxHp}\uFF0C\u5E26\u8FDB\u4E0B\u4E00\u5EA7\u5854` : `\u8FD9\u5EA7\u5854\u4F60\u5DF2\u7ECF\u8D70\u901A\u8FC7\u2014\u2014\u300C${r.mark.emoji} ${r.mark.name}\u300D\u8FD8\u5E26\u7740\u3002`), { newMark: r.first });
-                  if (r.first) {
-                    Sound.play("relic");
-                    vibrate([10, 30, 10, 30]);
-                    Renderer.pulse();
-                    log(`\u5854\u95E8\u5F00\u4E86\uFF1A${r.tower.name} \u8D70\u901A\u4E86\u3002`, "gold");
-                  } else {
-                    Sound.play("door");
-                    log(`\u300C${r.tower.name}\u300D\u7684\u5854\u95E8\u5F00\u7740\u2014\u2014\u4F60\u5DF2\u7ECF\u8D70\u901A\u8FC7\u8FD9\u5EA7\u5854\u3002`);
-                  }
-                }
-                break;
-              }
-              if (ev.at && ev.at.towerExit) {
-                const ex = Engine2.towerExit();
-                const nm = ex && ex.tower ? ex.tower.name : "\u8FD9\u5EA7\u5854";
-                Sound.play("door");
-                vibrate([8, 18, 8]);
-                log(`\u4F60\u9000\u51FA\u4E86\u300C${nm}\u300D\u3002`, "gold");
-                openTower(`<b>\u4F60\u9000\u51FA\u4E86\u300C${nm}\u300D</b><br>\u5854\u95E8\u5728\u8EAB\u540E\u5408\u4E0A\uFF1A\u518D\u8FDB\u6765\uFF0C\u8FD9\u5EA7\u5854\u4ECE\u95E8\u5385\u91CD\u6765\u2014\u2014\u602A\u3001\u94A5\u5319\u3001\u5854\u91CC\u6361\u7684\u548C\u91D1\u5E01\u90FD\u5F52\u4F4D\u3002`);
-                break;
-              }
-              if (ev.at && ev.at.gold > 0) {
-                log(`\u60DC\u6321\u4E4B\u73AF\uFF1A\u8FD9\u4E00\u5C42\u6CA1\u52A8\u683C\u6321\uFF0C\u4E0A\u697C\u65F6\u7559\u4E0B ${ev.at.gold} \u91D1\u5E01\u3002`, "gold");
-                Renderer.addFloat(`+${ev.at.gold}\u{1F4B0}`, Engine2.state().x * T + T / 2, Engine2.state().y * T - 8, "#e8c46a");
-              }
-              enterFloor(false);
+              handleFloorEvent(ev);
               break;
+            case "stairAsk":
+              openStairAsk(ev);
+              return;
             case "story":
               Sound.play("pick");
               if (ev.msg) log(ev.msg, "good");
@@ -18221,6 +18584,16 @@
               if (/^[1-9]$/.test(e.key)) {
                 e.preventDefault();
                 pickPrepByKey(Number(e.key));
+              }
+              return;
+            }
+            if (el.stairOverlay.classList.contains("show")) {
+              if (e.key === "Enter" || e.key === "ArrowUp") {
+                e.preventDefault();
+                stairChoose(true);
+              } else if (e.key === "Escape" || e.key === "Backspace" || e.key === "ArrowDown") {
+                e.preventDefault();
+                stairChoose(false);
               }
               return;
             }
@@ -18589,6 +18962,8 @@
             confirmCb = null;
             if (cb) cb();
           });
+          $("ssStay").addEventListener("click", () => stairChoose(false));
+          $("ssGo").addEventListener("click", () => stairChoose(true));
           $("gateClose").addEventListener("click", () => el.gateOverlay.classList.remove("show"));
           $("btnAgain").addEventListener("click", () => {
             el.endOverlay.classList.remove("show", "death-mode");
@@ -18855,6 +19230,7 @@
           "resetConfirmOverlay",
           "collectionOverlay",
           "prepOverlay",
+          "stairOverlay",
           // 「另一页在玩」：整屏遮罩 + 两个按钮，与速查卡 / 重置确认同一类。
           // 它从加进 index.html 那天就漏登记了——页面这时已经停止保存，方向键却还替玩家往前走，
           // 走了的路一条都进不了档（进度丢失）。加新浮层一律先看这份名单。
@@ -19410,7 +19786,7 @@
           $("btnNewRun").addEventListener("click", () => askConfirm({ cb: doResetRun }));
           $("btnContinue").addEventListener("click", continueGame);
           $("btnDaily").addEventListener("click", enterDaily);
-          const demo = window.DevGate && DevGate.local() ? /demo=(\d+),(\d+),(\d+)(?:,(\d+))?/.exec(location.hash || "") : null;
+          const demo = window.DevGate && DevGate.local() ? /demo=(\d+),(\d+),(\d+)(?:,(\d+))?(?:,(\d+))?(?:,(\d+))?(?:,(\d+))?/.exec(location.hash || "") : null;
           if (demo) {
             Engine2.newGame(null, demo[4] ? { seed: +demo[4] } : void 0);
             document.body.classList.remove("at-start");
@@ -19418,6 +19794,12 @@
             st.floor = +demo[1];
             st.x = +demo[2];
             st.y = +demo[3];
+            if (demo[5]) st.atk = +demo[5];
+            if (demo[6]) st.def = +demo[6];
+            if (demo[7]) {
+              st.hp = +demo[7];
+              st.maxHp = Math.max(st.maxHp, st.hp);
+            }
             el.startOverlay.classList.remove("show");
             RefreshFloorDirect();
           }

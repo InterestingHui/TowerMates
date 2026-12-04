@@ -2,7 +2,7 @@
 
 > **用途**：给任何新会话/新代理照着执行——把 `D:/lhui/TowerMates` 最新代码发布成「再生魔塔」微信小游戏的体验版，并持续迭代。
 > **账号**：再生魔塔（AppID `wx5a8d5df3a36cdbdb`）· 个人主体 · **小游戏**类目（不是小程序！）
-> **最后验证**：2026-12-04，v0.1.6 已上传并可扫（管线全通，真机验证到标题屏+选塔页）
+> **最后验证**：2026-12-04 21:02，v0.1.7 已上传并可扫（源码 81ac5d4「小数值世界」＝ Web/APK build `b3ddefbca4` 同一份代码；包体 630 KB）
 
 ---
 
@@ -61,6 +61,10 @@ D:/lhui/TowerMates/               ← 游戏真源码（H5 版，21 个 JS，≈
 
 ## 1. 三条命令（日常发版就靠它们）
 
+> **开工前先确认 bundle 是新的**：`bundle.js` 是源码快照，不会自动跟随 `js/`。
+> 只要 `js/*.js` 或 `index.html` 的 mtime 比 `wechat/wxgame/bundle.js` 新，就必须重跑 ①——
+> 否则上传的是上一版代码（v0.1.6 就踩过：bundle 停在 18:38，源码已到 20:21）。
+
 ```bash
 # ① 构建：读 TowerMates 最新源码 → 打 bundle.js + ids.js
 node D:/lhui/TowerMates/wechat/wxgame/src/build.js
@@ -73,10 +77,11 @@ node D:/lhui/TowerMates/wechat/ci/preview.js
 # 产物：D:/lhui/TowerMates/wechat/ci/preview-qr.png → 弹给用户扫
 ```
 
-**典型发版循环**：改代码 → `build.js` → （本地冒烟，见 §3）→ `upload-game.js` → `preview.js` → 把 png 弹给用户扫。
+**典型发版循环**：改代码 → `build.js` → 本地冒烟（见 §3）→ `upload-game.js` → `preview.js` → 把 png 弹给用户扫。
 
-**版本号**：`upload-game.js` 里的 `version: '0.1.0'` 字段，每次发版递增（0.1.x）。
+**版本号**：`upload-game.js` 与 `preview.js` 里的 `version` 字段，每次发版同步递增（0.1.x）。
 体验版列表在后台「版本管理与发布→开发版本」，保留最新若干条。
+（历史：0.1.0 首传 → 0.1.6 shim 管线 → **0.1.7 小数值世界**）
 
 ---
 
@@ -100,43 +105,18 @@ node D:/lhui/TowerMates/wechat/ci/preview.js
 不依赖真机，在 Node 里模拟小游戏环境跑通整条链路：
 
 ```bash
-cd D:/lhui/TowerMates/wechat/wxgame
-node -e "
-globalThis.wx = {
-  createCanvas: () => ({ width: 100, height: 100, getContext: (t) => (t === '2d' ? mkCtx() : null), style: {} }),
-  getSystemInfoSync: () => ({ screenWidth: 390, screenHeight: 844, pixelRatio: 2 }),
-  onTouchStart() {}, onTouchMove() {}, onTouchEnd() {},
-  getStorageSync: () => '', setStorageSync() {}, removeStorageSync() {}, clearStorageSync() {},
-  getImageInfo: (o) => o.fail && o.fail(new Error('x')), getOpenDataContext: () => null,
-};
-globalThis.__touchEndHandlers = [];
-const chain = new Proxy(function(){}, { get: (t,p)=> typeof p==='symbol'?undefined:chain, set: ()=>true, apply: ()=>chain });
-function mkCtx() { return chain; }
-globalThis.GameGlobal = globalThis;
-require('./src/main-entry.js');
-const shim = globalThis.__TM_SHIM__;
-// 模拟真机触控路径（必须走 onTouchEnd handler，直接调 dispatchPointer 会绕过路由！）
-const tap = (x, y) => globalThis.__touchEndHandlers.forEach(h => h({ changedTouches: [{ clientX: x, clientY: y }] }));
-tap(195, 844*0.72+26);   // 点「进入塔门」
-setTimeout(() => {
-  const towerOk = shim.document.getElementById('towerOverlay').classList.contains('show');
-  tap(195, 844*0.20+48); // 点锈塔卡
-  setTimeout(() => {
-    const vowOk = shim.document.getElementById('vowOverlay').classList.contains('show');
-    tap(195, 844*0.24+55); // 点第一条誓约
-    setTimeout(() => {
-      const s = globalThis.window.Engine.state();
-      console.log('选塔页:', towerOk ? 'OK' : 'FAIL',
-                  '| 立誓页:', vowOk ? 'OK' : 'FAIL',
-                  '| 开局:', s ? 'OK floor=' + s.floor : 'FAIL');
-      process.exit(s ? 0 : 1);
-    }, 500);
-  }, 500);
-}, 500);
-"
+node D:/lhui/TowerMates/wechat/ci/smoke-game.js
 ```
 
-**预期输出**：`选塔页: OK | 立誓页: OK | 开局: OK floor=0` → 才允许上传。
+**预期输出**：`选塔页: OK | 立誓页: OK | 开局: OK floor=0`（退出码 0）→ 才允许上传。
+
+脚本做的事（`wechat/ci/smoke-game.js`，改过就照着这个改）：
+- 伪造 `wx`（createCanvas / getSystemInfoSync / onTouch* / storage / getImageInfo 失败态）
+- `require('../wxgame/game.js')` 跑真入口（不是直接调内部函数）
+- 触控**必须走 `wx.onTouchEnd` 注册的处理器**（直接调 `shim.dispatchPointer` 会绕过浮层热区路由，测出来的绿是假的）
+- 依次点：标题「进入塔门」→ 选塔页第一张塔卡 → 立誓页第一条誓约，最后断言 `window.Engine.state().floor === 0`
+
+⚠️ 断言顺序坑：塔卡/誓约一点下去浮层就换，**要先读当前 overlay 的 show 再点下一步**，反过来读会拿到 false 假红。
 
 ---
 
