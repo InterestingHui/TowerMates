@@ -1,6 +1,6 @@
 // TowerMates · 把关系链桥接挂到现有流程上（H5 下静默空转）
-// 结算 → 上报这一局的层数/用时/塔印；打开榜单 → 请开放数据域画好友榜；
-// 若宿主支持回传，好友影子写进「贴码进榜」用的同一份存储，名录自然多出几行。
+// 只做两件事：结算 → 上报这一局的层数/用时/塔印；打开榜单 → 请开放数据域把好友榜画进 sharedCanvas。
+// 好友行**不进名录**（原因见文件尾注释）。
 (function () {
   function ready(fn) {
     if (typeof document === 'undefined') return;
@@ -83,38 +83,12 @@
       return r;
     };
 
-    B.onFriends(function (list) {
-      if (!Array.isArray(list) || !list.length) return;
-      try {
-        const KEY = 'towermates_rivals';
-        const mine = JSON.parse(localStorage.getItem(KEY) || '[]');
-        const rows = list.map((x) => ({
-          code: 'wx:' + x.name + ':' + x.floor + ':' + x.time,
-          name: x.name,
-          rival: true,
-          ending: x.ending,
-          floor: x.floor,
-          level: 0,
-          steps: x.steps,
-          time: x.time,
-          seal: x.seal,
-          goals: x.goals,
-          vow: x.vow,
-          // 日签透传到名录：好友走的是不是「今天这座」，榜单「今日」档才认得出他
-          daily: x.daily || '',
-        }));
-        const seen = new Set();
-        // 好友榜每次回的是「最新一批」，排在前面；本地名录是旧→新。去重时新的优先，
-        // 然后翻成「旧 → 新」交给 View.capRivals —— 上限从**最旧**那一端挤，
-        // 与贴码那条路同一份口径（此前两个写者各写一遍 12，且一边的切片方向是反的）。
-        const all = rows.concat(mine).filter((x) => {
-          if (seen.has(x.code)) return false;
-          seen.add(x.code); return true;
-        });
-        const V = window.View;
-        if (!V || typeof V.capRivals !== 'function') return;
-        localStorage.setItem(KEY, JSON.stringify(V.capRivals(all.slice().reverse())));
-      } catch (e) { /* 无存储权限时忽略 */ }
-    });
+    // 好友行**不进名录**（2026-12-04 23:0x 删）。
+    // 这里曾把子域回传的好友行写进 `towermates_rivals`，造行时少了 `fs`（46 刻度戳）与 `w`（世界戳）：
+    // 读侧 `migrateFloorRecs` 把缺戳当「11-28 换刻度之前 / 世界 1」⇒ 好友 9 层在榜上显示成 16 层、
+    // 还被 `isStale` 打上「旧版」压到榜尾；同一批人又出现在上面那张画布上，同屏两个层数。
+    // 而这条路在真机上根本走不到：主域没有接收子域消息的通道，子域也从不 postMessage 回传行
+    //（`openDataContext/index.js` 只画 sharedCanvas、只发 tm_rank 请求）。
+    // 所以好友榜的唯一出口是上面那张画布；主域名录只收「贴挑战码」一条线，两条线不许再合流。
   });
 })();

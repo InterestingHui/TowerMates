@@ -43,7 +43,8 @@
         ending: pick('ending') === 'true' ? 'true' : 'plain',
         seal: clean(pick('seal'), 8),
         goals: num(pick('goals')),
-        // 今日一塔日签：带上它，好友行回到主域后能进「今日」档（此前子域只转六位，好友永远进不去）
+        // 日签：好友行**不回主域**（主域收不到子域消息），「今日」只能在这里画进第二行（见 rowTags）；
+        // 仍解析出来，是因为画布上那枚「今日」标要用它。
         daily: DAY_RE.test(String(pick('daily') == null ? '' : pick('daily'))) ? String(pick('daily')) : '',
       };
       return row.floor > 0 ? row : null; // 没进过塔的名录不占榜位

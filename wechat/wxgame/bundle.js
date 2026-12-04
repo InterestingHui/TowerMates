@@ -21151,38 +21151,6 @@
             }
             return r;
           };
-          B.onFriends(function(list) {
-            if (!Array.isArray(list) || !list.length) return;
-            try {
-              const KEY = "towermates_rivals";
-              const mine = JSON.parse(localStorage.getItem(KEY) || "[]");
-              const rows = list.map((x) => ({
-                code: "wx:" + x.name + ":" + x.floor + ":" + x.time,
-                name: x.name,
-                rival: true,
-                ending: x.ending,
-                floor: x.floor,
-                level: 0,
-                steps: x.steps,
-                time: x.time,
-                seal: x.seal,
-                goals: x.goals,
-                vow: x.vow,
-                // 日签透传到名录：好友走的是不是「今天这座」，榜单「今日」档才认得出他
-                daily: x.daily || ""
-              }));
-              const seen = /* @__PURE__ */ new Set();
-              const all = rows.concat(mine).filter((x) => {
-                if (seen.has(x.code)) return false;
-                seen.add(x.code);
-                return true;
-              });
-              const V = window.View;
-              if (!V || typeof V.capRivals !== "function") return;
-              localStorage.setItem(KEY, JSON.stringify(V.capRivals(all.slice().reverse())));
-            } catch (e) {
-            }
-          });
         });
       })();
     }

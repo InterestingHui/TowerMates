@@ -172,7 +172,7 @@ const merged = W.merge([{ name: 'A', floor: 7, time: 300 }, { name: 'A', floor: 
 ok(merged.length === 1 && stored === null, '同一人同一趟只留一条，且不再往存储里写一份没人读的缓存');
 // 只写不读的缓存（`towermates_wx_friends` + `friends()`）11-25 整块删除：要恢复它，先给出读者，
 // 并把这条断言改成「谁在读」；直接加回写入会红在这里。
-ok(typeof W.friends === 'undefined', '只写不读的 friends() 已删除（好友行真正的落点是 wxwire 的 towermates_rivals）');
+ok(typeof W.friends === 'undefined', '只写不读的 friends() 已删除（好友榜只走子域画布，好友行不进名录）');
 
 // ---------- 视图模型层（js/view.js）：榜单与商店的「规则」从 DOM 里切出来之后的第一次单测 ----------
 // 这一层此前不存在：排序 / 筛选 / 10 行上限 / 「还差 N 金」「再买 N 次」这些算术都埋在 main.js 的
@@ -1113,8 +1113,11 @@ const stripComments = (s) => String(s)
 ok(stripComments(mainSrc).indexOf('slice(0, 12)') < 0 && mainSrc.indexOf('View.capRivals') >= 0,
   '名录写盘必须过 View.capRivals（旧的 slice(0, 12) 切掉的是刚收下的那条，注释里提到不算）');
 const wxSrc = require('fs').readFileSync(require('path').join(__dirname, '..', 'js', 'wxwire.js'), 'utf8');
-ok(stripComments(wxSrc).indexOf('slice(0, 12)') < 0 && wxSrc.indexOf('capRivals') >= 0,
-  '微信好友榜那条写者与贴码共用同一份上限（不许第二份 12）');
+const wxClean = stripComments(wxSrc);
+ok(wxClean.indexOf('B.submit') >= 0 && wxClean.indexOf('B.request') >= 0 && wxClean.indexOf('localStorage') < 0,
+  'wxwire 只有「上报 + 请子域画榜」两个出口，不写本地存储（好友行进名录会缺 fs/w ⇒ 层号被改写 + 打「旧版」）');
+ok(wxClean.indexOf('towermates_rivals') < 0 && wxClean.indexOf('capRivals') < 0,
+  '好友行不进名录：真机子域不回传行，好友榜唯一出口是 sharedCanvas（理由见 wxwire 尾注）');
 ok(mainSrc.indexOf('if (!saved.ok)') >= 0 && mainSrc.indexOf('if (!kept.ok)') >= 0,
   '两条入口（贴码 / 落地收下）在存储失败时改口，不许说「进榜了」');
 // 收码那句「谁更远」只有一处定义（view.js 的 rivalVerdict），一条渲染出口（main.js 的 rivalHint），
@@ -3115,7 +3118,8 @@ ok(mainSrc.indexOf("searchParams.set('rival'") < 0, 'main.js 不许自己拼链�
 // 微信好友行进不了「今日」档（2026-11-25 01:5x 加练 · 社交）：好友榜回的是微信托管数据，
 // 原先上报的七位里没有日签 ⇒ 好友行只有楼层/用时，`boardModel` 的「今日」档按 `r.daily === todayKey`
 // 筛，好友永远筛不进来——「今日一塔」与「微信好友榜」这两条社交线从上线起就没相交过。
-// 判据不看注释，看四个环节是否真的带着这一位：上报 tm_daily → 子域解析 → 桥接 normalize → 名录行。
+// 判据不看注释，看每一环是否真的带着这一位：上报 tm_daily → 子域解析 → 画布上那枚「今日」标
+//（「桥接 normalize → 名录行」那一环 2026-12-04 23:0x 整块删了，主域收不到子域消息）。
 {
   const fs = require('fs'), p = require('path');
   const stub = { sent: null };
@@ -3143,7 +3147,10 @@ ok(mainSrc.indexOf("searchParams.set('rival'") < 0, 'main.js 不许自己拼链�
   ok(/keyList:\s*\[[^\]]*'tm_daily'/.test(stripComments(ODsrc)),
     '子域请求的字段里带日签（不请求这一位，回传里也不会有）');
   ok(/daily: DAY_RE\.test/.test(stripComments(ODsrc)), '子域解析出日签');
-  ok(stripComments(WXsrc).indexOf('daily: x.daily') > 0, '名录行透传日签');
+  // 好友行不进名录（2026-12-04 23:0x）⇒ 日签这条链收成三环：上报 tm_daily → 子域请求并解析 → 画布上那枚「今日」标。
+  // 原来的第四环「名录行」整块删了：主域收不到子域消息，那一环在真机上从来没跑过（只在支持回传的宿主里动）。
+  ok(stripComments(WXsrc).indexOf('daily: x.daily') < 0 && stripComments(WXsrc).indexOf('towermates_rivals') < 0,
+    '好友行不进名录：日签只到画布，不再往榜里塞第二份');
   // 微信真机上好友数据只以画布形式出现（子域不能回传行），所以「今日」标必须画在子域榜上；
   // 子域的日期键是**抄**的一份，抄的东西必须有闸门钉住，否则跨天一处改了另一处没改。
   const OD = require('../wechat/wxgame/openDataContext/index.js');

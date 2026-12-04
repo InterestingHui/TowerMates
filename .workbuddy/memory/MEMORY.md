@@ -5,7 +5,7 @@
 ## 〇 设计公理（12-03 用户定：这是快乐的来源）
 - 快乐＝**自己能算出来**：打之前算出会怎样、然后真的那样。赢＝我算对了，不是运气好。
 - 数值可心算：小整数、加减法口径；禁百分比减伤、隐藏系数、随层膨胀的小数倍率。
-- 信息要能拿到且付一点代价：镜子（4 层）给血攻防、战备面板给预估、`solid` 可推导（防过攻即零伤）。随机要么没有要么可预期（不许「这次死下次活」）。
+- 信息要能拿到且付一点代价：镜子（主塔的秤上，10 金）给血攻防、战备面板给预估、`solid` 可推导（防过攻即零伤）。随机要么没有要么可预期（不许「这次死下次活」）。
 - 反面：只能试错／查攻略／凭感觉＝错（暗改数值、藏关键数、动画掩盖结算）。
 - 新功能先问：会不会替玩家把他该自己算的那步算掉？会 → 去掉，或做成「他算完能验证」（预估条、结算明细）。
 
@@ -25,11 +25,15 @@
 - **测试分家**：`engine-test` 跑 `fixtures-legacy-world.js`（22 层旧世界快照，86 处旧坐标）⇒ 断言按比例取样，别按层号写死；地图由 `check`/`gate-audit`/`map-smoke` 守。
 - 隐藏门层：第 45 层无 `u` 砖、上楼砖由 `engine.js` 生成 ⇒ 「按砖找判据」先问这层有没有那种砖，否则 null 被 `? … : true` 兜成通过。
 - 立绘：对白槽 84–108px ⇒ 薇洛用 `PORTRAIT_BUST` 胸像；**薇拉不能改**（点名 3/4 身过膝白丝）。「小图看不清脸」先怀疑取景；换胸像后撤 CSS 旧 270%/259% 裁切。
-- 「吓人」三件套：灯自下巴上打／睁大眼盯镜头／灰蓝尸色＋老年斑。够老靠法令纹笑纹眼袋，不靠斑点与凹陷眼窝。
+- 「吓人」三件套：灯自下巴上打／睁大眼盯镜头／灰蓝尸色。够老靠法令纹笑纹眼袋，不靠斑点与凹陷眼窝。
 - `cg-post` 会连带覆盖别人的立绘（vera 两次）⇒ 跑完必 `git status assets/portraits/`，非本意 webp 一律 checkout。
 - **同一 git index 多会话共用**：cached 干净也可能 commit 瞬间混入别人的 `git add`（8 文件一起上线过）⇒ **一律 `git commit <path> -m`**，禁裸 commit、禁 `-a`。错了 `reset --soft HEAD~1` + `reset` + `--force-with-lease`；别人改动先 `git diff > backup.patch`。
 - **发版前必 `git status`**：sync-publish 会把别人未提交的半成品打进 publish/（12-04 17:0x 差点上线 622 行地图 WIP）⇒ 逐文件比对 `HEAD`，必要时 `stash push -- <文件>` 发完 pop。
 - `deploy-prep.js in` 目标已存在时**静默跳过** ⇒ 手工 `cp -rn` 并回逐文件核。
+- **对白取景的锁景判据必须是 `!== undefined`**（2026-12-04 全站 CG 黑屏的真凶）：`playStory` 里写着 `sceneBid: undefined`，`hasOwnProperty` 判的是「属性在不在」⇒ 每段第一次 sync 就 hide()，一格 CG 都不出。凡「锁住一个值」的语义，比 undefined 而不是比属性存在性。
+- **19 个场景只有 CG、没有矢量底图**（stairs/reddoor/ledger/town/forge/window + 新九张 + 序章四幕）：必须垫 `backdrops.js` 的 `UNDER` 兜底，且 `bd-wait` 期间兜底层压暗可见（opacity .42），不要 opacity:0——否则图慢一秒就是纯黑。
+- **Boss 棋盘图标走位图**：`boss-cg.js`→`boss-bake.js`（floodfill 抠黑底→alpha + 提亮 1.42 + 192²）→`assets/bosses/<id>.webp`，`render.js` 位图优先。**黑底必须抠**（否则方牌盖住威胁环）。sync-publish 已纳入该目录指纹。
+- **楼梯与割点**：`forge.js` 的 `stairBypass` 把「删掉它这层就断」的楼梯挪进旁边墙格做凹龛，踩上即换层（不再弹确认框）。割点判据要通用（抹掉这格看四邻是否还同块），只看左右会漏「顶部走廊 + 侧竖廊」的转角。
 - **`covered()` inmap 放行**：画面内小对话不打暗幕、棋盘继续绘帧；把对白层写进 `FULL_OVERLAYS` ⇒「整座塔静止、怪都不见」。量法 `inmap-alive.html`。
 - 刻度：22→46 用 `map22to46`；`view.js` 与 `challenge.js` 必须同表。
 - **屏幕方向键 12-03 整体移除**（用户定）：控件/`Settings.dpad`/CSS/探针/shot 场景全清；只剩点格+滑动+WASD，code-test 有钉。
@@ -44,7 +48,7 @@
 - 设置行高 39px 是量的（42px 时末行被裁 27px）；`openCfg` 里 `scrollTop=0`。`openCfg(fromTitle)` 必须 `=== true` 严格判。
 
 ## 二 数值与口径
-- **旧基线只当历史**：50,481.8 承伤/48.1%/Lv.19/446 杀（dc7d2f8 前）、56.3%/220（闸门前）。
+- **旧基线只当历史**：50,481.8 承伤 / 48.1% / 446 杀（dc7d2f8 前）、56.3%/220（闸门前）——别再引用。
 - **新基线（12-04 22:0x 闸门+数值重算后）**：开局攻 1/防 1/血 10；全清全攻终局 46%/B/Lv.18/ATK 76/DEF 28/HP 100（`sim.js` 承伤 443、击杀 373）。路线 3/3 通关：全攻 46%/均衡 58%/全防 100%；**避战走不到上楼**（只打必经＝没经验，是关卡真挡路的证明）。零伤层 27→15。
 - **地图两条硬规则**：
   ① 每层主路必有闸门：`forge.anchorGates` 把一只 filler **挪**到「删它入口到上楼即断」的割点，默认 2（Boss 层 1、首层 1），总数不变；filler 仍守「不放割点」，两类怪分家。纯环层退到 2-割（两边界道各堵一只）。
@@ -54,7 +58,7 @@
 - 小数值（12-04 用户定）：升级 +1 攻／每 2 级 +1 防／每级 +3 上限；怪由 `monster-gen.js` 反推（普通每击 1~3、Boss 10~18）；`levelExp` 5→624；宝石 +2、剑盾 +1、药水只回血不抬上限（满血踩药水留原地，`sanitizeSave` 认道具格）。动数先跑 `sim` + `route-audit`。
 - 怪五角色（每塔一套，同类共剪影换配色）：猎犬(加攻)/甲虫(加防)/石像 `solid`(血=回合数，防过攻零伤)/法师 `magic`(只能加攻)/拳手 `double`(加血或绕)。**玩家曲线必须 sim 实测**。
 - 节奏：`replan.js` 给 46 层标 beat（sweep/new/drill/spike/rest/boss/lock）；判据「不许连续 5 层低血」，不是单点最低。
-- **Boss 必须守咽喉**：位置**不许写死坐标**，设计卡只写 `boss:'7'`，`anchorBoss` 找割点（优四邻≥3 路口、离上楼最近、离入口≥4 格）。原来七层全 `put:[[5,7]]`，六版地图后那格早不是割点 ⇒ 七个 Boss 全可绕。找不到割点＝有平行通道，加 `wall` 封（31 层封右翼）。Boss 数值按「到达该层实测属性」反算（消耗 18%／终局 35%、10 回合）。
+- **Boss 必须守咽喉**：不写死坐标，设计卡只写 `boss:'7'`，`anchorBoss` 找割点（四邻≥3 路口／离上楼最近／离入口≥4 格）。六版地图后 `put:[[5,7]]` 全不是割点 ⇒ 七 Boss 曾全可绕。找不到割点＝有平行通道，加 `wall` 封（如 31 层右翼）。数值按「到达该层实测属性」反算（消耗 18%／终局 35%、10 回合）。
 - 法师封顶：`replan.js` 配比按窗口分配，同 mix 换 shift 可能全给法师（34 层 5 只）；`capMages` 压到 ≤2（法师只能靠加攻速杀）。
 - 数值单源：誓约 `D.vows.<id>`（expMul/goldMul/takeMul/healPct/onLock）；守誓之盾 `D.relics.ward.takeMul`（0.88，引擎/预估/sim 三处同读）。**改数只改 data.js** 并写差多少。
 - **`sim --vow=` 不能当誓约难度对比**（各誓约路线不同，击杀 173–194）⇒ 对比必须锁路线。
@@ -95,20 +99,13 @@
 - 同一 try 里两条 `JSON.parse` 会互相顶掉；「初始化无条件落盘」是放大器。code-test 有 1600 字符截取窗口；`stripComments()` 防注释假绿。
 - **跨模块数据契约不能只用字符串存在性断言**（`wxwire` 四条钉全绿而行为全错：好友行缺 `fs`/`w` ⇒ 9 层折成 16 层）。同族＝「字段写进盘、读回来没人接」。
 
-## 五之二 双版本同步铁律（12-04 改口径：**APK + 微信小游戏** 两头都要；网页版不再单独交付）
-- 用户原话：「后续不维护 html 版本了，只维护 apk 和微信小游戏版本」+「以后的改动两个版本都同时进行」。
-- **口径落地**：`index.html` / `css/` / `js/` 仍是唯一真源（APK 就是打包它、小游戏就是 bundle 它），**不能删**；停掉的是「网页版作为单独交付渠道」。两个交付物＝**APK** 与**微信小游戏**。
-- **玩家能感知的改动（js/css/资源/文案/数值/地图）必须两端同时落地**：①APK 重新打包（下面四步）②小游戏 `build.js` + 冒烟 + 上传。只做一个＝没做完。
-- **界面类改动额外一步**：小游戏没有 CSS，凡改了靠 CSS 摆放的界面，必须同步改 `main-entry.js` 对应 paint 函数，并跑 `node tools/wxgame-shot.js` 出图核对（否则两端长得不一样）。
-- 纯 tools/、docs/、记忆不必重打包，但回复要说清「这次不影响 APK/小游戏」。
-- APK 为什么必须重打包：它是 Capacitor 离线壳，打包 `publish/` **快照**（`build-apk-web.js`→`build/www`→`cap sync android`→gradle），不加载线上 URL。12-04 事故：APK 停在 12-03 18:32。
-- APK 构建四步（实跑通过，别省）：①先把 `build/www`、`android/app/src/main/assets/public`、`android/capacitor-cordova-android-plugins` **Move-Item 改名**（cap sync 会批量 rm，被 safe-delete 拦）②`node tools/build-apk-web.js` ③`npx.cmd cap sync android`（`npx` 是 .ps1，被执行策略挡）④`$env:JAVA_HOME='D://lhui//_android-toolchain//jdk21'; .\gradlew.bat assembleRelease`（必须 JDK21；jre-17 报 "does not provide JAVA_COMPILER"）。产物拷成 `dist/towermates-<version>.apk`。
-- `tools/build-android.ps1` 能跑完但**末尾挂住不退出**（APK 已产出）；卡住按四步手跑。
-- `android/app/build.gradle` 的 `versionName` 仍 1.0.0，重建覆盖同名包 ⇒ 分发前先升。
+## 五之二 双版本同步铁律（12-04 口径：交付物＝**APK + 微信小游戏**；网页版不再单独交付）
+- `index.html`/`css/`/`js/` 仍是唯一真源（APK 打包它、小游戏 bundle 它），不能删；停的只是「网页版作为独立渠道」。
+- **玩家能感知的改动（js/css/资产/文案/数值/地图）两端同时落地**：①APK 重打包 ②小游戏 `build.js`+冒烟+上传。只做一个＝没做完；纯 tools/docs/记忆不必，但回复要说清「不影响 APK/小游戏」。
+- **界面类额外一步**：小游戏无 CSS ⇒ 改靠 CSS 摆放的界面必须同步改 `main-entry.js` paint 函数 + `node tools/wxgame-shot.js` 出图核对。
+- APK 是 Capacitor 离线壳，打包 `publish/` **快照**，不加载线上 URL（12-04 事故：APK 停在 12-03 18:32）。
+- APK 构建四步（别省）：①`build/www`、`android/app/src/main/assets/public`、`android/capacitor-cordova-android-plugins` 先 Move-Item 改名（cap sync 会批量 rm，被 safe-delete 拦）②`node tools/build-apk-web.js` ③`npx.cmd cap sync android`（`npx` 是 .ps1）④`$env:JAVA_HOME='D://lhui//_android-toolchain//jdk21'; .\gradlew.bat assembleRelease`（必须 JDK21，jre-17 报无 JAVA_COMPILER）→ 拷 `dist/towermates-<ver>.apk`。`build-android.ps1` 末尾挂住不退出（APK 已出）；`versionName` 还是 1.0.0，重建覆盖同名包。
 - 小游戏侧的完整转换清单见 `docs/wxgame-port-plan.md`（S2 触摸走路 → S3 资产分包 → S4 16 屏浮层 → S5 音频 → S6 好友榜）。
-- 构建四步（实跑通过，别省）：①先把 `build/www`、`android/app/src/main/assets/public`、`android/capacitor-cordova-android-plugins` **Move-Item 改名**（cap sync 会批量 rm，被 safe-delete 拦）②`node tools/build-apk-web.js` ③`npx.cmd cap sync android`（`npx` 是 .ps1，被执行策略挡）④`$env:JAVA_HOME='D://lhui//_android-toolchain//jdk21'; .\gradlew.bat assembleRelease`（必须 JDK21；jre-17 报 "does not provide JAVA_COMPILER"）。产物拷成 `dist/towermates-<version>.apk`。
-- `tools/build-android.ps1` 能跑完但**末尾挂住不退出**（APK 已产出）；卡住按四步手跑。
-- `android/app/build.gradle` 的 `versionName` 仍 1.0.0，重建覆盖同名包 ⇒ 分发前先升。
 
 ## 六 仍阻塞
 微信切边界／包体重压／立绘三键 404 —— 都不是本项目内能解的。
