@@ -3081,8 +3081,10 @@ ok(Array.isArray(E.load().flags.rings), 'rings 不是数组：归一成空列表
 // 底下还各写了一遍承伤乘区（守誓之盾向下取整 / 铁壁四舍五入 / 开局难度）。两份实现等价时看不出问题，
 // 但只要下一次调系数只改一处，玩家就会同时看到两套数：面板说「这场掉 240」，
 // 图鉴的「攻 +1 省 N 血」却是照旧公式算的。这条断言把两份钉成同一把尺子。
-// 判据：margin().base 必须逐只等于 predict().damage——四种局面各比一遍，
-// 因为乘区分支只在「有盾 / 有誓约 / 有难度档」时才走到，光比裸局等于没验乘区。
+// 判据：margin().base 必须逐只等于 `predictReal().damage`（= 战前卡与实战的那个数）——六种局面各比一遍，
+// 因为乘区分支只在「有盾 / 有誓约 / 有难度档 / 有锁环 / 有战意」时才走到，光比裸局等于没验乘区。
+// 2026-12-04 16:0x 补：原来比的是 `predict()`（基础，不含锁环与战意）⇒ 带净芯之环时图鉴报 792、
+// 战前卡报 404（碑魔满战意），两屏差 388 点而断言全绿——「两边都读基础口径」也是一种分裂。
 {
   const cmpAll = (label) => {
     const st = E.state();
@@ -3091,7 +3093,7 @@ ok(Array.isArray(E.load().flags.rings), 'rings 不是数组：归一成空列表
     Object.keys(D.monsters).forEach((ch) => {
       const m = D.monsters[ch];
       if (m.ghost) return;
-      const p = E.predict(ch);
+      const p = E.predictReal(ch);
       const mg = E.margin(ch);
       if (!p || p.damage === null) {
         if (mg !== null) mismatch.push(ch + '(破不了防却给出了边际)');
@@ -3100,7 +3102,7 @@ ok(Array.isArray(E.load().flags.rings), 'rings 不是数组：归一成空列表
       if (!mg || mg.base !== p.damage) mismatch.push(ch + '(' + (mg ? mg.base : 'null') + '≠' + p.damage + ')');
       checked++;
     });
-    ok(mismatch.length === 0, `${label}：图鉴边际与战前预测同读一套口径（${checked} 只逐只相等；不一致：${mismatch.join('、') || '无'}）`);
+    ok(mismatch.length === 0, `${label}：图鉴边际与实战承伤同读一套口径（${checked} 只逐只相等；不一致：${mismatch.join('、') || '无'}）`);
     return checked;
   };
   E.newGame(null, { tower: 'main' });
@@ -3112,8 +3114,77 @@ ok(Array.isArray(E.load().flags.rings), 'rings 不是数组：归一成空列表
   const c3 = cmpAll('铁壁之誓（四舍五入那一支）');
   E.newGame('dmg10', { tower: 'main' });
   const c4 = cmpAll('利刃之誓（开局难度乘区那一支）');
+  E.newGame(null, { tower: 'main' });
+  E.state().flags.rings = ['ward2'];
+  const c5 = cmpAll('净芯之环（×0.94 那一支）');
+  E.newGame(null, { tower: 'main' });
+  const st6 = E.state();
+  st6.flags.rings = ['ward2', 'bell'];
+  st6.flags.killCount = 40;
+  const c6 = cmpAll('净芯 + 钟 + 战意满（碑魔 0.94×0.85×0.64 三连）');
   // 覆盖度：别让这条断言靠「一只怪都没比上」变绿
-  ok([c1, c2, c3, c4].every((n) => n >= 20), `四种局面都比到了足够多的怪（${[c1, c2, c3, c4].join(' / ')}，每种需 ≥20）`);
+  const counts = [c1, c2, c3, c4, c5, c6];
+  ok(counts.every((n) => n >= 20), `六种局面都比到了足够多的怪（${counts.join(' / ')}，每种需 ≥20）`);
+  // 锁环/战意这一支必须真被量到：带满环满战意时碑魔的承伤要显著低于基础预测，
+  // 否则上面 c5/c6 两条只是又比了一遍裸局（变异实测：把 takeMuls 里的 ring 分支删掉，这条会红）
+  E.newGame(null, { tower: 'main' });
+  const st7 = E.state();
+  st7.atk = 159; st7.def = 84; st7.hp = 5000;
+  st7.flags.rings = ['ward2', 'bell']; st7.flags.killCount = 40;
+  const uReal = E.predictReal('U'), uBase = E.predict('U');
+  ok(uReal && uBase && uReal.damage < uBase.damage * 0.6,
+    `锁环与战意确实进了展示口径（碑魔 基础 ${uBase && uBase.damage} → 实际 ${uReal && uReal.damage}）`);
+  // 三条乘区**各自**都要真走到。只验「变小了」不够——删掉 ward2 那一条时，钟与战意合起来
+  // 照样把碑魔压到 0.6 以下，断言还是绿的（变异实测过）。所以逐条按算式对一遍。
+  const mulsOk = (setup, ch, want) => {
+    E.newGame(null, { tower: 'main' });
+    const st = E.state(); st.atk = 159; st.def = 84; st.hp = 5000;
+    setup(st);
+    const b = E.predict(ch), r = E.predictReal(ch);
+    return b && r && b.damage !== null && want(b.damage) === r.damage;
+  };
+  ok(mulsOk((st) => { st.flags.rings = ['ward2']; }, 'U', (b) => Math.round(b * 0.94)), '净芯之环 ×0.94 单独生效');
+  ok(mulsOk((st) => { st.flags.rings = ['bell']; }, 'U', (b) => Math.round(b * 0.85)), '钟之环对 Boss ×0.85 单独生效');
+  ok(mulsOk((st) => { st.flags.rings = ['bell']; }, '1', (b) => b), '钟之环对非 Boss 不生效（×0.85 只认 boss）');
+  ok(mulsOk((st) => { st.flags.killCount = 40; }, 'U', (b) => Math.round(b * 0.64)), '战意满档 ×0.64 单独生效（只认碑魔）');
+  ok(mulsOk((st) => { st.flags.killCount = 26; }, 'U', (b) => Math.round(b * 0.84)), '战意中档 ×0.84 单独生效');
+  // 「攻 +1 省 N 血」这句话的真假只能这样验：真的把 atk+1，再看战前卡上的承伤少多少。
+  // 之前只验了「两份实现相等」——两份都错也能相等。连击怪（×1.7）的承伤是小数，
+  // 屏上的血是整数，所以按四舍五入比（`5` 省 13.6 → 屏上 14，图鉴写 14 是对的）。
+  {
+    const setups = [
+      ['裸局', () => {}],
+      ['守誓之盾', (st) => { st.flags.relic_ward = true; }],
+      ['净芯 + 钟 + 战意满', (st) => { st.flags.rings = ['ward2', 'bell']; st.flags.killCount = 40; }],
+    ];
+    setups.forEach(([label, apply]) => {
+      E.newGame(null, { tower: 'main' });
+      const st = E.state(); st.atk = 159; st.def = 84; st.hp = 5000;
+      apply(st);
+      const bad = [];
+      Object.keys(D.monsters).forEach((ch) => {
+        if (D.monsters[ch].ghost) return;
+        const mg = E.margin(ch);
+        const f0 = E.fightDamage(ch, false);
+        if (!mg || !f0) return;
+        const keepA = st.atk, keepD = st.def;
+        st.atk = keepA + 1; const fA = E.fightDamage(ch, false); st.atk = keepA;
+        st.def = keepD + 1; const fD = E.fightDamage(ch, false); st.def = keepD;
+        if (mg.atk !== Math.max(0, Math.round(f0.damage - fA.damage))) bad.push(ch + '攻');
+        if (mg.def !== Math.max(0, Math.round(f0.damage - fD.damage))) bad.push(ch + '防');
+      });
+      ok(bad.length === 0, `「加 1 点省 N 血」等于真加 1 点后战前卡少掉的血（${label}；不符：${bad.join('、') || '无'}）`);
+    });
+  }
+  // 展示口径必须逐只等于「实战白打」：两处各算一遍就会漂（这条是 2026-12-04 16:0x 的主断言）
+  const driftReal = Object.keys(D.monsters).filter((ch) => {
+    const m = D.monsters[ch];
+    if (m.ghost) return false;
+    const r = E.predictReal(ch), f = E.fightDamage(ch, false);
+    if (!r || r.damage === null || !f) return false;
+    return r.damage !== f.damage;
+  });
+  ok(driftReal.length === 0, `图鉴/徽记/速查卡的承伤 == 战前卡（逐只：${driftReal.join('、') || '无漂移'}）`);
   // `solid` / `magic` / `double` 三支必须各自真被比到，否则上面几条只验了普通怪
   E.newGame(null, { tower: 'main' });
   const s3 = E.state(); s3.atk = 60; s3.def = 30; s3.hp = 5000;
@@ -3121,13 +3192,13 @@ ok(Array.isArray(E.load().flags.rings), 'rings 不是数组：归一成空列表
   ['solid', 'magic', 'double'].forEach((t) => {
     const list = byTrait(t);
     ok(list.length > 0 && list.every((ch) => {
-      const p = E.predict(ch), mg = E.margin(ch);
+      const p = E.predictReal(ch), mg = E.margin(ch);
       return p && p.damage !== null && mg && mg.base === p.damage;
     }), `${t} 这一支也要逐只对上（${list.length} 只）`);
   });
   // 边际只许给整数：连击（×1.7）的承伤是小数，图鉴上曾显示「攻 +1 省 103.7000000000027 血」
   // （2026-12-04 08:0x 第 2 段新增 `codexrows` 场景实拍抓到）。`base` 不取整——它是与
-  // `predict().damage` 逐位对齐的真身。
+  // `predictReal().damage` 逐位对齐的真身。
   const frac = Object.keys(D.monsters).filter((ch) => {
     if (D.monsters[ch].ghost) return false;
     const mg = E.margin(ch);

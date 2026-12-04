@@ -3242,7 +3242,9 @@
         const ch = state.maps[state.floor][y][x];
         const m = D.monsters[ch];
         if (!m || m.ghost) continue;
-        const pred = window.Engine.predict(ch);
+        // 徽记上的数是「撞上去实际掉多少」：含锁环与战意（与图鉴、战前卡同源），
+        // 基础承伤（不含这些乘区）会把这格写高，玩家照着它算就会算错。
+        const pred = window.Engine.predictReal(ch);
         if (!pred) continue;
         if (pred.damage == null) {
           // 破不了防：窥探之镜也必须说话——显示「还差几点攻击」，别让格子空着

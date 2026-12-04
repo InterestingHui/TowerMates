@@ -8,6 +8,8 @@ let pass = 0, bad = 0;
 const readSrc = (rel) => require('fs').readFileSync(require('path').join(__dirname, '..', rel), 'utf8').replace(/\r\n/g, '\n');
 const viewSrc = readSrc('js/view.js');
 const mainSrc = readSrc('js/main.js');
+const engineSrc = readSrc('js/engine.js');
+const renderSrc = readSrc('js/render.js');
 const cssSrc = readSrc('css/style.css');
 const htmlSrc = readSrc('index.html');
 const storySrcTop = readSrc('js/story.js');
@@ -5693,6 +5695,24 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
   const iRV = mainSrc.indexOf('function reviveFromAd');
   const rvBody = iRV < 0 ? '' : mainSrc.slice(iRV, iRV + 3000);
   ok(/s\.flags\.died = false/.test(rvBody), '复活必须清 flags.died（否则第二次倒下不再入账）');
+}
+
+// ---------- 承伤展示口径：图鉴 / 徽记 / 速查卡 == 战前卡（2026-12-04 16:0x） ----------
+// 带净芯之环时，图鉴写 792、战前卡写 404（碑魔满战意差 388 点）：两处都「读一个预测函数」，
+// 但读的是**基础**那一支（不含锁环与战意）⇒ 玩家照着图鉴算，撞上去发现不是这个数。
+// 单源 = `Engine.takeMuls`（锁环/钟/架盾/战意）+ `predictReal`（展示口径）。
+{
+  ok(/const dmg = takeMuls\(p\.damage, m, bs\);/.test(engineSrc),
+    '实战承伤走 takeMuls（锁环/钟/战意只有这一条实现）');
+  ok(/return takeMuls\(applyTakeMuls\(hits \* per\), m, 1\);/.test(engineSrc),
+    '图鉴边际走同一条 takeMuls（不再自己乘一遍）');
+  ok(/function predictReal\(ch\) \{/.test(engineSrc) && /damage: dmg,/.test(engineSrc.slice(engineSrc.indexOf('function predictReal'))),
+    'predictReal 是展示口径的唯一入口（基础承伤 + 锁环 + 战意）');
+  // 三处展示点：少一处就有两屏不同数。用 `Engine.predict(` 判读（带左括号，不会误伤 predictReal）。
+  ok(renderSrc.indexOf('Engine.predict(') < 0 && renderSrc.indexOf('Engine.predictReal(ch)') > 0,
+    '棋盘徽记（窥探之镜）读 predictReal，不读基础预测');
+  ok(mainSrc.indexOf('predict: Engine.predictReal') > 0, '图鉴承伤列读 predictReal');
+  ok(mainSrc.indexOf('const pred = Engine.predictReal(ch);') > 0, '怪物速查卡读 predictReal');
 }
 
 console.log(`挑战码 / 触控 / 桥接 / 视图模型单测：${pass} 项通过${bad ? `，${bad} 项失败` : ''}`);

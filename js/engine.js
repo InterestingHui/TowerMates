@@ -756,16 +756,12 @@
     const p = predictBase(ch, tangle);
     if (!p || p.damage === null) return null;
     const m = D.monsters[ch];
-    let dmg = p.damage;
-    if (hasRing('ward2')) dmg = Math.round(dmg * 0.94);
-    if (hasRing('bell') && m && m.boss) dmg = Math.round(dmg * 0.85);
     const spread = blockSpreadActive();
     let bs = spread ? blockSpreadScale() : 1;
     if (blocked === 'all') bs = blockSpreadScale();
     else if (blocked) bs = (spread ? blockSpreadScale() : 1) * ringBlockScale();
-    if (bs !== 1) dmg = Math.round(dmg * bs);
     const zeal = zealScale(m);
-    if (zeal < 1) dmg = Math.round(dmg * zeal);
+    const dmg = takeMuls(p.damage, m, bs);
     return { damage: dmg, raw: p.damage, per: p.per, rounds: p.rounds, out: p.out, blockScale: bs, zeal, tangled: !!tangle };
   }
 
@@ -1142,6 +1138,24 @@
     return v;
   }
 
+  // 持久的「我这边还有什么在减伤」：净芯之环 ×0.94 / 钟之环（对 Boss）×0.85 / 战意（只对碑魔）。
+  // 三条都是买了就一直在的东西，必须算进「这一战实际掉多少」——否则图鉴写 792、战前卡写 404，
+  // 同一只怪两屏差近一倍，玩家自己算出来的那个数是假的（2026-12-04 16:0x 量到，碑魔差 388）。
+  // 顺序照实战走（ward2 → 钟 → 格挡/架盾 → 战意），因为每一步都四舍五入，换顺序会差 1 点。
+  // `bs` 是格挡/架盾的乘区，1 表示白打；架盾**不**进图鉴（见 `predictReal` 的注释）。
+  const RING_WARD2_MUL = 0.94;
+  const RING_BELL_MUL = 0.85;
+  function takeMuls(dmg, m, bs) {
+    if (dmg == null || dmg <= 0) return dmg;
+    let v = dmg;
+    if (hasRing('ward2')) v = Math.round(v * RING_WARD2_MUL);
+    if (hasRing('bell') && m && m.boss) v = Math.round(v * RING_BELL_MUL);
+    if (bs != null && bs !== 1) v = Math.round(v * bs);
+    const z = zealScale(m);
+    if (z < 1) v = Math.round(v * z);
+    return v;
+  }
+
   // 基础预测（不含格挡视角）
   // 怪物特性：first 先攻 / magic 魔攻 / double 连击 / solid 坚固
   // 这四种属性决定「该加攻还是该加防」——魔塔数值解谜的核心
@@ -1188,7 +1202,7 @@
     return Object.assign({}, p, { win: false, reason: p.reason || '生命不足，这场战斗会要你的命' });
   }
 
-  // 图鉴用：加 1 点攻 / 1 点防，各能少挨多少血（含十字架、守誓之盾等乘区）
+  // 图鉴用：加 1 点攻 / 1 点防，各能少挨多少血（含十字架、守誓之盾、锁环、战意等乘区）
   // 只给边际收益，不给结论——「该加什么」仍然留给玩家判断
   function margin(ch) {
     const m = D.monsters[ch];
@@ -1203,7 +1217,9 @@
       const rounds = Math.ceil(m.hp / out);
       const per = Math.max(0, m.atk - edge.myDef) * edge.mul;
       const hits = tr === 'first' ? rounds : Math.max(0, rounds - 1);
-      return applyTakeMuls(hits * per);
+      // 与实战同一条乘区链（守誓之盾/誓约/难度 → 锁环 → 战意）。架盾传 1：它是本层一次性的
+      // 花费，图鉴是全塔参考表，跟着当层走会让「不在这一层的 32 行」全错（见 `predictReal`）。
+      return takeMuls(applyTakeMuls(hits * per), m, 1);
     };
     const base = calc(s.atk, s.def);
     if (base == null) return null;
@@ -1218,6 +1234,25 @@
       def: dp == null ? 0 : edgeInt(base - dp),
       base,
     };
+  }
+
+  // 展示口径的「这一战白打掉多少」：基础承伤再上锁环与战意。
+  // 图鉴 / 棋盘徽记（窥探之镜）/ 怪物速查卡三处都读它——它们与战前卡上那句「这一战掉 N 血」
+  // 必须是同一个数，否则玩家照着图鉴算、撞上去发现不是那么回事。
+  //
+  // **不含架盾与格挡**：那是本层/本场一次性的花费，战前面板已经单独列出（「架盾 · 本层余下每场 −15%」
+  // 与「挡这一场」）。图鉴是全塔 36 行的参考表，跟着当层架盾走会让「不在这一层的 32 行」全错；
+  // 而当层那 3–4 行真去撞时，战前卡给的是含架盾的真值——两屏差的那 15% 正是玩家刚花掉的那面盾。
+  function predictReal(ch) {
+    const p = predictBase(ch, false);
+    if (!p || p.damage === null) return p;
+    const dmg = takeMuls(p.damage, D.monsters[ch], 1);
+    const alive = s ? s.hp > dmg : p.win;
+    return Object.assign({}, p, {
+      damage: dmg,
+      win: alive,
+      reason: alive ? '' : (p.reason || '生命不足，这场战斗会要你的命'),
+    });
   }
 
   function levelUp() {
@@ -2459,7 +2494,7 @@
       return D.monsters[ch] ? predict(ch) : null;
     },
     tryMove, fight, lastTactic, canBlock, canGuard, blockLimit, blockLeft, blockUsedAt, grantBlock, blockSpreadAt, blockSpreadActive, blockSpreadScale, BLOCK_SPREAD, BLOCK_BASE, BLOCK_BASE2, buy, priceOf, trainCost, shopStock, dealOf, openShopAt, floorMonsterCount, floorPickupCount, floorThreat, battleMargin, potionHeal, finish, altarChoices, pickRelic, pathTo, pathThrough, pathToNear, pathsTo,
-    nextLevelExp, margin, keyName, summary, accrueActive, ACTIVE_CAP, hasRelic, ownedRelics, beginFloor, restoreFloor, npcStepAside, revealCore, heartState, heartTake, heartLeave, vow, pickEvent, eventPool, eventTier, eventCost, eventShortfall, resolveEvent, applyEffect, jumpTo, visitedMax, gateForth, sealPlan,
+    nextLevelExp, margin, predictReal, keyName, summary, accrueActive, ACTIVE_CAP, hasRelic, ownedRelics, beginFloor, restoreFloor, npcStepAside, revealCore, heartState, heartTake, heartLeave, vow, pickEvent, eventPool, eventTier, eventCost, eventShortfall, resolveEvent, applyEffect, jumpTo, visitedMax, gateForth, sealPlan,
     enterTower, canEnterTower, towerClear, towerExit, marks, markBonus, towerById, nextFloorOf, prevFloorOf, devJump,
     rings, hasRing, ringBlockScale, zealScale, zealNext, zealNeed, finalLedger, cleanEmber, fightDamage, tangleInfo, bossLine, settleChapter, ringChoices, pendingRing, pickRing,
     // 存档清洗（2026-12-01）：旧世界存档（22 层 × 11×11）要能救回来、真坏档要拒收——

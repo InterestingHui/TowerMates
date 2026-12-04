@@ -2626,7 +2626,9 @@
     if (!s) return;
     const maxHp = s.maxHp || Math.max(s.hp, 1000);
     const ch = Engine.tile(tx, ty);
-    const pred = Engine.predict(ch);
+    // 承伤走 `predictReal`（含锁环/战意），与图鉴、战前卡同一个数；
+    // `predict`（基础）只留给工具与模拟，不上屏。
+    const pred = Engine.predictReal(ch);
     // 承伤这一格的判据与图鉴同源（快照卡此前自己写了一份 1/4 阈值，破防的写法还与图鉴不一致）
     const loss = View.lossModel({ pred, maxHp, needAtk: m.def + 1 - s.atk });
     const lossCls = loss.cls;
@@ -2697,7 +2699,7 @@
     const maxHp = s.maxHp || Math.max(s.hp, 1000);
     const model = View.codexModel({
       monsters: D.monsters, floors: D.floors, traits: D.TRAITS,
-      met: Meta.hasMet, predict: Engine.predict, margin: Engine.margin,
+      met: Meta.hasMet, predict: Engine.predictReal, margin: Engine.margin,
       maxHp, characters: CHARACTERS,
     });
     const charHtml = `<div class="cx-sec"><span>人 物</span><small>${model.metLine}</small></div>
