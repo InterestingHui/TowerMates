@@ -21,6 +21,7 @@
 - 称呼：老者/掌柜/守炉的·抄名的·打铁的·看钟的·刻碑的；名墙＝五道刻完的活计；真结局角落一个没写完的名字。改口径同步 story/view(TRAIT_WHY)/data/engine/achievements/portraits；`CHAR_ALIAS` 保旧名。
 
 ## 一·五 立绘 / 场景 / 标题
+- **全地图像素风（12-08 用户拍板，当前画风）**：小怪管线 = `minion-pixel.js`（FLUX 像素语法+品红底+码点命名，`*` 等字符非法）→ `minion-bake-pixel.js`（抠图→网格吸附→k-means≤24色→NEAREST 128/64/32）；Boss = `boss-pixel.js` 黑底版直烘 192。render.js 地板/墙/门/楼梯 = 16×16 离屏 `pxBegin/pxFill/pxBlit`；道具 = `ITEM_SPRITES` 手绘字符矩阵。**Boss 烘焙 alpha 域必须 0..255**（0..1 会让 ws<0.5 全格跳过→全透明）。怪图 assets-ext/转换 JOBS 必含 bosses（此前小游戏 Boss 图一直 404 回退剪影）。
 - 对白槽 84–108px ⇒ 薇洛用 `PORTRAIT_BUST` 胸像；**薇拉不能改**（点名 3/4 身过膝白丝）。「小图看不清脸」先怀疑取景。「吓人」三件套：灯自下巴上打／睁大眼盯镜头／灰蓝尸色。
 - `cg-post` 会连带覆盖别人的立绘 ⇒ 跑完必 `git status assets/portraits/`，非本意 webp 一律 checkout。系统 python 无 PIL ⇒ `CG_PYTHON=<管线venv python>` 环境变量指定解释器。
 - **小局部修复（手/脸 <64px）禁全图重绘**：cg-edit 全图低 denoise 修不出结构，inpaint-once 也只在远观成立 ⇒ **换构图让 problematic 手不露**（藏进盔甲/阴影/改姿势）才是正解；12-08 intro1 最终改横抱掳走（闭源模型 ImageGen 重绘）。闭源模型给原图+局部指令必整图重画+带「AI生成 WORKBUDDY」水印（右下角，要三段镜像纹理 patch）；提示词必须写死 no wings（设定里魔王无翅）。
@@ -32,6 +33,7 @@
 ## 二 wxgame（微信小游戏）
 - 不是 H5 套壳：DOM shim 跑 21 个 H5 源文件，**CSS 全不生效** ⇒ 改 H5 界面必须同步改 `main-entry.js` paint 函数（三屏 `paintTitle`/`paintTowerScreen`/`paintVowScreen`，16 屏浮层靠 `screens.js`）。
 - 验收：`node wechat/ci/smoke-game.js` + `node tools/wxgame-shot.js`；发版 `build.js`→冒烟→`upload-game.js`→`preview.js`（脚本在 `wechat/ci/`）。
+- **换资产（图/音效）必须全链**：`src/build.js` 只重打代码 bundle，**CG/立绘分包的 jpg/png 靠 `tools/wxgame-img-convert.js` 落盘**——bundle 重了不等于图换了（12-08 tome 新图漏转被抓）。CG 按体积装箱分 cg1/cg2，重转后分布可能变 ⇒ 查 `assets-ext.js` 映射、删旧分包孤儿文件。
 - 包内只认相对路径、`Image` 用 `wx.createImage()`、剥掉 `?v=build`；主包 4MB（分包 `pkg/*` 不计，量具已修）。
 - **只许一个绘制循环**（12-08：interval + tick 抢画布，底图异步 load 盖掉选塔页）。触摸走路＝棋盘元素要有真实 `getBoundingClientRect`，clientX/Y 直接派发 `#game`；shim 父节点不聚合子文本（递归 `deepText`）。`miniprogram-ci` 裁掉运行时拼路径的资产 ⇒ S3 分包仍卡。
 
@@ -49,6 +51,7 @@
 - 自更新三层：入口 XHR 拉 `version.json` 不一致带 v 重载／仍旧页 `no-store` 抓整页重写／根 `sw.js` 拦导航回源；设置面板「检查更新」。
 - **网页发版**：`sync-publish.js` → `deploy-prep.js out`（美术大目录移走）→ 部署（`directory: publish` + `language: static`）→ `deploy-prep.js in`（目标已存在会静默跳过，要手工核）。
 - **APK 四步**：①`build/www`、`android/app/src/main/assets/public`、`android/capacitor-cordova-android-plugins` 先 Move-Item 改名（cap sync 批量 rm 被拦）②`node tools/build-apk-web.js` ③`npx.cmd cap sync android` ④`$env:JAVA_HOME='D://lhui//_android-toolchain//jdk21'; & 'D:\lhui\TowerMates\android\gradlew.bat' -p 'D:\lhui\TowerMates\android' assembleRelease`（必须 JDK21）→ 拷 `dist/towermates-1.0.0.apk` → `node tools/apk-sync-check.js` 复核。
+  **打包前必清 `android/app/src/main/assets/` 下除 `public` 外的所有 `public*` 目录**（cap sync 遇已存在 public 会自动改名备份成 `public_prev*_bakN`，Gradle 全打进包 ⇒ 15M 虚胖到 50M；备份移到 `D:\lhui\_tm_apk_hold_backup`）→ 正常包 15M、只有一套 `assets/public`、逐字节核对零差异。
 - **玩家可感知改动（js/css/资产/文案/数值/地图）两端同时落地**：APK 重打包 + 小游戏 build/冒烟/上传。`index.html`/`css/`/`js/` 是唯一真源，不能删。
   **2026-12-08 用户原话再强调：「一旦有改动，两个游戏版本，也就是微信小游戏和APK版都一起改，不要只改APK版」。只做一端＝没做完；收尾必须两端 build 号同源（`apk-sync-check` + bundle mtime）。**
 - **git 铁律**：同一 index 多会话共用 ⇒ 一律 `git commit <path> -m`，禁裸 commit/禁 `-a`；`git add publish/` 会卷走他人未跟踪资产 ⇒ 逐路径 add。发版前必 `git status` 逐文件比对 HEAD。
