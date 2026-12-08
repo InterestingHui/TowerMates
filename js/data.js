@@ -260,7 +260,7 @@ window.GAME_DATA = (function () {
     f: { name: '红宝石', emoji: '🔴', type: 'atk', value: 2 },
     l: { name: '蓝宝石', emoji: '🔵', type: 'def', value: 2 },
     k: { name: '黄钥匙', emoji: '🔑', type: 'key', key: 'y' },
-    L: { name: '红钥匙', emoji: '🗝️', type: 'key', key: 'r' },
+    L: { name: '红钥匙', emoji: '🔑', type: 'key', key: 'r' },  // 2026-12-08 用户「🗝️ 是黑色的」：emoji 无红钥匙，改 🔑 靠 UI 红色区分（地图像素 sprite 已重画大红）
     J: { name: '工匠手记', emoji: '📜', type: 'story', flag: 'journal', story: 'journal' },
     // 遗物：一次性、永久生效，构成每局的取舍
     O: { name: '守誓之盾', emoji: '🛡️', type: 'relic', relic: 'ward', story: 'wardLore' },
@@ -1847,7 +1847,7 @@ window.GAME_DATA = (function () {
   // 而且 40/41/45 三道必开，走岔一条就真的会缺一把——秤上那一把是兜底（见 main.js 4891）。
   // 判据交给闸门（check.js「钥匙账」）：富余 ≥1.5 倍的钥匙类货品不许上架，缺钥匙（门比钥匙多）直接红。
   const shop = [
-    { id: 'rkey', name: '红钥匙', emoji: '🗝️', price: 5, step: 1, key: 'r' },
+    { id: 'rkey', name: '红钥匙', emoji: '🔑', price: 5, step: 1, key: 'r' },  // 🗝️ 黑钥匙→🔑（UI 红色区分）
     { id: 'potion', name: '红药水', emoji: '🧪', price: 3, step: 1, hp: 3 },
     { id: 'atk', name: '力量训练', emoji: '🗡️', price: 8, step: 2, atk: 1 },
     { id: 'def', name: '护甲强化', emoji: '🛡️', price: 16, step: 3, def: 1 },
