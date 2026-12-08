@@ -16,6 +16,11 @@
 - 包内只认相对路径、主包 4MB；现在只拷 `assets/title/one-ember.jpg`（build.js 拷，目录已 gitignore）。CG 6.5MB / 小人 836KB 需分包。
 - `Image` 必须原生 `wx.createImage()`；必须剥掉 `?v=build`（包内带 query 404）。
 - 发版 build.js → 冒烟 → `upload-game.js` → `preview.js`；手册 `docs/wxgame-release-pipeline.md`。开工先比 mtime 判 bundle 滞后（曾停在 18:38 而源码已 20:21）。
+- **只许一个绘制循环**（12-08 教训）：曾同时有 400ms interval 与 16ms tick 抢画布，底图异步 load 晚一步就把选塔页盖成封面 ⇒ 现在全由 tick 决定画棋盘/浮层/封面。
+- **触摸走路**＝棋盘元素必须有真实 `getBoundingClientRect`，触摸直接把 clientX/Y 派发给 `#game`（别走 shim 的 hitTest）。
+- **shim 父节点不聚合子文本**：读动态内容要递归子树（`deepText`），否则对白永远是空串。
+- **24 屏通用浮层**：`tools/wxgame-screens.js` 从 index.html 抽结构 → `screens.js`，一套竖排版式覆盖全部浮层；精细版式再逐屏补。
+- **miniprogram-ci 会裁掉运行时拼路径的资产**（'assets/minions/'+id 这种）；`ignoreUploadUnusedFiles` / `packOptions.include` 在 compileType=game 下都无效 ⇒ S3 仍卡在这。
 
 ## 一 结构与地图（四塔 5/8/13/20 = 46 层）
 - 塔：锈 5 / 灰 8 / 钟 13 / 无名 20；四章 1–5 / 6–13 / 14–26 / 27–46；Boss 5/13/26/45；第四章 `rounds:4`；`progressNo` 走前缀和。
