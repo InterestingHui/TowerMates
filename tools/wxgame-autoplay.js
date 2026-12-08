@@ -131,13 +131,41 @@ const TARGETS = {
       return '';
     })()`;
 
-    let lastX = -1, lastY = -1, stuck = 0;
-    const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    // 走路不用随机步进，直接「点目标格」——H5 的 clickMove 就是玩家的那套寻路：
+    // 点怪会走过去开打，点事件格会触发事件，点到门上会开塔门。
+    const plan = `(function(){
+      const s = Engine.state(); if (!s) return 'nostate';
+      const rows = GAME_DATA.floors[s.floor].map;
+      const isMon = (ch) => !!GAME_DATA.monsters[ch];
+      const want = { mon: [], ev: [], gate: [] };
+      for (let y = 0; y < rows.length; y++) {
+        for (let x = 0; x < rows[y].length; x++) {
+          const ch = rows[y][x];
+          if (isMon(ch)) want.mon.push([x, y]);
+          else if (ch === '?' || ch === '!') want.ev.push([x, y]);
+          else if (ch === 'G') want.gate.push([x, y]);
+        }
+      }
+      const pick = (list) => {
+        let best = null, bd = 1e9;
+        for (const [x, y] of list) {
+          const d = Math.abs(x - s.x) + Math.abs(y - s.y);
+          if (d < bd) { bd = d; best = [x, y, d]; }
+        }
+        return best;
+      };
+      const order = ${JSON.stringify(arg('order', 'mon,ev,gate').split(','))};
+      for (const k of order) {
+        const p = pick(want[k]);
+        if (p) { __tm.clickMove(p[0], p[1]); return k + ':' + p[0] + ',' + p[1] + ' d' + p[2]; }
+      }
+      return 'nothing';
+    })()`;
+
     for (let step = 0; step < STEPS; step++) {
       const cur = await E(shownId);
       if (cur && !got[cur]) {
-        // 等动画/打字稳定再拍
-        await sleep(650);
+        await sleep(700);
         const rects = await E(`(function(){
           const root = document.getElementById('${cur}');
           const out = [];
@@ -152,27 +180,19 @@ const TARGETS = {
         const png = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
         const file = 'screen-' + cur + '.png';
         fs.writeFileSync(path.join(OUT, file), Buffer.from(png.result.data, 'base64'));
-        const dynIds = (() => {
-          try {
-            const sc = require(path.join(PKG, 'screens.js'))[cur] || [];
-            return sc.filter((i) => i.k !== 'btn' && i.id).map((i) => i.id);
-          } catch (e) { return []; }
-        })();
+        let dynIds = [];
+        try {
+          const sc = require(path.join(PKG, 'screens.js'))[cur] || [];
+          dynIds = sc.filter((i) => i.k !== 'btn' && i.id).map((i) => i.id);
+        } catch (e) {}
         bake[cur] = { img: 'pkg/ui3/' + file, w: 390, h: 844, rects, forced: false, textIds: dynIds, live: true };
         got[cur] = true;
         console.log('  ✓ 拍到', cur, rects.length, '控件');
-        // 关掉
         const t = TARGETS[cur];
-        if (t.close) { await E(t.close); }
+        if (t.close) await E(t.close);
         else if (t.dyn) {
-          await E(`(function(){
-            const root=document.getElementById('${cur}');
-            const btn=root.querySelector('button');
-            if (btn) { btn.click(); return 'clicked'; }
-            return 'no-btn';
-          })()`);
+          await E(`(function(){ const root=document.getElementById('${cur}'); const b=root.querySelector('button'); if (b) b.click(); return 'x'; })()`);
         }
-        // 战斗自己会关，等它
         if (!t.close && !t.dyn) {
           for (let i = 0; i < 40; i++) {
             const still = await E(`(function(){const e=document.getElementById('${cur}');return !!(e&&e.classList.contains('show'))})()`);
@@ -184,29 +204,20 @@ const TARGETS = {
         continue;
       }
 
-      // 还在面板里（对白/结算等）：先点掉
-      const blocked = await E(`(function(){
-        const d=document.getElementById('dialogOverlay');
+      // 对白/进层卡挡着就点掉（只点这两类，别动别的浮层）
+      const handled = await E(`(function(){
+        const d = document.getElementById('dialogOverlay');
         if (d && d.classList.contains('show')) { d.click(); return 'dialog'; }
+        const fc = document.querySelector('.overlay.show .fc-ok, .overlay.show .floor-card-ok');
+        if (fc) { fc.click(); return 'card'; }
         return '';
       })()`);
-      if (blocked === 'dialog') { await sleep(220); continue; }
+      if (handled) { await sleep(320); continue; }
 
-      const st = await E(`(function(){const s=Engine.state();return s?JSON.stringify({x:s.x,y:s.y,over:s.over}):''})()`);
-      if (!st) break;
-      const pos = JSON.parse(st);
-      if (pos.over) { console.log('  · 这一局结束了'); break; }
-      if (pos.x === lastX && pos.y === lastY) stuck++;
-      lastX = pos.x; lastY = pos.y;
-      const d = dirs[(Math.random() * 4) | 0];
-      // 卡住就换方向（简单防抖：连续原地不动时随机跳一格方向）
-      const r = await E(`__tm.act(${d[0]}, ${d[1]})`);
-      if (step % 10 === 0) {
-        const shownAll = await E(`JSON.stringify(Array.from(document.querySelectorAll('.overlay.show,.floor-card.show,.fc.show')).map(e=>e.id||e.className))`);
-        console.log('  step', step, 'pos', pos.x + ',' + pos.y, 'act=>', r, 'shown', shownAll);
-      }
-      await sleep(stuck > 6 ? 420 : 240);
-      if (stuck > 12) stuck = 0;
+      const act = await E(plan);
+      if (step % 6 === 0) console.log('  step', step, act, await E(`JSON.stringify((function(){const s=Engine.state();return s?[s.x,s.y]:null})())`));
+      if (act === 'nothing' || act === 'nostate') break;
+      await sleep(900);
     }
 
     fs.writeFileSync(path.join(PKG, 'screen-bake.js'),
