@@ -557,10 +557,33 @@
       if (el) { el._bindCanvas = cv; el._isCanvas = true; }
     },
     installAudioClasses() {
-      // 有 InnerAudioContext 就用「预渲染音色 + playbackRate」的真实音效版；没有就退化静音
-      windowShim.AudioContext = MiniAudioContext;
-      windowShim.webkitAudioContext = MiniAudioContext;
+      // 首选**原生 WebAudio**（wx.createWebAudioContext）：振荡器/增益/调度全是真的，
+      // BGM 那种几十秒的持续音也能出声。之前只用「预渲染 wav + playbackRate」的土办法，
+      // 结果是长音被跳过（BGM 永远静音）、音色也只有 6 档。
+      let RealCtx = null;
+      try {
+        if (typeof wx !== 'undefined' && typeof wx.createWebAudioContext === 'function') {
+          RealCtx = wx.createWebAudioContext();
+        }
+      } catch (e) { RealCtx = null; }
+      if (RealCtx) {
+        // 游戏里是 `new (window.AudioContext || ...)()`：构造函数返回对象即可
+        const Ctor = function AudioContextShim() { return RealCtx; };
+        Ctor.prototype = Object.create(null);
+        windowShim.AudioContext = Ctor;
+        windowShim.webkitAudioContext = Ctor;
+      } else {
+        windowShim.AudioContext = MiniAudioContext;
+        windowShim.webkitAudioContext = MiniAudioContext;
+      }
       windowShim.Image = makeImage;
+    },
+    // 音频诊断：真机上看一眼就能判断走的是哪条路（设置面板/探针用）
+    audioBackend() {
+      try {
+        if (typeof wx !== 'undefined' && typeof wx.createWebAudioContext === 'function') return 'webaudio';
+      } catch (e) {}
+      return 'tones';
     },
     // 主入口自己 new Image() 画图时（立绘/封面）也要走改名表，不能只靠 window.Image 包装
     resolveAsset: (p) => stripVersion(p),

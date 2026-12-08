@@ -104,6 +104,11 @@
     clearStorageSync: function () { try { localStorage.clear(); } catch (e) {} },
     // 假的开放数据域：给一张离屏 canvas，收到 tm_rank 就在上面画几行假好友，
     // 用来验证「主域把子域画面贴到榜屏」这条路径（真好友数据只能真机看）
+    // 浏览器里直接用原生 WebAudio，模拟小游戏的 wx.createWebAudioContext
+    createWebAudioContext: function () {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      return AC ? new AC() : null;
+    },
     getOpenDataContext: (function () {
       var odcCv = null;
       return function () {

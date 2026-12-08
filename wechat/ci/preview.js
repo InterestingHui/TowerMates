@@ -13,8 +13,8 @@ const project = new ci.Project({
   try {
     const result = await ci.preview({
       project,
-      version: '0.3.3',
-      desc: '战斗+塔门用 APK 原图（真跑出来拍的）',
+      version: '0.3.4',
+      desc: '音频改用原生 WebAudio（有音效也有 BGM）',
       // ignoreUploadUnusedFiles:false —— 默认会把「代码没直接引用」的图片全裁掉
       // （CG/小人位图是运行时按字符串拼路径加载的，CI 分析不出来，裁掉就整包没图）
       setting: { es6: true, minify: true, ignoreUploadUnusedFiles: false },
