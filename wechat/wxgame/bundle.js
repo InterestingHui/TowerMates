@@ -87,12 +87,16 @@
         };
         const npcs = [
           {
+            // 2026-12-08 用户：「把公主的姐姐改成老者吧」——第一层的教学人换成老者，遇到打不过的怪
+            // 再见到他给提示才顺（他本来就是塔里唯一肯说话的人，锈塔门厅 towerRust 也是他先开口）。
+            // 薇洛仍活在剧情里（薇拉的姐姐、真结局线），只是不再站在这条道上。
+            // 键名保留 sister* 不改：老档 flags / 量具锚点全认这套名字，换名会让老档的「已让路」作废。
             id: "weiluo",
             floor: 0,
             ch: "&",
-            name: "\u8587\u6D1B",
+            name: "\u8001\u8005",
             // 2026-12-08 照搬经典魔塔后重锚：第 1 层的单行道是「底行 → 右列 → 顶行」的 U 形，
-            // (9,8) 是右列走廊的割点（把该格当墙后 n 到不了 u）；(9,7) 是她身后的墙缝凹龛。
+            // (9,8) 是右列走廊的割点（把该格当墙后 n 到不了 u）；(9,7) 是他身后的墙缝凹龛。
             at: [9, 8],
             aside: [9, 7],
             flag: "sisterTalk",
@@ -674,7 +678,7 @@
             name: "\u95E8\u5385",
             chapter: 1,
             tip: "\u8FD9\u91CC\u7684\u6BCF\u4E00\u74F6\u8840\u90FD\u6709\u602A\u5B88\u7740\u3002",
-            // 薇洛 & 补种（单行道割点，npcs.at=[9,8] 同格）
+            // 老者 & 补种（单行道割点，npcs.at=[9,8] 同格）
             map: [
               "#############",
               "#uLktttLLL..#",
@@ -2364,9 +2368,10 @@
           ["\u8001\u8005", "\u6211\u5728\u8FD9\u4E00\u5C42\u80FD\u73B0\u51FA\u5F62\u6765\u2014\u2014\u518D\u5F80\u4E0A\uFF0C\u5C31\u53EA\u5269\u58F0\u97F3\u4E86\u3002", "calm"],
           ["\u8001\u8005", "\u6765\u6551\u516C\u4E3B\u7684\uFF1F\u7B2C\u4E5D\u5341\u4E5D\u4E2A\u4E86\u2014\u2014\u524D\u4E5D\u5341\u516B\u4E2A\u4E5F\u8FD9\u4E48\u8BF4\u3002\u6709\u7684\u722C\u5230\u4E00\u534A\u5C31\u6389\u5934\u5F80\u56DE\u8DD1\uFF0C\u6709\u7684\u6B7B\u5728\u4E86\u5854\u91CC\u3002", "sad"],
           ["\u8001\u8005", "\u5F80\u4E0A\u8D70\u53EF\u4EE5\u3002\u8BB0\u4F4F\u4E00\u6761\uFF1A\u6253\u5F97\u8FC7\u7684\u518D\u6253\uFF0C\u6253\u4E0D\u8FC7\u7684\u7ED5\u7740\u8D70\u3002\u5854\u4E0D\u540C\u60C5\u52C7\u6562\u7684\u4EBA\u3002", "calm"],
-          // 2026-12-03 复核：薇洛在第 1 层说「主塔的秤上有面镜子」，可主塔第一台秤在塔内第 4 层（进度 30），
+          // 2026-12-03 复核：第 1 层的教学人（原薇洛、现老者）说「主塔的秤上有面镜子」，可主塔第一台秤
+          // 在塔内第 4 层（进度 30），
           // 门厅到那儿还有三层。老者在门厅再指一次，把「主塔」落实到「这塔里的秤」。
-          ["\u8001\u8005", "\u95E8\u53E3\u90A3\u4F4D\u59D1\u5A18\u8DDF\u4F60\u8BF4\u8FC7\u955C\u5B50\u5427\u2014\u2014\u8FD9\u5854\u91CC\u7684\u79E4\u4E0A\u6709\u3002\u5341\u679A\u91D1\u5E01\uFF0C\u4E0D\u7B97\u4FBF\u5B9C\uFF0C\u53EF\u6BD4\u8D77\u778E\u649E\uFF0C\u503C\u3002", "calm"]
+          ["\u8001\u8005", "\u9053\u53E3\u90A3\u4F4D\u8001\u4EBA\u8DDF\u4F60\u8BF4\u8FC7\u955C\u5B50\u5427\u2014\u2014\u90A3\u5C31\u662F\u6211\u3002\u8FD9\u5854\u91CC\u7684\u79E4\u4E0A\u6709\u3002\u5341\u679A\u91D1\u5E01\uFF0C\u4E0D\u7B97\u4FBF\u5B9C\uFF0C\u53EF\u6BD4\u8D77\u778E\u649E\uFF0C\u503C\u3002", "calm"]
         ],
         // ---------- 锈塔 · 秤房：钱在这座塔里的分量 ----------
         // 2026-11-30 加练·叙事：原文是「密道往上，是塔的另一半／六层是锁身，六层是锁梁」——
@@ -2499,12 +2504,12 @@
           ["", "\u8D27\u644A\u540E\u9762\u4F9D\u65E7\u6CA1\u6709\u4EBA\u3002\u53EF\u4F60\u89C9\u5F97\uFF0C\u4ED6\u4E00\u76F4\u8DDF\u7740\u4F60\u5F80\u4E0A\u8D70\u3002"]
         ],
         // ---------- 无名塔（四道锁底下）的最后一副货摊 ----------
-        // 2026-12-03 复核：主塔是唯一买得到镜子（无名之镜）的地方（矮塔旧秤只挂药/攻/防），而薇洛第 1 层
-        // 就指了路。首会纸条里点一句，她那句「主塔的秤上有面镜子」才有落点。
+        // 2026-12-03 复核：主塔是唯一买得到镜子（无名之镜）的地方（矮塔旧秤只挂药/攻/防），而第 1 层的
+        // 教学人（原薇洛、现老者）就指了路。首会纸条里点一句，那句「主塔的秤上有面镜子」才有落点。
         merchant4: [
           ["", "\u56DB\u9053\u9501\u90FD\u5728\u697C\u4E0A\u3002\u9501\u5E95\u4E0B\u6446\u7740\u4E00\u526F\u8D27\u644A\u2014\u2014\u8FD9\u4E0D\u5408\u7406\uFF0C\u4F46\u4ED6\u4ECE\u6765\u4E0D\u8BB2\u7406\uFF0C\u53EA\u8BB2\u79E4\u3002"],
           ["", "\u7EB8\u6761\u53EA\u6709\u4E00\u884C\uFF1A\u300C\u6700\u540E\u4E00\u6279\u8D27\u3002\u4E70\u4E0D\u4E70\uFF0C\u4F60\u90FD\u8981\u8FDB\u90A3\u6247\u95E8\u4E86\u3002\u300D"],
-          ["", "\u644A\u89D2\u53E6\u538B\u7740\u4E00\u5F20\u5C0F\u6761\uFF1A\u300C\u95E8\u53E3\u59D1\u5A18\u8BF4\u7684\u90A3\u9762\u955C\u5B50\uFF0C\u5C31\u5728\u8FD9\u644A\u4E0A\u3002\u5341\u91D1\u3002\u7167\u4E00\u773C\uFF0C\u602A\u7684\u8840\u653B\u9632\u5168\u5199\u7740\u3002\u300D"],
+          ["", "\u644A\u89D2\u53E6\u538B\u7740\u4E00\u5F20\u5C0F\u6761\uFF1A\u300C\u9053\u53E3\u90A3\u8001\u4EBA\u8BF4\u7684\u90A3\u9762\u955C\u5B50\uFF0C\u5C31\u5728\u8FD9\u644A\u4E0A\u3002\u5341\u91D1\u3002\u7167\u4E00\u773C\uFF0C\u602A\u7684\u8840\u653B\u9632\u5168\u5199\u7740\u3002\u300D"],
           ["", "\u94DC\u76D8\u91CC\u7684\u91D1\u5E01\u6392\u6210\u4E86\u4E00\u884C\uFF0C\u50CF\u63D0\u524D\u66FF\u4F60\u6570\u597D\u4E86\u4F59\u6570\u3002"]
         ],
         // ---------- 承：第八位勇者的断剑（无名塔第 5 层「第一道锁」拾取——他倒下的地方） ----------
@@ -2620,60 +2625,40 @@
           ["\u8001\u8005", "\u522B\u53EA\u76EF\u7740\u9AD8\u7684\u90A3\u5EA7\u2014\u2014\u9501\u4E0D\u662F\u4E00\u6839\u67F1\u5B50\uFF0C\u662F\u4E09\u9053\u9501\u53E0\u5728\u4E00\u8D77\uFF1B\u811A\u4E0B\u8FD9\u4E09\u5EA7\u77EE\u5854\u662F\u5B83\u7684\u951A\u3002\u5148\u8D70\u901A\u8FD9\u4E09\u5EA7\uFF0C\u4E3B\u5854\u7684\u95E8\u624D\u8BA4\u5F97\u4F60\u3002", "firm"],
           ["", "\u6700\u8FD1\u7684\u4E00\u5EA7\u77EE\u5854\u95E8\u5F00\u7740\u3002\u94C1\u9508\u5473\u4ECE\u91CC\u9762\u6E17\u51FA\u6765\u3002"]
         ],
-        // ---------- 锈塔门厅 · 单行道上的长公主（2026-11-30） ----------
-        // 用户口径：第一层做成单行道，必经之路上站一个「公主的姐姐」，用画面内的小对话框
-        // （不铺全屏 CG）介绍怎么玩，再补一点剧情，要燃、要有主角感。
-        // 她的位置：薇洛，薇拉的长姐。塔认得她的血，往上走一步锁就合紧一分，于是她被钉在
-        // 第一层的道心，她守在门口等人。送走九十八个——她是看着一个个勇者进去没回来的。
-        // 2026-12-01：玩家从「第九个」改成「第九十九个」（用户要求），前 98 个死在这八十年里；
-        // 川仍是「第八位」（八十年前死的那位，掌柜的旧主），两者不冲突。
-        // 教学只讲两件事：怎么走、怎么判断打不打得过。2026-11-30 自动轮（节奏审计 + 拆句）：
-        // 原先 9 句 293 字＝35 秒，是首屏最重的一堵墙，且三句规则各有更该在的地方——
-        // ①「方向键一步」：屏幕上那组方向键已整体移除（2026-12-03），键盘也不在手机玩家的视野里，
-        //   ⇒ 这里不提方向键，只讲点格子（开始页那句同步改成「点格子移动 · 滑一下连续走」）。
-        // ②「黄门要黄钥匙…」：挪到第一次真开出门时（`main.js` case 'open'，一次性）。
-        // ③「主塔的门要三只轮」：老者在塔门厅已经说过（`towerRust` 上一条），塔群面板横幅也说，
-        //   第三遍纯属重复 ⇒ 删。④「第四层有掌柜的秤」：46 层之后「第四层」指哪一层都是错的
-        //   （掌柜在主塔第 4 层＝总第 30 层），玩家在锈塔第 1 层读到只会去找一个 29 层之外的摊子 ⇒ 删，
-        //   掌柜自己的首会（`merchant4`）本来就会说秤。
+        // ---------- 锈塔门厅 · 单行道上的老者（2026-12-08 从薇洛换人） ----------
+        // 用户口径：把公主的姐姐改成老者——第一层遇到打不过的怪物时，出现一个老者的提示才合理
+        // （战前打不过的劝阻句、TRAIT_WHY、形状教学全是老者在说，道心上这位也该是他）。
+        // 薇洛不删戏：她仍是薇拉的姐姐、真结局线里「没写完的那个名字」的见证人，只是不再站在这条道上。
+        // 教学三件套照旧（怎么绕、镜子在哪、前面九十八个），全部换成老者的口吻：
+        // ① 镜子那句「第十三个留下的」保留——无名之镜本就是他在说的物件（candle1 / ch2 同一口径）；
+        // ② 「前面九十八个，你是第九十九个」保留——candle1 里也是他说的这一句，同一件事只说一次的人是他；
+        // ③ 薇拉那句托付换成他的视角：他不提自己想怎样，只把「把她带出去」交给玩家（燃点不变，说话人换了）。
+        // 起手不用「站住」：towerRust（进塔对白）里他已经用「站住。……活的」打过一次照面，
+        // 首局这段不播（isFirstRun 跳过），二周目两段连听会像复读——换成「又是你」承接前文。
         sisterTalk: [
-          ["", "\u7A84\u9053\u7684\u5C3D\u5934\u7AD9\u7740\u4E00\u4E2A\u4EBA\u3002\u9508\u4ECE\u5979\u7684\u62A4\u80A9\u4E0A\u5265\u843D\uFF0C\u50CF\u5979\u672C\u8EAB\u5C31\u662F\u8FD9\u6761\u9053\u7684\u4E00\u90E8\u5206\u3002"],
-          // 薇洛首屏（2026-12-01 十一轮打磨定稿，4 句 140 字）。
-          // 她的定位：**守在第一层的引路人**（用户 12-01：「为什么姐姐不能是来专门指引前来挑战的人」）。
-          // 她进来找过妹妹、打不了，于是守在这儿等一个打得过的——动机、功能、局限一句话说完，
-          // 不需要「血被锁扣住」这类超自然设定，也不需要「打到第几层」的战绩（见 ⑧）。
-          // 改这段先读八条口径：
+          ["", "\u7A84\u9053\u7684\u5C3D\u5934\u7AD9\u7740\u4E00\u4E2A\u4EBA\u3002\u63D0\u706F\u7684\u5149\u8D34\u7740\u5730\uFF0C\u628A\u90A3\u6761\u9053\u7167\u6210\u4E00\u7EBF\u3002"],
+          // 老者首屏（2026-12-08 换人重写，4 句 145 字）。句数上限 5 是 code-test 钉着的（首动词时间）。
           // ① 不许 UI 术语（点格子 / 面板 / 方向键）；第 1 层是单行道、没有门可选，「走对门」也不行。
-          // ② **不许提灯**（2026-12-01 用户：「不要老是提灯了，感觉没什么意思」）。数灯/亮一盏/灭一盏/你的灯
-          //    这一整套已经全删，连带 sisterAgain 也换成「我等着」——别再捡回来。
-          // ③ 别让她解释塔的机制（血、锁、续锁）——那是第 20 层密档的事，第 1 层说就是替设定做旁白。
-          // ④ 不要让她自己报「八十年」：塔内不老（老者/守炉的/掌柜的都过了八十年）是氛围，但她亲口报这个
-          //    数会引出「你怎么不老」的硬伤；时间感交给「前面九十八个」。
-          // ⑤ 话要少（用户 12-01：「话太多了」）：4 句是上限，加内容先删同量的字。
-          // ⑥ 教学要给「怎么拿到看怪的能力」（2026-12-01 用户：一开始看不出来，得指向镜子）。
-          //    无名之镜是掌柜货摊卖的（`D.RELICS.scout`，10 金；12-04 小数值重做后价目，改价只改 shop 表）。**2026-12-03 复核纠错**：此前这里写「第四层摊上」
-          //    是假的——矮塔的旧秤只卖药/攻/防（engine 的 TOWER_SHOP_IDS，两条闸门钉着），镜子**只在主塔的秤上**
-          //    （主塔第一台秤在进度第 30 层）。报「第 30 层」对第 1 层的玩家太远，所以只说「主塔的秤上」，不报数；
-          //    主塔门厅的 candle1 会再提一次，掌柜首会（merchant4）也会说镜子。
+          // ② 老者的灯是他的本体设定（提灯的人 / 幽魂），towerRust、candle1、drySupply 全都在提；
+          //    当年禁薇洛提灯禁的是「数灯当进度」那套机制，不是不许灯出现——这里保留提灯意象。
+          // ③ 别解释塔的机制（血、锁、续锁）——那是第 20 层密档的事，第 1 层说就是替设定做旁白。
+          // ④ 他可以报「八十年」（他自己的时间感，candle1/ch2 都是这么说的），但这段不必——不占字数。
+          // ⑤ 话要少：4 句上限，加内容先删同量的字。
+          // ⑥ 教学要给「怎么拿到看怪的能力」：镜子只在主塔的秤上（矮塔旧秤只卖药/攻/防），
+          //    报「主塔的秤上」不报数；candle1 会再提一次，掌柜首会（merchant4）也会说镜子。
           //    说清镜子照的是「怪的」血攻防——只写「血、攻、防全写着」会读成在照玩家自己。
-          // ⑦ **别写金句**（2026-12-01 用户：「说话好奇怪，好冷」）：每句都带破折号判词就成了审判者，
-          //    不是姐姐。原来那句「我不数死人，我数还站着的」是最典型的作者腔——改成「前面九十八个，
-          //    我一个都没留住」，有愧疚、没姿态。她可以硬，但不能冷。
-          // ⑧ **每个动词都要有依据**（2026-12-01 用户连着两轮报障「好奇怪呀」）：
-          //    · 「打到第二层被打回来」是给她加战绩，多余；「打不了」更糟——把「上塔」偷换成了「打仗」。
-          //      她的困境在塔的高度，不在敌人：改成「上不去」，同一句里的「等一个能走到顶的」才咬得住。
-          //    · 「我一个都没留住」里的「留」没有依据——她是守门的，不是看守，前九十八个是**上去了没下来**，
-          //      不是她放进来的。改成「上去了就没下来」，动词方向才对（她在等他们下来）。
-          //    · 她跟玩家第一次见面，不会说「你们两个都别少」这种亲昵话——关切只给妹妹：「我只想她回来」。
-          ["\u8587\u6D1B", "\u7AD9\u4F4F\u3002\u6211\u662F\u8587\u6D1B\uFF0C\u8587\u62C9\u7684\u59D0\u59D0\u3002\u6211\u8FDB\u6765\u627E\u8FC7\u5979\uFF0C\u4E0A\u4E0D\u53BB\u2014\u2014\u5C31\u5B88\u5728\u8FD9\u513F\uFF0C\u7B49\u4E00\u4E2A\u80FD\u8D70\u5230\u9876\u7684\u3002", "hard"],
-          ["\u8587\u6D1B", "\u78B0\u4E4B\u524D\u5148\u6382\u91CF\uFF0C\u6382\u91CF\u4E0D\u6E05\u5C31\u7ED5\u3002**\u4E3B\u5854\u7684\u79E4\u4E0A\u6709\u9762\u955C\u5B50**\uFF0C\u7B2C\u5341\u4E09\u4E2A\u7559\u4E0B\u7684\u2014\u2014\u7167\u4E00\u773C\uFF0C\u602A\u7684\u8840\u3001\u653B\u3001\u9632\uFF0C\u5168\u5199\u7740\u3002", "calm"],
-          ["\u8587\u6D1B", "\u524D\u9762\u4E5D\u5341\u516B\u4E2A\uFF0C\u4E0A\u53BB\u4E86\u5C31\u6CA1\u4E0B\u6765\u3002\u4F60\u662F\u7B2C\u4E5D\u5341\u4E5D\u4E2A\u3002", "sad"],
-          ["\u8587\u6D1B", "\u53BB\u5427\u3002\u8587\u62C9\u5728\u4E0A\u9762\u3002\u628A\u5979\u5E26\u51FA\u53BB\u2014\u2014\u6211\u53EA\u60F3\u5979\u56DE\u6765\u3002", "warm"],
-          ["", "\u5979\u4FA7\u8FC7\u8EAB\uFF0C\u9000\u8FDB\u5899\u4E0A\u90A3\u9053\u7A84\u7F1D\u3002\u7A84\u9053\u901A\u4E86\u3002"]
+          // ⑦ 别写金句（作者腔）：每句带破折号判词就成了审判者。他可以说冷话，但要有依据。
+          // ⑧ 每个动词都要有依据：「看一眼它被打开」是他的动机（towerRust 原句），这里不重复；
+          //    「等一个能走到顶的」从薇洛嘴里挪过来由他说也成立——他等的就是这个人，两段不冲突。
+          ["\u8001\u8005", "\u53C8\u662F\u4F60\u3002\u2026\u2026\u4E5F\u597D\u3002\u6211\u5728\u8FD9\u4E00\u5C42\u80FD\u73B0\u51FA\u5F62\u6765\uFF0C\u5C31\u5B88\u5728\u8FD9\u6761\u9053\u4E0A\uFF0C\u7B49\u4E00\u4E2A\u80FD\u8D70\u5230\u9876\u7684\u3002", "calm"],
+          ["\u8001\u8005", "\u78B0\u4E4B\u524D\u5148\u6382\u91CF\uFF0C\u6382\u91CF\u4E0D\u6E05\u5C31\u7ED5\u3002**\u4E3B\u5854\u7684\u79E4\u4E0A\u6709\u9762\u955C\u5B50**\uFF0C\u7B2C\u5341\u4E09\u4E2A\u7559\u4E0B\u7684\u2014\u2014\u7167\u4E00\u773C\uFF0C\u602A\u7684\u8840\u3001\u653B\u3001\u9632\uFF0C\u5168\u5199\u7740\u3002", "calm"],
+          ["\u8001\u8005", "\u524D\u9762\u4E5D\u5341\u516B\u4E2A\uFF0C\u4E0A\u53BB\u4E86\u5C31\u6CA1\u4E0B\u6765\u3002\u4F60\u662F\u7B2C\u4E5D\u5341\u4E5D\u4E2A\u3002", "sad"],
+          ["\u8001\u8005", "\u53BB\u5427\u3002\u8587\u62C9\u5728\u4E0A\u9762\u3002\u628A\u5979\u5E26\u51FA\u53BB\u2014\u2014\u5854\u91CC\u7684\u4EBA\u90FD\u60F3\u770B\u5979\u56DE\u6765\u3002", "warm"],
+          ["", "\u4ED6\u63D0\u7740\u706F\u4FA7\u8FC7\u8EAB\uFF0C\u9000\u8FDB\u5899\u4E0A\u90A3\u9053\u7A84\u7F1D\u3002\u7A84\u9053\u901A\u4E86\u3002"]
         ],
-        // 她已经让开之后再撞到她：不再重复整段教学，只留一句人物自己的口气。
+        // 他已经让开之后再撞到她：不再重复整段教学，只留一句人物自己的口气。
         sisterAgain: [
-          ["\u8587\u6D1B", "\u5F80\u4E0A\u8D70\uFF0C\u522B\u5728\u8FD9\u513F\u966A\u6211\u8017\u2014\u2014\u6211\u7B49\u7740\u3002", "calm"]
+          ["\u8001\u8005", "\u5F80\u4E0A\u8D70\uFF0C\u522B\u5728\u8FD9\u513F\u966A\u6211\u8017\u2014\u2014\u6211\u7B49\u7740\u3002", "calm"]
         ],
         // 第一次真开出一扇门时的一句话（`main.js` case 'open'，靠 `flag` 只放一次）。
         // 原先是薇洛首屏的第 6 句——可是她此刻已经退进凹龛、说不着话，而这句话真正有用的时刻
@@ -8846,6 +8831,7 @@
           if (ch === "#" || ch === "!") return false;
           if (D.monsters[ch]) return false;
           if (ch === "M") return false;
+          if (ch === "&") return false;
           if (ch === "y" || ch === "r") return s.keys[ch] > 0;
           if (ch === "u" || ch === "n") return false;
           return true;
@@ -8856,6 +8842,7 @@
           if (tx === s.x && ty === s.y) return [];
           const targetCh = tile(tx, ty);
           if (targetCh === "#" || targetCh === "!" || D.monsters[targetCh]) return null;
+          if (targetCh === "&") return null;
           if ((targetCh === "y" || targetCh === "r") && s.keys[targetCh] <= 0) return null;
           const prev = /* @__PURE__ */ new Map();
           prev.set(s.x + "," + s.y, null);
@@ -8970,6 +8957,7 @@
           if (tx === s.x && ty === s.y) return { junction: null, up: null, down: null, left: null, right: null };
           const targetCh = tile(tx, ty);
           if (targetCh === "#" || targetCh === "!" || D.monsters[targetCh]) return null;
+          if (targetCh === "&") return null;
           if ((targetCh === "y" || targetCh === "r") && s.keys[targetCh] <= 0) return null;
           const dist = /* @__PURE__ */ new Map();
           dist.set(s.x + "," + s.y, 0);
@@ -9248,7 +9236,7 @@
           if (window.requestIdleCallback) window.requestIdleCallback(warmMid, { timeout: 6e3 });
           else setTimeout(warmMid, 3500);
           loadHeroBitmap();
-          loadSisterBitmap();
+          loadElderBitmap();
           try {
             Object.keys(BOSS_ART).forEach((ch) => bossBmp(ch));
           } catch (e) {
@@ -11353,19 +11341,19 @@
           HERO_BMP.mid = mk("assets/minions/HERO_64.webp");
           HERO_BMP.sm = mk("assets/minions/HERO_32.webp");
         }
-        const SISTER_BMP = {};
-        let sisterBmpBooted = false;
-        function loadSisterBitmap() {
-          if (sisterBmpBooted) return;
-          sisterBmpBooted = true;
+        const ELDER_BMP = {};
+        let elderBmpBooted = false;
+        function loadElderBitmap() {
+          if (elderBmpBooted) return;
+          elderBmpBooted = true;
           const mk = (src) => {
             const im = new Image();
             im.src = src + "?v=" + MIN_V;
             return im;
           };
-          SISTER_BMP.big = mk("assets/minions/SISTER_128.webp");
-          SISTER_BMP.mid = mk("assets/minions/SISTER_64.webp");
-          SISTER_BMP.sm = mk("assets/minions/SISTER_32.webp");
+          ELDER_BMP.big = mk("assets/minions/ELDER_128.webp");
+          ELDER_BMP.mid = mk("assets/minions/ELDER_64.webp");
+          ELDER_BMP.sm = mk("assets/minions/ELDER_32.webp");
         }
         function drawPlayerBmp(img, px, py, t) {
           const bob = Math.sin(t / 380) * 1.6;
@@ -18008,16 +17996,28 @@
           floorCardTimer = setTimeout(() => card.classList.remove("show"), readMs(f.tip));
         }
         let walkTimer = null;
+        let walkGoal = null;
         function stopWalk() {
           if (walkTimer) {
             clearTimeout(walkTimer);
             walkTimer = null;
           }
+          walkGoal = null;
           Renderer.setTarget(null);
+        }
+        function resumeWalkIfAny() {
+          const g = walkGoal;
+          if (!g) return;
+          walkGoal = null;
+          const s = Engine2.state();
+          if (!s || s.over || s.won) return;
+          if (s.x === g.x && s.y === g.y) return;
+          clickMove(g.x, g.y);
         }
         function walkAlong(path, tx, ty, through) {
           if (!path || !path.length) return;
           Renderer.setTarget(tx, ty);
+          walkGoal = { x: tx, y: ty };
           let i = 0;
           const step = () => {
             walkTimer = null;
@@ -18043,7 +18043,13 @@
             act(dx, dy);
             const s1 = Engine2.state();
             if (!s1 || s1.over || s1.won || battleBusy || el.dialogOverlay.classList.contains("show") || shopOpen || el.codexOverlay.classList.contains("show") || s1.floor !== floor0 || s1.x === px0 && s1.y === py0) {
-              stopWalk();
+              const npcBlock = s1 && el.dialogOverlay.classList.contains("show") && !battleBusy;
+              if (!npcBlock) walkGoal = null;
+              if (walkTimer) {
+                clearTimeout(walkTimer);
+                walkTimer = null;
+              }
+              if (!npcBlock) Renderer.setTarget(null);
               return;
             }
             walkTimer = setTimeout(step, walkMs(105));
@@ -18151,6 +18157,23 @@
           const ch = Engine2.tile(cx, cy);
           if (D.monsters[ch]) {
             clickMonster(cx, cy);
+            return;
+          }
+          if (ch === "&") {
+            let best = null;
+            [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([ox, oy]) => {
+              const p = Engine2.pathTo(cx + ox, cy + oy);
+              if (p && p.length && (!best || p.length < best.path.length)) {
+                best = { path: p, x: cx + ox, y: cy + oy };
+              }
+            });
+            if (best) {
+              stopWalk();
+              Renderer.setTarget(cx, cy);
+              walkAlong(best.path.concat([[cx - best.x, cy - best.y]]), cx, cy);
+              return;
+            }
+            warn("\u8D70\u4E0D\u8FC7\u53BB");
             return;
           }
           const path = Engine2.pathTo(cx, cy);
@@ -18519,8 +18542,9 @@
                 const r = Engine2.npcStepAside(npc.id);
                 if (!r) return;
                 Sound.play("door");
-                Renderer.flashTile(r.to[0], r.to[1], "rgba(255,224,176,0.34)", 420);
-                log("\u8587\u6D1B\u4FA7\u8FC7\u8EAB\uFF0C\u9000\u8FDB\u5899\u4E0A\u7684\u51F9\u9F9B\u3002\u7A84\u9053\u901A\u4E86\u3002", "gold");
+                Renderer.flashTile(r.from[0], r.from[1], "rgba(255,224,176,0.34)", 420);
+                log(npc.name + "\u63D0\u7740\u706F\u4FA7\u8FC7\u8EAB\uFF0C\u9000\u8FDB\u5899\u4E0A\u7684\u7A84\u7F1D\u3002\u7A84\u9053\u901A\u4E86\u3002", "gold");
+                resumeWalkIfAny();
               } : null, null, null, { inmap: true });
               break;
             }

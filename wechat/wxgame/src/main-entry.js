@@ -189,6 +189,14 @@ function routeOverlayTap(x, y) {
     for (const hb of list) {
       if (x < hb.x || x > hb.x + hb.w || y < hb.y || y > hb.y + hb.h) continue;
       if (hb.elem) { hb.elem.dispatch('click', { target: hb.elem, preventDefault() {}, stopPropagation() {} }); return true; }
+      // elem 没拿到（innerHTML 结构变了/解析失败）：按索引回退到真实节点，
+      // 否则玩家点了没反应，还以为卡死。
+      try {
+        const sel = cur === 'towerOverlay' ? '.tw-card' : '.vow-card';
+        const nodes = window.__DOMSHIM__ ? window.__DOMSHIM__.document.querySelectorAll(sel) : [];
+        const node = nodes[hb.idx];
+        if (node && node.dispatch) { node.dispatch('click', { target: node, preventDefault() {}, stopPropagation() {} }); return true; }
+      } catch (e) {}
       return false;
     }
     return false;
@@ -574,6 +582,16 @@ function paintTitle() {
   _titleHitboxes.push({ id: 'btnBoard2', x: cx - 70, y: y, w: 48, h: utilH });
   _titleHitboxes.push({ id: 'btnHelp', x: cx + 22, y: y, w: 48, h: utilH });
 
+  // 版本号：真机上「他跑的到底是哪一版」只能靠这个，别再加一轮猜
+  if (WX_VER) {
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = 'rgba(154,165,184,0.45)';
+    ctx.font = '10px sans-serif';
+    ctx.fillText('wx ' + WX_VER, w - 10, h - 8);
+    ctx.textAlign = 'left';
+  }
+
   // ---- 顶栏：只有齿轮（.ts-chrome / .ts-gear） ----
   const gs = 40, gx = w - 14 - gs, gy = 12;
   ctx.fillStyle = 'rgba(6,9,15,0.5)';
@@ -786,7 +804,7 @@ function paintTowerScreen(ctx, w, h) {
     ctx.fillText(c.state, x0 + cardW - 14, top + cardH / 2 + 4);
 
     _towerHitboxes.push({
-      id: c.id, st: c.st, x: x0, y: top, w: cardW, h: cardH,
+      id: c.id, st: c.st, x: x0, y: top, w: cardW, h: cardH, idx: i,
       elem: dyn ? dyn.get('.tw-card#' + i) : null,
     });
   });
@@ -963,6 +981,8 @@ function paintVowScreen(ctx, w, h) {
 // 这样「每一屏都能看见、按钮都能点」，逐屏的精细版式（货单分栏、立绘、条形血条）后面再补。
 let _ovHitboxes = [];
 let _bakedCur = null;
+let WX_VER = '';
+try { WX_VER = require('../version.json').v || ''; } catch (e) { WX_VER = ''; }
 let SCREENS = {};
 let SCENE_MAP = {};
 try { SCENE_MAP = require('../scene-map.js'); } catch (e) { SCENE_MAP = {}; }
@@ -1880,6 +1900,8 @@ function paintGameFrame() {
 // 开局后的合成循环。标题/选塔/立誓阶段完全不碰主画布（那几屏自己会画）。
 let _frameOn = false;
 let _wasModal = false;
+let _lastGateOverlay = null;
+let _lastGateAt = 0;
 let _modalBasePainted = false;
 function startFrameLoop() {
   if (_frameOn) return;
@@ -1892,11 +1914,28 @@ function startFrameLoop() {
   const tick = () => {
     try {
       const cur = currentOverlay();
+      // 自愈：塔门/立誓屏在真机上偶发被主流程摘掉（openVow 之前先移除塔门，若随后抛错
+      // 就只剩封面），这里记住最近 6 秒的这两个屏，掉回封面就把它重新挂上，
+      // 别让玩家以为「选完塔游戏就退出了」。
+      const nowMs = Date.now();
+      if (cur === 'towerOverlay' || cur === 'vowOverlay') { _lastGateOverlay = cur; _lastGateAt = nowMs; }
+      else if (cur && cur !== 'startOverlay') { _lastGateOverlay = null; }
       const modal = !!(cur && cur !== 'startOverlay');
       if (modal !== _wasModal) {
         _wasModal = modal;
         _modalBasePainted = false;   // 浮层开关时重铺一次底，避免旧画面残留
       }
+      // 掉回封面：没有存档、也没有任何浮层，但 6 秒内刚还在塔门/立誓屏 ⇒ 恢复它
+      if (!gameState() && !cur && _lastGateOverlay && nowMs - _lastGateAt < 6000) {
+        const el2 = _ov(_lastGateOverlay);
+        if (el2) {
+          try { el2.classList.add('show'); } catch (e) {}
+          const st2 = _ov('startOverlay');
+          if (st2) { try { st2.classList.remove('show'); } catch (e) {} }
+          _lastGateAt = nowMs - 3000;   // 给一次重试窗口，别无限弹
+        }
+      }
+
       if (gameState()) {
         if (!modal) {
           paintGameFrame();
