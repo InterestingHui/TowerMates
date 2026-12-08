@@ -1014,8 +1014,11 @@ function paintVowScreen(ctx, w, h) {
 // 这样「每一屏都能看见、按钮都能点」，逐屏的精细版式（货单分栏、立绘、条形血条）后面再补。
 let _ovHitboxes = [];
 let _bakedCur = null;
-let WX_VER = '';
-try { WX_VER = require('../version.json').v || ''; } catch (e) { WX_VER = ''; }
+// 版本号由 build.js 的 define 注入（require JSON 在小游戏打包里没生效过，别再走那条路）
+// 版本号直接写字面量：试过 require JSON / define 注入，前者在插件管线里不生效、
+// 后者被 esbuild 当成 '' 干掉。这个值要和 upload-game.js 的 version 手动对齐。
+const WX_VER = '0.4.1';
+globalThis.__TM_VER_MARK__ = 'TMVERMARK-' + WX_VER;
 let SCREENS = {};
 let SCENE_MAP = {};
 try { SCENE_MAP = require('../scene-map.js'); } catch (e) { SCENE_MAP = {}; }
