@@ -953,7 +953,9 @@
     return FLOOR_SCENE[Math.max(0, Math.min(FLOOR_SCENE.length - 1, f))] || 'gate';
   }
 
-  window.Backdrops = { svg, layer, pick, imgTag, preload, prefetch, ensure, isReady, isFailed, cgUrl: cgSrc, assetV: ASSET_V, has: (k) => !!(SCENES[k] || IMG[k]), FLOOR_SCENE, KEY_SCENE, LINE_SCENE };
+  window.Backdrops = { svg, layer, pick, imgTag, preload, prefetch, ensure, isReady, isFailed, cgUrl: cgSrc, assetV: ASSET_V, has: (k) => !!(SCENES[k] || IMG[k]), FLOOR_SCENE, KEY_SCENE, LINE_SCENE,
+    // 场景 id 清单：给工具用（tools/wxgame-scenes.js 把小游戏里画不出来的矢量场景预烘成图）
+    ids: () => Array.from(new Set([].concat(Object.keys(SCENES), Object.keys(IMG)))) };
 
   // 预热只跑一次：load 已过就直接排，否则等 load（once，避免重复挂监听）。
   if (typeof document !== 'undefined' && typeof window.Image === 'function') {

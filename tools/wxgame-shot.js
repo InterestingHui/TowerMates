@@ -152,7 +152,9 @@ const COMMON = { bundle: true, format: 'iife', target: 'es2019', platform: 'brow
       for (let i = 0; i < 60 && !ready; i++) {
         await sleep(150);
         if (want === 'game') {
-          ready = await E('!!(window.Engine && window.Engine.state && window.Engine.state())').catch(() => false);
+          // 光看 Engine.state() 不够：开局那一刻可能是「塔门→立誓」的中间态，
+            // 拿到的是还没进塔的 state。以「棋盘矩形被算出来」为准（只有真的画了棋盘才会写）。
+            ready = await E('!!(window.__TM_BOARD__ && window.__TM_BOARD__().w > 0)').catch(() => false);
         } else {
           ready = await E('!!(window.__TM_HITBOXES__ && window.__TM_HITBOXES__().' + want + '.length)').catch(() => false);
         }

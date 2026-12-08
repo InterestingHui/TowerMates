@@ -13,8 +13,8 @@ const project = new ci.Project({
   try {
     const result = await ci.upload({
       project,
-      version: '0.2.7',
-      desc: '对白背景幕（CG 铺满）+ 重置确认框重做',
+      version: '0.2.8',
+      desc: '序章/矢量场景预烘成图，对白不再黑屏',
       // ignoreUploadUnusedFiles:false —— 默认会把「代码没直接引用」的图片全裁掉
       // （CG/小人位图是运行时按字符串拼路径加载的，CI 分析不出来，裁掉就整包没图）
       setting: { es6: true, minify: true, ignoreUploadUnusedFiles: false },

@@ -931,6 +931,8 @@ function paintVowScreen(ctx, w, h) {
 // 这样「每一屏都能看见、按钮都能点」，逐屏的精细版式（货单分栏、立绘、条形血条）后面再补。
 let _ovHitboxes = [];
 let SCREENS = {};
+let SCENE_MAP = {};
+try { SCENE_MAP = require('../scene-map.js'); } catch (e) { SCENE_MAP = {}; }
 
 try { SCREENS = require('../screens.js'); } catch (e) { SCREENS = {}; }
 globalThis.__TM_SCREENS__ = SCREENS;
@@ -1345,7 +1347,9 @@ function paintSceneBackdrop(ctx, w, h) {
   const box = _ov('dlgScene') || _ov('biScene') || _ov('bsScene');
   let url = '';
   if (box) {
-    const mm = /url\(["']?([^"')]+)/.exec(String(box.innerHTML || ''));
+    // 只认 background-image 里的 url：SVG 内部还有大量 fill="url(#scA-sky)" 的渐变引用，
+    // 用裸 url() 正则会先抓到 #scA-sky，然后当成图片去加载（必然失败，屏幕就一直是黑的）。
+    const mm = /background-image:\s*url\(["']?([^"')]+)/i.exec(String(box.innerHTML || ''));
     if (mm) url = mm[1];
     if (!url) {
       const styleBg = String(((box.style && box.style.backgroundImage) || ''));
@@ -1361,6 +1365,13 @@ function paintSceneBackdrop(ctx, w, h) {
   ctx.fillStyle = g0;
   ctx.fillRect(0, 0, w, h);
 
+  // 没有 CG 的场景（序章四幕、钟面、镜厅…）：用 build 时预烘的位图（tools/wxgame-scenes.js）
+  if (!url && box) {
+    let sid = '';
+    try { sid = String((box.dataset && box.dataset.scene) || ''); } catch (e) {}
+    const bid = sid.replace(/^bd:/, '').replace(/:\d+$/, '');
+    if (bid && SCENE_MAP[bid]) url = SCENE_MAP[bid];
+  }
   if (!url) return false;
   const im = imgOf(url);
   if (!im || !im.width) return false;
@@ -1645,7 +1656,9 @@ function startFrameLoop() {
           if (n % 2 === 0) paintOverlays();
         }
       } else if (modal) {
-        if (!_modalBasePainted) { _modalBasePainted = true; }
+        // 还没有存档（标题/选塔/立誓）：没有棋盘可贴，只画浮层。
+        // 注意**不能**在这里把 _modalBasePainted 置真——否则一进塔就再也不贴棋盘了，
+        // 对白背后永远是那张渐变（用户看到的「全黑」有一半是这么来的）。
         if (n % 2 === 0) paintOverlays();
       } else if (n % 30 === 0) {
         // 标题/封面：静态图，每 0.5 秒补一帧即可（也保证它是最后落笔的那一层）
