@@ -713,9 +713,18 @@ module.exports = {
   "h": 844,
   "rects": [
    {
+    "id": "gateList",
+    "x": 41,
+    "y": 330,
+    "w": 308,
+    "h": 81,
+    "tag": "DIV",
+    "cls": "gate-list"
+   },
+   {
     "id": "gateForthBtn",
     "x": 41,
-    "y": 411,
+    "y": 443,
     "w": 308,
     "h": 41,
     "tag": "BUTTON",
@@ -724,26 +733,27 @@ module.exports = {
    {
     "id": "gateForthTip",
     "x": 41,
-    "y": 459,
+    "y": 491,
     "w": 308,
-    "h": 17,
+    "h": 35,
     "tag": "P",
     "cls": "gf-tip"
    },
    {
     "id": "gateClose",
     "x": 41,
-    "y": 489,
+    "y": 538,
     "w": 308,
     "h": 42,
     "tag": "BUTTON",
     "cls": "btn"
    }
   ],
-  "forced": true,
+  "forced": false,
   "textIds": [
    "gateList"
-  ]
+  ],
+  "live": true
  },
  "codexOverlay": {
   "img": "pkg/ui3/screen-codexOverlay.png",
@@ -1131,7 +1141,7 @@ module.exports = {
     "id": "bsHeroBar",
     "x": 54,
     "y": 418,
-    "w": 68,
+    "w": 80,
     "h": 5,
     "tag": "I",
     "cls": ""

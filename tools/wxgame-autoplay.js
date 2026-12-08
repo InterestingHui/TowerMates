@@ -117,14 +117,65 @@ const TARGETS = {
     await E(`(function(){ const b=document.getElementById('btnNew'); if(b) b.click(); return 'title'; })()`);
     await sleep(700);
     await E(`(function(){ const c=document.querySelector('.tw-card[data-id="rust"]'); if(c) c.click(); return 'tower'; })()`);
-    await sleep(700);
-    await E(`(function(){
+    await sleep(700);    await E(`(function(){
       const cards = Array.from(document.querySelectorAll('#vowCards .vow-card'));
       const c = cards.find((x) => !/locked|shelf/.test(x.className)) || cards[0];
       if (c) c.click();
       return c ? 'vow:' + c.dataset.vow : 'no-vow';
     })()`);
     await sleep(1800);
+
+    // 遗物存在 flags.relic_<id>：塔门/跳层都要「门」这件，否则 openGate 直接 return。
+    await E(`(function(){
+      try {
+        const s = Engine.state(); if (!s) return 'nostate';
+        s.flags = s.flags || {};
+        s.flags.relic_gate = true;
+        s.flags.relic_ward = true;
+        return 'relics';
+      } catch (e) { return 'ERR ' + e.message; }
+    })()`);
+
+    // --open=gateOverlay：有些屏要特定道具/状态才弹，开局直接点开它来拍
+    const OPEN = arg('open', '');
+    if (OPEN === 'gateOverlay') {
+      await E(`(function(){ try { __tm.openGate(); return 'gate'; } catch(e) { return 'ERR '+e.message } })()`);
+      await sleep(800);
+    }
+
+    // --jump=N：跳到第 N 层（事件格 '?' 只在锈塔第 4 层出现；跳层同样要「门」遗物，上面已给）
+    const JUMP = arg('jump', '');
+    if (JUMP !== '') {
+      const r = await E(`(function(){ try { return String(__tm.jumpTo(${Number(JUMP)})); } catch(e) { return 'ERR '+e.message } })()`);
+      console.log('  jump =>', r);
+      await sleep(1600);
+    }
+
+    // --setfloor=N：直接把 floor 改掉再走「进层」流程。
+    // jumpTo 只让跳「走过的层」，探针要从第 1 层摸到第 4 层，只能这么硬来。
+    const SETF = arg('setfloor', '');
+    if (SETF !== '') {
+      const r = await E(`(function(){
+        try {
+          const s = Engine.state(); if (!s) return 'nostate';
+          s.floor = ${Number(SETF)};
+          // 落点必须站得住：不同层的门厅坐标不一样，硬写 (6,11) 可能直接卡在墙里
+          const rows = GAME_DATA.floors[s.floor].map;
+          let px = 1, py = 1, found = false;
+          for (let y = 0; y < rows.length && !found; y++) {
+            for (let x = 0; x < rows[y].length; x++) {
+              const ch = rows[y][x];
+              if (ch === '.' || ch === 'n' || ch === 'i') { px = x; py = y; found = true; break; }
+            }
+          }
+          s.x = px; s.y = py;
+          __tm.enterFloor(false);
+          return 'floor=' + Engine.state().floor;
+        } catch (e) { return 'ERR ' + e.message; }
+      })()`);
+      console.log('  setfloor =>', r);
+      await sleep(1600);
+    }
 
     const got = {};
     const bake = (() => { try { return require(path.join(PKG, 'screen-bake.js')); } catch (e) { return {}; } })();
@@ -198,7 +249,7 @@ const TARGETS = {
         __tm.clickMove(st[0], st[1]);
         return k + ':' + best[0] + ',' + best[1];
       }
-      return 'nothing';
+      return 'nothing:ev' + hits.ev.length + ',mon' + hits.mon.length + ',gate' + hits.gate.length + ',reach' + seen.size;
     })()`;
 
     for (let step = 0; step < STEPS; step++) {
@@ -263,7 +314,8 @@ const TARGETS = {
       } else { stallCount = 0; }
       lastPos = posKey; lastPlan = planKey;
       if (step % 6 === 0) console.log('  step', step, act, posKey);
-      if (act === 'nothing' || act === 'nostate') break;
+      if (String(act).indexOf('nothing') === 0) { console.log('  · 没有可达目标', act); break; }
+      if (act === 'nostate') break;
       await sleep(900);
     }
 
