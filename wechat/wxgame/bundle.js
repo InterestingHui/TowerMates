@@ -536,7 +536,10 @@
             floors: [0, 1, 2, 3, 4],
             boss: "7",
             scene: "gate",
-            start: { hp: 10, maxHp: 10, atk: 1, def: 1 },
+            // 2026-12-08 用户：「一登场就满血，出门却必经血包、又肯定喝不了——很奇怪」。
+            // 开局带 2 点微伤：血包不再是摆设，第一瓶红药（+4）真的喝得掉一半；
+            // 塔内换塔仍是整血重来（那是「新的一座塔」的仪式感，不是出门第一步）。
+            start: { hp: 8, maxHp: 10, atk: 1, def: 1 },
             // 新手塔的经验按 ×4.5 结算：不是给数值开后门，是让「每 2~3 只怪升一级」的节奏
             // 在 5 层里走完（塔内独立成长，这个乘区不出这座塔）。
             expMul: 2.5,
@@ -565,7 +568,7 @@
             floors: [5, 6, 7, 8, 9, 10, 11, 12],
             boss: "8",
             scene: "namewall",
-            start: { hp: 16, maxHp: 16, atk: 3, def: 2 },
+            start: { hp: 14, maxHp: 16, atk: 3, def: 2 },
             expMul: 1.5,
             enter: "towerAsh",
             clear: "clearAsh",
@@ -592,7 +595,7 @@
             floors: [13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25],
             boss: "9",
             scene: "bell",
-            start: { hp: 40, maxHp: 40, atk: 8, def: 6 },
+            start: { hp: 38, maxHp: 40, atk: 8, def: 6 },
             expMul: 1,
             enter: "towerBell",
             clear: "clearBell",
@@ -613,8 +616,8 @@
             boss: "U",
             scene: "gate",
             // 2026-12-08 照搬经典魔塔后重配：主塔接经典 MT8-23 的硬段（守门怪 hp60-132），
-            // 入场强度按经典该段比例放大（≈ 入场 ATK15/DEF12/HP80）。
-            start: { hp: 80, maxHp: 80, atk: 15, def: 12 }
+            // 入场强度按经典该段比例放大（≈ 入场 ATK15/DEF12/HP80）。同样带 2 点微伤。
+            start: { hp: 78, maxHp: 80, atk: 15, def: 12 }
           }
         ];
         const towerOf = (floor) => towers.find((t) => t.floors.indexOf(floor) >= 0) || towers[towers.length - 1];
@@ -4520,7 +4523,7 @@
           ossuary: "assets/cg/ossuary.webp",
           corridor2: "assets/cg/corridor2.webp"
         };
-        const ASSET_V = "831e8467";
+        const ASSET_V = "28e8a20c";
         const SHARECODE = (() => {
           try {
             return new URLSearchParams(location.search).get("sharecode") || "";
@@ -7027,7 +7030,8 @@
           const t = towerById(id);
           const b = markBonus();
           s.floor = t.floors[0];
-          s.hp = s.maxHp = t.start.maxHp + b.maxHp;
+          s.maxHp = t.start.maxHp + b.maxHp;
+          s.hp = Math.max(1, s.maxHp - (t.start.maxHp - t.start.hp));
           s.atk = t.start.atk + b.atk;
           s.def = t.start.def + b.def;
           s.gold = 0;
@@ -8210,7 +8214,8 @@
             const b = markBonus();
             s.atk = t.start.atk + b.atk;
             s.def = t.start.def + b.def;
-            s.hp = s.maxHp = t.start.maxHp + b.maxHp;
+            s.maxHp = t.start.maxHp + b.maxHp;
+            s.hp = Math.max(1, s.maxHp - (t.start.maxHp - t.start.hp));
             s.gold = 0;
             s.exp = 0;
             s.level = 1;
@@ -9460,7 +9465,6 @@
         function drawWall(px, py, x, y) {
           const paint = paintOf(lastFloor);
           const mat = paint && paint.wall || lookOf(lastFloor).wall;
-          const plates = mat === "iron";
           const h = hash(x, y);
           let face2 = C.stone, edge = "#1b2130", deep = C.stone2;
           if (mat === "brick") {
@@ -9507,16 +9511,15 @@
           ctx.fillStyle = "rgba(0,0,0,0.22)";
           ctx.fillRect(bx + bw - bevel, by, bevel, bh);
           if (mat === "iron") {
-            ctx.strokeStyle = "rgba(0,0,0,0.46)";
-            ctx.lineWidth = 1;
-            ctx.beginPath();
-            ctx.moveTo(bx + bw * 0.5, by + bevel);
-            ctx.lineTo(bx + bw * 0.5, by + bh - bevel);
-            ctx.stroke();
+            const seamY = h % 2 === 0 ? by + bh * 0.34 : by + bh * 0.66;
+            ctx.fillStyle = "rgba(0,0,0,0.4)";
+            ctx.fillRect(bx, seamY, bw, Math.max(1, TILE * 0.03));
+            ctx.fillStyle = "rgba(255,235,205,0.07)";
+            ctx.fillRect(bx, seamY + Math.max(1, TILE * 0.03), bw, 1);
             ctx.fillStyle = "rgba(16, 12, 9, 0.8)";
-            [[0.2, 0.18], [0.8, 0.18], [0.2, 0.82], [0.8, 0.82]].forEach(([rx, ry]) => {
+            [0.16, 0.84].forEach((rx) => {
               ctx.beginPath();
-              ctx.arc(bx + bw * rx, by + bh * ry, Math.max(1, TILE * 0.045), 0, Math.PI * 2);
+              ctx.arc(bx + bw * rx, seamY + TILE * 0.015, Math.max(1, TILE * 0.035), 0, Math.PI * 2);
               ctx.fill();
             });
             if (h % 3 === 0) {
@@ -12771,7 +12774,7 @@
             layer("route", drawRoutePreview);
           }
           drawStage = "player";
-          const k = 1 - Math.pow(8e-4, lastDt / 1e3);
+          const k = 1 - Math.pow(1e-14, lastDt / 1e3);
           const tx = Number.isFinite(state.x) ? state.x : disp.x;
           const ty = Number.isFinite(state.y) ? state.y : disp.y;
           disp._tx = tx;
@@ -17951,6 +17954,7 @@
           }
           walkGoal = null;
           Renderer.setTarget(null);
+          if (typeof Renderer.setRoutePreview === "function") Renderer.setRoutePreview(null);
         }
         function resumeWalkIfAny() {
           const g = walkGoal;
@@ -17961,10 +17965,13 @@
           if (s.x === g.x && s.y === g.y) return;
           clickMove(g.x, g.y);
         }
-        function walkAlong(path, tx, ty, through) {
+        function walkAlong(path, tx, ty, through, cells) {
           if (!path || !path.length) return;
           Renderer.setTarget(tx, ty);
           walkGoal = { x: tx, y: ty };
+          if (cells && cells.length && typeof Renderer.setRoutePreview === "function") {
+            Renderer.setRoutePreview({ pad: false, cells: [{ pts: cells.slice(), start: performance.now() }], hotIdx: 0 });
+          }
           let i = 0;
           const step = () => {
             walkTimer = null;
@@ -18126,7 +18133,14 @@
           const path = Engine2.pathTo(cx, cy);
           if (path) {
             stopWalk();
-            walkAlong(path, cx, cy);
+            const cells = [[s.x, s.y]];
+            let px = s.x, py = s.y;
+            for (const [dx2, dy2] of path) {
+              px += dx2;
+              py += dy2;
+              cells.push([px, py]);
+            }
+            walkAlong(path, cx, cy, false, cells);
             return;
           }
           const through = Engine2.pathThrough(cx, cy);
