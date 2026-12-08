@@ -23,7 +23,8 @@
 ## 一·五 立绘 / 场景 / 标题
 - 对白槽 84–108px ⇒ 薇洛用 `PORTRAIT_BUST` 胸像；**薇拉不能改**（点名 3/4 身过膝白丝）。「小图看不清脸」先怀疑取景。「吓人」三件套：灯自下巴上打／睁大眼盯镜头／灰蓝尸色。
 - `cg-post` 会连带覆盖别人的立绘 ⇒ 跑完必 `git status assets/portraits/`，非本意 webp 一律 checkout。系统 python 无 PIL ⇒ `CG_PYTHON=<管线venv python>` 环境变量指定解释器。
-- **小局部修复（手/脸 <64px）禁全图重绘**：cg-edit 全图低 denoise 在极小区域修不出结构（糊团/枯枝爪）⇒ 用 `tools/cg-inpaint-once.js`：羽化 mask + `SetLatentNoiseMask` denoise 0.65 + 出图仅 mask 区回贴；跑完量化「mask 外 0.00% 变化」。提示词写「mask 里本该有什么」，写 close-up 会把构图画飞。红裙攥腕版源图＝`art-test/intro1_20261712.png`（`tm_intro1_00032_` 是 12-04 蓝裙废弃稿，别喂错）。
+- **小局部修复（手/脸 <64px）禁全图重绘**：cg-edit 全图低 denoise 修不出结构，inpaint-once 也只在远观成立 ⇒ **换构图让 problematic 手不露**（藏进盔甲/阴影/改姿势）才是正解；12-08 intro1 最终改横抱掳走（闭源模型 ImageGen 重绘）。闭源模型给原图+局部指令必整图重画+带「AI生成 WORKBUDDY」水印（右下角，要三段镜像纹理 patch）；提示词必须写死 no wings（设定里魔王无翅）。
+- **deploy-prep 清暂存区铁律**：`rm` 暂存目录前必核工作区文件已归位（12-08 误删 art-test 231 张历史出图，仅 intro1 系从 git/generated-images 重建，其余永久丢失）。
 - **锁景判据必须 `!== undefined`**（12-04 全站 CG 黑屏真凶：`hasOwnProperty` 判属性在不在）。**19 个场景只有 CG 无矢量底图** ⇒ 垫 `backdrops.js` 的 `UNDER`，`bd-wait` 期间 opacity .42 不要 0。
 - Boss 图标走位图 `boss-cg.js`→`boss-bake.js`（抠黑底→提亮 1.42→192²），黑底必须抠；`covered()` inmap 放行，画面内小对话不打暗幕。
 - 标题底图竖 `one-ember.jpg` + 宽 `one-ember-wide.jpg`，`object-fit:cover; object-position:100% 50%`（`<380px` 用 108%）；**不要 `height:100%; width:auto`**。首屏 h1「再生魔塔」／「塔里的事，没有一件是它看起来的样子。」／「开始游戏」。主视觉必须带 `?v=`（sync-publish 只替换已存在的）。渐变 Logo 用实色 `#f2d79a` + `::after`（否则 contrast-check 判 1:1）。设置行高 39px。**屏幕方向键已移除**：只剩点格+滑动+WASD。
