@@ -240,6 +240,9 @@
     else fn();
   }
   ready(function () {
+    // 小游戏（dom-shim 环境）不挂「按住选路圆盘」：那里只有点击走路，
+    // 手指稍微按久一点就弹盘，玩家看到的是「我只点了一下，怎么冒出个轮盘」。
+    if (typeof window !== 'undefined' && window.__TM_NO_ROUTE_PAD) return;
     const canvas = document.getElementById('game');
     const tm = window.__tm;
     const hooks = window.__tmRouteHooks || (tm && tm.routeHooks);

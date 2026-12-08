@@ -328,134 +328,135 @@
   }
 
   // ---------- 墙 ----------
+  // 2026-12-08 用户：「当前地图里的墙有点像门，要换图标，换成更像墙的格点」。
+  // 旧画法整格渐变 + 细缝，在深色调下读成一扇扇立着的门板。
+  // 新画法＝经典魔塔的「格点砖」：每格一块外凸砖体——厚高光顶边、厚投影底边、
+  // 左亮右暗的侧棱，砖面中央再压一块错缝小砖；缝是真正的黑缝，一格一格读得出来。
   function drawWall(px, py, x, y) {
     const paint = paintOf(lastFloor);
     const mat = (paint && paint.wall) || lookOf(lastFloor).wall;
     const plates = mat === 'iron';           // 铁板墙：不画砖缝，画拼板与铆钉
     const h = hash(x, y);
     let face = C.stone, edge = '#1b2130', deep = C.stone2;
-    if (mat === 'brick') { face = '#2f3b4d'; edge = '#1d2634'; deep = '#26313f'; }
-    else if (mat === 'wet') { face = '#232a38'; edge = '#141a24'; deep = '#1a2029'; }
-    else if (mat === 'charred') { face = '#241d1e'; edge = '#120e10'; deep = '#191314'; }
+    if (mat === 'brick') { face = '#33405a'; edge = '#141b26'; deep = '#3d4c68'; }
+    else if (mat === 'wet') { face = '#28304a'; edge = '#10141e'; deep = '#333d5c'; }
+    else if (mat === 'charred') { face = '#2e2527'; edge = '#0e0a0b'; deep = '#3a2e30'; }
     // 齿塔三套材质：锈=铆铁板、灰=焦砖、钟=磨光石
-    else if (mat === 'iron') { face = '#3c332c'; edge = '#171310'; deep = '#2a231d'; }
-    else if (mat === 'soot') { face = '#2c2831'; edge = '#15131a'; deep = '#221f27'; }
-    else if (mat === 'cut') { face = '#3b4653'; edge = '#1a2029'; deep = '#2b323d'; }
+    else if (mat === 'iron') { face = '#463b31'; edge = '#131009'; deep = '#52453a'; }
+    else if (mat === 'soot') { face = '#332e3f'; edge = '#100e14'; deep = '#3f3949'; }
+    else if (mat === 'cut') { face = '#465364'; edge = '#161b23'; deep = '#526277'; }
+    // 缝宽：格与格之间真正的黑缝，占格子的比例
+    const G = Math.max(2, TILE * 0.09);
+    const bx = px + G * 0.5, by = py + G * 0.5;      // 砖体起点（四面留半缝）
+    const bw = TILE - G, bh = TILE - G;              // 砖体尺寸
 
+    // 1) 整格先铺缝色（深黑），砖体浮在上面 ⇒ 格与格之间有真缝
     ctx.fillStyle = edge;
     ctx.fillRect(px, py, TILE, TILE);
+
+    // 2) 砖体底：略深的基色
     ctx.fillStyle = deep;
-    ctx.fillRect(px + 1, py + 1, TILE - 2, TILE - 2);
+    ctx.fillRect(bx, by, bw, bh);
 
-    // 立体感：上缘受光 / 下缘投影
-    const g = ctx.createLinearGradient(px, py, px, py + TILE);
-    g.addColorStop(0, face);
-    g.addColorStop(0.55, deep);
-    g.addColorStop(1, 'rgba(0,0,0,0.55)');
-    ctx.fillStyle = g;
-    ctx.fillRect(px + 2, py + 2, TILE - 4, TILE - 4);
+    // 3) 立体感：顶边厚高光、底边厚投影、左亮右暗——经典魔塔砖的「外凸」读法
+    const bevel = Math.max(1.5, TILE * 0.085);
+    ctx.fillStyle = face;                                   // 受光面
+    ctx.fillRect(bx, by, bw, bh);
+    ctx.fillStyle = 'rgba(255,255,255,0.16)';               // 顶高光
+    ctx.fillRect(bx, by, bw, bevel);
+    ctx.fillStyle = 'rgba(255,255,255,0.07)';               // 左侧次高光
+    ctx.fillRect(bx, by, bevel, bh);
+    ctx.fillStyle = 'rgba(0,0,0,0.42)';                     // 底投影
+    ctx.fillRect(bx, by + bh - bevel, bw, bevel);
+    ctx.fillStyle = 'rgba(0,0,0,0.28)';                     // 右侧暗棱
+    ctx.fillRect(bx + bw - bevel, by, bevel, bh);
 
-    // 砖缝（铁板墙走拼板，不画砖缝）
-    if (!plates) {
-      ctx.strokeStyle = 'rgba(0,0,0,0.34)';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      const rows = 2;
-      for (let r = 1; r < rows; r++) {
-        ctx.moveTo(px + 2, py + (TILE / rows) * r);
-        ctx.lineTo(px + TILE - 2, py + (TILE / rows) * r);
-      }
-      for (let r = 0; r < rows; r++) {
-        const off = (r % 2 ? 0.5 : 0.28) * TILE;
-        for (let c = 0; c < 2; c++) {
-          const cx = px + off + c * TILE * 0.5;
-          if (cx > px + 3 && cx < px + TILE - 3) {
-            ctx.moveTo(cx, py + (TILE / rows) * r + 2);
-            ctx.lineTo(cx, py + (TILE / rows) * (r + 1) - 2);
-          }
-        }
-      }
-      ctx.stroke();
+    // 4) 砖面中央一块错缝小砖（格点感的来源：一格之内再分两砖，行间错缝）
+    const rowFlip = (x + y) % 2 === 0;
+    const inner = { mx: bw * 0.14, my: bh * 0.16, mw: bw * 0.72, mh: bh * 0.3 };
+    ctx.fillStyle = 'rgba(0,0,0,0.22)';
+    if (rowFlip) {
+      // 上短下长
+      ctx.fillRect(bx + inner.mx + bw * 0.12, by + inner.my, inner.mw * 0.5, inner.mh);
+      ctx.fillRect(bx + inner.mx, by + inner.my + inner.mh + 1.5, inner.mw, inner.mh);
+    } else {
+      // 上长下短
+      ctx.fillRect(bx + inner.mx, by + inner.my, inner.mw, inner.mh);
+      ctx.fillRect(bx + inner.mx + bw * 0.12, by + inner.my + inner.mh + 1.5, inner.mw * 0.5, inner.mh);
     }
 
-    // 上缘高光
-    ctx.fillStyle = 'rgba(255,255,255,0.055)';
-    ctx.fillRect(px + 2, py + 2, TILE - 4, 1);
-
-    // 材质细节（齿塔三套）：一张墙就能读出「这是哪座塔」
+    // 5) 材质细节（齿塔三套）：一张墙就能读出「这是哪座塔」
     if (mat === 'iron') {
       // 竖拼缝 + 四颗铆钉 + 顺着缝往下淌的锈迹
       ctx.strokeStyle = 'rgba(0,0,0,0.46)';
       ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.moveTo(px + TILE * 0.5, py + 2);
-      ctx.lineTo(px + TILE * 0.5, py + TILE - 2);
+      ctx.moveTo(bx + bw * 0.5, by + bevel);
+      ctx.lineTo(bx + bw * 0.5, by + bh - bevel);
       ctx.stroke();
       ctx.fillStyle = 'rgba(16, 12, 9, 0.8)';
       [[0.2, 0.18], [0.8, 0.18], [0.2, 0.82], [0.8, 0.82]].forEach(([rx, ry]) => {
         ctx.beginPath();
-        ctx.arc(px + TILE * rx, py + TILE * ry, Math.max(1, TILE * 0.035), 0, Math.PI * 2);
+        ctx.arc(bx + bw * rx, by + bh * ry, Math.max(1, TILE * 0.045), 0, Math.PI * 2);
         ctx.fill();
       });
       if (h % 3 === 0) {
         const rg = ctx.createLinearGradient(px, py, px + TILE * 0.6, py + TILE);
-        rg.addColorStop(0, 'rgba(196, 112, 52, 0.16)');
+        rg.addColorStop(0, 'rgba(196, 112, 52, 0.2)');
         rg.addColorStop(1, 'rgba(196, 112, 52, 0)');
         ctx.fillStyle = rg;
-        ctx.fillRect(px + 2, py + 2, TILE - 4, TILE - 4);
+        ctx.fillRect(bx, by, bw, bh);
       }
     } else if (mat === 'soot') {
       // 焦砖：缝里没熄的一点火，墙面上压一层冷灰
-      ctx.fillStyle = 'rgba(150, 140, 190, 0.05)';
-      ctx.fillRect(px + 2, py + 2, TILE - 4, TILE * 0.34);
+      ctx.fillStyle = 'rgba(150, 140, 190, 0.06)';
+      ctx.fillRect(bx, by, bw, bh * 0.4);
       if (h % 5 === 0) {
-        ctx.fillStyle = 'rgba(255, 96, 48, 0.12)';
-        ctx.fillRect(px + TILE * 0.2, py + TILE * 0.64, TILE * 0.36, 1.5);
+        ctx.fillStyle = 'rgba(255, 96, 48, 0.15)';
+        ctx.fillRect(bx + bw * 0.2, by + bh * 0.68, bw * 0.4, 1.5);
       }
     } else if (mat === 'cut') {
-      // 磨光石：一道冷色亮边，缝比石头细
-      ctx.fillStyle = 'rgba(190, 225, 255, 0.085)';
-      ctx.fillRect(px + 2, py + 2, TILE - 4, 1.5);
-      ctx.fillStyle = 'rgba(150, 200, 235, 0.04)';
-      ctx.fillRect(px + 2, py + 2, TILE - 4, TILE * 0.22);
+      // 磨光石：一道冷色亮边
+      ctx.fillStyle = 'rgba(190, 225, 255, 0.1)';
+      ctx.fillRect(bx, by + bevel, bw, 1.5);
     }
 
-    // 裂纹：焦砖/焦墙更多
+    // 裂纹：焦砖/焦墙更多（画在砖体上，起止都缩进缝里）
     const crackChance = mat === 'charred' || mat === 'soot' ? 0.55
       : mat === 'wet' ? 0.18 : mat === 'iron' ? 0.1 : mat === 'cut' ? 0.06 : 0.13;
     if ((h % 100) / 100 < crackChance) {
-      ctx.strokeStyle = mat === 'charred' || mat === 'soot' ? 'rgba(255,120,60,0.16)' : 'rgba(0,0,0,0.4)';
+      ctx.strokeStyle = mat === 'charred' || mat === 'soot' ? 'rgba(255,120,60,0.18)' : 'rgba(0,0,0,0.42)';
       ctx.lineWidth = 1;
       ctx.beginPath();
-      const sx = px + TILE * (0.22 + (h % 5) * 0.09);
-      ctx.moveTo(sx, py + 4);
-      ctx.lineTo(sx + TILE * 0.13, py + TILE * 0.4);
-      ctx.lineTo(sx - TILE * 0.04, py + TILE * 0.58);
-      ctx.lineTo(sx + TILE * 0.1, py + TILE - 5);
+      const sx = bx + bw * (0.22 + (h % 5) * 0.09);
+      ctx.moveTo(sx, by + bevel);
+      ctx.lineTo(sx + bw * 0.13, by + bh * 0.4);
+      ctx.lineTo(sx - bw * 0.04, by + bh * 0.58);
+      ctx.lineTo(sx + bw * 0.1, by + bh - bevel);
       ctx.stroke();
     }
 
-    // 湿墙：水光与滴痕
+    // 湿墙：水光与滴痕（压在砖体上）
     if (mat === 'wet') {
-      const wg = ctx.createLinearGradient(px, py, px + TILE, py + TILE);
-      wg.addColorStop(0, 'rgba(120,170,220,0.07)');
-      wg.addColorStop(0.42, 'rgba(120,170,220,0.015)');
-      wg.addColorStop(1, 'rgba(0,0,0,0.2)');
+      const wg = ctx.createLinearGradient(bx, by, bx + bw, by + bh);
+      wg.addColorStop(0, 'rgba(120,170,220,0.09)');
+      wg.addColorStop(0.42, 'rgba(120,170,220,0.02)');
+      wg.addColorStop(1, 'rgba(0,0,0,0.24)');
       ctx.fillStyle = wg;
-      ctx.fillRect(px + 2, py + 2, TILE - 4, TILE - 4);
+      ctx.fillRect(bx, by, bw, bh);
       if (h % 9 === 0) {
-        ctx.strokeStyle = 'rgba(150,200,255,0.16)';
+        ctx.strokeStyle = 'rgba(150,200,255,0.18)';
         ctx.beginPath();
-        ctx.moveTo(px + TILE * (0.3 + (h % 4) * 0.1), py + TILE * 0.1);
-        ctx.lineTo(px + TILE * (0.34 + (h % 4) * 0.1), py + TILE * 0.46);
+        ctx.moveTo(bx + bw * (0.3 + (h % 4) * 0.1), by + bh * 0.12);
+        ctx.lineTo(bx + bw * (0.34 + (h % 4) * 0.1), by + bh * 0.5);
         ctx.stroke();
       }
     }
     // 焦砖 / 焦墙：余烬
     if ((mat === 'charred' || mat === 'soot') && h % 13 === 0) {
-      ctx.fillStyle = 'rgba(255,110,50,0.14)';
+      ctx.fillStyle = 'rgba(255,110,50,0.16)';
       ctx.beginPath();
-      ctx.arc(px + TILE * 0.5, py + TILE * 0.58, TILE * 0.07, 0, Math.PI * 2);
+      ctx.arc(bx + bw * 0.5, by + bh * 0.58, bw * 0.08, 0, Math.PI * 2);
       ctx.fill();
     }
   }

@@ -25,11 +25,12 @@ function readJson(p, label) {
   }
 }
 
-function dirSize(dir) {
+function dirSize(dir, skip) {
   let total = 0;
   const walk = (d) => {
     for (const e of fs.readdirSync(d, { withFileTypes: true })) {
       const p = path.join(d, e.name);
+      if (skip && skip.includes(e.name)) continue;
       if (e.isDirectory()) walk(p);
       else total += fs.statSync(p).size;
     }
@@ -92,9 +93,12 @@ if (!fs.existsSync(GAME)) {
   if (proj && proj.compileType && proj.compileType !== 'game') {
     err(`wxgame/project.config.json 的 compileType 是 ${proj.compileType}，应为 game`);
   }
-  const size = dirSize(GAME);
-  if (size > 4 * 1024 * 1024) err(`小游戏包 ${(size / 1024 / 1024).toFixed(2)}MB 超过 4MB 主包上限`);
-  else okk(`小游戏包 ${(size / 1024).toFixed(1)}KB（上限 4MB）`);
+  // 主包尺寸（2026-12-08 修量具口径）：微信分包（game.json 的 subpackages，目录 pkg/*）
+  // 不计入主包 4MB 上限——旧量具量整个 wxgame/ 目录，分包一膨胀就假红。
+  const subs = (gameJson && Array.isArray(gameJson.subpackages) ? gameJson.subpackages : []).map((sp) => String(sp.root || '').replace(/\/+$/, '').split('/')[0]);
+  const size = dirSize(GAME, subs);
+  if (size > 4 * 1024 * 1024) err(`小游戏主包 ${(size / 1024 / 1024).toFixed(2)}MB 超过 4MB 上限（不含分包）`);
+  else okk(`小游戏主包 ${(size / 1024).toFixed(1)}KB（上限 4MB，分包 ${subs.join(', ')} 不计）`);
 }
 
 // ---------- 3. 不许在 wechat/ 里养一份游戏源码 ----------

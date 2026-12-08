@@ -7459,3 +7459,23 @@ H5 侧恒不执行的死路（浏览器里 `window.wx` 为 undefined），玩法
 **待办**
 - [ ] APK 仍停在 `a676078e62`（本轮图标是玩家可见改动）| 复现：`node tools/apk-sync-check.js` | 影响：APK 用户看到的还是带楔形的旧图标 | 优先级：中（打包要 gradle，单独一轮做）
 - [ ] 棋盘上「无伤」绿牌压住小怪剪影（5 块同屏）| 复现：买镜子后进任意有 solid 的层 | 影响：读数是真好，但主体看不出是什么怪 | 优先级：低（变体 1 诊断产物，改法未定）
+
+## 2026-12-08 照搬经典魔塔（46 层换图）· 量具跟进与遗留
+
+**已修（本轮）**：`check` / `sim` / `code-test`(1445) / `engine-test` / `ui-test` / `map-smoke` /
+`gauntlet` / `wechat-check` 全绿。修法要点：换图后大量量具写死了旧层号/旧怪强度，
+按「从地图现算」或「经典语义」重锚——① `map-smoke` 尺寸从 11×15 改成读地图本身；
+② `gauntlet` 判据从「每层必打≥2」改成「平均必打≥2 + 门阵层豁免」（经典图怪守收益不守路）；
+③ `sim` 认 `hiddenGate`（打完 U 才 reveal 窄梯）；④ `wechat-check` 主包尺寸排除分包；
+⑤ 血池门槛：新图怪白打只有 1–6 点，探针血池 200–600 会让承伤过不了 5% 门槛 ⇒
+面板按设计不弹，量具假红（与 `prepLethal` 同根因，压到白打 10 倍即得）；
+⑥ `prepLethal` 改钩住 `classList.add('show')` 取快照，避开「弹了又被瞬间收起、读到的却是残留 DOM」；
+⑦ 46 层 tip 重写为分层长句，`readMs` 长句按 120ms/字线性放宽。
+
+**遗留（下一轮，均为量具/美术，不影响玩家）**：
+- [ ] `shot.html` 四个战前面板场景探针仍红：`tanglebattle`（"多挨一轮"同源数值 + 第5层节奏断言）、
+  `threatbattle`（架盾卡 HIDDEN ⇒ "此后 N 场"读不到）、`stuckfrac`（屏上卡关条文本缺）、
+  `vm`（双挡之环面板缺）。正式流程 11-28 起本就不弹这些面板，只有探针开逃生口才弹 ⇒
+  纯场景锚点问题，需逐条在 headless 里试错对齐。
+- [ ] `scene-check` 两项：intro1/intro2 无暖光（backdrop-luma）、小怪三档可辨 3/4。
+- [ ] 复现闸门：`node tools/regress.js`（看「闸门明细」的 okTangle/okThreat/okStuckFrac/okVm）。

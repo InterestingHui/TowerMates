@@ -454,7 +454,7 @@ function load(url) {
     // ===== G. 商店折叠不藏能力（焦点 C 三轮）=====
     // 2026-11-30：折叠首屏只发生在**这座塔的第一台秤**上。锈塔货单只有三样（无盾谱/无钥匙），
     // 旧探针在第 3 层永远量不到折叠——改到主塔第一台秤（无名塔·前厅，idx 29）。
-    await load('/index.html?dev=1&p=g1#demo=29,1,5');
+    await load('/index.html?dev=1&p=g1#demo=28,7,9');
     w = f.contentWindow; d = f.contentDocument;
     await waitFor(() => { try { return w.__tm && w.__tm.openShop && w.Engine.state(); } catch (e) { return null; } }, 10000);
     await wait(500);

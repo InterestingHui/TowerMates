@@ -38,9 +38,11 @@ D.towers.forEach((t) => {
   t.floors.forEach((fi, idx) => {
     s.floor = fi;
     const map = s.maps[fi];
+    // 尺寸从图本身读（2026-12-08 照搬经典魔塔后是 13×13；旧世界夹具仍是 11×11/11×15）
+    const W = map[0].length, H = map.length;
     let n = null; let u = null;
     map.forEach((row, y) => {
-      for (let x = 0; x < COLS; x++) {
+      for (let x = 0; x < W; x++) {
         if (row[x] === 'n' || row[x] === '@') n = n || [x, y];
         if (row[x] === 'u') u = [x, y];
       }
@@ -53,7 +55,7 @@ D.towers.forEach((t) => {
     let moved = false;
     for (const [dx, dy] of dirs) {
       const nx = n[0] + dx; const ny = n[1] + dy;
-      if (ny < 1 || ny > ROWS - 2 || nx < 1 || nx > COLS - 2) continue;
+      if (ny < 1 || ny > H - 2 || nx < 1 || nx > W - 2) continue;
       const c = map[ny][nx];
       if (c === '#' || c === 'u' || D.monsters[c] || c === 'y' || c === 'r') continue;
       s.x = n[0]; s.y = n[1];

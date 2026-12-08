@@ -2,15 +2,21 @@
 global.window = global;
 require('../js/data.js');
 const D = global.GAME_DATA;
-// 2026-11-30 竖屏长方形化：11×11 → 9×15。工具只认这套尺寸；旧世界由 engine-test 的 fixtures 管。
-const COLS = 11;
-const ROWS = 15;
+// 尺寸（2026-12-08 照搬经典魔塔）：全塔各层必须统一尺寸，但不再钉死 11×15——
+// 经典 24 层导入的层是 13×13（含外墙）。引擎 useMap() 与渲染 setBoardSize() 本就按图自适应，
+// 尺寸的约束只有一条：同一局里每层一样大（存档 maps 数组按层切换，尺寸乱了视野会跳）。
+const dims = D.floors.map((f) => f.map.length + 'x' + (f.map[0] ? f.map[0].length : 0));
+const uniqueDims = [...new Set(dims)];
+const COLS = D.floors[0].map[0].length;
+const ROWS = D.floors[0].map.length;
 let bad = 0;
 
 function err(msg) {
   bad++;
   console.log('✗ ' + msg);
 }
+
+if (uniqueDims.length > 1) err('全塔尺寸不统一: ' + uniqueDims.join(' / '));
 
 D.floors.forEach((f, fi) => {
   console.log(`\n== 第 ${fi + 1} 层 ${f.name} ==`);
@@ -200,7 +206,13 @@ D.floors.forEach((f, fi) => {
           if (nx < 0 || ny < 0 || nx >= COLS || ny >= ROWS) continue;
           if (seen[ny][nx]) continue;
           if (f.map[ny][nx] === '#') continue;
-          if (nx === x && ny === y) continue;   // 这扇门当墙
+          // 门全部当墙（2026-12-08 照搬经典魔塔后改的判据）：
+          // 经典魔塔的「并联门」是正当设计——三扇门关着时内室不可达，开任何一扇都可进，
+          // 玩家至少花一把钥匙。旧判据只把「正在判的这扇」当墙，其余门可穿，
+          // 于是并联门除了第一扇全部被误判成「可绕过且无收益」。
+          // 全当墙后，「门后」的语义变成「这一扇关着时拿不到的东西」——正是玩家手里那把钥匙买的收益。
+          if (DOOR_DEF[f.map[ny][nx]]) continue;
+          if (nx === x && ny === y) continue;
           seen[ny][nx] = true;
           q.push([nx, ny]);
         }

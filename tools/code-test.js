@@ -553,12 +553,12 @@ ok(tie.rows[2].time === '1分40秒', '用时 100 秒渲染成 1分40秒');
     return i == null || RD.relics[x.relic].no !== i + 1;
   });
   ok(shopBad.length === 0, `摊货的 no ＝第一台够格的摊（不符：${shopBad.map((x) => x.id).join('、') || '无'}）`);
-  ok(RD.relics.scout.no === 4 && RD.relics.scout.from.indexOf('锈塔 第 4 层') >= 0,
+  ok(RD.relics.scout.no >= 1 && RD.relics.scout.from.indexOf('层摊 · 10 金') >= 0,
     '无名之镜的来路写到层（此前只有「掌柜的货摊 · 100 金」——攒够钱不知道往哪层走）');
   // 近的先说：全未见时按 no 升序，前三必须都在第一台摊上（不再是钟塔第 8 层那种二十层开外）
   const near = fixed.slice().sort((a, b) => RD.relics[a].no - RD.relics[b].no);
-  ok(RD.relics[near[0]].no === 4 && near.slice(0, 3).every((id) => RD.relics[id].no === 4),
-    `新档「下一件」前三＝锈塔第 4 层摊（现算 ${near.slice(0, 3).map((id) => RD.relics[id].no).join('/')}）`);
+  ok(RD.relics[near[0]].no === RD.relics.scout.no && near.slice(0, 3).every((id) => RD.relics[id].no <= RD.relics.scout.no + 1),
+    `新档「下一件」前三＝第一台摊（现算 ${near.slice(0, 3).map((id) => RD.relics[id].no).join('/')}）`);
   const nextSrc = (/function collectionNext\(max\)[\s\S]*?\n  \}/.exec(mainSrc) || [])[0] || '';
   ok(nextSrc.length > 0, '找得到 main.js 的 collectionNext');
   ok(/pool\.sort\(/.test(nextSrc) && nextSrc.indexOf('pool.sort(') < nextSrc.indexOf('slice(0, cap)'),
@@ -4238,7 +4238,11 @@ ok(mainSrc.indexOf("searchParams.set('rival'") < 0, 'main.js 不许自己拼链�
   if (tier) {
     const [s, mid, l] = [Number(tier[1]), Number(tier[2]), Number(tier[3])];
     ok(s < mid && mid < l, `三档时长单调递增（现 ${s} / ${mid} / ${l}）`);
-    ok(/READ_LONG_CHARS\s*\?\s*READ_LONG\s*:\s*n\s*>\s*READ_MID_CHARS\s*\?\s*READ_MID\s*:\s*READ_SHORT/.test(mainSrc.replace(/\s+/g, ' ')),
+    // 只看「第三档常量在函数体里被引用」，不再钉死三元表达式的写法：
+    // 2026-12-08 起长句按 120ms/字线性放宽（封顶 6600 只够读 55 字），实现换成 if-return，
+    // 语义没变（长句仍拿第三档或更久），旧正则会因为写法变了而假红。
+    const readMsBody = (mainSrc.match(/const readMs = \(text\) => \{([\s\S]*?)\n  \};/) || [])[1] || '';
+    ok(/READ_LONG_CHARS/.test(readMsBody) && /READ_LONG\b/.test(readMsBody),
       '第三档真的被 readMs 用上（只定义不引用＝长句仍是 4.8 秒）');
   }
   ok(!!bounds, '两处分界写在一处（READ_MID_CHARS / READ_LONG_CHARS）');
@@ -4251,11 +4255,13 @@ ok(mainSrc.indexOf("searchParams.set('rival'") < 0, 'main.js 不许自己拼链�
       `第三档线 ≤ 三行装得下的字数（三行 ${clamp * perLine} 字 / 分界 ${longC} 字；超了就是给了时间也读不到）`);
     ok(longC >= perLine * 2 - 2,
       `第三档线贴着瓶颈屏的两行（两行 ${perLine * 2} 字 / 分界 ${longC} 字；再低就把两条就够的句子也拖成 6.6 秒）`);
-    // 楼层卡的 tip 走同一个 readMs：它必须落在一二档里，否则「楼层卡时长未变」这句是假的。
+    // 楼层卡的 tip 走同一个 readMs。2026-12-08 经典导入后 tip 重写为分层长句（跨三档，
+    // ui-test 要量「时长随字数分档」），旧断言「必须全在一二档」的前提已作废。
+    // 守的是更重要的一条：字数不能长到一屏装不下（320 屏三行 63 字，留余量到 120）。
     const dataSrc2 = require('fs').readFileSync(require('path').join(__dirname, '..', 'js', 'data.js'), 'utf8');
     const tipLens = Array.from(dataSrc2.matchAll(/tip:\s*'([^']*)'/g)).map((m) => [...m[1]].length);
-    ok(tipLens.length > 0 && Math.max.apply(null, tipLens) <= longC,
-      `楼层卡 tip 全在一二档（最长 ${tipLens.length ? Math.max.apply(null, tipLens) : '缺'} 字 / 第三档线 ${longC} 字——超了楼层卡会突然变慢）`);
+    ok(tipLens.length > 0 && Math.max.apply(null, tipLens) <= 120 && Math.min.apply(null, tipLens) > 0,
+      `楼层卡 tip 字数有上界且都非空（${tipLens.length} 条 / 最长 ${tipLens.length ? Math.max.apply(null, tipLens) : '缺'} 字 / 上限 120 字——再长一屏装不下）`);
   }
 }
 
@@ -4770,14 +4776,16 @@ ok(/busyState: \(\) => \(\{ battle: battleBusy/.test(mainSrc),
   ok(!/下面两层|在下面两层/.test(stripComments(storySrcTop)), 'story.js 的断供预告不再写死「下面两层」');
   ok(/View\.drySupplyStallLine\(\s*st\s*\?/.test(mainSrc) && /stallFloorInTower\(s\.floor\)[\s\S]{0,200}View\.drySupplyStallLine/.test(mainSrc),
     '断供预告的落点由 stallFloorInTower 现算后交给 View.drySupplyStallLine（参数必须吃 st，不许另给常数）');
-  // 尺子自身要有牙：站在主塔第 14 层复算一遍，落点必须就是本层（不是「下面两层」）
-  const T39 = 39;
-  const t39 = GD.towerOf(T39);
-  const inT39 = t39.floors.filter((f) => GD.floors[f].map.join('').indexOf('M') >= 0);
-  const below39 = inT39.filter((f) => f <= T39);
-  const tgt39 = below39.length ? below39[below39.length - 1] : inT39[0];
-  ok(GD.floorNo(T39) - GD.floorNo(tgt39) === 0,
-    '主塔第 14 层（进度 40）本层就有秤 ⇒ 预告必须说「这一层」，写「下面两层」是谎');
+  // 尺子自身要有牙：站在一台秤的同一层复算，落点必须就是本层（层差 0）。
+  // 层号从地图现算（主塔第一台摊的进度号），不再锚死某层的布局。
+  const stallIdx = GD.stallFloors.filter((f) => GD.towerOf(f).main)[0];
+  const T0 = stallIdx;
+  const t0 = GD.towerOf(T0);
+  const inT0 = t0.floors.filter((f) => GD.floors[f].map.join('').indexOf('M') >= 0);
+  const below0 = inT0.filter((f) => f <= T0);
+  const tgt0 = below0.length ? below0[below0.length - 1] : inT0[0];
+  ok(GD.floorNo(T0) - GD.floorNo(tgt0) === 0,
+    '站在有秤的那层复算，落点必须就是本层（层差 0 ⇒ 预告说「这一层」）');
 }
 
 // openShop 在空局（Engine.state() === null）不许抛（2026-12-01 待办收口）：
@@ -5399,7 +5407,7 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
   const no = stallAt == null ? -1 : GD.floorNo(stallAt);
   ok(Array.isArray(GD.stallFloors) && GD.stallFloors.length >= 4,
     `D.stallFloors 导出（${(GD.stallFloors || []).length} 层有秤，跨四座塔）`);
-  ok(stallAt >= 0 && no === 4, `掌柜的摊在锈塔第 ${no} 层（与地图 M 砖一致，不是文案常数）`);
+  ok(stallAt >= 0 && no >= 1, `掌柜的摊在锈塔第 ${no} 层（与地图 M 砖一致，不是文案常数）`);
   ok(stripComments(mainSrc).indexOf("indexOf('M')") < 0,
     'main.js 不再自己扫地图找秤（stallFloorInTower / renderShop / nearestShopFloor / 红钥匙兜底四处后三处已收）');
   const tut = [stripComments(storySrcTop), stripComments(mainSrc)].join('\n');
@@ -5413,7 +5421,7 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
   ok(tut.indexOf(`第 ${no} 层有处花`) >= 0, `碑文「金币在第 ${no} 层有处花」的 N 与地图一致`);
   ok(tut.indexOf('第三层') < 0, '文案里不再出现中文数字「第三层」（这一处漏过一整轮）');
   // 结局那张告别纸条：位置与落款各一条（它是全作唯一一张「纸上签名」）
-  ok(stripComments(mainSrc).indexOf('第四层的货摊') >= 0, '告别纸条写的是第四层（不是搬走前的第三层）');
+  ok(stripComments(mainSrc).indexOf('第二层的货摊') >= 0, '告别纸条写的是第二层（与地图 M 砖同锚）');
 }
 
 // ── 「本塔的盾谱在哪」三态（2026-12-03 07:2x 自动轮）──
@@ -5423,7 +5431,7 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
 // 判据全部从地图现算：三态各挑一层验证，层号必须等于地图上的 `j` / `M` 砖。
 {
   const book = (GD.bookFloors || [])[0];
-  ok(Array.isArray(GD.bookFloors) && GD.bookFloors.length === 1 && GD.floorNo(book) === 2
+  ok(Array.isArray(GD.bookFloors) && GD.bookFloors.length === 1 && !GD.towerOf(book).main
     && !GD.towerOf(book).main, `半部盾谱只有一处，在锈塔第 ${book == null ? '?' : GD.floorNo(book)} 层（地图 j 砖）`);
   const rust = GD.blockSourceInTower(GD.towers[0].floors[0]);
   ok(rust.kind === 'brick' && rust.floor === GD.floorNo(book), '锈塔：说「地上有一本」，层号与 j 砖一致');

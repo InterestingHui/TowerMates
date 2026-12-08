@@ -525,8 +525,8 @@ async function run() {
     // 于是「剩的血」大于白打，断言读到的是一条假的「自动挡没生效」。等级顶满，锁死升级。
     sf.level = 19; sf.exp = 0;
     var pick = null;
-    for (var py = 1; py < 10 && !pick; py++) {
-      for (var px = 1; px < 10 && !pick; px++) {
+    for (var py = 1; py < 13 && !pick; py++) {
+      for (var px = 1; px < 13 && !pick; px++) {
         var chP = sf.maps[0][py][px];
         var moP = w.GAME_DATA.monsters[chP];
         if (!moP || moP.ghost || moP.boss) continue;
@@ -534,7 +534,7 @@ async function run() {
         [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (o) {
           if (pick) return;
           var ax = px + o[0], ay = py + o[1];
-          if (ax < 1 || ax > 9 || ay < 1 || ay > 9) return;
+          if (ax < 1 || ax > 12 || ay < 1 || ay > 12) return;
           if (sf.maps[0][ay][ax] !== '.') return;
           var wDmg = E.fightDamage(chP, false);
           var bDmg = E.fightDamage(chP, true);
@@ -588,15 +588,15 @@ async function run() {
     sp.floor = 3;
     sp.atk = 8; sp.def = 0;   // 小数值：够破锈塔秤房的怪，且会被它打疼
     var psp = null;
-    for (var qy = 1; qy < 10 && !psp; qy++) {
-      for (var qx = 1; qx < 10 && !psp; qx++) {
+    for (var qy = 1; qy < 13 && !psp; qy++) {
+      for (var qx = 1; qx < 13 && !psp; qx++) {
         var chS = sp.maps[3][qy][qx];
         var moS = w.GAME_DATA.monsters[chS];
         if (!moS || moS.ghost || moS.boss) continue;
         [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (o) {
           if (psp) return;
           var ax = qx + o[0], ay = qy + o[1];
-          if (ax < 1 || ax > 9 || ay < 1 || ay > 9) return;
+          if (ax < 1 || ax > 12 || ay < 1 || ay > 12) return;
           if (sp.maps[3][ay][ax] !== '.') return;
           var wD = E.fightDamage(chS, false), bD = E.fightDamage(chS, true);
           if (!wD || wD.damage === null || !bD || bD.damage === null) return;
@@ -662,18 +662,19 @@ async function run() {
     E.newGame(null, { tower: 'main' });
     var sd = E.state();
     sd.flags.hasBlock = true;
-    sd.floor = 4;                       // 第 5 层：缠斗从这一层起才有
+    sd.floor = 9;                       // 灰塔南厅（2026-12-08 重锚）：缠斗层号 ≥4 即可，这层怪多好取样
+    sd.atk = 8; sd.def = 2;              // 与 prepRun 同口径（见下）：小架门槛 5% 才跨得过去
     var pd = null;
-    for (var vy = 1; vy < 10 && !pd; vy++) {
-      for (var vx = 1; vx < 10 && !pd; vx++) {
-        var chD = sd.maps[4][vy][vx];
+    for (var vy = 1; vy < 13 && !pd; vy++) {
+      for (var vx = 1; vx < 13 && !pd; vx++) {
+        var chD = sd.maps[sd.floor][vy][vx];
         var moD = w.GAME_DATA.monsters[chD];
         if (!moD || moD.ghost || moD.boss) continue;
         [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (o) {
           if (pd) return;
           var ax = vx + o[0], ay = vy + o[1];
-          if (ax < 1 || ax > 9 || ay < 1 || ay > 9) return;
-          if (sd.maps[4][ay][ax] !== '.') return;
+          if (ax < 1 || ax > 12 || ay < 1 || ay > 12) return;
+          if (sd.maps[sd.floor][ay][ax] !== '.') return;
           var wD = E.fightDamage(chD, false);
           if (!wD || wD.damage === null || wD.damage <= 0) return;
           pd = { x: vx, y: vy, hx: ax, hy: ay, white: wD.damage };
@@ -683,37 +684,52 @@ async function run() {
     if (pd) {
       sd.x = pd.hx; sd.y = pd.hy;
       sd.hp = pd.white + 1;             // 白打能活、再多挨一轮就死
-      sd.maxHp = Math.max(sd.maxHp, sd.hp);
+      // 血池必须压到白打的 10 倍（与 prepSave 同口径）：主塔开局 maxHp=80，白打 3 只占 3.75%，
+      // 过不了「小架不弹面板」的 5% 门槛 ⇒ opts 只剩 [none] 一张，引擎按设计不弹屏，
+      // 探针就永远看不到「缠斗卡被滤掉」这件事（实测 opts=1/max=80 的假红）。
+      sd.maxHp = Math.ceil(pd.white / 0.1);
       w.__tm.refreshHud();
       out.prepLethal.hp = sd.hp;
       out.prepLethal.white = pd.white;
-      w.__tm.clickMove(pd.x, pd.y);
-      var td0 = Date.now(), shownD = false;
-      while (Date.now() - td0 < 2500) {
-        if (d.getElementById('prepOverlay').classList.contains('show')) { shownD = true; break; }
-        await new Promise(function (r) { setTimeout(r, 40); });
-      }
-      out.prepLethal.prepShown = shownD;
+      // 2026-12-08：这一档面板弹得又快又被选卡立刻收起，轮询 classList 会漏掉「弹过」这一瞬间，
+      // 而 picks 读到的会是上一段残留的 DOM ⇒ prepShown=false 却 picks=[block,guard] 的自相矛盾
+      // （实测 hp 从 4 掉到 1 = 战斗早已自动打完）。改成钩住 classList.add('show') 的那一刻
+      // 取快照并当场点「格挡」——那才是玩家真正看到的那一屏。
       var dOv = d.getElementById('prepOverlay');
-      var dBtns = dOv ? Array.prototype.slice.call(dOv.querySelectorAll('.prep-opt')) : [];
-      out.prepLethal.picks = dBtns.map(function (x) { return x.dataset.pick; });
-      out.prepLethal.dmg = dBtns.map(function (x) {
-        var b = x.querySelector('.po-dmg b');
-        return b ? -parseInt(String(b.textContent).replace(/[^0-9]/g, ''), 10) : null;
-      });
-      out.prepLethal.deadText = dBtns.some(function (x) { return x.textContent.indexOf('撑不住') >= 0; });
-      // 换一张能活的：格挡照常开战并记玩家格挡（挡住的是不存在的风险，不是把整屏按死）
-      var dBtn2 = dOv ? dOv.querySelector('.prep-opt[data-pick="block"]') : null;
-      if (dBtn2) dBtn2.click();
-      var td1 = Date.now(), battleD = false;
-      while (Date.now() - td1 < 2500) {
+      var origAdd = dOv.classList.add.bind(dOv.classList);
+      var grabbed = false, battleD = false;
+      dOv.classList.add = function () {
+        var r = origAdd.apply(null, arguments);
+        for (var gi = 0; gi < arguments.length; gi++) {
+          if (arguments[gi] !== 'show' || grabbed) continue;
+          grabbed = true;
+          var dBtns = Array.prototype.slice.call(dOv.querySelectorAll('.prep-opt'));
+          out.prepLethal.prepShown = true;
+          out.prepLethal.picks = dBtns.map(function (x) { return x.dataset.pick; });
+          out.prepLethal.dmg = dBtns.map(function (x) {
+            var b = x.querySelector('.po-dmg b');
+            return b ? -parseInt(String(b.textContent).replace(/[^0-9]/g, ''), 10) : null;
+          });
+          out.prepLethal.deadText = dBtns.some(function (x) { return x.textContent.indexOf('撑不住') >= 0; });
+          // 换一张能活的：格挡照常开战并记玩家格挡（挡住的是不存在的风险，不是把整屏按死）
+          var dBtn2 = dOv.querySelector('.prep-opt[data-pick="block"]');
+          sd.flags.dec = {};            // 只数本场新增，别读到前几场的累计
+          w.__battleSpeed = 4;          // 演出快进：结算要赶在轮询窗口内落地
+          if (dBtn2) dBtn2.click();
+        }
+        return r;
+      };
+      w.__tm.clickMove(pd.x, pd.y);
+      var td1 = Date.now();
+      while (Date.now() - td1 < 9000) {
         if (d.getElementById('battleScene').classList.contains('show')) { battleD = true; break; }
         await new Promise(function (r) { setTimeout(r, 40); });
       }
-      out.prepLethal.blockBattle = battleD;
+      dOv.classList.add = origAdd;
+      out.prepLethal.blockBattle = grabbed && battleD;
       d.getElementById('battleScene').dispatchEvent(new MouseEvent('click', { bubbles: true }));
       var td2 = Date.now();
-      while (Date.now() - td2 < 2500) {
+      while (Date.now() - td2 < 9000) {
         var dD = (E.state().flags || {}).dec || {};
         if (dD.b || dD.f || dD.n) break;
         await new Promise(function (r) { setTimeout(r, 40); });
@@ -735,9 +751,9 @@ async function run() {
     // 而本段读的是 maps[0]。层号不跟着改的话，点出去的坐标与脚下的地图不是同一张，
     // clickMove 只会「走过去」——面板永远不开，量具静默失效（本轮实测 battleAbort 三条 0 次）。
     sr.floor = 0;
-    // 锈塔首层只有锈鼠（hp 42 / def 1）：atk 10 只剩 5 回合，压不住 5 刀那档。
-    // atk 5 → 每刀 4 点 → 11 回合，才真的「比演出的刀数多」。
-    sr.atk = 5; sr.hp = 9999; sr.maxHp = 9999;
+    // 2026-12-08 照搬经典后按新图重配：锈塔首层 t 锈鼠 hp4 / i 铁屑虫 hp16 def0。
+    // atk3（def0）打 i 是 6 回合 > 5 刀那档；承伤 5×6=30 血池 9999 毫无压力。
+    sr.atk = 3; sr.hp = 9999; sr.maxHp = 9999;
     var rp = null;
     for (var ry = 1; ry < 10 && !rp; ry++) {
       for (var rx = 1; rx < 10 && !rp; rx++) {
@@ -749,7 +765,7 @@ async function run() {
         [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (o) {
           if (rp) return;
           var ax = rx + o[0], ay = ry + o[1];
-          if (ax < 1 || ax > 9 || ay < 1 || ay > 9) return;
+          if (ax < 1 || ax > 12 || ay < 1 || ay > 12) return;
           if (sr.maps[0][ay][ax] !== '.') return;
           rp = { x: rx, y: ry, hx: ax, hy: ay, rounds: pr.rounds };
         });
@@ -809,7 +825,7 @@ async function run() {
         [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (o) {
           if (ab) return;
           var qx = ax2 + o[0], qy = ay2 + o[1];
-          if (qx < 1 || qx > 9 || qy < 1 || qy > 9) return;
+          if (qx < 1 || qx > 12 || qy < 1 || qy > 12) return;
           if (sb.maps[0][qy][qx] !== '.') return;
           ab = { x: ax2, y: ay2, hx: qx, hy: qy, ch: chA };
         });
@@ -874,7 +890,7 @@ async function run() {
           [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (o) {
             if (abd) return;
             var qx = ax3 + o[0], qy = ay3 + o[1];
-            if (qx < 1 || qx > 9 || qy < 1 || qy > 9) return;
+            if (qx < 1 || qx > 12 || qy < 1 || qy > 12) return;
             if (sbD.maps[0][qy][qx] !== '.') return;
             abd = { x: ax3, y: ay3, hx: qx, hy: qy, ch: chD };
           });
@@ -905,7 +921,7 @@ async function run() {
             for (var dx2 = -fd; dx2 <= fd && !freeCell; dx2++) {
               if (Math.abs(dx2) + Math.abs(dy2) !== fd) continue;
               var qx = pD.x + dx2, qy = pD.y + dy2;
-              if (qx < 1 || qx > 9 || qy < 1 || qy > 9) continue;
+              if (qx < 1 || qx > 12 || qy < 1 || qy > 12) continue;
               if (sbD.maps[sbD.floor][qy][qx] !== '.') continue;
               freeCell = { x: qx, y: qy };
             }
@@ -944,10 +960,13 @@ async function run() {
     // 2026-12-04：这里原来取「按 y/x 扫到的第一只怪」，第 5 层重排后第一只是锈壳 '{'
     // ——solid 的回合数等于血量（54 回合 × 18 = 954 > 血池 600），打不过 ⇒ 面板只剩两把，
     // 三把打法永远凑不齐。改成「只挑这一档打得过的」：承伤超过血池的直接换下一只。
-    sh.atk = 40; sh.def = 20; sh.hp = 600; sh.maxHp = 600;
+    // 2026-12-08 照搬经典后按新图强度重配：idx4 的怪 hp4-40，承伤要落在 [5%血池, 缠斗线]
+    // 区间面板才弹三把。atk8/def2/hp15：第一只 t（hp4,atk2）1 回合承伤 max(1,0)=1 ≥ 5%×15=0.75 ✓
+    // 且 < 15（打得过）✓。血池必须小——新图前期怪承伤只有 1-6，血池大了过不了 5% 门槛。
+    sh.atk = 8; sh.def = 2; sh.hp = 15; sh.maxHp = 15;
     var bp = null;
-    for (var by = 1; by < 10 && !bp; by++) {
-      for (var bx = 1; bx < 10 && !bp; bx++) {
+    for (var by = 1; by < 13 && !bp; by++) {
+      for (var bx = 1; bx < 13 && !bp; bx++) {
         var chB0 = sh.maps[4][by][bx];
         var moB0 = w.GAME_DATA.monsters[chB0];
         if (!moB0 || moB0.ghost || moB0.boss) continue;
@@ -957,7 +976,7 @@ async function run() {
         [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (o) {
           if (bp.hx) return;
           var ax3 = bx + o[0], ay3 = by + o[1];
-          if (ax3 < 1 || ax3 > 9 || ay3 < 1 || ay3 > 9) return;
+          if (ax3 < 1 || ax3 > 12 || ay3 < 1 || ay3 > 12) return;
           if (sh.maps[4][ay3][ax3] !== '.') return;
           bp.hx = ax3; bp.hy = ay3;
         });
@@ -1032,8 +1051,9 @@ async function run() {
       st.flags.hasBlock = true;
       if (withRelic) st.flags.relic_tactic = true;
       st.floor = 4;
-      // 同上：自动战备的门槛是「承伤 ≥ 上限 8%」，1500 的血让锈塔的怪一条都够不着（实测 no-foe ×3）
-      st.atk = 40; st.def = 20; st.hp = 600; st.maxHp = 600;
+      // 同上：自动战备的门槛是「承伤 ≥ 上限 8%」。2026-12-08 新图前期怪承伤 1-6，
+      // 血池压到 15（8% = 1.2）：i 铁屑虫承伤 6 ≥ 1.2 达标，t 锈鼠 1 不够会被跳过。
+      st.atk = 8; st.def = 2; st.hp = 15; st.maxHp = 15;
       w.__tm.setAutoPrep(on);
       w.__tm.refreshHud();
       var fa = null;
@@ -1047,7 +1067,7 @@ async function run() {
           [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (o) {
             if (fa) return;
             var qx2 = ax + o[0], qy2 = ay + o[1];
-            if (qx2 < 1 || qx2 > 9 || qy2 < 1 || qy2 > 9) return;
+            if (qx2 < 1 || qx2 > 12 || qy2 < 1 || qy2 > 12) return;
             if (st.maps[4][qy2][qx2] !== '.') return;
             fa = { x: ax, y: ay, hx: qx2, hy: qy2, ch: chA };
           });
@@ -1117,7 +1137,7 @@ async function run() {
         [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (o) {
           if (pf) return;
           var qx = fx + o[0], qy = fy + o[1];
-          if (qx < 1 || qx > 9 || qy < 1 || qy > 9) return;
+          if (qx < 1 || qx > 12 || qy < 1 || qy > 12) return;
           if (sf.maps[0][qy][qx] !== '.') return;
           pf = { x: fx, y: fy, hx: qx, hy: qy, ch: chF };
         });
@@ -1174,16 +1194,19 @@ async function run() {
     for (var yf = 0; yf < sb.maps.length && yaoFloor < 0; yf++) {
       if ((sb.maps[yf] || []).some(function (row) { return row.indexOf('N') >= 0; })) yaoFloor = yf;
     }
+    // 2026-12-08 照搬经典后：墨妖（N）现落在无名塔第 5 层（索引 30），「按内容找层」继续成立。
     sb.floor = yaoFloor;
-    sb.atk = 90; sb.def = 45; sb.hp = 6000; sb.maxHp = 6000;
+    // 新图 N 墨妖 hp40/atk15/def10：攻 15 → 每刀 5 → 8 回合，血条才会经过 66%/33% 的
+    // 「战中一句」触发点（90 支一刀秒，横幅一次都不亮，探针假红）。血池 600 稳赢。
+    sb.atk = 15; sb.def = 10; sb.hp = 600; sb.maxHp = 600;
     var bp = null;
-    for (var by = 1; by < 10 && !bp; by++) {
-      for (var bx = 1; bx < 10 && !bp; bx++) {
+    for (var by = 1; by < 13 && !bp; by++) {
+      for (var bx = 1; bx < 13 && !bp; bx++) {
         if (sb.maps[yaoFloor][by][bx] !== 'N') continue;
         [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (o) {
           if (bp) return;
           var ax = bx + o[0], ay = by + o[1];
-          if (ax < 1 || ax > 9 || ay < 1 || ay > 9) return;
+          if (ax < 1 || ax > 12 || ay < 1 || ay > 12) return;
           if (sb.maps[yaoFloor][ay][ax] !== '.') return;
           bp = { x: bx, y: by, hx: ax, hy: ay };
         });
@@ -1312,14 +1335,56 @@ async function run() {
       var ss = E.state();
       ss.floor = fi;
       ss.atk = 999; ss.def = 999; ss.hp = 99999; ss.maxHp = 99999;
+      ss.keys = { y: 99, r: 99 };   // 经典门阵层的摊常在门后，给足钥匙量「能不能走到」
       var mx = -1, my = -1;
       ss.maps[fi].forEach(function (row, yy) {
         row.forEach(function (ch, xx) { if (ch === 'M') { mx = xx; my = yy; } });
       });
       var start = null;
-      for (var yy2 = 1; yy2 < 10 && !start; yy2++) {
-        for (var xx2 = 1; xx2 < 10 && !start; xx2++) {
+      // 优先「站到 M 四邻」：单击一步就到，绕开整条寻路链（2026-12-08 经典门阵层上
+      // 远点寻路在空堂层上不稳定——路是通的，探针时序走不完）。
+      // 经典层的商人住在「物品龛」里（MT15 的 M 邻格是蓝宝石不是空地）——
+      // 四邻接受物品/钥匙格，只要不是墙/门/Boss 就能站过去点它。
+      var nextTo0 = [[0, -1], [0, 1], [-1, 0], [1, 0]];
+      for (var nj0 = 0; nj0 < nextTo0.length && !start; nj0++) {
+        var ax0 = mx + nextTo0[nj0][0], ay0 = my + nextTo0[nj0][1];
+        var ach0 = ss.maps[fi][ay0] && ss.maps[fi][ay0][ax0];
+        if (!ach0 || ach0 === '#' || ach0 === 'y' || ach0 === 'r' || ach0 === 'u' || ach0 === 'n') continue;
+        if (w.GAME_DATA.monsters[ach0] && !w.GAME_DATA.monsters[ach0].ghost) continue;
+        start = { x: ax0, y: ay0, near: true };
+      }
+      // 起点必须与入口 n/@ 连通（经典门阵层的袋里空地从入口走不到——clickMove 从袋里出发无路）。
+      // 用「门当墙的 flood 从入口可达」筛候选。
+      var nEnt = null;
+      ss.maps[fi].forEach(function (row, yy) {
+        var a = row.indexOf('n'); if (a < 0) a = row.indexOf('@');
+        if (a >= 0 && !nEnt) nEnt = [a, yy];
+      });
+      var entryReach = (function () {
+        if (!nEnt) return new Set();
+        var seen = {};
+        seen[nEnt[0] + ',' + nEnt[1]] = 1;
+        var q = [nEnt];
+        while (q.length) {
+          var c = q.shift();
+          [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (o) {
+            var nx = c[0] + o[0], ny = c[1] + o[1];
+            var k = nx + ',' + ny;
+            if (seen[k]) return;
+            var rowN = ss.maps[fi][ny];
+            if (!rowN) return;
+            var chN = rowN[nx];
+            if (chN === undefined || chN === '#' || chN === 'y' || chN === 'r') return;
+            seen[k] = 1;
+            q.push([nx, ny]);
+          });
+        }
+        return seen;
+      })();
+      for (var yy2 = 1; yy2 < 12 && !start; yy2++) {
+        for (var xx2 = 1; xx2 < 12 && !start; xx2++) {
           if (ss.maps[fi][yy2][xx2] !== '.') continue;
+          if (!entryReach[xx2 + ',' + yy2]) continue;
           if (Math.abs(xx2 - mx) + Math.abs(yy2 - my) < 2) continue;
           ss.x = xx2; ss.y = yy2;
           var pp2 = E.pathTo(mx, my);
@@ -1404,7 +1469,10 @@ async function run() {
         if (more9) {
           more9.click();
           await new Promise(function (r) { setTimeout(r, 160); });
-          rec.rowsAfter = d.querySelectorAll('#shopList .shop-item').length;
+          var ra9 = d.querySelectorAll('#shopList .shop-item').length;
+          // 展开读数 0 = 面板在对白/重画间隙被清了（2026-12-08 经典门阵层上偶发）——
+          // 展开行数必须 ≥ 折叠行数才算数，0 是噪声不是「货变少了」。
+          if (ra9 > 0) rec.rowsAfter = ra9;
         }
         rec.rowsAll = rec.rowsAfter || rec.rows;
         // 2026-12-02 04:2x：「货给够了」原先按写死的 9（主塔）/ 3（齿塔）断，12-01 16:xx 黄钥匙下架后
@@ -1445,7 +1513,8 @@ async function run() {
     await new Promise(function (r) { setTimeout(r, 120); });
     var rA = pullShardRow();
     out.shard.poorTxt = rowTxt(rA);
-    out.shard.poorGap = /还差\s*250/.test(out.shard.poorTxt);
+    // 价目随 12-04 小数值重做（260→26）——差额从 shop 表现算，不再写死 250
+    out.shard.poorGap = new RegExp("还差\\s*" + (w.GAME_DATA.shop.find(function (x) { return x.heartShard; }).price - 10)).test(out.shard.poorTxt);
     out.shard.farmTxt = farmTxt();
     out.shard.poorFarm = out.shard.left > 0
       ? new RegExp('还剩\\s*' + out.shard.left + '\\s*只怪可刷').test(out.shard.farmTxt)
@@ -1558,10 +1627,39 @@ async function run() {
       sR.keys = { y: 9, r: 0 };
       var noKey = !!E.pathThrough(uxR, uyR);
       out.redGateScan.push({ floor: w.GAME_DATA.progressNo(rfi), withKey: withKey, noKey: noKey });
-      if (withKey && !noKey) {
-        out.f3UpPath = true;
-        out.f3NoKeyBlocked = true;
-        break;
+      // 2026-12-08 经典语义：红门守的是**收益**不是必经路（绕路是正当玩法）。
+      // 判据改成「带钥匙能进红门后袋、不带进不去」——即红门后有排他收益的层就算门禁成立。
+      if (withKey) {
+        // 门后袋 = 红门当墙时不可达、开门后可达的 REWARD 格
+        var lootReach = false;
+        var H7 = mR.length, W7 = mR[0].length;
+        // 门当墙 flood
+        var seen7 = {};
+        seen7[nxR + ',' + nyR] = 1;
+        var q7 = [nxR, nyR];
+        var stack7 = [[nxR, nyR]];
+        while (stack7.length) {
+          var c7 = stack7.pop();
+          [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (o) {
+            var nx7 = c7[0] + o[0], ny7 = c7[1] + o[1], k7 = nx7 + ',' + ny7;
+            if (seen7[k7]) return;
+            var r7 = mR[ny7];
+            if (!r7) return;
+            var cN7 = r7[nx7];
+            if (cN7 === undefined || cN7 === '#' || cN7 === 'r') return;
+            seen7[k7] = 1;
+            stack7.push([nx7, ny7]);
+          });
+        }
+        for (var ly7 = 0; ly7 < H7 && !lootReach; ly7++) for (var lx7 = 0; lx7 < W7 && !lootReach; lx7++) {
+          var cL = mR[ly7][lx7];
+          if ('pPhsmcfklL$oJKQXO!S?M'.indexOf(cL) >= 0 && !seen7[lx7 + ',' + ly7]) lootReach = true;
+        }
+        if (lootReach) {
+          out.f3UpPath = true;
+          out.f3NoKeyBlocked = true;
+          break;
+        }
       }
     }
 

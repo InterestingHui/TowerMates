@@ -164,7 +164,10 @@
   const READ_MID_CHARS = 26, READ_LONG_CHARS = 42;
   const readMs = (text) => {
     const n = [...(text || '')].length;
-    return hintMs(n > READ_LONG_CHARS ? READ_LONG : n > READ_MID_CHARS ? READ_MID : READ_SHORT);
+    // 2026-12-08：经典导入后最长 tip 到 99 字——LONG 档封顶 6600 只够读 55 字，
+    // 超长的按 120ms/字线性放宽（8 字/秒的阅读基准，量具按这个数验收）。
+    if (n > READ_LONG_CHARS) return hintMs(Math.max(READ_LONG, n * 120));
+    return hintMs(n > READ_MID_CHARS ? READ_MID : READ_SHORT);
   };
   // 走路节奏：两套基准按入口的操作方式定（点击连走 105 / 键盘连按 95），
   // 开「快速模式」时一起收——不然打架压到 1.1s、走路还是老速度，刷层的手感全断在移动上。
@@ -937,6 +940,14 @@
       // 纯导航点击（立誓页「换一座塔」这类）：只确认「这一下收到了」，没有音高走向。
       // 2026-11-28 补：这名字一直在源码里用、表里却没有 ⇒ 永久静音（同 11-15 的 'open'）。
       click: () => beep(520, 0.03, 'square', 0.022),
+      // 2026-12-08 即时反馈分级三连：
+      // coin：金币落袋——两个短高音叮叮（880→1320），像硬币碰在一起
+      coin: () => { beep(880, 0.05, 'triangle', 0.04); beep(1318, 0.09, 'triangle', 0.03, null, 0.05); },
+      // gem：宝石入怀——一声上滑的亮音（660→1180），比金币更「值钱」的听感
+      gem: () => beep(660, 0.12, 'sine', 0.045, 1180),
+      // clear：这一层清干净了——三音上行收尾（523/659/784），比 level 短、比 pick 长，
+      // 语义是「账结清了」而不是「变强了」（level 的和弦仍是全游戏唯一的成长音）
+      clear: () => { beep(523, 0.09, 'triangle', 0.038); beep(659, 0.09, 'triangle', 0.036, null, 0.09); beep(784, 0.16, 'triangle', 0.034, null, 0.18); },
     };
     return {
       play(n) { if (map[n]) map[n](); },
@@ -4524,9 +4535,9 @@
     // 玩家照着「第三层」找过去是一层空屋）②落款用称呼不用真名（12-01 定的「纸面不出现真名」，
     // 这张纸条是全作唯一一处「纸上签名」，漏改就等于给真名开了后门；main.js 这一层当时整层没扫到）。
     const scaleNote = s.ending === 'true' && s.flags.relic_edge
-      ? '下塔的时候，第四层的货摊已经空了。铜盘里压着最后一张纸条，字迹是掌柜的：「他说过要带我去塔顶看看。我没等到他，等到了你。——掌柜」'
+      ? '下塔的时候，第二层的货摊已经空了。铜盘里压着最后一张纸条，字迹是掌柜的：「他说过要带我去塔顶看看。我没等到他，等到了你。——掌柜」'
       : s.ending === 'true'
-        ? '下塔的时候，第四层的货摊已经空了。铜盘里压着最后一张纸条，字迹是掌柜的：「账清了。后头的路，自己走稳。——掌柜」'
+        ? '下塔的时候，第二层的货摊已经空了。铜盘里压着最后一张纸条，字迹是掌柜的：「账清了。后头的路，自己走稳。——掌柜」'
         : '';
     if (scaleNote) {
       const epi = $('endEpi');
@@ -5431,9 +5442,44 @@
         Achievements.evaluate('relic', Engine.state(), notifyAchievement);
         if (ev.story) playStory(ev.story);
         break;
-      case 'pickup':
-        Sound.play('pick');
-        Renderer.addFloat(ev.short || ev.msg, Engine.state().x * T + T / 2, Engine.state().y * T, '#9fe8b0');
+      case 'pickup': {
+        // 2026-12-08 即时反馈分级（用户：增强及时反馈，让用户不间断地爽）：
+        // 拾取不再是一个音效走天下——金币/宝石/药水/钥匙各有各的声音与粒子颜色，
+        // 「捡到什么」听声就能分辨，颜色与飘字同色（视觉听觉同源）。
+        const sP = Engine.state();
+        const msgP = ev.msg || '';
+        const atP = [sP.x * T + T / 2, sP.y * T];
+        const gemBurst = (colors) => !REDUCED() && Renderer.burst(atP[0], atP[1] + T / 2, {
+          count: 10, colors, speed: 95, life: [350, 700], size: [1.5, 3.5],
+        });
+        if (/金币/.test(msgP)) {
+          Sound.play('coin');
+          gemBurst(['#ffe08a', '#e8c46a', '#fff4d6']);
+          Renderer.addFloat(ev.short || '+💰', atP[0], atP[1], '#e8c46a');
+        } else if (/红宝石/.test(msgP)) {
+          Sound.play('gem');
+          gemBurst(['#ff8f8f', '#d83a3a', '#ffb3b3']);
+          Renderer.addFloat(ev.short || '攻+', atP[0], atP[1], '#ff8f8f');
+        } else if (/蓝宝石/.test(msgP)) {
+          Sound.play('gem');
+          gemBurst(['#9fd8ff', '#3a6fd8', '#cfe6ff']);
+          Renderer.addFloat(ev.short || '防+', atP[0], atP[1], '#9fd8ff');
+        } else if (/宝石/.test(msgP)) {
+          Sound.play('gem');
+          gemBurst(['#ffe08a', '#9fd8ff', '#ffb3e0']);
+          Renderer.addFloat(ev.short || ev.msg, atP[0], atP[1], '#ffd27d');
+        } else if (/生命 \+/.test(msgP)) {
+          Sound.play('heal');
+          gemBurst(['#6fe3a0', '#b8ffd9']);
+          Renderer.addFloat(ev.short || '+❤', atP[0], atP[1], '#6fe3a0');
+        } else if (/钥匙/.test(msgP)) {
+          Sound.play('pick');
+          gemBurst(['#ffd27d', '#c9a23a']);
+          Renderer.addFloat(ev.short || '+🔑', atP[0], atP[1], '#ffd27d');
+        } else {
+          Sound.play('pick');
+          Renderer.addFloat(ev.short || ev.msg, atP[0], atP[1], '#9fe8b0');
+        }
         log(ev.msg, ev.good === false ? 'warn' : 'good');
         // 学会格挡：先播盾谱小传，接长明的用法教学（老玩家读过的不再复读）
         if (ev.blockLearned) {
@@ -5449,7 +5495,22 @@
         }
         // 一袋金币：第六位勇者留的过路费，播一行来历
         if (ev.story === 'coinBagLore') playStory(ev.story);
+        // 层清空提示（2026-12-08 即时反馈）：这一层的怪与可拾取物全部归零时，
+        // 画面中心一记轻脉冲 + 「清净了」飘字——上一层的账结清了，往下走。
+        // 只报一次（本层 flags 记账），不弹面板不打断。
+        try {
+          const stC = Engine.state();
+          if (stC && !stC.flags['clearFx_f' + stC.floor]
+            && Engine.floorMonsterCount() === 0 && Engine.floorPickupCount() === 0) {
+            stC.flags['clearFx_f' + stC.floor] = true;
+            Engine.saveSoon();
+            if (!REDUCED()) Renderer.pulse();
+            Renderer.addFloat('——清净了——', stC.x * TN() + TN() / 2, stC.y * TN() - TN(), '#ffe08a', true);
+            Sound.play('clear');
+          }
+        } catch (e) {}
         break;
+      }
       case 'altar':
         openAltar();
         break;

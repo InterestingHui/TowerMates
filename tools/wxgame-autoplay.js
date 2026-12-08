@@ -96,28 +96,32 @@ const TARGETS = {
     }
     if (!ready) throw new Error('H5 没起来');
 
-    // 开一局：走「玩家真实点击」那条路——实测 __tm 那套钩子有时点不动卡牌，
-    // 而 DOM 上的 .click() 一定触发同一批监听器（标题→选塔→立誓→开局）。
-    await E(`(function(){ localStorage.clear(); const b=document.getElementById('btnNew'); if(b) b.click(); return 'title'; })()`);
-    await sleep(800);
-    await E(`(function(){ const c=document.querySelector('.tw-card[data-id="rust"]'); if(c) c.click(); return 'tower'; })()`);
-    await sleep(800);
-    await E(`(function(){ const c=document.querySelector('#vowCards .vow-card[data-vow]') || document.querySelector('#vowCards .vow-card'); if(c) c.click(); return 'vow'; })()`);
-    await sleep(2000);
-    // 把挡路的浮层（塔门/立誓/对白）统统关掉：这一步只为了能走路，不影响游戏逻辑
-    for (let i = 0; i < 12; i++) {
-      const left = await E(`JSON.stringify(Array.from(document.querySelectorAll('.overlay.show')).map(e=>e.id))`);
-      if (left === '[]') break;
-      await E(`(function(){
-        const d=document.getElementById('dialogOverlay');
-        if (d && d.classList.contains('show')) { d.click(); return 'd'; }
-        document.querySelectorAll('.overlay.show').forEach(function(e){ e.classList.remove('show'); });
-        return 'clear';
-      })()`);
-      await sleep(250);
+    // 开一局：**先清档再重载**。之前直接 clear 后点开局，内存里还挂着上一局的 state，
+    // 塔门浮层会被「不是新局」的分支重新挂上 show，人就一步也走不动（卡了半天的真凶）。
+    const nav = async () => {
+      await send('Page.navigate', { url: 'file:///' + path.join(ROOT, 'index.html').replace(/\\/g, '/') });
+      await sleep(4200);
+    };
+    await E('localStorage.clear()');
+    await nav();
+    let ok = false;
+    for (let i = 0; i < 40 && !ok; i++) {
+      await sleep(200);
+      ok = await E('!!(window.__tm && window.__tm.act)').catch(() => false);
     }
-    const posNow = await E(`(function(){const s=Engine.state();return s?JSON.stringify([s.x,s.y,s.floor]):'null'})()`);
-    console.log('  开局位置', posNow);
+    if (!ok) throw new Error('H5 没起来');
+
+    await E(`(function(){ const b=document.getElementById('btnNew'); if(b) b.click(); return 'title'; })()`);
+    await sleep(700);
+    await E(`(function(){ const c=document.querySelector('.tw-card[data-id="rust"]'); if(c) c.click(); return 'tower'; })()`);
+    await sleep(700);
+    await E(`(function(){
+      const cards = Array.from(document.querySelectorAll('#vowCards .vow-card'));
+      const c = cards.find((x) => !/locked|shelf/.test(x.className)) || cards[0];
+      if (c) c.click();
+      return c ? 'vow:' + c.dataset.vow : 'no-vow';
+    })()`);
+    await sleep(1800);
 
     const got = {};
     const bake = (() => { try { return require(path.join(PKG, 'screen-bake.js')); } catch (e) { return {}; } })();

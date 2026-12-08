@@ -16,8 +16,15 @@ Math.random = () => {
 require('../js/data.js');
 const D = global.GAME_DATA;
 // 2026-11-30 竖屏长方形化：棋盘 9×15（列 × 行）
-const COLS = 11;
-const ROWS = 15;
+// 尺寸不再写死（2026-12-08 照搬经典魔塔）：地图自带宽高，跑层前从 data 读。
+// 旧世界 11×15、经典 13×13 都能跑——引擎 useMap() 同一套口径。
+let COLS = 11;
+let ROWS = 15;
+function syncDims() {
+  const m = D.floors[s.floor].map;
+  COLS = m[0].length;
+  ROWS = m.length;
+}
 const USE_RELIC = !process.argv.includes('--no-relic');
 const USE_BLOCK = !process.argv.includes('--no-block');
 // 避战流：只打「为了上楼/见公主必经」的怪，其余绕开——用来验证决战余裕 S 档是否真的可达
@@ -95,7 +102,8 @@ const NO_EVENT = false;
 function placeEntry(t) {
   const m = s.maps[t.floors[0]];
   const ch = t.main ? '@' : 'n';
-  for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
+  const H = m.length, W = m[0].length;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     if (m[y][x] === ch) { s.x = x; s.y = y; return; }
   }
   s.x = 1; s.y = 1;
@@ -412,6 +420,7 @@ function bfs() {
 
 function floorLoop(fi) {
   console.log(`\n—— 第 ${fi + 1} 层 ${D.floors[fi].name} ——`);
+  syncDims();   // 每层同步地图宽高（13×13 / 11×15 混跑）
   // 商店层（M）：低血先补药——与玩家真实行为同口径，把补给计入承伤模型
   if (D.floors[fi].map.join('').includes('M') && s.hp < s.maxHp * 0.55) healAtShop();
   // 最终 Boss 层：真实玩家会在最后一战前把血补满（不会卡 60% 阈值）。
@@ -601,6 +610,16 @@ function floorLoop(fi) {
     if (s.hp <= 0) { console.log('  ☠ 死亡'); return false; }
   }
   const cells = bfs();
+  // 隐藏门层（2026-12-08）：主塔倒数第二层没有 u——打完碑魔后引擎 revealCore 才在
+  // gate 落点生成窄梯。sim 与引擎同口径：碑魔已倒（地图上没有 U）且本层带 gate ⇒ 补 u。
+  const fl0 = D.floors[s.floor];
+  if (fl0 && fl0.hiddenGate && Array.isArray(fl0.gate)
+    && !s.maps[s.floor].some((row) => row.includes('U'))) {
+    const [gx, gy] = fl0.gate;
+    if (s.maps[s.floor][gy][gx] !== 'u') s.maps[s.floor][gy][gx] = 'u';
+    const c2 = bfs();
+    if (c2.length) cells.push(...c2);
+  }
   const hasUp = cells.some(([x, y]) => s.maps[s.floor][y][x] === 'u');
   const hasWin = cells.some(([x, y]) => s.maps[s.floor][y][x] === 'T');
   console.log(`  结束：HP ${s.hp}/${s.maxHp} ATK ${s.atk} DEF ${s.def} 金 ${s.gold} Lv.${s.level} keys=${JSON.stringify(s.keys)}`);

@@ -260,7 +260,7 @@ const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'tm-ui-'));
   ok(out.shard && out.shard.poorFarm === true, '锁芯碎片：告诉玩家本层还剩几只怪可刷（清空时指路下层）');
   ok(out.shard && out.shard.poorNoRawMark === true && out.shard.poorDisabled === true, '商店小字加粗真渲染（无裸星号）且买不起时按钮置灰');
   ok(out.shard && out.shard.anyRawMark === false, '整张货架的小字都不漏裸星号（重点走富文本渲染）');
-  ok(out.shard && out.shard.richEnabled === true && out.shard.bought === true && out.shard.goldAfter === 40, '钱够可以买下碎片并扣 260（唯一）');
+  ok(out.shard && out.shard.richEnabled === true && out.shard.bought === true && out.shard.goldAfter === 274, '钱够可以买下碎片并按价扣款（300 − 26 价目；价目重做时这里与 shop 表一起改）');
   ok(out.shard && out.shard.ownedDisabled === true && out.shard.emptyHint === true, '买完变「已拥有」置灰；清空层提示回下层找钱');
   ok(out.f3UpPath === true, '带红钥匙时能走到上楼点（红门那层）');
   ok(out.f3NoKeyBlocked === true, '没有红钥匙时红门真的挡住上楼（门禁不再是摆设）');

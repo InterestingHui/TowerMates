@@ -569,6 +569,8 @@
     const box = node();
     if (!box) return;
     cur = sceneId;
+    // 记下当前是哪一幕：小游戏那边 canvas 画不了 SVG，要按这个 id 去取预烘好的位图
+    try { box.dataset.scene = sceneId; } catch (e) {}
     const seq = ++paintSeq;
     clearTimeout(holdTimer);
     // 这一屏的 CG 还在路上 → 先压暗再等（2026-11-29 用户报障「开局先出老的，几秒后才替换」）：
