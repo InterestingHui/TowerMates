@@ -2376,7 +2376,9 @@
           // 2026-12-03 复核：第 1 层的教学人（原薇洛、现老者）说「主塔的秤上有面镜子」，可主塔第一台秤
           // 在塔内第 4 层（进度 30），
           // 门厅到那儿还有三层。老者在门厅再指一次，把「主塔」落实到「这塔里的秤」。
-          ["\u8001\u8005", "\u9053\u53E3\u90A3\u4F4D\u8001\u4EBA\u8DDF\u4F60\u8BF4\u8FC7\u955C\u5B50\u5427\u2014\u2014\u90A3\u5C31\u662F\u6211\u3002\u8FD9\u5854\u91CC\u7684\u79E4\u4E0A\u6709\u3002\u5341\u679A\u91D1\u5E01\uFF0C\u4E0D\u7B97\u4FBF\u5B9C\uFF0C\u53EF\u6BD4\u8D77\u778E\u649E\uFF0C\u503C\u3002", "calm"]
+          // 2026-12-08 二次改口：矮塔旧秤 2026-12-08 起也卖镜子（TOWER_SHOP_IDS 加 codex），
+          // 正常玩家在锈塔第 2 层就该买上了——这句从「指路」改成「查作业」。
+          ["\u8001\u8005", "\u9053\u53E3\u90A3\u4F4D\u8001\u4EBA\u8DDF\u4F60\u8BF4\u8FC7\u955C\u5B50\u5427\u2014\u2014\u90A3\u5C31\u662F\u6211\u3002\u9508\u5854\u7B2C\u4E8C\u5C42\u7684\u79E4\u4E0A\u5C31\u6709\uFF0C\u5341\u679A\u91D1\u5E01\u3002\u8FD8\u6CA1\u4E70\u7684\u8BDD\uFF0C\u8FD9\u53F0\u79E4\u4E0A\u4E5F\u6302\u7740\u3002", "calm"]
         ],
         // ---------- 锈塔 · 秤房：钱在这座塔里的分量 ----------
         // 2026-11-30 加练·叙事：原文是「密道往上，是塔的另一半／六层是锁身，六层是锁梁」——
@@ -2397,7 +2399,7 @@
           // 2026-12-03 用户：「这些话都有点故弄玄虚了，不要搞这么复杂」。原句是两句排比+一句判词
           // （「镇上的人以为…其实最要紧的是…什么都称得出，就是称不出人命」），读着像旁白在替他说话。
           // 改成他自己会说的实话：谁在卖、卖什么、钱从哪来。
-          ["\u8001\u8005", "\u5B88\u79E4\u7684\u662F\u638C\u67DC\u3002\u836F\u3001\u653B\u3001\u9632\u90FD\u4ECE\u4ED6\u90A3\u513F\u4E70\uFF0C\u94B1\u662F\u6253\u602A\u6389\u7684\uFF0C\u522B\u4E00\u6B21\u82B1\u5149\u3002", "calm"],
+          ["\u8001\u8005", "\u5B88\u79E4\u7684\u662F\u638C\u67DC\u3002\u836F\u3001\u653B\u3001\u9632\u90FD\u4ECE\u4ED6\u90A3\u513F\u4E70\uFF0C**\u53CC\u5385\u90A3\u53F0\u79E4\u8FD8\u6302\u7740\u7AA5\u63A2\u4E4B\u955C**\u2014\u2014\u94B1\u662F\u6253\u602A\u6389\u7684\uFF0C\u522B\u4E00\u6B21\u82B1\u5149\u3002", "calm"],
           // 2026-12-03 复核：原句「称自己那一笔，称了八十年也没称平」是掌柜的私事，老者不该替他说。
           // 改成只说他知道的：掌柜是谁的人、为什么在这儿。私事留给掌柜自己在 merchant 里讲。
           // 同一轮：原句「第八位勇者留下的军需官…他的主子没能走完，他就守在这杆秤后面，等一个能走完的」——
@@ -2493,7 +2495,8 @@
           ["\u638C\u67DC", "\u4F60\u8FD9\u8EAB\u884C\u5934\u2026\u2026\u81EA\u5DF1\u5E26\u7684\uFF1F\u4E00\u628A\u6CA1\u5F00\u5203\u7684\u94C1\u5251\uFF0C\u5C31\u6562\u4E00\u4E2A\u4EBA\u8FDB\u6765\u6551\u4EBA\u3002", "tired"],
           // 2026-12-03 复核：矮塔的旧秤只卖药/攻/防，镜子在主塔（engine TOWER_SHOP_IDS）。原文「货就这些：钥匙、
           // 力量训练、护甲强化，还有一面窥探之镜」把主塔的货说成了这台摊的货。改成只说这台摊真有的。
-          ["\u638C\u67DC", "\u77EE\u5854\u91CC\u6211\u8FD9\u79E4\u53EA\u6302\u4E09\u6837\uFF1A\u836F\u6C34\u3001\u529B\u91CF\u8BAD\u7EC3\u3001\u62A4\u7532\u5F3A\u5316\u3002\u522B\u7684\u5728\u4E3B\u5854\u2014\u2014\u90A3\u513F\u79E4\u591A\uFF0C\u8D27\u4E5F\u5168\u3002", "calm"],
+          // 2026-12-08：镜子 2026-12-08 起也上矮塔货架（TOWER_SHOP_IDS 加 codex，用户要求第 2 层就买得到）。
+          ["\u638C\u67DC", "\u77EE\u5854\u91CC\u6211\u8FD9\u79E4\u6302\u56DB\u6837\uFF1A\u836F\u6C34\u3001\u529B\u91CF\u8BAD\u7EC3\u3001\u62A4\u7532\u5F3A\u5316\uFF0C\u8FD8\u6709\u4E00\u9762\u7AA5\u63A2\u4E4B\u955C\u3002\u522B\u7684\u5728\u4E3B\u5854\u2014\u2014\u90A3\u513F\u79E4\u591A\uFF0C\u8D27\u4E5F\u5168\u3002", "calm"],
           ["\u638C\u67DC", "\u94B1\u5728\u8FD9\u513F\u6CA1\u7528\u3002\u6D3B\u7740\u51FA\u53BB\uFF0C\u624D\u6709\u7528\u3002", "warm"]
         ],
         // ---------- 空廊里的第二副货摊 ----------
@@ -2514,7 +2517,7 @@
         merchant4: [
           ["", "\u56DB\u9053\u9501\u90FD\u5728\u697C\u4E0A\u3002\u9501\u5E95\u4E0B\u6446\u7740\u4E00\u526F\u8D27\u644A\u2014\u2014\u8FD9\u4E0D\u5408\u7406\uFF0C\u4F46\u4ED6\u4ECE\u6765\u4E0D\u8BB2\u7406\uFF0C\u53EA\u8BB2\u79E4\u3002"],
           ["", "\u7EB8\u6761\u53EA\u6709\u4E00\u884C\uFF1A\u300C\u6700\u540E\u4E00\u6279\u8D27\u3002\u4E70\u4E0D\u4E70\uFF0C\u4F60\u90FD\u8981\u8FDB\u90A3\u6247\u95E8\u4E86\u3002\u300D"],
-          ["", "\u644A\u89D2\u53E6\u538B\u7740\u4E00\u5F20\u5C0F\u6761\uFF1A\u300C\u9053\u53E3\u90A3\u8001\u4EBA\u8BF4\u7684\u90A3\u9762\u955C\u5B50\uFF0C\u5C31\u5728\u8FD9\u644A\u4E0A\u3002\u5341\u91D1\u3002\u7167\u4E00\u773C\uFF0C\u602A\u7684\u8840\u653B\u9632\u5168\u5199\u7740\u3002\u300D"],
+          ["", "\u644A\u89D2\u53E6\u538B\u7740\u4E00\u5F20\u5C0F\u6761\uFF1A\u300C\u9508\u5854\u7B2C\u4E8C\u5C42\u90A3\u53F0\u79E4\u4E0A\u6302\u7740\u9053\u53E3\u8001\u4EBA\u8BF4\u7684\u955C\u5B50\u3002\u8D70\u5230\u8FD9\u513F\u8FD8\u6CA1\u4E70\u7684\u8BDD\u2014\u2014\u8FD9\u53F0\u79E4\u4E0A\u4E5F\u6709\u4E00\u9762\u3002\u5341\u91D1\u3002\u300D"],
           ["", "\u94DC\u76D8\u91CC\u7684\u91D1\u5E01\u6392\u6210\u4E86\u4E00\u884C\uFF0C\u50CF\u63D0\u524D\u66FF\u4F60\u6570\u597D\u4E86\u4F59\u6570\u3002"]
         ],
         // ---------- 承：第八位勇者的断剑（无名塔第 5 层「第一道锁」拾取——他倒下的地方） ----------
@@ -2571,6 +2574,14 @@
           ["", "\u5E03\u888B\u662F\u522B\u4EBA\u7684\u3002\u53E3\u5B50\u4E0A\u7684\u7ED3\u6CA1\u89E3\u5F00\uFF0C\u7EF3\u5934\u78E8\u5F97\u53D1\u4EAE\u2014\u2014\u6709\u4EBA\u62CE\u7740\u5B83\u8D70\u5230\u8FD9\u513F\uFF0C\u518D\u6CA1\u5F80\u4E0A\u8D70\u3002"],
           ["", "\u888B\u5E95\u538B\u7740\u534A\u5F20\u5B57\u6761\uFF0C\u7EB8\u90FD\u9EC4\u4E86\uFF1A\u300C\u7ED9\u540E\u9762\u4E0A\u6765\u7684\u4EBA\u3002\u94B1\u522B\u7701\uFF0C\u7701\u4E0B\u6765\u7684\u90FD\u662F\u7ED9\u5854\u7684\u3002\u2014\u2014\u4E00\u4E2A\u6CA1\u8D70\u5B8C\u7684\u300D"],
           ["", "\u4F60\u60F3\u8D77\u638C\u67DC\u8BF4\u8FC7\u7684\u8BDD\uFF1A\u5E2E\u540E\u6765\u7684\u4EBA\uFF0C\u591A\u6D3B\u4E00\u5C42\u3002"]
+        ],
+        // ---------- 承：第一次走到秤边（2026-12-08 用户要求「在第 2 层就设镜子 + 让引路人提醒」） ----------
+        // 镜子（窥探之镜）2026-12-08 起在矮塔旧秤也上架（engine TOWER_SHOP_IDS 加 codex），
+        // 全图第一台秤就是锈塔第 2 层「双厅」这台——老者第 1 层指的路，玩家下一层就能走到。
+        // 提醒只放一次（main.js 撞 `M` 时按 flag 判），用 inmap 小对话不铺全屏：这是一句顺嘴的话，
+        // 不是一场戏。买不买仍由玩家自己定（镜子 10 金 vs 药水 3 金，第 2 层兜里的金币数就是那道题）。
+        mirrorNudge: [
+          ["\u8001\u8005", "\u5230\u4E86\u3002**\u8FD9\u79E4\u4E0A\u5C31\u6709\u90A3\u9762\u955C\u5B50**\uFF0810 \u91D1\uFF09\u2014\u2014\u7167\u4E00\u773C\uFF0C\u602A\u7684\u8840\u3001\u653B\u3001\u9632\uFF0C\u5168\u5199\u7740\u3002\u94B1\u7D27\u5C31\u5148\u62FF\u836F\uFF0C\u522B\u4E3A\u5B83\u7A7A\u624B\u6253\u3002", "calm"]
         ],
         // ---------- 第一层的碑文：塔自己写的说明书 ----------
         // 2026-11-24 用户要求：第一层提示里不提格挡。格挡是第 2 层拾到盾谱才学的东西，
@@ -2649,14 +2660,14 @@
           // ③ 别解释塔的机制（血、锁、续锁）——那是第 20 层密档的事，第 1 层说就是替设定做旁白。
           // ④ 他可以报「八十年」（他自己的时间感，candle1/ch2 都是这么说的），但这段不必——不占字数。
           // ⑤ 话要少：4 句上限，加内容先删同量的字。
-          // ⑥ 教学要给「怎么拿到看怪的能力」：镜子只在主塔的秤上（矮塔旧秤只卖药/攻/防），
-          //    报「主塔的秤上」不报数；candle1 会再提一次，掌柜首会（merchant4）也会说镜子。
+          // ⑥ 教学要给「怎么拿到看怪的能力」：镜子在**下一层**的秤上（2026-12-08 起矮塔旧秤也上架，
+          //    全图第一台秤就是第 2 层双厅这台）；mirrorNudge 会在玩家撞到秤时再提一次，掌柜首会也照旧。
           //    说清镜子照的是「怪的」血攻防——只写「血、攻、防全写着」会读成在照玩家自己。
           // ⑦ 别写金句（作者腔）：每句带破折号判词就成了审判者。他可以说冷话，但要有依据。
           // ⑧ 每个动词都要有依据：「看一眼它被打开」是他的动机（towerRust 原句），这里不重复；
           //    「等一个能走到顶的」从薇洛嘴里挪过来由他说也成立——他等的就是这个人，两段不冲突。
           ["\u8001\u8005", "\u53C8\u662F\u4F60\u3002\u2026\u2026\u4E5F\u597D\u3002\u6211\u5728\u8FD9\u4E00\u5C42\u80FD\u73B0\u51FA\u5F62\u6765\uFF0C\u5C31\u5B88\u5728\u8FD9\u6761\u9053\u4E0A\uFF0C\u7B49\u4E00\u4E2A\u80FD\u8D70\u5230\u9876\u7684\u3002", "calm"],
-          ["\u8001\u8005", "\u78B0\u4E4B\u524D\u5148\u6382\u91CF\uFF0C\u6382\u91CF\u4E0D\u6E05\u5C31\u7ED5\u3002**\u4E3B\u5854\u7684\u79E4\u4E0A\u6709\u9762\u955C\u5B50**\uFF0C\u7B2C\u5341\u4E09\u4E2A\u7559\u4E0B\u7684\u2014\u2014\u7167\u4E00\u773C\uFF0C\u602A\u7684\u8840\u3001\u653B\u3001\u9632\uFF0C\u5168\u5199\u7740\u3002", "calm"],
+          ["\u8001\u8005", "\u78B0\u4E4B\u524D\u5148\u6382\u91CF\uFF0C\u6382\u91CF\u4E0D\u6E05\u5C31\u7ED5\u3002**\u4E0B\u4E00\u5C42\u7684\u79E4\u4E0A\u6709\u9762\u955C\u5B50**\uFF0C\u7B2C\u5341\u4E09\u4E2A\u7559\u4E0B\u7684\u2014\u2014\u7167\u4E00\u773C\uFF0C\u602A\u7684\u8840\u3001\u653B\u3001\u9632\uFF0C\u5168\u5199\u7740\u3002", "calm"],
           ["\u8001\u8005", "\u524D\u9762\u4E5D\u5341\u516B\u4E2A\uFF0C\u4E0A\u53BB\u4E86\u5C31\u6CA1\u4E0B\u6765\u3002\u4F60\u662F\u7B2C\u4E5D\u5341\u4E5D\u4E2A\u3002", "sad"],
           ["\u8001\u8005", "\u53BB\u5427\u3002\u8587\u62C9\u5728\u4E0A\u9762\u3002\u628A\u5979\u5E26\u51FA\u53BB\u2014\u2014\u5854\u91CC\u7684\u4EBA\u90FD\u60F3\u770B\u5979\u56DE\u6765\u3002", "warm"],
           ["", "\u4ED6\u63D0\u7740\u706F\u4FA7\u8FC7\u8EAB\uFF0C\u9000\u8FDB\u5899\u4E0A\u90A3\u9053\u7A84\u7F1D\u3002\u7A84\u9053\u901A\u4E86\u3002"]
@@ -4525,7 +4536,7 @@
           ossuary: "assets/cg/ossuary.webp",
           corridor2: "assets/cg/corridor2.webp"
         };
-        const ASSET_V = "0e73d1b0";
+        const ASSET_V = "d8847e71";
         const SHARECODE = (() => {
           try {
             return new URLSearchParams(location.search).get("sharecode") || "";
@@ -8703,7 +8714,7 @@
           const label = { S: "\u6BEB\u53D1\u65E0\u4F24", A: "\u4ECE\u5BB9", B: "\u9669\u80DC", C: "\u4E00\u7EBF" }[grade];
           return { grade, pct: Math.round(pct * 100), label };
         }
-        const TOWER_SHOP_IDS = ["potion", "atk", "def"];
+        const TOWER_SHOP_IDS = ["potion", "atk", "def", "codex"];
         function shopStock(floor) {
           const f = floor === void 0 ? s ? s.floor : 0 : floor;
           const list = D.shop.filter((x) => !x.minFloor || D.floorNo(f) >= x.minFloor);
@@ -18955,6 +18966,24 @@
             case "shop": {
               const SHOP_INTRO_BY_TOWER = { rust: "merchant", ash: "merchant2", bell: "merchant3", main: "merchant4" };
               const intro = SHOP_INTRO_BY_TOWER[D.towerOf(s.floor).id];
+              if (!s.flags.mirrorNudged && !s.flags.codex) {
+                s.flags.mirrorNudged = true;
+                Engine2.save();
+                playStory(S2.mirrorNudge, () => {
+                  if (intro && !s.flags[intro]) {
+                    s.flags[intro] = true;
+                    Engine2.save();
+                    playStory(intro, () => {
+                      Sound.play("buy");
+                      openShop();
+                    });
+                  } else {
+                    Sound.play("buy");
+                    openShop();
+                  }
+                }, null, null, { inmap: true });
+                break;
+              }
               if (intro && !s.flags[intro]) {
                 s.flags[intro] = true;
                 Engine2.save();
