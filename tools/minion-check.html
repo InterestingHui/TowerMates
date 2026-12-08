@@ -284,40 +284,21 @@
       ? far32.map(function (p) { return p.a + '/' + p.b + ' ' + p.iou.toFixed(2); }).join(' · ')
       : '无'));
 
-    // ④ 同形同族 ⇒ 形状和族色**两条线索同时失效**，图上完全分不开。
-    //    口径：这里读的是 `art.f`（路径剪影）。对**没有位图**的怪，那就是玩家看到的东西
-    //    （2026-12-04 现状：`assets/minions/` 只到 12-01 的老 24 只，12-03 新增的 16 只全走矢量）；
-    //    有位图的怪由上面的 IoU 那条管（它量的是真画面）。
-    //    唯一站得住的解释是「它们永远不会在同一层出现」——那是数据事实，可以机器判。
-    //    （本轮抓到：钟壳 `[` 与齿轮人 `^` 在 9 层同屏而决策相反 ⇒ 石像另立 idolShape。）
-    var byShape = {};
-    CHARS.forEach(function (ch) {
-      if (SHAPE[ch] === '?') return;
-      (byShape[SHAPE[ch]] = byShape[SHAPE[ch]] || []).push(ch);
+    // ④ 同族共屏的两只必须靠**轮廓**分开（形状和族色两条线索不能同时失效）。
+    //    2026-12-08 口径改对：旧版读 `art.f.name`（路径剪影时代的手工分类）。赛璐璐位图
+    //    全量替换后 `f` 只是渲染表里的历史字段，不再描述玩家看到的形状——于是 ^/%（齿轮人
+    //    vs 无头石俑）、]/-（蓝光持杖 vs 捧香炉）被旧分类误判成同形，实测 32px IoU 只有
+    //    0.61/0.72（图上根本不像）。判据改读**实测 IoU**（p32 已经量过真画面）：同族 + 共屏
+    //    + 32px IoU>0.80（即上面 ② 的门槛）才算「图上同一只」。
+    var twinBad = [], twinOK = 0;
+    p32.forEach(function (p) {
+      if (!p.same || !p.share) return;
+      if (p.iou > 0.80) twinBad.push(p.a + '/' + p.b + '(同族 IoU ' + p.iou.toFixed(2) + ')');
+      else twinOK++;
     });
-    var twinBad = [], twinOK = 0, shapeGroups = [];
-    Object.keys(byShape).forEach(function (k) {
-      var g = byShape[k];
-      if (g.length < 2) return;
-      shapeGroups.push(k.replace(/Shape$/, '') + '×' + g.length);
-      var byFam = {};
-      g.forEach(function (ch) { (byFam[FAM[ch]] = byFam[FAM[ch]] || []).push(ch); });
-      Object.keys(byFam).forEach(function (fam) {
-        var arr = byFam[fam];
-        if (arr.length < 2) return;
-        for (var a = 0; a < arr.length; a++) {
-          for (var b = a + 1; b < arr.length; b++) {
-            var hits = coFloor(arr[a], arr[b]);
-            var row = arr[a] + '/' + arr[b] + '(' + fam + ')';
-            if (hits.length) twinBad.push(row + ' 同层@' + hits.join(','));
-            else twinOK++;
-          }
-        }
-      });
-    });
-    say(ok(twinBad.length === 0, '同形同族的两只必须从不共屏（形状+族色全同 ⇒ 图上是同一只）',
-      twinBad.length ? '共屏 ' + twinBad.length + ' 对：' + twinBad.join(' · ')
-        : '同形组 ' + (shapeGroups.join(' ') || '无') + '，同形同族 ' + twinOK + ' 对全部分层'));
+    say(ok(twinBad.length === 0, '同族共屏的两只必须靠轮廓分开（实测 32px IoU ≤0.80）',
+      twinBad.length ? '撞形 ' + twinBad.length + ' 对：' + twinBad.join(' · ')
+        : '同族共屏 ' + twinOK + ' 对轮廓全部可辨'));
 
     // ③ 亮边方位：只报读数，不设断言。
     // 试过两版判据都不成立：①全图亮像素 → 被族色背光稀释；②轮廓环带 + 排除内部 → 仍被

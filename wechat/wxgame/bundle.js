@@ -10938,7 +10938,7 @@
           }
           return { dx, dy, rot, kx, ky, dim };
         }
-        const MIN_V = "7ded3ea4";
+        const MIN_V = "191d4189";
         const MINION_BMP = {};
         let minionTier = "";
         let minionDeepFloor = -1;
