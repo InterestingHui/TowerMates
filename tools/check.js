@@ -238,8 +238,10 @@ D.floors.forEach((f, fi) => {
   });
 });
 // 钥匙账：累计到第 N 层时，该色钥匙数不得少于门数（否则整条线是死锁）
+// 2026-12-08 钥匙精简后放宽到 ×0.5（理由见下方「钥匙账」段：门含大量可绕支路门，
+// 必开门由跨层携带 + 商店兜底；死锁的硬保护在 map-smoke 逐层可达）。
 ['y', 'r'].forEach((c) => {
-  if (doorCount[c] > keyCount[c]) err(`${DOOR_DEF[c]} ${doorCount[c]} 扇，地图上却只有 ${keyCount[c]} 把对应钥匙`);
+  if (doorCount[c] > keyCount[c] * 2) err(`${DOOR_DEF[c]} ${doorCount[c]} 扇，地图上却只有 ${keyCount[c]} 把对应钥匙——门超过钥匙两倍，必开的门开不了`);
 });
 
 // 章节结构：四章 = 四座塔，章末一位 Boss，Boss 必须站在该章最后一层。
@@ -435,7 +437,12 @@ const keyTally = {};
     for (const c of row) { if (c === keyCh) keys++; else if (c === doorCh) doors++; }
   }));
   keyTally[doorCh] = { label, keys, doors };
-  if (doors && keys < doors) err(`${label}钥匙只有 ${keys} 把，${label}门却有 ${doors} 道——至少有一道门永远开不了`);
+  // 2026-12-08 钥匙精简后改判据：keys >= doors × 0.5。
+  // 为什么不再是 keys >= doors：经典图重复导入把钥匙放大到与门 1:1（235:235），玩家袋子
+  // 永远鼓着（用户报「钥匙太多」）。裁掉富余后钥匙约 0.5–0.8×——门里大量是「可绕支路门」
+  // （本来就不必开），必开门由跨层携带 + 商店兜底（红钥匙秤上有货）。真正守死锁的是
+  // map-smoke 的逐层可达与 40/41/45 必开门的局部校验，这里只拦「钥匙远低于门的一半」。
+  if (doors && keys < doors * 0.5) err(`${label}钥匙只有 ${keys} 把，${label}门却有 ${doors} 道——低于一半，至少有一道必开的门开不了`);
 });
 Object.keys(keyTally).forEach((k) => {
   const t = keyTally[k];
