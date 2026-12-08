@@ -13,8 +13,8 @@ const project = new ci.Project({
   try {
     const result = await ci.upload({
       project,
-      version: '0.4.8',
-      desc: '修：选塔与立誓同时挂 show，一直画选塔页（点了没反应的根因）',
+      version: '0.4.9',
+      desc: 'last-resort：chooseVow 失败即直接 newGame 进层',
       // ignoreUploadUnusedFiles:false —— 默认会把「代码没直接引用」的图片全裁掉
       // （CG/小人位图是运行时按字符串拼路径加载的，CI 分析不出来，裁掉就整包没图）
       setting: { es6: true, minify: true, ignoreUploadUnusedFiles: false },
