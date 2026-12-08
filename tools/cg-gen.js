@@ -330,12 +330,18 @@ const SCENES = {
   // ---------- 2026-12-04 场景扩容（用户：都是这个背景，看腻了） ----------
   // 目标不是「再来几张走廊」，而是给每一类**对话发生的房间**一张自己的图：
   // 读谱、查账、礼拜、机械、水、囚、镜、骨。每张仍然只开一个暖光源，底部留给对话框。
+  // 2026-12-08 用户：「这里的图案有点怪，换一个」——圈的是右页那幅「两条交叉前臂」示意图。
+  // FLUX 照字面把 forearms 画成了两根骨头似的胳膊（手上还带拳），像解剖图不像武技图。
+  // 按方法论「problematic 的手不露」：示图内容整个换成几何元素——盾面角度 + 卸力弧线箭头，
+  // 模型对「几何图形」的服从度远高于「人体部位」，且更贴合盾谱「怎么转腕、怎么卸力」的读法。
   tome: 'a heavy open leather-bound manual lying on a tilted stone lectern inside a dark tower room, '
-    + 'the pages are water-stained and half the right page is torn away, faint diagrams of a round shield '
-    + 'and two crossed forearms drawn in faded ink, a thin iron chain holding the book to the lectern, '
+    + 'the pages are water-stained and half the right page is torn away, faint instructional diagrams '
+    + 'drawn in faded ink on the right page: a large round shield seen at a slight angle shown edge-on '
+    + 'with curved arrows sweeping around its rim indicating deflection, simple geometric study lines '
+    + 'and small arcs beneath it, a thin iron chain holding the book to the lectern, '
     + 'one small clay oil lamp on the left edge of the lectern as the only light, '
     + 'warm amber light raking across the parchment, dust in the air, cold stone shelves behind in deep shadow, '
-    + 'no people, no hands, no readable letters',
+    + 'no people, no hands, no arms, no body parts, no readable letters',
   library: 'a narrow archive room inside an old tower, floor-to-ceiling wooden shelves packed with '
     + 'rolled scrolls, cracked leather ledgers and bundled papers tied with twine, '
     + 'a sliding ladder leaning against the shelves, a few scrolls fallen on the floor, '
@@ -547,7 +553,7 @@ const LORA = (() => {
 // 照 art-pipeline.md 敲 `node tools/cg-gen.js corridor --art=anime` 得到的仍是油画 STYLE，别以为没生效。
 const BATCH = {
   // 2026-11-30：新增薇洛立绘；日期跟盘上资产走，否则 code-test 的「BATCH 跟得上资产」会红。
-  date: '2026-12-04',
+  date: '2026-12-08',
   art: 'anime',                                  // 立绘走 ART_STYLES.anime（cfg 3.0）
   lora: 'klein9b_anime_v3_refined.safetensors:0.9', // 全批都挂（场景/立绘同一条工作流）
   // 2026-11-29：上一版这里还写着「STYLE（油画厚涂）」，而 11-28 起场景实际走 ANIME_SCENE

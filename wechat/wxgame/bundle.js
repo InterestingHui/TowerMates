@@ -398,7 +398,8 @@
           f: { name: "\u7EA2\u5B9D\u77F3", emoji: "\u{1F534}", type: "atk", value: 2 },
           l: { name: "\u84DD\u5B9D\u77F3", emoji: "\u{1F535}", type: "def", value: 2 },
           k: { name: "\u9EC4\u94A5\u5319", emoji: "\u{1F511}", type: "key", key: "y" },
-          L: { name: "\u7EA2\u94A5\u5319", emoji: "\u{1F5DD}\uFE0F", type: "key", key: "r" },
+          L: { name: "\u7EA2\u94A5\u5319", emoji: "\u{1F511}", type: "key", key: "r" },
+          // 2026-12-08 用户「🗝️ 是黑色的」：emoji 无红钥匙，改 🔑 靠 UI 红色区分（地图像素 sprite 已重画大红）
           J: { name: "\u5DE5\u5320\u624B\u8BB0", emoji: "\u{1F4DC}", type: "story", flag: "journal", story: "journal" },
           // 遗物：一次性、永久生效，构成每局的取舍
           O: { name: "\u5B88\u8A93\u4E4B\u76FE", emoji: "\u{1F6E1}\uFE0F", type: "relic", relic: "ward", story: "wardLore" },
@@ -2120,7 +2121,8 @@
           }
         ];
         const shop = [
-          { id: "rkey", name: "\u7EA2\u94A5\u5319", emoji: "\u{1F5DD}\uFE0F", price: 5, step: 1, key: "r" },
+          { id: "rkey", name: "\u7EA2\u94A5\u5319", emoji: "\u{1F511}", price: 5, step: 1, key: "r" },
+          // 🗝️ 黑钥匙→🔑（UI 红色区分）
           { id: "potion", name: "\u7EA2\u836F\u6C34", emoji: "\u{1F9EA}", price: 3, step: 1, hp: 3 },
           { id: "atk", name: "\u529B\u91CF\u8BAD\u7EC3", emoji: "\u{1F5E1}\uFE0F", price: 8, step: 2, atk: 1 },
           { id: "def", name: "\u62A4\u7532\u5F3A\u5316", emoji: "\u{1F6E1}\uFE0F", price: 16, step: 3, def: 1 },
@@ -10450,7 +10452,7 @@
           const spX = px + Math.round((TILE - TILE * 0.88) / 2);
           const spY = py + Math.round((TILE - TILE * 0.88) / 2) + Math.round(bob);
           if (!pxDrawItemSprite(ch, spX, spY)) {
-            drawEmoji(ch === "$" ? "\u{1F4B0}" : ch === "k" ? "\u{1F511}" : ch === "L" ? "\u{1F5DD}\uFE0F" : it ? it.emoji : "\u2753", px, py + bob, isRelic ? 0.62 : 0.58);
+            drawEmoji(ch === "$" ? "\u{1F4B0}" : it && it.type === "key" ? "\u{1F511}" : it ? it.emoji : "\u2753", px, py + bob, isRelic ? 0.62 : 0.58);
             return;
           }
           if (isRelic) {
