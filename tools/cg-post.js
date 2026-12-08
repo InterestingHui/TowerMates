@@ -332,7 +332,7 @@ print('---', len(report), 'files', tot, 'KB total')
 const tmp = path.join(ROOT, 'tools', '_cg_post.py');
 fs.writeFileSync(tmp, py.replace(/^\n/, ''), 'utf8');
 try {
-  const out = execFileSync('python', [tmp, SRC, OUT_CG, OUT_PT, SEED, String(W), String(H), JSON.stringify(DIM), JSON.stringify(DIM_SOFT), JSON.stringify(KNOWN), JSON.stringify(HUE_FIX), JSON.stringify(DIM_ANIME), JSON.stringify(FOCUS), JSON.stringify(PT_GRADE), JSON.stringify(ONLY ? Array.from(ONLY) : null)], {
+  const out = execFileSync(process.env.CG_PYTHON || 'python', [tmp, SRC, OUT_CG, OUT_PT, SEED, String(W), String(H), JSON.stringify(DIM), JSON.stringify(DIM_SOFT), JSON.stringify(KNOWN), JSON.stringify(HUE_FIX), JSON.stringify(DIM_ANIME), JSON.stringify(FOCUS), JSON.stringify(PT_GRADE), JSON.stringify(ONLY ? Array.from(ONLY) : null)], {
     encoding: 'utf8',
   });
   process.stdout.write(out);
