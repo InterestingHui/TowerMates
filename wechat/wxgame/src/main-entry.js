@@ -103,7 +103,7 @@ g.matchMedia = shim.window.matchMedia;
 // 不等它完成：真下载完之前请求的 CG 会失败一次，但剧情是进塔后才看，正常来得及。
 try {
   if (wx && typeof wx.loadSubpackage === 'function') {
-    ['ui', 'ui2', 'cg1', 'cg2'].forEach((name) => wx.loadSubpackage({ name, fail() {} }));
+    ['ui', 'ui2', 'ui3', 'cg1', 'cg2'].forEach((name) => wx.loadSubpackage({ name, fail() {} }));
   }
 } catch (e) {}
 
@@ -639,7 +639,7 @@ function paintOverlays() {
   } else if (cur === 'boardOverlay') {
     _towerHitboxes = []; _vowHitboxes = [];
     paintBoardScreen(ctx, w, h);
-  } else if (bakeOf(cur) && (cur === 'shopOverlay' || cur === 'cfgOverlay' || cur === 'collectionOverlay' || cur === 'hintBookOverlay')) {
+  } else if (bakeOf(cur) && !NO_BAKE[cur] && !bakeOf(cur).forced) {
     _towerHitboxes = []; _vowHitboxes = [];
     const b = bakeOf(cur);
     _bakedCur = cur;
@@ -650,10 +650,7 @@ function paintOverlays() {
       if (!drawBaked(ctx, b, w, h)) paintGenericOverlay(ctx, w, h, cur);
       else {
         // 设置/收藏/提示书：底图就是 APK 的样子，只把会变的数值补上
-        const liveIds = cur === 'cfgOverlay'
-          ? ['cfgFxVal', 'cfgSfxVal', 'cfgMusicVal', 'cfgVibVal', 'cfgCrittersVal', 'cfgFastVal']
-          : [];
-        drawLiveText(ctx, b, liveIds.filter((i) => _ov(i)), '#cfd6e2');
+        if (!paintBakedGeneric(ctx, w, h, cur, b)) paintGenericOverlay(ctx, w, h, cur);
       }
     }
     _ovHitboxes = [];
@@ -1037,16 +1034,17 @@ function imgOf(src) {
   return null;
 }
 
-function paintGenericOverlay(ctx, w, h, id) {
+function paintGenericOverlay(ctx, w, h, id, contentOnly) {
   const items = SCREENS[id] || [];
   const isAny = !!ANYTAP[id];
   // 有背景幕的屏（对白/Boss 亮相/战斗）：先把 CG 铺满，否则整屏黑（用户两张截图都是这个问题）
-  const hasScene = id === 'dialogOverlay' || id === 'bossIntroOverlay' || id === 'battleScene';
+  const hasScene = !contentOnly && (id === 'dialogOverlay' || id === 'bossIntroOverlay' || id === 'battleScene');
   if (hasScene) paintSceneBackdrop(ctx, w, h);
-  if (!hasScene) {
+  if (!hasScene && !contentOnly) {
     ctx.fillStyle = isAny ? 'rgba(4,6,10,0.72)' : 'rgba(4,6,10,0.92)';
     ctx.fillRect(0, 0, w, h);
   }
+  if (contentOnly) _ovHitboxes = [];
   _ovHitboxes = [];
 
   const padX = 12;
@@ -1108,13 +1106,15 @@ function paintGenericOverlay(ctx, w, h, id) {
   }
   const panelBottom = panelTop + panelH;
 
-  ctx.fillStyle = 'rgba(16,19,26,0.97)';
-  _roundRect(ctx, bx, panelTop, bw, panelH, 16);
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(232,196,106,0.22)';
-  ctx.lineWidth = 1;
-  _roundRect(ctx, bx + 0.5, panelTop + 0.5, bw - 1, panelH - 1, 16);
-  ctx.stroke();
+  if (!contentOnly) {
+    ctx.fillStyle = 'rgba(16,19,26,0.97)';
+    _roundRect(ctx, bx, panelTop, bw, panelH, 16);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(232,196,106,0.22)';
+    ctx.lineWidth = 1;
+    _roundRect(ctx, bx + 0.5, panelTop + 0.5, bw - 1, panelH - 1, 16);
+    ctx.stroke();
+  }
 
   // ---- 立绘（对白/亮相屏）----
   const pBox = _ov('dlgPortrait') || _ov('biPortrait');
@@ -1651,6 +1651,34 @@ function paintShopBaked(ctx, w, h, b) {
     ctx.fillText('这一层没有货', areaX + areaW / 2, areaY + 40);
     ctx.textAlign = 'left';
   }
+  return true;
+}
+
+
+// ---------- 通用底图渲染：APK 的 chrome + 运行时文字 ----------
+// 拍图时把「文字项」全隐掉了，所以底图只有边框/标题条/按钮/图标；字在这里按矩形补。
+// 手绘版式与 APK 差得远（24 屏里 16 屏是这个问题），这一层是把差距一次性抹平的关键。
+const NO_BAKE = { startOverlay: 1, boardOverlay: 1, resetConfirmOverlay: 1, dialogOverlay: 1 };
+
+function paintBakedGeneric(ctx, w, h, id, b) {
+  if (!drawBaked(ctx, b, w, h)) return false;
+  const textIds = new Set(b.textIds || []);
+  ctx.textBaseline = 'middle';
+  for (const r of b.rects || []) {
+    if (!r.id || !textIds.has(r.id)) continue;
+    const t = String(elemText(_ov(r.id), '')).trim();
+    if (!t) continue;
+    const fs = Math.max(9, Math.min(14, Math.round(r.h * 0.58)));
+    ctx.font = fs + 'px sans-serif';
+    ctx.fillStyle = '#cfd6e2';
+    const right = r.x + r.w / 2 > w * 0.62;
+    const narrow = r.w < 46;
+    ctx.textAlign = right ? 'right' : (narrow ? 'center' : 'left');
+    const tx = right ? r.x + r.w : (narrow ? r.x + r.w / 2 : r.x);
+    const maxChars = Math.max(4, Math.floor(r.w / (fs * 0.62)));
+    ctx.fillText(t.length > maxChars ? t.slice(0, maxChars - 1) + '…' : t, tx, r.y + r.h / 2);
+  }
+  ctx.textAlign = 'left';
   return true;
 }
 

@@ -26,13 +26,21 @@ const SCREENS = [
   { id: 'hudStrip', open: '', needsRun: true, clipH: 210,
     hide: ['hpBar', 'hpText', 'statAtk', 'statDef', 'statGold', 'statLv', 'keyY', 'keyR', 'floorName', 'heroState'], rectIds: ['floorName', 'heroState', 'statHp', 'hpBar', 'hpText', 'statAtk', 'statDef', 'statGold', 'statLv', 'keyY', 'keyR'] },
   { id: 'cfgOverlay', open: '__tm.openCfg(true)' },
-  { id: 'codexOverlay', open: '__tm.openCodex()' },
   { id: 'hintBookOverlay', open: '__tm.openHintBook && __tm.openHintBook()' },
   { id: 'collectionOverlay', open: '__tm.openCollection && __tm.openCollection()' },
   { id: 'boardOverlay', open: '__tm.openBoard()' },
   { id: 'shopOverlay', open: '__tm.openShop()', needsRun: true, hide: ['shopList', 'shopDeal', 'shopFarm', 'shopAdSlot', 'shopGold', 'shopTitle'] },
-  { id: 'prepOverlay', open: '__tm.openPrep && __tm.openPrep()', needsRun: true },
   { id: 'gateOverlay', open: '__tm.openGate && __tm.openGate()', needsRun: true },
+  { id: 'codexOverlay', open: '__tm.openCodex()', needsRun: true, hide: ['codexList'] },
+  { id: 'eventOverlay', open: '__tm.openEvent && __tm.openEvent({})', needsRun: true },
+  { id: 'heartOverlay', open: '__tm.openHeart && __tm.openHeart()', needsRun: true },
+  { id: 'portraitOverlay', open: '__tm.openPortraitZoom && __tm.openPortraitZoom("薇洛", "小满")', needsRun: true },
+  { id: 'endOverlay', open: '__tm.showEnd && __tm.showEnd()', needsRun: true },
+  { id: 'altarOverlay', open: '', needsRun: true },
+  { id: 'echoOverlay', open: '', needsRun: true },
+  { id: 'tabOverlay', open: '', needsRun: true },
+  { id: 'battleScene', open: '', needsRun: true },
+  { id: 'prepOverlay', open: '', needsRun: true },
 ];
 
 const CHROME = [
@@ -136,9 +144,29 @@ const getJSON = (u) => new Promise((res, rej) => {
       // 打开
       await E(`(function(){ try { ${sc.open || ''}; return 'ok'; } catch(e) { return 'ERR ' + e.message; } })()`);
       await sleep(650);
+      let forced = false;
       if (sc.id !== 'hudStrip') {
-        const shown = await E(`(function(){const e=document.getElementById('${sc.id}');return !!(e&&e.classList.contains('show'))})()`);
-        if (!shown) { console.log('  - 没打开，跳过', sc.id); continue; }
+        let shown = await E(`(function(){const e=document.getElementById('${sc.id}');return !!(e&&e.classList.contains('show'))})()`);
+        if (!shown) {
+          // 打不开（要靠战斗/事件才弹）就强制挂 show：只拍「边框+标题+按钮」这层 chrome，
+          // 内容由运行时按矩形补字。总比手绘一版和 APK 完全不同的强。
+          forced = true;
+          await E(`(function(){const e=document.getElementById('${sc.id}');if(e)e.classList.add('show');return 'f'})()`);
+          await sleep(400);
+          shown = await E(`(function(){const e=document.getElementById('${sc.id}');return !!(e&&e.classList.contains('show'))})()`);
+          if (!shown) { console.log('  - 没打开，跳过', sc.id); continue; }
+        }
+      }
+      // 隐掉动态列表 + 所有「文字项」（screens.js 里登记过的），按钮保留
+      const dynIds = [];
+      try {
+        const screens = require(path.join(PKG, 'screens.js'));
+        for (const it of screens[sc.id] || []) {
+          if (it.k !== 'btn' && it.id) dynIds.push(it.id);
+        }
+      } catch (e) {}
+      for (const did of dynIds) {
+        await E(`(function(){const e=document.getElementById('${did}');if(e)e.style.visibility='hidden';return 'h'})()`);
       }
       // 隐掉动态列表（拍进来就是假数据）
       for (const hid of sc.hide || []) {
@@ -171,9 +199,12 @@ const getJSON = (u) => new Promise((res, rej) => {
       const file = 'screen-' + sc.id + '.png';
       fs.writeFileSync(path.join(OUT, file), Buffer.from(png.result.data, 'base64'));
       const clipH = shotParams.clip ? shotParams.clip.height : 844;
-      bake[sc.id] = { img: 'pkg/ui2/' + file, w: 390, h: clipH, rects };
+      bake[sc.id] = { img: 'pkg/ui2/' + file, w: 390, h: clipH, rects, forced, textIds: dynIds };
       console.log('  ✓', sc.id, rects.length, '个控件');
 
+      for (const hid of dynIds) {
+        await E(`(function(){const e=document.getElementById('${hid}');if(e)e.style.visibility='';return 'h'})()`);
+      }
       for (const hid of sc.hide || []) {
         await E(`(function(){const e=document.getElementById('${hid}');if(e)e.style.visibility='';return 'h'})()`);
       }
