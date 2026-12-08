@@ -21,6 +21,16 @@
   };
 
 
+  // 任何未捕获异常都留底：量具失败时先看这里，比翻控制台快
+  window.onerror = function (msg, src, line, col, err) {
+    window.__BOOT_ERR__ = String((err && err.stack) || msg) + ' @' + line + ':' + col;
+    return false;
+  };
+
+  // 每次进量具都清空存档：否则上一张截图留下的存档会让标题变成「继续游戏」，
+  // 后面的 stage（选塔/立誓）就永远点不到（吃过大亏：截出来的「选塔页」其实是封面）。
+  try { localStorage.clear(); } catch (e) {}
+
   // 小游戏全局对象：main-entry 里 `GameGlobal || globalThis` 是裸标识符，浏览器里不存在会直接抛错。
   // 但不能直接给 window —— main-entry 会写 `g.location = shim.location`，
   // 而 window.location 有 setter，赋值在浏览器里等于「导航到 [object Object]」，

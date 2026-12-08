@@ -8,6 +8,23 @@
     "urlCheck": true,
     "es6": true,
     "enhance": true,
-    "minified": true
+    "minified": true,
+    "ignoreUploadUnusedFiles": false
+  },
+  "packOptions": {
+    "include": [
+      {
+        "type": "folder",
+        "value": "assets"
+      },
+      {
+        "type": "folder",
+        "value": "pkg"
+      },
+      {
+        "type": "file",
+        "value": "assets-ref.js"
+      }
+    ]
   }
 }

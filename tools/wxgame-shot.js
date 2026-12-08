@@ -146,22 +146,18 @@ const COMMON = { bundle: true, format: 'iife', target: 'es2019', platform: 'brow
 
     for (const stage of stages) {
       await send('Page.navigate', { url: url + '?stage=' + stage });
-      // 等主画布真的画起来（标题首帧是同步画的，热区出来了就说明 paintTitle 跑过）
+      // 等「这一屏自己的热区」出来，别一律等标题——tower/vow 阶段标题热区已经清空了
+      const want = { title: 'title', tower: 'tower', vow: 'vow', game: 'game' }[stage] || 'title';
       let ready = false;
-      for (let i = 0; i < 40 && !ready; i++) {
+      for (let i = 0; i < 60 && !ready; i++) {
         await sleep(150);
-        ready = await E('!!(window.__TM_HITBOXES__ && window.__TM_HITBOXES__().title.length)').catch(() => false);
-      }
-      if (!ready) throw new Error(stage + '：标题屏没画出来');
-      // game 要多等引擎真的开局
-      if (stage === 'game') {
-        let started = false;
-        for (let i = 0; i < 40 && !started; i++) {
-          await sleep(150);
-          started = await E('!!(window.Engine && window.Engine.state && window.Engine.state())').catch(() => false);
+        if (want === 'game') {
+          ready = await E('!!(window.Engine && window.Engine.state && window.Engine.state())').catch(() => false);
+        } else {
+          ready = await E('!!(window.__TM_HITBOXES__ && window.__TM_HITBOXES__().' + want + '.length)').catch(() => false);
         }
-        if (!started) throw new Error('game：没进到开局状态');
       }
+      if (!ready) throw new Error(stage + '：目标屏没画出来（热区/开局状态没出现）');
       await sleep(600);   // 让渲染循环多跑几帧
 
       const shot = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });

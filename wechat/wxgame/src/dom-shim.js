@@ -371,6 +371,98 @@
     decodeAudioData() { return Promise.resolve({ getChannelData() { return new Float32Array(0); } }); }
   }
 
+  // ---------- 音效：把 WebAudio 的振荡器「近似」成 InnerAudioContext 播放 ----------
+  // H5 的音效全是 createOscillator + 频率 + 增益包络现场合成；小游戏没有 WebAudio。
+  // 做法：预渲染 6 个音色文件（sine/square × 220/440/880Hz，见 tools/wxgame-audio.js），
+  // 播放时用 playbackRate 把基频乘到目标频率；音量映射 gain；时长超过 0.8s 的直接丢掉
+  // （那是 BGM 的长音，一串振荡器逐个播反而变成噪声，音乐先保持静音）。
+  const TONES = { sine: [220, 440, 880], square: [220, 440, 880] };
+  const audioPool = [];
+  let audioPoolI = 0;
+  function takeAudio() {
+    if (!(typeof wx !== 'undefined' && typeof wx.createInnerAudioContext === 'function')) return null;
+    for (let i = 0; i < 6; i++) {
+      const a = audioPool[audioPoolI % 6];
+      audioPoolI++;
+      if (a) return a;
+    }
+    if (audioPool.length < 6) {
+      try {
+        const a = wx.createInnerAudioContext();
+        a.obeyMuteSwitch = false;
+        audioPool.push(a);
+        return a;
+      } catch (e) { return null; }
+    }
+    return audioPool[audioPoolI++ % audioPool.length];
+  }
+
+  class MiniAudioContext {
+    constructor() {
+      this.state = 'running';
+      this.currentTime = 0;
+      this.sampleRate = 44100;
+      this.destination = { connect() { return this; } };
+    }
+    resume() {}
+    suspend() {}
+    close() {}
+    createGain() {
+      const node = {
+        gain: { value: 1, setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime(v) {
+          if (typeof v === 'number' && v > node.gain.value) node.gain.value = v;
+        }, setTargetAtTime() {}, cancelScheduledValues() {} },
+        connect() { return node; }, disconnect() {},
+      };
+      return node;
+    }
+    createWaveShaper() { return { curve: null, oversample: '', connect() { return this; } }; }
+    createBuffer(ch, len) { return { getChannelData() { return new Float32Array(len || 0); } }; }
+    createBufferSource() { return { connect() { return this; }, start() {}, stop() {}, buffer: null, onended: null }; }
+    createBiquadFilter() { return { type: '', frequency: { value: 0 }, Q: { value: 0 }, connect() { return this; } }; }
+    createDynamicsCompressor() { return { threshold: { value: 0 }, knee: { value: 0 }, ratio: { value: 0 }, attack: { value: 0 }, release: { value: 0 }, connect() { return this; } }; }
+    createDelay() { return { delayTime: { value: 0 }, connect() { return this; } }; }
+    decodeAudioData() { return Promise.resolve({ getChannelData() { return new Float32Array(0); } }); }
+    createOscillator() {
+      const osc = {
+        type: 'square', frequency: { value: 440 },
+        _freq: 440, _gain: 0.05, _startAt: 0, _stopAt: 0,
+        onended: null,
+        connect() { return osc; }, disconnect() {},
+        start(t) { osc._startAt = t || 0; playTone(osc); },
+        stop(t) { osc._stopAt = t || 0; },
+      };
+      osc.frequency = {
+        value: 440,
+        setValueAtTime(v) { osc._freq = v; },
+        exponentialRampToValueAtTime(v) { osc._freq = osc._freq || v; },  // 滑音只取起点，避免变成怪声
+        linearRampToValueAtTime(v) { osc._freq = v; },
+        cancelScheduledValues() {},
+      };
+      return osc;
+    }
+  }
+
+  function playTone(osc) {
+    try {
+      const dur = (osc._stopAt || 0) - (osc._startAt || 0);
+      if (!(dur > 0) || dur > 0.8) return;          // 长音＝BGM，先不出声
+      const kind = osc.type === 'sine' ? 'sine' : 'square';
+      const bases = TONES[kind];
+      // 选最接近的基频档，用 playbackRate 补差（限制 0.6–1.7 免得变调太狠）
+      let best = bases[0], bestD = 1e9;
+      for (const f of bases) { const d = Math.abs(Math.log(osc._freq / f)); if (d < bestD) { bestD = d; best = f; } }
+      let rate = Math.max(0.6, Math.min(1.7, osc._freq / best));
+      const a = takeAudio();
+      if (!a) return;
+      a.stop();
+      a.src = 'assets/audio/' + kind + '-' + best + '.wav';
+      a.playbackRate = rate;
+      a.volume = Math.max(0.05, Math.min(1, (osc._gain || 0.05) * 6));
+      a.play();
+    } catch (e) {}
+  }
+
   // ---------- Image ----------
   // 关键：必须返回「能被 ctx.drawImage 画」的对象。早先这里是自造 stub（只报 width/height），
   // 结果所有 drawImage 画出来都是空白——封面、CG、小怪位图全都没了。
@@ -391,11 +483,19 @@
     }
     get src() { return this._src; }
   }
+  // CG 在分包里：真实路径是「分包根/文件名」（build.js 生成的 cg-map.js 记录了映射）。
+  // 别在这里猜分包名——分包是按体积均分的，filename 对哪个包只有 build 时才知道。
+  let CG_MAP = {};
+  try { CG_MAP = require('../cg-map.js'); } catch (e) {}
+
   function stripVersion(p) {
-    const s = String(p);
+    let s = String(p);
     if (/^https?:\/\//i.test(s) || /^(data|wxfile|blob):/i.test(s)) return s;
     const q = s.indexOf('?');
-    return q < 0 ? s : s.slice(0, q);
+    if (q >= 0) s = s.slice(0, q);
+    const m = /^assets\/cg\/([^/]+)$/.exec(s);
+    if (m && CG_MAP[m[1]]) return CG_MAP[m[1]] + '/' + m[1];
+    return s;
   }
   // new Image() 必须拿到原生对象 → 用工厂 + 包装作用域里的 setter 无法做到，
   // 直接给一个「返回对象」的构造函数（new F() 返回对象时以返回值为准）。
@@ -425,8 +525,9 @@
       if (el) { el._bindCanvas = cv; el._isCanvas = true; }
     },
     installAudioClasses() {
-      windowShim.AudioContext = NullAudioContext;
-      windowShim.webkitAudioContext = NullAudioContext;
+      // 有 InnerAudioContext 就用「预渲染音色 + playbackRate」的真实音效版；没有就退化静音
+      windowShim.AudioContext = MiniAudioContext;
+      windowShim.webkitAudioContext = MiniAudioContext;
       windowShim.Image = makeImage;
     },
     querySelector(sel, root) { return queryIn(root || documentShim.body, sel); },

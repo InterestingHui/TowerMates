@@ -4,5 +4,15 @@
   "networkTimeout": {
     "request": 8000
   },
-  "openDataContext": "openDataContext"
+  "openDataContext": "openDataContext",
+  "subpackages": [
+    {
+      "root": "pkg/cg1/",
+      "name": "cg1"
+    },
+    {
+      "root": "pkg/cg2/",
+      "name": "cg2"
+    }
+  ]
 }

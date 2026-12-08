@@ -15,7 +15,7 @@
 
 ---
 
-## 1. 现状矩阵（2026-12-04 21:xx，v0.1.9）
+## 1. 现状矩阵（2026-12-08 11:xx，v0.2.0）
 
 | 模块 | 状态 | 说明 |
 |---|---|---|
@@ -26,11 +26,11 @@
 | 开局后棋盘 | ✅ 离屏 + 合成 | `Renderer` 画到离屏 `boardCanvas`，主画布每帧贴图（v0.1.9） |
 | 顶栏 HUD | ✅ canvas 版 | 楼层名 / 攻防金等级 / 黄红钥匙 |
 | 底部日志 | ⚠️ 只画最后一行 | 需要等日志真被写入才有内容 |
-| **触摸走路** | ❌ 未接 | `touch.js` 监听 canvas DOM 事件，坐标系还是 H5 的 |
-| **图片资产** | ❌ 只有首屏底图 | CG 34 张 6.5MB、小人 162 张 836KB、立绘 10 张 992KB 全没进包 |
-| **对白/战斗/商店等 16 屏** | ❌ 未画 | DOM 浮层在小游戏里不可见，点了等于没反应 |
-| 音频 | ❌ 空壳静音 | `NullAudioContext` |
-| 好友榜（开放数据域） | ❌ 未联调 | 代码在 `wechat/wxgame/openDataContext/` |
+| 触摸走路 | ✅ 通了 | 把真实 clientX/Y 直接喂给棋盘元素 + 给它真实 `getBoundingClientRect`（点格子走路＝H5 的同一套 click 逻辑）。量具验证 steps 0→1 |
+| 图片资产 | ⚠️ 卡在上传器 | 工程目录里已拷全（2.6MB + CG 分包 6.2MB），但 **miniprogram-ci 的「未引用文件分析」把它们裁掉了**：`__APP__` 只有 1.47MB。试过 `setting.ignoreUploadUnusedFiles:false`、`packOptions.include`、把路径写成字面量清单，`compileType:game` 下都不生效 |
+| 对白/战斗/商店等 24 屏 | ✅ 通用渲染 | `screens.js`（构建时从 index.html 抽标题/正文/按钮）+ 一套竖排版式；对白已验证（含点任意处推进、上一句/跳过） |
+| 音频 | ✅ 音效通了 | 预渲染 6 个音色（`tools/wxgame-audio.js`）+ `InnerAudioContext` 用 playbackRate 补频差；BGM 的长音暂不出声（避免变成噪声） |
+| 好友榜（开放数据域） | ⚠️ 主域接线完成 | `postMessage` 推分数 + 把 sharedCanvas 贴到榜屏；**要两个微信号真机互看**，本地量具验证不了 |
 | 存档迁移 | ✅ | `tm_` 前缀键映射到 wx storage |
 
 ---
@@ -41,19 +41,19 @@
 - 离屏棋盘 + 主画布合成 + 顶栏 HUD + 底部日志
 - 验收：`node tools/wxgame-shot.js --stage=game` 出图，棋盘居中、HUD 四行数都在
 
-### S2 触摸走路（优先级最高，不做就玩不了）
+### S2 触摸走路 ✅（v0.2.0 完成）
 - `touch.js` 的手势（点格子 / 快滑 / 按住选路）要喂进 canvas：在 `main-entry` 的 `wx.onTouchStart/Move/End`
   里把坐标换算成「棋盘局部坐标」，再合成 `mousedown/mousemove/mouseup` 派发给 `boardElem`
 - 手机上手指会挡住格子：H5 的滑动方向判定阈值要复核（`TILE` 变大了，阈值可能是按 px 写死的）
 - 验收：冒烟里加「开局 → 点相邻格 → 坐标变化」断言；真机走一层
 
-### S3 资产分包（决定「像不像」）
+### S3 资产分包 ⚠️（工程侧完成，卡在上传器裁剪）
 - 主包上限 4MB（现在 1.13MB），CG 6.5MB 必须分包；`game.json` 加 `subpackages`，`wx.loadSubpackage` 按塔懒加载
 - 小人位图 836KB / 立绘 992KB 可直接进主包（主包到 3MB 仍有余量）
 - build.js 加「按清单拷资产 + 生成 manifest」，路径剥掉 H5 的 `?v=`（已由 shim 处理）
 - 验收：真机看到怪是位图不是剪影；`render.js` 的 `assets/cg` 加载不再 404
 
-### S4 浮层 16 屏（工作量最大，按玩家动线排序）
+### S4 浮层 24 屏（通用版式已覆盖，精细版式待逐屏打磨）
 1. 进层卡（`showFloorCard`）—— 每层都看
 2. 对白（`#dialogOverlay`，含立绘）
 3. 战斗/战备（`resolveBattle` 后的结算条）
@@ -65,12 +65,12 @@
 - 每屏套路一致：读 shim DOM 的 `textContent` / `innerHTML` 抠数据 → canvas 照 CSS 画 → 记热区 → 检查后重绘
 - 验收：`--stage=<屏名>` 各出一张图，肉眼看版式；真机各点一次
 
-### S5 音频
+### S5 音频 ✅（音效；BGM 待定）
 - 音效是运行时合成的 beep（WebAudio）：小游戏没有 WebAudio。两条路——
   ① 预渲染成 `assets/audio/*.mp3`（推荐，体积可控）② 用 `wx.createInnerAudioContext` 播
 - 验收：真机开局有音、静音开关有效
 
-### S6 好友榜 / 开放数据域
+### S6 好友榜 / 开放数据域 ⚠️（主域接线完成，待真机互看）
 - `openDataContext` 子域用 `wx.getOpenDataContext().postMessage` 拉好友分，主域画排行榜
 - 验收：两个微信号互看得到
 

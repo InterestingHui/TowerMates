@@ -13,9 +13,11 @@ const project = new ci.Project({
   try {
     const result = await ci.upload({
       project,
-      version: '0.1.10',
-      desc: '含 16 项体验修复（二）的源码 + 进塔离屏合成',
-      setting: { es6: true, minify: true },
+      version: '0.2.0',
+      desc: 'S2 触摸走路 + S3 资产分包 + S4 通用浮层 + S5 音效',
+      // ignoreUploadUnusedFiles:false —— 默认会把「代码没直接引用」的图片全裁掉
+      // （CG/小人位图是运行时按字符串拼路径加载的，CI 分析不出来，裁掉就整包没图）
+      setting: { es6: true, minify: true, ignoreUploadUnusedFiles: false },
       onProgressUpdate: console.log,
     })
     console.log('UPLOAD_OK', JSON.stringify(result))

@@ -93,6 +93,14 @@ if (typeof g.TextDecoder !== 'function') { g.TextDecoder = class { decode() { re
 g.requestIdleCallback = shim.window.requestIdleCallback;
 g.matchMedia = shim.window.matchMedia;
 
+// ---------- 1.5b 分包预下载（CG 6.2MB 只能放分包） ----------
+// 不等它完成：真下载完之前请求的 CG 会失败一次，但剧情是进塔后才看，正常来得及。
+try {
+  if (wx && typeof wx.loadSubpackage === 'function') {
+    ['cg1', 'cg2'].forEach((name) => wx.loadSubpackage({ name, fail() {} }));
+  }
+} catch (e) {}
+
 // ---------- 1.6 棋盘用离屏画布，主画布只负责合成 ----------
 // 为什么必须分开：H5 里棋盘是 #game 这张独立 canvas，靠 CSS 摆在 #stage 中区；
 // 小游戏只有一块全屏画布，而 Renderer.layout() 会把 canvas.width/height 改成「棋盘大小」
@@ -113,6 +121,12 @@ try {
     configurable: true, get: () => boardCanvas.height, set: (v) => { boardCanvas.height = v; },
   });
 } catch (e) {}
+// 走路/长按速查全靠 getBoundingClientRect 换算格子：必须给出去重合成后的真实位置，
+// 不能让它用 shim 的近似布局表（那样点哪儿都偏，等于走不了路）。
+boardElem.getBoundingClientRect = function () {
+  const r = boardRect();
+  return { left: r.left, top: r.top, width: r.w, height: r.h, right: r.left + r.w, bottom: r.top + r.h, x: r.left, y: r.top };
+};
 
 // 版面分区：顶栏要画楼层/属性，底部留一行日志，中间是棋盘
 const HUD_H = 76, FOOT_H = 52;
@@ -133,58 +147,103 @@ const embersCanvas = wx.createCanvas();
 embersCanvas.width = 400; embersCanvas.height = 400;
 shim.bindCanvas('titleEmbers', embersCanvas);
 
+// 全部浮层（index.html 里的 .overlay），顺序即 DOM 顺序：后面的盖住前面的
+const OVERLAY_IDS = ['startOverlay', 'vowOverlay', 'towerOverlay', 'portraitOverlay', 'bossIntroOverlay',
+  'dialogOverlay', 'shopOverlay', 'boardOverlay', 'prepOverlay', 'battleScene', 'codexOverlay', 'devOverlay',
+  'cfgOverlay', 'hintBookOverlay', 'collectionOverlay', 'resetConfirmOverlay', 'altarOverlay', 'echoOverlay',
+  'gateOverlay', 'tabOverlay', 'eventOverlay', 'heartOverlay', 'choiceOverlay', 'endOverlay'];
+
 // ---------- 2. 触控 → 鼠标 + 屏幕状态点击路由 ----------
 function touchListCs(tl) { return (tl || []).map((t) => ({ clientX: t.clientX ?? t.x, clientY: t.clientY ?? t.y })); }
 function routeOverlayTap(x, y) {
-  // 热区是 paintOverlays 在 interval 里建的——点击可能发生在两次 interval 之间，
-  // 这里先同步刷一遍（代价 <1ms），保证热区与当前 DOM 状态一致
-  const inGameNow = shim.window.__tm && shim.window.__tm.Engine && shim.window.__tm.Engine.state && shim.window.__tm.Engine.state();
-  if (!inGameNow) paintOverlays();
-  // 标题屏（开始游戏 / 继续 / 塔友榜 / 玩法 / 齿轮）：热区来自 paintTitle
-  for (const hb of _titleHitboxes) {
-    if (x >= hb.x && x <= hb.x + hb.w && y >= hb.y && y <= hb.y + hb.h) {
-      const el = shim.document.getElementById(hb.id);
-      if (el) {
-        el.dispatch('click', { target: el, preventDefault() {}, stopPropagation() {} });
-        repaintScreens();
-        return true;
+  const cur = currentOverlay();
+
+  // ① 标题屏：热区来自 paintTitle
+  if (!cur || cur === 'startOverlay') {
+    if (!inGame()) paintTitle();
+    for (const hb of _titleHitboxes) {
+      if (x >= hb.x && x <= hb.x + hb.w && y >= hb.y && y <= hb.y + hb.h) {
+        const el = shim.document.getElementById(hb.id);
+        if (el) {
+          el.dispatch('click', { target: el, preventDefault() {}, stopPropagation() {} });
+          repaintScreens();
+          return true;
+        }
       }
     }
+    return false;
   }
-  // 选塔卡 → 直接触发对应 tw-card 的 click（热区里存着动态 Elem 引用）
-  for (const hb of _towerHitboxes) {
-    if (x >= hb.x && x <= hb.x + hb.w && y >= hb.y && y <= hb.y + hb.h) {
-      const el = hb.elem || (shim.document.getElementById('towerList')._dynChildren || new Map()).get('.tw-card#0');
-      if (el) { el.dispatch('click', { target: el, preventDefault(){}, stopPropagation(){} }); return true; }
+
+  // ② 选塔 / 立誓：两屏有各自的热区（卡里存着动态 Elem 引用）
+  if (cur === 'towerOverlay' || cur === 'vowOverlay') {
+    paintOverlays();
+    const list = cur === 'towerOverlay' ? _towerHitboxes : _vowHitboxes;
+    for (const hb of list) {
+      if (x < hb.x || x > hb.x + hb.w || y < hb.y || y > hb.y + hb.h) continue;
+      if (hb.elem) { hb.elem.dispatch('click', { target: hb.elem, preventDefault() {}, stopPropagation() {} }); return true; }
+      return false;
     }
+    return false;
   }
-  // 誓约卡 → 同样用热区里的 Elem 引用
-  for (const hb of _vowHitboxes) {
-    if (x >= hb.x && x <= hb.x + hb.w && y >= hb.y && y <= hb.y + hb.h) {
-      if (hb.elem) { hb.elem.dispatch('click', { target: hb.elem, preventDefault(){}, stopPropagation(){} }); return true; }
-    }
-  }
+
+  // ③ 其余浮层：先重画（热区/内容可能已变），再走通用按钮路由。
+  //    浮层开着时绝不能把点击透给棋盘——否则点商店会顺手走一步。
+  paintOverlays();
+  if (routeGenericOverlay(x, y, cur)) { return true; }
+  return true;
+}
+
+// 开局后：把触摸直接喂给棋盘元素（game 的 click 处理器 = 点格子走路；pointerdown 长按 = 怪物速查）。
+// 关键是不再走 shim 的 hitTest（它按近似布局表命中，坐标必然偏），而是把真实 clientX/Y 发给画布，
+// 由画布自己的 getBoundingClientRect（已在 §1.6 给出真实矩形）换算格子。
+function inGame() {
+  const W = shim.window;
+  const st = (W.__tm && W.Engine && W.Engine.state) ? W.Engine.state() : null;
+  return !!st;
+}
+function anyOverlayShown() {
+  for (const id of OVERLAY_IDS) if (overlayShown(id)) return true;
   return false;
 }
+function boardEvent(type, x, y) {
+  const ev = {
+    type, clientX: x, clientY: y, pageX: x, pageY: y,
+    pointerId: 1, pointerType: 'touch', button: 0, which: 1, isPrimary: true,
+    target: boardElem, currentTarget: boardElem,
+    preventDefault() {}, stopPropagation() {}, stopImmediatePropagation() {},
+  };
+  try { boardElem.dispatch(type, ev); } catch (e) {}
+}
+function feedBoard(type, x, y) {
+  if (!inGame() || anyOverlayShown()) return false;
+  const r = boardRect();
+  if (x < r.left || x > r.left + r.w || y < r.top || y > r.top + r.h) return false;
+  boardEvent(type, x, y);
+  return true;
+}
+
 wx.onTouchStart((ev) => {
   const t = (ev.touches && ev.touches[0]) || (ev.changedTouches && ev.changedTouches[0]);
   if (!t) return;
   const x = t.clientX ?? t.x, y = t.clientY ?? t.y;
+  if (feedBoard('pointerdown', x, y)) return;
   shim.dispatchPointer('mousedown', x, y);
 });
 wx.onTouchMove((ev) => {
   const t = (ev.touches && ev.touches[0]) || (ev.changedTouches && ev.changedTouches[0]);
   if (!t) return;
   const x = t.clientX ?? t.x, y = t.clientY ?? t.y;
+  if (feedBoard('pointermove', x, y)) return;
   shim.dispatchPointer('mousemove', x, y);
 });
 wx.onTouchEnd((ev) => {
   const t = (ev.changedTouches && ev.changedTouches[0]) || (ev.touches && ev.touches[0]);
   if (!t) return;
   const x = t.clientX ?? t.x, y = t.clientY ?? t.y;
-  shim.dispatchPointer('mouseup', x, y);
-  // 浮层屏（选塔/立誓）优先路由到对应卡片；没命中再走通用点击
+  // 浮层屏（标题/选塔/立誓/其余 16 屏）优先
   if (routeOverlayTap(x, y)) return;
+  if (feedBoard('pointerup', x, y) && feedBoard('click', x, y)) return;
+  shim.dispatchPointer('mouseup', x, y);
   shim.dispatchPointer('click', x, y);
 });
 
@@ -335,6 +394,10 @@ function styleOf(id) { const el = _ov(id); return (el && el.style && el.style.di
 function textOf(id) { const el = _ov(id); return (el && el.textContent) || ''; }
 
 function paintTitle() {
+  // 浮层开着时绝不许画封面：底图是异步 load 的，onload 常常晚到一步，
+  // 会把已经画好的选塔/立誓/商店整屏盖掉（量具里就是这样抓到「封面压在卡上」的）。
+  const busy = currentOverlay();
+  if (busy && busy !== 'startOverlay') return;
   const scr = shim.gameScreen();
   const w = scr.w, h = scr.h;
   const ctx = realCtx;
@@ -527,27 +590,33 @@ function overlayShown(id) {
   const el = _ov(id);
   return !!(el && el.classList && el.classList.contains('show'));
 }
+// DOM 顺序里最后一个 show 的浮层＝当前这屏（后面的盖住前面的）
+function currentOverlay() {
+  let cur = null;
+  for (const id of OVERLAY_IDS) if (overlayShown(id)) cur = id;
+  return cur;
+}
+
 function paintOverlays() {
   const g2 = shim.gameScreen();
   const w = g2.w, h = g2.h;
-  // 没有任何浮层时这里必须让位给标题屏——否则会拿暗幕把封面糊掉
-  if (!overlayShown('towerOverlay') && !overlayShown('vowOverlay')) {
-    paintTitle();
-    return;
-  }
+  const cur = currentOverlay();
+  if (!cur || cur === 'startOverlay') { paintTitle(); return; }
   _titleHitboxes = [];
   const ctx = realCtx;
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  // 暗幕
-  ctx.fillStyle = 'rgba(4,6,10,0.88)';
-  ctx.fillRect(0, 0, w, h);
-  ctx.textAlign = 'center';
 
-  if (overlayShown('towerOverlay')) paintTowerScreen(ctx, w, h);
-  else _towerHitboxes = [];
-
-  if (overlayShown('vowOverlay')) paintVowScreen(ctx, w, h);
-  else _vowHitboxes = [];
+  const cw = canvas.width / DPR, chh = canvas.height / DPR;   // 以画布为准，免得游戏屏尺寸滞后
+  if (cur === 'towerOverlay') {
+    ctx.fillStyle = 'rgba(4,6,10,0.88)'; ctx.fillRect(0, 0, cw, chh);
+    paintTowerScreen(ctx, w, h); _vowHitboxes = [];
+  } else if (cur === 'vowOverlay') {
+    ctx.fillStyle = 'rgba(4,6,10,0.88)'; ctx.fillRect(0, 0, cw, chh);
+    paintVowScreen(ctx, w, h); _towerHitboxes = [];
+  } else {
+    _towerHitboxes = []; _vowHitboxes = [];
+    paintGenericOverlay(ctx, w, h, cur);
+  }
 }
 
 // 中文按字折行（canvas 没有 text-wrap，H5 的 balance 也做不到——这里只保证不超宽）
@@ -845,6 +914,240 @@ function paintVowScreen(ctx, w, h) {
   ctx.textBaseline = 'alphabetic';
 }
 
+// ---------- 通用浮层渲染（其余 16+ 屏）----------
+// 结构来自 build 时抽的 screens.js（标题/正文/按钮），内容现读 shim DOM：
+// 这样「每一屏都能看见、按钮都能点」，逐屏的精细版式（货单分栏、立绘、条形血条）后面再补。
+let _ovHitboxes = [];
+let SCREENS = {};
+
+try { SCREENS = require('../screens.js'); } catch (e) { SCREENS = {}; }
+globalThis.__TM_SCREENS__ = SCREENS;
+
+// 点任何地方就推进/关闭的屏（对白、Boss 亮相、战斗、结算、看立绘）
+const ANYTAP = { dialogOverlay: 1, bossIntroOverlay: 1, battleScene: 1, endOverlay: 1, portraitOverlay: 1 };
+
+// shim 的父节点不聚合子节点的文本：对白是 createElement('span') + appendChild 拼出来的，
+// 读 el.textContent 只能拿到空串。这里递归把子树拼起来（顺序：自身文本 → 子节点）。
+function deepText(el) {
+  if (!el) return '';
+  let out = String(el.textContent || '');
+  for (const c of (el.children || [])) out += deepText(c);
+  if (!out.trim() && el._innerHTML) out = String(el._innerHTML).replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]*>/g, ' ');
+  return out;
+}
+
+function elemText(el, fallback) {
+  if (!el) return fallback || '';
+  const t = deepText(el);
+  return t.replace(/[ \t\u00a0]+/g, ' ').replace(/\s*\n\s*/g, '\n').trim();
+}
+
+// 容器 innerHTML 里的动态按钮（商店货单 / 战备选项 / 抉择 / 誓约…）
+// 直接点不了：要拿 shim 的惰性子树实例（_dynChildren 的键是 '.类名#序号'）
+function dynButtons(container) {
+  const html = (container && container.innerHTML) || '';
+  const out = [];
+  const re = /<button([^>]*)>([\s\S]*?)<\/button>/g;
+  let m;
+  const seen = {};
+  while ((m = re.exec(html)) && out.length < 24) {
+    const attrs = m[1];
+    const clsM = attrs.match(/class="([^"]*)"/);
+    const cls = clsM ? clsM[1].split(/\s+/)[0] : '';
+    const label = String(m[2]).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!cls || !label) continue;
+    seen[cls] = (seen[cls] || 0);
+    const key = '.' + cls + '#' + seen[cls];
+    seen[cls]++;
+    const dataId = (attrs.match(/data-[\w-]+="([^"]+)"/) || [])[1] || '';
+    out.push({ cls, key, t: label.slice(0, 24), dataId });
+  }
+  return out;
+}
+
+function paintGenericOverlay(ctx, w, h, id) {
+  const items = SCREENS[id] || [];
+  const isAny = !!ANYTAP[id];
+  ctx.fillStyle = isAny ? 'rgba(4,6,10,0.72)' : 'rgba(4,6,10,0.92)';
+  ctx.fillRect(0, 0, w, h);
+  _ovHitboxes = [];
+
+  const padX = 12;
+  const bw = Math.min(430, w - padX * 2), bx = (w - bw) / 2;
+  const innerW = bw - 28;
+
+  // ---- 收集文本行与按钮（正文现读 DOM；按钮分「静态 id」和「容器内动态」两种） ----
+  const texts = [];
+  const btns = [];
+  for (const it of items) {
+    if (it.k === 'btn') {
+      const el = _ov(it.id);
+      if (el && el.style && el.style.display === 'none') continue;
+      const t = it.t || elemText(el, '');
+      if (t) btns.push({ id: it.id, t });
+      continue;
+    }
+    const t = elemText(_ov(it.id), it.t);
+    if (!t) continue;
+    texts.push({ k: it.k, t });
+  }
+  const dynRows = [];
+  for (const it of items) {
+    if (it.k !== 'text') continue;
+    const el = _ov(it.id);
+    if (!el) continue;
+    for (const b of dynButtons(el)) dynRows.push({ container: el, ...b });
+  }
+
+  // ---- 先量：正文折行（标题 15px，正文 12px/行 19px） ----
+  const blocks = [];
+  let textH = 0;
+  for (const t of texts) {
+    if (t.k === 'title') {
+      ctx.font = '700 15px sans-serif';
+      const lines = wrapText(ctx, t.t, innerW, 3);
+      blocks.push({ lines, font: '700 15px sans-serif', color: '#e8c46a', lh: 21, center: true });
+      textH += lines.length * 21 + 6;
+    } else {
+      ctx.font = '12px sans-serif';
+      const lines = wrapText(ctx, t.t, innerW, 12);
+      blocks.push({ lines, font: '12px sans-serif', color: '#b9bfcc', lh: 19, center: false });
+      textH += lines.length * 19 + 8;
+    }
+  }
+
+  // ---- 版式：对白/战斗/结算这类「点任意处」的屏，盒子压在屏幕下方（视觉小说式）；
+  //      商店/图鉴/设置这类表单屏，盒子按内容高度居中 ----
+  const btnRowH = 34;
+  const btnStackH = btns.length * (btnRowH + 6) + dynRows.length * (btnRowH + 4);
+  let panelH, panelTop;
+  if (isAny) {
+    panelH = Math.min(h * 0.46, Math.max(160, textH + btnRowH + 64));
+    panelTop = h - 26 - panelH;
+  } else {
+    panelH = Math.min(h - 70, Math.max(180, textH + btnStackH + 44));
+    panelTop = Math.max(52, (h - panelH) / 2);
+  }
+  const panelBottom = panelTop + panelH;
+
+  ctx.fillStyle = 'rgba(16,19,26,0.97)';
+  _roundRect(ctx, bx, panelTop, bw, panelH, 16);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(232,196,106,0.22)';
+  ctx.lineWidth = 1;
+  _roundRect(ctx, bx + 0.5, panelTop + 0.5, bw - 1, panelH - 1, 16);
+  ctx.stroke();
+
+  // ---- 正文 ----
+  ctx.textBaseline = 'alphabetic';
+  let y = panelTop + 22;
+  for (const b of blocks) {
+    ctx.font = b.font;
+    ctx.fillStyle = b.color;
+    ctx.textAlign = b.center ? 'center' : 'left';
+    const tx = b.center ? bx + bw / 2 : bx + 14;
+    for (const ln of b.lines) {
+      if (y > panelBottom - 12) break;
+      ctx.fillText(ln, tx, y);
+      y += b.lh;
+    }
+    y += 8;
+  }
+
+  // ---- 按钮：一行放得下就并排（对白那种「上一句 / 跳过」），放不下就竖排 ----
+  const placeButtons = (list, fromY) => {
+    const total = list.length;
+    const gap = 8;
+    const perW = (bw - 24 - gap * (total - 1)) / Math.max(1, total);
+    if (isAny && total <= 3) {
+      let x = bx + 12;
+      list.forEach((b) => {
+        ctx.fillStyle = 'rgba(255,255,255,0.045)';
+        _roundRect(ctx, x, fromY, perW, btnRowH, 9); ctx.fill();
+        ctx.strokeStyle = 'rgba(232,196,106,0.3)';
+        _roundRect(ctx, x + 0.5, fromY + 0.5, perW - 1, btnRowH - 1, 9); ctx.stroke();
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#e8dcc0';
+        ctx.font = '12.5px sans-serif';
+        ctx.fillText(b.t, x + perW / 2, fromY + btnRowH / 2 + 4);
+        _ovHitboxes.push({ ...b, x, y: fromY, w: perW, h: btnRowH });
+        x += perW + gap;
+      });
+      return btnRowH;
+    }
+    let yy = fromY;
+    for (const b of list) {
+      if (yy + btnRowH > panelBottom - 6) break;
+      ctx.fillStyle = 'rgba(255,255,255,0.04)';
+      _roundRect(ctx, bx + 12, yy, bw - 24, btnRowH, 9); ctx.fill();
+      ctx.strokeStyle = 'rgba(232,196,106,0.34)';
+      _roundRect(ctx, bx + 12.5, yy + 0.5, bw - 25, btnRowH - 1, 9); ctx.stroke();
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#ffe6b8';
+      ctx.font = '600 13px sans-serif';
+      ctx.fillText(b.t, bx + bw / 2, yy + btnRowH / 2 + 4);
+      _ovHitboxes.push({ ...b, x: bx + 12, y: yy, w: bw - 24, h: btnRowH });
+      yy += btnRowH + 6;
+    }
+    return yy - fromY;
+  };
+
+  let by = isAny ? panelBottom - 16 - btnRowH : y + 6;
+  placeButtons(btns, by);
+
+  // 容器里的动态按钮（货单/选项/抉择）：竖排贴在最下面
+  if (dynRows.length) {
+    let yy = Math.min(by + btnRowH + 4, panelBottom - 8 - dynRows.length * (btnRowH + 4));
+    for (const b of dynRows) {
+      if (yy + btnRowH > panelBottom - 6) break;
+      ctx.fillStyle = 'rgba(255,255,255,0.03)';
+      _roundRect(ctx, bx + 12, yy, bw - 24, btnRowH, 9); ctx.fill();
+      ctx.strokeStyle = 'rgba(232,196,106,0.2)';
+      _roundRect(ctx, bx + 12.5, yy + 0.5, bw - 25, btnRowH - 1, 9); ctx.stroke();
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#cfd6e2';
+      ctx.font = '12.5px sans-serif';
+      ctx.fillText(b.t, bx + 22, yy + btnRowH / 2 + 4);
+      _ovHitboxes.push({ dyn: b.key, container: b.container, x: bx + 12, y: yy, w: bw - 24, h: btnRowH });
+      yy += btnRowH + 4;
+    }
+  }
+
+  // 塔友榜：子域画面贴在下方（子域没起来就只留主域文字）
+  if (id === 'boardOverlay') {
+    const oy = Math.min(panelBottom - 12, y + 8);
+    if (oy + 120 < panelBottom) blitOpenData(ctx, bx + 12, oy, bw - 24, panelBottom - oy - 12);
+  }
+
+  if (isAny) {
+    ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(154,165,184,0.45)';
+    ctx.font = '10.5px sans-serif';
+    ctx.fillText('点任意处继续', bx + bw / 2, Math.min(panelBottom + 16, h - 8));
+  }
+  ctx.textAlign = 'left';
+}
+
+// 通用浮层的点击：先按钮热区，再「点任意处」，最后返回 false 交给别的路由
+function routeGenericOverlay(x, y, cur) {
+  for (const hb of _ovHitboxes) {
+    if (x < hb.x || x > hb.x + hb.w || y < hb.y || y > hb.y + hb.h) continue;
+    if (hb.dyn) {
+      const dyn = hb.container && hb.container._dynChildren;
+      const el = dyn ? dyn.get(hb.dyn) : null;
+      if (el) { el.dispatch('click', { target: el, preventDefault() {}, stopPropagation() {} }); return true; }
+      return false;
+    }
+    const el = _ov(hb.id);
+    if (el) { el.dispatch('click', { target: el, preventDefault() {}, stopPropagation() {} }); return true; }
+  }
+  if (ANYTAP[cur]) {
+    const el = _ov(cur);
+    if (el) { el.dispatch('click', { target: el, preventDefault() {}, stopPropagation() {} }); return true; }
+  }
+  return false;
+}
+
 let _towerHitboxes = [];
 let _vowHitboxes = [];
 function _roundRect(c, x, y, w2, h2, r) {
@@ -882,13 +1185,9 @@ function repaintScreens() {
   else paintTitle();
 }
 
-// 标题帧保活 + 浮层状态帧：每 400ms 检查一次 DOM 状态，跟着 DOM 走
-// （开局后 render.js 自己的 loop 会接管主 canvas 的连续绘制，这里只在标题/选塔/立誓时画）
-setInterval(() => {
-  const W = shim.window;
-  const inGame = W.__tm && W.Engine && W.Engine.state && W.Engine.state();
-  if (!inGame) repaintScreens();
-}, 400);
+// 只留一个绘制循环（下面的 §3.8 tick）。此前这里还有个 400ms 的 setInterval 也在画，
+// 两个循环抢同一块画布 ⇒ 底图异步 load 一慢，封面就会晚一步盖在选塔页上（量具里抓到过）。
+// 现在：谁的循环在跑，就由谁决定画什么，顺序不再有竞争。
 
 
 // ---------- 3.8 开局后：主画布 = 贴棋盘 + 顶栏 HUD + 底部日志 ----------
@@ -957,6 +1256,10 @@ function paintHud(ctx, w, h) {
   }
 }
 
+// 棋盘在主画布上的真实矩形（CSS 像素）。触摸要按它换算格子，否则点哪儿都偏。
+let _boardRect = { left: 0, top: 0, w: 0, h: 0 };
+function boardRect() { return _boardRect; }
+
 function paintGameFrame() {
   const g2 = shim.gameScreen();
   const w = g2.w, h = g2.h;
@@ -971,6 +1274,7 @@ function paintGameFrame() {
     // 棋盘在中区居中（H5 是 CSS flex 居中，canvas 里得自己算）
     const ox = bb.x + Math.max(0, (bb.w - bw) / 2);
     const oy = bb.y + Math.max(0, (bb.h - bh) / 2);
+    _boardRect = { left: ox, top: oy, w: bw, h: bh };
     try { realCtx.drawImage(boardCanvas, ox * DPR, oy * DPR, bw * DPR, bh * DPR); } catch (e) {}
   }
 
@@ -987,8 +1291,30 @@ function startFrameLoop() {
   // 截图/取 DOM 全被卡死。真机不设这个上限。
   const cap = typeof globalThis.__TM_FRAME_CAP__ === 'number' ? globalThis.__TM_FRAME_CAP__ : Infinity;
   let frames = 0;
+  let n = 0;
   const tick = () => {
-    try { if (gameState()) paintGameFrame(); } catch (e) {}
+    try {
+      const cur = currentOverlay();
+      const modal = !!(cur && cur !== 'startOverlay');
+      if (gameState()) {
+        if (!modal) {
+          paintGameFrame();
+        } else if (n % 6 === 0) {
+          // 必须同一帧内「先棋盘后浮层」：分开画会被下一帧的棋盘盖掉（浮层就闪没了）
+          paintGameFrame();
+          paintOverlays();
+        }
+      } else if (modal) {
+        if (n % 6 === 0) paintOverlays();
+      } else if (n % 30 === 0) {
+        // 标题/封面：静态图，每 0.5 秒补一帧即可（也保证它是最后落笔的那一层）
+        paintTitle();
+      }
+    } catch (e) {
+      // 别静默吞：棋盘能画、浮层画不出来时，这里留一份现场给量具读
+      globalThis.__TM_ERR__ = String((e && e.stack) || e);
+    }
+    n++;
     if (++frames >= cap) return;
     // 用 setTimeout 而不是 rAF：部分机型切后台再回来 rAF 会停摆，棋盘就冻住了
     setTimeout(tick, 16);
@@ -996,6 +1322,35 @@ function startFrameLoop() {
   tick();
 }
 startFrameLoop();
+
+// ---------- 3.9 好友榜（开放数据域）----------
+// 小游戏的微信好友榜只能跑在「开放数据域」（独立 JS 环境，看不到主域数据）。
+// 主域这边的职责只有两件：①把分数推过去 ②把子域画的 sharedCanvas 贴到屏幕上。
+// 注意：这一块**没法在本地量具里验证**（mock 里 getOpenDataContext 返回 null），要两个微信号真机互看。
+let odc = null;
+try {
+  if (wx && typeof wx.getOpenDataContext === 'function') odc = wx.getOpenDataContext();
+} catch (e) { odc = null; }
+
+function pushScoreToOpenData() {
+  if (!odc || !odc.postMessage) return;
+  try {
+    const st = gameState();
+    if (!st) return;
+    odc.postMessage({ type: 'score', floor: st.floor, gold: st.gold, level: st.level, at: Date.now() });
+  } catch (e) {}
+}
+
+// 把子域画面贴到主画布（有就贴，没有就什么都不做——主域自己的榜仍然显示）
+function blitOpenData(ctx, x, y, w2, h2) {
+  if (!odc) return false;
+  try {
+    const cv = odc.canvas || (typeof wx.getSharedCanvas === 'function' ? wx.getSharedCanvas() : null);
+    if (!cv || !cv.width) return false;
+    ctx.drawImage(cv, x, y, w2, h2);
+    return true;
+  } catch (e) { return false; }
+}
 
 // ---------- 4. 首帧兜底渲染 ----------
 // H5 的 render.js 自带 rAF 循环；若 boot 未跑起来，这里保证屏幕不是纯黑
@@ -1007,3 +1362,4 @@ setTimeout(() => {
 // 真机不需要；冒烟脚本靠它按「当前这屏真实热区」去点，而不是写死坐标——
 // 布局一改（多半是改了 CSS 又同步改 paintTitle），写死坐标的冒烟会假红或假绿。
 globalThis.__TM_HITBOXES__ = () => ({ title: _titleHitboxes, tower: _towerHitboxes, vow: _vowHitboxes });
+globalThis.__TM_BOARD__ = () => boardRect();

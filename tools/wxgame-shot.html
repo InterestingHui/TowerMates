@@ -17,24 +17,42 @@
 <script src="wxgame-shot/shim.bundle.js"></script>
 <script src="wxgame-shot/wxgame.bundle.js"></script>
 <script>
-// 用 ?stage=title|tower|vow 让小游戏自己走到那一屏，然后截图。
+// 用 ?stage=title|tower|vow|game 让小游戏自己走到那一屏，然后截图。
 // 点击走的是真机同一条路：wx.onTouchEnd → main-entry 的触控路由 → 浮层热区。
+// 用轮询而不是定时器：包大了以后 700ms 不一定够（早期就是「等等等还是封面」）。
 (function () {
   var stage = new URLSearchParams(location.search).get('stage') || 'title';
-  var tapBox = function (kind, i) {
+  if (stage === 'title') return;
+
+  var hb = function (kind) {
     var all = window.__TM_HITBOXES__ ? window.__TM_HITBOXES__() : {};
-    var b = (all[kind] || [])[i || 0];
+    return (all[kind] || []);
+  };
+  var tapBox = function (kind, i) {
+    var b = hb(kind)[i || 0];
     if (!b) return false;
     window.__wxTap(b.x + b.w / 2, b.y + b.h / 2);
     return true;
   };
-  if (stage === 'title') return;
-  setTimeout(function () { tapBox('title', 0); }, 700);
-  if (stage === 'tower') return;
-  setTimeout(function () { tapBox('tower', 0); }, 1500);
-  if (stage === 'vow') return;
-  setTimeout(function () { tapBox('vow', 0); }, 2300);
+  var show = function (id) {
+    var D = window.__DOMSHIM__ && window.__DOMSHIM__.document;
+    var el = D && D.getElementById(id);
+    return !!(el && el.classList.contains('show'));
+  };
+
+  // 每 100ms 推进一步，最多 10 秒
+  var steps = [
+    function () { return tapBox('title'); },                 // 开始游戏
+    function () { return stage === 'tower' ? true : tapBox('tower'); },  // 选第一座塔
+    function () { return stage === 'vow' ? true : tapBox('vow'); }       // 立第一誓
+  ];
+  var i = 0, tries = 0;
+  var t = setInterval(function () {
+    if (++tries > 100 || i >= steps.length) { clearInterval(t); return; }
+    if (!steps[i]()) return;                                  // 热区还没出来，等下一拍
+    i++;
+  }, 100);
 })();
-</script>
+</script></script>
 </body>
 </html>

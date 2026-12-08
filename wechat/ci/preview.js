@@ -13,9 +13,11 @@ const project = new ci.Project({
   try {
     const result = await ci.preview({
       project,
-      version: '0.1.10',
-      desc: 'TowerMates 预览（进塔可玩）',
-      setting: { es6: true, minify: true },
+      version: '0.2.0',
+      desc: 'TowerMates 预览（可走、有对白、CG 分包）',
+      // ignoreUploadUnusedFiles:false —— 默认会把「代码没直接引用」的图片全裁掉
+      // （CG/小人位图是运行时按字符串拼路径加载的，CI 分析不出来，裁掉就整包没图）
+      setting: { es6: true, minify: true, ignoreUploadUnusedFiles: false },
       qrcodeFormat: 'image',
       qrcodeOutputDest: path.resolve(__dirname, 'preview-qr.png'),
       onProgressUpdate: console.log,
