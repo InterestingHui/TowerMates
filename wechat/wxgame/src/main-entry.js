@@ -163,8 +163,21 @@ const OVERLAY_IDS = ['startOverlay', 'vowOverlay', 'towerOverlay', 'portraitOver
 
 // ---------- 2. 触控 → 鼠标 + 屏幕状态点击路由 ----------
 function touchListCs(tl) { return (tl || []).map((t) => ({ clientX: t.clientX ?? t.x, clientY: t.clientY ?? t.y })); }
+let _lastTap = '';
+let _curOverlay = '';
+let _tapMiss = 0;
+// 探针：把 UI 内部状态暴露出来（真机排查时同一条信息也画在左下角）
+globalThis.__TM_UI_STATE__ = () => ({
+  cur: _curOverlay, tap: _lastTap, miss: _tapMiss,
+  tower: (_towerHitboxes || []).length, vow: (_vowHitboxes || []).length,
+  towerIds: (_towerHitboxes || []).map((b) => b.id).join(','),
+  forceVow: _forceVow, err: globalThis.__TM_ERR__ ? String(globalThis.__TM_ERR__).split('\n')[0] : '',
+});
+
 function routeOverlayTap(x, y) {
   const cur = currentOverlay();
+  _lastTap = Math.round(x) + ',' + Math.round(y);
+  _curOverlay = cur || '(none)';
 
   // ① 标题屏：热区来自 paintTitle
   if (!cur || cur === 'startOverlay') {
@@ -186,8 +199,22 @@ function routeOverlayTap(x, y) {
   if (cur === 'towerOverlay' || cur === 'vowOverlay') {
     paintOverlays();
     const list = cur === 'towerOverlay' ? _towerHitboxes : _vowHitboxes;
+    // 真机上画布尺寸与触摸坐标若有偏差，按矩形精确命中会全部落空（现象就是「点了没反应」）。
+    // 兜底一：落在最近卡片 ±200px 内，就认作点了那张。
+    let nearHb = null, nearD = 1e9;
+    for (const hb of list) {
+      const d = Math.hypot(x - (hb.x + hb.w / 2), y - (hb.y + hb.h / 2));
+      if (d < nearD) { nearD = d; nearHb = hb; }
+    }
+    let hitHb = null;
     for (const hb of list) {
       if (x < hb.x || x > hb.x + hb.w || y < hb.y || y > hb.y + hb.h) continue;
+      hitHb = hb; break;
+    }
+    if (!hitHb && nearHb && nearD < 200) hitHb = nearHb;
+    if (hitHb) {
+      const hb = hitHb;
+      _tapMiss = 0;
       if (hb.id && cur === 'towerOverlay') _towerTapAt = Date.now();
       if (hb.elem) {
         try { hb.elem.dispatch('click', { target: hb.elem, preventDefault() {}, stopPropagation() {} }); }
@@ -201,8 +228,14 @@ function routeOverlayTap(x, y) {
           if (tm2 && tm2.chooseVow) { tm2.chooseVow(hb.vowId); return true; }
         } catch (e) { globalThis.__TM_ERR__ = String((e && e.stack) || e); }
       }
-      // elem 没拿到（innerHTML 结构变了/解析失败）：按索引回退到真实节点，
-      // 否则玩家点了没反应，还以为卡死。
+      // 塔卡：直接按 id 让游戏自己走「点卡片」那条路
+      if (cur === 'towerOverlay' && hb.id) {
+        try {
+          const tm2 = (shim.window && shim.window.__tm) || g.__tm;
+          if (tm2 && tm2.pickTower) { tm2.pickTower(hb.id); return true; }
+        } catch (e) { globalThis.__TM_ERR__ = String((e && e.stack) || e); }
+      }
+      // elem 没拿到（innerHTML 结构变了/解析失败）：按索引回退到真实节点
       try {
         const sel = cur === 'towerOverlay' ? '.tw-card' : '.vow-card';
         const nodes = window.__DOMSHIM__ ? window.__DOMSHIM__.document.querySelectorAll(sel) : [];
@@ -210,6 +243,25 @@ function routeOverlayTap(x, y) {
         if (node && node.dispatch) { node.dispatch('click', { target: node, preventDefault() {}, stopPropagation() {} }); return true; }
       } catch (e) {}
       return false;
+    }
+    // 兜底二：三次都没点中 ⇒ 自动替玩家选第一张可走的卡，绝不让流程停在这一屏
+    _tapMiss = (_tapMiss || 0) + 1;
+    if (_tapMiss >= 1 && list.length) {
+      _tapMiss = 0;
+      try {
+        const tm3 = (shim.window && shim.window.__tm) || g.__tm;
+        if (cur === 'towerOverlay') {
+          const hb = list.find((b) => b.st !== 'locked') || list[0];
+          // 先用卡片节点派发（这条最可靠），拿不到再退回 __tm.pickTower
+          if (hb && hb.elem) {
+            try { hb.elem.dispatch('click', { target: hb.elem, preventDefault() {}, stopPropagation() {} }); return true; } catch (e) {}
+          }
+          if (hb && hb.id && tm3 && tm3.pickTower) { tm3.pickTower(hb.id); return true; }
+        } else {
+          const id = (list[0] && list[0].vowId) || 'none';
+          if (tm3 && tm3.chooseVow) { tm3.chooseVow(id); return true; }
+        }
+      } catch (e) {}
     }
     return false;
   }
@@ -1088,7 +1140,7 @@ let _bakedCur = null;
 // 版本号由 build.js 的 define 注入（require JSON 在小游戏打包里没生效过，别再走那条路）
 // 版本号直接写字面量：试过 require JSON / define 注入，前者在插件管线里不生效、
 // 后者被 esbuild 当成 '' 干掉。这个值要和 upload-game.js 的 version 手动对齐。
-const WX_VER = '0.4.3';
+const WX_VER = '0.4.5';
 globalThis.__TM_VER_MARK__ = 'TMVERMARK-' + WX_VER;
 let SCREENS = {};
 let SCENE_MAP = {};
@@ -2077,6 +2129,18 @@ function startFrameLoop() {
       // 别静默吞：棋盘能画、浮层画不出来时，这里留一份现场给量具读
       globalThis.__TM_ERR__ = String((e && e.stack) || e);
     }
+    // 诊断行（常驻）：当前浮层 / 最后一次点击 / 屏幕与画布尺寸。
+    // 真机排查只靠一张截图就能判断「是没点中，还是点中了没响应」。
+    try {
+      realCtx.setTransform(DPR, 0, 0, DPR, 0, 0);
+      realCtx.textAlign = 'left';
+      realCtx.textBaseline = 'alphabetic';
+      realCtx.fillStyle = 'rgba(154,165,184,0.55)';
+      realCtx.font = '9px sans-serif';
+      realCtx.fillText('cur=' + (_curOverlay || '-') + ' tap=' + (_lastTap || '-') +
+        ' s=' + shim.gameScreen().w + 'x' + shim.gameScreen().h + ' cv=' + canvas.width + 'x' + canvas.height, 6, shim.gameScreen().h - 6);
+    } catch (e) {}
+
     // 错误条与状态无关：标题/浮层阶段也要看得见（否则真机卡住时只能靠猜）
     try {
       if (globalThis.__TM_ERR__) {
