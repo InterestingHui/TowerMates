@@ -37,6 +37,47 @@
 
   const EMOJI_FONT = '"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji","Microsoft YaHei",sans-serif';
 
+  // ---------- 像素画基建（2026-12-08 用户拍板「整个地图改成像素版」）----------
+  // 画法约定：所有地图元素（地板/墙/门/楼梯/道具）在 16×16 的离屏画布上按**整数像素**画，
+  // 再 nearest-neighbor 放大到 TILE 贴进棋盘。放大平滑一律关掉——模糊的像素就不是像素了。
+  // 调色板：暗黑地牢五塔色系，全部取自现有 TOWER_LOOK/paint 的色相，压成 4~5 档明度。
+  const PIX = 16;   // 每格逻辑像素
+  const pxCanvas = (typeof document !== 'undefined') ? document.createElement('canvas') : null;
+  if (pxCanvas) { pxCanvas.width = PIX; pxCanvas.height = PIX; }
+  const pxCtx = pxCanvas ? pxCanvas.getContext('2d') : null;
+
+  // 在逻辑像素 (x,y) 画一个 px 方块；坐标自动取整，禁止半像素
+  function pxFill(x, y, w, h, color) {
+    pxCtx.fillStyle = color;
+    pxCtx.fillRect(x | 0, y | 0, Math.max(1, w | 0), Math.max(1, h | 0));
+  }
+  // 清空并铺底色（底色可透明）
+  function pxBegin(bg) {
+    pxCtx.clearRect(0, 0, PIX, PIX);
+    if (bg) { pxCtx.fillStyle = bg; pxCtx.fillRect(0, 0, PIX, PIX); }
+    pxCtx.imageSmoothingEnabled = false;
+  }
+  // 把 16×16 离屏图 nearest 放大到 (px,py) 处的整格
+  function pxBlit(px, py) {
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(pxCanvas, 0, 0, PIX, PIX, px, py, TILE, TILE);
+    ctx.imageSmoothingEnabled = true;
+  }
+  // h 哈希：同一格坐标永远出同一细节（沿用旧 hash，换语义名防混淆）
+  const pixHash = (x, y) => {
+    let h = x * 374761393 + y * 668265263;
+    h = (h ^ (h >> 13)) * 1274126177;
+    return Math.abs(h ^ (h >> 16)) % 1000;
+  };
+  // 颜色工具：hex → [r,g,b]，加亮/压暗 n 档（每档 ±14）
+  function pxShade(hex, n) {
+    const r = parseInt(hex.substr(1, 2), 16) + n * 14;
+    const g = parseInt(hex.substr(3, 2), 16) + n * 14;
+    const b = parseInt(hex.substr(5, 2), 16) + n * 14;
+    const cl = (v) => Math.max(0, Math.min(255, Math.round(v)));
+    return 'rgb(' + cl(r) + ',' + cl(g) + ',' + cl(b) + ')';
+  }
+
   // 画布参数护栏（2026-12-01）：`createRadialGradient` / `arc` / `ellipse` 收到 NaN 或负半径会抛
   // IndexSizeError，而全作的半径都是「TILE × 各种动画系数」拼出来的——只要有一处算出负数，
   // 整帧就断在那里（用户看到的是「棋盘变成一片暗格子」，其实是 rescue 素底）。
@@ -294,161 +335,91 @@
   }
 
   // ---------- 地板 ----------
+  // 像素版（2026-12-08）：16×16 逻辑像素的地砖。棋盘格交替 + 错缝砖线 + 偶发磨损点。
+  // 色相沿用原 tint，压成 3 档明度（底/砖面/砖线），缝是真正的深色缝。
   function drawFloorTile(px, py, x, y) {
-    const h = hash(x, y);
+    const h = pixHash(x, y);
     const paint = paintOf(lastFloor);
     const tint = (paint && paint.floor) || lookOf(lastFloor).tint;
-    let base = (x + y) % 2 === 0 ? (tint ? tint[0] : '#101622') : (tint ? tint[1] : '#0d121c');
-    ctx.fillStyle = base;
-    ctx.fillRect(px, py, TILE, TILE);
-
-    // 砖缝：2x2 分块，错缝
-    ctx.strokeStyle = 'rgba(255,255,255,0.028)';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(px, py + TILE * 0.5);
-    ctx.lineTo(px + TILE, py + TILE * 0.5);
-    ctx.moveTo(px + (h % 2 ? TILE * 0.5 : TILE * 0.25), py);
-    ctx.lineTo(px + (h % 2 ? TILE * 0.5 : TILE * 0.25), py + TILE * 0.5);
-    ctx.moveTo(px + (h % 2 ? TILE * 0.25 : TILE * 0.5), py + TILE * 0.5);
-    ctx.lineTo(px + (h % 2 ? TILE * 0.25 : TILE * 0.5), py + TILE);
-    ctx.stroke();
-
-    // 磨损点
-    if (h % 7 === 0) {
-      ctx.fillStyle = 'rgba(255,255,255,0.035)';
-      ctx.fillRect(px + TILE * (0.3 + (h % 5) * 0.08), py + TILE * 0.62, 2, 2);
-    }
-    if (h % 11 === 0) {
-      ctx.fillStyle = 'rgba(0,0,0,0.22)';
-      ctx.beginPath();
-      ctx.ellipse(px + TILE * 0.66, py + TILE * 0.36, TILE * 0.11, TILE * 0.06, 0.4, 0, Math.PI * 2);
-      ctx.fill();
-    }
+    const base = (x + y) % 2 === 0 ? (tint ? tint[0] : '#101622') : (tint ? tint[1] : '#0d121c');
+    pxBegin();
+    pxFill(0, 0, PIX, PIX, base);
+    // 砖缝：横缝整条 + 竖缝按 h 错位（经典魔塔地砖语言）
+    pxFill(0, 0, PIX, 1, pxShade(base, -2));       // 顶缝
+    pxFill(0, 8, PIX, 1, pxShade(base, -2));       // 中横缝
+    const vx = h % 2 ? 4 : 12;
+    pxFill(vx, 0, 1, 8, pxShade(base, -2));        // 上半竖缝
+    pxFill((vx + 8) % 16, 8, 1, 8, pxShade(base, -2));  // 下半错缝
+    // 砖面高光：每块砖顶边一线受光
+    pxFill(0, 1, PIX, 1, pxShade(base, 1));
+    pxFill(0, 9, PIX, 1, pxShade(base, 1));
+    // 偶发磨损点 / 碎石（低频，不抢怪）
+    if (h % 7 === 0) pxFill(3 + (h % 9), 5 + (h % 3) * 2, 1, 1, pxShade(base, 2));
+    if (h % 11 === 0) pxFill(10 - (h % 6), 12, 2, 1, pxShade(base, -1));
+    pxBlit(px, py);
   }
 
   // ---------- 墙 ----------
-  // 2026-12-08 用户：「当前地图里的墙有点像门，要换图标，换成更像墙的格点」。
-  // 旧画法整格渐变 + 细缝，在深色调下读成一扇扇立着的门板。
-  // 新画法＝经典魔塔的「格点砖」：每格一块外凸砖体——厚高光顶边、厚投影底边、
-  // 左亮右暗的侧棱，砖面中央再压一块错缝小砖；缝是真正的黑缝，一格一格读得出来。
+  // 像素版外凸砖（2026-12-08）：整格一块砖体——顶/左受光、底/右投影，四棱外凸；
+  // 缝是 1 逻辑像素的深黑缝。材质只换三档色（face/deep/edge），不再有渐变与抗锯齿。
   function drawWall(px, py, x, y) {
     const paint = paintOf(lastFloor);
     const mat = (paint && paint.wall) || lookOf(lastFloor).wall;
-    const h = hash(x, y);
-    let face = C.stone, edge = '#1b2130', deep = C.stone2;
-    if (mat === 'brick') { face = '#33405a'; edge = '#141b26'; deep = '#3d4c68'; }
-    else if (mat === 'wet') { face = '#28304a'; edge = '#10141e'; deep = '#333d5c'; }
-    else if (mat === 'charred') { face = '#2e2527'; edge = '#0e0a0b'; deep = '#3a2e30'; }
-    // 齿塔三套材质：锈=铆铁板、灰=焦砖、钟=磨光石
-    else if (mat === 'iron') { face = '#463b31'; edge = '#131009'; deep = '#52453a'; }
-    else if (mat === 'soot') { face = '#332e3f'; edge = '#100e14'; deep = '#3f3949'; }
-    else if (mat === 'cut') { face = '#465364'; edge = '#161b23'; deep = '#526277'; }
-    // 2026-12-08 用户报障「墙的格点中间分开、看着像门」：旧画法一格铺满深黑缝 +
-    // 四面留缝 + 中央两段错缝小砖 ⇒ 一格里横竖都是黑线，读成两扇并排的门。
-    // 改成整块外凸砖：相邻墙连成片（只留细缝），不画格内错缝；门靠金框/红框区分。
-    const G = Math.max(1, TILE * 0.035);             // 细缝（原 0.09 太宽）
-    const bx = px + G * 0.5, by = py + G * 0.5;
-    const bw = TILE - G, bh = TILE - G;
+    const h = pixHash(x, y);
+    let face = C.stone, deep = C.stone2;
+    if (mat === 'brick') { face = '#33405a'; deep = '#3d4c68'; }
+    else if (mat === 'wet') { face = '#28304a'; deep = '#333d5c'; }
+    else if (mat === 'charred') { face = '#2e2527'; deep = '#3a2e30'; }
+    else if (mat === 'iron') { face = '#463b31'; deep = '#52453a'; }
+    else if (mat === 'soot') { face = '#332e3f'; deep = '#3f3949'; }
+    else if (mat === 'cut') { face = '#465364'; deep = '#526277'; }
 
-    // 1) 缝色打底（只有格边一线）
-    ctx.fillStyle = edge;
-    ctx.fillRect(px, py, TILE, TILE);
+    pxBegin('#05070c');   // 缝色打底（真正的深黑缝）
+    // 砖体：1..15（四周留 1px 缝），face 受光面
+    pxFill(1, 1, 14, 14, face);
+    // 外凸四棱：顶 2px 亮、左 1px 半亮、底 2px 暗、右 1px 半暗
+    pxFill(1, 1, 14, 2, pxShade(face, 2));
+    pxFill(1, 1, 1, 14, pxShade(face, 1));
+    pxFill(1, 13, 14, 2, pxShade(face, -2));
+    pxFill(14, 1, 1, 14, pxShade(face, -1));
+    // 砖面暗芯：中央一块 deep，砖才有厚度
+    pxFill(4, 4, 8, 8, deep);
+    pxFill(4, 4, 8, 1, pxShade(deep, 1));
 
-    // 2) 砖体整块：一整面受光石，不再一格切两半
-    ctx.fillStyle = deep;
-    ctx.fillRect(bx, by, bw, bh);
-    ctx.fillStyle = face;
-    ctx.fillRect(bx, by, bw, bh);
-
-    // 3) 外凸靠四棱：顶/左提亮、底/右压暗，整格读成一块砖，不是两扇门
-    const bevel = Math.max(1.5, TILE * 0.075);
-    ctx.fillStyle = 'rgba(255,255,255,0.14)';
-    ctx.fillRect(bx, by, bw, bevel);
-    ctx.fillStyle = 'rgba(255,255,255,0.06)';
-    ctx.fillRect(bx, by, bevel, bh);
-    ctx.fillStyle = 'rgba(0,0,0,0.34)';
-    ctx.fillRect(bx, by + bh - bevel, bw, bevel);
-    ctx.fillStyle = 'rgba(0,0,0,0.22)';
-    ctx.fillRect(bx + bw - bevel, by, bevel, bh);
-
-    // 5) 材质细节（齿塔三套）：一张墙就能读出「这是哪座塔」
-    // 2026-12-08 用户再报「还是从中间分开、像门」：iron 的中央竖拼缝 + 四角铆钉是门板语言
-    // （两扇并排的门），不是墙。铁板墙改成**横向层叠板**：每格一或两条水平层缝（按 h 抖动），
-    // 层缝错开竖向对齐，铆钉只钉在层缝上——竖向没有任何通长线，就读不成门了。
+    // 材质细节（每塔一眼可辨，全部硬边像素）：
     if (mat === 'iron') {
-      // 横向层缝：一格一条（上 1/3 或下 1/3，按 h 抖），占满格宽
-      const seamY = (h % 2 === 0) ? by + bh * 0.34 : by + bh * 0.66;
-      ctx.fillStyle = 'rgba(0,0,0,0.4)';
-      ctx.fillRect(bx, seamY, bw, Math.max(1, TILE * 0.03));
-      ctx.fillStyle = 'rgba(255,235,205,0.07)';       // 层缝下沿一线受光：板有厚度
-      ctx.fillRect(bx, seamY + Math.max(1, TILE * 0.03), bw, 1);
-      // 铆钉只钉在层缝两端（竖向不成列、四角不成框）
-      ctx.fillStyle = 'rgba(16, 12, 9, 0.8)';
-      [0.16, 0.84].forEach((rx) => {
-        ctx.beginPath();
-        ctx.arc(bx + bw * rx, seamY + TILE * 0.015, Math.max(1, TILE * 0.035), 0, Math.PI * 2);
-        ctx.fill();
-      });
-      if (h % 3 === 0) {
-        const rg = ctx.createLinearGradient(px, py, px + TILE * 0.6, py + TILE);
-        rg.addColorStop(0, 'rgba(196, 112, 52, 0.2)');
-        rg.addColorStop(1, 'rgba(196, 112, 52, 0)');
-        ctx.fillStyle = rg;
-        ctx.fillRect(bx, by, bw, bh);
-      }
+      // 锈塔·铆铁板：横向层缝（上/下 1/3 按 h 抖）+ 层缝两端铆钉点
+      const seamY = (h % 2 === 0) ? 5 : 10;
+      pxFill(2, seamY, 12, 1, pxShade(face, -3));
+      pxFill(2, seamY + 1, 12, 1, pxShade(face, 2));
+      pxFill(3, seamY, 1, 1, '#120e08');
+      pxFill(12, seamY, 1, 1, '#120e08');
+      if (h % 3 === 0) pxFill(5 + (h % 7), 6 + (h % 5), 2, 2, '#7a4a26');   // 锈斑
     } else if (mat === 'soot') {
-      // 焦砖：缝里没熄的一点火，墙面上压一层冷灰
-      ctx.fillStyle = 'rgba(150, 140, 190, 0.06)';
-      ctx.fillRect(bx, by, bw, bh * 0.4);
-      if (h % 5 === 0) {
-        ctx.fillStyle = 'rgba(255, 96, 48, 0.15)';
-        ctx.fillRect(bx + bw * 0.2, by + bh * 0.68, bw * 0.4, 1.5);
-      }
+      // 灰塔·焦砖：缝里没熄的一点火
+      if (h % 5 === 0) { pxFill(6, 11, 3, 1, '#c25032'); pxFill(7, 10, 1, 1, '#e8805a'); }
     } else if (mat === 'cut') {
-      // 磨光石：一道冷色亮边
-      ctx.fillStyle = 'rgba(190, 225, 255, 0.1)';
-      ctx.fillRect(bx, by + bevel, bw, 1.5);
-    }
-
-    // 裂纹：焦砖/焦墙更多（画在砖体上，起止都缩进缝里）
-    const crackChance = mat === 'charred' || mat === 'soot' ? 0.55
-      : mat === 'wet' ? 0.18 : mat === 'iron' ? 0.1 : mat === 'cut' ? 0.06 : 0.13;
-    if ((h % 100) / 100 < crackChance) {
-      ctx.strokeStyle = mat === 'charred' || mat === 'soot' ? 'rgba(255,120,60,0.18)' : 'rgba(0,0,0,0.42)';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      const sx = bx + bw * (0.22 + (h % 5) * 0.09);
-      ctx.moveTo(sx, by + bevel);
-      ctx.lineTo(sx + bw * 0.13, by + bh * 0.4);
-      ctx.lineTo(sx - bw * 0.04, by + bh * 0.58);
-      ctx.lineTo(sx + bw * 0.1, by + bh - bevel);
-      ctx.stroke();
-    }
-
-    // 湿墙：水光与滴痕（压在砖体上）
-    if (mat === 'wet') {
-      const wg = ctx.createLinearGradient(bx, by, bx + bw, by + bh);
-      wg.addColorStop(0, 'rgba(120,170,220,0.09)');
-      wg.addColorStop(0.42, 'rgba(120,170,220,0.02)');
-      wg.addColorStop(1, 'rgba(0,0,0,0.24)');
-      ctx.fillStyle = wg;
-      ctx.fillRect(bx, by, bw, bh);
-      if (h % 9 === 0) {
-        ctx.strokeStyle = 'rgba(150,200,255,0.18)';
-        ctx.beginPath();
-        ctx.moveTo(bx + bw * (0.3 + (h % 4) * 0.1), by + bh * 0.12);
-        ctx.lineTo(bx + bw * (0.34 + (h % 4) * 0.1), by + bh * 0.5);
-        ctx.stroke();
+      // 钟塔·磨光石：一道冷色亮线
+      pxFill(2, 2, 12, 1, '#9ec4d8');
+    } else if (mat === 'charred') {
+      // 裂纹：硬边折线
+      if ((h % 100) / 100 < 0.55) {
+        const sx = 4 + (h % 6);
+        pxFill(sx, 2, 1, 5, '#180f0e');
+        pxFill(sx + 1, 7, 1, 4, '#180f0e');
+        pxFill(sx - 1, 11, 1, 2, '#180f0e');
       }
+    } else if (mat === 'wet') {
+      // 水光滴痕：一条冷色竖线
+      if (h % 9 === 0) pxFill(5 + (h % 6), 2, 1, 7, '#5a82a8');
     }
-    // 焦砖 / 焦墙：余烬
-    if ((mat === 'charred' || mat === 'soot') && h % 13 === 0) {
-      ctx.fillStyle = 'rgba(255,110,50,0.16)';
-      ctx.beginPath();
-      ctx.arc(bx + bw * 0.5, by + bh * 0.58, bw * 0.08, 0, Math.PI * 2);
-      ctx.fill();
+    // 石类默认裂纹（brick/stone/wet 共用，低频）
+    if ((mat === 'brick' || mat === 'stone' || mat === 'wet') && (h % 100) / 100 < 0.18) {
+      const sx = 5 + (h % 7);
+      pxFill(sx, 3, 1, 4, pxShade(face, -3));
+      pxFill(sx + 1, 7, 1, 5, pxShade(face, -3));
     }
+    pxBlit(px, py);
   }
 
   // ---------- 环境光遮蔽：地面贴墙处压暗 ----------
@@ -836,72 +807,551 @@
     try { fn(); } catch (err) { noteRenderFail('cell:' + ch, err); noteDegrade('cell'); }
   }
 
+  // 门（像素版）：金门/红门。拱形门体 + 双色分档 + 门闩横条 + 锁孔，全部硬边像素。
   function drawDoor(ch, px, py) {
-    const color = ch === 'y' ? ['#8a6a18', '#d8b04a'] : ['#7a1f24', '#d2535b'];
-    // 门框
-    ctx.fillStyle = 'rgba(0,0,0,0.4)';
-    roundRect(px + TILE * 0.1, py + TILE * 0.06, TILE * 0.8, TILE * 0.88, TILE * 0.08);
-    ctx.fill();
-    const g = ctx.createLinearGradient(px, py, px, py + TILE);
-    g.addColorStop(0, color[1]);
-    g.addColorStop(0.55, color[0]);
-    g.addColorStop(1, '#241408');
-    ctx.fillStyle = g;
-    roundRect(px + TILE * 0.15, py + TILE * 0.11, TILE * 0.7, TILE * 0.78, TILE * 0.07);
-    ctx.fill();
-    // 铁条
-    ctx.strokeStyle = 'rgba(0,0,0,0.4)';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(px + TILE * 0.22, py + TILE * 0.32);
-    ctx.lineTo(px + TILE * 0.78, py + TILE * 0.32);
-    ctx.moveTo(px + TILE * 0.22, py + TILE * 0.66);
-    ctx.lineTo(px + TILE * 0.78, py + TILE * 0.66);
-    ctx.stroke();
-    // 锁孔
-    ctx.fillStyle = 'rgba(255,235,190,0.75)';
-    ctx.beginPath();
-    ctx.arc(px + TILE * 0.5, py + TILE * 0.5, TILE * 0.045, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = color[1];
-    ctx.font = `${Math.floor(TILE * 0.2)}px ${EMOJI_FONT}`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.globalAlpha = 0.85;
-    ctx.fillText(ch === 'y' ? '🔑' : '🗝️', px + TILE * 0.5, py + TILE * 0.78);
-    ctx.globalAlpha = 1;
+    const dark = ch === 'y' ? '#6a520f' : '#5c181d';
+    const main = ch === 'y' ? '#d8b04a' : '#d2535b';
+    const lite = ch === 'y' ? '#f2da8a' : '#f09a9e';
+    pxBegin();
+    // 门框（黑）
+    pxFill(1, 0, 14, 16, 'rgba(0,0,0,0.55)');
+    // 门体（拱形：顶两角内收）
+    pxFill(2, 2, 12, 13, main);
+    pxFill(3, 1, 10, 1, main);
+    pxFill(4, 0, 8, 1, main);
+    // 顶部受光带 + 底部沉暗
+    pxFill(2, 2, 12, 2, lite);
+    pxFill(3, 1, 10, 1, lite);
+    pxFill(2, 12, 12, 3, dark);
+    // 门闩横条两条（铁灰）
+    pxFill(2, 5, 12, 1, '#3a3630');
+    pxFill(2, 9, 12, 1, '#3a3630');
+    pxFill(2, 6, 12, 1, '#57524a');
+    pxFill(2, 10, 12, 1, '#57524a');
+    // 中缝（双扇）
+    pxFill(8, 3, 1, 10, dark);
+    // 锁孔（亮）
+    pxFill(7, 7, 2, 2, '#fff0c0');
+    pxBlit(px, py);
   }
 
   function drawStairs(ch, px, py) {
     const up = ch === 'u';
-    ctx.fillStyle = up ? 'rgba(120,200,255,0.09)' : 'rgba(255,190,90,0.08)';
-    ctx.fillRect(px + 1, py + 1, TILE - 2, TILE - 2);
-    // 三级台阶
-    ctx.fillStyle = up ? 'rgba(140,210,255,0.2)' : 'rgba(255,196,107,0.18)';
+    const lite = up ? '#a8dcff' : '#ffcf8a';
+    const mid = up ? '#5a88b8' : '#b8873a';
+    const dark = up ? '#2a3c58' : '#584020';
+    pxBegin();
+    // 梯口（深色底 + 三级台阶，每级中间亮一条沿口）
+    pxFill(2, 4, 12, 12, dark);
     for (let i = 0; i < 3; i++) {
-      const w = TILE * (0.62 - i * 0.14);
-      ctx.fillRect(px + (TILE - w) / 2, py + TILE * (0.34 + i * 0.16), w, TILE * 0.08);
+      const y = 6 + i * 3;
+      const w = 10 - i * 2;
+      const x0 = 8 - w / 2;
+      pxFill(x0, y, w, 2, mid);
+      pxFill(x0, y, w, 1, lite);
     }
-    ctx.fillStyle = up ? 'rgba(160,220,255,0.95)' : 'rgba(255,200,120,0.95)';
-    ctx.font = `${Math.floor(TILE * 0.3)}px ${EMOJI_FONT}`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(up ? '▲' : '▼', px + TILE * 0.5, py + TILE * 0.2);
+    // 方向箭头（▲ 上 / ▼ 下，硬边像素）
+    if (up) {
+      pxFill(7, 0, 2, 1, lite); pxFill(6, 1, 4, 1, lite); pxFill(5, 2, 6, 1, lite);
+      pxFill(7, 1, 2, 1, mid);
+    } else {
+      pxFill(5, 0, 6, 1, lite); pxFill(6, 1, 4, 1, lite); pxFill(7, 2, 2, 1, lite);
+      pxFill(7, 1, 2, 1, mid);
+    }
+    pxBlit(px, py);
+  }
+
+  // ---------- 道具像素 sprite（2026-12-08 像素化）----------
+  // 每个道具一张 16×16 图案，字符映射色板：'.'=透明，其余字符查 pal。
+  // 形状自绘（经典魔塔道具语言）：药水=瓶、剑=斜刃、盾=盾面、宝石=菱形、钥匙=齿、金币=袋。
+  const ITEM_SPRITES = {
+    p: {   // 红药水：透明玻璃瓶——窄颈、木塞亮蓝液、液面留隙、大高光（2026-12-08 用户「看不出来是啥」重画）
+      pal: { r: '#c93a42', R: '#ef6068', h: '#ffc9cd', w: '#dce8f2', W: '#f4f9fc', g: '#3a3328', o: '#b07a3e', O: '#d8a45e' },
+      rows: [
+        '................',
+        '.......OO.......',
+        '.......oo.......',
+        '.......ww.......',
+        '......gwwg......',
+        '......g..g......',
+        '.....g....g.....',
+        '.....g.ww.g.....',
+        '....g..ww..g....',
+        '....g.rrrr.g....',
+        '....gRrrrrRg....',
+        '....gRhrhrRg....',
+        '....gRrrrrRg....',
+        '.....gRRRRg.....',
+        '......gggg......',
+        '................',
+      ],
+    },
+    P: {   // 蓝药水：同瓶换蓝
+      pal: { r: '#2a5cd0', R: '#4f84f0', h: '#b8d2ff', w: '#dce8f2', W: '#f4f9fc', g: '#3a3328', o: '#b07a3e', O: '#d8a45e' },
+      rows: [
+        '................',
+        '.......OO.......',
+        '.......oo.......',
+        '.......ww.......',
+        '......gwwg......',
+        '......g..g......',
+        '.....g....g.....',
+        '.....g.ww.g.....',
+        '....g..ww..g....',
+        '....g.rrrr.g....',
+        '....gRrrrrRg....',
+        '....gRhrhrRg....',
+        '....gRrrrrRg....',
+        '.....gRRRRg.....',
+        '......gggg......',
+        '................',
+      ],
+    },
+    h: {   // 圣水：宽瓶
+      pal: { r: '#38a860', R: '#68d898', h: '#c8f5da', g: '#2a2520', o: '#b8a868' },
+      rows: [
+        '................',
+        '.......oo.......',
+        '......oooo......',
+        '........g.......',
+        '......g..g......',
+        '.....g....g.....',
+        '....g.rrrr.g....',
+        '....g.rrrr.g....',
+        '....gRrrrrRg....',
+        '....gRrrrrRg....',
+        '....gRrrrrRg....',
+        '....g.RRRR.g....',
+        '.....gRRRRg.....',
+        '......gggg......',
+        '................',
+        '................',
+      ],
+    },
+    s: { pal: { b: '#8a8f98', B: '#c8ccd4', h: '#e8ecf2', g: '#5a4630', G: '#8a6a3a', y: '#e8c46a' },
+      // 铁剑：斜置，刃朝右上
+      rows: [
+        '................',
+        '..........hh....',
+        '.........hB.....',
+        '........hB.b....',
+        '.......hB.b.....',
+        '......hB.b......',
+        '.....hB.b.......',
+        '....hB.b........',
+        '...GB.b.........',
+        '..yGB...........',
+        '.yyG............',
+        '.yy.............',
+        'y.g.............',
+        '................',
+        '................',
+        '................',
+      ],
+    },
+    a: { pal: { b: '#c8ccd4', B: '#e8ecf2', h: '#ffffff', g: '#5a4630', G: '#8a6a3a', y: '#ffdc8a' },
+      // 精钢剑：同形更亮
+      rows: [
+        '................',
+        '..........hh....',
+        '.........hB.....',
+        '........hB.b....',
+        '.......hB.b.....',
+        '......hB.b......',
+        '.....hB.b.......',
+        '....hB.b........',
+        '...GB.b.........',
+        '..yGB...........',
+        '.yyG............',
+        '.yy.............',
+        'y.g.............',
+        '................',
+        '................',
+        '................',
+      ],
+    },
+    d: { pal: { s: '#4a5670', S: '#6a7a98', h: '#9ab0cc', b: '#3a2a1a', y: '#c8aa5a' },
+      // 铁盾：盾面 + 十字肋
+      rows: [
+        '................',
+        '....ssssssss....',
+        '...sShhhhhhSs...',
+        '...shSssssShs...',
+        '...ssSsyySsSs...',
+        '...ssssyyssss...',
+        '...ssssyyssss...',
+        '...ssssyyssss...',
+        '...ssssyyssss...',
+        '...ssSsyySsSs...',
+        '....sSssssSs....',
+        '.....sSssSs.....',
+        '......shhs......',
+        '.......bb.......',
+        '................',
+        '................',
+      ],
+    },
+    b: { pal: { s: '#6a7a98', S: '#9ab0cc', h: '#d0e0f0', b: '#3a2a1a', y: '#e8c46a' },
+      // 秘银甲盾：同形更亮
+      rows: [
+        '................',
+        '....ssssssss....',
+        '...sShhhhhhSs...',
+        '...shSssssShs...',
+        '...ssSsyySsSs...',
+        '...ssssyyssss...',
+        '...ssssyyssss...',
+        '...ssssyyssss...',
+        '...ssssyyssss...',
+        '...ssSsyySsSs...',
+        '....sSssssSs....',
+        '.....sSssSs.....',
+        '......shhs......',
+        '.......bb.......',
+        '................',
+        '................',
+      ],
+    },
+    m: { pal: { r: '#e85868', R: '#f8a0a8', h: '#fde0e2', d: '#7a1826' },
+      // 力量宝石（红菱形）
+      rows: [
+        '................',
+        '................',
+        '.......RR.......',
+        '......RrrR......',
+        '.....RrrrrR.....',
+        '....RrrhhrrR....',
+        '...dRrrhhrrRd...',
+        '...ddrrrrrrdd...',
+        '....ddrrrrdd....',
+        '.....drrrrd.....',
+        '......drrd......',
+        '.......dd.......',
+        '................',
+        '................',
+        '................',
+        '................',
+      ],
+    },
+    c: { pal: { r: '#e8c46a', R: '#f8e0a8', h: '#fff6da', d: '#8a6a18' },
+      // 魂晶（金菱形）
+      rows: [
+        '................',
+        '................',
+        '.......RR.......',
+        '......RrrR......',
+        '.....RrrrrR.....',
+        '....RrrhhrrR....',
+        '...dRrrhhrrRd...',
+        '...ddrrrrrrdd...',
+        '....ddrrrrdd....',
+        '.....drrrrd.....',
+        '......drrd......',
+        '.......dd.......',
+        '................',
+        '................',
+        '................',
+        '................',
+      ],
+    },
+    f: { pal: { r: '#d83a3a', R: '#f88080', h: '#ffc8c8', d: '#6e1010' },
+      // 红宝石（方形切面）
+      rows: [
+        '................',
+        '................',
+        '................',
+        '....dRRRRRRd....',
+        '...dRrrrrrrRd...',
+        '...drrhhhhrrd...',
+        '...drhhhhhhrd...',
+        '...drrhhhhrrd...',
+        '...drrrrrrrrd...',
+        '...dRrrrrrrRd...',
+        '....dRRRRRRd....',
+        '................',
+        '................',
+        '................',
+        '................',
+        '................',
+      ],
+    },
+    l: { pal: { r: '#3a6fd8', R: '#80aef8', h: '#c8e0ff', d: '#102a6e' },
+      // 蓝宝石
+      rows: [
+        '................',
+        '................',
+        '................',
+        '....dRRRRRRd....',
+        '...dRrrrrrrRd...',
+        '...drrhhhhrrd...',
+        '...drhhhhhhrd...',
+        '...drrhhhhrrd...',
+        '...drrrrrrrrd...',
+        '...dRrrrrrrRd...',
+        '....dRRRRRRd....',
+        '................',
+        '................',
+        '................',
+        '................',
+        '................',
+      ],
+    },
+    k: { pal: { y: '#e8c46a', Y: '#f8e0a0', h: '#fff6d8', g: '#8a6a18' },
+      // 黄钥匙（2026-12-08 重画）：环占比收小、柄加长、双齿加大——远看是「钥匙」不是「爱心」
+      rows: [
+        '................',
+        '................',
+        '....yyyyy.......',
+        '...yy...yy......',
+        '...y.....y......',
+        '...y.....y......',
+        '....y...y.......',
+        '.....yyyy.......',
+        '......yy........',
+        '......yYh.......',
+        '......yYh.......',
+        '......yYhh......',
+        '......yYh.......',
+        '......yyhh......',
+        '................',
+        '................',
+      ],
+    },
+    L: { pal: { y: '#d0393f', Y: '#f06a70', h: '#ffc4c8', g: '#7a1d22' },
+      // 红钥匙：同形换红（颜色三档全亮——旧版深红在暗地板上读成黑色，用户点名要「红」）
+      rows: [
+        '................',
+        '................',
+        '....yyyyy.......',
+        '...yy...yy......',
+        '...y.....y......',
+        '...y.....y......',
+        '....y...y.......',
+        '.....yyyy.......',
+        '......yy........',
+        '......yYh.......',
+        '......yYh.......',
+        '......yYhh......',
+        '......yYh.......',
+        '......yyhh......',
+        '................',
+        '................',
+      ],
+    },
+    '$': { pal: { y: '#e8c46a', Y: '#f8e0a8', h: '#fff6d8', d: '#8a6a18', g: '#5a4630' },
+      // 金币袋：束口袋 + 几枚散币
+      rows: [
+        '................',
+        '................',
+        '.......yy.......',
+        '......yyyy......',
+        '.....yyyyyy.....',
+        '....dyyyyyyd....',
+        '...dyyhyyyyyd...',
+        '...dyyhyyyyyd...',
+        '...dyyyyyyyyd...',
+        '....dyyyyyyd....',
+        '....ydyyyydy....',
+        '.....dddddd.....',
+        '................',
+        '................',
+        '................',
+        '................',
+      ],
+    },
+    o: { pal: { y: '#e8c46a', Y: '#f8e0a8', h: '#fff6d8', d: '#8a6a18' },
+      // 一袋金币（同金币袋，故事道具）
+      rows: [
+        '................',
+        '................',
+        '.......yy.......',
+        '......yyyy......',
+        '.....yyyyyy.....',
+        '....dyyyyyyd....',
+        '...dyyhyyyyyd...',
+        '...dyyhyyyyyd...',
+        '...dyyyyyyyyd...',
+        '....dyyyyyyd....',
+        '....ydyyyydy....',
+        '.....dddddd.....',
+        '................',
+        '................',
+        '................',
+        '................',
+      ],
+    },
+    J: { pal: { c: '#d8cba8', C: '#efe6cc', t: '#5a4630', y: '#e8c46a', g: '#3a2e20' },
+      // 工匠手记：卷轴
+      rows: [
+        '................',
+        '................',
+        '....gggggggg....',
+        '....tCCCCCCt....',
+        '....tCCCCCCt....',
+        '....tCyyyyCt....',
+        '....tCCCCCCt....',
+        '....tCyyyyCt....',
+        '....tCCCCCCt....',
+        '....tCyyyyCt....',
+        '....tCCCCCCt....',
+        '....gggggggg....',
+        '................',
+        '................',
+        '................',
+        '................',
+      ],
+    },
+    K: { pal: { r: '#e85878', R: '#f8a0b8', h: '#ffd8e2', d: '#8a1838', w: '#ffffff' },
+      // 塔心石（心形）
+      rows: [
+        '................',
+        '................',
+        '...RR....RR.....',
+        '..RrrR..RrrR....',
+        '..RrrrRRrrrR....',
+        '..RrhrrrrhrR....',
+        '..RrrrrrrrrR....',
+        '...drrrrrrd.....',
+        '....drrrrd......',
+        '.....drrd.......',
+        '......drd.......',
+        '.......dd.......',
+        '................',
+        '................',
+        '................',
+        '................',
+      ],
+    },
+    O: { pal: { s: '#6a7a98', S: '#9ab0cc', h: '#d0e0f0', y: '#e8c46a', b: '#2a3448' },
+      // 守誓之盾（遗物）：盾面 + 金徽
+      rows: [
+        '................',
+        '....ssssssss....',
+        '...sShhhhhhSs...',
+        '...shsssssshs...',
+        '...ss.syyS.ss...',
+        '...ss.syyS.ss...',
+        '...ssssyyssss...',
+        '...ssssyyssss...',
+        '...ss.syyS.ss...',
+        '...ss.syyS.ss...',
+        '....sssssss.....',
+        '.....sssss......',
+        '......shs.......',
+        '.......b........',
+        '................',
+        '................',
+      ],
+    },
+    S: { pal: { b: '#8a8f98', B: '#b8bcc4', h: '#e0e4ea', g: '#5a4630', G: '#8a6a3a', y: '#e8c46a', n: '#2a2520' },
+      // 断裂佩剑（遗物）：刃从中段断开
+      rows: [
+        '................',
+        '..........hh....',
+        '.........hB.....',
+        '........hB.b....',
+        '.......hB.b.....',
+        '......nn.n......',
+        '.....nn.........',
+        '....hB..........',
+        '...GB...........',
+        '..yGB...........',
+        '.yyG............',
+        '.yy.............',
+        'y.g.............',
+        '................',
+        '................',
+        '................',
+      ],
+    },
+    Q: { pal: { y: '#b8bece', Y: '#d8dce8', h: '#f0f4fa', g: '#4a5068' },
+      // 层阶之钥（遗物）：银灰钥匙
+      rows: [
+        '................',
+        '................',
+        '.....yyyy.......',
+        '....yY..yY......',
+        '....y....y......',
+        '....y....y......',
+        '.....y..y.......',
+        '......yy........',
+        '.......y........',
+        '.......yYh......',
+        '.......yyhh.....',
+        '.......y.h......',
+        '.......yyhh.....',
+        '.......y........',
+        '................',
+        '................',
+      ],
+    },
+    j: { pal: { c: '#4a3426', C: '#6a4e38', t: '#2a1e14', y: '#e8c46a', w: '#cbbfa2', n: '#07090f' },
+      // 半部盾谱：撕角的书
+      rows: [
+        '................',
+        '...CCCCCCCnn....',
+        '...Ccccccccnn...',
+        '...Ccyyyyycnn...',
+        '...Ccccccccnn...',
+        '...Ccyyyyycnn...',
+        '...Ccccccccnn...',
+        '...Ccyyyyycnn...',
+        '...Ccccccccnn...',
+        '...Ccyyyyycnn...',
+        '...Ccccccccnn...',
+        '...CCCCCCCCnn...',
+        '...tttttttttn...',
+        '................',
+        '................',
+        '................',
+      ],
+    },
+    v: { pal: { c: '#4a2430', C: '#6a3648', t: '#2a141c', y: '#e8c46a', w: '#cbbfa2' },
+      // 盾谱·后半：完整的书 + 两道金线
+      rows: [
+        '................',
+        '...CCCCCCCCCC...',
+        '...CccccccccC...',
+        '...CcyyyyyyycC..',
+        '...CccccccccC...',
+        '...CcyyyyyycC...',
+        '...CccccccccC...',
+        '...CcyyyyyyycC..',
+        '...CccccccccC...',
+        '...CcyyyyyycC...',
+        '...CccccccccC...',
+        '...CCCCCCCCCC...',
+        '...tttttttttt...',
+        '................',
+        '................',
+        '................',
+      ],
+    },
+  };
+  // 未收录字符的兜底：画一个亮点袋（绝不空白）
+  function pxDrawItemSprite(ch, cx, cy) {
+    const sp = ITEM_SPRITES[ch];
+    if (!sp) return false;
+    pxBegin();
+    for (let y = 0; y < PIX; y++) {
+      const row = sp.rows[y];
+      if (!row) continue;
+      for (let x = 0; x < PIX; x++) {
+        const c = row[x];
+        if (!c || c === '.') continue;
+        const col = sp.pal[c];
+        if (col) pxFill(x, y, 1, 1, col);
+      }
+    }
+    pxBlit(cx, cy);
+    return true;
   }
 
   function drawItem(ch, px, py, t) {
     const it = D.items[ch];
     const bob = Math.sin(t / 520 + px * 0.07 + py * 0.05) * TILE * 0.035;
     groundShadow(px, py, TILE * 0.24, 0.32);
-    // 2026-11-20：去掉道具格的底色圆盘（用户反馈「很多 buff 道具外有一圈，很丑」）——
-    // 圆盘不画，但**一层没有边界的颜色雾**要留：暗棋盘上 emoji 只有 0.56 格，
-    // 先被看见、再被认出。雾没有轮廓，不会读成「圈」。
-    // 2026-12-04：红/蓝宝石与盾谱不再用 emoji——🔴/🔵 是「一个红圈」，📖 在 46px 下糊成一页纸；
-    // 改画有切面的宝石与带盾徽的书，颜色和形状自己会说话。
-    if (ch === 'f') { drawGem(px, py, bob, t, '#ffb3b3', '#d83a3a', '#6e1010', 'rgba(255,70,70,0.20)'); return; }
-    if (ch === 'l') { drawGem(px, py, bob, t, '#cfe6ff', '#3a6fd8', '#102a6e', 'rgba(80,140,255,0.20)'); return; }
-    if (ch === 'j') { drawBook(px, py, bob, false); return; }
-    if (ch === 'v') { drawBook(px, py, bob, true); return; }
+    // 颜色雾保留：暗棋盘上先被看见、再被认出（像素 sprite 之后仍然需要）
     const isRelic = it && it.type === 'relic';
     if (it && it.type === 'hp') itemHaze(px, py, 'rgba(111,227,160,0.15)');
     else if (it && (it.type === 'atk' || it.type === 'both')) itemHaze(px, py, 'rgba(255,120,110,0.14)');
@@ -910,14 +1360,20 @@
     else if (ch === '$' || (it && it.type === 'gold')) itemHaze(px, py, 'rgba(255,200,90,0.14)');
     else if (isRelic) itemHaze(px, py, 'rgba(255,210,120,0.16)');
     else if (it && it.type === 'story') itemHaze(px, py, 'rgba(220,210,180,0.12)');
-    drawEmoji(ch === '$' ? '💰' : ch === 'k' ? '🔑' : ch === 'L' ? '🗝️' : it ? it.emoji : '❓', px, py + bob, isRelic ? 0.62 : 0.58);
+    // 像素 sprite（16×16 nearest 放大）；整格略缩（bob 时上下留出呼吸）
+    const spX = px + Math.round((TILE - TILE * 0.88) / 2);
+    const spY = py + Math.round((TILE - TILE * 0.88) / 2) + Math.round(bob);
+    if (!pxDrawItemSprite(ch, spX, spY)) {
+      // 未收录（测试注入等）：emoji 兜底
+      drawEmoji(ch === '$' ? '💰' : (it && it.type === 'key') ? '🔑' : it ? it.emoji : '❓', px, py + bob, isRelic ? 0.62 : 0.58);
+      return;
+    }
     if (isRelic) {
-      // 遗物：外圈金环，一眼可辨
-      ctx.strokeStyle = 'rgba(255,225,150,0.5)';
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      ctx.arc(px + TILE / 2, py + TILE / 2 + bob, TILE * 0.34, 0, Math.PI * 2);
-      ctx.stroke();
+      // 遗物：外圈金环（像素风：用方形环代替圆环）
+      ctx.strokeStyle = 'rgba(255,225,150,0.45)';
+      ctx.lineWidth = 1;
+      const r = TILE * 0.36;
+      ctx.strokeRect(px + TILE / 2 - r, py + TILE / 2 + bob - r, r * 2, r * 2);
     }
   }
 
@@ -1806,7 +2262,7 @@
   // 位图指纹（2026-12-01）：换成 bitmap 之后，`assets/minions/*.webp` 是**裸路径**——
   // 换一张主角图标，老玩家浏览器照用缓存里的旧图，等于没换。这个值由 tools/sync-publish.js
   // 按目录内容指纹重写，源码里是 'dev'（与 PT_V / ASSET_V 同一套路）。
-  const MIN_V = 'cf703fe6';
+  const MIN_V = '9f6812bb';
   const MINION_BMP = {};
   // 只加载「这一档」的位图（2026-12-01 性能）：原来一次 new Image() 150 张（25 只 × 3 档 × 深浅），
   // 而 `pickMinionBmp` 只按当前档位取图；档位由 `bmpTier()` 按**设备像素**（TILE×dpr）算——
@@ -2010,7 +2466,7 @@
   // 资产：assets/bosses/<id>.webp（1:1，四周留 6% 呼吸位，深底不加边）。
   // 位图没就绪 / 404 一律回退到下面这段手绘站姿剪影，绝不出现空格。
   // 换图要改 BOSS_V（裸路径会被浏览器缓存住）
-  const BOSS_V = 'c81c4729';
+  const BOSS_V = '99944666';
   const BOSS_ART = { 7: 'rustfang', 8: 'ashfang', 9: 'bellfang', N: 'yanmo', Z: 'mowang', Y: 'zhongyao', U: 'beimou' };
   const BOSS_BMP = {};
   function bossBmp(ch) {
