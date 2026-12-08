@@ -31,7 +31,7 @@ try {
 } catch (e) { console.error('[build] 标题图 FAIL', e.message); }
 
 // 分包声明 + 每个分包的占位 game.js（CI 校验会去 root 下找它）
-const SUBPKG_ROOTS = ['pkg/cg1', 'pkg/cg2', 'pkg/ui', 'pkg/ui2', 'pkg/ui3'];
+const SUBPKG_ROOTS = ['pkg/cg1', 'pkg/cg2', 'pkg/ui', 'pkg/ui2', 'pkg/ui3', 'pkg/ui4'];
 try {
   const subpackages = [];
   for (const root of SUBPKG_ROOTS) {

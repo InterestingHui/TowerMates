@@ -13,8 +13,8 @@ const project = new ci.Project({
   try {
     const result = await ci.upload({
       project,
-      version: '0.3.6',
-      desc: '底图按最新 APK 代码重拍（新序章CG/新墙砖）',
+      version: '0.3.8',
+      desc: '战斗/塔门恢复真跑底图 + 事件真拍 + 三分包',
       // ignoreUploadUnusedFiles:false —— 默认会把「代码没直接引用」的图片全裁掉
       // （CG/小人位图是运行时按字符串拼路径加载的，CI 分析不出来，裁掉就整包没图）
       setting: { es6: true, minify: true, ignoreUploadUnusedFiles: false },

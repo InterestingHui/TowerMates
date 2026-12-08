@@ -32,7 +32,7 @@ const SCREENS = [
   { id: 'shopOverlay', open: '__tm.openShop()', needsRun: true, hide: ['shopList', 'shopDeal', 'shopFarm', 'shopAdSlot', 'shopGold', 'shopTitle'] },
   { id: 'gateOverlay', open: '__tm.openGate && __tm.openGate()', needsRun: true },
   { id: 'codexOverlay', open: '__tm.openCodex()', needsRun: true, hide: ['codexList'] },
-  { id: 'eventOverlay', open: '__tm.openEvent && __tm.openEvent({})', needsRun: true },
+  { id: 'eventOverlay', open: '__tm.openEvent(GAME_DATA.events[0].id)', needsRun: true },
   { id: 'heartOverlay', open: '__tm.openHeart && __tm.openHeart()', needsRun: true },
   { id: 'portraitOverlay', open: '__tm.openPortraitZoom && __tm.openPortraitZoom("薇洛", "小满")', needsRun: true },
   { id: 'endOverlay', open: '__tm.showEnd && __tm.showEnd()', needsRun: true },
@@ -139,8 +139,14 @@ const getJSON = (u) => new Promise((res, rej) => {
     })()`);
     await sleep(1200);
 
-    const bake = {};
+    // 读旧表：autoplay 真跑拍到的（live:true）不许被这里的「强制 show 空框」覆盖掉
+    let bake = {};
+    try { bake = require(path.join(PKG, 'screen-bake.js')) || {}; } catch (e) { bake = {}; }
     for (const sc of SCREENS) {
+      if (bake[sc.id] && bake[sc.id].live && !sc.forceReshoot) {
+        console.log('  = 保留真跑版', sc.id);
+        continue;
+      }
       // 打开
       await E(`(function(){ try { ${sc.open || ''}; return 'ok'; } catch(e) { return 'ERR ' + e.message; } })()`);
       await sleep(650);

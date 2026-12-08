@@ -4535,7 +4535,7 @@
           ossuary: "assets/cg/ossuary.webp",
           corridor2: "assets/cg/corridor2.webp"
         };
-        const ASSET_V = "7a04c3ca";
+        const ASSET_V = "e89b51d0";
         const SHARECODE = (() => {
           try {
             return new URLSearchParams(location.search).get("sharecode") || "";

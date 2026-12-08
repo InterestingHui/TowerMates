@@ -103,7 +103,7 @@ g.matchMedia = shim.window.matchMedia;
 // 不等它完成：真下载完之前请求的 CG 会失败一次，但剧情是进塔后才看，正常来得及。
 try {
   if (wx && typeof wx.loadSubpackage === 'function') {
-    ['ui', 'ui2', 'ui3', 'cg1', 'cg2'].forEach((name) => wx.loadSubpackage({ name, fail() {} }));
+    ['ui', 'ui2', 'ui3', 'ui4', 'cg1', 'cg2'].forEach((name) => wx.loadSubpackage({ name, fail() {} }));
   }
 } catch (e) {}
 
