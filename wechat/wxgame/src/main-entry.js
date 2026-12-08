@@ -216,17 +216,39 @@ function routeOverlayTap(x, y) {
       const hb = hitHb;
       _tapMiss = 0;
       if (hb.id && cur === 'towerOverlay') _towerTapAt = Date.now();
-      if (hb.elem) {
-        try { hb.elem.dispatch('click', { target: hb.elem, preventDefault() {}, stopPropagation() {} }); }
-        catch (e) { globalThis.__TM_ERR__ = String((e && e.stack) || e); }
-        return true;
+      // 选塔：**直接调 openVow/enterTower**，不再依赖 DOM 派发。
+      // 真机诊断行证明「点中了但没反应」：shim 的卡片节点和游戏绑监听的那批不是同一实例，
+      // dispatch 出去没人接。业务函数是同一个入口，跳过 DOM 这一层最可靠。
+      if (cur === 'towerOverlay' && hb.id) {
+        try {
+          const tm0 = (shim.window && shim.window.__tm) || g.__tm;
+          const twEl = _ov('towerOverlay');
+          if (hb.st !== 'locked' && tm0 && tm0.openVow) {
+            if (twEl) { try { twEl.classList.remove('show'); } catch (e) {} }
+            tm0.openVow(hb.id);
+            return true;
+          }
+          // 没有 openVow（或锁着）：直接切自绘选卡，保证能进游戏
+          _forceVow = true;
+          return true;
+        } catch (e) {
+          globalThis.__TM_ERR__ = String((e && e.stack) || e);
+          // openVow 在真机上抛错 ⇒ 立刻用自绘选卡顶上，绝不把玩家留在选塔页
+          _forceVow = true;
+          return true;
+        }
       }
-      // 立誓卡：DOM 节点拿不到就直接走 chooseVow（同一个入口，不依赖 innerHTML 解析）
+      // 立誓卡：先走业务函数（不依赖 DOM 实例身份），DOM 派发只作兜底
       if (cur === 'vowOverlay' && hb.vowId) {
         try {
           const tm2 = (shim.window && shim.window.__tm) || g.__tm;
           if (tm2 && tm2.chooseVow) { tm2.chooseVow(hb.vowId); return true; }
         } catch (e) { globalThis.__TM_ERR__ = String((e && e.stack) || e); }
+      }
+      if (hb.elem) {
+        try { hb.elem.dispatch('click', { target: hb.elem, preventDefault() {}, stopPropagation() {} }); }
+        catch (e) { globalThis.__TM_ERR__ = String((e && e.stack) || e); }
+        return true;
       }
       // 塔卡：直接按 id 让游戏自己走「点卡片」那条路
       if (cur === 'towerOverlay' && hb.id) {
@@ -1140,7 +1162,7 @@ let _bakedCur = null;
 // 版本号由 build.js 的 define 注入（require JSON 在小游戏打包里没生效过，别再走那条路）
 // 版本号直接写字面量：试过 require JSON / define 注入，前者在插件管线里不生效、
 // 后者被 esbuild 当成 '' 干掉。这个值要和 upload-game.js 的 version 手动对齐。
-const WX_VER = '0.4.5';
+const WX_VER = '0.4.7';
 globalThis.__TM_VER_MARK__ = 'TMVERMARK-' + WX_VER;
 let SCREENS = {};
 let SCENE_MAP = {};

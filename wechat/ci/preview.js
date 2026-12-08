@@ -13,8 +13,8 @@ const project = new ci.Project({
   try {
     const result = await ci.preview({
       project,
-      version: '0.4.5',
-      desc: '任一点击都能推进（点偏自动选第一座塔/第一誓约）+ 诊断行',
+      version: '0.4.7',
+      desc: 'openVow 失败即切自绘选卡（保证能进游戏）',
       // ignoreUploadUnusedFiles:false —— 默认会把「代码没直接引用」的图片全裁掉
       // （CG/小人位图是运行时按字符串拼路径加载的，CI 分析不出来，裁掉就整包没图）
       setting: { es6: true, minify: true, ignoreUploadUnusedFiles: false },
