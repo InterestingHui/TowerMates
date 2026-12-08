@@ -17,6 +17,10 @@
     {
       "root": "pkg/ui/",
       "name": "ui"
+    },
+    {
+      "root": "pkg/ui2/",
+      "name": "ui2"
     }
   ]
 }

@@ -103,7 +103,7 @@ g.matchMedia = shim.window.matchMedia;
 // 不等它完成：真下载完之前请求的 CG 会失败一次，但剧情是进塔后才看，正常来得及。
 try {
   if (wx && typeof wx.loadSubpackage === 'function') {
-    ['ui', 'cg1', 'cg2'].forEach((name) => wx.loadSubpackage({ name, fail() {} }));
+    ['ui', 'ui2', 'cg1', 'cg2'].forEach((name) => wx.loadSubpackage({ name, fail() {} }));
   }
 } catch (e) {}
 
@@ -195,6 +195,21 @@ function routeOverlayTap(x, y) {
   // ③ 其余浮层：先重画（热区/内容可能已变），再走通用按钮路由。
   //    浮层开着时绝不能把点击透给棋盘——否则点商店会顺手走一步。
   paintOverlays();
+  if (_bakedCur === cur) {
+    // 商店的「买」：按 data-id 找回真实的按钮元素
+    for (const hb of _ovHitboxes) {
+      if (!hb.dynId) continue;
+      if (x < hb.x || x > hb.x + hb.w || y < hb.y || y > hb.y + hb.h) continue;
+      const listEl = _ov('shopList');
+      const keys = dynButtons(listEl);
+      const hit = keys.find((k) => k.dataId === hb.dynId);
+      const el = hit && listEl && listEl._dynChildren ? listEl._dynChildren.get(hit.key) : null;
+      if (el) { el.dispatch('click', { target: el, preventDefault() {}, stopPropagation() {} }); return true; }
+      return false;
+    }
+    if (routeBaked(x, y, bakeOf(cur))) return true;
+    return true;
+  }
   if (routeGenericOverlay(x, y, cur)) { return true; }
   return true;
 }
@@ -622,6 +637,24 @@ function paintOverlays() {
   } else if (cur === 'boardOverlay') {
     _towerHitboxes = []; _vowHitboxes = [];
     paintBoardScreen(ctx, w, h);
+  } else if (bakeOf(cur) && (cur === 'shopOverlay' || cur === 'cfgOverlay' || cur === 'collectionOverlay' || cur === 'hintBookOverlay')) {
+    _towerHitboxes = []; _vowHitboxes = [];
+    const b = bakeOf(cur);
+    _bakedCur = cur;
+    ctx.fillStyle = '#05070b'; ctx.fillRect(0, 0, w, h);
+    if (cur === 'shopOverlay') {
+      if (!paintShopBaked(ctx, w, h, b)) paintGenericOverlay(ctx, w, h, cur);
+    } else {
+      if (!drawBaked(ctx, b, w, h)) paintGenericOverlay(ctx, w, h, cur);
+      else {
+        // 设置/收藏/提示书：底图就是 APK 的样子，只把会变的数值补上
+        const liveIds = cur === 'cfgOverlay'
+          ? ['cfgFxVal', 'cfgSfxVal', 'cfgMusicVal', 'cfgVibVal', 'cfgCrittersVal', 'cfgFastVal']
+          : [];
+        drawLiveText(ctx, b, liveIds.filter((i) => _ov(i)), '#cfd6e2');
+      }
+    }
+    _ovHitboxes = [];
   } else if (cur === 'resetConfirmOverlay') {
     _towerHitboxes = []; _vowHitboxes = [];
     paintConfirmScreen(ctx, w, h);
@@ -930,6 +963,7 @@ function paintVowScreen(ctx, w, h) {
 // 结构来自 build 时抽的 screens.js（标题/正文/按钮），内容现读 shim DOM：
 // 这样「每一屏都能看见、按钮都能点」，逐屏的精细版式（货单分栏、立绘、条形血条）后面再补。
 let _ovHitboxes = [];
+let _bakedCur = null;
 let SCREENS = {};
 let SCENE_MAP = {};
 try { SCENE_MAP = require('../scene-map.js'); } catch (e) { SCENE_MAP = {}; }
@@ -1470,6 +1504,150 @@ function paintConfirmScreen(ctx, w, h) {
   ctx.fillText('确认重置', x2 + bw2 / 2, by + 23);
   _ovHitboxes.push({ id: 'resetConfirm', x: x2, y: by, w: bw2, h: 36 });
   ctx.textAlign = 'left';
+}
+
+// ---------- 复用 APK 界面：贴底图 + 只画动态内容 ----------
+// 小游戏没有 DOM/CSS，手写 canvas 版永远和美术走偏。这里直接贴 H5 自己渲染的截图
+// （tools/wxgame-bake.js 拍的），canvas 只叠动态文字/数值，热区用拍下来的控件矩形。
+let SCREEN_BAKE = {};
+try { SCREEN_BAKE = require('../screen-bake.js'); } catch (e) { SCREEN_BAKE = {}; }
+
+function bakeOf(id) {
+  const b = SCREEN_BAKE[id];
+  return b && b.img ? b : null;
+}
+
+// 把底图铺满（拍的时候就是 390×844）
+function drawBaked(ctx, b, w, h) {
+  const im = imgOf(b.img);
+  if (!im || !im.width) return false;
+  // 底图是 2x 设备像素（780×1688），主画布已经 setTransform(DPR)，所以这里按 CSS 尺寸画，
+  // 直接拿 im.width 会画成两倍大、被裁掉一大半（第一次接进来就是这样，设置页只剩左半边）。
+  try { ctx.drawImage(im, 0, 0, w, h); } catch (e) { return false; }
+  return true;
+}
+
+// 底图上那些「每次打开都变」的文字：按拍下来的矩形位置补画，字号贴着矩形高度估
+function drawLiveText(ctx, b, ids, color, align) {
+  if (!ids || !ids.length) return;
+  ctx.textBaseline = 'middle';
+  for (const id of ids) {
+    const r = (b.rects || []).find((x) => x.id === id);
+    const el = _ov(id);
+    if (!r || !el) continue;
+    const t = String(elemText(el, '')).trim();
+    if (!t) continue;
+    const fs = Math.max(10, Math.min(16, Math.round(r.h * 0.46)));
+    ctx.font = fs + 'px sans-serif';
+    ctx.fillStyle = color || '#cfd6e2';
+    ctx.textAlign = align === 'right' ? 'right' : 'left';
+    const tx = align === 'right' ? r.x + r.w : r.x;
+    ctx.fillText(t.length > 18 ? t.slice(0, 18) + '…' : t, tx, r.y + r.h / 2);
+  }
+  ctx.textAlign = 'left';
+}
+
+// 点底图上的控件＝点真实 DOM 元素（热区来自 bake 的矩形，坐标即真机坐标）
+function routeBaked(x, y, b) {
+  for (const r of b.rects || []) {
+    if (x < r.x || x > r.x + r.w || y < r.y || y > r.y + r.h) continue;
+    if (!/^(BUTTON|INPUT)$/.test(r.tag) && !/btn|row|tab|item/.test(r.cls)) continue;
+    const el = _ov(r.id);
+    if (el) { el.dispatch('click', { target: el, preventDefault() {}, stopPropagation() {} }); return true; }
+  }
+  return false;
+}
+
+// 商店：底图用 APK 的（面板/边框/按钮都是原样），货架自己画（每次货不同）
+function paintShopBaked(ctx, w, h, b) {
+  if (!drawBaked(ctx, b, w, h)) return false;
+  // 标题与金币（拍的时候隐掉了）
+  const tr = (b.rects || []).find((x) => x.id === 'shopTitle');
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#e8dcb0';
+  ctx.font = '700 14px sans-serif';
+  const title = elemText(_ov('shopTitle'), '') || '秤';
+  if (tr) ctx.fillText(title, tr.x, tr.y + tr.h / 2);
+
+  const gr = (b.rects || []).find((x) => x.id === 'shopGold');
+  const gold = elemText(_ov('shopGold'), '0');
+  if (gr) {
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#b9bfcc';
+    ctx.font = '11.5px sans-serif';
+    ctx.fillText('金币 ' + gold, gr.x + gr.w, gr.y + gr.h / 2);
+    ctx.textAlign = 'left';
+  }
+
+  // 货架：从 shopList 的 innerHTML 里取每一行，按拍下来的内容区排版
+  const listEl = _ov('shopList');
+  const lr = (b.rects || []).find((x) => x.id === 'shopList');
+  const areaX = lr ? lr.x : 34;
+  const areaW = lr ? lr.w : Math.max(120, w - 68);
+  const areaY = lr ? lr.y : 250;
+  const areaH = lr ? lr.h : 400;
+
+  const rows = [];
+  const html = String((listEl && listEl.innerHTML) || '');
+  const re = /<div class="shop-item[^"]*">([\s\S]*?)<\/div>/g;
+  let m;
+  const grab = (s2, cls) => {
+    const mm = s2.match(new RegExp('<span class="' + cls + '[^"]*"[^>]*>([\\s\\S]*?)</span>'));
+    return mm ? String(mm[1]).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim() : '';
+  };
+  while ((m = re.exec(html)) && rows.length < 12) {
+    const inner = m[1];
+    const btn = inner.match(/<button class="si-buy"[^>]*data-id="([^"]+)"[^>]*>([^<]*)<\/button>/);
+    rows.push({
+      emoji: grab(inner, 'si-emoji'),
+      name: grab(inner, 'si-name'),
+      price: grab(inner, 'si-price'),
+      id: btn ? btn[1] : '',
+      label: btn ? btn[2] : '',
+      disabled: btn ? /disabled/.test(btn[0]) : true,
+    });
+  }
+
+  const rowH = Math.min(58, Math.max(44, Math.floor((areaH - 8) / Math.max(1, rows.length))));
+  let y = areaY + 14;
+  for (const r of rows) {
+    if (y + rowH > areaY + areaH) break;
+    ctx.fillStyle = 'rgba(255,255,255,0.035)';
+    _roundRect(ctx, areaX, y, areaW, rowH - 8, 10); ctx.fill();
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'left';
+    ctx.font = '16px sans-serif';
+    ctx.fillStyle = '#cfd6e2';
+    ctx.fillText(r.emoji, areaX + 10, y + (rowH - 8) / 2);
+    ctx.font = '12.5px sans-serif';
+    ctx.fillStyle = '#e6e9f0';
+    ctx.fillText(r.name.length > 12 ? r.name.slice(0, 12) + '…' : r.name, areaX + 34, y + (rowH - 8) / 2 - 7);
+    ctx.fillStyle = '#8b93a5';
+    ctx.font = '10.5px sans-serif';
+    ctx.fillText(r.price, areaX + 34, y + (rowH - 8) / 2 + 9);
+    // 买
+    const bw2 = 54, bx2 = areaX + areaW - bw2 - 8;
+    ctx.fillStyle = r.disabled ? 'rgba(255,255,255,0.05)' : 'rgba(232,196,106,0.2)';
+    _roundRect(ctx, bx2, y + 6, bw2, rowH - 20, 8); ctx.fill();
+    ctx.strokeStyle = r.disabled ? 'rgba(255,255,255,0.08)' : 'rgba(232,196,106,0.5)';
+    _roundRect(ctx, bx2 + 0.5, y + 6.5, bw2 - 1, rowH - 21, 8); ctx.stroke();
+    ctx.textAlign = 'center';
+    ctx.fillStyle = r.disabled ? '#5d6577' : '#ffe6b8';
+    ctx.font = '11.5px sans-serif';
+    ctx.fillText(r.label || '买', bx2 + bw2 / 2, y + 6 + (rowH - 20) / 2);
+    ctx.textAlign = 'left';
+    if (!r.disabled) _ovHitboxes.push({ dynId: r.id, x: bx2, y: y + 6, w: bw2, h: rowH - 20 });
+    y += rowH;
+  }
+  if (!rows.length) {
+    ctx.fillStyle = '#6b7180';
+    ctx.font = '12px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('这一层没有货', areaX + areaW / 2, areaY + 40);
+    ctx.textAlign = 'left';
+  }
+  return true;
 }
 
 // 通用浮层的点击：先按钮热区，再「点任意处」，最后返回 false 交给别的路由
