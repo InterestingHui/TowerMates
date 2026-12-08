@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>像素化验收 · pixel-check</title>
+<style>
+  body { margin: 0; background: #0b0f17; display: flex; gap: 8px; }
+  #frame { width: 430px; height: 900px; border: 0; }
+  #log { color: #9fd8ff; font: 12px monospace; white-space: pre-wrap; padding: 8px; }
+</style>
+</head>
+<body>
+<iframe id="frame" src="../index.html"></iframe>
+<pre id="log">等待注入…</pre>
+<script>
+const log = [];
+function out(s) { log.push(s); document.getElementById('log').textContent = log.join('\n').slice(-4000); }
+const frame = document.getElementById('frame');
+frame.addEventListener('load', () => {
+  try {
+    const w = frame.contentWindow;
+    // 关动画：验收截图稳定
+    const st = frame.contentDocument.createElement('style');
+    st.textContent = '*{animation:none!important;transition:none!important}';
+    frame.contentDocument.head.appendChild(st);
+    setTimeout(() => {
+      try {
+        const errs = (w.__tmRenderErrors || []).map(e => e.msg + ' @' + (e.stack || '')).join('\n') || '(无渲染报错)';
+        out('== __tmRenderErrors ==\n' + errs);
+        // 游戏状态
+        const st2 = w.Engine && w.Engine.state();
+        out('== state ==\n' + (st2 ? ('floor=' + st2.floor + ' hp=' + (st2.player && st2.player.hp)) : 'engine not started'));
+        out('== hint ==\n点左侧 iframe 里的「开始游戏」→「锈塔」进入棋盘，然后回这里看报错。');
+      } catch (e) { out('probe err: ' + e.message); }
+    }, 2500);
+  } catch (e) { out('inject err: ' + e.message); }
+});
+window.__report = () => log.join('\n');
+</script>
+</body>
+</html>

@@ -2466,7 +2466,7 @@
   // 资产：assets/bosses/<id>.webp（1:1，四周留 6% 呼吸位，深底不加边）。
   // 位图没就绪 / 404 一律回退到下面这段手绘站姿剪影，绝不出现空格。
   // 换图要改 BOSS_V（裸路径会被浏览器缓存住）
-  const BOSS_V = '9dc8421c';
+  const BOSS_V = '99944666';
   const BOSS_ART = { 7: 'rustfang', 8: 'ashfang', 9: 'bellfang', N: 'yanmo', Z: 'mowang', Y: 'zhongyao', U: 'beimou' };
   const BOSS_BMP = {};
   function bossBmp(ch) {
