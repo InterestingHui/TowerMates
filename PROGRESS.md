@@ -7495,3 +7495,18 @@ H5 侧恒不执行的死路（浏览器里 `window.wx` 为 undefined），玩法
 - 验证：code-test 1445 ✓ / engine-test ✓ / check ✓ / sim 通关（158/158）/ render-smoke 46×3 ✓ / sister-check ALLPASS（锚点重锚 (9,8)/(9,7)）/ 线上 build 2a0eb738b8 三处一致 / APK 同源 ✓ / wxgame v0.4.1 bundle+冒烟+上传 OK。
 - 三端：publish 121 文件随指纹刷新；APK dist/towermates-1.0.0.apk（JDK21 assembleRelease）；wxgame upload OK。
 - 备注：并行会话在此期间落了序章CG/坏蛋小怪重画/像素基建（PIX 16×16）三批，本轮改动与其零冲突，闸门全程绿。
+
+## 2026-12-08 出生点贴脸血药修复（build df65e19e23）
+用户反馈：一进第 1 层，贴脸就是红药水，出门必踩、满血白吃。
+- **真因**：`engine.js` 的 `shufflePickups` 用 `@` 找起点周围 3×3 排除区，但照搬经典图后矮塔起点是 `n`（锈/灰/钟塔第 1 层），排除中心落到图外 (-9,-9) ⇒ 道具随机洗到玩家脸上。实测同一地图连开 8 局，四邻有时 3 瓶药水、有时全空——随机性正是「时好时坏」的来源。
+- **修复**：排除中心 `'@'` 与 `'n'` 都认；无起点的层仍放图外不白扣候选。`engine-test.js` 加 24 局断言「矮塔首层出生四邻不刷拾取物」（`pPhsmcfklL$OSXKQjvo`），实测全过。
+- 过程中一度在 `classic-import.js` 加「搬离四邻」规则，查明 data.js 地图本来就干净、问题在引擎洗牌后撤回该改动——**判据先定位真因再动手，别往生成器塞补丁**。
+- 闸门：check/sim/code-test(1445)/engine-test/ui-test/map-smoke 全绿。三端同源 df65e19e23（网页上线核对、APK 15M 单套 public、小游戏上传+preview）。commit `fa440e2` 已推 master。
+- 注：本轮 HEAD 之前被其他会话推进到 `1dfdec6`（序章 CG 眼睛修复），工作区图标/render 改动属上一轮遗留、未混入本轮提交。
+
+
+═══ 2026-12-08 21:4x · 道具可读性（用户：蓝水滴看不懂/红钥匙是黑的）═══
+- 完成：①蓝/红药水（P/p）像素 sprite 重画成玻璃瓶：木塞+瓶口高光+液面留隙+亮色药液+双高光点——远读是「一瓶药」，不是一滴水；蓝/红同瓶换色。②红钥匙（L）像素 sprite 重画：环收小/柄加长/双齿加大（旧版环大齿小读成爱心），颜色三档改大红 #d0393f/#f06a70/#ffc4c8（旧深红在暗地板读成黑）。③红钥匙 emoji 🗝️→🔑：data items.L、shop rkey、render 兜底行三处——🗝️ 在多数平台渲染黑色，用户点名「改成红」；emoji 无红色钥匙，🔑+UI 红色（.kr）区分。层阶之钥（Q/gate 遗物）保留 🗝️（金框 UI，不涉误读）。
+- 验证：code-test 1445 ✓ / check ✓ / engine ✓ / render-smoke 46×3 ✓ / 实拍截图核过（红钥匙环形+柄+齿清晰、药水瓶形明确）。
+- 三端：publish build 6af0c99c50 已上线（live-check ✓）/ APK 重打 6af0c99c50 同源 ✓（15MB）/ wxgame bundle 重建+smoke+upload OK。
+- 附带：并行会话重出 intro1/tome CG 没拔 BATCH.date ⇒ 闸门红，顺手拔到 12-08 并重跑 cg-manifest（纯字面量）。
