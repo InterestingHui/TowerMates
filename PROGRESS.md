@@ -7479,3 +7479,18 @@ H5 侧恒不执行的死路（浏览器里 `window.wx` 为 undefined），玩法
   纯场景锚点问题，需逐条在 headless 里试错对齐。
 - [ ] `scene-check` 两项：intro1/intro2 无暖光（backdrop-luma）、小怪三档可辨 3/4。
 - [ ] 复现闸门：`node tools/regress.js`（看「闸门明细」的 okTangle/okThreat/okStuckFrac/okVm）。
+
+## 2026-12-08 小怪造型换经典魔塔坏蛋（build 2a0eb738b8）
+用户反馈：赛璐璐画风认可，但造型「虫子老鼠太呆、不帅、不像坏蛋」，点名要骷髅/经典魔塔那种。
+- 三只样板（`tools/minion-villain-samples.js`：骷髅战士/红角恶魔/黑甲骑士）确认尺度后，20 只在场怪全换造型题材，画风仍走已定版赛璐璐 `styleFor`。
+- 造型表 `tools/minion-villain-prompts.js`：保留战斗语义（solid→石像/铠甲、magic→骷髅法师/巫妖、double→恶魔/狼人、first→骷髅兵/哥布林）与族色威胁编码，只换画什么。虫子（铁屑虫/铁蜂/灰蛾）、老鼠（锈鼠/锁鼠）全部退场。
+- `tools/minion-batch.js` 改为先读覆盖表（`VILLAIN[ch] || M[ch]`），新种子 20261210；`minion-bake-cel.js` 复用品红键抠图烘焙三档。
+- 闸门：`check`/`sim`/`code-test`(1445)/`engine-test`/`ui-test`/`map-smoke` 全绿，小怪可辨判据 **4/4**（造型全换后仍无撞形）。
+- **打包坑（本轮三次踩）**：`npx cap sync android` 遇到 `android/app/src/main/assets/public` 已存在时会自动改名备份成 `public_prev*_bakN`，Gradle 把 assets/ 下所有目录打进 APK ⇒ 包从 15M 虚胖到 49–50M。**正解：打包前先把 `assets/public` 以外所有 `public*` 目录移出工程**（备份在 `D:/lhui/_tm_apk_hold_backup`），cap sync 后如果又生成 bak 也要移走，再重编。最终包 15M、只有一套 `assets/public`、逐字节核对源目录 336 文件零差异。
+- 三端同源：网页 `2a0eb738b8`（线上核对一致）／APK 15M `apk-sync-check` ✓／小游戏上传+preview。commit `f8171b2` 已推 master。
+
+═══ 2026-12-08 21:1x · 用户反馈5项（老者换人/微伤开局/寻路重算/防漂移/墙砖）═══
+- 完成：①第 1 层道心教学 NPC 薇洛→老者（用户口径「遇怪打不过老者提示才合理」）：data.npcs[0].name 换人、sisterTalk 4 句 140 字重写为老者口吻（起手「又是你」避开 towerRust 的「站住」复读；镜子/九十八个/薇拉托付三件保留）、ELDER 位图走 minion 管线（FLUX 20261248 品红底 → bake 128/64/32，cov 27.4%）、棋盘 drawElder（兜帽袍+杖+提灯，暖光只在灯芯）、candle1/merchant4 纸条口径同步、图鉴保留薇洛条目（退纯剧情线）。键名 sister* 不改：老档 flags/量具锚点全兼容。②开局微伤：四塔 start.hp=maxHp−2（8/14/38/78），engine enterTower/devJump/sim startTower 同一条「开局伤」算式（印记只加上限）；血包进门就喝得掉，「一登场满血却必经血包」的矛盾消除；换塔仍按塔 start 带同伤。③寻路：passableForPath 把 `&` 当墙、pathTo/pathsTo 拒 NPC 格为目标，clickMove 的 NPC 分支改「四邻挑近旁格走过去+末步撞人弹对白」；walkAlong 新增 walkGoal 记录目标，NPC 对白读完 resumeWalkIfAny 从当前格重算剩余路程续走（用户报「路中间有 NPC 就断路」）。④移动漂移：渲染插值系数 8e-4→1e-14（105ms 一步内收敛 96.6%，任意帧率 83ms 内 93%+，视觉切角消除）；clickMove 把完整格子序列交给 setRoutePreview（pad:false 只画点串），点哪条路亮哪串点。⑤铁板墙：竖拼缝+四角铆钉（门板语言）→ 横向层叠板（一格一层缝、层缝两端铆钉，竖向无通长线）。
+- 验证：code-test 1445 ✓ / engine-test ✓ / check ✓ / sim 通关（158/158）/ render-smoke 46×3 ✓ / sister-check ALLPASS（锚点重锚 (9,8)/(9,7)）/ 线上 build 2a0eb738b8 三处一致 / APK 同源 ✓ / wxgame v0.4.1 bundle+冒烟+上传 OK。
+- 三端：publish 121 文件随指纹刷新；APK dist/towermates-1.0.0.apk（JDK21 assembleRelease）；wxgame upload OK。
+- 备注：并行会话在此期间落了序章CG/坏蛋小怪重画/像素基建（PIX 16×16）三批，本轮改动与其零冲突，闸门全程绿。
