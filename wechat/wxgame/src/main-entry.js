@@ -188,7 +188,19 @@ function routeOverlayTap(x, y) {
     const list = cur === 'towerOverlay' ? _towerHitboxes : _vowHitboxes;
     for (const hb of list) {
       if (x < hb.x || x > hb.x + hb.w || y < hb.y || y > hb.y + hb.h) continue;
-      if (hb.elem) { hb.elem.dispatch('click', { target: hb.elem, preventDefault() {}, stopPropagation() {} }); return true; }
+      if (hb.id && cur === 'towerOverlay') _towerTapAt = Date.now();
+      if (hb.elem) {
+        try { hb.elem.dispatch('click', { target: hb.elem, preventDefault() {}, stopPropagation() {} }); }
+        catch (e) { globalThis.__TM_ERR__ = String((e && e.stack) || e); }
+        return true;
+      }
+      // 立誓卡：DOM 节点拿不到就直接走 chooseVow（同一个入口，不依赖 innerHTML 解析）
+      if (cur === 'vowOverlay' && hb.vowId) {
+        try {
+          const tm2 = (shim.window && shim.window.__tm) || g.__tm;
+          if (tm2 && tm2.chooseVow) { tm2.chooseVow(hb.vowId); return true; }
+        } catch (e) { globalThis.__TM_ERR__ = String((e && e.stack) || e); }
+      }
       // elem 没拿到（innerHTML 结构变了/解析失败）：按索引回退到真实节点，
       // 否则玩家点了没反应，还以为卡死。
       try {
@@ -271,6 +283,22 @@ wx.onTouchEnd((ev) => {
   const t = (ev.changedTouches && ev.changedTouches[0]) || (ev.touches && ev.touches[0]);
   if (!t) return;
   const x = t.clientX ?? t.x, y = t.clientY ?? t.y;
+  // 自绘选卡：没有浮层但要选誓约（真机 openVow 抛错时的兜底路径）
+  if (_forceVow) {
+    const list = _selfVowPick || [];
+    for (let i = 0; i < list.length; i++) {
+      const hb = (_vowHitboxes || [])[i];
+      if (!hb) continue;
+      if (x < hb.x || x > hb.x + hb.w || y < hb.y || y > hb.y + hb.h) continue;
+      try {
+        if (g.__tm && g.__tm.chooseVow) g.__tm.chooseVow(list[i]);
+        else if (shim.window.__tm && shim.window.__tm.chooseVow) shim.window.__tm.chooseVow(list[i]);
+      } catch (e) { globalThis.__TM_ERR__ = String((e && e.stack) || e); }
+      _forceVow = false;
+      return;
+    }
+    return;
+  }
   // 浮层屏（标题/选塔/立誓/其余 16 屏）优先
   if (routeOverlayTap(x, y)) return;
   if (feedBoard('pointerup', x, y) && feedBoard('click', x, y)) return;
@@ -728,6 +756,49 @@ function paintVowFallback(ctx, w, h) {
   ctx.textAlign = 'left';
 }
 
+
+// 自绘选卡：绕开 main.js 的 DOM 渲染（真机上那条路会抛）。
+// 只列开局必有的三路，点了就 chooseVow(id)，和玩家点卡片是同一个入口。
+function paintVowSelfPick() {
+  const ctx = realCtx;
+  const w = shim.gameScreen().w, h = shim.gameScreen().h;
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.fillStyle = 'rgba(6,8,12,0.96)';
+  ctx.fillRect(0, 0, w, h);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = '#e8c46a';
+  ctx.font = '700 18px sans-serif';
+  ctx.fillText('立 誓', w / 2, 110);
+  ctx.fillStyle = 'rgba(154,165,184,0.8)';
+  ctx.font = '12px sans-serif';
+  ctx.fillText('选一条，走进塔里去', w / 2, 138);
+
+  const vows = (typeof GAME_DATA !== 'undefined' && GAME_DATA.vows) ? GAME_DATA.vows : {};
+  const ids = ['none', 'dmg10', 'dmg20'].filter((id) => vows[id]);
+  const cw = Math.min(320, w - 56);
+  let y = 180;
+  _vowHitboxes = [];
+  ids.forEach((id, i) => {
+    const v = vows[id] || {};
+    ctx.fillStyle = 'rgba(255,255,255,0.05)';
+    _roundRect(ctx, (w - cw) / 2, y, cw, 76, 14); ctx.fill();
+    ctx.strokeStyle = 'rgba(232,196,106,0.32)';
+    _roundRect(ctx, (w - cw) / 2 + 0.5, y + 0.5, cw - 1, 75, 14); ctx.stroke();
+    ctx.fillStyle = '#f0e6cc';
+    ctx.font = '700 14px sans-serif';
+    ctx.fillText(v.name || id, w / 2, y + 32);
+    ctx.fillStyle = '#9aa3b5';
+    ctx.font = '11px sans-serif';
+    ctx.fillText(String(v.desc || '').slice(0, 22), w / 2, y + 54);
+    _vowHitboxes.push({ x: (w - cw) / 2, y, w: cw, h: 76, idx: i, vowId: id, elem: null });
+    y += 88;
+  });
+  ctx.textAlign = 'left';
+  // 这一屏的点击直接派发 chooseVow（painter 里注册的热区由 routeOverlayTap 的 fallback 处理）
+  _selfVowPick = ids;
+}
+
 // ---------- 选塔页（照 css/style.css 的 .tower-stage / .tw-card 还原）----------
 function paintTowerScreen(ctx, w, h) {
   const cardW = Math.min(430, w - 36);
@@ -994,7 +1065,7 @@ function paintVowScreen(ctx, w, h) {
     }
 
     _vowHitboxes.push({
-      y: cy, h: cardH, x: x0, w: cardW, name: c.name,
+      y: cy, h: cardH, x: x0, w: cardW, name: c.name, idx: i, vowId: c.id,
       elem: dynV ? dynV.get('.vow-card#' + i) : null,
     });
     cy += cardH + 8;
@@ -1017,7 +1088,7 @@ let _bakedCur = null;
 // 版本号由 build.js 的 define 注入（require JSON 在小游戏打包里没生效过，别再走那条路）
 // 版本号直接写字面量：试过 require JSON / define 注入，前者在插件管线里不生效、
 // 后者被 esbuild 当成 '' 干掉。这个值要和 upload-game.js 的 version 手动对齐。
-const WX_VER = '0.4.1';
+const WX_VER = '0.4.3';
 globalThis.__TM_VER_MARK__ = 'TMVERMARK-' + WX_VER;
 let SCREENS = {};
 let SCENE_MAP = {};
@@ -1938,6 +2009,9 @@ let _frameOn = false;
 let _wasModal = false;
 let _lastGateOverlay = null;
 let _lastGateAt = 0;
+let _towerTapAt = 0;          // 点塔的时刻
+let _forceVow = false;
+let _selfVowPick = [];        // 真机上 openVow 抛错时，切到我们自己的选卡界面
 let _modalBasePainted = false;
 function startFrameLoop() {
   if (_frameOn) return;
@@ -1961,6 +2035,13 @@ function startFrameLoop() {
         _wasModal = modal;
         _modalBasePainted = false;   // 浮层开关时重铺一次底，避免旧画面残留
       }
+      // 点塔之后 openVow 在真机上抛错（DOM 渲染路径不同）时，立誓页永远不会出现。
+      // 450ms 还没动静就切到自绘的选卡界面，直接用 chooseVow(id) 开局。
+      if (!gameState() && !cur && _towerTapAt && nowMs - _towerTapAt > 450 && !_forceVow) {
+        _forceVow = true;
+      }
+      if (_forceVow && (cur || gameState())) _forceVow = false;
+
       // 掉回封面：没有存档、也没有任何浮层，但 6 秒内刚还在塔门/立誓屏 ⇒ 恢复它
       if (!gameState() && !cur && _lastGateOverlay && nowMs - _lastGateAt < 6000) {
         const el2 = _ov(_lastGateOverlay);
@@ -1986,6 +2067,8 @@ function startFrameLoop() {
         // 注意**不能**在这里把 _modalBasePainted 置真——否则一进塔就再也不贴棋盘了，
         // 对白背后永远是那张渐变（用户看到的「全黑」有一半是这么来的）。
         if (n % 2 === 0) paintOverlays();
+      } else if (_forceVow) {
+        paintVowSelfPick();
       } else if (n % 30 === 0) {
         // 标题/封面：静态图，每 0.5 秒补一帧即可（也保证它是最后落笔的那一层）
         paintTitle();

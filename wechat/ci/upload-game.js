@@ -13,8 +13,8 @@ const project = new ci.Project({
   try {
     const result = await ci.upload({
       project,
-      version: '0.4.1',
-      desc: '版本号可见（标题页右下角 wx 0.4.1）',
+      version: '0.4.3',
+      desc: '立誓卡点击直接走 chooseVow（不依赖 DOM 解析）',
       // ignoreUploadUnusedFiles:false —— 默认会把「代码没直接引用」的图片全裁掉
       // （CG/小人位图是运行时按字符串拼路径加载的，CI 分析不出来，裁掉就整包没图）
       setting: { es6: true, minify: true, ignoreUploadUnusedFiles: false },
