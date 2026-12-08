@@ -4525,7 +4525,7 @@
           ossuary: "assets/cg/ossuary.webp",
           corridor2: "assets/cg/corridor2.webp"
         };
-        const ASSET_V = "613144ce";
+        const ASSET_V = "0e73d1b0";
         const SHARECODE = (() => {
           try {
             return new URLSearchParams(location.search).get("sharecode") || "";
@@ -11557,7 +11557,7 @@
           9: ["#8fd8c8", "rgba(143,216,200,"]
           // 钟齿：铜绿
         };
-        const BOSS_V = "c81c4729";
+        const BOSS_V = "99944666";
         const BOSS_ART = { 7: "rustfang", 8: "ashfang", 9: "bellfang", N: "yanmo", Z: "mowang", Y: "zhongyao", U: "beimou" };
         const BOSS_BMP = {};
         function bossBmp(ch) {
