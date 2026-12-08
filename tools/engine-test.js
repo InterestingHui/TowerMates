@@ -3247,5 +3247,24 @@ ok(Array.isArray(E.load().flags.rings), 'rings 不是数组：归一成空列表
   ok(frac.length === 0, `图鉴边际一律整数（小数：${frac.join('、') || '无'}）`);
 }
 
+// ---------- 出生点四邻不刷拾取物（2026-12-08 真 bug）----------
+// shufflePickups 的排除中心旧版只认 '@'；照搬经典图后矮塔起点是 'n'，排除中心落到图外，
+// 药水/宝石被随机洗到玩家脸上 ⇒ 满血第一步白吃血药。这里用真实地图连开多局锁住。
+{
+  const PICK = 'pPhsmcfklL$OSXKQjvo';
+  let bad = [];
+  for (const tw of D.towers.filter((t) => !t.main).slice(0, 3)) {
+    for (let i = 0; i < 8; i++) {
+      E.newGame(null, { tower: tw.id });
+      const s = E.state(), m = s.maps[s.floor];
+      const near = [[0, -1], [0, 1], [-1, 0], [1, 0]]
+        .map(([dx, dy]) => (m[s.y + dy] || [])[s.x + dx]).filter(Boolean);
+      const hit = near.filter((c) => PICK.includes(c));
+      if (hit.length) bad.push(`${tw.id}#${i}(${s.x},${s.y}):${hit.join('')}`);
+    }
+  }
+  ok(bad.length === 0, `矮塔首层出生四邻不刷拾取物（24 局实测；异常：${bad.slice(0, 4).join(' ') || '无'}）`);
+}
+
 console.log(fail === 0 ? '\n✓ 全部通过' : `\n✗ ${fail} 项失败`);
 process.exit(fail ? 1 : 0);

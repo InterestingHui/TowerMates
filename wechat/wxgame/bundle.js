@@ -4523,7 +4523,7 @@
           ossuary: "assets/cg/ossuary.webp",
           corridor2: "assets/cg/corridor2.webp"
         };
-        const ASSET_V = "76b866ba";
+        const ASSET_V = "613144ce";
         const SHARECODE = (() => {
           try {
             return new URLSearchParams(location.search).get("sharecode") || "";
@@ -6873,9 +6873,11 @@
           useMap(map);
           if (!seed || !map) return false;
           let sx = -9, sy = -9;
-          for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) if (map[y][x] === "@") {
-            sx = x;
-            sy = y;
+          for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) {
+            if (map[y][x] === "@" || map[y][x] === "n") {
+              sx = x;
+              sy = y;
+            }
           }
           const cells = [];
           for (let y = 1; y < MH - 1; y++) {
@@ -9209,6 +9211,42 @@
         let dirty = true;
         let beamCanvas = null, beamKey = "";
         const EMOJI_FONT = '"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji","Microsoft YaHei",sans-serif';
+        const PIX = 16;
+        const pxCanvas = typeof document !== "undefined" ? document.createElement("canvas") : null;
+        if (pxCanvas) {
+          pxCanvas.width = PIX;
+          pxCanvas.height = PIX;
+        }
+        const pxCtx = pxCanvas ? pxCanvas.getContext("2d") : null;
+        function pxFill(x, y, w, h, color) {
+          pxCtx.fillStyle = color;
+          pxCtx.fillRect(x | 0, y | 0, Math.max(1, w | 0), Math.max(1, h | 0));
+        }
+        function pxBegin(bg) {
+          pxCtx.clearRect(0, 0, PIX, PIX);
+          if (bg) {
+            pxCtx.fillStyle = bg;
+            pxCtx.fillRect(0, 0, PIX, PIX);
+          }
+          pxCtx.imageSmoothingEnabled = false;
+        }
+        function pxBlit(px, py) {
+          ctx.imageSmoothingEnabled = false;
+          ctx.drawImage(pxCanvas, 0, 0, PIX, PIX, px, py, TILE, TILE);
+          ctx.imageSmoothingEnabled = true;
+        }
+        const pixHash = (x, y) => {
+          let h = x * 374761393 + y * 668265263;
+          h = (h ^ h >> 13) * 1274126177;
+          return Math.abs(h ^ h >> 16) % 1e3;
+        };
+        function pxShade(hex, n) {
+          const r = parseInt(hex.substr(1, 2), 16) + n * 14;
+          const g = parseInt(hex.substr(3, 2), 16) + n * 14;
+          const b = parseInt(hex.substr(5, 2), 16) + n * 14;
+          const cl = (v) => Math.max(0, Math.min(255, Math.round(v)));
+          return "rgb(" + cl(r) + "," + cl(g) + "," + cl(b) + ")";
+        }
         function hardenCtx(c) {
           const num = (v, d) => Number.isFinite(v) ? v : d;
           const rg = c.createRadialGradient.bind(c);
@@ -9435,144 +9473,85 @@
           return Math.abs(h ^ h >> 16) % 1e3;
         }
         function drawFloorTile(px, py, x, y) {
-          const h = hash(x, y);
+          const h = pixHash(x, y);
           const paint = paintOf(lastFloor);
           const tint = paint && paint.floor || lookOf(lastFloor).tint;
-          let base = (x + y) % 2 === 0 ? tint ? tint[0] : "#101622" : tint ? tint[1] : "#0d121c";
-          ctx.fillStyle = base;
-          ctx.fillRect(px, py, TILE, TILE);
-          ctx.strokeStyle = "rgba(255,255,255,0.028)";
-          ctx.lineWidth = 1;
-          ctx.beginPath();
-          ctx.moveTo(px, py + TILE * 0.5);
-          ctx.lineTo(px + TILE, py + TILE * 0.5);
-          ctx.moveTo(px + (h % 2 ? TILE * 0.5 : TILE * 0.25), py);
-          ctx.lineTo(px + (h % 2 ? TILE * 0.5 : TILE * 0.25), py + TILE * 0.5);
-          ctx.moveTo(px + (h % 2 ? TILE * 0.25 : TILE * 0.5), py + TILE * 0.5);
-          ctx.lineTo(px + (h % 2 ? TILE * 0.25 : TILE * 0.5), py + TILE);
-          ctx.stroke();
-          if (h % 7 === 0) {
-            ctx.fillStyle = "rgba(255,255,255,0.035)";
-            ctx.fillRect(px + TILE * (0.3 + h % 5 * 0.08), py + TILE * 0.62, 2, 2);
-          }
-          if (h % 11 === 0) {
-            ctx.fillStyle = "rgba(0,0,0,0.22)";
-            ctx.beginPath();
-            ctx.ellipse(px + TILE * 0.66, py + TILE * 0.36, TILE * 0.11, TILE * 0.06, 0.4, 0, Math.PI * 2);
-            ctx.fill();
-          }
+          const base = (x + y) % 2 === 0 ? tint ? tint[0] : "#101622" : tint ? tint[1] : "#0d121c";
+          pxBegin();
+          pxFill(0, 0, PIX, PIX, base);
+          pxFill(0, 0, PIX, 1, pxShade(base, -2));
+          pxFill(0, 8, PIX, 1, pxShade(base, -2));
+          const vx = h % 2 ? 4 : 12;
+          pxFill(vx, 0, 1, 8, pxShade(base, -2));
+          pxFill((vx + 8) % 16, 8, 1, 8, pxShade(base, -2));
+          pxFill(0, 1, PIX, 1, pxShade(base, 1));
+          pxFill(0, 9, PIX, 1, pxShade(base, 1));
+          if (h % 7 === 0) pxFill(3 + h % 9, 5 + h % 3 * 2, 1, 1, pxShade(base, 2));
+          if (h % 11 === 0) pxFill(10 - h % 6, 12, 2, 1, pxShade(base, -1));
+          pxBlit(px, py);
         }
         function drawWall(px, py, x, y) {
           const paint = paintOf(lastFloor);
           const mat = paint && paint.wall || lookOf(lastFloor).wall;
-          const h = hash(x, y);
-          let face2 = C.stone, edge = "#1b2130", deep = C.stone2;
+          const h = pixHash(x, y);
+          let face2 = C.stone, deep = C.stone2;
           if (mat === "brick") {
             face2 = "#33405a";
-            edge = "#141b26";
             deep = "#3d4c68";
           } else if (mat === "wet") {
             face2 = "#28304a";
-            edge = "#10141e";
             deep = "#333d5c";
           } else if (mat === "charred") {
             face2 = "#2e2527";
-            edge = "#0e0a0b";
             deep = "#3a2e30";
           } else if (mat === "iron") {
             face2 = "#463b31";
-            edge = "#131009";
             deep = "#52453a";
           } else if (mat === "soot") {
             face2 = "#332e3f";
-            edge = "#100e14";
             deep = "#3f3949";
           } else if (mat === "cut") {
             face2 = "#465364";
-            edge = "#161b23";
             deep = "#526277";
           }
-          const G = Math.max(1, TILE * 0.035);
-          const bx = px + G * 0.5, by = py + G * 0.5;
-          const bw = TILE - G, bh = TILE - G;
-          ctx.fillStyle = edge;
-          ctx.fillRect(px, py, TILE, TILE);
-          ctx.fillStyle = deep;
-          ctx.fillRect(bx, by, bw, bh);
-          ctx.fillStyle = face2;
-          ctx.fillRect(bx, by, bw, bh);
-          const bevel = Math.max(1.5, TILE * 0.075);
-          ctx.fillStyle = "rgba(255,255,255,0.14)";
-          ctx.fillRect(bx, by, bw, bevel);
-          ctx.fillStyle = "rgba(255,255,255,0.06)";
-          ctx.fillRect(bx, by, bevel, bh);
-          ctx.fillStyle = "rgba(0,0,0,0.34)";
-          ctx.fillRect(bx, by + bh - bevel, bw, bevel);
-          ctx.fillStyle = "rgba(0,0,0,0.22)";
-          ctx.fillRect(bx + bw - bevel, by, bevel, bh);
+          pxBegin("#05070c");
+          pxFill(1, 1, 14, 14, face2);
+          pxFill(1, 1, 14, 2, pxShade(face2, 2));
+          pxFill(1, 1, 1, 14, pxShade(face2, 1));
+          pxFill(1, 13, 14, 2, pxShade(face2, -2));
+          pxFill(14, 1, 1, 14, pxShade(face2, -1));
+          pxFill(4, 4, 8, 8, deep);
+          pxFill(4, 4, 8, 1, pxShade(deep, 1));
           if (mat === "iron") {
-            const seamY = h % 2 === 0 ? by + bh * 0.34 : by + bh * 0.66;
-            ctx.fillStyle = "rgba(0,0,0,0.4)";
-            ctx.fillRect(bx, seamY, bw, Math.max(1, TILE * 0.03));
-            ctx.fillStyle = "rgba(255,235,205,0.07)";
-            ctx.fillRect(bx, seamY + Math.max(1, TILE * 0.03), bw, 1);
-            ctx.fillStyle = "rgba(16, 12, 9, 0.8)";
-            [0.16, 0.84].forEach((rx) => {
-              ctx.beginPath();
-              ctx.arc(bx + bw * rx, seamY + TILE * 0.015, Math.max(1, TILE * 0.035), 0, Math.PI * 2);
-              ctx.fill();
-            });
-            if (h % 3 === 0) {
-              const rg = ctx.createLinearGradient(px, py, px + TILE * 0.6, py + TILE);
-              rg.addColorStop(0, "rgba(196, 112, 52, 0.2)");
-              rg.addColorStop(1, "rgba(196, 112, 52, 0)");
-              ctx.fillStyle = rg;
-              ctx.fillRect(bx, by, bw, bh);
-            }
+            const seamY = h % 2 === 0 ? 5 : 10;
+            pxFill(2, seamY, 12, 1, pxShade(face2, -3));
+            pxFill(2, seamY + 1, 12, 1, pxShade(face2, 2));
+            pxFill(3, seamY, 1, 1, "#120e08");
+            pxFill(12, seamY, 1, 1, "#120e08");
+            if (h % 3 === 0) pxFill(5 + h % 7, 6 + h % 5, 2, 2, "#7a4a26");
           } else if (mat === "soot") {
-            ctx.fillStyle = "rgba(150, 140, 190, 0.06)";
-            ctx.fillRect(bx, by, bw, bh * 0.4);
             if (h % 5 === 0) {
-              ctx.fillStyle = "rgba(255, 96, 48, 0.15)";
-              ctx.fillRect(bx + bw * 0.2, by + bh * 0.68, bw * 0.4, 1.5);
+              pxFill(6, 11, 3, 1, "#c25032");
+              pxFill(7, 10, 1, 1, "#e8805a");
             }
           } else if (mat === "cut") {
-            ctx.fillStyle = "rgba(190, 225, 255, 0.1)";
-            ctx.fillRect(bx, by + bevel, bw, 1.5);
-          }
-          const crackChance = mat === "charred" || mat === "soot" ? 0.55 : mat === "wet" ? 0.18 : mat === "iron" ? 0.1 : mat === "cut" ? 0.06 : 0.13;
-          if (h % 100 / 100 < crackChance) {
-            ctx.strokeStyle = mat === "charred" || mat === "soot" ? "rgba(255,120,60,0.18)" : "rgba(0,0,0,0.42)";
-            ctx.lineWidth = 1;
-            ctx.beginPath();
-            const sx = bx + bw * (0.22 + h % 5 * 0.09);
-            ctx.moveTo(sx, by + bevel);
-            ctx.lineTo(sx + bw * 0.13, by + bh * 0.4);
-            ctx.lineTo(sx - bw * 0.04, by + bh * 0.58);
-            ctx.lineTo(sx + bw * 0.1, by + bh - bevel);
-            ctx.stroke();
-          }
-          if (mat === "wet") {
-            const wg = ctx.createLinearGradient(bx, by, bx + bw, by + bh);
-            wg.addColorStop(0, "rgba(120,170,220,0.09)");
-            wg.addColorStop(0.42, "rgba(120,170,220,0.02)");
-            wg.addColorStop(1, "rgba(0,0,0,0.24)");
-            ctx.fillStyle = wg;
-            ctx.fillRect(bx, by, bw, bh);
-            if (h % 9 === 0) {
-              ctx.strokeStyle = "rgba(150,200,255,0.18)";
-              ctx.beginPath();
-              ctx.moveTo(bx + bw * (0.3 + h % 4 * 0.1), by + bh * 0.12);
-              ctx.lineTo(bx + bw * (0.34 + h % 4 * 0.1), by + bh * 0.5);
-              ctx.stroke();
+            pxFill(2, 2, 12, 1, "#9ec4d8");
+          } else if (mat === "charred") {
+            if (h % 100 / 100 < 0.55) {
+              const sx = 4 + h % 6;
+              pxFill(sx, 2, 1, 5, "#180f0e");
+              pxFill(sx + 1, 7, 1, 4, "#180f0e");
+              pxFill(sx - 1, 11, 1, 2, "#180f0e");
             }
+          } else if (mat === "wet") {
+            if (h % 9 === 0) pxFill(5 + h % 6, 2, 1, 7, "#5a82a8");
           }
-          if ((mat === "charred" || mat === "soot") && h % 13 === 0) {
-            ctx.fillStyle = "rgba(255,110,50,0.16)";
-            ctx.beginPath();
-            ctx.arc(bx + bw * 0.5, by + bh * 0.58, bw * 0.08, 0, Math.PI * 2);
-            ctx.fill();
+          if ((mat === "brick" || mat === "stone" || mat === "wet") && h % 100 / 100 < 0.18) {
+            const sx = 5 + h % 7;
+            pxFill(sx, 3, 1, 4, pxShade(face2, -3));
+            pxFill(sx + 1, 7, 1, 5, pxShade(face2, -3));
           }
+          pxBlit(px, py);
         }
         function drawSecretSeam(px, py) {
           const w = TILE;
@@ -9907,72 +9886,559 @@
           }
         }
         function drawDoor(ch, px, py) {
-          const color = ch === "y" ? ["#8a6a18", "#d8b04a"] : ["#7a1f24", "#d2535b"];
-          ctx.fillStyle = "rgba(0,0,0,0.4)";
-          roundRect(px + TILE * 0.1, py + TILE * 0.06, TILE * 0.8, TILE * 0.88, TILE * 0.08);
-          ctx.fill();
-          const g = ctx.createLinearGradient(px, py, px, py + TILE);
-          g.addColorStop(0, color[1]);
-          g.addColorStop(0.55, color[0]);
-          g.addColorStop(1, "#241408");
-          ctx.fillStyle = g;
-          roundRect(px + TILE * 0.15, py + TILE * 0.11, TILE * 0.7, TILE * 0.78, TILE * 0.07);
-          ctx.fill();
-          ctx.strokeStyle = "rgba(0,0,0,0.4)";
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.moveTo(px + TILE * 0.22, py + TILE * 0.32);
-          ctx.lineTo(px + TILE * 0.78, py + TILE * 0.32);
-          ctx.moveTo(px + TILE * 0.22, py + TILE * 0.66);
-          ctx.lineTo(px + TILE * 0.78, py + TILE * 0.66);
-          ctx.stroke();
-          ctx.fillStyle = "rgba(255,235,190,0.75)";
-          ctx.beginPath();
-          ctx.arc(px + TILE * 0.5, py + TILE * 0.5, TILE * 0.045, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = color[1];
-          ctx.font = `${Math.floor(TILE * 0.2)}px ${EMOJI_FONT}`;
-          ctx.textAlign = "center";
-          ctx.textBaseline = "middle";
-          ctx.globalAlpha = 0.85;
-          ctx.fillText(ch === "y" ? "\u{1F511}" : "\u{1F5DD}\uFE0F", px + TILE * 0.5, py + TILE * 0.78);
-          ctx.globalAlpha = 1;
+          const dark = ch === "y" ? "#6a520f" : "#5c181d";
+          const main = ch === "y" ? "#d8b04a" : "#d2535b";
+          const lite = ch === "y" ? "#f2da8a" : "#f09a9e";
+          pxBegin();
+          pxFill(1, 0, 14, 16, "rgba(0,0,0,0.55)");
+          pxFill(2, 2, 12, 13, main);
+          pxFill(3, 1, 10, 1, main);
+          pxFill(4, 0, 8, 1, main);
+          pxFill(2, 2, 12, 2, lite);
+          pxFill(3, 1, 10, 1, lite);
+          pxFill(2, 12, 12, 3, dark);
+          pxFill(2, 5, 12, 1, "#3a3630");
+          pxFill(2, 9, 12, 1, "#3a3630");
+          pxFill(2, 6, 12, 1, "#57524a");
+          pxFill(2, 10, 12, 1, "#57524a");
+          pxFill(8, 3, 1, 10, dark);
+          pxFill(7, 7, 2, 2, "#fff0c0");
+          pxBlit(px, py);
         }
         function drawStairs(ch, px, py) {
           const up = ch === "u";
-          ctx.fillStyle = up ? "rgba(120,200,255,0.09)" : "rgba(255,190,90,0.08)";
-          ctx.fillRect(px + 1, py + 1, TILE - 2, TILE - 2);
-          ctx.fillStyle = up ? "rgba(140,210,255,0.2)" : "rgba(255,196,107,0.18)";
+          const lite = up ? "#a8dcff" : "#ffcf8a";
+          const mid = up ? "#5a88b8" : "#b8873a";
+          const dark = up ? "#2a3c58" : "#584020";
+          pxBegin();
+          pxFill(2, 4, 12, 12, dark);
           for (let i = 0; i < 3; i++) {
-            const w = TILE * (0.62 - i * 0.14);
-            ctx.fillRect(px + (TILE - w) / 2, py + TILE * (0.34 + i * 0.16), w, TILE * 0.08);
+            const y = 6 + i * 3;
+            const w = 10 - i * 2;
+            const x0 = 8 - w / 2;
+            pxFill(x0, y, w, 2, mid);
+            pxFill(x0, y, w, 1, lite);
           }
-          ctx.fillStyle = up ? "rgba(160,220,255,0.95)" : "rgba(255,200,120,0.95)";
-          ctx.font = `${Math.floor(TILE * 0.3)}px ${EMOJI_FONT}`;
-          ctx.textAlign = "center";
-          ctx.textBaseline = "middle";
-          ctx.fillText(up ? "\u25B2" : "\u25BC", px + TILE * 0.5, py + TILE * 0.2);
+          if (up) {
+            pxFill(7, 0, 2, 1, lite);
+            pxFill(6, 1, 4, 1, lite);
+            pxFill(5, 2, 6, 1, lite);
+            pxFill(7, 1, 2, 1, mid);
+          } else {
+            pxFill(5, 0, 6, 1, lite);
+            pxFill(6, 1, 4, 1, lite);
+            pxFill(7, 2, 2, 1, lite);
+            pxFill(7, 1, 2, 1, mid);
+          }
+          pxBlit(px, py);
+        }
+        const ITEM_SPRITES = {
+          p: {
+            // 红药水：透明玻璃瓶——窄颈、木塞亮蓝液、液面留隙、大高光（2026-12-08 用户「看不出来是啥」重画）
+            pal: { r: "#c93a42", R: "#ef6068", h: "#ffc9cd", w: "#dce8f2", W: "#f4f9fc", g: "#3a3328", o: "#b07a3e", O: "#d8a45e" },
+            rows: [
+              "................",
+              ".......OO.......",
+              ".......oo.......",
+              ".......ww.......",
+              "......gwwg......",
+              "......g..g......",
+              ".....g....g.....",
+              ".....g.ww.g.....",
+              "....g..ww..g....",
+              "....g.rrrr.g....",
+              "....gRrrrrRg....",
+              "....gRhrhrRg....",
+              "....gRrrrrRg....",
+              ".....gRRRRg.....",
+              "......gggg......",
+              "................"
+            ]
+          },
+          P: {
+            // 蓝药水：同瓶换蓝
+            pal: { r: "#2a5cd0", R: "#4f84f0", h: "#b8d2ff", w: "#dce8f2", W: "#f4f9fc", g: "#3a3328", o: "#b07a3e", O: "#d8a45e" },
+            rows: [
+              "................",
+              ".......OO.......",
+              ".......oo.......",
+              ".......ww.......",
+              "......gwwg......",
+              "......g..g......",
+              ".....g....g.....",
+              ".....g.ww.g.....",
+              "....g..ww..g....",
+              "....g.rrrr.g....",
+              "....gRrrrrRg....",
+              "....gRhrhrRg....",
+              "....gRrrrrRg....",
+              ".....gRRRRg.....",
+              "......gggg......",
+              "................"
+            ]
+          },
+          h: {
+            // 圣水：宽瓶
+            pal: { r: "#38a860", R: "#68d898", h: "#c8f5da", g: "#2a2520", o: "#b8a868" },
+            rows: [
+              "................",
+              ".......oo.......",
+              "......oooo......",
+              "........g.......",
+              "......g..g......",
+              ".....g....g.....",
+              "....g.rrrr.g....",
+              "....g.rrrr.g....",
+              "....gRrrrrRg....",
+              "....gRrrrrRg....",
+              "....gRrrrrRg....",
+              "....g.RRRR.g....",
+              ".....gRRRRg.....",
+              "......gggg......",
+              "................",
+              "................"
+            ]
+          },
+          s: {
+            pal: { b: "#8a8f98", B: "#c8ccd4", h: "#e8ecf2", g: "#5a4630", G: "#8a6a3a", y: "#e8c46a" },
+            // 铁剑：斜置，刃朝右上
+            rows: [
+              "................",
+              "..........hh....",
+              ".........hB.....",
+              "........hB.b....",
+              ".......hB.b.....",
+              "......hB.b......",
+              ".....hB.b.......",
+              "....hB.b........",
+              "...GB.b.........",
+              "..yGB...........",
+              ".yyG............",
+              ".yy.............",
+              "y.g.............",
+              "................",
+              "................",
+              "................"
+            ]
+          },
+          a: {
+            pal: { b: "#c8ccd4", B: "#e8ecf2", h: "#ffffff", g: "#5a4630", G: "#8a6a3a", y: "#ffdc8a" },
+            // 精钢剑：同形更亮
+            rows: [
+              "................",
+              "..........hh....",
+              ".........hB.....",
+              "........hB.b....",
+              ".......hB.b.....",
+              "......hB.b......",
+              ".....hB.b.......",
+              "....hB.b........",
+              "...GB.b.........",
+              "..yGB...........",
+              ".yyG............",
+              ".yy.............",
+              "y.g.............",
+              "................",
+              "................",
+              "................"
+            ]
+          },
+          d: {
+            pal: { s: "#4a5670", S: "#6a7a98", h: "#9ab0cc", b: "#3a2a1a", y: "#c8aa5a" },
+            // 铁盾：盾面 + 十字肋
+            rows: [
+              "................",
+              "....ssssssss....",
+              "...sShhhhhhSs...",
+              "...shSssssShs...",
+              "...ssSsyySsSs...",
+              "...ssssyyssss...",
+              "...ssssyyssss...",
+              "...ssssyyssss...",
+              "...ssssyyssss...",
+              "...ssSsyySsSs...",
+              "....sSssssSs....",
+              ".....sSssSs.....",
+              "......shhs......",
+              ".......bb.......",
+              "................",
+              "................"
+            ]
+          },
+          b: {
+            pal: { s: "#6a7a98", S: "#9ab0cc", h: "#d0e0f0", b: "#3a2a1a", y: "#e8c46a" },
+            // 秘银甲盾：同形更亮
+            rows: [
+              "................",
+              "....ssssssss....",
+              "...sShhhhhhSs...",
+              "...shSssssShs...",
+              "...ssSsyySsSs...",
+              "...ssssyyssss...",
+              "...ssssyyssss...",
+              "...ssssyyssss...",
+              "...ssssyyssss...",
+              "...ssSsyySsSs...",
+              "....sSssssSs....",
+              ".....sSssSs.....",
+              "......shhs......",
+              ".......bb.......",
+              "................",
+              "................"
+            ]
+          },
+          m: {
+            pal: { r: "#e85868", R: "#f8a0a8", h: "#fde0e2", d: "#7a1826" },
+            // 力量宝石（红菱形）
+            rows: [
+              "................",
+              "................",
+              ".......RR.......",
+              "......RrrR......",
+              ".....RrrrrR.....",
+              "....RrrhhrrR....",
+              "...dRrrhhrrRd...",
+              "...ddrrrrrrdd...",
+              "....ddrrrrdd....",
+              ".....drrrrd.....",
+              "......drrd......",
+              ".......dd.......",
+              "................",
+              "................",
+              "................",
+              "................"
+            ]
+          },
+          c: {
+            pal: { r: "#e8c46a", R: "#f8e0a8", h: "#fff6da", d: "#8a6a18" },
+            // 魂晶（金菱形）
+            rows: [
+              "................",
+              "................",
+              ".......RR.......",
+              "......RrrR......",
+              ".....RrrrrR.....",
+              "....RrrhhrrR....",
+              "...dRrrhhrrRd...",
+              "...ddrrrrrrdd...",
+              "....ddrrrrdd....",
+              ".....drrrrd.....",
+              "......drrd......",
+              ".......dd.......",
+              "................",
+              "................",
+              "................",
+              "................"
+            ]
+          },
+          f: {
+            pal: { r: "#d83a3a", R: "#f88080", h: "#ffc8c8", d: "#6e1010" },
+            // 红宝石（方形切面）
+            rows: [
+              "................",
+              "................",
+              "................",
+              "....dRRRRRRd....",
+              "...dRrrrrrrRd...",
+              "...drrhhhhrrd...",
+              "...drhhhhhhrd...",
+              "...drrhhhhrrd...",
+              "...drrrrrrrrd...",
+              "...dRrrrrrrRd...",
+              "....dRRRRRRd....",
+              "................",
+              "................",
+              "................",
+              "................",
+              "................"
+            ]
+          },
+          l: {
+            pal: { r: "#3a6fd8", R: "#80aef8", h: "#c8e0ff", d: "#102a6e" },
+            // 蓝宝石
+            rows: [
+              "................",
+              "................",
+              "................",
+              "....dRRRRRRd....",
+              "...dRrrrrrrRd...",
+              "...drrhhhhrrd...",
+              "...drhhhhhhrd...",
+              "...drrhhhhrrd...",
+              "...drrrrrrrrd...",
+              "...dRrrrrrrRd...",
+              "....dRRRRRRd....",
+              "................",
+              "................",
+              "................",
+              "................",
+              "................"
+            ]
+          },
+          k: {
+            pal: { y: "#e8c46a", Y: "#f8e0a0", h: "#fff6d8", g: "#8a6a18" },
+            // 黄钥匙（2026-12-08 重画）：环占比收小、柄加长、双齿加大——远看是「钥匙」不是「爱心」
+            rows: [
+              "................",
+              "................",
+              "....yyyyy.......",
+              "...yy...yy......",
+              "...y.....y......",
+              "...y.....y......",
+              "....y...y.......",
+              ".....yyyy.......",
+              "......yy........",
+              "......yYh.......",
+              "......yYh.......",
+              "......yYhh......",
+              "......yYh.......",
+              "......yyhh......",
+              "................",
+              "................"
+            ]
+          },
+          L: {
+            pal: { y: "#d0393f", Y: "#f06a70", h: "#ffc4c8", g: "#7a1d22" },
+            // 红钥匙：同形换红（颜色三档全亮——旧版深红在暗地板上读成黑色，用户点名要「红」）
+            rows: [
+              "................",
+              "................",
+              "....yyyyy.......",
+              "...yy...yy......",
+              "...y.....y......",
+              "...y.....y......",
+              "....y...y.......",
+              ".....yyyy.......",
+              "......yy........",
+              "......yYh.......",
+              "......yYh.......",
+              "......yYhh......",
+              "......yYh.......",
+              "......yyhh......",
+              "................",
+              "................"
+            ]
+          },
+          "$": {
+            pal: { y: "#e8c46a", Y: "#f8e0a8", h: "#fff6d8", d: "#8a6a18", g: "#5a4630" },
+            // 金币袋：束口袋 + 几枚散币
+            rows: [
+              "................",
+              "................",
+              ".......yy.......",
+              "......yyyy......",
+              ".....yyyyyy.....",
+              "....dyyyyyyd....",
+              "...dyyhyyyyyd...",
+              "...dyyhyyyyyd...",
+              "...dyyyyyyyyd...",
+              "....dyyyyyyd....",
+              "....ydyyyydy....",
+              ".....dddddd.....",
+              "................",
+              "................",
+              "................",
+              "................"
+            ]
+          },
+          o: {
+            pal: { y: "#e8c46a", Y: "#f8e0a8", h: "#fff6d8", d: "#8a6a18" },
+            // 一袋金币（同金币袋，故事道具）
+            rows: [
+              "................",
+              "................",
+              ".......yy.......",
+              "......yyyy......",
+              ".....yyyyyy.....",
+              "....dyyyyyyd....",
+              "...dyyhyyyyyd...",
+              "...dyyhyyyyyd...",
+              "...dyyyyyyyyd...",
+              "....dyyyyyyd....",
+              "....ydyyyydy....",
+              ".....dddddd.....",
+              "................",
+              "................",
+              "................",
+              "................"
+            ]
+          },
+          J: {
+            pal: { c: "#d8cba8", C: "#efe6cc", t: "#5a4630", y: "#e8c46a", g: "#3a2e20" },
+            // 工匠手记：卷轴
+            rows: [
+              "................",
+              "................",
+              "....gggggggg....",
+              "....tCCCCCCt....",
+              "....tCCCCCCt....",
+              "....tCyyyyCt....",
+              "....tCCCCCCt....",
+              "....tCyyyyCt....",
+              "....tCCCCCCt....",
+              "....tCyyyyCt....",
+              "....tCCCCCCt....",
+              "....gggggggg....",
+              "................",
+              "................",
+              "................",
+              "................"
+            ]
+          },
+          K: {
+            pal: { r: "#e85878", R: "#f8a0b8", h: "#ffd8e2", d: "#8a1838", w: "#ffffff" },
+            // 塔心石（心形）
+            rows: [
+              "................",
+              "................",
+              "...RR....RR.....",
+              "..RrrR..RrrR....",
+              "..RrrrRRrrrR....",
+              "..RrhrrrrhrR....",
+              "..RrrrrrrrrR....",
+              "...drrrrrrd.....",
+              "....drrrrd......",
+              ".....drrd.......",
+              "......drd.......",
+              ".......dd.......",
+              "................",
+              "................",
+              "................",
+              "................"
+            ]
+          },
+          O: {
+            pal: { s: "#6a7a98", S: "#9ab0cc", h: "#d0e0f0", y: "#e8c46a", b: "#2a3448" },
+            // 守誓之盾（遗物）：盾面 + 金徽
+            rows: [
+              "................",
+              "....ssssssss....",
+              "...sShhhhhhSs...",
+              "...shsssssshs...",
+              "...ss.syyS.ss...",
+              "...ss.syyS.ss...",
+              "...ssssyyssss...",
+              "...ssssyyssss...",
+              "...ss.syyS.ss...",
+              "...ss.syyS.ss...",
+              "....sssssss.....",
+              ".....sssss......",
+              "......shs.......",
+              ".......b........",
+              "................",
+              "................"
+            ]
+          },
+          S: {
+            pal: { b: "#8a8f98", B: "#b8bcc4", h: "#e0e4ea", g: "#5a4630", G: "#8a6a3a", y: "#e8c46a", n: "#2a2520" },
+            // 断裂佩剑（遗物）：刃从中段断开
+            rows: [
+              "................",
+              "..........hh....",
+              ".........hB.....",
+              "........hB.b....",
+              ".......hB.b.....",
+              "......nn.n......",
+              ".....nn.........",
+              "....hB..........",
+              "...GB...........",
+              "..yGB...........",
+              ".yyG............",
+              ".yy.............",
+              "y.g.............",
+              "................",
+              "................",
+              "................"
+            ]
+          },
+          Q: {
+            pal: { y: "#b8bece", Y: "#d8dce8", h: "#f0f4fa", g: "#4a5068" },
+            // 层阶之钥（遗物）：银灰钥匙
+            rows: [
+              "................",
+              "................",
+              ".....yyyy.......",
+              "....yY..yY......",
+              "....y....y......",
+              "....y....y......",
+              ".....y..y.......",
+              "......yy........",
+              ".......y........",
+              ".......yYh......",
+              ".......yyhh.....",
+              ".......y.h......",
+              ".......yyhh.....",
+              ".......y........",
+              "................",
+              "................"
+            ]
+          },
+          j: {
+            pal: { c: "#4a3426", C: "#6a4e38", t: "#2a1e14", y: "#e8c46a", w: "#cbbfa2", n: "#07090f" },
+            // 半部盾谱：撕角的书
+            rows: [
+              "................",
+              "...CCCCCCCnn....",
+              "...Ccccccccnn...",
+              "...Ccyyyyycnn...",
+              "...Ccccccccnn...",
+              "...Ccyyyyycnn...",
+              "...Ccccccccnn...",
+              "...Ccyyyyycnn...",
+              "...Ccccccccnn...",
+              "...Ccyyyyycnn...",
+              "...Ccccccccnn...",
+              "...CCCCCCCCnn...",
+              "...tttttttttn...",
+              "................",
+              "................",
+              "................"
+            ]
+          },
+          v: {
+            pal: { c: "#4a2430", C: "#6a3648", t: "#2a141c", y: "#e8c46a", w: "#cbbfa2" },
+            // 盾谱·后半：完整的书 + 两道金线
+            rows: [
+              "................",
+              "...CCCCCCCCCC...",
+              "...CccccccccC...",
+              "...CcyyyyyyycC..",
+              "...CccccccccC...",
+              "...CcyyyyyycC...",
+              "...CccccccccC...",
+              "...CcyyyyyyycC..",
+              "...CccccccccC...",
+              "...CcyyyyyycC...",
+              "...CccccccccC...",
+              "...CCCCCCCCCC...",
+              "...tttttttttt...",
+              "................",
+              "................",
+              "................"
+            ]
+          }
+        };
+        function pxDrawItemSprite(ch, cx, cy) {
+          const sp = ITEM_SPRITES[ch];
+          if (!sp) return false;
+          pxBegin();
+          for (let y = 0; y < PIX; y++) {
+            const row = sp.rows[y];
+            if (!row) continue;
+            for (let x = 0; x < PIX; x++) {
+              const c = row[x];
+              if (!c || c === ".") continue;
+              const col = sp.pal[c];
+              if (col) pxFill(x, y, 1, 1, col);
+            }
+          }
+          pxBlit(cx, cy);
+          return true;
         }
         function drawItem(ch, px, py, t) {
           const it = D.items[ch];
           const bob = Math.sin(t / 520 + px * 0.07 + py * 0.05) * TILE * 0.035;
           groundShadow(px, py, TILE * 0.24, 0.32);
-          if (ch === "f") {
-            drawGem(px, py, bob, t, "#ffb3b3", "#d83a3a", "#6e1010", "rgba(255,70,70,0.20)");
-            return;
-          }
-          if (ch === "l") {
-            drawGem(px, py, bob, t, "#cfe6ff", "#3a6fd8", "#102a6e", "rgba(80,140,255,0.20)");
-            return;
-          }
-          if (ch === "j") {
-            drawBook(px, py, bob, false);
-            return;
-          }
-          if (ch === "v") {
-            drawBook(px, py, bob, true);
-            return;
-          }
           const isRelic = it && it.type === "relic";
           if (it && it.type === "hp") itemHaze(px, py, "rgba(111,227,160,0.15)");
           else if (it && (it.type === "atk" || it.type === "both")) itemHaze(px, py, "rgba(255,120,110,0.14)");
@@ -9981,13 +10447,17 @@
           else if (ch === "$" || it && it.type === "gold") itemHaze(px, py, "rgba(255,200,90,0.14)");
           else if (isRelic) itemHaze(px, py, "rgba(255,210,120,0.16)");
           else if (it && it.type === "story") itemHaze(px, py, "rgba(220,210,180,0.12)");
-          drawEmoji(ch === "$" ? "\u{1F4B0}" : ch === "k" ? "\u{1F511}" : ch === "L" ? "\u{1F5DD}\uFE0F" : it ? it.emoji : "\u2753", px, py + bob, isRelic ? 0.62 : 0.58);
+          const spX = px + Math.round((TILE - TILE * 0.88) / 2);
+          const spY = py + Math.round((TILE - TILE * 0.88) / 2) + Math.round(bob);
+          if (!pxDrawItemSprite(ch, spX, spY)) {
+            drawEmoji(ch === "$" ? "\u{1F4B0}" : ch === "k" ? "\u{1F511}" : ch === "L" ? "\u{1F5DD}\uFE0F" : it ? it.emoji : "\u2753", px, py + bob, isRelic ? 0.62 : 0.58);
+            return;
+          }
           if (isRelic) {
-            ctx.strokeStyle = "rgba(255,225,150,0.5)";
-            ctx.lineWidth = 1.2;
-            ctx.beginPath();
-            ctx.arc(px + TILE / 2, py + TILE / 2 + bob, TILE * 0.34, 0, Math.PI * 2);
-            ctx.stroke();
+            ctx.strokeStyle = "rgba(255,225,150,0.45)";
+            ctx.lineWidth = 1;
+            const r = TILE * 0.36;
+            ctx.strokeRect(px + TILE / 2 - r, py + TILE / 2 + bob - r, r * 2, r * 2);
           }
         }
         function drawBadge(px, py, text, color) {
@@ -10929,7 +11399,7 @@
           }
           return { dx, dy, rot, kx, ky, dim };
         }
-        const MIN_V = "cf703fe6";
+        const MIN_V = "9f6812bb";
         const MINION_BMP = {};
         let minionTier = "";
         let minionDeepFloor = -1;
