@@ -16,7 +16,7 @@
 - 怪血铁律：`hp`＝回合数 × 每击伤害（`P.atk − def`）；防御 `min(atk−10, 0.55×atk)`，怪防过玩家攻＝死局。
 - 小数值：升级 +1 攻／每 2 级 +1 防／每级 +3 上限；宝石 +2、剑盾 +1、药水只回血不抬上限。动数先跑 `sim` + `route-audit`。
 - 数值单源 `js/data.js`：誓约 `D.vows.<id>`、守誓之盾 `D.relics.ward.takeMul`（0.88，引擎/预估/sim 同读）；货架分级用 `D.floorNo(f)` 不是 `f+1`。
-- `sim --vow=` 不能当难度对比（路线不同）⇒ 锁路线。红钥匙零余量、必开 3 道（40/41/45）；`TOWER_SHOP_IDS` 只有 potion/atk/def ⇒ 齿塔不卖红钥匙。
+- `sim --vow=` 不能当难度对比（路线不同）⇒ 锁路线。**钥匙账（12-08 精简后）**：全图黄钥 186/红 13 对黄门 235/红门 25——门含大量可绕支路门+商店兜底，钥匙不必 ≥ 门；check 判据 keys≥doors×0.5。**换塔=钥匙重置（engine 243/1592），每塔独立钥匙经济，塔内总量不必平。**裁剪工具 `tools/trim-keys.js`（预演/--write）。红钥匙零余量的旧口径作废。
 - 隐藏门层（无名塔 19）：无 `u` 砖，打完 U 后 `engine.revealCore` 在 `gate` 落点生成窄梯，`sim` 也认这条。「按砖找判据」先问这层有没有那种砖。
 - 称呼：老者/掌柜/守炉的·抄名的·打铁的·看钟的·刻碑的；名墙＝五道刻完的活计；真结局角落一个没写完的名字。改口径同步 story/view(TRAIT_WHY)/data/engine/achievements/portraits；`CHAR_ALIAS` 保旧名。
 
