@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><title>img convert</title></head>
+<body style="margin:0;background:#000">
+<script>
+// 给 tools/wxgame-img-convert.js 用：在页面里解码 webp（Chrome 原生支持），再编码成 png/jpg。
+// 之所以绕这一圈：机器上没有 ffmpeg/ImageMagick，而上传器不收 .webp。
+window.__conv = async function (batch) {
+  const out = [];
+  for (const item of batch) {
+    try {
+      const img = await new Promise((res, rej) => {
+        const im = new Image();
+        im.onload = () => res(im);
+        im.onerror = () => rej(new Error('load fail ' + item.file));
+        im.src = item.file;
+      });
+      const scale = item.maxW && img.width > item.maxW ? item.maxW / img.width : 1;
+      const w = Math.max(1, Math.round(img.width * scale));
+      const h = Math.max(1, Math.round(img.height * scale));
+      const cv = document.createElement('canvas');
+      cv.width = w; cv.height = h;
+      const ctx = cv.getContext('2d');
+      // jpg 没有 alpha：铺一层深色底（和游戏夜景一致），避免透明处变白块
+      if (item.mime === 'image/jpeg') { ctx.fillStyle = '#06080c'; ctx.fillRect(0, 0, w, h); }
+      ctx.drawImage(img, 0, 0, w, h);
+      const url = cv.toDataURL(item.mime, item.q || 0.8);
+      out.push({ ok: true, data: url.slice(url.indexOf(',') + 1) });
+    } catch (e) {
+      out.push({ ok: false, err: String(e && e.message || e) });
+    }
+  }
+  return out;
+};
+</script>
+</body>
+</html>

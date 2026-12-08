@@ -97,7 +97,7 @@ g.matchMedia = shim.window.matchMedia;
 // 不等它完成：真下载完之前请求的 CG 会失败一次，但剧情是进塔后才看，正常来得及。
 try {
   if (wx && typeof wx.loadSubpackage === 'function') {
-    ['cg1', 'cg2'].forEach((name) => wx.loadSubpackage({ name, fail() {} }));
+    ['ui', 'cg1', 'cg2'].forEach((name) => wx.loadSubpackage({ name, fail() {} }));
   }
 } catch (e) {}
 
@@ -965,6 +965,27 @@ function dynButtons(container) {
   return out;
 }
 
+// 浮层里的 <img>（对白立绘、Boss 亮相、看立绘）：DOM 里只是个标签，canvas 里要自己画。
+// 只在「容器 innerHTML 里写了 img src」时取第一张——这些屏都只放一张图。
+function firstImgSrc(el) {
+  const html = (el && el.innerHTML) || '';
+  const m = html.match(/<img[^>]+src="([^"]+)"/i);
+  return m ? m[1] : '';
+}
+const _imgCache = {};
+function imgOf(src) {
+  if (!src) return null;
+  if (_imgCache[src]) return _imgCache[src].ready ? _imgCache[src].im : null;
+  const rec = { ready: false, im: null };
+  _imgCache[src] = rec;
+  try {
+    const im = (typeof wx !== 'undefined' && wx.createImage) ? wx.createImage() : new g.Image();
+    im.onload = () => { rec.ready = true; rec.im = im; };
+    im.src = src;
+  } catch (e) {}
+  return null;
+}
+
 function paintGenericOverlay(ctx, w, h, id) {
   const items = SCREENS[id] || [];
   const isAny = !!ANYTAP[id];
@@ -1037,6 +1058,23 @@ function paintGenericOverlay(ctx, w, h, id) {
   ctx.lineWidth = 1;
   _roundRect(ctx, bx + 0.5, panelTop + 0.5, bw - 1, panelH - 1, 16);
   ctx.stroke();
+
+  // ---- 立绘（对白/亮相屏）----
+  const pBox = _ov('dlgPortrait') || _ov('biPortrait');
+  if (pBox) {
+    const src = firstImgSrc(pBox);
+    if (src) {
+      const im = imgOf(src);
+      if (im && im.width) {
+        const maxH = Math.min(panelH - 40, h * 0.34);
+        const scale = Math.min(maxH / im.height, (bw * 0.42) / im.width);
+        const dw = im.width * scale, dh = im.height * scale;
+        try { ctx.drawImage(im, bx + 14, panelTop - dh + 18, dw, dh); } catch (e) {}
+      } else {
+        imgOf(src);   // 首次请求，加载好后由帧循环补画
+      }
+    }
+  }
 
   // ---- 正文 ----
   ctx.textBaseline = 'alphabetic';

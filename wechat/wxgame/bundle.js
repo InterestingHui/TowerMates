@@ -91,8 +91,10 @@
             floor: 0,
             ch: "&",
             name: "\u8587\u6D1B",
-            at: [5, 7],
-            aside: [4, 7],
+            // 2026-12-08 照搬经典魔塔后重锚：第 1 层的单行道是「底行 → 右列 → 顶行」的 U 形，
+            // (9,8) 是右列走廊的割点（把该格当墙后 n 到不了 u）；(9,7) 是她身后的墙缝凹龛。
+            at: [9, 8],
+            aside: [9, 7],
             flag: "sisterTalk",
             story: "sisterTalk",
             again: "sisterAgain"
@@ -559,11 +561,11 @@
             floors: [5, 6, 7, 8, 9, 10, 11, 12],
             boss: "8",
             scene: "namewall",
-            start: { hp: 14, maxHp: 14, atk: 1, def: 1 },
+            start: { hp: 16, maxHp: 16, atk: 3, def: 2 },
             expMul: 1.5,
             enter: "towerAsh",
             clear: "clearAsh",
-            mark: { id: "ash", name: "\u7070\u5370", emoji: "\u{1F573}\uFE0F", atk: 1, def: 1, maxHp: 2, desc: "\u4E0B\u4E00\u5EA7\u5854\u8D77\u59CB\uFF1A\u653B +1 / \u9632 +1 / \u4E0A\u9650 +2" }
+            mark: { id: "ash", name: "\u7070\u5370", emoji: "\u{1F573}\uFE0F", atk: 2, def: 2, maxHp: 4, desc: "\u4E0B\u4E00\u5EA7\u5854\u8D77\u59CB\uFF1A\u653B +2 / \u9632 +2 / \u4E0A\u9650 +4" }
           },
           {
             id: "bell",
@@ -586,11 +588,11 @@
             floors: [13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25],
             boss: "9",
             scene: "bell",
-            start: { hp: 18, maxHp: 18, atk: 2, def: 2 },
+            start: { hp: 40, maxHp: 40, atk: 8, def: 6 },
             expMul: 1,
             enter: "towerBell",
             clear: "clearBell",
-            mark: { id: "bell", name: "\u949F\u5370", emoji: "\u23F1\uFE0F", atk: 1, def: 1, maxHp: 3, desc: "\u4E0B\u4E00\u5EA7\u5854\u8D77\u59CB\uFF1A\u653B +1 / \u9632 +1 / \u4E0A\u9650 +3" }
+            mark: { id: "bell", name: "\u949F\u5370", emoji: "\u23F1\uFE0F", atk: 3, def: 3, maxHp: 10, desc: "\u4E0B\u4E00\u5EA7\u5854\u8D77\u59CB\uFF1A\u653B +3 / \u9632 +3 / \u4E0A\u9650 +10" }
           },
           {
             id: "main",
@@ -606,7 +608,9 @@
             floors: [26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45],
             boss: "U",
             scene: "gate",
-            start: { hp: 22, maxHp: 22, atk: 2, def: 2 }
+            // 2026-12-08 照搬经典魔塔后重配：主塔接经典 MT8-23 的硬段（守门怪 hp60-132），
+            // 入场强度按经典该段比例放大（≈ 入场 ATK15/DEF12/HP80）。
+            start: { hp: 80, maxHp: 80, atk: 15, def: 12 }
           }
         ];
         const towerOf = (floor) => towers.find((t) => t.floors.indexOf(floor) >= 0) || towers[towers.length - 1];
@@ -666,34 +670,35 @@
         const growth = { atk: 1, def: 1, defEvery: 2, maxHp: 3 };
         const floors = [
           {
-            // 经典 MT1 布局（照搬成型魔塔，数值重配；怪映射 greenSlime→t redSlime→i bat→i skeleton→{ skeletonSoilder→{ bluePriest→z blackSlime→z zombie→}）
+            // 经典 MT1 布局（照搬成型魔塔，数值重配；怪映射 greenSlime→t redSlime→t bat→t skeleton→t skeletonSoilder→i bluePriest→i blackSlime→i zombie→i）
             name: "\u95E8\u5385",
             chapter: 1,
             tip: "\u8FD9\u91CC\u7684\u6BCF\u4E00\u74F6\u8840\u90FD\u6709\u602A\u5B88\u7740\u2014\u2014\u7ECF\u5178\u4E0D\u9A97\u4EBA\u3002",
+            // 薇洛 & 补种（单行道割点，npcs.at=[9,8] 同格）
             map: [
               "#############",
-              "#u.ktit.....#",
-              "###########.#",
-              "#p.{y.#pkp#.#",
-              "#k{f#.#pkp#.#",
-              "##y##.###z#.#",
-              "#k{.#.yzti#.#",
+              "#ukktttkkkkk#",
+              "###########k#",
+              "#p.tyk#pkp#k#",
+              "#ktf#L#pkp#L#",
+              "##y##L###i#L#",
+              "#kiL#.yitt#L#",
               "#l.k#.#####.#",
-              "##y##.......#",
-              "#.{.##r###y##",
-              "#p.k#L.j#k}k#",
+              "##y##....&..#",
+              "#.i.##.###y##",
+              "#p.k#L.j#kik#",
               "#pPk#.n.#kkk#",
               "#############"
             ]
           },
           {
-            // 经典 MT2 布局（照搬成型魔塔，数值重配；怪映射 yellowKnight→t redKnight→}）
+            // 经典 MT2 布局（照搬成型魔塔，数值重配；怪映射 yellowKnight→t redKnight→i）
             name: "\u53CC\u5385",
             chapter: 1,
             tip: "\u8FD9\u91CC\u7684\u6BCF\u4E00\u74F6\u8840\u90FD\u6709\u602A\u5B88\u7740\u2014\u2014\u7ECF\u5178\u4E0D\u9A97\u4EBA\u3002",
             map: [
               "#############",
-              "#n#.}.#flkL##",
+              "#n#.i.#flkL##",
               "#.#l#P#flkk##",
               "#.#k#k#flkt##",
               "#.#k#k####y##",
@@ -708,7 +713,7 @@
             ]
           },
           {
-            // 经典 MT3 布局（照搬成型魔塔，数值重配；怪映射 greenSlime→t redSlime→i bat→z skeleton→}）
+            // 经典 MT3 布局（照搬成型魔塔，数值重配；怪映射 greenSlime→t redSlime→i bat→i skeleton→z）
             name: "\u5C94\u68AF",
             chapter: 1,
             tip: "\u8FD9\u91CC\u7684\u6BCF\u4E00\u74F6\u8840\u90FD\u6709\u602A\u5B88\u7740\u2014\u2014\u7ECF\u5178\u4E0D\u9A97\u4EBA\u3002",
@@ -716,42 +721,42 @@
             map: [
               "#############",
               "#sik#OM.#####",
-              "#ik.#...#.z.#",
-              "#k}.##y##.#.#",
-              "##y##.}.#k#i#",
-              "#...###.#k#z#",
-              "#t#.ziz.#k#i#",
+              "#ik.#...#.i.#",
+              "#kz.##y##.#.#",
+              "##y##kz.#k#i#",
+              "#...###.#k#i#",
+              "#t#.iii.#k#i#",
               "#t#####...#.#",
               "#.....##y##.#",
-              "#####z#i.i#.#",
-              "##....#fzk#.#",
+              "#####i#i.i#.#",
+              "##....#fik#.#",
               "#n.####lPk#u#",
               "#############"
             ]
           },
           {
-            // 经典 MT4 布局（照搬成型魔塔，数值重配；怪映射 redSlime→t bat→i skeleton→i blackSlime→{ bigBat→{ zombie→z yellowGuard→z redBat→}）
+            // 经典 MT4 布局（照搬成型魔塔，数值重配；怪映射 redSlime→t bat→t skeleton→i blackSlime→i bigBat→i zombie→i yellowGuard→z redBat→z）
             name: "\u56F4\u623F",
             chapter: 1,
             tip: "\u8FD9\u91CC\u7684\u6BCF\u4E00\u74F6\u8840\u90FD\u6709\u602A\u5B88\u7740\u2014\u2014\u7ECF\u5178\u4E0D\u9A97\u4EBA\u3002",
             map: [
               "#############",
-              "#.{.#.M.#.{.#",
-              "#y#y#...#y#y#",
+              "#.i.#.M.#.i.#",
+              "#.#.#...#.#.#",
               "#.#.##y##.#.#",
-              "#.#i#{}{#i#.#",
-              "#i#p#l{l#p#i#",
-              "#i#p##r##p#i#",
-              "#t#.#zzz#.#t#",
-              "#.#.#fzf#.#.#",
+              "#.#i#izi#i#.#",
+              "#t#p#lil#p#t#",
+              "#t#p##r##p#t#",
+              "#t#.#izi#.#t#",
+              "#.#.#fif#.#.#",
               "#.#.##y##.#.#",
               "#.#.#k.k#.#.#",
-              "#u#.{...{.#n#",
+              "#u#.i...i.#n#",
               "#############"
             ]
           },
           {
-            // 经典 MT5 布局（照搬成型魔塔，数值重配；怪映射 bat→t skeleton→i skeletonSoilder→i bluePriest→{ blackSlime→{ bigBat→z zombie→z yellowGuard→}）
+            // 经典 MT5 布局（照搬成型魔塔，数值重配；怪映射 bat→t skeleton→t skeletonSoilder→i bluePriest→i blackSlime→i bigBat→i zombie→z yellowGuard→z）
             name: "\u9508\u738B\u5385",
             chapter: 1,
             tip: "\u8FD9\u91CC\u7684\u6BCF\u4E00\u74F6\u8840\u90FD\u6709\u602A\u5B88\u7740\u2014\u2014\u7ECF\u5178\u4E0D\u9A97\u4EBA\u3002",
@@ -760,14 +765,14 @@
             ambient: "boss",
             map: [
               "#############",
-              "#k#p#P{..{kk#",
-              "#.#f#{....{k#",
-              "#z#.#i.##y###",
-              "#.y{#di#.ziM#",
-              "#z#.####...i#",
-              "#f#...ti....#",
-              "#l##{####...#",
-              "#.M#{#...z}.#",
+              "#k#p#Pi..ikk#",
+              "#.#f#i....ik#",
+              "#i#.#i.##y###",
+              "#.yi#di#.ziM#",
+              "#i#.####...i#",
+              "#f#...tt....#",
+              "#l##i####...#",
+              "#.M#i#...zz.#",
               "####t#y#y#y##",
               "#..#.#t#ly7##",
               "#n.t...#k#u##",
@@ -775,106 +780,106 @@
             ]
           },
           {
-            // 经典 MT6 布局（照搬成型魔塔，数值重配；怪映射 bigBat→e skeletonCaptain→: redPriest→: rock→q yellowGuard→, redBat→; slimelord→; redWizard→}）
+            // 经典 MT6 布局（照搬成型魔塔，数值重配；怪映射 bigBat→e skeletonCaptain→e redPriest→q rock→q yellowGuard→q redBat→q slimelord→, redWizard→,）
             name: "\u7070\u5ECA",
             chapter: 2,
             tip: "\u5E03\u5C40\u662F\u8001\u5854\u7684\u6837\u5B50\uFF0C\u8D26\u662F\u65B0\u7684\u3002",
             map: [
               "#############",
-              "#$:#l#k;o#PP#",
-              "#:k#f#.k;#qP#",
-              "#k;y.y;.k#.q#",
-              "#..#,#...#}.#",
+              "#$e#l#k,o#PP#",
+              "#ek#f#.k,#qP#",
+              "#kqy.yq.k#.q#",
+              "#..#q#...#,.#",
               "####r#####y##",
-              "#..:.kkk.:..#",
+              "#..q.kkk.q.k#",
               "#.###########",
               "#.#eye.....##",
-              "#.#y#y####y##",
+              "#.#y#y####.##",
               "#.#e#..##..##",
-              "#...#u.yy.n##",
+              "#...#u....n##",
               "#############"
             ]
           },
           {
-            // 经典 MT7 布局（照搬成型魔塔，数值重配；怪映射 skeletonCaptain→e redBat→, whiteKing→}）
+            // 经典 MT7 布局（照搬成型魔塔，数值重配；怪映射 skeletonCaptain→e redBat→q whiteKing→,）
             name: "\u536B\u623F",
             chapter: 2,
             tip: "\u5E03\u5C40\u662F\u8001\u5854\u7684\u6837\u5B50\uFF0C\u8D26\u662F\u65B0\u7684\u3002",
             map: [
               "#############",
               "#u.......####",
-              "###.,#y#e.###",
-              "##.,l#}#fe.##",
+              "###.q#y#e.###",
+              "##.ql#,#fe.##",
               "#..###y###..#",
-              "#..y}y.y}y..#",
+              "#..y,y.y,y..#",
               "#.####y####.#",
-              "#.#pf#}#lp#.#",
+              "#.#pf#,#lp#.#",
               "#.#kp#y#pk#.#",
               "#.##kkPkk##.#",
               "#..###r###..#",
-              "##..yn..y..##",
+              "##..yn.....##",
               "#############"
             ]
           },
           {
-            // 经典 MT8 布局（照搬成型魔塔，数值重配；怪映射 blackSlime→e bigBat→: brownWizard→: skeletonCaptain→q yellowGuard→, redBat→; slimelord→; whiteKing→}）
+            // 经典 MT8 布局（照搬成型魔塔，数值重配；怪映射 blackSlime→e bigBat→e brownWizard→: skeletonCaptain→: yellowGuard→q redBat→q slimelord→, whiteKing→,）
             name: "\u7CAE\u4ED3",
             chapter: 2,
             tip: "\u5E03\u5C40\u662F\u8001\u5854\u7684\u6837\u5B50\uFF0C\u8D26\u662F\u65B0\u7684\u3002",
             map: [
               "#############",
-              "#n#....#.kq.#",
-              "#.#.##y#y##.#",
-              "#.#.#..y..#f#",
-              "#.#.#:###:#e#",
-              "#:#.#p#u..#e#",
-              "#;#l#p#####.#",
-              "#:#e#...#.;.#",
-              "#.#e###,#y###",
-              "#.#.q.#q#...#",
-              "#.###y#.###.#",
-              "#..:..#.;};.#",
+              "#n#....#.k:.#",
+              "#.#.##.#.##.#",
+              "#.#.#.....#f#",
+              "#.#.#:###e#e#",
+              "#e#.#p#u..#e#",
+              "#q#l#p#####.#",
+              "#e#e#...#.q.#",
+              "#.#e###q#.###",
+              "#.#.:.#:#...#",
+              "#.###.#.###.#",
+              "#..:..#.,,,.#",
               "#############"
             ]
           },
           {
-            // 经典 MT9 布局（照搬成型魔塔，数值重配；怪映射 brownWizard→e skeletonCaptain→: rock→, redWizard→; zombieKnight→}）
+            // 经典 MT9 布局（照搬成型魔塔，数值重配；怪映射 brownWizard→e skeletonCaptain→: rock→q redWizard→q zombieKnight→,）
             name: "\u5251\u623F",
             chapter: 2,
             tip: "\u5E03\u5C40\u662F\u8001\u5854\u7684\u6837\u5B50\uFF0C\u8D26\u662F\u65B0\u7684\u3002",
             map: [
               "#############",
-              "#$k.###...#.#",
-              "#k.}y...#.y:#",
+              "#$k.###...#k#",
+              "#k.,y...#.y:#",
               "##y##.###.#k#",
               "#...#.#...#k#",
               "#...r.#n#.#p#",
               "##y##.###.###",
-              "#l;f#e#u#.#p#",
+              "#lqf#e#u#.#p#",
               "##y##...y.#k#",
               "#:p:##y##.#k#",
-              "#k:p#,e,#.y:#",
-              "#ak:yP,P#.#.#",
+              "#k:p#qeq#.y:#",
+              "#ak:yPqP#k#k#",
               "#############"
             ]
           },
           {
-            // 经典 MT10 布局（照搬成型魔塔，数值重配；怪映射 bigBat→e brownWizard→: redBat→, redWizard→; zombieKnight→}）
+            // 经典 MT10 布局（照搬成型魔塔，数值重配；怪映射 bigBat→e brownWizard→: redBat→q redWizard→q zombieKnight→,）
             name: "\u5357\u5385",
             chapter: 2,
             tip: "\u5E03\u5C40\u662F\u8001\u5854\u7684\u6837\u5B50\uFF0C\u8D26\u662F\u65B0\u7684\u3002",
             // S 补种（本项目叙事物件）
             map: [
               "#############",
-              "#S##l}#}f##.#",
-              "#..##y#y##.;#",
-              "#.....#...;P#",
+              "#k##l,#,f##k#",
+              "#S.##y#y##.q#",
+              "#.....#...qP#",
               "#.#.#####.###",
               "#e#..kkk..#k#",
-              "#,#.####y##k#",
-              "#e#.y.n#.y,.#",
+              "#q#.####y##k#",
+              "#e#...n#.yq.#",
               "#.######y##.#",
-              "#.#plf#.,.#k#",
+              "#.#plf#.q.#k#",
               "#.#plfr:#:#k#",
               "#u#plf#k#k#p#",
               "#############"
@@ -914,7 +919,7 @@
               "#.:#.#k#.#}.#",
               "#:;#.#k#.#;}#",
               "##y#.#p#.#y##",
-              "#....#p#....#",
+              "#k...#p#...k#",
               "####.###.####",
               "#l:y::q::y:f#",
               "######y######",
@@ -933,7 +938,7 @@
             map: [
               "#############",
               "#.q.....#.;.#",
-              "#.#####y#.#.#",
+              "#.#####.#.#.#",
               "#.#..:..#.#.#",
               "#P#r###.#.#.#",
               "#e#..;#:#f#.#",
@@ -947,22 +952,22 @@
             ]
           },
           {
-            // 经典 MT14 布局（照搬成型魔塔，数值重配；怪映射 blueGuard→w redGuard→` soldier→[ darkKnight→] ghostSkeleton→_）
+            // 经典 MT14 布局（照搬成型魔塔，数值重配；怪映射 blueGuard→w redGuard→g soldier→` darkKnight→` ghostSkeleton→[）
             name: "\u949F\u5ECA",
             chapter: 3,
             tip: "\u540C\u4E00\u79CD\u5F62\u51FA\u73B0\u4E24\u6B21\u65F6\uFF0C\u5148\u7B97\u6E05\u695A\u518D\u52A8\u624B\u3002",
             map: [
               "#############",
-              "##.]k.u....##",
+              "##.`k.u....##",
               "##.P#####P.##",
               "##.#######.##",
               "##.###h###.##",
               "##.###y###.##",
-              "##.p##[##p.##",
-              "##.###_###.##",
+              "##.p##`##p.##",
               "##.###[###.##",
-              "##.###y###.##",
-              "##w`wy.yw`w##",
+              "##.###`###.##",
+              "##.###.###.##",
+              "##wgw...wgw##",
               "######n######",
               "#############"
             ]
@@ -989,62 +994,62 @@
             ]
           },
           {
-            // 经典 MT17 布局（照搬成型魔塔，数值重配；怪映射 darkKnight→w ghostSkeleton→[ slimeMan→_）
+            // 经典 MT17 布局（照搬成型魔塔，数值重配；怪映射 darkKnight→w ghostSkeleton→` slimeMan→[）
             name: "\u949F\u7262",
             chapter: 3,
             tip: "\u540C\u4E00\u79CD\u5F62\u51FA\u73B0\u4E24\u6B21\u65F6\uFF0C\u5148\u7B97\u6E05\u695A\u518D\u52A8\u624B\u3002",
             map: [
               "#############",
-              "##w[.......w#",
-              "##[########.#",
+              "##w`.......w#",
+              "##`########.#",
               "##.#w......w#",
               "##.#.########",
               "##.#.#w...w##",
               "##.#w..###.##",
               "##.#####w.w##",
-              "##[###n#.####",
-              "##w[._.#w..w#",
+              "##`###n#.####",
+              "##w`.[.#w..w#",
               "###########.#",
-              "#u._.......w#",
+              "#u.[.......w#",
               "#############"
             ]
           },
           {
-            // 经典 MT20 布局（照搬成型魔塔，数值重配；怪映射 whiteKing→w darkKnight→` ghostSkeleton→^ slimeMan→_）
+            // 经典 MT20 布局（照搬成型魔塔，数值重配；怪映射 whiteKing→w darkKnight→g ghostSkeleton→` slimeMan→[）
             name: "\u56DE\u73AF",
             chapter: 3,
             tip: "\u540C\u4E00\u79CD\u5F62\u51FA\u73B0\u4E24\u6B21\u65F6\uFF0C\u5148\u7B97\u6E05\u695A\u518D\u52A8\u624B\u3002",
             map: [
               "#############",
-              "#_fwp^L^pwf_#",
+              "#[fwp`L`pwf[#",
               "#P#k#k#k#k#P#",
-              "##lw.`.`.wl##",
+              "##lw.g.g.wl##",
               "#p#k#.n.#k#p#",
-              "#^k`.....`k^#",
+              "#`kg.....gk`#",
               "#L#.#.#.#.#L#",
-              "#^k`.....`k^#",
+              "#`kg.....gk`#",
               "#p#k#.u.#k#p#",
-              "##lw.`.`.wl##",
+              "##lw.g.g.wl##",
               "#P#k#k#k#k#P#",
-              "#_fwp^L^pwf_#",
+              "#[fwp`L`pwf[#",
               "#############"
             ]
           },
           {
-            // 经典 MT21 布局（照搬成型魔塔，数值重配；怪映射 blackMagician→w vampire2→_）
+            // 经典 MT21 布局（照搬成型魔塔，数值重配；怪映射 blackMagician→w vampire2→[）
             name: "\u51A5\u5385",
             chapter: 3,
             tip: "\u540C\u4E00\u79CD\u5F62\u51FA\u73B0\u4E24\u6B21\u65F6\uFF0C\u5148\u7B97\u6E05\u695A\u518D\u52A8\u624B\u3002",
             map: [
               "#############",
               "######u######",
-              "###..#_#...##",
+              "###.k#[#k..##",
               "##..##w##..##",
               "##...#w#...##",
               "###.......###",
               "###.......###",
               "####..#..####",
-              "#####yny#####",
+              "#####.n.#####",
               "#############",
               "#############",
               "#############",
@@ -1060,10 +1065,10 @@
               "#############",
               "######n######",
               "######.######",
-              "#####?..#####",
-              "#yyy##r##yyy#",
+              "#####?.k#####",
+              "#yyy##.##yyy#",
               "#ffy##o##yll#",
-              "#ufwro.orwl.#",
+              "#ufw.o.orwl.#",
               "#ffy##o##yll#",
               "#yyy##r##yyy#",
               "####yywyy####",
@@ -1073,29 +1078,29 @@
             ]
           },
           {
-            // 经典 MT13 布局（照搬成型魔塔，数值重配；怪映射 yellowKnight→w blueGuard→g swordsman→` redGuard→[ redKnight→^ soldier→] ghostSkeleton→_）
+            // 经典 MT13 布局（照搬成型魔塔，数值重配；怪映射 yellowKnight→w blueGuard→g swordsman→` redGuard→[ redKnight→[ soldier→^ ghostSkeleton→]）
             name: "\u738B\u5EA7",
             chapter: 3,
             tip: "\u540C\u4E00\u79CD\u5F62\u51FA\u73B0\u4E24\u6B21\u65F6\uFF0C\u5148\u7B97\u6E05\u695A\u518D\u52A8\u624B\u3002",
             // Q 补种（本项目叙事物件）
             map: [
               "#############",
-              "#Q`.....#.].#",
-              "#.#####y#.#.#",
+              "#Q`.....#.^.#",
+              "#.#####.#.#.#",
               "#.#..g..#.#.#",
               "#P#r###.#.#.#",
-              "#w#..]#g#f#.#",
-              "#^#._y#[#f#.#",
-              "#w#]yM#g#f#l#",
+              "#w#..^#g#f#.#",
+              "#[#.]y#[#f#.#",
+              "#w#^yM#g#f#l#",
               "#.#####.#.#l#",
-              "#.w.#...].#l#",
+              "#.w.#...^.#l#",
               "###.#P#####.#",
-              "#n..y.u#$_y.#",
+              "#n..y.u#$]y.#",
               "#############"
             ]
           },
           {
-            // 经典 MT7 布局（照搬成型魔塔，数值重配；怪映射 skeletonCaptain→w redBat→[ whiteKing→_）
+            // 经典 MT7 布局（照搬成型魔塔，数值重配；怪映射 skeletonCaptain→w redBat→[ whiteKing→]）
             name: "\u56DE\u5ECA\xB7\u518D",
             chapter: 3,
             tip: "\u540C\u4E00\u79CD\u5F62\u51FA\u73B0\u4E24\u6B21\u65F6\uFF0C\u5148\u7B97\u6E05\u695A\u518D\u52A8\u624B\u3002",
@@ -1103,20 +1108,20 @@
               "#############",
               "#u.......####",
               "###.[#y#w.###",
-              "##.[l#_#fw.##",
+              "##.[l#]#fw.##",
               "#..###y###..#",
-              "#..y_y.y_y..#",
+              "#..y]y.y]y..#",
               "#.####y####.#",
-              "#.#pf#_#lp#.#",
+              "#.#pf#]#lp#.#",
               "#.#kp#y#pk#.#",
               "#.##kkPkk##.#",
               "#..###r###..#",
-              "##..yn..y..##",
+              "##..yn.....##",
               "#############"
             ]
           },
           {
-            // 经典 MT12 布局（照搬成型魔塔，数值重配；怪映射 yellowKnight→w blueGuard→g swordsman→` redGuard→[ redKnight→[ soldier→^ blackMagician→] darkKnight→_）
+            // 经典 MT12 布局（照搬成型魔塔，数值重配；怪映射 yellowKnight→w blueGuard→g swordsman→g redGuard→` redKnight→[ soldier→^ blackMagician→^ darkKnight→]）
             name: "\u9F7F\u5385\xB7\u518D",
             chapter: 3,
             tip: "\u540C\u4E00\u79CD\u5F62\u51FA\u73B0\u4E24\u6B21\u65F6\uFF0C\u5148\u7B97\u6E05\u695A\u518D\u52A8\u624B\u3002",
@@ -1125,12 +1130,12 @@
               "#Ml#.w[w.#P$#",
               "#f.#.#y#.#.P#",
               "#..#.#[#.#..#",
-              "#.`#.#k#.#_.#",
-              "#`^#.#k#.#]_#",
+              "#.g#.#k#.#].#",
+              "#g^#.#k#.#^]#",
               "##y#.#p#.#y##",
-              "#....#p#....#",
+              "#k...#p#...k#",
               "####.###.####",
-              "#l`ygg[ggy`f#",
+              "#lgygg`ggygf#",
               "######y######",
               "#u.........n#",
               "#############"
@@ -1167,7 +1172,7 @@
               "#s`k#.M.#####",
               "#`k.#...#.^.#",
               "#k_.##y##.#.#",
-              "##y##._.#k#`#",
+              "##y##k_.#k#`#",
               "#...###.#k#^#",
               "#w#.^`^.#k#`#",
               "#w#####...#.#",
@@ -1185,7 +1190,7 @@
             tip: "\u540C\u4E00\u79CD\u5F62\u51FA\u73B0\u4E24\u6B21\u65F6\uFF0C\u5148\u7B97\u6E05\u695A\u518D\u52A8\u624B\u3002",
             map: [
               "#############",
-              "#$k.###...#.#",
+              "#$k.###...#k#",
               "#k._y...#.y`#",
               "##y##.###.#k#",
               "#...#.#...#k#",
@@ -1195,7 +1200,7 @@
               "##y##...y.#k#",
               "#`p`##y##.#k#",
               "#k`p#[w[#.y`#",
-              "#ak`yP[P#.#.#",
+              "#ak`yP[P#k#k#",
               "#############"
             ]
           },
@@ -1224,61 +1229,61 @@
             ]
           },
           {
-            // 经典 MT8 布局（照搬成型魔塔，数值重配；怪映射 blackSlime→` bigBat→* brownWizard→^ skeletonCaptain→% yellowGuard→- redBat→_ slimelord→+ whiteKing→=）
+            // 经典 MT8 布局（照搬成型魔塔，数值重配；怪映射 blackSlime→` bigBat→* brownWizard→* skeletonCaptain→^ yellowGuard→^ redBat→% slimelord→% whiteKing→]）
             name: "\u897F\u5821",
             chapter: 4,
             tip: "\u9501\u82AF\u4E4B\u524D\uFF0C\u5854\u628A\u6700\u8001\u7684\u4E09\u9053\u9898\u90FD\u6446\u51FA\u6765\u4E86\u3002",
             map: [
               "#############",
-              "#@#....#.k%.#",
-              "#.#.##y#y##.#",
-              "#.#.#..y..#f#",
-              "#.#.#^###*#`#",
+              "#@#....#.k^.#",
+              "#.#.##.#.##.#",
+              "#.#.#.....#f#",
+              "#.#.#*###*#`#",
               "#*#.#p#u..#`#",
-              "#_#l#p#####.#",
-              "#*#`#...#._.#",
-              "#.#`###-#y###",
-              "#.#.%.#%#...#",
-              "#.###y#.###.#",
-              "#..^..#.+=+.#",
+              "#%#l#p#####.#",
+              "#*#`#...#.%.#",
+              "#.#`###^#.###",
+              "#.#.^.#^#...#",
+              "#.###.#.###.#",
+              "#..*..#.%]%.#",
               "#############"
             ]
           },
           {
-            // 经典 MT10 布局（照搬成型魔塔，数值重配；怪映射 bigBat→` brownWizard→^ redBat→] redWizard→_ zombieKnight→=）
+            // 经典 MT10 布局（照搬成型魔塔，数值重配；怪映射 bigBat→` brownWizard→* redBat→^ redWizard→% zombieKnight→]）
             name: "\u5357\u9547",
             chapter: 4,
             tip: "\u9501\u82AF\u4E4B\u524D\uFF0C\u5854\u628A\u6700\u8001\u7684\u4E09\u9053\u9898\u90FD\u6446\u51FA\u6765\u4E86\u3002",
             map: [
               "#############",
-              "#.##l=#=f##.#",
-              "#..##y#y##._#",
-              "#.....#..._P#",
+              "#k##l]#]f##k#",
+              "#..##y#y##.%#",
+              "#.....#...%P#",
               "#.#.#####.###",
               "#`#..kkk..#k#",
-              "#]#.####y##k#",
-              "#`#.y.n#.y].#",
+              "#^#.####y##k#",
+              "#`#...n#.y^.#",
               "#.######y##.#",
-              "#.#plf#.].#k#",
-              "#.#plfr^#^#k#",
+              "#.#plf#.^.#k#",
+              "#.#plfr*#*#k#",
               "#u#plf#k#k#p#",
               "#############"
             ]
           },
           {
-            // 经典 MT11 布局（照搬成型魔塔，数值重配；怪映射 zombieKnight→` blueGuard→% swordsman→- redGuard→=）
+            // 经典 MT11 布局（照搬成型魔塔，数值重配；怪映射 zombieKnight→` blueGuard→* swordsman→% redGuard→]）
             name: "\u5341\u5B57\u7262",
             chapter: 4,
             tip: "\u9501\u82AF\u4E4B\u524D\uFF0C\u5854\u628A\u6700\u8001\u7684\u4E09\u9053\u9898\u90FD\u6446\u51FA\u6765\u4E86\u3002",
             map: [
               "#############",
               "#p#k#k#L#PbP#",
-              "#p#k#k#L#%=%#",
-              "#p#k#k#L#.%.#",
+              "#p#k#k#L#*]*#",
+              "#p#k#k#L#.*.#",
               "#y#y#y#y##y##",
               "#.....#.....#",
               "#y##y###y##y#",
-              "#l#.%P-P%.#f#",
+              "#l#.*P%P*.#f#",
               "#l#`#####`#f#",
               "#l#`#.M.#`#f#",
               "###r#p.p#r###",
@@ -1287,104 +1292,107 @@
             ]
           },
           {
-            // 经典 MT12 布局（照搬成型魔塔，数值重配；怪映射 yellowKnight→` blueGuard→* swordsman→^ redGuard→% redKnight→- soldier→_ blackMagician→+ darkKnight→=）
+            // 经典 MT12 布局（照搬成型魔塔，数值重配；怪映射 yellowKnight→` blueGuard→* swordsman→* redGuard→^ redKnight→% soldier→] blackMagician→] darkKnight→_）
             name: "\u738B\u5EA7\u524D",
             chapter: 4,
             tip: "\u9501\u82AF\u4E4B\u524D\uFF0C\u5854\u628A\u6700\u8001\u7684\u4E09\u9053\u9898\u90FD\u6446\u51FA\u6765\u4E86\u3002",
             map: [
               "#############",
-              "#Ml#.`-`.#P$#",
+              "#Ml#.`%`.#P$#",
               "#f.#.#y#.#.P#",
-              "#..#.#-#.#..#",
-              "#.^#.#k#.#=.#",
-              "#^_#.#k#.#+=#",
+              "#..#.#%#.#..#",
+              "#.*#.#k#.#_.#",
+              "#*]#.#k#.#]_#",
               "##y#.#p#.#y##",
-              "#....#p#....#",
+              "#k...#p#...k#",
               "####.###.####",
-              "#l^y**%**y^f#",
+              "#l*y**^**y*f#",
               "######y######",
               "#u.........n#",
               "#############"
             ]
           },
           {
-            // 经典 MT14 布局（照搬成型魔塔，数值重配；怪映射 blueGuard→` redGuard→^ soldier→] darkKnight→_ ghostSkeleton→=）
+            // 经典 MT14 布局（照搬成型魔塔，数值重配；怪映射 blueGuard→` redGuard→^ soldier→% darkKnight→_ ghostSkeleton→+）
             name: "\u56DE\u5ECA",
             chapter: 4,
             tip: "\u9501\u82AF\u4E4B\u524D\uFF0C\u5854\u628A\u6700\u8001\u7684\u4E09\u9053\u9898\u90FD\u6446\u51FA\u6765\u4E86\u3002",
+            // 名册之锁 N 补种
+            boss: "N",
+            ambient: "boss",
             map: [
               "#############",
-              "##._k.u....##",
+              "##N_k.u....##",
               "##.P#####P.##",
               "##.#######.##",
               "##.###h###.##",
               "##.###y###.##",
-              "##.p##]##p.##",
-              "##.###=###.##",
-              "##.###]###.##",
+              "##.p##%##p.##",
+              "##.###+###.##",
+              "##.###%###.##",
               "##.###y###.##",
-              "##`^`y.y`^`##",
+              "##`^`y..`^`##",
               "######n######",
               "#############"
             ]
           },
           {
-            // 经典 MT17 布局（照搬成型魔塔，数值重配；怪映射 darkKnight→` ghostSkeleton→] slimeMan→=）
+            // 经典 MT17 布局（照搬成型魔塔，数值重配；怪映射 darkKnight→` ghostSkeleton→% slimeMan→+）
             name: "\u949F\u7262",
             chapter: 4,
             tip: "\u9501\u82AF\u4E4B\u524D\uFF0C\u5854\u628A\u6700\u8001\u7684\u4E09\u9053\u9898\u90FD\u6446\u51FA\u6765\u4E86\u3002",
             map: [
               "#############",
-              "##`].......`#",
-              "##]########.#",
+              "##`%.......`#",
+              "##%########.#",
               "##.#`......`#",
               "##.#.########",
               "##.#.#`...`##",
               "##.#`..###.##",
               "##.#####`.`##",
-              "##]###n#.####",
-              "##`].=.#`..`#",
+              "##%###n#.####",
+              "##`%.+.#`..`#",
               "###########.#",
-              "#u.=.......`#",
+              "#u.+.......`#",
               "#############"
             ]
           },
           {
-            // 经典 MT20 布局（照搬成型魔塔，数值重配；怪映射 whiteKing→` darkKnight→% ghostSkeleton→- slimeMan→=）
+            // 经典 MT20 布局（照搬成型魔塔，数值重配；怪映射 whiteKing→` darkKnight→^ ghostSkeleton→- slimeMan→+）
             name: "\u56DE\u73AF",
             chapter: 4,
             tip: "\u9501\u82AF\u4E4B\u524D\uFF0C\u5854\u628A\u6700\u8001\u7684\u4E09\u9053\u9898\u90FD\u6446\u51FA\u6765\u4E86\u3002",
             map: [
               "#############",
-              "#=f`p-L-p`f=#",
+              "#+f`p-L-p`f+#",
               "#P#k#k#k#k#P#",
-              "##l`.%.%.`l##",
+              "##l`.^.^.`l##",
               "#p#k#.n.#k#p#",
-              "#-k%.....%k-#",
+              "#-k^.....^k-#",
               "#L#.#.#.#.#L#",
-              "#-k%.....%k-#",
+              "#-k^.....^k-#",
               "#p#k#.u.#k#p#",
-              "##l`.%.%.`l##",
+              "##l`.^.^.`l##",
               "#P#k#k#k#k#P#",
-              "#=f`p-L-p`f=#",
+              "#+f`p-L-p`f+#",
               "#############"
             ]
           },
           {
-            // 经典 MT21 布局（照搬成型魔塔，数值重配；怪映射 blackMagician→` vampire2→=）
+            // 经典 MT21 布局（照搬成型魔塔，数值重配；怪映射 blackMagician→` vampire2→+）
             name: "\u51A5\u5385",
             chapter: 4,
             tip: "\u9501\u82AF\u4E4B\u524D\uFF0C\u5854\u628A\u6700\u8001\u7684\u4E09\u9053\u9898\u90FD\u6446\u51FA\u6765\u4E86\u3002",
             map: [
               "#############",
               "######u######",
-              "###..#=#...##",
+              "###.k#+#k..##",
               "##..##`##..##",
               "##...#`#...##",
               "###.......###",
               "###.......###",
               "####..#..####",
-              "#####yny#####",
+              "#####.n.#####",
               "#############",
               "#############",
               "#############",
@@ -1400,10 +1408,10 @@
               "#############",
               "######n######",
               "######.######",
-              "#####?..#####",
-              "#yyy##r##yyy#",
+              "#####?.k#####",
+              "#yyy##.##yyy#",
               "#ffy##o##yll#",
-              "#uf`ro.or`l.#",
+              "#uf`.o.or`l.#",
               "#ffy##o##yll#",
               "#yyy##r##yyy#",
               "####yy`yy####",
@@ -1413,28 +1421,31 @@
             ]
           },
           {
-            // 经典 MT3 布局（照搬成型魔塔，数值重配；怪映射 greenSlime→` redSlime→% bat→- skeleton→=）
+            // 经典 MT3 布局（照搬成型魔塔，数值重配；怪映射 greenSlime→` redSlime→^ bat→- skeleton→+）
             name: "\u738B\u5EA7",
             chapter: 4,
             tip: "\u9501\u82AF\u4E4B\u524D\uFF0C\u5854\u628A\u6700\u8001\u7684\u4E09\u9053\u9898\u90FD\u6446\u51FA\u6765\u4E86\u3002",
+            // 名册之锁 Z 补种
+            boss: "Z",
+            ambient: "boss",
             map: [
               "#############",
-              "#s%k#.M.#####",
-              "#%k.#...#.-.#",
-              "#k=.##y##.#.#",
-              "##y##.=.#k#%#",
+              "#s^k#ZM.#####",
+              "#^k.#...#.-.#",
+              "#k+.##y##.#.#",
+              "##y##k+.#k#^#",
               "#...###.#k#-#",
-              "#`#.-%-.#k#%#",
+              "#`#.-^-.#k#^#",
               "#`#####...#.#",
               "#.....##y##.#",
-              "#####-#%.%#.#",
+              "#####-#^.^#.#",
               "##....#f-k#.#",
               "#n.####lPk#u#",
               "#############"
             ]
           },
           {
-            // 经典 MT5 布局（照搬成型魔塔，数值重配；怪映射 bat→` skeleton→* skeletonSoilder→^ bluePriest→% blackSlime→- bigBat→_ zombie→+ yellowGuard→=）
+            // 经典 MT5 布局（照搬成型魔塔，数值重配；怪映射 bat→` skeleton→* skeletonSoilder→^ bluePriest→% blackSlime→] bigBat→- zombie→_ yellowGuard→+）
             name: "\u9501\u524D",
             chapter: 4,
             tip: "\u9501\u82AF\u4E4B\u524D\uFF0C\u5854\u628A\u6700\u8001\u7684\u4E09\u9053\u9898\u90FD\u6446\u51FA\u6765\u4E86\u3002",
@@ -1443,12 +1454,12 @@
               "#############",
               "#k#p#P%X.%kk#",
               "#.#f#%....%k#",
-              "#_#.#^.##y###",
-              "#.y%#d^#.+^M#",
-              "#_#.####...^#",
+              "#-#.#^.##y###",
+              "#.y%#d^#._^M#",
+              "#-#.####...^#",
               "#f#...`*....#",
-              "#l##-####...#",
-              "#.M#-#...+=.#",
+              "#l##]####...#",
+              "#.M#]#..._+.#",
               "####`#y#y#y##",
               "#..#.#`#ly.##",
               "#n.`...#k#u##",
@@ -1456,42 +1467,42 @@
             ]
           },
           {
-            // 经典 MT9 布局（照搬成型魔塔，数值重配；怪映射 brownWizard→` skeletonCaptain→^ rock→] redWizard→_ zombieKnight→=）
+            // 经典 MT9 布局（照搬成型魔塔，数值重配；怪映射 brownWizard→` skeletonCaptain→^ rock→] redWizard→- zombieKnight→+）
             name: "\u5C94\u68AF\xB7\u518D",
             chapter: 4,
             tip: "\u9501\u82AF\u4E4B\u524D\uFF0C\u5854\u628A\u6700\u8001\u7684\u4E09\u9053\u9898\u90FD\u6446\u51FA\u6765\u4E86\u3002",
             map: [
               "#############",
-              "#$k.###...#.#",
-              "#k.=y...#.y^#",
+              "#$k.###...#k#",
+              "#k.+y...#.y^#",
               "##y##.###.#k#",
               "#...#.#...#k#",
               "#...r.#n#.#p#",
               "##y##.###.###",
-              "#l_f#`#u#.#p#",
+              "#l-f#`#u#.#p#",
               "##y##...y.#k#",
               "#^p^##y##.#k#",
               "#k^p#]`]#.y^#",
-              "#ak^yP]P#.#.#",
+              "#ak^yP]P#k#k#",
               "#############"
             ]
           },
           {
-            // 经典 MT6 布局（照搬成型魔塔，数值重配；怪映射 bigBat→` skeletonCaptain→* redPriest→^ rock→% yellowGuard→- redBat→_ slimelord→+ redWizard→=）
+            // 经典 MT6 布局（照搬成型魔塔，数值重配；怪映射 bigBat→` skeletonCaptain→* redPriest→^ rock→% yellowGuard→] redBat→- slimelord→_ redWizard→+）
             name: "\u79E4\u623F\xB7\u518D",
             chapter: 4,
             tip: "\u9501\u82AF\u4E4B\u524D\uFF0C\u5854\u628A\u6700\u8001\u7684\u4E09\u9053\u9898\u90FD\u6446\u51FA\u6765\u4E86\u3002",
             map: [
               "#############",
-              "#$*#l#k+o#PP#",
-              "#*k#f#.k+#%P#",
-              "#k_y.y_.k#.%#",
-              "#..#-#...#=.#",
+              "#$*#l#k_o#PP#",
+              "#*k#f#.k_#%P#",
+              "#k-y.y-.k#.%#",
+              "#..#]#...#+.#",
               "####r#####y##",
-              "#..^.kkk.^..#",
+              "#..^.kkk.^.k#",
               "#.###########",
               "#.#`y`.....##",
-              "#.#y#y####y##",
+              "#.#y#.####.##",
               "#.#`#..##..##",
               "#...#u.yy.n##",
               "#############"
@@ -1507,7 +1518,7 @@
               "######.n#####",
               "######.######",
               "######.######",
-              "######r######",
+              "######.######",
               "######.######",
               "######`######",
               "######.######",
@@ -1523,9 +1534,12 @@
             name: "\u7070\u5ECA\xB7\u518D",
             chapter: 4,
             tip: "\u9501\u82AF\u4E4B\u524D\uFF0C\u5854\u628A\u6700\u8001\u7684\u4E09\u9053\u9898\u90FD\u6446\u51FA\u6765\u4E86\u3002",
+            // 名册之锁 Y 补种
+            boss: "Y",
+            ambient: "boss",
             map: [
               "#############",
-              "#....n#u....#",
+              "#Y...n#u....#",
               "#.#########.#",
               "#.#########.#",
               "#.###M#M###.#",
@@ -1540,7 +1554,7 @@
             ]
           },
           {
-            // 经典 MT19 布局（照搬成型魔塔，数值重配；怪映射 redKing2→` vampire→=）
+            // 经典 MT19 布局（照搬成型魔塔，数值重配；怪映射 redKing2→` vampire→+）
             name: "\u7A84\u5ECA",
             chapter: 4,
             tip: "\u9501\u82AF\u4E4B\u524D\uFF0C\u5854\u628A\u6700\u8001\u7684\u4E09\u9053\u9898\u90FD\u6446\u51FA\u6765\u4E86\u3002",
@@ -1552,7 +1566,7 @@
               "#.#.##u##.#.#",
               "#.#.##.##.#.#",
               "#.#`##.##`#.#",
-              "#.#y##=##y#.#",
+              "#.#y##+##y#.#",
               "#.#m##.##m#.#",
               "#.####.####.#",
               "#.####.####.#",
@@ -1571,10 +1585,10 @@
               "#############",
               "#############",
               "#############",
-              "######T######",
-              "######y######",
-              "######r######",
-              "######r######",
+              "#############",
+              "#############",
+              "#############",
+              "#############",
               "#############",
               "#############",
               "#n.........u#",
@@ -1582,28 +1596,28 @@
             ]
           },
           {
-            // 经典 MT13 布局（照搬成型魔塔，数值重配；怪映射 yellowKnight→` blueGuard→* swordsman→% redGuard→] redKnight→- soldier→+ ghostSkeleton→=）
+            // 经典 MT13 布局（照搬成型魔塔，数值重配；怪映射 yellowKnight→` blueGuard→* swordsman→^ redGuard→] redKnight→- soldier→_ ghostSkeleton→+）
             name: "\u5E7F\u5385",
             chapter: 4,
             tip: "\u9501\u82AF\u4E4B\u524D\uFF0C\u5854\u628A\u6700\u8001\u7684\u4E09\u9053\u9898\u90FD\u6446\u51FA\u6765\u4E86\u3002",
             map: [
               "#############",
-              "#.%.....#.+.#",
-              "#.#####y#.#.#",
+              "#.^.....#._.#",
+              "#.#####.#.#.#",
               "#.#..*..#.#.#",
               "#P#r###.#.#.#",
-              "#`#..+#*#f#.#",
-              "#-#.=y#]#f#.#",
-              "#`#+yM#*#f#l#",
+              "#`#.._#*#f#.#",
+              "#-#.+y#]#f#.#",
+              "#`#_yM#*#f#l#",
               "#.#####.#.#l#",
-              "#.`.#...+.#l#",
+              "#.`.#..._.#l#",
               "###.#P#####.#",
-              "#n..y.u#$=y.#",
+              "#n..y.u#$+y.#",
               "#############"
             ]
           },
           {
-            // 经典 MT2 布局（照搬成型魔塔，数值重配；怪映射 yellowKnight→` redKnight→=）
+            // 经典 MT2 布局（照搬成型魔塔，数值重配；怪映射 yellowKnight→` redKnight→+）
             name: "\u6697\u5385",
             chapter: 4,
             tip: "\u9501\u82AF\u4E4B\u524D\uFF0C\u5854\u628A\u6700\u8001\u7684\u4E09\u9053\u9898\u90FD\u6446\u51FA\u6765\u4E86\u3002",
@@ -1612,7 +1626,7 @@
             ambient: "boss",
             map: [
               "#############",
-              "#n#.=.#flkL##",
+              "#n#.+.#flkL##",
               "#.#l#P#flkk##",
               "#.#k#k#flk`##",
               "#.#k#k####y##",
@@ -1627,21 +1641,22 @@
             ]
           },
           {
-            // 经典 MT4 布局（照搬成型魔塔，数值重配；怪映射 redSlime→` bat→* skeleton→^ blackSlime→% bigBat→- zombie→_ yellowGuard→+ redBat→=）
+            // 经典 MT4 布局（照搬成型魔塔，数值重配；怪映射 redSlime→` bat→* skeleton→^ blackSlime→% bigBat→] zombie→- yellowGuard→_ redBat→+）
             name: "\u9501\u82AF",
             chapter: 4,
             tip: "\u9501\u82AF\u4E4B\u524D\uFF0C\u5854\u628A\u6700\u8001\u7684\u4E09\u9053\u9898\u90FD\u6446\u51FA\u6765\u4E86\u3002",
+            // 塔心石 K 补种（锁芯中央）
             map: [
               "#############",
               "#T%.#.M.#.%.#",
-              "#y#y#...#y#y#",
-              "#.#.##y##.#.#",
-              "#.#^#-=-#^#.#",
-              "#*#p#l-l#p#*#",
-              "#*#p##r##p#*#",
-              "#`#.#_+_#.#`#",
-              "#.#.#f_f#.#.#",
-              "#.#.##y##.#.#",
+              "#.#.#...#.#.#",
+              "#.#.##.##.#.#",
+              "#.#^#]+]#^#.#",
+              "#*#p#l]l#p#*#",
+              "#*#p##K##p#*#",
+              "#`#.#-_-#.#`#",
+              "#.#.#f-f#.#.#",
+              "#.#.##.##.#.#",
               "#.#.#k.k#.#.#",
               "#.#.%...%.#n#",
               "#############"
@@ -2542,7 +2557,7 @@
         // 在第一层先讲一遍，玩家既没有这个动作、又要记住一个用不上的词——留在盾谱那段里讲就够了。
         stele: [
           ["\u7891\u6587", "\u300C\u8D70\u8FDB\u6765\u7684\u4EBA\u542C\u7740\uFF1A**\u6253\u4E0D\u8FC7\u7684\u602A\uFF0C\u7ED5\u7740\u8D70**\u3002\u649E\u4E0A\u5B83\u5C31\u662F\u5F00\u6218\u2014\u2014\u60F3\u6E05\u695A\u518D\u649E\u3002\u300D"],
-          ["\u7891\u6587", "\u300C\u5251\u52A0\u653B\uFF0C\u76FE\u52A0\u9632\uFF0C\u836F\u56DE\u8840\u3002**\u91D1\u5E01\u5728\u7B2C 4 \u5C42\u6709\u5904\u82B1**\u2014\u2014\u6D3B\u7740\u4E0A\u53BB\u7684\u4EBA\u624D\u6709\u8D44\u683C\u8C08\u94B1\u3002\u300D"]
+          ["\u7891\u6587", "\u300C\u5251\u52A0\u653B\uFF0C\u76FE\u52A0\u9632\uFF0C\u836F\u56DE\u8840\u3002**\u91D1\u5E01\u5728\u7B2C 2 \u5C42\u6709\u5904\u82B1**\u2014\u2014\u6D3B\u7740\u4E0A\u53BB\u7684\u4EBA\u624D\u6709\u8D44\u683C\u8C08\u94B1\u3002\u300D"]
         ],
         // ---------- 承：老者不在场的独白（登上锈塔第 5 层「第一枚齿」时） ----------
         // 2026-12-03 复核：原句「你把腰上的断剑往上提了提」——断剑在无名塔第 5 层才捡到，锈塔第 5 层的玩家
@@ -9428,127 +9443,120 @@
           const h = hash(x, y);
           let face2 = C.stone, edge = "#1b2130", deep = C.stone2;
           if (mat === "brick") {
-            face2 = "#2f3b4d";
-            edge = "#1d2634";
-            deep = "#26313f";
+            face2 = "#33405a";
+            edge = "#141b26";
+            deep = "#3d4c68";
           } else if (mat === "wet") {
-            face2 = "#232a38";
-            edge = "#141a24";
-            deep = "#1a2029";
+            face2 = "#28304a";
+            edge = "#10141e";
+            deep = "#333d5c";
           } else if (mat === "charred") {
-            face2 = "#241d1e";
-            edge = "#120e10";
-            deep = "#191314";
+            face2 = "#2e2527";
+            edge = "#0e0a0b";
+            deep = "#3a2e30";
           } else if (mat === "iron") {
-            face2 = "#3c332c";
-            edge = "#171310";
-            deep = "#2a231d";
+            face2 = "#463b31";
+            edge = "#131009";
+            deep = "#52453a";
           } else if (mat === "soot") {
-            face2 = "#2c2831";
-            edge = "#15131a";
-            deep = "#221f27";
+            face2 = "#332e3f";
+            edge = "#100e14";
+            deep = "#3f3949";
           } else if (mat === "cut") {
-            face2 = "#3b4653";
-            edge = "#1a2029";
-            deep = "#2b323d";
+            face2 = "#465364";
+            edge = "#161b23";
+            deep = "#526277";
           }
+          const G = Math.max(2, TILE * 0.09);
+          const bx = px + G * 0.5, by = py + G * 0.5;
+          const bw = TILE - G, bh = TILE - G;
           ctx.fillStyle = edge;
           ctx.fillRect(px, py, TILE, TILE);
           ctx.fillStyle = deep;
-          ctx.fillRect(px + 1, py + 1, TILE - 2, TILE - 2);
-          const g = ctx.createLinearGradient(px, py, px, py + TILE);
-          g.addColorStop(0, face2);
-          g.addColorStop(0.55, deep);
-          g.addColorStop(1, "rgba(0,0,0,0.55)");
-          ctx.fillStyle = g;
-          ctx.fillRect(px + 2, py + 2, TILE - 4, TILE - 4);
-          if (!plates) {
-            ctx.strokeStyle = "rgba(0,0,0,0.34)";
-            ctx.lineWidth = 1;
-            ctx.beginPath();
-            const rows = 2;
-            for (let r = 1; r < rows; r++) {
-              ctx.moveTo(px + 2, py + TILE / rows * r);
-              ctx.lineTo(px + TILE - 2, py + TILE / rows * r);
-            }
-            for (let r = 0; r < rows; r++) {
-              const off = (r % 2 ? 0.5 : 0.28) * TILE;
-              for (let c = 0; c < 2; c++) {
-                const cx = px + off + c * TILE * 0.5;
-                if (cx > px + 3 && cx < px + TILE - 3) {
-                  ctx.moveTo(cx, py + TILE / rows * r + 2);
-                  ctx.lineTo(cx, py + TILE / rows * (r + 1) - 2);
-                }
-              }
-            }
-            ctx.stroke();
+          ctx.fillRect(bx, by, bw, bh);
+          const bevel = Math.max(1.5, TILE * 0.085);
+          ctx.fillStyle = face2;
+          ctx.fillRect(bx, by, bw, bh);
+          ctx.fillStyle = "rgba(255,255,255,0.16)";
+          ctx.fillRect(bx, by, bw, bevel);
+          ctx.fillStyle = "rgba(255,255,255,0.07)";
+          ctx.fillRect(bx, by, bevel, bh);
+          ctx.fillStyle = "rgba(0,0,0,0.42)";
+          ctx.fillRect(bx, by + bh - bevel, bw, bevel);
+          ctx.fillStyle = "rgba(0,0,0,0.28)";
+          ctx.fillRect(bx + bw - bevel, by, bevel, bh);
+          const rowFlip = (x + y) % 2 === 0;
+          const inner = { mx: bw * 0.14, my: bh * 0.16, mw: bw * 0.72, mh: bh * 0.3 };
+          ctx.fillStyle = "rgba(0,0,0,0.22)";
+          if (rowFlip) {
+            ctx.fillRect(bx + inner.mx + bw * 0.12, by + inner.my, inner.mw * 0.5, inner.mh);
+            ctx.fillRect(bx + inner.mx, by + inner.my + inner.mh + 1.5, inner.mw, inner.mh);
+          } else {
+            ctx.fillRect(bx + inner.mx, by + inner.my, inner.mw, inner.mh);
+            ctx.fillRect(bx + inner.mx + bw * 0.12, by + inner.my + inner.mh + 1.5, inner.mw * 0.5, inner.mh);
           }
-          ctx.fillStyle = "rgba(255,255,255,0.055)";
-          ctx.fillRect(px + 2, py + 2, TILE - 4, 1);
           if (mat === "iron") {
             ctx.strokeStyle = "rgba(0,0,0,0.46)";
             ctx.lineWidth = 1;
             ctx.beginPath();
-            ctx.moveTo(px + TILE * 0.5, py + 2);
-            ctx.lineTo(px + TILE * 0.5, py + TILE - 2);
+            ctx.moveTo(bx + bw * 0.5, by + bevel);
+            ctx.lineTo(bx + bw * 0.5, by + bh - bevel);
             ctx.stroke();
             ctx.fillStyle = "rgba(16, 12, 9, 0.8)";
             [[0.2, 0.18], [0.8, 0.18], [0.2, 0.82], [0.8, 0.82]].forEach(([rx, ry]) => {
               ctx.beginPath();
-              ctx.arc(px + TILE * rx, py + TILE * ry, Math.max(1, TILE * 0.035), 0, Math.PI * 2);
+              ctx.arc(bx + bw * rx, by + bh * ry, Math.max(1, TILE * 0.045), 0, Math.PI * 2);
               ctx.fill();
             });
             if (h % 3 === 0) {
               const rg = ctx.createLinearGradient(px, py, px + TILE * 0.6, py + TILE);
-              rg.addColorStop(0, "rgba(196, 112, 52, 0.16)");
+              rg.addColorStop(0, "rgba(196, 112, 52, 0.2)");
               rg.addColorStop(1, "rgba(196, 112, 52, 0)");
               ctx.fillStyle = rg;
-              ctx.fillRect(px + 2, py + 2, TILE - 4, TILE - 4);
+              ctx.fillRect(bx, by, bw, bh);
             }
           } else if (mat === "soot") {
-            ctx.fillStyle = "rgba(150, 140, 190, 0.05)";
-            ctx.fillRect(px + 2, py + 2, TILE - 4, TILE * 0.34);
+            ctx.fillStyle = "rgba(150, 140, 190, 0.06)";
+            ctx.fillRect(bx, by, bw, bh * 0.4);
             if (h % 5 === 0) {
-              ctx.fillStyle = "rgba(255, 96, 48, 0.12)";
-              ctx.fillRect(px + TILE * 0.2, py + TILE * 0.64, TILE * 0.36, 1.5);
+              ctx.fillStyle = "rgba(255, 96, 48, 0.15)";
+              ctx.fillRect(bx + bw * 0.2, by + bh * 0.68, bw * 0.4, 1.5);
             }
           } else if (mat === "cut") {
-            ctx.fillStyle = "rgba(190, 225, 255, 0.085)";
-            ctx.fillRect(px + 2, py + 2, TILE - 4, 1.5);
-            ctx.fillStyle = "rgba(150, 200, 235, 0.04)";
-            ctx.fillRect(px + 2, py + 2, TILE - 4, TILE * 0.22);
+            ctx.fillStyle = "rgba(190, 225, 255, 0.1)";
+            ctx.fillRect(bx, by + bevel, bw, 1.5);
           }
           const crackChance = mat === "charred" || mat === "soot" ? 0.55 : mat === "wet" ? 0.18 : mat === "iron" ? 0.1 : mat === "cut" ? 0.06 : 0.13;
           if (h % 100 / 100 < crackChance) {
-            ctx.strokeStyle = mat === "charred" || mat === "soot" ? "rgba(255,120,60,0.16)" : "rgba(0,0,0,0.4)";
+            ctx.strokeStyle = mat === "charred" || mat === "soot" ? "rgba(255,120,60,0.18)" : "rgba(0,0,0,0.42)";
             ctx.lineWidth = 1;
             ctx.beginPath();
-            const sx = px + TILE * (0.22 + h % 5 * 0.09);
-            ctx.moveTo(sx, py + 4);
-            ctx.lineTo(sx + TILE * 0.13, py + TILE * 0.4);
-            ctx.lineTo(sx - TILE * 0.04, py + TILE * 0.58);
-            ctx.lineTo(sx + TILE * 0.1, py + TILE - 5);
+            const sx = bx + bw * (0.22 + h % 5 * 0.09);
+            ctx.moveTo(sx, by + bevel);
+            ctx.lineTo(sx + bw * 0.13, by + bh * 0.4);
+            ctx.lineTo(sx - bw * 0.04, by + bh * 0.58);
+            ctx.lineTo(sx + bw * 0.1, by + bh - bevel);
             ctx.stroke();
           }
           if (mat === "wet") {
-            const wg = ctx.createLinearGradient(px, py, px + TILE, py + TILE);
-            wg.addColorStop(0, "rgba(120,170,220,0.07)");
-            wg.addColorStop(0.42, "rgba(120,170,220,0.015)");
-            wg.addColorStop(1, "rgba(0,0,0,0.2)");
+            const wg = ctx.createLinearGradient(bx, by, bx + bw, by + bh);
+            wg.addColorStop(0, "rgba(120,170,220,0.09)");
+            wg.addColorStop(0.42, "rgba(120,170,220,0.02)");
+            wg.addColorStop(1, "rgba(0,0,0,0.24)");
             ctx.fillStyle = wg;
-            ctx.fillRect(px + 2, py + 2, TILE - 4, TILE - 4);
+            ctx.fillRect(bx, by, bw, bh);
             if (h % 9 === 0) {
-              ctx.strokeStyle = "rgba(150,200,255,0.16)";
+              ctx.strokeStyle = "rgba(150,200,255,0.18)";
               ctx.beginPath();
-              ctx.moveTo(px + TILE * (0.3 + h % 4 * 0.1), py + TILE * 0.1);
-              ctx.lineTo(px + TILE * (0.34 + h % 4 * 0.1), py + TILE * 0.46);
+              ctx.moveTo(bx + bw * (0.3 + h % 4 * 0.1), by + bh * 0.12);
+              ctx.lineTo(bx + bw * (0.34 + h % 4 * 0.1), by + bh * 0.5);
               ctx.stroke();
             }
           }
           if ((mat === "charred" || mat === "soot") && h % 13 === 0) {
-            ctx.fillStyle = "rgba(255,110,50,0.14)";
+            ctx.fillStyle = "rgba(255,110,50,0.16)";
             ctx.beginPath();
-            ctx.arc(px + TILE * 0.5, py + TILE * 0.58, TILE * 0.07, 0, Math.PI * 2);
+            ctx.arc(bx + bw * 0.5, by + bh * 0.58, bw * 0.08, 0, Math.PI * 2);
             ctx.fill();
           }
         }
@@ -14547,7 +14555,22 @@
             },
             // 纯导航点击（立誓页「换一座塔」这类）：只确认「这一下收到了」，没有音高走向。
             // 2026-11-28 补：这名字一直在源码里用、表里却没有 ⇒ 永久静音（同 11-15 的 'open'）。
-            click: () => beep(520, 0.03, "square", 0.022)
+            click: () => beep(520, 0.03, "square", 0.022),
+            // 2026-12-08 即时反馈分级三连：
+            // coin：金币落袋——两个短高音叮叮（880→1320），像硬币碰在一起
+            coin: () => {
+              beep(880, 0.05, "triangle", 0.04);
+              beep(1318, 0.09, "triangle", 0.03, null, 0.05);
+            },
+            // gem：宝石入怀——一声上滑的亮音（660→1180），比金币更「值钱」的听感
+            gem: () => beep(660, 0.12, "sine", 0.045, 1180),
+            // clear：这一层清干净了——三音上行收尾（523/659/784），比 level 短、比 pick 长，
+            // 语义是「账结清了」而不是「变强了」（level 的和弦仍是全游戏唯一的成长音）
+            clear: () => {
+              beep(523, 0.09, "triangle", 0.038);
+              beep(659, 0.09, "triangle", 0.036, null, 0.09);
+              beep(784, 0.16, "triangle", 0.034, null, 0.18);
+            }
           };
           return {
             play(n) {
@@ -17575,7 +17598,7 @@
           const swordLine = s.flags.relic_edge ? s.ending === "true" ? "\u65AD\u5251\u6CA1\u6709\u8DDF\u4F60\u4E0B\u5C71\u3002\u5B83\u7ACB\u5728\u6D77\u5D16\u4E0A\uFF0C\u5251\u5C16\u671D\u7740\u5854\u9876\u2014\u2014\u5DDD\u6CA1\u80FD\u8D70\u5B8C\u7684\u8DEF\uFF0C\u4ECE\u4ECA\u5F80\u540E\u6709\u4EBA\u66FF\u4ED6\u770B\u7740\u3002" : "\u90A3\u534A\u622A\u65AD\u5251\uFF0C\u4F60\u7194\u706F\u7684\u90A3\u5929\u4E00\u8D77\u6295\u8FDB\u4E86\u706B\u91CC\u3002\u706F\u5EA7\u4E0A\u591A\u523B\u4E86\u4E00\u4E2A\u300C\u5DDD\u300D\u5B57\u2014\u2014\u5251\u6C89\uFF0C\u706F\u5EA7\u8981\u539A\u4E00\u70B9\u624D\u7A33\u3002" : "";
           if (swordLine) $("endEpi").textContent += " " + swordLine;
           if (vowLine) $("endEpi").textContent += " " + vowLine;
-          const scaleNote = s.ending === "true" && s.flags.relic_edge ? "\u4E0B\u5854\u7684\u65F6\u5019\uFF0C\u7B2C\u56DB\u5C42\u7684\u8D27\u644A\u5DF2\u7ECF\u7A7A\u4E86\u3002\u94DC\u76D8\u91CC\u538B\u7740\u6700\u540E\u4E00\u5F20\u7EB8\u6761\uFF0C\u5B57\u8FF9\u662F\u638C\u67DC\u7684\uFF1A\u300C\u4ED6\u8BF4\u8FC7\u8981\u5E26\u6211\u53BB\u5854\u9876\u770B\u770B\u3002\u6211\u6CA1\u7B49\u5230\u4ED6\uFF0C\u7B49\u5230\u4E86\u4F60\u3002\u2014\u2014\u638C\u67DC\u300D" : s.ending === "true" ? "\u4E0B\u5854\u7684\u65F6\u5019\uFF0C\u7B2C\u56DB\u5C42\u7684\u8D27\u644A\u5DF2\u7ECF\u7A7A\u4E86\u3002\u94DC\u76D8\u91CC\u538B\u7740\u6700\u540E\u4E00\u5F20\u7EB8\u6761\uFF0C\u5B57\u8FF9\u662F\u638C\u67DC\u7684\uFF1A\u300C\u8D26\u6E05\u4E86\u3002\u540E\u5934\u7684\u8DEF\uFF0C\u81EA\u5DF1\u8D70\u7A33\u3002\u2014\u2014\u638C\u67DC\u300D" : "";
+          const scaleNote = s.ending === "true" && s.flags.relic_edge ? "\u4E0B\u5854\u7684\u65F6\u5019\uFF0C\u7B2C\u4E8C\u5C42\u7684\u8D27\u644A\u5DF2\u7ECF\u7A7A\u4E86\u3002\u94DC\u76D8\u91CC\u538B\u7740\u6700\u540E\u4E00\u5F20\u7EB8\u6761\uFF0C\u5B57\u8FF9\u662F\u638C\u67DC\u7684\uFF1A\u300C\u4ED6\u8BF4\u8FC7\u8981\u5E26\u6211\u53BB\u5854\u9876\u770B\u770B\u3002\u6211\u6CA1\u7B49\u5230\u4ED6\uFF0C\u7B49\u5230\u4E86\u4F60\u3002\u2014\u2014\u638C\u67DC\u300D" : s.ending === "true" ? "\u4E0B\u5854\u7684\u65F6\u5019\uFF0C\u7B2C\u4E8C\u5C42\u7684\u8D27\u644A\u5DF2\u7ECF\u7A7A\u4E86\u3002\u94DC\u76D8\u91CC\u538B\u7740\u6700\u540E\u4E00\u5F20\u7EB8\u6761\uFF0C\u5B57\u8FF9\u662F\u638C\u67DC\u7684\uFF1A\u300C\u8D26\u6E05\u4E86\u3002\u540E\u5934\u7684\u8DEF\uFF0C\u81EA\u5DF1\u8D70\u7A33\u3002\u2014\u2014\u638C\u67DC\u300D" : "";
           if (scaleNote) {
             const epi = $("endEpi");
             const p = document.createElement("p");
@@ -18376,9 +18399,45 @@
               Achievements.evaluate("relic", Engine2.state(), notifyAchievement);
               if (ev.story) playStory(ev.story);
               break;
-            case "pickup":
-              Sound.play("pick");
-              Renderer.addFloat(ev.short || ev.msg, Engine2.state().x * T + T / 2, Engine2.state().y * T, "#9fe8b0");
+            case "pickup": {
+              const sP = Engine2.state();
+              const msgP = ev.msg || "";
+              const atP = [sP.x * T + T / 2, sP.y * T];
+              const gemBurst = (colors) => !REDUCED() && Renderer.burst(atP[0], atP[1] + T / 2, {
+                count: 10,
+                colors,
+                speed: 95,
+                life: [350, 700],
+                size: [1.5, 3.5]
+              });
+              if (/金币/.test(msgP)) {
+                Sound.play("coin");
+                gemBurst(["#ffe08a", "#e8c46a", "#fff4d6"]);
+                Renderer.addFloat(ev.short || "+\u{1F4B0}", atP[0], atP[1], "#e8c46a");
+              } else if (/红宝石/.test(msgP)) {
+                Sound.play("gem");
+                gemBurst(["#ff8f8f", "#d83a3a", "#ffb3b3"]);
+                Renderer.addFloat(ev.short || "\u653B+", atP[0], atP[1], "#ff8f8f");
+              } else if (/蓝宝石/.test(msgP)) {
+                Sound.play("gem");
+                gemBurst(["#9fd8ff", "#3a6fd8", "#cfe6ff"]);
+                Renderer.addFloat(ev.short || "\u9632+", atP[0], atP[1], "#9fd8ff");
+              } else if (/宝石/.test(msgP)) {
+                Sound.play("gem");
+                gemBurst(["#ffe08a", "#9fd8ff", "#ffb3e0"]);
+                Renderer.addFloat(ev.short || ev.msg, atP[0], atP[1], "#ffd27d");
+              } else if (/生命 \+/.test(msgP)) {
+                Sound.play("heal");
+                gemBurst(["#6fe3a0", "#b8ffd9"]);
+                Renderer.addFloat(ev.short || "+\u2764", atP[0], atP[1], "#6fe3a0");
+              } else if (/钥匙/.test(msgP)) {
+                Sound.play("pick");
+                gemBurst(["#ffd27d", "#c9a23a"]);
+                Renderer.addFloat(ev.short || "+\u{1F511}", atP[0], atP[1], "#ffd27d");
+              } else {
+                Sound.play("pick");
+                Renderer.addFloat(ev.short || ev.msg, atP[0], atP[1], "#9fe8b0");
+              }
               log(ev.msg, ev.good === false ? "warn" : "good");
               if (ev.blockLearned) {
                 if (ev.story) playStory(ev.story, () => {
@@ -18391,7 +18450,19 @@
                 if (ev.story) playStory(ev.story);
               }
               if (ev.story === "coinBagLore") playStory(ev.story);
+              try {
+                const stC = Engine2.state();
+                if (stC && !stC.flags["clearFx_f" + stC.floor] && Engine2.floorMonsterCount() === 0 && Engine2.floorPickupCount() === 0) {
+                  stC.flags["clearFx_f" + stC.floor] = true;
+                  Engine2.saveSoon();
+                  if (!REDUCED()) Renderer.pulse();
+                  Renderer.addFloat("\u2014\u2014\u6E05\u51C0\u4E86\u2014\u2014", stC.x * TN() + TN() / 2, stC.y * TN() - TN(), "#ffe08a", true);
+                  Sound.play("clear");
+                }
+              } catch (e) {
+              }
               break;
+            }
             case "altar":
               openAltar();
               break;

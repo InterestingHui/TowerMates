@@ -103,3 +103,18 @@ node wechat/ci/preview.js                # 生成预览码给用户扫
 | `<meta viewport>` 缺失 | 截图内容只占中间一小块（页面按 980 布局后缩放 0.4） | 量具页必须写 `width=device-width` |
 | `?v=build` 缓存在包内路径上 | 图片 404 | shim 的 `makeImage` 统一剥 query |
 | 只抠 `vp-*` 模板 | 立誓页助力卡全空 | 路径卡 / 助力卡是两套模板（`vp-*` / `vc-*`） |
+
+## 5. 资产进包（2026-12-08 定论：上传器不收 .webp）
+
+| 事实 | 证据 |
+|---|---|
+| `.webp` 会被 miniprogram-ci 裁掉，`.jpg/.png` 会保留 | 往 portraits 放一个 94KB 的 `.jpg` 探针，包体立刻 +94KB；162 个小人 + 34 张 CG 的 `.webp` 一个都没进包（主包只有 1.47MB） |
+| `ignoreUploadUnusedFiles` / `packOptions.include` / 字面量清单都无效 | 三种都试过，`compileType: game` 下不变 |
+
+所以流程变成：`node tools/wxgame-img-convert.js`（headless Chrome 解码 webp → png/jpg，
+立绘进 `pkg/ui`、CG 进 `pkg/cg1|cg2`、小人在主包）→ `build.js` → 上传。
+改名表 `assets-ext.js` 由转换器生成，shim 的 `stripVersion()` 按表把
+`assets/portraits/x.webp` 换成 `pkg/ui/x.png`。
+
+体积（v0.2.2）：主包 2.40MB（代码 1.13 + 标题 0.48 + 音效 0.07 + 小人 0.72），
+分包 cg1 1.89 / cg2 1.84 / ui 1.84，总计 7.97MB（主包 4MB 上限、单分包 4MB、总 20MB 均满足）。

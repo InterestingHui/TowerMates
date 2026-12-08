@@ -158,6 +158,9 @@ const COMMON = { bundle: true, format: 'iife', target: 'es2019', platform: 'brow
         }
       }
       if (!ready) throw new Error(stage + '：目标屏没画出来（热区/开局状态没出现）');
+      // --taps=N：到屏后再点多几下（对白要往后翻才有人物立绘）
+      const taps = Number(arg('taps', '0')) || 0;
+      for (let k = 0; k < taps; k++) { await E('window.__wxTap(195, 720)'); await sleep(320); }
       await sleep(600);   // 让渲染循环多跑几帧
 
       const shot = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });

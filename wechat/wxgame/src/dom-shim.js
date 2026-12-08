@@ -76,7 +76,7 @@
       this.dataset = {};
       this.attributes = {};
       this._listeners = {};
-      this.textContent = '';
+      this._text = '';
       this._innerHTML = '';
       this._innerHTMLIds = new Set();
       this.value = '';
@@ -88,6 +88,14 @@
     get classList() { return this._classList; }
     get parentElement() { return this.parentNode; }
     get parent() { return this.parentNode; }
+    // textContent 必须是访问器：赋空串要同时清掉子树，否则「重置再重写」的写法（对白逐句渲染）
+    // 会把上一句的 span 留在 children 里，屏幕上就是几句台词叠在一起。
+    get textContent() { return this._text || ''; }
+    set textContent(v) {
+      this._text = String(v == null ? '' : v);
+      if (v === '' || v == null) { this.children.forEach((c) => { c.parentNode = null; }); this.children = []; }
+      this._dirty = true;
+    }
     appendChild(c) { c.parentNode = this; this.children.push(c); this._dirty = true; return c; }
     removeChild(c) { const i = this.children.indexOf(c); if (i >= 0) this.children.splice(i, 1); c.parentNode = null; this._dirty = true; return c; }
     remove() { if (this.parentNode) this.parentNode.removeChild(this); }
@@ -483,18 +491,19 @@
     }
     get src() { return this._src; }
   }
-  // CG 在分包里：真实路径是「分包根/文件名」（build.js 生成的 cg-map.js 记录了映射）。
-  // 别在这里猜分包名——分包是按体积均分的，filename 对哪个包只有 build 时才知道。
-  let CG_MAP = {};
-  try { CG_MAP = require('../cg-map.js'); } catch (e) {}
+  // 图片改名表：上传器不收 .webp（2026-12-08 实测），资产已由 tools/wxgame-img-convert.js
+  // 转成 png/jpg 并可能挪进分包（立绘 pkg/ui、CG pkg/cg1|cg2）。运行时按表把
+  // 'assets/portraits/candle.webp' 换成 'pkg/ui/candle.png' 这种真实包内路径。
+  let EXT_MAP = {};
+  try { EXT_MAP = require('../assets-ext.js'); } catch (e) {}
 
   function stripVersion(p) {
     let s = String(p);
     if (/^https?:\/\//i.test(s) || /^(data|wxfile|blob):/i.test(s)) return s;
     const q = s.indexOf('?');
     if (q >= 0) s = s.slice(0, q);
-    const m = /^assets\/cg\/([^/]+)$/.exec(s);
-    if (m && CG_MAP[m[1]]) return CG_MAP[m[1]] + '/' + m[1];
+    const base = s.slice(s.lastIndexOf('/') + 1);
+    if (EXT_MAP[base]) return EXT_MAP[base];
     return s;
   }
   // new Image() 必须拿到原生对象 → 用工厂 + 包装作用域里的 setter 无法做到，

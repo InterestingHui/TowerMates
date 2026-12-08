@@ -56,6 +56,8 @@
   function assetPath(p) {
     var s = String(p);
     if (/^assets\//.test(s)) return '../' + s;
+    // 分包里的资产（立绘 pkg/ui、CG pkg/cgN）在真实工程目录下，量具页面在 tools/
+    if (/^pkg\//.test(s)) return '../../wechat/wxgame/' + s;
     return s;
   }
 

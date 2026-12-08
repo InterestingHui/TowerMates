@@ -13,8 +13,8 @@ const project = new ci.Project({
   try {
     const result = await ci.upload({
       project,
-      version: '0.2.0',
-      desc: 'S2 触摸走路 + S3 资产分包 + S4 通用浮层 + S5 音效',
+      version: '0.2.2',
+      desc: '资产真正进包（小人/立绘/CG 分包）+ 对白不叠句',
       // ignoreUploadUnusedFiles:false —— 默认会把「代码没直接引用」的图片全裁掉
       // （CG/小人位图是运行时按字符串拼路径加载的，CI 分析不出来，裁掉就整包没图）
       setting: { es6: true, minify: true, ignoreUploadUnusedFiles: false },
