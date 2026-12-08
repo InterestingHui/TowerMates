@@ -20926,6 +20926,7 @@
           else fn();
         }
         ready(function() {
+          if (typeof window !== "undefined" && window.__TM_NO_ROUTE_PAD) return;
           const canvas = document.getElementById("game");
           const tm = window.__tm;
           const hooks = window.__tmRouteHooks || tm && tm.routeHooks;

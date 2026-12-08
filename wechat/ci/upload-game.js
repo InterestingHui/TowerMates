@@ -13,8 +13,8 @@ const project = new ci.Project({
   try {
     const result = await ci.upload({
       project,
-      version: '0.2.4',
-      desc: '棋盘背景层修复（地板/墙/网格真的画出来了）',
+      version: '0.2.6',
+      desc: '按钮全可点+榜屏表格化+去轮盘+浮层不闪',
       // ignoreUploadUnusedFiles:false —— 默认会把「代码没直接引用」的图片全裁掉
       // （CG/小人位图是运行时按字符串拼路径加载的，CI 分析不出来，裁掉就整包没图）
       setting: { es6: true, minify: true, ignoreUploadUnusedFiles: false },

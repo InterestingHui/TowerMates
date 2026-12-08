@@ -269,6 +269,20 @@
       const hit = queryIn(c, sel);
       if (hit) return hit;
     }
+    // 静态标记里的类选择器：shim 不解析 HTML，子树里根本没有这些节点。
+    // 直接给 null 会让调用方抛错（`askConfirm` 里 box.querySelector('.rc-emoji').textContent =
+    // 一句就死，表现是「按钮点了没反应」）。所以按选择器缓存一个空壳返回：
+    // 赋值不会炸，读出来是空串，画面上由 canvas 版式兜住。
+    if (first.startsWith('.')) {
+      if (!root._classStubs) root._classStubs = new Map();
+      if (!root._classStubs.has(first)) {
+        const stub = new Elem('', 'div');
+        stub.classList.add(first.slice(1));
+        stub.parentNode = root;
+        root._classStubs.set(first, stub);
+      }
+      return root._classStubs.get(first);
+    }
     return null;
   }
   function queryAllIn(root, sel, out) {

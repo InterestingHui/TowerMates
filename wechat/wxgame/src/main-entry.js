@@ -40,6 +40,8 @@ gameElem.style.height = sysInfo.screenHeight + 'px';
 // WXBridge（js/wxbridge.js）读的是 window.wx；shim 的 window 是假对象，得把真 wx 挂上去，
 // 否则「结算上报 + 请子域画榜」两条都会静默降级成空实现。
 try { shim.window.wx = wx; } catch (e) {}
+// 小游戏里不要「按住选路圆盘」（js/touch.js 看到这个标记就不 attach）
+try { shim.window.__TM_NO_ROUTE_PAD = true; } catch (e) {}
 
 shim.preload(TM_IDS);
 shim.buildTree();
@@ -617,6 +619,9 @@ function paintOverlays() {
   } else if (cur === 'vowOverlay') {
     ctx.fillStyle = 'rgba(4,6,10,0.88)'; ctx.fillRect(0, 0, cw, chh);
     paintVowScreen(ctx, w, h); _towerHitboxes = [];
+  } else if (cur === 'boardOverlay') {
+    _towerHitboxes = []; _vowHitboxes = [];
+    paintBoardScreen(ctx, w, h);
   } else {
     _towerHitboxes = []; _vowHitboxes = [];
     paintGenericOverlay(ctx, w, h, cur);
@@ -1013,7 +1018,8 @@ function paintGenericOverlay(ctx, w, h, id) {
       if (t) btns.push({ id: it.id, t });
       continue;
     }
-    const t = elemText(_ov(it.id), it.t);
+    // 静态文案在 index.html 里，shim 的节点只有 id 没有文本 ⇒ 取不到就用抽取时记下的 it.t
+    const t = elemText(_ov(it.id), '') || it.t || '';
     if (!t) continue;
     texts.push({ k: it.k, t });
   }
@@ -1186,6 +1192,144 @@ function paintGenericOverlay(ctx, w, h, id) {
   ctx.textAlign = 'left';
 }
 
+// ---------- 塔友榜（6 列：位/勇者/结局/层/步/用时）----------
+// 不套通用竖排版式：榜单是一张表，套竖排会变成「一堆句子叠在面板里」（用户截图里那面字墙）。
+function paintBoardScreen(ctx, w, h) {
+  const bw = Math.min(430, w - 20), bx = (w - bw) / 2;
+  ctx.fillStyle = 'rgba(4,6,10,0.94)';
+  ctx.fillRect(0, 0, w, h);
+  _ovHitboxes = [];
+
+  const top = 44;
+  const bottom = h - 22;
+  ctx.fillStyle = 'rgba(16,19,26,0.98)';
+  _roundRect(ctx, bx, top, bw, bottom - top, 16); ctx.fill();
+  ctx.strokeStyle = 'rgba(232,196,106,0.22)'; ctx.lineWidth = 1;
+  _roundRect(ctx, bx + 0.5, top + 0.5, bw - 1, bottom - top - 1, 16); ctx.stroke();
+
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = '#e8c46a';
+  ctx.font = '700 15px sans-serif';
+  ctx.fillText('塔 友 榜', bx + 16, top + 26);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#8b93a5';
+  ctx.font = '11.5px sans-serif';
+  const ach = textOf('achCount') || '';
+  if (ach) ctx.fillText(ach, bx + bw - 16, top + 26);
+  ctx.textAlign = 'left';
+
+  let y = top + 44;
+
+  const tabsHtml = (_ov('boardTabs') && _ov('boardTabs').innerHTML) || '';
+  const tabs = [];
+  const tre = /<button class="btab([^"]*)"[^>]*>([^<]*)<\/button>/g;
+  let tm;
+  while ((tm = tre.exec(tabsHtml)) && tabs.length < 8) tabs.push({ on: tm[1].indexOf('on') >= 0, t: tm[2] });
+  if (tabs.length) {
+    let x = bx + 14;
+    for (const t of tabs) {
+      ctx.font = '11px sans-serif';
+      const tw = ctx.measureText(t.t).width + 16;
+      if (x + tw > bx + bw - 12) break;
+      if (t.on) { ctx.fillStyle = 'rgba(232,196,106,0.16)'; _roundRect(ctx, x, y - 12, tw, 22, 11); ctx.fill(); }
+      ctx.fillStyle = t.on ? '#ffe6b8' : '#8b93a5';
+      ctx.textAlign = 'center';
+      ctx.fillText(t.t, x + tw / 2, y + 4);
+      ctx.textAlign = 'left';
+      x += tw + 6;
+    }
+    y += 26;
+  }
+
+  const listHtml = (_ov('boardList') && _ov('boardList').innerHTML) || '';
+  const rows = [];
+  const rre = /<div class="bd-row([^"]*)"[^>]*>([\s\S]*?)<\/div>/g;
+  let rm;
+  const pickField = (s2, cls) => {
+    const mm = s2.match(new RegExp('<span class="' + cls + '[^"]*"[^>]*>([\\s\\S]*?)</span>'));
+    return mm ? String(mm[1]).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim() : '';
+  };
+  while ((rm = rre.exec(listHtml)) && rows.length < 40) {
+    const inner = rm[2];
+    rows.push({
+      mine: rm[1].indexOf('mine') >= 0,
+      rank: pickField(inner, 'bd-rank'),
+      name: pickField(inner, 'bd-name'),
+      end: pickField(inner, 'bd-end'),
+      floor: pickField(inner, 'bd-floor'),
+      steps: pickField(inner, 'bd-steps'),
+      time: pickField(inner, 'bd-time'),
+    });
+  }
+
+  const colX = (i) => [bx + 14, bx + 44, bx + bw - 214, bx + bw - 158, bx + bw - 104, bx + bw - 52][i];
+  if (rows.length) {
+    ctx.font = '10.5px sans-serif';
+    ctx.fillStyle = '#6b7180';
+    ['位', '勇者', '结局', '层', '步', '用时'].forEach((t, i) => ctx.fillText(t, colX(i), y));
+    y += 8;
+    ctx.fillStyle = 'rgba(255,255,255,0.07)';
+    ctx.fillRect(bx + 14, y, bw - 28, 1);
+    y += 15;
+  }
+
+  const rowH = 26;
+  const maxRows = Math.max(0, Math.floor((bottom - 60 - y) / rowH));
+  for (const r of rows.slice(0, maxRows)) {
+    if (r.mine) { ctx.fillStyle = 'rgba(232,196,106,0.08)'; ctx.fillRect(bx + 12, y - 14, bw - 24, rowH - 2); }
+    ctx.font = '11px sans-serif';
+    ctx.fillStyle = r.mine ? '#ffe6b8' : '#cfd6e2';
+    ctx.fillText(r.rank, colX(0), y);
+    const nameMax = Math.max(40, colX(2) - colX(1) - 8);
+    let name = r.name;
+    while (ctx.measureText(name).width > nameMax && name.length > 2) name = name.slice(0, -1);
+    ctx.fillText(name, colX(1), y);
+    ctx.fillStyle = r.end === '未竟' ? '#8b93a5' : '#9fd8ff';
+    ctx.fillText(r.end, colX(2), y);
+    ctx.fillStyle = '#cfd6e2';
+    ctx.fillText(r.floor, colX(3), y);
+    ctx.fillStyle = '#8b93a5';
+    ctx.fillText(r.steps, colX(4), y);
+    ctx.fillText(r.time, colX(5), y);
+    y += rowH;
+  }
+  if (!rows.length) {
+    ctx.fillStyle = '#6b7180';
+    ctx.font = '12px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('榜上还没有你——通关一次，这里就有名字了', bx + bw / 2, y + 24);
+    ctx.textAlign = 'left';
+    y += 56;
+  }
+
+  const ah = Math.min(300, bottom - 58 - y);
+  if (ah > 80) {
+    ctx.fillStyle = 'rgba(255,255,255,0.03)';
+    _roundRect(ctx, bx + 12, y, bw - 24, ah, 10); ctx.fill();
+    if (!paintOpenDataBoard(ctx, bx + 12, y, bw - 24, ah)) {
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#6b7180';
+      ctx.font = '11px sans-serif';
+      ctx.fillText(odc ? '好友榜加载中…' : '好友榜要在微信里才显示', bx + bw / 2, y + ah / 2);
+      ctx.textAlign = 'left';
+    }
+  }
+
+  const cw = Math.min(220, bw - 60);
+  const cbtnY = bottom - 46;
+  ctx.fillStyle = 'rgba(255,255,255,0.04)';
+  _roundRect(ctx, bx + (bw - cw) / 2, cbtnY, cw, 34, 10); ctx.fill();
+  ctx.strokeStyle = 'rgba(232,196,106,0.34)';
+  _roundRect(ctx, bx + (bw - cw) / 2 + 0.5, cbtnY + 0.5, cw - 1, 33, 10); ctx.stroke();
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#ffe6b8';
+  ctx.font = '600 12.5px sans-serif';
+  ctx.fillText('关闭', bx + bw / 2, cbtnY + 22);
+  _ovHitboxes.push({ id: 'boardClose', x: bx + (bw - cw) / 2, y: cbtnY, w: cw, h: 34 });
+  ctx.textAlign = 'left';
+}
+
 // 通用浮层的点击：先按钮热区，再「点任意处」，最后返回 false 交给别的路由
 function routeGenericOverlay(x, y, cur) {
   for (const hb of _ovHitboxes) {
@@ -1342,6 +1486,8 @@ function paintGameFrame() {
 
 // 开局后的合成循环。标题/选塔/立誓阶段完全不碰主画布（那几屏自己会画）。
 let _frameOn = false;
+let _wasModal = false;
+let _modalBasePainted = false;
 function startFrameLoop() {
   if (_frameOn) return;
   _frameOn = true;
@@ -1354,16 +1500,22 @@ function startFrameLoop() {
     try {
       const cur = currentOverlay();
       const modal = !!(cur && cur !== 'startOverlay');
+      if (modal !== _wasModal) {
+        _wasModal = modal;
+        _modalBasePainted = false;   // 浮层开关时重铺一次底，避免旧画面残留
+      }
       if (gameState()) {
         if (!modal) {
           paintGameFrame();
-        } else if (n % 6 === 0) {
-          // 必须同一帧内「先棋盘后浮层」：分开画会被下一帧的棋盘盖掉（浮层就闪没了）
-          paintGameFrame();
-          paintOverlays();
+        } else {
+          // 浮层期间棋盘是静止的：只在「刚打开」那一帧贴一次底，
+          // 之后每 2 帧只重画浮层——否则一帧棋盘一帧浮层，文字会像在闪。
+          if (!_modalBasePainted) { paintGameFrame(); _modalBasePainted = true; }
+          if (n % 2 === 0) paintOverlays();
         }
       } else if (modal) {
-        if (n % 6 === 0) paintOverlays();
+        if (!_modalBasePainted) { _modalBasePainted = true; }
+        if (n % 2 === 0) paintOverlays();
       } else if (n % 30 === 0) {
         // 标题/封面：静态图，每 0.5 秒补一帧即可（也保证它是最后落笔的那一层）
         paintTitle();
