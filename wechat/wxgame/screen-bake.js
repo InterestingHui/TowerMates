@@ -1105,60 +1105,60 @@ module.exports = {
   ]
  },
  "battleScene": {
-  "img": "pkg/ui2/screen-battleScene.png",
+  "img": "pkg/ui3/screen-battleScene.png",
   "w": 390,
   "h": 844,
   "rects": [
    {
     "id": "bsRounds",
-    "x": 317,
-    "y": 348,
-    "w": 32,
+    "x": 303,
+    "y": 339,
+    "w": 46,
     "h": 15,
     "tag": "SPAN",
     "cls": "bs-rounds"
    },
    {
     "id": "bsHero",
-    "x": 86,
-    "y": 374,
-    "w": 50,
-    "h": 50,
+    "x": 87,
+    "y": 365,
+    "w": 48,
+    "h": 48,
     "tag": "CANVAS",
     "cls": "bs-avatar"
    },
    {
     "id": "bsHeroBar",
     "x": 54,
-    "y": 429,
-    "w": 114,
+    "y": 418,
+    "w": 68,
     "h": 5,
     "tag": "I",
     "cls": ""
    },
    {
     "id": "bsHeroHp",
-    "x": 105,
-    "y": 439,
-    "w": 13,
+    "x": 108,
+    "y": 428,
+    "w": 6,
     "h": 15,
     "tag": "DIV",
     "cls": "bs-num"
    },
    {
     "id": "bsFoe",
-    "x": 254,
-    "y": 374,
-    "w": 50,
-    "h": 50,
+    "x": 255,
+    "y": 365,
+    "w": 48,
+    "h": 48,
     "tag": "CANVAS",
-    "cls": "bs-avatar"
+    "cls": "bs-avatar hit"
    },
    {
     "id": "bsFoeBar",
     "x": 222,
-    "y": 429,
-    "w": 114,
+    "y": 418,
+    "w": 21,
     "h": 5,
     "tag": "I",
     "cls": ""
@@ -1166,7 +1166,7 @@ module.exports = {
    {
     "id": "bsFoeHp",
     "x": 275,
-    "y": 439,
+    "y": 428,
     "w": 6,
     "h": 15,
     "tag": "DIV",
@@ -1175,16 +1175,16 @@ module.exports = {
    {
     "id": "bsName",
     "x": 41,
-    "y": 461,
+    "y": 450,
     "w": 308,
-    "h": 16,
+    "h": 35,
     "tag": "DIV",
     "cls": "bs-name"
    },
    {
     "id": "bsHint",
     "x": 41,
-    "y": 484,
+    "y": 492,
     "w": 308,
     "h": 15,
     "tag": "DIV",
@@ -1193,9 +1193,9 @@ module.exports = {
    {
     "id": "bsPhase",
     "x": 24,
-    "y": 335,
+    "y": 326,
     "w": 342,
-    "h": 175,
+    "h": 192,
     "tag": "DIV",
     "cls": "bs-phase"
    },
@@ -1209,7 +1209,7 @@ module.exports = {
     "cls": "bs-numbers"
    }
   ],
-  "forced": true,
+  "forced": false,
   "textIds": [
    "bsRounds",
    "bsHeroBar",
@@ -1224,7 +1224,8 @@ module.exports = {
    "bsPhaseTitle",
    "bsPhaseText",
    "bsNumbers"
-  ]
+  ],
+  "live": true
  },
  "prepOverlay": {
   "img": "pkg/ui2/screen-prepOverlay.png",

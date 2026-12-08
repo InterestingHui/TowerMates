@@ -39,7 +39,7 @@ const getJSON = (u) => new Promise((res, rej) => {
 // 目标屏 → 关掉它的办法
 const TARGETS = {
   prepOverlay: { close: `__tm.prepPick('none')` },
-  battleScene: { close: null },                       // 自己打完会关
+  battleScene: { close: `(function(){ const e=document.getElementById('battleScene'); if(e) e.click(); return 'b'; })()` },
   gateOverlay: { close: `document.getElementById('gateClose') && document.getElementById('gateClose').click()` },
   eventOverlay: { close: null, dyn: true },            // 点第一个选项（动态生成）
   codexOverlay: { close: `document.getElementById('codexClose') && document.getElementById('codexClose').click()`, once: true },
@@ -111,6 +111,9 @@ const TARGETS = {
     }
     if (!ok) throw new Error('H5 没起来');
 
+    // 战前面板在正式流程里不弹（opts.length>1 && window.__prepPanel===true 才开），
+    // 要拍它就得按探针模式打开这个开关。
+    await E('window.__prepPanel = true');
     await E(`(function(){ const b=document.getElementById('btnNew'); if(b) b.click(); return 'title'; })()`);
     await sleep(700);
     await E(`(function(){ const c=document.querySelector('.tw-card[data-id="rust"]'); if(c) c.click(); return 'tower'; })()`);
@@ -135,42 +138,65 @@ const TARGETS = {
     // 点怪会走过去开打，点事件格会触发事件，点到门上会开塔门。
     // 选目标要用「能不能走到」来筛：之前只按曼哈顿距离挑最近的怪，结果那只在墙后面，
     // clickMove 一次也没动，循环就在原地打转。这里用地图字符做一遍 BFS（'#'/'!' 是墙）。
-    const plan = `(function(){
+    const blocked = new Set();
+    let lastPos = '', lastPlan = '', stallCount = 0;
+    const buildPlan = () => `(function(){
       const s = Engine.state(); if (!s) return 'nostate';
+      const BLOCKED = ${JSON.stringify([...blocked])};
       const rows = GAME_DATA.floors[s.floor].map;
       const H = rows.length, W = rows[0].length;
-      const wall = (ch) => ch === '#' || ch === '!';
-      const seen = new Set([s.y * W + s.x]);
+      const wall = (ch) => ch === '#';   // '!' 是事件格，别当墙
+      const key = (x, y) => y * W + x;
+      // BFS 记父节点：找到目标后回溯出「第一步该踩哪格」。
+      // 直接把 clickMove 打到怪格上没用——寻路不肯进怪格，得先走到它旁边。
+      const prev = new Map();
+      const seen = new Set([key(s.x, s.y)]);
       const q = [[s.x, s.y, 0]];
-      const goals = { mon: [], ev: [], gate: [] };
+      const hits = { mon: [], ev: [], gate: [] };
       while (q.length) {
         const [x, y, d] = q.shift();
         for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]) {
           const nx = x + dx, ny = y + dy;
           if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
-          const id = ny * W + nx;
-          if (seen.has(id)) continue;
+          if (seen.has(key(nx, ny))) continue;
           const ch = rows[ny][nx];
           if (wall(ch)) continue;
-          seen.add(id);
-          if (GAME_DATA.monsters[ch]) { goals.mon.push([nx, ny, d + 1]); continue; }  // 怪格停住，不再往外扩
-          if (ch === '?' || ch === '!') goals.ev.push([nx, ny, d + 1]);
-          if (ch === 'G') goals.gate.push([nx, ny, d + 1]);
+          seen.add(key(nx, ny));
+          prev.set(key(nx, ny), [x, y]);
+          if (GAME_DATA.monsters[ch]) {
+            let win = false;
+            try { const pr = Engine.predictOpt(ch, true) || Engine.predict(ch); win = !!(pr && pr.win); } catch (e) {}
+            if (win) hits.mon.push([nx, ny, d + 1]);
+            continue;                       // 怪格不再往外扩
+          }
+          if (ch === '?' || ch === '!') hits.ev.push([nx, ny, d + 1]);
+          if (ch === 'G') hits.gate.push([nx, ny, d + 1]);
           q.push([nx, ny, d + 1]);
         }
       }
+      const firstStep = (x, y) => {
+        let cx = x, cy = y, guard = 0;
+        while (guard++ < 400) {
+          const p = prev.get(key(cx, cy));
+          if (!p) return null;
+          if (p[0] === s.x && p[1] === s.y) return [cx, cy];
+          cx = p[0]; cy = p[1];
+        }
+        return null;
+      };
       const order = ${JSON.stringify(arg('order', 'mon,ev,gate').split(','))};
       for (const k of order) {
-        const best = goals[k].sort((a, b) => a[2] - b[2])[0];
+        const cands = hits[k].filter((b) => BLOCKED.indexOf(b[0] + ',' + b[1]) < 0);
+        const best = cands.sort((a, b) => a[2] - b[2])[0];
         if (!best) continue;
         if (k === 'mon' && best[2] === 1) {
-          // 贴脸了：clickMove 走不进怪格，得直接开打
-          const dx = best[0] - s.x, dy = best[1] - s.y;
-          __tm.resolveBattle(dx, dy);
-          return 'atk:' + dx + ',' + dy;
+          __tm.resolveBattle(best[0] - s.x, best[1] - s.y);
+          return 'atk:' + best[0] + ',' + best[1];
         }
-        __tm.clickMove(best[0], best[1]);
-        return k + ':' + best[0] + ',' + best[1] + ' d' + best[2];
+        const st = best[2] === 1 ? [best[0], best[1]] : firstStep(best[0], best[1]);
+        if (!st) continue;
+        __tm.clickMove(st[0], st[1]);
+        return k + ':' + best[0] + ',' + best[1];
       }
       return 'nothing';
     })()`;
@@ -226,8 +252,17 @@ const TARGETS = {
         continue;
       }
 
+      // 目标与位置都没动 → 这个目标走不到（墙后/要钥匙），拉黑换下一个
+      const posKey = await E(`JSON.stringify((function(){const s=Engine.state();return s?[s.x,s.y]:null})())`);
+      const plan = buildPlan();
       const act = await E(plan);
-      if (step % 6 === 0) console.log('  step', step, act, await E(`JSON.stringify((function(){const s=Engine.state();return s?[s.x,s.y]:null})())`));
+      const planKey = String(act || '').split(':')[1] || '';
+      if (posKey === lastPos && planKey && planKey === lastPlan) {
+        stallCount++;
+        if (stallCount >= 3) { blocked.add(planKey); console.log('  × 走不到，跳过', planKey); stallCount = 0; }
+      } else { stallCount = 0; }
+      lastPos = posKey; lastPlan = planKey;
+      if (step % 6 === 0) console.log('  step', step, act, posKey);
       if (act === 'nothing' || act === 'nostate') break;
       await sleep(900);
     }
