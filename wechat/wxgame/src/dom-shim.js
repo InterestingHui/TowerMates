@@ -154,6 +154,11 @@
     get clientHeight() { const L = LAYOUT[this.id]; return L && L.h || 0; }
     click() { this.dispatch('click', { target: this, preventDefault() {}, stopPropagation() {} }); }
     getBoundingClientRect() {
+      // 主画布的真实落点由 main-entry 每帧写入（_rect）：棋盘不是铺满整屏的，
+      // 有 HUD 高度和 8px 边距。这里若不回填，游戏按「整屏」换算格子，
+      // 点远处会偏一两格 —— 真机上表现就是「每次只挪一步」。
+      if (this._rect) return { left: this._rect.left, top: this._rect.top, width: this._rect.w, height: this._rect.h,
+        right: this._rect.left + this._rect.w, bottom: this._rect.top + this._rect.h };
       const g = gameScreen();
       const L = LAYOUT[this.id];
       if (L && L.r != null) return { left: g.w * L.r - L.w / 2, top: g.h * L.bY, width: L.w, height: L.h, right: g.w * L.r + L.w / 2, bottom: g.h * L.bY + L.h };

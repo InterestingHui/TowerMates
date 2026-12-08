@@ -1195,7 +1195,7 @@ let _bakedCur = null;
 // 版本号由 build.js 的 define 注入（require JSON 在小游戏打包里没生效过，别再走那条路）
 // 版本号直接写字面量：试过 require JSON / define 注入，前者在插件管线里不生效、
 // 后者被 esbuild 当成 '' 干掉。这个值要和 upload-game.js 的 version 手动对齐。
-const WX_VER = '0.4.9';
+const WX_VER = '0.5.0';
 globalThis.__TM_VER_MARK__ = 'TMVERMARK-' + WX_VER;
 let SCREENS = {};
 let SCENE_MAP = {};
@@ -2104,6 +2104,9 @@ function paintGameFrame() {
     const ox = bb.x + Math.max(0, (bb.w - bw) / 2);
     const oy = bb.y + Math.max(0, (bb.h - bh) / 2);
     _boardRect = { left: ox, top: oy, w: bw, h: bh };
+    // 同步给 shim：#game 的 getBoundingClientRect 要返回棋盘真实位置，
+    // 否则游戏按整屏换算格子，点远处会偏一两格（真机现象：每次只挪一步）。
+    try { const be = _ov('game'); if (be) be._rect = _boardRect; } catch (e) {}
     try { realCtx.drawImage(boardCanvas, ox * DPR, oy * DPR, bw * DPR, bh * DPR); } catch (e) {}
   }
 
