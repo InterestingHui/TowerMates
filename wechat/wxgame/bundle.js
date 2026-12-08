@@ -4520,7 +4520,7 @@
           ossuary: "assets/cg/ossuary.webp",
           corridor2: "assets/cg/corridor2.webp"
         };
-        const ASSET_V = "e89b51d0";
+        const ASSET_V = "831e8467";
         const SHARECODE = (() => {
           try {
             return new URLSearchParams(location.search).get("sharecode") || "";
@@ -6499,16 +6499,16 @@
           };
         }
         const CODEX_CHARS = [
-          { who: "\u8001\u8005", role: "\u5854\u91CC\u7684\u5411\u5BFC", cap: "\u8001\u8005 \xB7 \u63D0\u706F\u7684\u4EBA \xB7 \u5854\u91CC\u552F\u4E00\u8FD8\u80AF\u8BF4\u8BDD\u7684\u4EBA" },
-          // 2026-11-30：第一层单行道上第一位开口的人。身份写「门厅的守门人」而不是「公主」——
-          // 她不是来打塔的，是来等一个能打的人的。
-          // 2026-12-03 修正（用户：「塔把我的血记在锁里，这个说法太奇怪」）：这句原注释从根上错，三层：
+          { who: "\u8001\u8005", role: "\u5854\u91CC\u7684\u5411\u5BFC", cap: "\u8001\u8005 \xB7 \u63D0\u706F\u7684\u4EBA \xB7 \u5B88\u5728\u7B2C\u4E00\u5C42\u9053\u53E3\uFF0C\u5854\u91CC\u552F\u4E00\u8FD8\u80AF\u8BF4\u8BDD\u7684\u4EBA" },
+          // 2026-11-30：第一层单行道上第一位开口的人。2026-12-08 换人：道心教学位由老者接任
+          // （用户口径「遇到打不过的怪，老者提示才合理」）；薇洛退回纯剧情线（真结局的见证人），
+          // 这一行名册保留她——她的话仍活在 intro / candle / 结局线里，见过她的人查得到。
+          // 2026-12-03 修正（用户：「塔把我的血记在锁里，这个说法太奇怪」）：原注释从根上错，三层：
           //   ① 血不是能「记」的东西——锁记的是**名字**（手记：锁芯要名字）；血在设定里的作用是**续锁**
           //      （薇拉用自己的血续下一个八十年），不是「记」。
           //   ② 更要紧的是它会自我拆台：姐妹同一个血统，塔若认她的血，她就该上得去，那她「上不去」反而站不住。
           //   ③ 台词里她只说了「我进来找过她，上不去」——**不给理由**。她上不去就是上不去，不需要机制解释。
-          // 角色卡此前还写着「打到第二层就被打回来」——那是台词的旧版战绩，台词已改，抄件没跟上。
-          { who: "\u8587\u6D1B", role: "\u957F\u516C\u4E3B \xB7 \u95E8\u5385\u7684\u5B88\u95E8\u4EBA", cap: "\u8587\u6D1B \xB7 \u8587\u62C9\u7684\u59D0\u59D0 \xB7 \u5979\u4E0A\u4E0D\u53BB\uFF0C\u5C31\u5728\u7B2C\u4E00\u5C42\u7B49\u4E00\u4E2A\u80FD\u8D70\u5230\u9876\u7684\u4EBA" },
+          { who: "\u8587\u6D1B", role: "\u957F\u516C\u4E3B", cap: "\u8587\u6D1B \xB7 \u8587\u62C9\u7684\u59D0\u59D0 \xB7 \u8FDB\u6765\u627E\u8FC7\u59B9\u59B9\uFF0C\u6CA1\u8D70\u5230\u9876" },
           { who: "\u8587\u62C9", role: "\u9501\u91CC\u7684\u516C\u4E3B", cap: "\u8587\u62C9 \xB7 \u9501\u91CC\u7684\u516C\u4E3B \xB7 \u738B\u51A0\u4E0E\u9762\u7EB1\u4E24\u79CD\u6837\u5B50" },
           { who: "\u638C\u67DC", role: "\u6D41\u6D6A\u5546\u4EBA", cap: "\u638C\u67DC \xB7 \u6D41\u6D6A\u5546\u4EBA \xB7 \u4EC0\u4E48\u90FD\u6536\uFF0C\u4EC0\u4E48\u90FD\u5356" },
           { who: "\u5B88\u7089\u7684", role: "\u7B2C\u2014\u4F4D\u5DE5\u5320", cap: "\u5B88\u7089\u7684 \xB7 \u7B2C\u4E00\u4F4D\u5DE5\u5320 \xB7 \u9547\u4E0A\u53EB\u4ED6\u9B54\u738B" },
@@ -10926,7 +10926,7 @@
           }
           return { dx, dy, rot, kx, ky, dim };
         }
-        const MIN_V = "191d4189";
+        const MIN_V = "18aaa41e";
         const MINION_BMP = {};
         let minionTier = "";
         let minionDeepFloor = -1;
@@ -11597,48 +11597,47 @@
           ctx.lineTo(px + TILE - pad, py + TILE * 0.5);
           ctx.stroke();
         }
-        const SISTER_LIGHT = ["#ffe0b0", "rgba(255,224,176,"];
-        function drawSister(px, py, t) {
+        const ELDER_LIGHT = ["#bfe4ff", "rgba(191,228,255,"];
+        function drawElder(px, py, t) {
           const cx = px + TILE / 2;
           const cy = py + TILE / 2;
           const s = TILE / 48;
-          const SL = SISTER_LIGHT;
+          const EL = ELDER_LIGHT;
           const ink = "#0b0e16";
           const bob = Math.sin(t / 620 + px * 0.05) * 0.7;
           groundShadow(px, py, TILE * 0.3, 0.4);
           const p = 0.86 + Math.sin(t / 700) * 0.14;
-          ctx.strokeStyle = "rgba(255,224,176," + (0.18 + p * 0.18).toFixed(2) + ")";
+          ctx.strokeStyle = "rgba(159,216,255," + (0.18 + p * 0.18).toFixed(2) + ")";
           ctx.lineWidth = 1.2;
           ctx.beginPath();
           ctx.ellipse(cx, py + TILE * 0.84, TILE * 0.32 * p, TILE * 0.12 * p, 0, 0, Math.PI * 2);
           ctx.stroke();
           const hg = ctx.createRadialGradient(cx, py + TILE * 0.44, 1, cx, py + TILE * 0.44, TILE * 0.62);
-          hg.addColorStop(0, "rgba(255,224,176,0.26)");
-          hg.addColorStop(0.55, "rgba(255,224,176,0.10)");
-          hg.addColorStop(1, "rgba(255,224,176,0)");
+          hg.addColorStop(0, "rgba(159,216,255,0.22)");
+          hg.addColorStop(0.55, "rgba(159,216,255,0.08)");
+          hg.addColorStop(1, "rgba(159,216,255,0)");
           ctx.fillStyle = hg;
           ctx.fillRect(px - TILE * 0.12, py - TILE * 0.12, TILE * 1.24, TILE * 1.24);
-          const sImg = pickMinionBmp(SISTER_BMP, false);
-          if (sImg) {
-            const sSize = TILE * 1.14;
+          const eImg = pickMinionBmp(ELDER_BMP, false);
+          if (eImg) {
+            const eSize = TILE * 1.14;
             ctx.save();
             ctx.imageSmoothingQuality = "high";
             ctx.translate(cx, cy + bob);
-            ctx.drawImage(sImg, -sSize / 2, -sSize / 2, sSize, sSize);
+            ctx.drawImage(eImg, -eSize / 2, -eSize / 2, eSize, eSize);
             ctx.restore();
             return;
           }
           ctx.save();
           ctx.translate(cx, cy + bob);
           ctx.scale(s, s);
-          const cloak = (g) => {
+          const robe = (g) => {
             ctx.beginPath();
-            ctx.moveTo(-12 - g, 15);
-            ctx.lineTo(-10.2 - g, 2);
-            ctx.quadraticCurveTo(-9 - g, -7, -5 - g, -10);
-            ctx.quadraticCurveTo(-2 - g, -12, 0, -12);
-            ctx.quadraticCurveTo(3 + g, -12, 5 + g, -10);
-            ctx.quadraticCurveTo(9 + g, -7, 10.2 + g, 2);
+            ctx.moveTo(-11 - g, 15);
+            ctx.quadraticCurveTo(-12 - g, 2, -9 - g, -5);
+            ctx.quadraticCurveTo(-7 - g, -11, -2 - g, -12);
+            ctx.quadraticCurveTo(3 + g, -13, 6 + g, -8);
+            ctx.quadraticCurveTo(10 + g, -3, 10.5 + g, 6);
             ctx.lineTo(12 + g, 15);
             ctx.lineTo(4.6 + g, 15);
             ctx.lineTo(2.8 + g, 10.8);
@@ -11647,122 +11646,70 @@
             ctx.closePath();
             ctx.fill();
           };
-          const hair = (g) => {
+          const staff = () => {
+            ctx.strokeStyle = EL[1] + "0.8)";
+            ctx.lineWidth = 3.2;
+            ctx.lineCap = "round";
             ctx.beginPath();
-            ctx.moveTo(-4.6 - g, -19);
-            ctx.quadraticCurveTo(-9.2 - g, -13, -8.2 - g, -2);
-            ctx.quadraticCurveTo(-7.6 - g, 4, -5.4 - g, 8.5);
-            ctx.lineTo(-2.5 - g, 7.4);
-            ctx.quadraticCurveTo(-4.1 - g, 0, -3.3 - g, -8);
-            ctx.quadraticCurveTo(-3 - g, -14.5, -1 + g, -18.5);
-            ctx.closePath();
-            ctx.fill();
-          };
-          const head = (g) => {
+            ctx.moveTo(-8.2, 15);
+            ctx.lineTo(-7, -22);
+            ctx.stroke();
+            ctx.strokeStyle = ink;
+            ctx.lineWidth = 1.4;
             ctx.beginPath();
-            ctx.ellipse(0, -16, 4.9 + g, 5.3 + g, 0, 0, Math.PI * 2);
-            ctx.fill();
+            ctx.moveTo(-8.2, 15);
+            ctx.lineTo(-7, -22);
+            ctx.stroke();
+            ctx.strokeStyle = EL[1] + "0.85)";
+            ctx.lineWidth = 2.4;
+            ctx.beginPath();
+            ctx.moveTo(-7, -22);
+            ctx.quadraticCurveTo(-6.2, -25.6, -2.6, -25.2);
+            ctx.stroke();
           };
-          const inkW = "#221a15";
-          ctx.fillStyle = SL[1] + "0.8)";
+          const lantern = () => {
+            const lx = 8.6, ly = 2.5;
+            const flick = 0.82 + Math.sin(t / 260) * 0.18;
+            const lg = ctx.createRadialGradient(lx, ly, 1, lx, ly, 12);
+            lg.addColorStop(0, "rgba(255,210,125," + (0.5 * flick).toFixed(2) + ")");
+            lg.addColorStop(1, "rgba(255,210,125,0)");
+            ctx.fillStyle = lg;
+            ctx.fillRect(lx - 12, ly - 12, 24, 24);
+            ctx.strokeStyle = ink;
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.moveTo(5.4, -4.5);
+            ctx.lineTo(lx, ly - 6.5);
+            ctx.stroke();
+            ctx.fillStyle = ink;
+            ctx.fillRect(lx - 3.4, ly - 6.5, 6.8, 9.5);
+            ctx.strokeStyle = EL[1] + "0.9)";
+            ctx.lineWidth = 1.1;
+            ctx.strokeRect(lx - 3.4, ly - 6.5, 6.8, 9.5);
+            ctx.fillStyle = "rgba(255,214,130," + (0.92 * flick).toFixed(2) + ")";
+            ctx.fillRect(lx - 1.9, ly - 4.4, 3.8, 5.4);
+            ctx.fillStyle = "rgba(255,240,200," + (0.95 * flick).toFixed(2) + ")";
+            ctx.fillRect(lx - 0.8, ly - 2.8, 1.6, 2.4);
+          };
+          const inkW = "#16202b";
+          ctx.fillStyle = EL[1] + "0.8)";
           ctx.save();
           ctx.translate(1.1, -1.1);
-          cloak(0);
-          hair(0);
-          head(0);
+          robe(0);
           ctx.restore();
           ctx.fillStyle = inkW;
-          cloak(0);
-          head(0);
-          ctx.fillStyle = "#6b5334";
-          hair(0);
-          ctx.strokeStyle = SL[1] + "0.55)";
-          ctx.lineWidth = 0.9;
-          ctx.lineJoin = "round";
+          robe(0);
+          ctx.fillStyle = "#04060b";
           ctx.beginPath();
-          ctx.moveTo(-4.4, -18.4);
-          ctx.quadraticCurveTo(-8.2, -12, -7.4, -2);
-          ctx.quadraticCurveTo(-6.9, 4, -5.2, 7.6);
-          ctx.stroke();
-          ctx.fillStyle = "#5c4030";
-          ctx.beginPath();
-          ctx.ellipse(0, -15.4, 3.3, 3.4, 0, 0, Math.PI * 2);
+          ctx.ellipse(-1.2, -9.4, 3.1, 3.3, 0, 0, Math.PI * 2);
           ctx.fill();
-          ctx.fillStyle = SL[1] + "0.95)";
+          ctx.fillStyle = EL[1] + "0.9)";
           ctx.beginPath();
-          ctx.arc(-1.4, -15.6, 0.95, 0, Math.PI * 2);
-          ctx.arc(1.4, -15.6, 0.95, 0, Math.PI * 2);
+          ctx.arc(-2.3, -9.6, 0.85, 0, Math.PI * 2);
+          ctx.arc(0.1, -9.6, 0.85, 0, Math.PI * 2);
           ctx.fill();
-          ctx.fillStyle = "rgba(255,255,255,0.55)";
-          ctx.beginPath();
-          ctx.arc(-1.4, -15.9, 0.34, 0, Math.PI * 2);
-          ctx.arc(1.4, -15.9, 0.34, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.strokeStyle = SL[1] + "0.9)";
-          ctx.lineWidth = 0.9;
-          ctx.beginPath();
-          ctx.moveTo(-4.6, -19.4);
-          ctx.quadraticCurveTo(0, -20.6, 4.6, -19.4);
-          ctx.stroke();
-          ctx.fillStyle = SL[1] + "0.95)";
-          ctx.beginPath();
-          ctx.moveTo(0, -21.4);
-          ctx.lineTo(1.2, -20.1);
-          ctx.lineTo(0, -18.9);
-          ctx.lineTo(-1.2, -20.1);
-          ctx.closePath();
-          ctx.fill();
-          ctx.fillStyle = SL[1] + "0.7)";
-          ctx.beginPath();
-          ctx.moveTo(4.4, -10.6);
-          ctx.lineTo(9.4, -9.2);
-          ctx.lineTo(8.6, -5.2);
-          ctx.lineTo(4.2, -6.6);
-          ctx.closePath();
-          ctx.fill();
-          ctx.fillStyle = ink;
-          ctx.beginPath();
-          ctx.moveTo(5.2, -10.2);
-          ctx.lineTo(8.8, -9.1);
-          ctx.lineTo(8.2, -5.9);
-          ctx.lineTo(5, -7);
-          ctx.closePath();
-          ctx.fill();
-          ctx.fillStyle = "rgba(255,196,224,0.72)";
-          ctx.fillRect(-4.2, -11.4, 4.2, 1.5);
-          ctx.strokeStyle = SL[1] + "0.8)";
-          ctx.lineWidth = 3.4;
-          ctx.lineCap = "round";
-          ctx.beginPath();
-          ctx.moveTo(7.4, 14);
-          ctx.lineTo(7.4, -24);
-          ctx.stroke();
-          ctx.strokeStyle = ink;
-          ctx.lineWidth = 1.5;
-          ctx.beginPath();
-          ctx.moveTo(7.4, 14);
-          ctx.lineTo(7.4, -24);
-          ctx.stroke();
-          ctx.fillStyle = SL[1] + "0.9)";
-          ctx.beginPath();
-          ctx.moveTo(7.4, -27.2);
-          ctx.lineTo(9.1, -23.6);
-          ctx.lineTo(7.4, -22.2);
-          ctx.lineTo(5.7, -23.6);
-          ctx.closePath();
-          ctx.fill();
-          ctx.fillStyle = ink;
-          ctx.beginPath();
-          ctx.moveTo(7.4, -26.3);
-          ctx.lineTo(8.4, -23.6);
-          ctx.lineTo(7.4, -22.8);
-          ctx.lineTo(6.4, -23.6);
-          ctx.closePath();
-          ctx.fill();
-          ctx.fillStyle = ink;
-          ctx.beginPath();
-          ctx.ellipse(7.2, -3.2, 1.5, 1.1, -0.2, 0, Math.PI * 2);
-          ctx.fill();
+          staff();
+          lantern();
           ctx.restore();
           let talked = false;
           try {
@@ -12637,7 +12584,7 @@
               else if (ch === "u" || ch === "n") safeCell(ch, () => drawStairs(ch, px, py));
               else if (ch === "M") safeCell(ch, () => drawMerchant(px, py, simT));
               else if (ch === "&") {
-                safeCell(ch, () => drawSister(px, py, simT));
+                safeCell(ch, () => drawElder(px, py, simT));
               } else if (ch === "T") {
                 groundShadow(px, py, TILE * 0.26, 0.35);
                 glow("rgba(255,240,150,0.5)", TILE * 0.52);

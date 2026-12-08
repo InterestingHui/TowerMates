@@ -650,10 +650,12 @@ function paintOverlays() {
   const cw = canvas.width / DPR, chh = canvas.height / DPR;   // 以画布为准，免得游戏屏尺寸滞后
   if (cur === 'towerOverlay') {
     ctx.fillStyle = 'rgba(4,6,10,0.88)'; ctx.fillRect(0, 0, cw, chh);
-    paintTowerScreen(ctx, w, h); _vowHitboxes = [];
+    try { paintTowerScreen(ctx, w, h); _vowHitboxes = []; }
+    catch (e) { __TM_ERR__ = String((e && e.stack) || e); try { paintVowFallback(ctx, w, h); } catch (e2) {} }
   } else if (cur === 'vowOverlay') {
     ctx.fillStyle = 'rgba(4,6,10,0.88)'; ctx.fillRect(0, 0, cw, chh);
-    paintVowScreen(ctx, w, h); _towerHitboxes = [];
+    try { paintVowScreen(ctx, w, h); _towerHitboxes = []; }
+    catch (e) { __TM_ERR__ = String((e && e.stack) || e); try { paintVowFallback(ctx, w, h); _towerHitboxes = []; } catch (e2) {} }
   } else if (cur === 'boardOverlay') {
     _towerHitboxes = []; _vowHitboxes = [];
     paintBoardScreen(ctx, w, h);
@@ -693,6 +695,37 @@ function wrapText(ctx, text, maxW, maxLines) {
   }
   if (line) out.push(line);
   return out;
+}
+
+
+// 立誓页降级版式：正版绘制抛错时（真机字体/渐变差异）用它顶上，
+// 至少让玩家能点一张卡继续，而不是卡在上一帧的画面上。
+function paintVowFallback(ctx, w, h) {
+  ctx.fillStyle = 'rgba(6,8,12,0.95)';
+  ctx.fillRect(0, 0, w, h);
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#e8c46a';
+  ctx.font = '700 16px sans-serif';
+  ctx.fillText('立 誓', w / 2, 90);
+  const nodes = (shim.document.querySelectorAll('.vow-card') || []);
+  const cards = nodes.map((n) => ({ id: n.dataset && n.dataset.vow, t: String(n.textContent || '').slice(0, 14) }));
+  const list = cards.length ? cards : [{ id: 'none', t: '不立誓' }];
+  _vowHitboxes = [];
+  const cw = Math.min(320, w - 60);
+  let y = 130;
+  list.forEach((c, i) => {
+    if (y > h - 80) return;
+    ctx.fillStyle = 'rgba(255,255,255,0.05)';
+    _roundRect(ctx, (w - cw) / 2, y, cw, 52, 12); ctx.fill();
+    ctx.strokeStyle = 'rgba(232,196,106,0.3)';
+    _roundRect(ctx, (w - cw) / 2 + 0.5, y + 0.5, cw - 1, 51, 12); ctx.stroke();
+    ctx.fillStyle = '#e6e9f0';
+    ctx.font = '13px sans-serif';
+    ctx.fillText(c.t || c.id, w / 2, y + 32);
+    _vowHitboxes.push({ x: (w - cw) / 2, y, w: cw, h: 52, idx: i, elem: nodes[i] || null });
+    y += 62;
+  });
+  ctx.textAlign = 'left';
 }
 
 // ---------- 选塔页（照 css/style.css 的 .tower-stage / .tw-card 还原）----------
@@ -1958,6 +1991,13 @@ function startFrameLoop() {
       // 别静默吞：棋盘能画、浮层画不出来时，这里留一份现场给量具读
       globalThis.__TM_ERR__ = String((e && e.stack) || e);
     }
+    // 错误条与状态无关：标题/浮层阶段也要看得见（否则真机卡住时只能靠猜）
+    try {
+      if (globalThis.__TM_ERR__) {
+        realCtx.setTransform(DPR, 0, 0, DPR, 0, 0);
+        paintErrorBadge(realCtx, w, h);
+      }
+    } catch (e) {}
     n++;
     if (++frames >= cap) return;
     // 用 setTimeout 而不是 rAF：部分机型切后台再回来 rAF 会停摆，棋盘就冻住了
