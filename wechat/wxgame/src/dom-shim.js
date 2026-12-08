@@ -539,6 +539,8 @@
       windowShim.webkitAudioContext = MiniAudioContext;
       windowShim.Image = makeImage;
     },
+    // 主入口自己 new Image() 画图时（立绘/封面）也要走改名表，不能只靠 window.Image 包装
+    resolveAsset: (p) => stripVersion(p),
     querySelector(sel, root) { return queryIn(root || documentShim.body, sel); },
     querySelectorAll(sel, root) { const out = []; queryAllIn(root || documentShim.body, sel, out); return out; },
     // 把全部 id 预生成（index.html 的 329 个元素一次性建好）

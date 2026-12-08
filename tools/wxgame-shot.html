@@ -17,9 +17,9 @@
 <script src="wxgame-shot/shim.bundle.js"></script>
 <script src="wxgame-shot/wxgame.bundle.js"></script>
 <script>
-// 用 ?stage=title|tower|vow|game 让小游戏自己走到那一屏，然后截图。
-// 点击走的是真机同一条路：wx.onTouchEnd → main-entry 的触控路由 → 浮层热区。
-// 用轮询而不是定时器：包大了以后 700ms 不一定够（早期就是「等等等还是封面」）。
+// 用 ?stage=title|tower|vow|game|dialog|board 让小游戏自己走到那一屏。
+// 点击走真机同一条路：wx.onTouchEnd → main-entry 的触控路由 → 浮层热区。
+// 用轮询而不是固定延时：包大了以后 700ms 不一定够。
 (function () {
   var stage = new URLSearchParams(location.search).get('stage') || 'title';
   if (stage === 'title') return;
@@ -34,25 +34,42 @@
     window.__wxTap(b.x + b.w / 2, b.y + b.h / 2);
     return true;
   };
-  var show = function (id) {
-    var D = window.__DOMSHIM__ && window.__DOMSHIM__.document;
-    var el = D && D.getElementById(id);
-    return !!(el && el.classList.contains('show'));
+  var D = function () { return window.__DOMSHIM__ && window.__DOMSHIM__.document; };
+  var text = function (id) {
+    var el = D() && D().getElementById(id);
+    return el ? String(el.textContent || '').trim() : '';
   };
 
-  // 每 100ms 推进一步，最多 10 秒
+  // 塔友榜：标题页那颗按钮
+  if (stage === 'board') {
+    var bt = setInterval(function () {
+      var b = hb('title').filter(function (x) { return x.id === 'btnBoard2'; })[0];
+      if (b) { window.__wxTap(b.x + b.w / 2, b.y + b.h / 2); clearInterval(bt); }
+    }, 120);
+    return;
+  }
+
   var steps = [
-    function () { return tapBox('title'); },                 // 开始游戏
-    function () { return stage === 'tower' ? true : tapBox('tower'); },  // 选第一座塔
-    function () { return stage === 'vow' ? true : tapBox('vow'); }       // 立第一誓
+    function () { return tapBox('title'); },                              // 开始游戏
+    function () { return stage === 'tower' ? true : tapBox('tower'); },   // 选第一座塔
+    function () { return stage === 'vow' ? true : tapBox('vow'); },       // 立第一誓
+    // 对白：一直翻到「这句有说话人」为止（有 who 才出立绘）
+    function () {
+      if (stage !== 'dialog') return true;
+      if (!(window.Engine && Engine.state && Engine.state())) return false;
+      if (text('dlgWho')) return true;
+      window.__wxTap(195, 720);
+      return false;
+    }
   ];
+
   var i = 0, tries = 0;
   var t = setInterval(function () {
-    if (++tries > 100 || i >= steps.length) { clearInterval(t); return; }
-    if (!steps[i]()) return;                                  // 热区还没出来，等下一拍
+    if (++tries > 140 || i >= steps.length) { clearInterval(t); return; }
+    if (!steps[i]()) return;
     i++;
-  }, 100);
+  }, 120);
 })();
-</script></script>
+</script></script></script>
 </body>
 </html>

@@ -147,7 +147,7 @@ const COMMON = { bundle: true, format: 'iife', target: 'es2019', platform: 'brow
     for (const stage of stages) {
       await send('Page.navigate', { url: url + '?stage=' + stage });
       // 等「这一屏自己的热区」出来，别一律等标题——tower/vow 阶段标题热区已经清空了
-      const want = { title: 'title', tower: 'tower', vow: 'vow', game: 'game' }[stage] || 'title';
+      const want = { title: 'title', tower: 'tower', vow: 'vow', game: 'game', dialog: 'game', board: 'title' }[stage] || 'title';
       let ready = false;
       for (let i = 0; i < 60 && !ready; i++) {
         await sleep(150);

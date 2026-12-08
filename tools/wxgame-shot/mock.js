@@ -57,7 +57,7 @@
     var s = String(p);
     if (/^assets\//.test(s)) return '../' + s;
     // 分包里的资产（立绘 pkg/ui、CG pkg/cgN）在真实工程目录下，量具页面在 tools/
-    if (/^pkg\//.test(s)) return '../../wechat/wxgame/' + s;
+    if (/^pkg\//.test(s)) return '../wechat/wxgame/' + s;
     return s;
   }
 
@@ -102,7 +102,44 @@
     setStorageSync: function (k, v) { try { localStorage.setItem('wx:' + k, v); } catch (e) {} },
     removeStorageSync: function (k) { try { localStorage.removeItem('wx:' + k); } catch (e) {} },
     clearStorageSync: function () { try { localStorage.clear(); } catch (e) {} },
-    getOpenDataContext: function () { return null; },
+    // 假的开放数据域：给一张离屏 canvas，收到 tm_rank 就在上面画几行假好友，
+    // 用来验证「主域把子域画面贴到榜屏」这条路径（真好友数据只能真机看）
+    getOpenDataContext: (function () {
+      var odcCv = null;
+      return function () {
+        if (!odcCv) {
+          odcCv = document.createElement('canvas');
+          odcCv.width = 600; odcCv.height = 600;
+          document.body.appendChild(odcCv);
+          odcCv.style.display = 'none';
+        }
+        return {
+          canvas: odcCv,
+          postMessage: function (msg) {
+            if (!msg || msg.type !== 'tm_rank') return;
+            var c = odcCv.getContext('2d');
+            c.clearRect(0, 0, odcCv.width, odcCv.height);
+            c.fillStyle = 'rgba(17,23,34,0.96)';
+            c.fillRect(0, 0, odcCv.width, odcCv.height);
+            c.fillStyle = '#e8c46a';
+            c.font = '700 30px sans-serif';
+            c.fillText('塔友榜（模拟）', 24, 52);
+            var rows = [['鼓手', '第 18 层', '真结局'], ['薇洛', '第 12 层', '折戟'], ['老者', '第 9 层', '折戟']];
+            rows.forEach(function (r, i) {
+              c.fillStyle = 'rgba(255,255,255,0.05)';
+              c.fillRect(20, 90 + i * 96, odcCv.width - 40, 78);
+              c.fillStyle = '#eaedf4';
+              c.font = '26px sans-serif';
+              c.fillText(r[0], 40, 130 + i * 96);
+              c.fillStyle = '#9fd8ff';
+              c.fillText(r[1], 240, 130 + i * 96);
+              c.fillStyle = '#8b93a5';
+              c.fillText(r[2], 430, 130 + i * 96);
+            });
+          },
+        };
+      };
+    })(),
     request: function (o) { o && o.fail && o.fail(new Error('no network in harness')); },
     createInnerAudioContext: function () {
       return { play: function () {}, stop: function () {}, pause: function () {}, destroy: function () {},

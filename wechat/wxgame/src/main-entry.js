@@ -37,6 +37,10 @@ const gameElem = shim.ensureElem('game', 'canvas');
 gameElem.style.width = sysInfo.screenWidth + 'px';
 gameElem.style.height = sysInfo.screenHeight + 'px';
 
+// WXBridge（js/wxbridge.js）读的是 window.wx；shim 的 window 是假对象，得把真 wx 挂上去，
+// 否则「结算上报 + 请子域画榜」两条都会静默降级成空实现。
+try { shim.window.wx = wx; } catch (e) {}
+
 shim.preload(TM_IDS);
 shim.buildTree();
 shim.installAudioClasses();
@@ -981,7 +985,8 @@ function imgOf(src) {
   try {
     const im = (typeof wx !== 'undefined' && wx.createImage) ? wx.createImage() : new g.Image();
     im.onload = () => { rec.ready = true; rec.im = im; };
-    im.src = src;
+    // 立绘在 innerHTML 里是裸路径（assets/portraits/x.webp），必须换成包内真实路径
+    im.src = shim.resolveAsset ? shim.resolveAsset(src) : src;
   } catch (e) {}
   return null;
 }
@@ -1151,10 +1156,25 @@ function paintGenericOverlay(ctx, w, h, id) {
     }
   }
 
-  // 塔友榜：子域画面贴在下方（子域没起来就只留主域文字）
+  // 塔友榜：子域画面贴在下方（子域没起来就明说，别给一块空白）
   if (id === 'boardOverlay') {
-    const oy = Math.min(panelBottom - 12, y + 8);
-    if (oy + 120 < panelBottom) blitOpenData(ctx, bx + 12, oy, bw - 24, panelBottom - oy - 12);
+    const oy = Math.min(panelBottom - 12, y + 6);
+    const ah = Math.min(360, panelBottom - oy - 10);
+    if (ah > 90) {
+      ctx.fillStyle = 'rgba(255,255,255,0.03)';
+      _roundRect(ctx, bx + 12, oy, bw - 24, ah, 10); ctx.fill();
+      const ok = paintOpenDataBoard(ctx, bx + 12, oy, bw - 24, ah);
+      if (!ok) {
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#6b7180';
+        ctx.font = '11.5px sans-serif';
+        const tip = odc ? '好友榜加载中…' : '好友榜要在微信里才显示（当前环境没有开放数据域）';
+        for (const [i, ln] of wrapText(ctx, tip, bw - 60, 2).entries()) {
+          ctx.fillText(ln, bx + bw / 2, oy + ah / 2 - 6 + i * 18);
+        }
+        ctx.textAlign = 'left';
+      }
+    }
   }
 
   if (isAny) {
@@ -1379,12 +1399,25 @@ function pushScoreToOpenData() {
   } catch (e) {}
 }
 
-// 把子域画面贴到主画布（有就贴，没有就什么都不做——主域自己的榜仍然显示）
-function blitOpenData(ctx, x, y, w2, h2) {
+// 把子域画面贴到主画布。尺寸要在这边先定好（子域拿不到主域布局），
+// 定完再 postMessage 请它重画——它首帧是按旧尺寸画的，重画一次才对齐。
+let _odReqAt = 0;
+function paintOpenDataBoard(ctx, x, y, w2, h2) {
   if (!odc) return false;
   try {
-    const cv = odc.canvas || (typeof wx.getSharedCanvas === 'function' ? wx.getSharedCanvas() : null);
-    if (!cv || !cv.width) return false;
+    const cv = odc.canvas;
+    if (!cv || typeof cv.getContext !== 'function') return false;
+    const dpr = Math.min(2, DPR);
+    const tw = Math.max(160, Math.round(w2 * dpr));
+    const th = Math.max(160, Math.round(h2 * dpr));
+    if (cv.width !== tw || cv.height !== th) { cv.width = tw; cv.height = th; }
+    const now = Date.now();
+    if (now - _odReqAt > 1500) {
+      _odReqAt = now;
+      const B = shim.window.WXBridge;
+      if (B && typeof B.request === 'function') B.request();
+      else if (typeof odc.postMessage === 'function') odc.postMessage({ type: 'tm_rank', at: now });
+    }
     ctx.drawImage(cv, x, y, w2, h2);
     return true;
   } catch (e) { return false; }
@@ -1401,3 +1434,5 @@ setTimeout(() => {
 // 布局一改（多半是改了 CSS 又同步改 paintTitle），写死坐标的冒烟会假红或假绿。
 globalThis.__TM_HITBOXES__ = () => ({ title: _titleHitboxes, tower: _towerHitboxes, vow: _vowHitboxes });
 globalThis.__TM_BOARD__ = () => boardRect();
+globalThis.__TM_RESOLVE__ = (p) => shim.resolveAsset(p);
+globalThis.__TM_IMG__ = () => { const el = _ov('dlgPortrait'); const src = firstImgSrc(el); return { html: String((el && el.innerHTML) || '').slice(0, 60), src, hit: src ? !!(_imgCache[src] && _imgCache[src].ready) : false }; };
