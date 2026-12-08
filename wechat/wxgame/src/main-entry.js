@@ -1838,6 +1838,21 @@ function ctx2Panel(x, y, w, h) {
   realCtx.restore();
 }
 
+// 真机看不到 console：把「第一条例外」直接画在屏幕最上方，用户截图就能定位。
+// 只在有错时出现，正常游玩完全看不见。
+function paintErrorBadge(ctx, w) {
+  if (!g.__TM_ERR__) return;
+  const msg = String(g.__TM_ERR__).split('\n')[0].slice(0, 68);
+  ctx.fillStyle = 'rgba(120,20,20,0.92)';
+  ctx.fillRect(0, 0, w, 16);
+  ctx.fillStyle = '#ffd9d9';
+  ctx.font = '10px sans-serif';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(msg, 4, 8);
+  ctx.textAlign = 'left';
+}
+
 function paintGameFrame() {
   const g2 = shim.gameScreen();
   const w = g2.w, h = g2.h;

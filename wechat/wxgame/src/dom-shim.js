@@ -563,12 +563,33 @@
       let RealCtx = null;
       try {
         if (typeof wx !== 'undefined' && typeof wx.createWebAudioContext === 'function') {
-          RealCtx = wx.createWebAudioContext();
+          const c = wx.createWebAudioContext();
+          // 有的机型/基础库会返回一个残缺对象（没有 createOscillator）——那还不如退回旧方案，
+          // 否则游戏一调音频就抛，异常会顺着调用栈把「选塔 → 立誓」整条流程打断。
+          if (c && typeof c.createGain === 'function' && typeof c.createOscillator === 'function') RealCtx = c;
         }
       } catch (e) { RealCtx = null; }
       if (RealCtx) {
-        // 游戏里是 `new (window.AudioContext || ...)()`：构造函数返回对象即可
-        const Ctor = function AudioContextShim() { return RealCtx; };
+        // 用 Proxy 兜住每一次调用：原生 WebAudio 在个别机型/基础库上会抛（比如未解锁时
+        // createGain 报错），异常会顺着游戏调用栈往上冒，把「选塔 → 立誓」整条流程打断
+        // （2026-12-08 真机报障：点开始游戏、选塔，画面回到封面）。这里让它**永不抛**：
+        // 出错的调用返回一个哑对象，音效没了但游戏照常走。
+        const SAFE = { connect() { return this; }, disconnect() {}, start() {}, stop() {},
+          gain: { value: 1, setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {},
+                  setTargetAtTime() {}, cancelScheduledValues() {} },
+          frequency: { value: 440, setValueAtTime() {}, exponentialRampToValueAtTime() {}, linearRampToValueAtTime() {}, cancelScheduledValues() {} },
+          type: '', buffer: null, onended: null };
+        const safeCtx = new Proxy(RealCtx, {
+          get(target, prop) {
+            let v;
+            try { v = target[prop]; } catch (e) { return SAFE; }
+            if (typeof v !== 'function') return v === undefined ? SAFE : v;
+            return function () {
+              try { return v.apply(target, arguments) || SAFE; } catch (e) { return SAFE; }
+            };
+          },
+        });
+        const Ctor = function AudioContextShim() { return safeCtx; };
         Ctor.prototype = Object.create(null);
         windowShim.AudioContext = Ctor;
         windowShim.webkitAudioContext = Ctor;
