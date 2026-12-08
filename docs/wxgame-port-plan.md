@@ -141,3 +141,18 @@ node wechat/ci/preview.js                # 生成预览码给用户扫
 
 分包体积（v0.2.9）：主包 2.42MB / cg1 1.89 / cg2 1.84 / ui 2.05 / ui2 2.00 = 10.2MB。
 **ui 一度到 3.87MB 逼近 4MB 上限**，所以烘焙图单独拆了 `pkg/ui2`。
+
+## 7. 对照方法（2026-12-08 补：不再靠猜）
+
+以前是「看着量具图猜 APK 长什么样」，这就是改了半天还是不像的原因。现在两端都拍：
+
+```bash
+node tools/wxgame-h5shot.js --scene=board,dialog,cfg,shop   # H5（＝APK 跑的那份代码）
+node tools/wxgame-shot.js --stage=game --taps=8              # 小游戏
+```
+
+产物都在 `.workbuddy/`，同尺寸（390×844@2x）并排看。**顶栏就是这样发现差一整块的**：
+小游戏原本只有一行文字，H5 是「头像 + 血条 + 攻/防/金/星四格 + 黄红钥匙」的卡片。
+
+已按此修正：顶栏整张烘成底图（`pkg/ui2/screen-hudStrip.png`，高 159），运行时只叠数值；
+棋盘加 8px 边距 + 圆角暗板，位置从顶栏下沿开始。

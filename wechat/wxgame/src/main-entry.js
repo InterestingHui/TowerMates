@@ -135,10 +135,12 @@ boardElem.getBoundingClientRect = function () {
 };
 
 // 版面分区：顶栏要画楼层/属性，底部留一行日志，中间是棋盘
-const HUD_H = 76, FOOT_H = 52;
+let HUD_H = 159, FOOT_H = 52;   // 159 = H5 顶栏实测高度（tools/wxgame-bake.js 拍下来的）
 function layoutBox() {
   const g2 = shim.gameScreen();
-  return { x: 0, y: HUD_H, w: g2.w, h: Math.max(90, g2.h - HUD_H - FOOT_H) };
+  // 和 H5 一样：棋盘外面留一圈边距，外面再垫一块圆角暗板（H5 是 .board-wrap 的 padding + 底）
+  const pad = 8;
+  return { x: pad, y: HUD_H + 6, w: Math.max(80, g2.w - pad * 2), h: Math.max(90, g2.h - HUD_H - FOOT_H - 10) };
 }
 // Renderer 只认容器尺寸：把 #stage 的 clientWidth/Height 说成中区大小（shim 的 LAYOUT 是近似值，不能用）
 const stageElem = shim.ensureElem('stage', 'main');
@@ -1511,6 +1513,8 @@ function paintConfirmScreen(ctx, w, h) {
 // （tools/wxgame-bake.js 拍的），canvas 只叠动态文字/数值，热区用拍下来的控件矩形。
 let SCREEN_BAKE = {};
 try { SCREEN_BAKE = require('../screen-bake.js'); } catch (e) { SCREEN_BAKE = {}; }
+// 顶栏真实高度（H5 拍下来的），布局分界跟着它走
+try { if (SCREEN_BAKE.hudStrip && SCREEN_BAKE.hudStrip.h) HUD_H = SCREEN_BAKE.hudStrip.h; } catch (e) {}
 
 function bakeOf(id) {
   const b = SCREEN_BAKE[id];
@@ -1721,66 +1725,90 @@ function gameState() {
 }
 
 function paintHud(ctx, w, h) {
-  // 顶栏
-  const g1 = ctx.createLinearGradient(0, 0, 0, HUD_H);
-  g1.addColorStop(0, 'rgba(12,15,22,0.98)');
-  g1.addColorStop(1, 'rgba(7,9,14,0.98)');
-  ctx.fillStyle = g1;
-  ctx.fillRect(0, 0, w, HUD_H);
-  ctx.fillStyle = 'rgba(232,196,106,0.18)';
-  ctx.fillRect(0, HUD_H - 1, w, 1);
-
-  const floorName = textOf('floorName') || '';
-  const ky = textOf('keyY'), kr = textOf('keyR');
-  ctx.textBaseline = 'alphabetic';
-  ctx.textAlign = 'left';
-  ctx.fillStyle = '#e8c46a';
-  ctx.font = '600 14px sans-serif';
-  ctx.fillText(floorName, 14, 28);
-
-  // 钥匙只在有钥匙时出现（黄/红各一个数）
-  ctx.textAlign = 'right';
-  ctx.font = '12px sans-serif';
-  let kx = w - 14;
-  if (String(kr) && String(kr) !== '0') { ctx.fillStyle = '#e06a6a'; ctx.fillText('红 ' + kr, kx, 28); kx -= 52; }
-  if (String(ky) && String(ky) !== '0') { ctx.fillStyle = '#e8c46a'; ctx.fillText('黄 ' + ky, kx, 28); }
-
-  // 属性行：攻 / 防 / 金 / 等级
-  ctx.textAlign = 'left';
-  ctx.font = '12px sans-serif';
-  const stats = [['攻', textOf('statAtk'), '#e0a56a'], ['防', textOf('statDef'), '#9fb0c8'],
-    ['金', textOf('statGold'), '#e8c46a'], ['', textOf('statLv'), '#8b93a5']];
-  let x = 14;
-  for (const [label, val, color] of stats) {
-    if (val === '' || val === undefined) continue;
-    const txt = label ? label + ' ' + val : String(val);
-    ctx.fillStyle = color;
-    ctx.fillText(txt, x, 54);
-    x += ctx.measureText(txt).width + 16;
+  const b = SCREEN_BAKE.hudStrip;
+  const im = b && b.img ? imgOf(b.img) : null;
+  // 底图还没加载好：先用纯色挡一下，避免棋盘从顶栏里透出来
+  if (!im || !im.width) {
+    ctx.fillStyle = '#0b0f16';
+    ctx.fillRect(0, 0, w, HUD_H);
+    return;
   }
+  ctx.drawImage(im, 0, 0, w, HUD_H);
 
-  // 底部日志：只留最后一行（H5 那种可滚动日志在 canvas 里没有意义）
-  const log = textOf('log');
-  ctx.fillStyle = 'rgba(7,9,14,0.95)';
-  ctx.fillRect(0, h - FOOT_H, w, FOOT_H);
-  ctx.fillStyle = 'rgba(255,255,255,0.06)';
-  ctx.fillRect(0, h - FOOT_H, w, 1);
-  // shim 的父节点不会聚合子节点文本，textContent 常是空的——退回去剥 innerHTML 的标签
-  const raw = String(log || '').trim() || String((_ov('log') && _ov('log').innerHTML) || '')
-    .replace(/<[^>]*>/g, '\n');
-  if (raw) {
-    const lines = raw.split('\n').map((x) => x.trim()).filter(Boolean);
-    const last = lines[lines.length - 1] || '';
-    ctx.fillStyle = '#8b93a5';
-    ctx.font = '11.5px sans-serif';
+  const R = {};
+  for (const r of b.rects || []) R[r.id] = r;
+  const mid = (r) => (r ? r.y + r.h / 2 : 0);
+  ctx.textBaseline = 'middle';
+
+  // 楼层名（左侧，金色）
+  const fn = R.floorName;
+  if (fn) {
     ctx.textAlign = 'left';
-    ctx.fillText(last.length > 26 ? last.slice(0, 26) + '…' : last, 14, h - FOOT_H + 24);
+    ctx.fillStyle = '#e8c46a';
+    ctx.font = '12px sans-serif';
+    const t = textOf('floorName') || '';
+    ctx.fillText(t, fn.x, mid(fn));
   }
+  // 状态（头像右侧）
+  const hs = R.heroState;
+  if (hs) {
+    ctx.textAlign = 'left';
+    ctx.fillStyle = 'rgba(200,208,222,0.85)';
+    ctx.font = '11px sans-serif';
+    ctx.fillText(textOf('heroState') || '', hs.x, mid(hs));
+  }
+
+  // 血条：底槽 + 进度 + 数字
+  const hp = R.hpBar;
+  if (hp) {
+    // H5 的 #hpText 是「10/10」这种串，#statHp 只是给脚本读的隐藏数字
+    const hpTxt = String(textOf('hpText') || '');
+    const mm2 = /(\d+)\s*\/\s*(\d+)/.exec(hpTxt);
+    const cur = mm2 ? Number(mm2[1]) : (Number(textOf('statHp') || 0) || 0);
+    const max = Math.max(1, mm2 ? Number(mm2[2]) : cur || 1);
+    const ratio = Math.max(0, Math.min(1, cur / max));
+    ctx.fillStyle = 'rgba(255,255,255,0.08)';
+    _roundRect(ctx, hp.x, hp.y, hp.w, hp.h, hp.h / 2); ctx.fill();
+    ctx.fillStyle = ratio > 0.3 ? '#d0534f' : '#e0a03a';
+    _roundRect(ctx, hp.x, hp.y, Math.max(hp.h, hp.w * ratio), hp.h, hp.h / 2); ctx.fill();
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#fff';
+    ctx.font = '9.5px sans-serif';
+    ctx.fillText(cur + '/' + max, hp.x + hp.w / 2, hp.y + hp.h / 2 + 0.5);
+  }
+
+  // 四个数值 + 两把钥匙：都按拍下来的矩形居中补
+  const stats = [
+    ['statAtk', '#f0c088'], ['statDef', '#a8bdd8'], ['statGold', '#e8c46a'], ['statLv', '#c9b6e0'],
+    ['keyY', '#e8c46a'], ['keyR', '#e06a6a'],
+  ];
+  ctx.textAlign = 'center';
+  for (const [id, color] of stats) {
+    const r = R[id];
+    if (!r) continue;
+    const t = textOf(id);
+    if (!t) continue;
+    ctx.fillStyle = color;
+    ctx.font = id === 'statLv' ? '10.5px sans-serif' : '12.5px sans-serif';
+    // 矩形只有数字那么宽（<b> 本身），往两边各撑开一点，避免贴着卡片边
+    const cx = r.x + r.w / 2 + (id === 'statLv' ? 4 : 2);
+    ctx.fillText(t, cx, mid(r));
+  }
+  ctx.textAlign = 'left';
 }
 
 // 棋盘在主画布上的真实矩形（CSS 像素）。触摸要按它换算格子，否则点哪儿都偏。
 let _boardRect = { left: 0, top: 0, w: 0, h: 0 };
 function boardRect() { return _boardRect; }
+
+function ctx2Panel(x, y, w, h) {
+  realCtx.save();
+  realCtx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  realCtx.fillStyle = 'rgba(9,11,17,0.92)';
+  _roundRect(realCtx, x, y, w, h, 12);
+  realCtx.fill();
+  realCtx.restore();
+}
 
 function paintGameFrame() {
   const g2 = shim.gameScreen();
@@ -1791,6 +1819,8 @@ function paintGameFrame() {
   realCtx.fillRect(0, 0, w * DPR, h * DPR);
 
   const bb = layoutBox();
+  // 底垫：圆角暗板（H5 棋盘容器的底色）
+  ctx2Panel(bb.x, bb.y, bb.w, bb.h);
   const bw = boardCanvas.width / DPR, bh = boardCanvas.height / DPR;
   if (bw > 0 && bh > 0) {
     // 棋盘在中区居中（H5 是 CSS flex 居中，canvas 里得自己算）

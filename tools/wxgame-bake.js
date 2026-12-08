@@ -17,11 +17,14 @@ const { spawn } = require('child_process');
 
 const ROOT = path.resolve(__dirname, '..');
 const PKG = path.join(ROOT, 'wechat/wxgame');
-const OUT = path.join(PKG, 'pkg/ui');
+const OUT = path.join(PKG, 'pkg/ui2');
 
 // 要拍的屏：id + 打开方式（有 __tm 钩子就用钩子，否则直接挂 show）
 // hide：拍之前要先隐掉的动态容器（列表内容每次不同，拍进来就成了假数据）
 const SCREENS = [
+  // 顶栏（HUD）：只截顶部 200px，小游戏里贴这张 + 叠数值
+  { id: 'hudStrip', open: '', needsRun: true, clipH: 210,
+    hide: ['hpBar', 'hpText', 'statAtk', 'statDef', 'statGold', 'statLv', 'keyY', 'keyR', 'floorName', 'heroState'], rectIds: ['floorName', 'heroState', 'statHp', 'hpBar', 'hpText', 'statAtk', 'statDef', 'statGold', 'statLv', 'keyY', 'keyR'] },
   { id: 'cfgOverlay', open: '__tm.openCfg(true)' },
   { id: 'codexOverlay', open: '__tm.openCodex()' },
   { id: 'hintBookOverlay', open: '__tm.openHintBook && __tm.openHintBook()' },
@@ -118,13 +121,25 @@ const getJSON = (u) => new Promise((res, rej) => {
       }
     }
 
+    // 顶栏要在「干净态」拍：toast 会压暗它，任何 overlay 的 scrim 也会
+    await E(`(function(){
+      try {
+        document.querySelectorAll('.toast,.tip-toast,#toast').forEach(function(e){ e.style.display='none'; });
+        document.querySelectorAll('.overlay.show').forEach(function(e){ e.classList.remove('show'); });
+      } catch(e) {}
+      return 'clean';
+    })()`);
+    await sleep(1200);
+
     const bake = {};
     for (const sc of SCREENS) {
       // 打开
       await E(`(function(){ try { ${sc.open || ''}; return 'ok'; } catch(e) { return 'ERR ' + e.message; } })()`);
       await sleep(650);
-      const shown = await E(`(function(){const e=document.getElementById('${sc.id}');return !!(e&&e.classList.contains('show'))})()`);
-      if (!shown) { console.log('  - 没打开，跳过', sc.id); continue; }
+      if (sc.id !== 'hudStrip') {
+        const shown = await E(`(function(){const e=document.getElementById('${sc.id}');return !!(e&&e.classList.contains('show'))})()`);
+        if (!shown) { console.log('  - 没打开，跳过', sc.id); continue; }
+      }
       // 隐掉动态列表（拍进来就是假数据）
       for (const hid of sc.hide || []) {
         await E(`(function(){const e=document.getElementById('${hid}');if(e)e.style.visibility='hidden';return 'h'})()`);
@@ -133,27 +148,36 @@ const getJSON = (u) => new Promise((res, rej) => {
 
       // 控件矩形表（按钮/输入框/有 id 的文本），坐标是 CSS 像素
       const rects = await E(`(function(){
-        const root = document.getElementById('${sc.id}');
+        const root = ${sc.rectIds ? 'document.body' : `document.getElementById('${sc.id}')`};
+        const only = ${JSON.stringify(sc.rectIds || null)};
         const out = [];
-        root.querySelectorAll('[id]').forEach(function(el){
+        const push = (el) => {
           const r = el.getBoundingClientRect();
           if (!r.width || !r.height) return;
           out.push({ id: el.id, x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height),
                      tag: el.tagName, cls: String(el.className || '') });
-        });
+        };
+        if (only) only.forEach((i) => { const el = document.getElementById(i); if (el) push(el); });
+        else root.querySelectorAll('[id]').forEach(push);
         return JSON.stringify(out);
       })()`).then(JSON.parse);
 
-      const png = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
+      const shotParams = { format: 'png', captureBeyondViewport: false };
+      if (sc.clipH) {
+        const hh = await E(`(function(){ const h = document.querySelector('header'); if (!h) return ${sc.clipH}; const r = h.getBoundingClientRect(); return Math.ceil(r.bottom + 4); })()`);
+        shotParams.clip = { x: 0, y: 0, width: 390, height: Math.max(120, Math.min(320, hh || sc.clipH)), scale: 2 };
+      }
+      const png = await send('Page.captureScreenshot', shotParams);
       const file = 'screen-' + sc.id + '.png';
       fs.writeFileSync(path.join(OUT, file), Buffer.from(png.result.data, 'base64'));
-      bake[sc.id] = { img: 'pkg/ui/' + file, w: 390, h: 844, rects };
+      const clipH = shotParams.clip ? shotParams.clip.height : 844;
+      bake[sc.id] = { img: 'pkg/ui2/' + file, w: 390, h: clipH, rects };
       console.log('  ✓', sc.id, rects.length, '个控件');
 
       for (const hid of sc.hide || []) {
         await E(`(function(){const e=document.getElementById('${hid}');if(e)e.style.visibility='';return 'h'})()`);
       }
-      await E(`(function(){const e=document.getElementById('${sc.id}');if(e)e.classList.remove('show');return 'c'})()`);
+      if (sc.id !== 'hudStrip') await E(`(function(){const e=document.getElementById('${sc.id}');if(e)e.classList.remove('show');return 'c'})()`);
       await sleep(150);
     }
 
