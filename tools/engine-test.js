@@ -1296,11 +1296,11 @@ ok(S.bossJu.some((l) => String(l[1]).includes('懒得辩')), '反转在第二章
 ok(S.princessPlain.some((l) => String(l[1]).includes('魔王没抓我')) && S.princessTrue.some((l) => String(l[1]).includes('抢走我的魔王')), '公主对白补完反转');
 // 2026-12-03 全塔对白复核：七条断言的字面跟着新口径走，**意图一条没动**（三处互证仍然要成立）。
 // · 「三十枚铜币」→ 开局金币是 0（engine 初始 s.gold=0），且秤在锈塔第 4 层——那个数是旧开局的。商人台词改说
-//   矮塔只卖三样（与 engine 的 TOWER_SHOP_IDS 同源），断言改守「只挂三样」。
+//   矮塔卖几样（与 engine 的 TOWER_SHOP_IDS 同源），断言改守「挂四样」（2026-12-08 镜子上架矮塔货架）。
 // · 「第五层」→ 小传与薇拉台词改用「塔名＋塔内层号」（floorLabel 格式，整句说人话），断言改认「无名塔 第 5 层」。
 // · 「窗台 → 风 → 海崖 → 国王」→ 这段与序章矛盾（帕子是钉在告示角上的，不是飘下海崖被捡到的），已删。
 //   断言改守新事实：帕子是「让人钉在告示角上的」。
-ok(S.merchant.some((l) => String(l[1]).includes('只挂三样')), '商人台词说清矮塔旧秤只挂三样（与 TOWER_SHOP_IDS 同源）');
+ok(S.merchant.some((l) => String(l[1]).includes('挂四样')), '商人台词说清矮塔旧秤挂四样（与 TOWER_SHOP_IDS 同源，含镜子）');
 ok(!!S.endingTrue.epilogue && !!S.endingPlain.epilogue, '两个结局都有后日谈');
 
 // 剧情锚点回归（2026-11-13）：防止并发改稿把「半路/村里」类歧义与时间线改回去

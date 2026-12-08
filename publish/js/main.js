@@ -5588,6 +5588,24 @@
         // 四段本来就按「往上」递进（活人 → 空摊纸条 → 越往上越贵 → 最后一副），所以一座塔一段最贴原意。
         const SHOP_INTRO_BY_TOWER = { rust: 'merchant', ash: 'merchant2', bell: 'merchant3', main: 'merchant4' };
         const intro = SHOP_INTRO_BY_TOWER[D.towerOf(s.floor).id];
+        // 2026-12-08 用户要求「让引路人提醒去拿镜子」：全图第一次撞到秤、且还没买镜子时，
+        // 老者隔摊托一句（inmap 小对话，只放一次）。排在塔首会之前——锈塔第 2 层玩家的顺序是
+        // 先听老者这句提醒，再接掌柜首会；两段都是一次性，之后撞秤直接开摊。
+        if (!s.flags.mirrorNudged && !s.flags.codex) {
+          s.flags.mirrorNudged = true;
+          Engine.save();
+          playStory(S.mirrorNudge, () => {
+            if (intro && !s.flags[intro]) {
+              s.flags[intro] = true;
+              Engine.save();
+              playStory(intro, () => { Sound.play('buy'); openShop(); });
+            } else {
+              Sound.play('buy');
+              openShop();
+            }
+          }, null, null, { inmap: true });
+          break;
+        }
         if (intro && !s.flags[intro]) {
           s.flags[intro] = true;
           Engine.save();

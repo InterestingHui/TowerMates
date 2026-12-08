@@ -642,7 +642,7 @@ if (Object.keys(lookDefs).length === D.towers.length) {
 // 「秤走一步、货跟一步」在主塔上一条都没生效。判据改成塔内层号后，用这条闸门钉住三件事：
 // ①每台秤的货架只增不减（走进下一台秤不会发现货少了）②货架真的在长（否则分级又是空转）
 // ③每件带 minFloor 的货都够得着（最后一台秤的塔内层号必须 ≥ 它的 minFloor，否则是件死货）。
-const GEAR_IDS = ['potion', 'atk', 'def'];
+const GEAR_IDS = ['potion', 'atk', 'def', 'codex'];
 const stockAt = (fi) => {
   const t = D.towerOf(fi);
   const list = D.shop.filter((x) => !x.minFloor || D.floorNo(fi) >= x.minFloor);
@@ -653,7 +653,7 @@ D.towers.forEach((t) => {
   const stalls = stallFloors(t);
   if (!stalls.length) { err(`塔「${t.name}」一台秤都没有（玩家在这座塔里没有花钱的口）`); return; }
   const lastNo = D.floorNo(stalls[stalls.length - 1]);
-  // 齿塔的旧秤是**白名单**（只摆药水/训练/强化三样），不进分级——minFloor 四档货本来就不许在齿塔出现。
+  // 齿塔的旧秤是**白名单**（药水/训练/强化 + 2026-12-08 特批的镜子），不进分级——minFloor 四档货本来就不许在齿塔出现。
   if (t.main) {
     D.shop.forEach((x) => {
       if (!x.minFloor) return;

@@ -4810,8 +4810,9 @@ ok(/function renderShop\(\) \{[\s\S]{0,400}?if \(!s\) return;/.test(mainSrc),
   ok(/flags\[\s*'rkeyTip_'\s*\+/.test(lockBlk), '同一座塔只提示一次（flags 带塔 id）');
   ok(!!GD.shop.find((x) => x.id === 'rkey'), '货价表里有红钥匙（rkey）——上面那句「秤上有」才有落点');
   const engSrc = require('fs').readFileSync(require('path').join(__dirname, '..', 'js', 'engine.js'), 'utf8');
-  ok(/TOWER_SHOP_IDS = \['potion', 'atk', 'def'\]/.test(engSrc),
-    '齿塔货架只有 potion/atk/def（红钥匙不在齿塔卖 ⇒「只在主塔提示」这条判断有依据）');
+  // 2026-12-08：矮塔货架加 codex（用户要求镜子第 2 层就买得到）——红钥匙仍不在矮塔卖，「只在主塔提示」不变。
+  ok(/TOWER_SHOP_IDS = \['potion', 'atk', 'def', 'codex'\]/.test(engSrc),
+    '齿塔货架是 potion/atk/def/codex（镜子矮塔有、红钥匙仍不在 ⇒「只在主塔提示」这条判断仍有依据）');
 }
 
 // 死货下架（2026-12-01 16:xx 加练 游戏性焦点C）：黄钥匙 34 把对 17 道门（2 倍富余，外加「刻痕之环」
@@ -4861,7 +4862,8 @@ ok(GD.shop[0].id === 'rkey', '货架第一行让给红钥匙（6 把对 5 门，
   ok(gearShops.every((g) => g.n >= 1), `三座齿塔各有至少一台旧秤（${gearShops.map((g) => g.id + ':' + g.n).join(' ')}）`);
   ok(gearShops.every((g) => g.floorNo >= 2), '旧秤不在门厅（新局前 3 分钟的预算不动）');
   const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'js', 'engine.js'), 'utf8');
-  ok(/TOWER_SHOP_IDS = \['potion', 'atk', 'def'\]/.test(src), '塔内旧秤的货架是三样：药水 / 力量训练 / 护甲强化');
+  // 2026-12-08：货架名单改四样（镜子矮塔上架，用户要求）。
+  ok(/TOWER_SHOP_IDS = \['potion', 'atk', 'def', 'codex'\]/.test(src), '塔内旧秤的货架是四样：药水 / 力量训练 / 护甲强化 / 窥探之镜');
   ok(/if \(t && !t\.main\) return list\.filter/.test(src), 'shopStock 按塔收紧货架（主塔照旧全货架）');
   // 2026-11-30：minFloor 的判据曾写成 `f + 1`（地图下标）。单塔时代它等于层号，四塔后等于总进度号（1..46）
   // ⇒ 主塔任何一层都 ≥27，四档货在塔内第 4 层一次全开，后 16 层货架一模一样。

@@ -266,8 +266,13 @@ function priceOf(item) {
 }
 // 这一层的货摊摆什么（与引擎 shopStock 同口径）：minFloor 是**塔内层号**的上架层
 // （2026-11-30 同步引擎：此前两处都写 `f + 1`，那是单塔时代的层号，四塔后等于总进度号）
+// 矮塔货架与引擎 TOWER_SHOP_IDS 同一份名单（2026-12-08 加 codex：镜子在第 2 层就买得到）。
+const TOWER_SHOP_IDS = ['potion', 'atk', 'def', 'codex'];
 function shopStock(fi) {
-  return D.shop.filter((x) => !x.minFloor || D.floorNo(fi) >= x.minFloor);
+  const list = D.shop.filter((x) => !x.minFloor || D.floorNo(fi) >= x.minFloor);
+  const t = D.towerOf(fi);
+  if (t && !t.main) return list.filter((x) => TOWER_SHOP_IDS.indexOf(x.id) >= 0);
+  return list;
 }
 // 补药：优先大瓶（单价回血更划算），阶梯价计入
 function healAtShop() {
