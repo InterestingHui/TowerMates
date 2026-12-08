@@ -38,7 +38,7 @@ const getJSON = (u) => new Promise((res, rej) => {
 const SCENES = {
   title: [],
   board: ['__tm.openTower({ fresh: true })', '__tm.pickTower("rust")', '__tm.chooseVow("none")', '__closeDialog()'],
-  dialog: ['__tm.playStory([["薇洛","碰之前先掂量，掂量不清就绕。"]])'],
+  dialog: ['__tm.playStory([["老者","碰之前先掂量，掂量不清就绕。"]])'],
   cfg: ['__closeDialog()', '__tm.openCfg(true)'],
   shop: ['__closeDialog()', '__tm.openShop()'],
   codex: ['__closeDialog()', '__tm.openCodex()'],

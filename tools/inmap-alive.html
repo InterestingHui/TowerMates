@@ -20,7 +20,7 @@ iframe{width:430px;height:760px;border:0;display:block}</style>
     const w = f.contentWindow;
     if (!dlg) return;
     if (!w.__tm || !w.Engine || !w.Engine.state()) { document.title = 'NOSTATE'; return; }
-    w.__tm.playStory([['薇洛', '测试：画面内小对话期间，棋盘必须继续画。', 'calm']], null, null, null, { inmap: true });
+    w.__tm.playStory([['老者', '测试：画面内小对话期间，棋盘必须继续画。', 'calm']], null, null, null, { inmap: true });
     await wait(300);
     document.title = 'DLG:' + w.document.getElementById('dialogOverlay').className;
   };

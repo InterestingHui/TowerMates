@@ -12,10 +12,10 @@ const TEXT_ENC = 'qwen_3_8b_fp8mixed.safetensors';
 const VAE = 'flux2-vae.safetensors';
 const W = 896, H = 896, STEPS = 24;
 
-// 13 只新怪 + 7 只已有位图重画 + 主角/姊保持同风格
+// 13 只新怪 + 7 只已有位图重画 + 主角/姊保持同风格（2026-12-08 增 ELDER：第 1 层教学 NPC 换成老者）
 const CHARS = ['%', '*', '+', ',', '-', ':', ';', '[', ']', '^', '_', '`', '}',
-  'e', 'g', 'i', 'q', 't', 'w', 'z', 'HERO', 'SISTER'];
-const SEED = Number(process.argv[2] || 20261208);
+  'e', 'g', 'i', 'q', 't', 'w', 'z', 'HERO', 'SISTER', 'ELDER'];
+const SEED = Number(process.argv[2] || 20261210);
 const ONLY = process.argv[3] ? process.argv[3].split(',').map(Number) : null;
 
 // 从 minion-vector.js 抽 M / FAMILY / styleFor / NEG / FIX，避免提示词抄两份
@@ -27,6 +27,8 @@ const vm = require('vm');
 vm.createContext(sandbox);
 vm.runInContext(head + '\nglobalThis.__MV = { M, FAMILY, styleFor, NEG, FIX };', sandbox);
 const { M, FAMILY, styleFor, NEG, FIX } = sandbox.__MV;
+// 2026-12-08 用户点名换坏蛋造型：在场 20 只读覆盖表，其余仍走原 M。
+const VILLAIN = require('./minion-villain-prompts');
 
 function post(body) {
   return new Promise((resolve, reject) => {
@@ -77,13 +79,13 @@ function wf(prompt, neg, seed, prefix, cfg) {
 }
 
 async function genOne(ch) {
-  const code = ch === 'HERO' ? 'HERO' : ch === 'SISTER' ? 'SISTER' : String(ch.charCodeAt(0));
+  const code = ch === 'HERO' ? 'HERO' : ch === 'SISTER' ? 'SISTER' : ch === 'ELDER' ? 'ELDER' : String(ch.charCodeAt(0));
   const dest = path.join(OUT, `minion_vector_${code}_${SEED}.png`);
   if (fs.existsSync(dest)) { console.log('  复用', ch, path.basename(dest)); return true; }
-  const row = M[ch];
+  const row = VILLAIN[ch] || M[ch];
   if (!row) { console.log('! 无提示词', ch); return false; }
   const [fam, body0] = row;
-  const body = (FIX[ch] && ch === 'i') ? FIX[ch] : body0;   // i 用修订版（弹簧虫，原版画偏）
+  const body = body0;
   const prompt = styleFor(FAMILY[fam], 'magenta') + ', ' + body
     + ', solid flat pure magenta background (#FF00FF), the character must not contain any magenta, '
     + 'centered single creature, full body inside the frame, no text, no frame, no border, no environment, no ground shadow';
@@ -112,7 +114,7 @@ async function genOne(ch) {
 (async () => {
   // 参数传字符码点（37='%' 等）；HERO/SISTER 传 -1/-2
   const list = ONLY ? CHARS.filter((ch) => {
-    const cp = ch === 'HERO' ? -1 : ch === 'SISTER' ? -2 : ch.charCodeAt(0);
+    const cp = ch === 'HERO' ? -1 : ch === 'SISTER' ? -2 : ch === 'ELDER' ? -3 : ch.charCodeAt(0);
     return ONLY.includes(cp);
   }) : CHARS;
   let ok = 0, fail = 0;

@@ -127,7 +127,9 @@ function startTower(t) {
   s.floor = t.floors[0];
   s.atk = t.start.atk + b.atk;
   s.def = t.start.def + b.def;
-  s.hp = s.maxHp = t.start.maxHp + b.maxHp;
+  // 与 engine.enterTower 同一条（2026-12-08）：开局带 start 的 2 点微伤
+  s.maxHp = t.start.maxHp + b.maxHp;
+  s.hp = Math.max(1, s.maxHp - (t.start.maxHp - t.start.hp));
   s.gold = 0; s.exp = 0; s.level = 1;
   s.keys = { y: t.main ? 1 : 0, r: 0 };
   s.flags.hasBlock = false;

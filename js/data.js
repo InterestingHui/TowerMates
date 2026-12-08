@@ -23,9 +23,13 @@ window.GAME_DATA = (function () {
   // 2026-12-08 用户报障「说完就潜进墙里」。aside 只留作 check 验「让开后通路真通」的锚点。
   const npcs = [
     {
-      id: 'weiluo', floor: 0, ch: '&', name: '薇洛',
+      // 2026-12-08 用户：「把公主的姐姐改成老者吧」——第一层的教学人换成老者，遇到打不过的怪
+      // 再见到他给提示才顺（他本来就是塔里唯一肯说话的人，锈塔门厅 towerRust 也是他先开口）。
+      // 薇洛仍活在剧情里（薇拉的姐姐、真结局线），只是不再站在这条道上。
+      // 键名保留 sister* 不改：老档 flags / 量具锚点全认这套名字，换名会让老档的「已让路」作废。
+      id: 'weiluo', floor: 0, ch: '&', name: '老者',
       // 2026-12-08 照搬经典魔塔后重锚：第 1 层的单行道是「底行 → 右列 → 顶行」的 U 形，
-      // (9,8) 是右列走廊的割点（把该格当墙后 n 到不了 u）；(9,7) 是她身后的墙缝凹龛。
+      // (9,8) 是右列走廊的割点（把该格当墙后 n 到不了 u）；(9,7) 是他身后的墙缝凹龛。
       at: [9, 8], aside: [9, 7], flag: 'sisterTalk',
       story: 'sisterTalk', again: 'sisterAgain',
     },
@@ -427,7 +431,10 @@ window.GAME_DATA = (function () {
       // 1 层先捡再打、2 层看血、3 层钥匙开主路、4 层花钱、5 层见门。
       // 层数按 5 / 8 / 13 / 20 递增，越往上越深：这是玩家能感觉到的「塔在长」。
       floors: [0, 1, 2, 3, 4], boss: '7', scene: 'gate',
-      start: { hp: 10, maxHp: 10, atk: 1, def: 1 },
+      // 2026-12-08 用户：「一登场就满血，出门却必经血包、又肯定喝不了——很奇怪」。
+      // 开局带 2 点微伤：血包不再是摆设，第一瓶红药（+4）真的喝得掉一半；
+      // 塔内换塔仍是整血重来（那是「新的一座塔」的仪式感，不是出门第一步）。
+      start: { hp: 8, maxHp: 10, atk: 1, def: 1 },
       // 新手塔的经验按 ×4.5 结算：不是给数值开后门，是让「每 2~3 只怪升一级」的节奏
       // 在 5 层里走完（塔内独立成长，这个乘区不出这座塔）。
       expMul: 2.5,
@@ -444,7 +451,7 @@ window.GAME_DATA = (function () {
       // 8 层。第一座「要算账」的塔：商店变成必需品，红门第一次出现，
       // 两条路只能选一条的题从这一塔开始每层都有。
       floors: [5, 6, 7, 8, 9, 10, 11, 12], boss: '8', scene: 'namewall',
-      start: { hp: 16, maxHp: 16, atk: 3, def: 2 },
+      start: { hp: 14, maxHp: 16, atk: 3, def: 2 },
       expMul: 1.5,
       enter: 'towerAsh', clear: 'clearAsh',
       mark: { id: 'ash', name: '灰印', emoji: '🕳️', atk: 2, def: 2, maxHp: 4, desc: '下一座塔起始：攻 +2 / 防 +2 / 上限 +4' },
@@ -459,7 +466,7 @@ window.GAME_DATA = (function () {
       // 13 层。全塔最长的一座矮塔，用来教「规划」：双环、红门、螺旋、
       // 封死一条入口的小屋——每层一道「怎么走才不亏」的题。
       floors: [13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25], boss: '9', scene: 'bell',
-      start: { hp: 40, maxHp: 40, atk: 8, def: 6 },
+      start: { hp: 38, maxHp: 40, atk: 8, def: 6 },
       expMul: 1,
       enter: 'towerBell', clear: 'clearBell',
       mark: { id: 'bell', name: '钟印', emoji: '⏱️', atk: 3, def: 3, maxHp: 10, desc: '下一座塔起始：攻 +3 / 防 +3 / 上限 +10' },
@@ -472,8 +479,8 @@ window.GAME_DATA = (function () {
       floors: [26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45],
       boss: 'U', scene: 'gate',
       // 2026-12-08 照搬经典魔塔后重配：主塔接经典 MT8-23 的硬段（守门怪 hp60-132），
-      // 入场强度按经典该段比例放大（≈ 入场 ATK15/DEF12/HP80）。
-      start: { hp: 80, maxHp: 80, atk: 15, def: 12 },
+      // 入场强度按经典该段比例放大（≈ 入场 ATK15/DEF12/HP80）。同样带 2 点微伤。
+      start: { hp: 78, maxHp: 80, atk: 15, def: 12 },
     },
   ];
   const towerOf = (floor) => towers.find((t) => t.floors.indexOf(floor) >= 0) || towers[towers.length - 1];
@@ -583,7 +590,7 @@ window.GAME_DATA = (function () {
       // 经典 MT1 布局（照搬成型魔塔，数值重配；怪映射 greenSlime→t redSlime→t bat→t skeleton→t skeletonSoilder→i bluePriest→i blackSlime→i zombie→i）
       name: '门厅', chapter: 1,
       tip: '这里的每一瓶血都有怪守着。',
-      // 薇洛 & 补种（单行道割点，npcs.at=[9,8] 同格）
+      // 老者 & 补种（单行道割点，npcs.at=[9,8] 同格）
       map: [
         '#############',
         '#uLktttLLL..#',

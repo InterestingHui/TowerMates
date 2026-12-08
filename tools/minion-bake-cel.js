@@ -8,7 +8,7 @@ const SRC = path.join(__dirname, 'art-test');
 const DST = path.join(ROOT, 'assets', 'minions');
 const SEED = process.argv[2] || '20261208';
 const CODES = ['37','42','43','44','45','58','59','91','93','94','95','96','125',
-  '101','103','105','113','116','119','122','HERO','SISTER'];
+  '101','103','105','113','116','119','122','HERO','SISTER','ELDER'];
 
 const py = String.raw`
 import sys, os

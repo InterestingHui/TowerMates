@@ -34,7 +34,7 @@ const SCREENS = [
   { id: 'codexOverlay', open: '__tm.openCodex()', needsRun: true, hide: ['codexList'] },
   { id: 'eventOverlay', open: '__tm.openEvent(GAME_DATA.events[0].id)', needsRun: true },
   { id: 'heartOverlay', open: '__tm.openHeart && __tm.openHeart()', needsRun: true },
-  { id: 'portraitOverlay', open: '__tm.openPortraitZoom && __tm.openPortraitZoom("薇洛", "小满")', needsRun: true },
+  { id: 'portraitOverlay', open: '__tm.openPortraitZoom && __tm.openPortraitZoom("老者", "小满")', needsRun: true },
   { id: 'endOverlay', open: '__tm.showEnd && __tm.showEnd()', needsRun: true },
   { id: 'altarOverlay', open: '', needsRun: true },
   { id: 'echoOverlay', open: '', needsRun: true },

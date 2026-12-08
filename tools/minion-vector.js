@@ -36,6 +36,11 @@ const FAMILY = {
   '勇': { base: 'very dark charcoal grey', accent: 'warm candle gold' },
   // 长公主：暖象牙主色 + 酒红第二色。她和勇者都是金发，靠「长发 + 裙 + 酒红披肩 + 长枪」分开
   '姊': { base: 'very dark muted wine red', accent: 'pale ivory' },
+  // 老者（2026-12-08 换人：第 1 层道心的教学 NPC 从薇洛换成他）：
+  // 魂族的深青底 + 提灯的一团暖光——他是棋盘上唯一提灯的人，轮廓三条锚：
+  // ① 佝偻的兜帽长袍（与勇者的挺拔分开）；② 一盏提在手里的方灯笼（唯一的暖色块面）；
+  // ③ 拄地的长杖（唯一贯穿轮廓的竖线）。
+  '灯': { base: 'very dark deep teal', accent: 'warm lantern amber' },
 };
 
 // ---------- 25 只：字符 → [族, 主体句] ----------
@@ -89,6 +94,12 @@ const M = {
     + 'a deep wine red fur mantle over one shoulder, the long gown reaching the ground, both arms visible, '
     + 'one tall spear held upright beside her, the shaft a straight vertical line taller than her head, '
     + 'standing still and upright, facing the viewer'],
+  // 老者（2026-12-08）：第 1 层道心的教学 NPC（原薇洛，用户换人）。灯=他的脸，杖=他的竖线。
+  ELDER: ['灯', 'a hunched old man in a long hooded robe, the hood drooping forward hiding the face except two faint pale glimmers, '
+    + 'a straight wooden staff held upright beside him, the shaft a vertical line taller than his hunched back, '
+    + 'a square iron lantern held out in the other hand at knee height, a warm amber glow inside the lantern, '
+    + 'the robe reaching the ground with a ragged hem, no visible feet, a slight forward stoop, '
+    + 'standing still, facing the viewer'],
 };
 
 // ---------- 第一轮 25 只里画偏的 8 只（2026-12-01 复盘）----------

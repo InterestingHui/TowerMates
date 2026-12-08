@@ -11,11 +11,12 @@ body{margin:0;background:#05070c;color:#8ef;font:12.5px/1.6 monospace}
 <iframe id="f"></iframe>
 <pre id="out">running…</pre>
 <script>
-// 第一层单行道 / 长公主薇洛 / 画面内小对话（2026-11-30）
+// 第一层单行道 / 教学老者（2026-12-08 从薇洛换人）/ 画面内小对话（2026-11-30）
 // 断言三件事：
-//   ① 门厅只有一条 1 格宽的道，且 (5,7) 的 `&` 是入口到上楼的唯一咽喉；
-//   ② 撞上她 = 不移动 + 开 inmap 小对话（不是全屏 CG）；
-//   ③ 读完她把 `&` 退进 (4,7) 凹龛，窄道放行；再进层 / 从本层重来也不会变成哑巴路障。
+//   ① 门厅只有一条道，且 (9,8) 的 `&` 是入口到上楼的唯一咽喉（2026-12-08 经典图重锚）；
+//   ② 撞上他 = 不移动 + 开 inmap 小对话（不是全屏 CG）；
+//   ③ 读完他把道心让开（离场，不落凹龛——2026-12-08 用户「说完就潜进墙里」），窄道放行；
+//      再进层 / 从本层重来也不会变成哑巴路障。
 const f = document.getElementById('f');
 const out = document.getElementById('out');
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -113,23 +114,23 @@ const click = (d, sel) => {
       }
       return false;
     };
-    rec('B 她是入口到上楼的唯一咽喉', !!up && reachUp(-1, -1) && !reachUp(5, 7),
-      `上楼=${up} 直走可达=${reachUp(-1, -1)} 绕开她可达=${reachUp(5, 7)}`);
-    rec('C 道心站着长公主', map[7][5] === '&', `(5,7)=${map[7][5]}`);
-    rec('D 左侧留一格凹龛', map[7][4] !== '#', `(4,7)=${map[7][4]}`);
+    rec('B 他是入口到上楼的唯一咽喉', !!up && reachUp(-1, -1) && !reachUp(9, 8),
+      `上楼=${up} 直走可达=${reachUp(-1, -1)} 绕开他可达=${reachUp(9, 8)}`);
+    rec('C 道心站着教学老者', map[8][9] === '&', `(9,8)=${map[8][9]}`);
+    rec('D 身后一格是墙缝（让开判据的锚点）', map[7][9] === '#', `(9,7)=${map[7][9]}`);
     // 2026-12-01：判据从「必须是 .」放宽到「不是墙」——密度重做（af46ff5）后凹龛里可能先站着一只
     // 杂兵（p），她让开时直接覆盖（K 项验证），不影响通路；写死 '.' 只会被并行会话的摆怪规则反复顶红。
 
-    // ② 撞上去：人不移动，开的是 inmap 小对话
-    E.state().x = 5; E.state().y = 8;
-    w.__tm.act(0, -1);
+    // ② 撞上去：人不移动，开的是 inmap 小对话（他站 (9,8)，从左边 (8,8) 朝右撞）
+    E.state().x = 8; E.state().y = 8;
+    w.__tm.act(1, 0);
     await wait(220);
     const px = E.state().x, py = E.state().y;
-    rec('E 撞上她不会穿过去', px === 5 && py === 8, `玩家 ${px},${py}`);
+    rec('E 撞上他不会穿过去', px === 8 && py === 8, `玩家 ${px},${py}`);
     rec('F 开出小对话框', dlg.classList.contains('show'), 'show=' + dlg.classList.contains('show'));
     rec('G 小对话不铺全屏背景（inmap）', dlg.classList.contains('inmap') && !dlg.classList.contains('scene-on'),
       'inmap=' + dlg.classList.contains('inmap') + ' scene-on=' + dlg.classList.contains('scene-on'));
-    rec('H 她开口了', (d.getElementById('dlgWho').textContent || '') === '薇洛' || /薇洛|窄道/.test(dlg.textContent || ''),
+    rec('H 他开口了（老者）', (dlg.textContent || '').includes('老者'),
       (d.getElementById('dlgWho').textContent || '旁白') + ' / ' + (dlg.textContent || '').replace(/\s+/g, ' ').slice(0, 24));
 
     if (stay) {
@@ -150,39 +151,37 @@ const click = (d, sel) => {
     // 「上一句/下一句/跳过」按钮，点 dlg 会一路跳到结尾，靠点击翻页的断言必然摸到错的那一句。
     // 文案本身的量（句数/字数）由 code-test 守，这里只确认「第 2 句讲的是怎么打、镜子在哪」。
     {
-      // 第 0 项是旁白，薇洛的台词从 [1] 起——按内容找，别写死下标（以后前面再加旁白就错位）。
+      // 第 0 项是旁白，台词从 [1] 起——按内容找，别写死下标（以后前面再加旁白就错位）。
       const talk = (w.STORY && w.STORY.sisterTalk) || [];
       const line2 = ((talk.filter((r) => /镜子/.test(r[1] || ''))[0]) || [])[1] || '';
       rec('I 第 2 句讲镜子在哪、能看什么', /镜子/.test(line2) && /血、攻、防/.test(line2), line2.slice(0, 34));
     }
 
-    // 点完：她退进凹龛
+    // 点完：他把道心让开（人直接离场，2026-12-08）
     for (let i = 0; i < 20 && dlg.classList.contains('show'); i++) {
       dlg.dispatchEvent(new MouseEvent('click', { bubbles: true }));
       await wait(100);
     }
     await wait(300);
-    rec('J 读完她把道心让开', E.tile(5, 7) === '.', `(5,7)=${E.tile(5, 7)}`);
-    rec('K 她退到凹龛里', E.tile(4, 7) === '&', `(4,7)=${E.tile(4, 7)}`);
+    rec('J 读完他把道心让开', E.tile(9, 8) === '.', `(9,8)=${E.tile(9, 8)}`);
+    rec('K 他离场（不落凹龛，也不留在图上）', E.tile(9, 7) !== '&', `(9,7)=${E.tile(9, 7)}`);
     rec('L 旗标记住了', !!E.state().flags.sisterTalk, 'sisterTalk=' + !!E.state().flags.sisterTalk);
 
-    // ③ 窄道放行：一路走到上楼
-    let guard = 0, ev = null;
-    while (guard++ < 30) {
-      ev = w.__tm.act(0, -1);
-      if (E.state().floor !== first) break;
-    }
+    // ③ 窄道放行：把人放回 (8,8)，点寻路走上楼（u 在 (1,1)，右列走廊上到顶行）
+    E.state().x = 8; E.state().y = 8;
+    w.__tm.clickMove(1, 1);
+    await wait(2600);
     rec('M 让开后能走到第二层', E.state().floor === D.towers[0].floors[1],
-      'floor=' + E.state().floor + ' ev=' + (ev && ev.type));
+      'floor=' + E.state().floor);
 
     // ④ 出塔重进 / 本层重来：settleNpcs 必须把她放回凹龛，不能变成哑巴路障
     const s2 = E.state();
-    s2.floor = first; s2.x = 5; s2.y = 8;
+    s2.floor = first; s2.x = 8; s2.y = 8;
     const m2 = s2.maps[first];
-    m2[7][5] = '&'; m2[7][4] = '.';
+    m2[8][9] = '&';
     E.beginFloor();
-    rec('N 重进层后自动归位到凹龛', E.tile(5, 7) === '.' && E.tile(4, 7) === '&',
-      `(5,7)=${E.tile(5, 7)} (4,7)=${E.tile(4, 7)}`);
+    rec('N 说过话的重进层：道心保持空（不变成哑巴路障）', E.tile(9, 8) === '.',
+      `(9,8)=${E.tile(9, 8)}`);
     rec('O 重复让路是幂等的', E.npcStepAside('weiluo') === null, '第二次调用返回 null');
   } catch (e) {
     rec('EX 未抛异常', false, e && (e.message || e));
