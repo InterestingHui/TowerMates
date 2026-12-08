@@ -133,31 +133,44 @@ const TARGETS = {
 
     // 走路不用随机步进，直接「点目标格」——H5 的 clickMove 就是玩家的那套寻路：
     // 点怪会走过去开打，点事件格会触发事件，点到门上会开塔门。
+    // 选目标要用「能不能走到」来筛：之前只按曼哈顿距离挑最近的怪，结果那只在墙后面，
+    // clickMove 一次也没动，循环就在原地打转。这里用地图字符做一遍 BFS（'#'/'!' 是墙）。
     const plan = `(function(){
       const s = Engine.state(); if (!s) return 'nostate';
       const rows = GAME_DATA.floors[s.floor].map;
-      const isMon = (ch) => !!GAME_DATA.monsters[ch];
-      const want = { mon: [], ev: [], gate: [] };
-      for (let y = 0; y < rows.length; y++) {
-        for (let x = 0; x < rows[y].length; x++) {
-          const ch = rows[y][x];
-          if (isMon(ch)) want.mon.push([x, y]);
-          else if (ch === '?' || ch === '!') want.ev.push([x, y]);
-          else if (ch === 'G') want.gate.push([x, y]);
+      const H = rows.length, W = rows[0].length;
+      const wall = (ch) => ch === '#' || ch === '!';
+      const seen = new Set([s.y * W + s.x]);
+      const q = [[s.x, s.y, 0]];
+      const goals = { mon: [], ev: [], gate: [] };
+      while (q.length) {
+        const [x, y, d] = q.shift();
+        for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+          const nx = x + dx, ny = y + dy;
+          if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+          const id = ny * W + nx;
+          if (seen.has(id)) continue;
+          const ch = rows[ny][nx];
+          if (wall(ch)) continue;
+          seen.add(id);
+          if (GAME_DATA.monsters[ch]) { goals.mon.push([nx, ny, d + 1]); continue; }  // 怪格停住，不再往外扩
+          if (ch === '?' || ch === '!') goals.ev.push([nx, ny, d + 1]);
+          if (ch === 'G') goals.gate.push([nx, ny, d + 1]);
+          q.push([nx, ny, d + 1]);
         }
       }
-      const pick = (list) => {
-        let best = null, bd = 1e9;
-        for (const [x, y] of list) {
-          const d = Math.abs(x - s.x) + Math.abs(y - s.y);
-          if (d < bd) { bd = d; best = [x, y, d]; }
-        }
-        return best;
-      };
       const order = ${JSON.stringify(arg('order', 'mon,ev,gate').split(','))};
       for (const k of order) {
-        const p = pick(want[k]);
-        if (p) { __tm.clickMove(p[0], p[1]); return k + ':' + p[0] + ',' + p[1] + ' d' + p[2]; }
+        const best = goals[k].sort((a, b) => a[2] - b[2])[0];
+        if (!best) continue;
+        if (k === 'mon' && best[2] === 1) {
+          // 贴脸了：clickMove 走不进怪格，得直接开打
+          const dx = best[0] - s.x, dy = best[1] - s.y;
+          __tm.resolveBattle(dx, dy);
+          return 'atk:' + dx + ',' + dy;
+        }
+        __tm.clickMove(best[0], best[1]);
+        return k + ':' + best[0] + ',' + best[1] + ' d' + best[2];
       }
       return 'nothing';
     })()`;
@@ -204,15 +217,14 @@ const TARGETS = {
         continue;
       }
 
-      // 对白/进层卡挡着就点掉（只点这两类，别动别的浮层）
-      const handled = await E(`(function(){
-        const d = document.getElementById('dialogOverlay');
-        if (d && d.classList.contains('show')) { d.click(); return 'dialog'; }
-        const fc = document.querySelector('.overlay.show .fc-ok, .overlay.show .floor-card-ok');
-        if (fc) { fc.click(); return 'card'; }
-        return '';
-      })()`);
-      if (handled) { await sleep(320); continue; }
+      // 对白挡着就点掉。判据直接用 typingInfo（权威），别再靠 DOM 类名猜——
+      // 之前那一版 handle 分支拿到异常字符串也算「真」，于是每轮都 continue，一步没动。
+      const typing = await E('window.__tm && __tm.typingInfo() ? 1 : 0');
+      if (typing === 1) {
+        await E(`(function(){ const d=document.getElementById('dialogOverlay'); if (d) d.click(); return 'd'; })()`);
+        await sleep(380);
+        continue;
+      }
 
       const act = await E(plan);
       if (step % 6 === 0) console.log('  step', step, act, await E(`JSON.stringify((function(){const s=Engine.state();return s?[s.x,s.y]:null})())`));
