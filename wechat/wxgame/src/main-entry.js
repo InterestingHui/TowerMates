@@ -222,10 +222,15 @@ function routeOverlayTap(x, y) {
       if (cur === 'towerOverlay' && hb.id) {
         try {
           const tm0 = (shim.window && shim.window.__tm) || g.__tm;
-          const twEl = _ov('towerOverlay');
+          const doc0 = (shim && shim.document) || document;
+          const twEl = (doc0 && doc0.getElementById) ? doc0.getElementById('towerOverlay') : _ov('towerOverlay');
           if (hb.st !== 'locked' && tm0 && tm0.openVow) {
-            if (twEl) { try { twEl.classList.remove('show'); } catch (e) {} }
+            if (twEl && twEl.classList) { try { twEl.classList.remove('show'); } catch (e) {} }
             tm0.openVow(hb.id);
+            // 复核：openVow 之后再摘一次（有的路径会把它重新挂上）
+            if (twEl && twEl.classList && twEl.classList.contains && twEl.classList.contains('show')) {
+              try { twEl.classList.remove('show'); } catch (e) {}
+            }
             return true;
           }
           // 没有 openVow（或锁着）：直接切自绘选卡，保证能进游戏
@@ -735,6 +740,9 @@ function overlayShown(id) {
 }
 // DOM 顺序里最后一个 show 的浮层＝当前这屏（后面的盖住前面的）
 function currentOverlay() {
+  // 立誓页一旦显示就压过选塔页：openVow 不会替我们摘掉 towerOverlay，
+  // 两个同时挂 show 时按列表顺序会一直画选塔页 —— 玩家看到的就是「点了没反应」。
+  if (overlayShown('vowOverlay')) return 'vowOverlay';
   let cur = null;
   for (const id of OVERLAY_IDS) if (overlayShown(id)) cur = id;
   return cur;
@@ -1162,7 +1170,7 @@ let _bakedCur = null;
 // 版本号由 build.js 的 define 注入（require JSON 在小游戏打包里没生效过，别再走那条路）
 // 版本号直接写字面量：试过 require JSON / define 注入，前者在插件管线里不生效、
 // 后者被 esbuild 当成 '' 干掉。这个值要和 upload-game.js 的 version 手动对齐。
-const WX_VER = '0.4.7';
+const WX_VER = '0.4.8';
 globalThis.__TM_VER_MARK__ = 'TMVERMARK-' + WX_VER;
 let SCREENS = {};
 let SCENE_MAP = {};
