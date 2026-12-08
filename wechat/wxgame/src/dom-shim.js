@@ -209,7 +209,16 @@
     getElementById(id) { return registry.get(id) || null; },
     querySelector(sel) { return shim.querySelector(sel, null); },
     querySelectorAll(sel) { return shim.querySelectorAll(sel, null); },
-    createElement(tag) { return new Elem('', tag); },
+    createElement(tag) {
+      const t = String(tag || '').toLowerCase();
+      // 关键：render.js 把「地板/墙/网格」整层画在 document.createElement('canvas') 上，
+      // 再整张贴到主画布。shim 早先给的是假元素 ⇒ 那层等于没画，棋盘只剩图标（2026-12-08 用户报障）。
+      // 小游戏里对应物就是 wx.createCanvas() 的离屏画布。
+      if (t === 'canvas' && typeof wx !== 'undefined' && typeof wx.createCanvas === 'function') {
+        try { return wx.createCanvas(); } catch (e) {}
+      }
+      return new Elem('', tag);
+    },
     createTextNode(t) { const e = new Elem('', '#text'); e.textContent = t; return e; },
     createEvent() { return { initEvent() {} }; },
     execCommand() { return false; },
