@@ -123,7 +123,12 @@
       floor: first.floors[0], x: 1, y: 1,
       hp: first.start.hp, maxHp: first.start.maxHp, atk: first.start.atk, def: first.start.def,
       gold: 0, exp: 0, level: 1,
-      keys: { y: 1, r: 0 },
+      // 2026-12-08 用户报障「第一层吃完钥匙、重选塔进来钥匙归零」：钥匙是跨塔的随身物，
+      // 重进塔（立誓页带 carry）时必须继承上一局剩下的那几把；首次开局 / 每日一塔不传，
+      // 仍是 1 黄 0 红。血攻防按新塔 start 重置是多塔成长的既定曲线，不动。
+      keys: (opts && opts.keepKeys)
+        ? { y: Math.max(0, opts.keepKeys.y | 0), r: Math.max(0, opts.keepKeys.r | 0) }
+        : { y: 1, r: 0 },
       maps: floorMaps(),
       over: false, won: false, ending: null,
       flags: {
@@ -935,10 +940,11 @@
       // 旧世界夹具 / 别的尺寸的地图里没有这个 NPC，别拿 9×15 的坐标去改它
       if (at !== n.ch && aside !== n.ch) return;
       if (s.flags[n.flag]) {
-        if (at === n.ch) {
-          map[n.at[1]][n.at[0]] = '.';
-          map[n.aside[1]][n.aside[0]] = n.ch;
-        }
+        // 2026-12-08 用户报障「姐姐说完就潜进墙里」：旧实现把人挪到 aside（墙缝凹龛），
+        // 视觉上就是钻进墙。她说完话是**走开了**——道心清成地面，人不再占任何一格。
+        // aside 字段只留给 check 验「让开后通路真的通」，不再往地图上写人。
+        if (at === n.ch) map[n.at[1]][n.at[0]] = '.';
+        if (aside === n.ch) map[n.aside[1]][n.aside[0]] = '.';
       } else if (aside === n.ch) {
         map[n.aside[1]][n.aside[0]] = '.';
         map[n.at[1]][n.at[0]] = n.ch;
@@ -946,7 +952,8 @@
     });
   }
 
-  // 说完话侧身让开：道心 → 凹龛。只动这一格，不碰别的状态。
+  // 说完话让开：人直接离场（道心清成地面），不再挪到墙缝凹龛里。
+  // aside 仍留在数据里只作「让开后通路是否通」的量具锚点，不写地图。
   function npcStepAside(id) {
     if (!s || !D.npcs) return null;
     const n = D.npcs.find((x) => x.id === id) || null;
@@ -955,10 +962,10 @@
     // 只在「她真的还站在道心」时让路；重复调用 / 已经让开过都直接返回，不写坏别的格子
     if (!map[n.at[1]] || map[n.at[1]][n.at[0]] !== n.ch) return null;
     map[n.at[1]][n.at[0]] = '.';
-    map[n.aside[1]][n.aside[0]] = n.ch;
+    if (map[n.aside[1]] && map[n.aside[1]][n.aside[0]] === n.ch) map[n.aside[1]][n.aside[0]] = '.';
     s.flags[n.flag] = true;
     save();
-    return { id: n.id, from: n.at.slice(), to: n.aside.slice() };
+    return { id: n.id, from: n.at.slice(), to: null };
   }
 
   // ---------- 本层快照：软锁兜底 ----------

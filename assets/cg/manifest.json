@@ -152,20 +152,20 @@
     {
       "file": "assets/cg/intro1.webp",
       "scene": "intro1",
-      "prompt": "interior of a grand royal palace hall at night, high vaulted ceiling, low camera angle looking up, rows of white marble columns with gilded capitals, tall arched windows open to a dark blue night sky, a long crimson carpet down the centre, warm golden light from iron chandeliers, royal banners with a golden crest hanging between the columns, the great stained glass ceiling above the hall shattered, shards of coloured glass falling, a huge horned demon in black armour diving down through the broken ceiling, airborne, his feet off the ground, black smoke and embers swirling beneath him, a torn black cape streaming upward, a closed iron helm with no face opening, no visible face, no mouth, no teeth, his back is bare armour plating with nothing attached, absolutely no wings, no feathered wings, no bat wings, no cape spread into wings, horns and armour rimmed with cold light, his gauntleted arm extended downward into the empty air below him, the fist open and empty, a clear gap of empty air between his hand and everyone else, no contact of any kind, below him the princess recoils backward on the carpet, both feet on the floor, her body arching back, head turned up, one forearm raised across her face, the other arm thrown out behind her for balance, fingers open and relaxed, one small shoe slipped off onto the crimson carpet below her, her face contorted with terror, mouth open in a scream, eyes wide with panic, brows drawn up, she wears a deep midnight-blue princess gown with silver embroidery and puffed short sleeves, a low neckline edged with white lace, a fitted bodice laced tight over a large bust, a voluptuous hourglass figure, a grown woman in her late twenties, a short fur trimmed royal cloak thrown back over one shoulder, white thigh-high stockings with a band of bare thigh above them, a small white embroidered handkerchief knotted around her left wrist, long pale honey blonde hair half braided falling loose, around and below them the palace court recoils in terror, royal guards stumbling backward, one guard dropping his spear and shielding his face with his forearm, another thrown off balance against a column, courtiers fleeing toward the side doors, every face turned up in fear, hands raised, mouths open, warm palace light on the demon and the princess, the fleeing crowd falling into shadow, not dancing",
+      "prompt": "interior of a grand royal palace hall at night, high vaulted ceiling, low camera angle looking up, rows of white marble columns with gilded capitals, tall arched windows open to a dark blue night sky, a long crimson carpet down the centre, warm golden light from iron chandeliers, royal banners with a golden crest hanging between the columns, the great stained glass ceiling above the hall shattered, shards of coloured glass falling, a huge horned demon in black armour diving down through the broken ceiling, airborne, his feet off the ground, black smoke and embers swirling beneath him, a torn black cape streaming upward, a closed iron helm with no face opening, no visible face, no mouth, no teeth, horns and armour rimmed with cold light, his arm reaching straight down, his gauntleted fist clamped hard around her wrist, steel and skin meeting with no gap between them, his arm and her arm forming one straight line, she is the only woman in the centre of the frame, lifted off the floor and pulled upward, both feet in the air, shoes dangling well above the carpet, a clear gap of air under her soles, knees bent, body arching back, one small shoe fallen onto the crimson carpet below her, her captured arm pulled taut, her shoulder wrenched upward, her free hand thrown out wide, fingers spread in panic, wrist bent, her body recoiling and twisting away, head twisted aside, her face contorted with terror, mouth open in a scream, eyes wide with panic, brows drawn up, she wears a deep midnight-blue princess gown with silver embroidery and puffed short sleeves, a low neckline edged with white lace, a fitted bodice laced tight over a large bust, a voluptuous hourglass figure, a grown woman in her late twenties, a short fur trimmed royal cloak thrown back over one shoulder, white thigh-high stockings with a band of bare thigh above them, a small white embroidered handkerchief knotted around her left wrist, long pale honey blonde hair half braided falling loose, around and below them the palace court recoils in terror, royal guards stumbling backward, one guard dropping his spear and shielding his face with his forearm, another thrown off balance against a column, courtiers fleeing toward the side doors, every face turned up in fear, hands raised, mouths open, warm palace light on the demon and the princess, the fleeing crowd falling into shadow, not dancing",
       "size": "860x1800",
-      "bytes": 153272,
-      "sha1": "7a9d7f5345",
-      "mtime": "2026-12-04"
+      "bytes": 274460,
+      "sha1": "5dd7fffcbd",
+      "mtime": "2026-11-30"
     },
     {
       "file": "assets/cg/intro2.webp",
       "scene": "intro2",
-      "prompt": "a royal bounty notice nailed to a heavy wooden board beside a dark stone gate at night, a single sheet of pale parchment with nothing attached to its face, no seal, no wax, no stud, no button, a small royal crest stamped above lines of faint illegible handwriting, a small white embroidered handkerchief tied by a thin twine at the lower right corner of the parchment, hanging straight down, plain and unadorned, one iron lantern hanging from a bracket above the board as the only light, warm amber light falling across the left half of the parchment, the right half of the frame sinking into cold blue darkness, the stone wall and the gate behind falling into cold blue darkness, no sky, wet cobblestones below the board, scraps of older torn notices nailed beside it, the lower corner of the parchment curling up in the wind, empty scene, no people, no hands",
+      "prompt": "a royal bounty notice nailed to a heavy wooden board beside a dark stone gate at night, a single sheet of pale parchment, a broken dark red wax seal at its lower centre, a small royal crest stamped above lines of faint illegible handwriting, a small white embroidered handkerchief pinned to the lower right corner of the parchment, hanging down, one iron lantern hanging from a bracket above the board as the only light, warm amber light falling across the left half of the parchment, the right half of the frame sinking into cold blue darkness, the stone wall and the gate behind falling into cold blue darkness, no sky, wet cobblestones below the board, scraps of older torn notices nailed beside it, the lower corner of the parchment curling up in the wind, empty scene, no people, no hands",
       "size": "860x1800",
-      "bytes": 94624,
-      "sha1": "1cedd22026",
-      "mtime": "2026-12-04"
+      "bytes": 138684,
+      "sha1": "e9c8647953",
+      "mtime": "2026-11-30"
     },
     {
       "file": "assets/cg/intro3.webp",
@@ -179,11 +179,11 @@
     {
       "file": "assets/cg/intro4.webp",
       "scene": "intro4",
-      "prompt": "a colossal black tower standing alone at dawn, the entire tower visible in one frame from base to summit, the camera far back and slightly below, the tower fills the centre of the frame and tapers as it rises, its silhouette is narrow and impossibly tall, dozens of small arched windows in irregular rows up the shaft, iron bands, buttresses and a few jutting balconies break the outline, at its foot a single small doorway only one person tall, dwarfed by the height above it, one tiny hooded figure rendered as a pure black silhouette standing at that doorway, pale cold dawn sky behind the tower, low mist on the ground, no city wall, no castle gate, no battlements at the base",
+      "prompt": "the gate of a black tower at dawn seen from outside, one small hooded figure rendered as a pure black silhouette walking toward the open gate, warm light spilling from the doorway, cold mist on the ground",
       "size": "860x1800",
-      "bytes": 45432,
-      "sha1": "dae6bb6a0b",
-      "mtime": "2026-12-04"
+      "bytes": 94864,
+      "sha1": "7cbbf39129",
+      "mtime": "2026-11-30"
     },
     {
       "file": "assets/cg/ledger.webp",

@@ -6523,7 +6523,12 @@
     // 进哪座塔：塔群选好的那座（pendingTower 在 openVow 里一定落定）。
     // carry 让「直接从灰塔/钟塔/主塔起局」的玩家带上前面那几枚齿印——跳过的小塔
     // 在叙事上就是「上次拔过」，成长曲线跟文档里的 16/14/1350、22/20/1700 对齐。
-    startGame(id, pendingTower ? { tower: pendingTower, carry: true } : undefined);
+    // 重选塔进来：钥匙随身带（上一局剩下的那几把），不是每座塔重发一把。
+    const prevKeys = (Engine.state() || {}).keys;
+    startGame(id, pendingTower ? {
+      tower: pendingTower, carry: true,
+      keepKeys: prevKeys ? { y: prevKeys.y, r: prevKeys.r } : undefined,
+    } : undefined);
   }
 
   // ---------- 启动 ----------

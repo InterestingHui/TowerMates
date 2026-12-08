@@ -3049,7 +3049,11 @@ ok(mainSrc.indexOf("searchParams.set('rival'") < 0, 'main.js 不许自己拼链�
   // 2026-12-01：这句原写「**黄**钥匙只有几把」，与地图相反——黄钥匙满地（22 把）对 5 道黄门，
   // 真正零余量的是红钥匙（6 对 6，一把不多）。教 scarcity 教错了对象比不教更坏：玩家会去攒黄钥匙。
   const cntCh = (ch) => GD.floors.reduce((n, f) => n + (f.map.join('').split(ch).length - 1), 0);
-  ok(cntCh('k') > cntCh('y') + 8, `黄钥匙远多于黄门（k=${cntCh('k')} / y=${cntCh('y')}）`);
+  // 2026-12-08 经典布局：不再硬补 10 把余量（玩家报「一路上都是钥匙」）。
+  // 经典图的钥匙循环是「开门后门变地面、钥匙回袋」⇒ 判据改为「钥匙够开门、不过分富余」，
+  // 与 check.js 的钥匙账同口径（keys>=doors 且 <1.5×）。
+  ok(cntCh('k') >= cntCh('y') && cntCh('k') < cntCh('y') * 1.5,
+    `黄钥匙够开门且不过分富余（k=${cntCh('k')} / y=${cntCh('y')}，经典布局无余量填充）`);
   ok(src.indexOf('黄钥匙只有几把') < 0, '第一次开门不再说「黄钥匙只有几把」（与地图相反）');
 }
 

@@ -345,45 +345,33 @@
     else if (mat === 'iron') { face = '#463b31'; edge = '#131009'; deep = '#52453a'; }
     else if (mat === 'soot') { face = '#332e3f'; edge = '#100e14'; deep = '#3f3949'; }
     else if (mat === 'cut') { face = '#465364'; edge = '#161b23'; deep = '#526277'; }
-    // 缝宽：格与格之间真正的黑缝，占格子的比例
-    const G = Math.max(2, TILE * 0.09);
-    const bx = px + G * 0.5, by = py + G * 0.5;      // 砖体起点（四面留半缝）
-    const bw = TILE - G, bh = TILE - G;              // 砖体尺寸
+    // 2026-12-08 用户报障「墙的格点中间分开、看着像门」：旧画法一格铺满深黑缝 +
+    // 四面留缝 + 中央两段错缝小砖 ⇒ 一格里横竖都是黑线，读成两扇并排的门。
+    // 改成整块外凸砖：相邻墙连成片（只留细缝），不画格内错缝；门靠金框/红框区分。
+    const G = Math.max(1, TILE * 0.035);             // 细缝（原 0.09 太宽）
+    const bx = px + G * 0.5, by = py + G * 0.5;
+    const bw = TILE - G, bh = TILE - G;
 
-    // 1) 整格先铺缝色（深黑），砖体浮在上面 ⇒ 格与格之间有真缝
+    // 1) 缝色打底（只有格边一线）
     ctx.fillStyle = edge;
     ctx.fillRect(px, py, TILE, TILE);
 
-    // 2) 砖体底：略深的基色
+    // 2) 砖体整块：一整面受光石，不再一格切两半
     ctx.fillStyle = deep;
     ctx.fillRect(bx, by, bw, bh);
-
-    // 3) 立体感：顶边厚高光、底边厚投影、左亮右暗——经典魔塔砖的「外凸」读法
-    const bevel = Math.max(1.5, TILE * 0.085);
-    ctx.fillStyle = face;                                   // 受光面
+    ctx.fillStyle = face;
     ctx.fillRect(bx, by, bw, bh);
-    ctx.fillStyle = 'rgba(255,255,255,0.16)';               // 顶高光
-    ctx.fillRect(bx, by, bw, bevel);
-    ctx.fillStyle = 'rgba(255,255,255,0.07)';               // 左侧次高光
-    ctx.fillRect(bx, by, bevel, bh);
-    ctx.fillStyle = 'rgba(0,0,0,0.42)';                     // 底投影
-    ctx.fillRect(bx, by + bh - bevel, bw, bevel);
-    ctx.fillStyle = 'rgba(0,0,0,0.28)';                     // 右侧暗棱
-    ctx.fillRect(bx + bw - bevel, by, bevel, bh);
 
-    // 4) 砖面中央一块错缝小砖（格点感的来源：一格之内再分两砖，行间错缝）
-    const rowFlip = (x + y) % 2 === 0;
-    const inner = { mx: bw * 0.14, my: bh * 0.16, mw: bw * 0.72, mh: bh * 0.3 };
+    // 3) 外凸靠四棱：顶/左提亮、底/右压暗，整格读成一块砖，不是两扇门
+    const bevel = Math.max(1.5, TILE * 0.075);
+    ctx.fillStyle = 'rgba(255,255,255,0.14)';
+    ctx.fillRect(bx, by, bw, bevel);
+    ctx.fillStyle = 'rgba(255,255,255,0.06)';
+    ctx.fillRect(bx, by, bevel, bh);
+    ctx.fillStyle = 'rgba(0,0,0,0.34)';
+    ctx.fillRect(bx, by + bh - bevel, bw, bevel);
     ctx.fillStyle = 'rgba(0,0,0,0.22)';
-    if (rowFlip) {
-      // 上短下长
-      ctx.fillRect(bx + inner.mx + bw * 0.12, by + inner.my, inner.mw * 0.5, inner.mh);
-      ctx.fillRect(bx + inner.mx, by + inner.my + inner.mh + 1.5, inner.mw, inner.mh);
-    } else {
-      // 上长下短
-      ctx.fillRect(bx + inner.mx, by + inner.my, inner.mw, inner.mh);
-      ctx.fillRect(bx + inner.mx + bw * 0.12, by + inner.my + inner.mh + 1.5, inner.mw * 0.5, inner.mh);
-    }
+    ctx.fillRect(bx + bw - bevel, by, bevel, bh);
 
     // 5) 材质细节（齿塔三套）：一张墙就能读出「这是哪座塔」
     if (mat === 'iron') {

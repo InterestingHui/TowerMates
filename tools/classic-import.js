@@ -531,10 +531,12 @@ function emit() {
     }
     return need - left;
   };
-  // 黄钥匙要有 8 把以上余量（code-test 的钥匙账闸门）：富余是本作的既定口径，
-  // 红钥匙才是零余量资源。+8 补到闸门线上。
-  if (yDoors > yKeys - 10) addKeys('k', Math.max(0, yDoors - yKeys + 10));
-  if (rDoors > rKeys) addKeys('L', rDoors - rKeys + 1);
+  // 2026-12-08 用户报障「一路上都是钥匙」：旧逻辑为过 k>y+8 的闸门硬补 10 把，
+  // 撒到每层死路（第 1 层 22 把）——不照搬经典，是把塔变成了钥匙仓库。
+  // 经典布局自带钥匙循环：开门后门变地面、钥匙回袋，够用即可。只在「钥匙真比门少」
+  // 时补足到刚好相等（死锁兜底），不再多撒一把。
+  if (yKeys < yDoors) addKeys('k', yDoors - yKeys);
+  if (rKeys < rDoors) addKeys('L', rDoors - rKeys);
   const blocks = out.map((f, gi) => {
     const towerId = f.towerId;
     const lines = [];
@@ -623,6 +625,22 @@ function emit() {
       }
       f.rows = rows.map((r) => r.join(''));
       lines.push(`      // ${Object.keys(rel.put)[0]} 补种（本项目叙事物件）`);
+    }
+    // 2026-12-08 用户报障「有些层两个商店、还基本没区别（第二层最明显）」：
+    // 经典 121/122/123/127/131 是两位并排的商人（原版卖不同货），我们只有一个货架模型 ⇒
+    // 两格 M 卖同一批货。保留第一个为摊，第二个起改成金币袋 P——两格各有收益，不再重复开屏。
+    {
+      const rows = f.rows.map((r) => r.split(''));
+      let seenM = false, dedup = 0;
+      for (let y = 1; y < rows.length - 1; y++) for (let x = 1; x < rows[y].length - 1; x++) {
+        if (rows[y][x] !== 'M') continue;
+        if (!seenM) { seenM = true; continue; }
+        rows[y][x] = 'P'; dedup++;
+      }
+      if (dedup) {
+        f.rows = rows.map((r) => r.join(''));
+        lines.push(`      // 重复商人 ${dedup} 处改金币袋（经典两商人卖不同货，本作单一货架）`);
+      }
     }
     // 薇洛（&）：第 1 层门厅的教学 NPC。经典 MT1 没有她——种在单行道割点上
     //（data.js 的 npcs[].at/aside 与这里必须同格：check 会验「她挡住唯一通路」）。

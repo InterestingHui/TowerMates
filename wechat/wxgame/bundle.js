@@ -677,12 +677,12 @@
             // 薇洛 & 补种（单行道割点，npcs.at=[9,8] 同格）
             map: [
               "#############",
-              "#ukktttkkkkk#",
-              "###########k#",
-              "#p.tyk#pkp#k#",
-              "#ktf#L#pkp#L#",
-              "##y##L###i#L#",
-              "#kiL#.yitt#L#",
+              "#uLktttLLL..#",
+              "###########.#",
+              "#p.ty.#pkp#.#",
+              "#ktf#.#pkp#.#",
+              "##y##.###i#.#",
+              "#ki.#.yitt#.#",
               "#l.k#.#####.#",
               "##y##....&..#",
               "#.i.##.###y##",
@@ -696,6 +696,7 @@
             name: "\u53CC\u5385",
             chapter: 1,
             tip: "\u4E24\u53EA\u8033\u6735\u90FD\u901A\uFF0C\u5148\u8D70\u54EA\u8FB9\u3001\u540E\u8D70\u54EA\u8FB9\uFF0C\u662F\u628A\u6B65\u6570\u6362\u6210\u8840\u8FD8\u662F\u628A\u8840\u6362\u6210\u5B9D\u77F3\u7684\u7B2C\u4E00\u9053\u9898\u3002\u8D70\u9519\u4E86\u5C31\u539F\u8DEF\u56DE\u53BB\uFF0C\u95E8\u4E0D\u4F1A\u518D\u957F\u51FA\u6765\u3002",
+            // 重复商人 1 处改金币袋（经典两商人卖不同货，本作单一货架）
             map: [
               "#############",
               "#n#.i.#flkL##",
@@ -708,7 +709,7 @@
               "#.#y##y#y#y##",
               "#.#k#Pp#.#.##",
               "#.#k#Pp#.#.##",
-              "#u#f#Pp#M#M##",
+              "#u#f#Pp#M#P##",
               "#############"
             ]
           },
@@ -764,6 +765,7 @@
             // 章末守门 7 落在楼梯前
             boss: "7",
             ambient: "boss",
+            // 重复商人 1 处改金币袋（经典两商人卖不同货，本作单一货架）
             map: [
               "#############",
               "#k#p#Pi..ikk#",
@@ -773,7 +775,7 @@
               "#i#.####...i#",
               "#f#...tt....#",
               "#l##i####...#",
-              "#.M#i#...zz.#",
+              "#.P#i#...zz.#",
               "####t#y#y#y##",
               "#..#.#t#ly7##",
               "#n.t...#k#u##",
@@ -978,12 +980,13 @@
             name: "\u7A7A\u5802",
             chapter: 3,
             tip: "\u505C\u6446\u7684\u949F\uFF0C\u505C\u7740\u7684\u79D2\u9488\u3002",
+            // 重复商人 1 处改金币袋（经典两商人卖不同货，本作单一货架）
             map: [
               "#############",
               "#....n#u....#",
               "#.#########.#",
               "#.#########.#",
-              "#.###M#M###.#",
+              "#.###M#P###.#",
               "#.###l#l###.#",
               "#.###f#f###.#",
               "#.###.#.###.#",
@@ -1147,6 +1150,7 @@
             name: "\u536B\u57CE\xB7\u518D",
             chapter: 3,
             tip: "\u5C42\u9636\u4E4B\u94A5\u80FD\u8BA9\u4F60\u5728\u8D70\u8FC7\u7684\u697C\u5C42\u4E4B\u95F4\u8DF3\u3002\u5934\u4E00\u6B21\u7528\u5B83\u8FD8\u80FD\u5F80\u524D\u591A\u5F00\u4E00\u5C42\u2014\u2014\u4EE3\u4EF7\u662F\u90A3\u4E00\u5C42\u6700\u597D\u7684\u4E24\u4EF6\u4E1C\u897F\u88AB\u5C01\u4F4F\u3002\u8DF3\u4E0D\u8DF3\uFF0C\u53D6\u51B3\u4E8E\u4F60\u7F3A\u8840\u8FD8\u662F\u7F3A\u653B\u51FB\u3002\u7F3A\u4EC0\u4E48\u90FD\u522B\u7F3A\u94A5\u5319\uFF0C\u7EA2\u95E8\u540E\u9762\u8FD8\u6709\u66F4\u957F\u7684\u8DEF\u3002",
+            // 重复商人 1 处改金币袋（经典两商人卖不同货，本作单一货架）
             map: [
               "#############",
               "#k#p#P[..[kk#",
@@ -1156,7 +1160,7 @@
               "#^#.####...`#",
               "#f#...wg....#",
               "#l##[####...#",
-              "#.M#[#...]_.#",
+              "#.P#[#...]_.#",
               "####w#y#y#y##",
               "#..#.#w#ly.##",
               "#n.w...#k#u##",
@@ -1451,6 +1455,7 @@
             chapter: 4,
             tip: "\u7B2C\u4E00\u9053\u9501\u540E\u9762\u6709\u4E00\u672C\u76FE\u8C31\u7684\u540E\u534A\uFF1A\u683C\u6321\u7684\u627F\u4F24\u4F1A\u4ECE\u4E00\u534A\u538B\u5230\u56DB\u6210\uFF0C\u5378\u6389\u7684\u4F24\u8FD8\u4F1A\u5316\u6210\u7ECF\u9A8C\u3002\u5B66\u4F1A\u683C\u6321\u7684\u5C42\u6570\u8D8A\u591A\uFF0C\u8FD9\u672C\u540E\u534A\u8D8A\u503C\u94B1\u2014\u2014\u8DEF\u4E0A\u7701\u4E0B\u7684\u6BCF\u4E00\u6EF4\u8840\uFF0C\u90FD\u662F\u51B3\u6218\u524D\u7684\u5E95\u6C14\u3002\u51B3\u6218\u5728\u6700\u9876\u4E0A\uFF0C\u7891\u9B54\u6BD4\u524D\u9762\u56DB\u628A\u9501\u52A0\u8D77\u6765\u8FD8\u786C\u3002",
             // X 补种（本项目叙事物件）
+            // 重复商人 1 处改金币袋（经典两商人卖不同货，本作单一货架）
             map: [
               "#############",
               "#k#p#P%X.%kk#",
@@ -1460,7 +1465,7 @@
               "#-#.####...^#",
               "#f#...`*....#",
               "#l##]####...#",
-              "#.M#]#..._+.#",
+              "#.P#]#..._+.#",
               "####`#y#y#y##",
               "#..#.#`#ly.##",
               "#n.`...#k#u##",
@@ -1500,7 +1505,7 @@
               "#k-y.y-.k#.%#",
               "#..#]#...#+.#",
               "####r#####y##",
-              "#..^.kkk.^.k#",
+              "#..^.kkk.^.L#",
               "#.###########",
               "#.#`y`.....##",
               "#.#y#.####.##",
@@ -1538,12 +1543,13 @@
             // 名册之锁 Y 补种
             boss: "Y",
             ambient: "boss",
+            // 重复商人 1 处改金币袋（经典两商人卖不同货，本作单一货架）
             map: [
               "#############",
               "#Y...n#u....#",
               "#.#########.#",
               "#.#########.#",
-              "#.###M#M###.#",
+              "#.###M#P###.#",
               "#.###l#l###.#",
               "#.###f#f###.#",
               "#.###.#.###.#",
@@ -1627,6 +1633,7 @@
             ambient: "boss",
             hiddenGate: true,
             gate: [3, 1],
+            // 重复商人 1 处改金币袋（经典两商人卖不同货，本作单一货架）
             map: [
               "#############",
               "#n#.+.#flkL##",
@@ -1639,7 +1646,7 @@
               "#.#y##y#y#y##",
               "#.#k#Pp#.#.##",
               "#U#k#Pp#.#.##",
-              "#.#f#Pp#M#M##",
+              "#.#f#Pp#M#P##",
               "#############"
             ]
           },
@@ -4528,7 +4535,7 @@
           ossuary: "assets/cg/ossuary.webp",
           corridor2: "assets/cg/corridor2.webp"
         };
-        const ASSET_V = "7ad9b949";
+        const ASSET_V = "7a04c3ca";
         const SHARECODE = (() => {
           try {
             return new URLSearchParams(location.search).get("sharecode") || "";
@@ -6937,7 +6944,10 @@
             gold: 0,
             exp: 0,
             level: 1,
-            keys: { y: 1, r: 0 },
+            // 2026-12-08 用户报障「第一层吃完钥匙、重选塔进来钥匙归零」：钥匙是跨塔的随身物，
+            // 重进塔（立誓页带 carry）时必须继承上一局剩下的那几把；首次开局 / 每日一塔不传，
+            // 仍是 1 黄 0 红。血攻防按新塔 start 重置是多塔成长的既定曲线，不动。
+            keys: opts && opts.keepKeys ? { y: Math.max(0, opts.keepKeys.y | 0), r: Math.max(0, opts.keepKeys.r | 0) } : { y: 1, r: 0 },
             maps: floorMaps(),
             over: false,
             won: false,
@@ -7646,10 +7656,8 @@
             const aside = map[n.aside[1]] && map[n.aside[1]][n.aside[0]];
             if (at !== n.ch && aside !== n.ch) return;
             if (s.flags[n.flag]) {
-              if (at === n.ch) {
-                map[n.at[1]][n.at[0]] = ".";
-                map[n.aside[1]][n.aside[0]] = n.ch;
-              }
+              if (at === n.ch) map[n.at[1]][n.at[0]] = ".";
+              if (aside === n.ch) map[n.aside[1]][n.aside[0]] = ".";
             } else if (aside === n.ch) {
               map[n.aside[1]][n.aside[0]] = ".";
               map[n.at[1]][n.at[0]] = n.ch;
@@ -7663,10 +7671,10 @@
           const map = useMap(s.maps[n.floor]);
           if (!map[n.at[1]] || map[n.at[1]][n.at[0]] !== n.ch) return null;
           map[n.at[1]][n.at[0]] = ".";
-          map[n.aside[1]][n.aside[0]] = n.ch;
+          if (map[n.aside[1]] && map[n.aside[1]][n.aside[0]] === n.ch) map[n.aside[1]][n.aside[0]] = ".";
           s.flags[n.flag] = true;
           save();
-          return { id: n.id, from: n.at.slice(), to: n.aside.slice() };
+          return { id: n.id, from: n.at.slice(), to: null };
         }
         function beginFloor() {
           if (!s) return;
@@ -9492,34 +9500,24 @@
             edge = "#161b23";
             deep = "#526277";
           }
-          const G = Math.max(2, TILE * 0.09);
+          const G = Math.max(1, TILE * 0.035);
           const bx = px + G * 0.5, by = py + G * 0.5;
           const bw = TILE - G, bh = TILE - G;
           ctx.fillStyle = edge;
           ctx.fillRect(px, py, TILE, TILE);
           ctx.fillStyle = deep;
           ctx.fillRect(bx, by, bw, bh);
-          const bevel = Math.max(1.5, TILE * 0.085);
           ctx.fillStyle = face2;
           ctx.fillRect(bx, by, bw, bh);
-          ctx.fillStyle = "rgba(255,255,255,0.16)";
+          const bevel = Math.max(1.5, TILE * 0.075);
+          ctx.fillStyle = "rgba(255,255,255,0.14)";
           ctx.fillRect(bx, by, bw, bevel);
-          ctx.fillStyle = "rgba(255,255,255,0.07)";
+          ctx.fillStyle = "rgba(255,255,255,0.06)";
           ctx.fillRect(bx, by, bevel, bh);
-          ctx.fillStyle = "rgba(0,0,0,0.42)";
+          ctx.fillStyle = "rgba(0,0,0,0.34)";
           ctx.fillRect(bx, by + bh - bevel, bw, bevel);
-          ctx.fillStyle = "rgba(0,0,0,0.28)";
-          ctx.fillRect(bx + bw - bevel, by, bevel, bh);
-          const rowFlip = (x + y) % 2 === 0;
-          const inner = { mx: bw * 0.14, my: bh * 0.16, mw: bw * 0.72, mh: bh * 0.3 };
           ctx.fillStyle = "rgba(0,0,0,0.22)";
-          if (rowFlip) {
-            ctx.fillRect(bx + inner.mx + bw * 0.12, by + inner.my, inner.mw * 0.5, inner.mh);
-            ctx.fillRect(bx + inner.mx, by + inner.my + inner.mh + 1.5, inner.mw, inner.mh);
-          } else {
-            ctx.fillRect(bx + inner.mx, by + inner.my, inner.mw, inner.mh);
-            ctx.fillRect(bx + inner.mx + bw * 0.12, by + inner.my + inner.mh + 1.5, inner.mw * 0.5, inner.mh);
-          }
+          ctx.fillRect(bx + bw - bevel, by, bevel, bh);
           if (mat === "iron") {
             ctx.strokeStyle = "rgba(0,0,0,0.46)";
             ctx.lineWidth = 1;
@@ -19494,7 +19492,12 @@
           Sound.play("choose");
           vibrate([8, 14, 8]);
           flashVow(id);
-          startGame(id, pendingTower ? { tower: pendingTower, carry: true } : void 0);
+          const prevKeys = (Engine2.state() || {}).keys;
+          startGame(id, pendingTower ? {
+            tower: pendingTower,
+            carry: true,
+            keepKeys: prevKeys ? { y: prevKeys.y, r: prevKeys.r } : void 0
+          } : void 0);
         }
         function startGame(vow, opts) {
           Engine2.newGame(vow, opts);

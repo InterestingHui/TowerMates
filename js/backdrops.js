@@ -744,7 +744,7 @@
   // 换一张 assets/cg/dawn.webp 指纹不变 ⇒ 老玩家浏览器继续用旧图（结局那张已经换过一次了）。
   // 源码里是 'dev'，publish 那份由 tools/sync-publish.js 换成 assets/cg 的内容指纹——
   // 换图即换 URL，不靠人记得 bump。所有出图口子都必须走 cgSrc，别直接拼 IMG[k]。
-  const ASSET_V = '7ad9b949';
+  const ASSET_V = '7a04c3ca';
   // 2026-11-29：线上网关按 `sharecode` 放行静态资源，而 <img>/背景图是独立请求，
   // 不会继承页面 URL 的 query —— 于是每张 CG 都被 403，页面一直回落到矢量兜底图，
   // 玩家看到的「CG 没换」其实是「CG 根本没加载」。分享链接的凭证要手动带进每一张图。
