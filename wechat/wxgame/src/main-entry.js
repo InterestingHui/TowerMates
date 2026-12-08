@@ -622,6 +622,9 @@ function paintOverlays() {
   } else if (cur === 'boardOverlay') {
     _towerHitboxes = []; _vowHitboxes = [];
     paintBoardScreen(ctx, w, h);
+  } else if (cur === 'resetConfirmOverlay') {
+    _towerHitboxes = []; _vowHitboxes = [];
+    paintConfirmScreen(ctx, w, h);
   } else {
     _towerHitboxes = []; _vowHitboxes = [];
     paintGenericOverlay(ctx, w, h, cur);
@@ -999,8 +1002,13 @@ function imgOf(src) {
 function paintGenericOverlay(ctx, w, h, id) {
   const items = SCREENS[id] || [];
   const isAny = !!ANYTAP[id];
-  ctx.fillStyle = isAny ? 'rgba(4,6,10,0.72)' : 'rgba(4,6,10,0.92)';
-  ctx.fillRect(0, 0, w, h);
+  // 有背景幕的屏（对白/Boss 亮相/战斗）：先把 CG 铺满，否则整屏黑（用户两张截图都是这个问题）
+  const hasScene = id === 'dialogOverlay' || id === 'bossIntroOverlay' || id === 'battleScene';
+  if (hasScene) paintSceneBackdrop(ctx, w, h);
+  if (!hasScene) {
+    ctx.fillStyle = isAny ? 'rgba(4,6,10,0.72)' : 'rgba(4,6,10,0.92)';
+    ctx.fillRect(0, 0, w, h);
+  }
   _ovHitboxes = [];
 
   const padX = 12;
@@ -1327,6 +1335,129 @@ function paintBoardScreen(ctx, w, h) {
   ctx.font = '600 12.5px sans-serif';
   ctx.fillText('关闭', bx + bw / 2, cbtnY + 22);
   _ovHitboxes.push({ id: 'boardClose', x: bx + (bw - cw) / 2, y: cbtnY, w: cw, h: 34 });
+  ctx.textAlign = 'left';
+}
+
+// ---------- 对白/战斗的背景幕 ----------
+// H5 的 #dlgScene 是一段内联 SVG（矢量底图）+ 可选 .bd-shot（CG 位图）。canvas 里 SVG 渲染不了，
+// 所以取 CG 那张位图铺满；没有 CG 的纯矢量场景退成一层渐变，至少不是纯黑。
+function paintSceneBackdrop(ctx, w, h) {
+  const box = _ov('dlgScene') || _ov('biScene') || _ov('bsScene');
+  let url = '';
+  if (box) {
+    const mm = /url\(["']?([^"')]+)/.exec(String(box.innerHTML || ''));
+    if (mm) url = mm[1];
+    if (!url) {
+      const styleBg = String(((box.style && box.style.backgroundImage) || ''));
+      const m2 = /url\(["']?([^"')]+)/.exec(styleBg);
+      if (m2) url = m2[1];
+    }
+  }
+  // 兜底渐变：从塔顶的冷灰到谷底的墨黑
+  const g0 = ctx.createLinearGradient(0, 0, 0, h);
+  g0.addColorStop(0, '#141a24');
+  g0.addColorStop(0.55, '#0b0f16');
+  g0.addColorStop(1, '#05070b');
+  ctx.fillStyle = g0;
+  ctx.fillRect(0, 0, w, h);
+
+  if (!url) return false;
+  const im = imgOf(url);
+  if (!im || !im.width) return false;
+  // cover：铺满整屏，不拉伸
+  const s = Math.max(w / im.width, h / im.height);
+  const dw = im.width * s, dh = im.height * s;
+  try { ctx.drawImage(im, (w - dw) / 2, (h - dh) / 2, dw, dh); } catch (e) { return false; }
+  // 压暗：下三分之一要留给对话框
+  const g1 = ctx.createLinearGradient(0, h * 0.28, 0, h);
+  g1.addColorStop(0, 'rgba(4,6,10,0)');
+  g1.addColorStop(0.55, 'rgba(4,6,10,0.55)');
+  g1.addColorStop(1, 'rgba(4,6,10,0.86)');
+  ctx.fillStyle = g1;
+  ctx.fillRect(0, 0, w, h);
+  return true;
+}
+
+// ---------- 二次确认（重置这一局）----------
+// 通用竖排版式放在这种小弹窗上很难看：面板拉满一屏、按钮挤在角上。
+// 这里单独画一张居中的小卡片。
+function paintConfirmScreen(ctx, w, h) {
+  const box = _ov('resetConfirmOverlay');
+  const stub = (sel, dflt) => {
+    const m = box && box._classStubs && box._classStubs.get(sel);
+    const t = m ? String(m.textContent || '').trim() : '';
+    return t || dflt;
+  };
+  const emoji = stub('.rc-emoji', '🗘');
+  const title = stub('.rc-title', '重置这一局？');
+  const text = stub('.rc-text', '放弃当前进度，从立誓重新开始。');
+
+  ctx.fillStyle = 'rgba(4,6,10,0.86)';
+  ctx.fillRect(0, 0, w, h);
+  _ovHitboxes = [];
+
+  const cw = Math.min(340, w - 56);
+  const textLines = (function () {
+    ctx.font = '12.5px sans-serif';
+    return wrapText(ctx, text, cw - 40, 4);
+  })();
+  const ch = 118 + textLines.length * 19 + 54;
+  const cx = (w - cw) / 2;
+  const cy = Math.max(80, (h - ch) / 2);
+
+  ctx.fillStyle = 'rgba(16,19,26,0.98)';
+  _roundRect(ctx, cx, cy, cw, ch, 18); ctx.fill();
+  ctx.strokeStyle = 'rgba(232,196,106,0.26)'; ctx.lineWidth = 1;
+  _roundRect(ctx, cx + 0.5, cy + 0.5, cw - 1, ch - 1, 18); ctx.stroke();
+
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'alphabetic';
+  // 图标自己画：emoji 在部分机型上是缺字方框（.rc-emoji 里那个 🗘 在真机上就会变「()」）
+  ctx.save();
+  ctx.translate(cx + cw / 2, cy + 42);
+  ctx.strokeStyle = '#e8c46a';
+  ctx.fillStyle = '#e8c46a';
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.arc(0, 0, 12, Math.PI * 0.35, Math.PI * 1.85);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(9.5, -10.5);
+  ctx.lineTo(15.5, -4.5);
+  ctx.lineTo(7.5, -2);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+
+  ctx.font = '700 16px sans-serif';
+  ctx.fillStyle = '#f2e6c8';
+  ctx.fillText(title, cx + cw / 2, cy + 82);
+
+  ctx.font = '12.5px sans-serif';
+  ctx.fillStyle = '#9aa3b5';
+  textLines.forEach((ln, i) => ctx.fillText(ln, cx + cw / 2, cy + 108 + i * 19));
+
+  // 两个按钮并排：左取消（描边），右确认（暗红实底）
+  const by = cy + ch - 46;
+  const gap = 10;
+  const bw2 = (cw - 40 - gap) / 2;
+  const x1 = cx + 20, x2 = x1 + bw2 + gap;
+  ctx.fillStyle = 'rgba(255,255,255,0.04)';
+  _roundRect(ctx, x1, by, bw2, 36, 10); ctx.fill();
+  ctx.strokeStyle = 'rgba(232,196,106,0.3)';
+  _roundRect(ctx, x1 + 0.5, by + 0.5, bw2 - 1, 35, 10); ctx.stroke();
+  ctx.fillStyle = '#cfd6e2';
+  ctx.font = '600 13px sans-serif';
+  ctx.fillText('取消', x1 + bw2 / 2, by + 23);
+  _ovHitboxes.push({ id: 'resetCancel', x: x1, y: by, w: bw2, h: 36 });
+
+  ctx.fillStyle = 'rgba(180,64,64,0.22)';
+  _roundRect(ctx, x2, by, bw2, 36, 10); ctx.fill();
+  ctx.strokeStyle = 'rgba(226,106,106,0.55)';
+  _roundRect(ctx, x2 + 0.5, by + 0.5, bw2 - 1, 35, 10); ctx.stroke();
+  ctx.fillStyle = '#ffb8b8';
+  ctx.fillText('确认重置', x2 + bw2 / 2, by + 23);
+  _ovHitboxes.push({ id: 'resetConfirm', x: x2, y: by, w: bw2, h: 36 });
   ctx.textAlign = 'left';
 }
 
