@@ -4979,13 +4979,37 @@
 
   // ---------- 点击寻路 ----------
   let walkTimer = null;
+  // 正在自动行走时的目标（点击寻路/点怪/选路三种入口共用）：教学 NPC 把人拦下时，
+  // 对白读完、路让开了，从当前格重新寻路续走这个目标——玩家不必再点一次（2026-12-08 用户报障
+  // 「路中间有 NPC 就断路」）。任何手动输入（按键/再点击/拖动）都会 stopWalk 清掉它。
+  let walkGoal = null;
   function stopWalk() {
     if (walkTimer) { clearTimeout(walkTimer); walkTimer = null; }
+    walkGoal = null;
     Renderer.setTarget(null);
+    // 路线预览一并收起（touch.js 的 clearPreview 同口径）
+    if (typeof Renderer.setRoutePreview === 'function') Renderer.setRoutePreview(null);
   }
-  function walkAlong(path, tx, ty, through) {
+  // NPC 对白收尾回调：路已让开，从人现在站的格子重算到原目标的最短路接着走。
+  function resumeWalkIfAny() {
+    const g = walkGoal;
+    if (!g) return;
+    walkGoal = null;
+    const s = Engine.state();
+    if (!s || s.over || s.won) return;
+    if (s.x === g.x && s.y === g.y) return; // 已经到了
+    clickMove(g.x, g.y);
+  }
+  function walkAlong(path, tx, ty, through, cells) {
     if (!path || !path.length) return;
     Renderer.setTarget(tx, ty);
+    walkGoal = { x: tx, y: ty };
+    // 点击寻路的路线预览（2026-12-08 用户报「移动漂移不按路径走」）：把完整格子序列交给
+    // 渲染层逐帧画点串——玩家点下去立刻看得见「会经过哪些格」，走到即灭。选路圆盘（touch.js）
+    // 用的同一通道，pad:false＝只画点串不画圆盘。cells 缺省（键盘/拖动入口）不画。
+    if (cells && cells.length && typeof Renderer.setRoutePreview === 'function') {
+      Renderer.setRoutePreview({ pad: false, cells: [{ pts: cells.slice(), start: performance.now() }], hotIdx: 0 });
+    }
     let i = 0;
     const step = () => {
       walkTimer = null;
@@ -5008,11 +5032,17 @@
       const py0 = s0 ? s0.y : -1;
       act(dx, dy);
       const s1 = Engine.state();
+      // 撞上教学 NPC：act 返回后对白已弹（dialogOverlay.show）。walkGoal 保留——
+      // 对白读完让路后 resumeWalkIfAny 会从当前格重算剩余路程；这里只是停住脚步等对白。
       if (!s1 || s1.over || s1.won || battleBusy ||
           el.dialogOverlay.classList.contains('show') || shopOpen ||
           el.codexOverlay.classList.contains('show') || s1.floor !== floor0 ||
           (s1.x === px0 && s1.y === py0)) {
-        stopWalk();
+        // 人没动 + 没弹对白 + 没进战斗 = 真被挡死（如 NPC 已让路又被别的挡住）：放弃目标
+        const npcBlock = s1 && el.dialogOverlay.classList.contains('show') && !battleBusy;
+        if (!npcBlock) walkGoal = null;
+        if (walkTimer) { clearTimeout(walkTimer); walkTimer = null; }
+        if (!npcBlock) Renderer.setTarget(null);
         return;
       }
       walkTimer = setTimeout(step, walkMs(105));
@@ -5125,8 +5155,38 @@
     }
     const ch = Engine.tile(cx, cy);
     if (D.monsters[ch]) { clickMonster(cx, cy); return; }
+    // 剧情 NPC（`&`）站在路上：直接寻路到它跟前停步、保留目标——对白读完让路后
+    // resumeWalkIfAny 自动续走剩下的路（2026-12-08 用户报障「路中间有 NPC 不重算」）。
+    // 引擎寻路已把 `&` 当墙（passableForPath），这里只需「走到他近旁 + 撞上去说话」：
+    // 四邻里挑一个能站且离玩家最近的格走过去；最后一格是 NPC 时通过 through 分支开对话。
+    if (ch === '&') {
+      let best = null;
+      [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([ox, oy]) => {
+        const p = Engine.pathTo(cx + ox, cy + oy);
+        if (p && p.length && (!best || p.length < best.path.length)) {
+          best = { path: p, x: cx + ox, y: cy + oy };
+        }
+      });
+      if (best) {
+        stopWalk();
+        Renderer.setTarget(cx, cy);       // 目标标记仍指向他：走近了能认出「是他挡着」
+        // 末步从近旁格撞向 NPC：walkAlong 的 act 会触发 npc 分支（弹对白），walkGoal 保留
+        walkAlong(best.path.concat([[cx - best.x, cy - best.y]]), cx, cy);
+        return;
+      }
+      warn('走不过去');
+      return;
+    }
     const path = Engine.pathTo(cx, cy);
-    if (path) { stopWalk(); walkAlong(path, cx, cy); return; }
+    if (path) {
+      stopWalk();
+      // 完整格子序列给路线预览：起点是当前格，逐步叠 path 的方向
+      const cells = [[s.x, s.y]];
+      let px = s.x, py = s.y;
+      for (const [dx, dy] of path) { px += dx; py += dy; cells.push([px, py]); }
+      walkAlong(path, cx, cy, false, cells);
+      return;
+    }
     // 被怪物截断的路线：沿"怪物可通行"的路径走到它跟前，撞上去开打
     const through = Engine.pathThrough(cx, cy);
     if (through && through.length) {
@@ -5215,7 +5275,7 @@
     if (!s.flags['towerEntered_' + twHere.id]) {
       s.flags['towerEntered_' + twHere.id] = true;
       Engine.save();
-      // 首局不播（标记照置，免得下一层才突然弹出来）：前 3 分钟已有「序章 4 屏 + 薇洛首屏」
+      // 首局不播（标记照置，免得下一层才突然弹出来）：前 3 分钟已有「序章 4 屏 + 道心教学对白」
       // 两处挡屏对白，第三处就顶破「教学弹窗 ≤2」的硬上限（`pace-audit` 实测 1–3 转红）。
       // 而这段讲的是三道门的由来，对第二局起的回头玩家更有用。
       if (!isFirstRun() && twHere.enter && S[twHere.enter]) { playStory(twHere.enter); return; }
@@ -5538,8 +5598,9 @@
         break;
       }
       case 'npc': {
-        // 长公主薇洛（2026-11-30）：第一次撞上她 = 整段教学；说完她把 `&` 从道心挪进凹龛。
-        // 之后在凹龛里再撞到，只留一句她自己的口气，不再重复教学。
+        // 第 1 层的教学人（2026-12-08 起是老者，原薇洛；data.js npcs[0].name 是唯一真源）：
+        // 第一次撞上他 = 整段教学；说完他把 `&` 从道心让开（npcStepAside 直接离场，返回 to=null）。
+        // 之后在原地再撞到（该格已清空不会再触发；这分支主要防旧档边界），只留一句他自己的口气。
         const npc = D.npcOn ? D.npcOn(s.floor) : null;
         if (!npc) break;
         const first = !s.flags[npc.flag];
@@ -5547,8 +5608,12 @@
           const r = Engine.npcStepAside(npc.id);
           if (!r) return;
           Sound.play('door');
-          Renderer.flashTile(r.to[0], r.to[1], 'rgba(255,224,176,0.34)', 420);
-          log('薇洛侧过身，退进墙上的凹龛。窄道通了。', 'gold');
+          // r.to 恒为 null（2026-12-08 起人直接离场不落凹龛）：闪光落在道心那一格，
+          // 老代码写 r.to[0] 会在 null 上取下标直接抛错，让路回调整条中断。
+          Renderer.flashTile(r.from[0], r.from[1], 'rgba(255,224,176,0.34)', 420);
+          log(npc.name + '提着灯侧过身，退进墙上的窄缝。窄道通了。', 'gold');
+          // 教学对白读完、路让开了：如果这次撞人是点击寻路的一步，续完剩下的行程（见 walkAlong）
+          resumeWalkIfAny();
         } : null, null, null, { inmap: true });
         break;
       }

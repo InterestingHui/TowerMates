@@ -228,7 +228,11 @@
     const t = towerById(id);
     const b = markBonus();
     s.floor = t.floors[0];
-    s.hp = s.maxHp = t.start.maxHp + b.maxHp;
+    // 2026-12-08 用户：「一登场就满血，出门却必经血包又喝不了」。开局带该塔的 start.hp
+    // （= 上限 −2 的微伤）：进门第一瓶血真的喝得掉，血包不是摆设。印记只加上限，
+    // 血量按新上限同步留 2 点伤，四塔同一条规则。
+    s.maxHp = t.start.maxHp + b.maxHp;
+    s.hp = Math.max(1, s.maxHp - (t.start.maxHp - t.start.hp));
     s.atk = t.start.atk + b.atk;
     s.def = t.start.def + b.def;
     s.gold = 0; s.exp = 0; s.level = 1;
@@ -1577,7 +1581,9 @@
       const b = markBonus();
       s.atk = t.start.atk + b.atk;
       s.def = t.start.def + b.def;
-      s.hp = s.maxHp = t.start.maxHp + b.maxHp;
+      // 与 enterTower 同一条（2026-12-08）：开局带 start 的 2 点微伤，血包进门就喝得掉
+      s.maxHp = t.start.maxHp + b.maxHp;
+      s.hp = Math.max(1, s.maxHp - (t.start.maxHp - t.start.hp));
       s.gold = 0; s.exp = 0; s.level = 1;
       s.keys = { y: t.main ? 1 : 0, r: 0 };
       s.flags.hasBlock = false;
@@ -1585,7 +1591,7 @@
       Object.keys(s.flags).forEach((k) => {
         if (k.indexOf('relic_') === 0 || k.indexOf('buy_') === 0) delete s.flags[k];
       });
-      // 与 enterTower 同一条：换塔＝满血重来，上一座塔的血线读数作废（见 changeFloor 顶部）
+      // 与 enterTower 同一条：换塔＝按塔开局重来，上一座塔的血线读数作废（见 changeFloor 顶部）
       s.flags.hpT = [];
       // 该塔的地图整份重置（上一次来打掉的怪不该留在这个世界里）
       t.floors.forEach((fi) => {
@@ -2290,6 +2296,10 @@
     if (D.monsters[ch]) return false;
     // 商店会弹全屏遮罩并打断自动寻路：只许玩家主动点它，路过一律绕开
     if (ch === 'M') return false;
+    // 剧情 NPC（`&`）是硬障碍（2026-12-08 用户报障「路中间有 NPC 不重算」）：
+    // 他站的那格必须当墙，寻路才会在他跟前停步/绕行，而不是把他的格子排进最短路里。
+    // NPC 撞上去说话由 tryMove 的 `&` 分支处理，寻路只负责「别穿过他」。
+    if (ch === '&') return false;
     if (ch === 'y' || ch === 'r') return s.keys[ch] > 0;
     if (ch === 'u' || ch === 'n') return false;
     return true;
@@ -2301,6 +2311,7 @@
     if (tx === s.x && ty === s.y) return [];
     const targetCh = tile(tx, ty);
     if (targetCh === '#' || targetCh === '!' || D.monsters[targetCh]) return null;
+    if (targetCh === '&') return null;   // NPC 格不可作为寻路目标（撞他说话走 clickMove 的 NPC 分支）
     if ((targetCh === 'y' || targetCh === 'r') && s.keys[targetCh] <= 0) return null;
 
     const prev = new Map();
@@ -2421,6 +2432,7 @@
     if (tx === s.x && ty === s.y) return { junction: null, up: null, down: null, left: null, right: null };
     const targetCh = tile(tx, ty);
     if (targetCh === '#' || targetCh === '!' || D.monsters[targetCh]) return null;
+    if (targetCh === '&') return null;   // NPC 格不可作为选路目标（与 pathTo 同口径）
     if ((targetCh === 'y' || targetCh === 'r') && s.keys[targetCh] <= 0) return null;
 
     // BFS 距离场：从玩家出发

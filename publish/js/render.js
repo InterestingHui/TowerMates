@@ -72,7 +72,7 @@
     if (window.requestIdleCallback) window.requestIdleCallback(warmMid, { timeout: 6000 });
     else setTimeout(warmMid, 3500);
     loadHeroBitmap();         // 主角同管线，未就绪时同样回退路径剪影
-    loadSisterBitmap();       // 长公主同管线（2026-12-04）
+    loadElderBitmap();        // 教学老者同管线（2026-12-08 换人）
     // 七张 Boss 图标一共 60KB 上下，一次拉完：它们出现在「玩家已经走到这一层」的时刻，
     // 那时候再发请求就是「Boss 先是个黑影、半秒后才变成铁门」（2026-12-04 换了位图之后的坑）。
     try { Object.keys(BOSS_ART).forEach((ch) => bossBmp(ch)); } catch (e) {}
@@ -335,7 +335,6 @@
   function drawWall(px, py, x, y) {
     const paint = paintOf(lastFloor);
     const mat = (paint && paint.wall) || lookOf(lastFloor).wall;
-    const plates = mat === 'iron';           // 铁板墙：不画砖缝，画拼板与铆钉
     const h = hash(x, y);
     let face = C.stone, edge = '#1b2130', deep = C.stone2;
     if (mat === 'brick') { face = '#33405a'; edge = '#141b26'; deep = '#3d4c68'; }
@@ -374,18 +373,21 @@
     ctx.fillRect(bx + bw - bevel, by, bevel, bh);
 
     // 5) 材质细节（齿塔三套）：一张墙就能读出「这是哪座塔」
+    // 2026-12-08 用户再报「还是从中间分开、像门」：iron 的中央竖拼缝 + 四角铆钉是门板语言
+    // （两扇并排的门），不是墙。铁板墙改成**横向层叠板**：每格一或两条水平层缝（按 h 抖动），
+    // 层缝错开竖向对齐，铆钉只钉在层缝上——竖向没有任何通长线，就读不成门了。
     if (mat === 'iron') {
-      // 竖拼缝 + 四颗铆钉 + 顺着缝往下淌的锈迹
-      ctx.strokeStyle = 'rgba(0,0,0,0.46)';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(bx + bw * 0.5, by + bevel);
-      ctx.lineTo(bx + bw * 0.5, by + bh - bevel);
-      ctx.stroke();
+      // 横向层缝：一格一条（上 1/3 或下 1/3，按 h 抖），占满格宽
+      const seamY = (h % 2 === 0) ? by + bh * 0.34 : by + bh * 0.66;
+      ctx.fillStyle = 'rgba(0,0,0,0.4)';
+      ctx.fillRect(bx, seamY, bw, Math.max(1, TILE * 0.03));
+      ctx.fillStyle = 'rgba(255,235,205,0.07)';       // 层缝下沿一线受光：板有厚度
+      ctx.fillRect(bx, seamY + Math.max(1, TILE * 0.03), bw, 1);
+      // 铆钉只钉在层缝两端（竖向不成列、四角不成框）
       ctx.fillStyle = 'rgba(16, 12, 9, 0.8)';
-      [[0.2, 0.18], [0.8, 0.18], [0.2, 0.82], [0.8, 0.82]].forEach(([rx, ry]) => {
+      [0.16, 0.84].forEach((rx) => {
         ctx.beginPath();
-        ctx.arc(bx + bw * rx, by + bh * ry, Math.max(1, TILE * 0.045), 0, Math.PI * 2);
+        ctx.arc(bx + bw * rx, seamY + TILE * 0.015, Math.max(1, TILE * 0.035), 0, Math.PI * 2);
         ctx.fill();
       });
       if (h % 3 === 0) {
@@ -1804,7 +1806,7 @@
   // 位图指纹（2026-12-01）：换成 bitmap 之后，`assets/minions/*.webp` 是**裸路径**——
   // 换一张主角图标，老玩家浏览器照用缓存里的旧图，等于没换。这个值由 tools/sync-publish.js
   // 按目录内容指纹重写，源码里是 'dev'（与 PT_V / ASSET_V 同一套路）。
-  const MIN_V = '191d4189';
+  const MIN_V = '18aaa41e';
   const MINION_BMP = {};
   // 只加载「这一档」的位图（2026-12-01 性能）：原来一次 new Image() 150 张（25 只 × 3 档 × 深浅），
   // 而 `pickMinionBmp` 只按当前档位取图；档位由 `bmpTier()` 按**设备像素**（TILE×dpr）算——
@@ -2297,19 +2299,18 @@
     HERO_BMP.sm = mk('assets/minions/HERO_32.webp');
   }
 
-  // 长公主位图（2026-12-04 用户「她的地图图标还是太丑」）：她此前是棋盘上唯一还用 Canvas
-  // 手绘剪影的角色，和 25 只小怪 + 主角的扁平矢量图标不是一套东西。走同一条管线：
-  // tools/minion-vector.js 出图（品红底）→ minion-bake.js 抠图烘 128/64/32。
-  // 造型锚点：长到腰的浅麦金长发 + 象牙长裙 + 酒红披肩 + 一杆高过头顶的长枪。
-  const SISTER_BMP = {};
-  let sisterBmpBooted = false;
-  function loadSisterBitmap() {
-    if (sisterBmpBooted) return;
-    sisterBmpBooted = true;
+  // 第 1 层教学 NPC 位图（2026-12-08 换人：薇洛 → 老者，用户口径「遇到打不过的怪，老者提示才合理」）。
+  // 走同一条管线：tools/minion-vector.js 出图（品红底）→ minion-bake-cel.js 抠图烘 128/64/32。
+  // 造型锚点：佝偻兜帽长袍 + 拄地长杖（唯一贯穿轮廓的竖线）+ 提灯的暖光（唯一的暖色块面）。
+  const ELDER_BMP = {};
+  let elderBmpBooted = false;
+  function loadElderBitmap() {
+    if (elderBmpBooted) return;
+    elderBmpBooted = true;
     const mk = (src) => { const im = new Image(); im.src = src + '?v=' + MIN_V; return im; };
-    SISTER_BMP.big = mk('assets/minions/SISTER_128.webp');
-    SISTER_BMP.mid = mk('assets/minions/SISTER_64.webp');
-    SISTER_BMP.sm = mk('assets/minions/SISTER_32.webp');
+    ELDER_BMP.big = mk('assets/minions/ELDER_128.webp');
+    ELDER_BMP.mid = mk('assets/minions/ELDER_64.webp');
+    ELDER_BMP.sm = mk('assets/minions/ELDER_32.webp');
   }
 
   function drawPlayerBmp(img, px, py, t) {
@@ -2546,8 +2547,8 @@
     ctx.restore();
   }
 
-  // 凹龛（2026-12-04 用户报障「公主姐姐对话完之后站在墙的背景上」）：
-  // 薇洛说完话会退进墙里挖出来的一格（data.js 的 npcs.aside）。那格三面是墙，
+  // 凹龛（2026-12-04 用户报障「对话完之后站在墙的背景上」）：
+  // 教学人说完话退进墙里挖出来的一格（data.js 的 npcs.aside）。那格三面是墙，
   // drawAO 对每面墙压掉 0.42 格 × 0.55 黑 ⇒ 整格几乎全黑，玩家读成「她被塞进墙里」。
   // 判据用「四邻至少 3 面墙」，不认坐标——换布局时不用跟着改。
   function nicheAt(map, x, y) {
@@ -2580,46 +2581,43 @@
     ctx.stroke();
   }
 
-  // 长公主薇洛（2026-11-30）：棋盘上的剧情 NPC，不是怪。
-  // 与勇者必须 30px 下两两可分——勇者是歪尖兜帽 + 斜挎短剑 + 金瞳；
-  // 她是**没有兜帽**的长发、一侧垂到腰、手边立着一杆比她高的长枪（唯一贯穿头顶的竖线）。
-  // 光是暖象牙而不是勇者的烛金：两人都是活人，但她不是这局的主角。
-  const SISTER_LIGHT = ['#ffe0b0', 'rgba(255,224,176,'];
-  function drawSister(px, py, t) {
+  // 第 1 层教学 NPC（2026-12-08 换人：老者，原薇洛）：棋盘上的剧情 NPC，不是怪。
+  // 与勇者必须 30px 下两两可分——勇者是露脸短发 + 斜挎短剑 + 金瞳、挺拔；
+  // 老者是**佝偻**的兜帽长袍 + 拄地长杖（唯一贯穿头顶的竖线）+ 手里一盏提灯（唯一的暖色块面）。
+  // 光是魂青而不是勇者的烛金：他的灯芯是暖的，人不是——幽灵不该发体温。
+  const ELDER_LIGHT = ['#bfe4ff', 'rgba(191,228,255,'];
+  function drawElder(px, py, t) {
     const cx = px + TILE / 2;
     const cy = py + TILE / 2;
     const s = TILE / 48;
-    const SL = SISTER_LIGHT;
+    const EL = ELDER_LIGHT;
     const ink = '#0b0e16';
     const bob = Math.sin(t / 620 + px * 0.05) * 0.7;
 
     groundShadow(px, py, TILE * 0.3, 0.4);
-    // 友军环：整圈、暖象牙、慢呼吸——与 Boss 的红色威胁环是两套语言
+    // 友军环：整圈、魂青、慢呼吸——与 Boss 的红色威胁环是两套语言
     const p = 0.86 + Math.sin(t / 700) * 0.14;
-    ctx.strokeStyle = 'rgba(255,224,176,' + (0.18 + p * 0.18).toFixed(2) + ')';
+    ctx.strokeStyle = 'rgba(159,216,255,' + (0.18 + p * 0.18).toFixed(2) + ')';
     ctx.lineWidth = 1.2;
     ctx.beginPath();
     ctx.ellipse(cx, py + TILE * 0.84, TILE * 0.32 * p, TILE * 0.12 * p, 0, 0, Math.PI * 2);
     ctx.stroke();
-    // 身后一层很淡的暖光，把她从暗墙上剥出来（不是威胁光）
-    // 2026-12-01 用户报障「一開始没看到她的图标」：原来 0.16 的暖光在锈塔的棕石板上等于没有，
-    // 10 格之外的她在首屏就是一根深蓝柱子。提到 0.26，并让她脚下那圈友军环也亮一档。
+    // 身后一层很淡的冷光，把他从暗墙上剥出来；灯芯的暖光只落在灯那一小块
     const hg = ctx.createRadialGradient(cx, py + TILE * 0.44, 1, cx, py + TILE * 0.44, TILE * 0.62);
-    hg.addColorStop(0, 'rgba(255,224,176,0.26)');
-    hg.addColorStop(0.55, 'rgba(255,224,176,0.10)');
-    hg.addColorStop(1, 'rgba(255,224,176,0)');
+    hg.addColorStop(0, 'rgba(159,216,255,0.22)');
+    hg.addColorStop(0.55, 'rgba(159,216,255,0.08)');
+    hg.addColorStop(1, 'rgba(159,216,255,0)');
     ctx.fillStyle = hg;
     ctx.fillRect(px - TILE * 0.12, py - TILE * 0.12, TILE * 1.24, TILE * 1.24);
 
-    // 位图优先（2026-12-04）：和小怪/主角同一套扁平矢量图标；未就绪时退回下面的手绘剪影。
-    const sImg = pickMinionBmp(SISTER_BMP, false);
-    if (sImg) {
-      // 她的位图 bbox 瘦高（345×821），按 0.96 画出来比主角矮一截；放到 1.14 才和主角同高
-      const sSize = TILE * 1.14;
+    // 位图优先（同小怪/主角管线）；未就绪时退回下面的手绘剪影
+    const eImg = pickMinionBmp(ELDER_BMP, false);
+    if (eImg) {
+      const eSize = TILE * 1.14;
       ctx.save();
       ctx.imageSmoothingQuality = 'high';
       ctx.translate(cx, cy + bob);
-      ctx.drawImage(sImg, -sSize / 2, -sSize / 2, sSize, sSize);
+      ctx.drawImage(eImg, -eSize / 2, -eSize / 2, eSize, eSize);
       ctx.restore();
       return;
     }
@@ -2628,17 +2626,14 @@
     ctx.translate(cx, cy + bob);
     ctx.scale(s, s);
 
-    // 长氅：肩到脚一整块，下摆三道开口（负空间，和勇者的短披区分）
-    // 2026-12-01：整块用纯黑时，她在 40px 格子上就是「一根立着的柱子」。
-    // 换成暖深褐（比墙深、比黑浅）并加宽下摆，让她先读成一个人，再靠长枪读成她。
-    const cloak = (g) => {
+    // 长袍：佝偻——肩线前倾，下摆拖地（负空间开衩与勇者的短披区分）
+    const robe = (g) => {
       ctx.beginPath();
-      ctx.moveTo(-12 - g, 15);
-      ctx.lineTo(-10.2 - g, 2);
-      ctx.quadraticCurveTo(-9 - g, -7, -5 - g, -10);
-      ctx.quadraticCurveTo(-2 - g, -12, 0, -12);
-      ctx.quadraticCurveTo(3 + g, -12, 5 + g, -10);
-      ctx.quadraticCurveTo(9 + g, -7, 10.2 + g, 2);
+      ctx.moveTo(-11 - g, 15);
+      ctx.quadraticCurveTo(-12 - g, 2, -9 - g, -5);
+      ctx.quadraticCurveTo(-7 - g, -11, -2 - g, -12);          // 前倾的兜帽顶
+      ctx.quadraticCurveTo(3 + g, -13, 6 + g, -8);             // 兜帽尖压向左前
+      ctx.quadraticCurveTo(10 + g, -3, 10.5 + g, 6);
       ctx.lineTo(12 + g, 15);
       ctx.lineTo(4.6 + g, 15);
       ctx.lineTo(2.8 + g, 10.8);
@@ -2647,145 +2642,86 @@
       ctx.closePath();
       ctx.fill();
     };
-    // 长发：从左肩垂到腰（她没有兜帽，这是 30px 下最快认出「不是勇者」的一条）
-    const hair = (g) => {
+    // 拄地长杖：比他高、立在地上，唯一贯穿头顶的竖线
+    const staff = () => {
+      ctx.strokeStyle = EL[1] + '0.8)';
+      ctx.lineWidth = 3.2;
+      ctx.lineCap = 'round';
       ctx.beginPath();
-      ctx.moveTo(-4.6 - g, -19);
-      ctx.quadraticCurveTo(-9.2 - g, -13, -8.2 - g, -2);
-      ctx.quadraticCurveTo(-7.6 - g, 4, -5.4 - g, 8.5);
-      ctx.lineTo(-2.5 - g, 7.4);
-      ctx.quadraticCurveTo(-4.1 - g, 0, -3.3 - g, -8);
-      ctx.quadraticCurveTo(-3 - g, -14.5, -1 + g, -18.5);
-      ctx.closePath();
-      ctx.fill();
+      ctx.moveTo(-8.2, 15); ctx.lineTo(-7.0, -22);
+      ctx.stroke();
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(-8.2, 15); ctx.lineTo(-7.0, -22);
+      ctx.stroke();
+      // 杖头弯钩
+      ctx.strokeStyle = EL[1] + '0.85)';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(-7.0, -22); ctx.quadraticCurveTo(-6.2, -25.6, -2.6, -25.2);
+      ctx.stroke();
     };
-    const head = (g) => {
+    // 提灯：挂在体侧膝高，暖光是他唯一「活」的部位
+    const lantern = () => {
+      const lx = 8.6, ly = 2.5;
+      const flick = 0.82 + Math.sin(t / 260) * 0.18;
+      // 灯的光晕
+      const lg = ctx.createRadialGradient(lx, ly, 1, lx, ly, 12);
+      lg.addColorStop(0, 'rgba(255,210,125,' + (0.5 * flick).toFixed(2) + ')');
+      lg.addColorStop(1, 'rgba(255,210,125,0)');
+      ctx.fillStyle = lg;
+      ctx.fillRect(lx - 12, ly - 12, 24, 24);
+      // 吊杆（手 → 灯顶）
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 1.4;
       ctx.beginPath();
-      ctx.ellipse(0, -16, 4.9 + g, 5.3 + g, 0, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.moveTo(5.4, -4.5); ctx.lineTo(lx, ly - 6.5);
+      ctx.stroke();
+      // 灯体：方框 + 顶盖 + 内芯
+      ctx.fillStyle = ink;
+      ctx.fillRect(lx - 3.4, ly - 6.5, 6.8, 9.5);
+      ctx.strokeStyle = EL[1] + '0.9)';
+      ctx.lineWidth = 1.1;
+      ctx.strokeRect(lx - 3.4, ly - 6.5, 6.8, 9.5);
+      ctx.fillStyle = 'rgba(255,214,130,' + (0.92 * flick).toFixed(2) + ')';
+      ctx.fillRect(lx - 1.9, ly - 4.4, 3.8, 5.4);
+      ctx.fillStyle = 'rgba(255,240,200,' + (0.95 * flick).toFixed(2) + ')';
+      ctx.fillRect(lx - 0.8, ly - 2.8, 1.6, 2.4);
     };
 
-    // ① 亮边底版（右上偏移 1.1）② 暖深褐本体（不是纯黑：纯黑在暗石板上会读成一片墙/一根柱子）
-    const inkW = '#221a15';
-    ctx.fillStyle = SL[1] + '0.8)';
-    ctx.save(); ctx.translate(1.1, -1.1); cloak(0); hair(0); head(0); ctx.restore();
+    // ① 亮边底版（右上偏移 1.1）② 暗青褐本体（魂族：比墙深、不是纯黑）
+    const inkW = '#16202b';
+    ctx.fillStyle = EL[1] + '0.8)';
+    ctx.save(); ctx.translate(1.1, -1.1); robe(0); ctx.restore();
     ctx.fillStyle = inkW;
-    cloak(0); head(0);
-    // 头发单独给一层深亚麻（不是勇者那种亮金，也不是袍子那种褐）：她是长公主，头发的「长」
-    // 是她在 40px 下唯一能和小怪分开的东西，纯暗色等于白画。
-    ctx.fillStyle = '#6b5334';
-    hair(0);
-    // 发丝走一遍亮边：她唯二的非对称记号（长发 + 长枪）里，头发在 40px 上最容易糊掉
-    ctx.strokeStyle = SL[1] + '0.55)';
-    ctx.lineWidth = 0.9;
-    ctx.lineJoin = 'round';
+    robe(0);
+    // 兜帽内的暗：脸是一个洞，只留两粒很静的冷光瞳（比勇者的金瞳低、更暗）
+    ctx.fillStyle = '#04060b';
     ctx.beginPath();
-    ctx.moveTo(-4.4, -18.4);
-    ctx.quadraticCurveTo(-8.2, -12, -7.4, -2);
-    ctx.quadraticCurveTo(-6.9, 4, -5.2, 7.6);
-    ctx.stroke();
-
-    // 脸洞 + 暖瞳（比勇者低半格、更静）
-    // 2026-12-01：原来脸洞是纯黑 #04060b，40px 格子上读成「黑洞里两点黄光」= 幽魂。
-    // 换成一点暗肤色，让她是「一个把脸藏在暗处的人」，不是「没有脸的东西」。
-    ctx.fillStyle = '#5c4030';
-    ctx.beginPath();
-    ctx.ellipse(0, -15.4, 3.3, 3.4, 0, 0, Math.PI * 2);
+    ctx.ellipse(-1.2, -9.4, 3.1, 3.3, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = SL[1] + '0.95)';
+    ctx.fillStyle = EL[1] + '0.9)';
     ctx.beginPath();
-    ctx.arc(-1.4, -15.6, 0.95, 0, Math.PI * 2);
-    ctx.arc(1.4, -15.6, 0.95, 0, Math.PI * 2);
+    ctx.arc(-2.3, -9.6, 0.85, 0, Math.PI * 2);
+    ctx.arc(0.1, -9.6, 0.85, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,0.55)';
-    ctx.beginPath();
-    ctx.arc(-1.4, -15.9, 0.34, 0, Math.PI * 2);
-    ctx.arc(1.4, -15.9, 0.34, 0, Math.PI * 2);
-    ctx.fill();
-
-    // 额上的细冠：一条横带 + 中央一颗小菱形（不是 Boss 的三尖冠）
-    ctx.strokeStyle = SL[1] + '0.9)';
-    ctx.lineWidth = 0.9;
-    ctx.beginPath();
-    ctx.moveTo(-4.6, -19.4);
-    ctx.quadraticCurveTo(0, -20.6, 4.6, -19.4);
-    ctx.stroke();
-    ctx.fillStyle = SL[1] + '0.95)';
-    ctx.beginPath();
-    ctx.moveTo(0, -21.4); ctx.lineTo(1.2, -20.1); ctx.lineTo(0, -18.9); ctx.lineTo(-1.2, -20.1);
-    ctx.closePath();
-    ctx.fill();
-
-    // 肩甲：右肩一块外挑的板（剪影多一个锐角，与勇者的软肩分开）
-    ctx.fillStyle = SL[1] + '0.7)';
-    ctx.beginPath();
-    ctx.moveTo(4.4, -10.6);
-    ctx.lineTo(9.4, -9.2);
-    ctx.lineTo(8.6, -5.2);
-    ctx.lineTo(4.2, -6.6);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = ink;
-    ctx.beginPath();
-    ctx.moveTo(5.2, -10.2);
-    ctx.lineTo(8.8, -9.1);
-    ctx.lineTo(8.2, -5.9);
-    ctx.lineTo(5, -7);
-    ctx.closePath();
-    ctx.fill();
-
-    // 领口一圈淡粉（薇拉的绣帕色）：姐妹关系的唯一颜色暗号
-    ctx.fillStyle = 'rgba(255,196,224,0.72)';
-    ctx.fillRect(-4.2, -11.4, 4.2, 1.5);
-
-    // 长枪：比她高、立在地上，唯一贯穿头顶的竖线
-    ctx.strokeStyle = SL[1] + '0.8)';
-    ctx.lineWidth = 3.4;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(7.4, 14); ctx.lineTo(7.4, -24);
-    ctx.stroke();
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(7.4, 14); ctx.lineTo(7.4, -24);
-    ctx.stroke();
-    // 枪头
-    ctx.fillStyle = SL[1] + '0.9)';
-    ctx.beginPath();
-    ctx.moveTo(7.4, -27.2);
-    ctx.lineTo(9.1, -23.6);
-    ctx.lineTo(7.4, -22.2);
-    ctx.lineTo(5.7, -23.6);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = ink;
-    ctx.beginPath();
-    ctx.moveTo(7.4, -26.3);
-    ctx.lineTo(8.4, -23.6);
-    ctx.lineTo(7.4, -22.8);
-    ctx.lineTo(6.4, -23.6);
-    ctx.closePath();
-    ctx.fill();
-    // 握枪的手
-    ctx.fillStyle = ink;
-    ctx.beginPath();
-    ctx.ellipse(7.2, -3.2, 1.5, 1.1, -0.2, 0, Math.PI * 2);
-    ctx.fill();
+    // 长杖画在袍后、灯画在最前：灯是他 40px 上的识别色
+    staff();
+    lantern();
 
     ctx.restore();
 
     // 还没说过话时，头顶挂一颗「可以聊」的气泡（2026-12-01 用户报障「一开始没看到她的对话」）。
-    // 她在暗色的锈塔门厅里只是一根暖边的人影，40px 格子上「这是个人、而且能说话」读不出来；
-    // 这颗气泡替她把「这里有事」说掉。说过话之后气泡消失，只剩人影——她已经让到凹龛里了。
+    // 他在暗色的锈塔门厅里只是一根冷边的人影，40px 格子上「这是个人、而且能说话」读不出来；
+    // 这颗气泡替他把「这里有事」说掉。说过话之后气泡消失，只剩人影——他已经让开路了。
     let talked = false;
     try {
       const st = window.Engine && window.Engine.state && window.Engine.state();
       talked = !!(st && st.flags && st.flags.sisterTalk);
     } catch (e) { /* 引擎还没起来（标题页/选塔屏）时按「没说过」画，不影响 */ }
     if (!talked) {
-      // 2026-12-01 第二版：第一版气泡 0.42×0.30 格、贴着头顶，40px 上读成「她戴了顶牌子」。
-      // 缩到 0.30×0.20 格、再抬高 6% 格，做成挂在头顶上方的一小颗，不抢她的轮廓。
+      // 气泡 0.30×0.20 格、挂在头顶上方一小颗，不抢轮廓。
       const bw = TILE * 0.30;
       const bh = TILE * 0.20;
       const bx = cx - bw / 2;
@@ -3761,7 +3697,8 @@
           // 2026-12-04 用户：「公主姐姐进去后为什么背景是亮的格子，跟其他空地格不一样」。
           // 那块暖灰石板是上一版为了「让凹龛的地面和墙分开」加的，实测读成了「她踩着一块亮砖」。
           // 凹龛本来就有三面墙的 AO 压暗，地面不需要再提亮——这一格现在就是普通地板。
-          safeCell(ch, () => drawSister(px, py, simT));
+          // 2026-12-08 换人：格子上的教学 NPC 从薇洛换成老者（drawElder）。
+          safeCell(ch, () => drawElder(px, py, simT));
         }
         else if (ch === 'T') {
           groundShadow(px, py, TILE * 0.26, 0.35);
@@ -3970,7 +3907,11 @@
 
     // 玩家（disp._moving 给小生物的受惊判定用：目标格与显示格没重合 = 正在走）
     drawStage = 'player';
-    const k = 1 - Math.pow(0.0008, lastDt / 1000);
+    // 2026-12-08 用户报「移动会漂移过去、不按路径走、路径上的道具没吃到」：原系数 8e-4 太慢
+    // ——105ms 一步的节奏里人还拖在上上格，视觉切角、贴点错位全是它。收到 1e-14：
+    // 任意帧率下 83ms 内收敛 93%+，一步走完人已钉在目标格（残量 <3.4%≈1.4px），
+    // 快走不再「漂」；插值本身保留（步与步之间的滑动观感还在）。
+    const k = 1 - Math.pow(1e-14, lastDt / 1000);
     // 目标格也自愈：引擎那边万一给出非数（坏档 / 换层半状态），插值会把 NaN 抹进 disp，
     // 主角连同光照一起消失——这里宁可让他停在原地。
     const tx = Number.isFinite(state.x) ? state.x : disp.x;
