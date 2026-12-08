@@ -1197,12 +1197,21 @@ html.fx-low .ts-photo img { animation: none !important; }
    132 = 105.6 × 5/4；配合 .dlg-box 的 min-height:136，一句话的对白也不会让人浮出框外。 */
 .dlg-portrait {
   width: 106px; flex: none; position: relative;
-  align-self: flex-end;      /* 贴底：框被长台词撑高时，人站在框底而不是浮在中间 */
-  height: 132px;
-  /* 吃掉对话框的上下内边距，槽底落到框的内沿 */
+  /* 2026-12-08 用户再报「这里还是空出一块」（对白首行左侧）：
+     旧的 flex-end + 定尺 132 在**长句**把框撑高后，立绘上方留出一块暗档——
+     四句话的框 ≈180 高，立绘仍只有 132，顶部空出近 50px。改 stretch 随框高走：
+     保底 132（一句话的框与旧定尺完全一致），上限 145——再高立绘会等比变宽压进文字列
+     （aspect 4/5，145 ⇒ 宽 116，两侧各溢 5px，仍在 12px 列距内）。 */
+  align-self: stretch;
+  height: auto;
+  min-height: 132px;
+  max-height: 145px;
+  /* 吃掉对话框的上下内边距，槽底落到框的内沿（贴底由槽内 .pt 的 bottom:0 保证） */
   margin: -11px 0 -7px;
 }
-/* 立绘贴底居中，尺寸只由槽高决定（aspect-ratio 4/5 反算宽度），与文字多少无关 */
+/* 立绘贴底居中，尺寸只由槽高决定（aspect-ratio 4/5 反算宽度），与文字多少无关。
+   2026-12-08：槽改 stretch 后这里不用动——.pt 高度 100% 跟着槽走，槽高在
+   132–145 之间时人与框同高、长句不再露出头顶空档。 */
 .dlg-portrait .pt { position: absolute; left: 50%; transform: translateX(-50%); bottom: 0; height: 100%; width: auto; aspect-ratio: 4 / 5; }
 /* 2026-12-04 用户报「对话框左边空了一块」：那不是留白，是 `.pt-aura` 那个圆。
    它是给纯黑剪影立绘打的底光，位图立绘自带明暗，这层光在暗框里就变成一个空黑洞。

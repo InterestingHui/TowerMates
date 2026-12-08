@@ -1177,9 +1177,10 @@ html.fx-low .ts-photo img { animation: none !important; }
   padding: 13px 15px 9px;
   box-shadow: 0 20px 54px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.045);
   cursor: pointer;
-  /* 2026-12-01：104 → 136。立绘改成**定尺 132** 之后，框必须至少装得下它（见 .dlg-portrait），
-     否则一句话的对白会把人的头顶挤到框外。136 = 132 + 上下内边距与边框。 */
-  min-height: 136px;
+/* 2026-12-01：104 → 136。立绘改成**定尺**之后，框必须至少装得下它（见 .dlg-portrait），
+   否则一句话的对白会把人的头顶挤到框外。2026-12-08：槽 132 → 145（对白长句时立绘上方
+   露出 40px 暗档，用户再报「空出一块」），框跟着提到 149 = 145 + 上下内边距与边框。 */
+  min-height: 149px;
   position: relative;
   /* 立绘定尺后仍可能比框高一点，这一层不许裁 */
   overflow: visible;
@@ -1194,15 +1195,22 @@ html.fx-low .ts-photo img { animation: none !important; }
    病根在 `height:100%`：槽高当时由 flex `align-items:stretch` 跟着**文字行数**走——
    一句话的框 122 高、四句话的框 170 高，同一个人就在 116px 和 164px 之间跳（实测差 41%，
    量具 tools/portrait-size-check.js）。立绘大小不能由台词长短决定，所以槽高写死。
-   132 = 105.6 × 5/4；配合 .dlg-box 的 min-height:136，一句话的对白也不会让人浮出框外。 */
+   132 = 105.6 × 5/4；配合 .dlg-box 的 min-height:136，一句话的对白也不会让人浮出框外。
+   （2026-12-08：槽定尺已提到 145、框 149——长句不再露暗档，见 .dlg-portrait 顶部注释。） */
 .dlg-portrait {
   width: 106px; flex: none; position: relative;
   align-self: flex-end;      /* 贴底：框被长台词撑高时，人站在框底而不是浮在中间 */
-  height: 132px;
+  /* 2026-12-08 用户再报「这里还是空出一块」（对白首行左侧）。真病根不是留白是**高度差**：
+     槽定尺 132、框 min 136，长句把框撑到 ~180 后立绘仍只有 132——立绘上方那 40px 暗档
+     正是截图圈出的那块。132 是「145 立绘能放下」的旧账；提到 145 后长句框也只多出
+     一条 7px 的上边距（145+上下内边距 ≈ 框的线高），与文字行距同档，肉眼读不出空白。 */
+  height: 145px;
   /* 吃掉对话框的上下内边距，槽底落到框的内沿 */
   margin: -11px 0 -7px;
 }
-/* 立绘贴底居中，尺寸只由槽高决定（aspect-ratio 4/5 反算宽度），与文字多少无关 */
+/* 立绘贴底居中，尺寸只由槽高决定（aspect-ratio 4/5 反算宽度），与文字多少无关。
+   2026-12-08：槽改 stretch 后这里不用动——.pt 高度 100% 跟着槽走，槽高在
+   132–145 之间时人与框同高、长句不再露出头顶空档。 */
 .dlg-portrait .pt { position: absolute; left: 50%; transform: translateX(-50%); bottom: 0; height: 100%; width: auto; aspect-ratio: 4 / 5; }
 /* 2026-12-04 用户报「对话框左边空了一块」：那不是留白，是 `.pt-aura` 那个圆。
    它是给纯黑剪影立绘打的底光，位图立绘自带明暗，这层光在暗框里就变成一个空黑洞。
@@ -1278,8 +1286,9 @@ html.fx-low .ts-photo img { animation: none !important; }
 }
 .overlay.dialog.inmap .dlg-wrap { max-width: 430px; padding-bottom: 0; }
 .overlay.dialog.inmap .dlg-box {
-  /* 2026-12-01：96 → 136，与全屏对齐——立绘定尺 132，两种框里的人都得一样大 */
-  min-height: 136px;
+  /* 2026-12-01：96 → 136，与全屏对齐——立绘定尺，两种框里的人都得一样大。
+     2026-12-08：跟随全屏提到 149（槽 145），长句不再露暗档。 */
+  min-height: 149px;
   padding: 11px 13px 7px;
   /* 不透明：棋盘上还压着楼层卡 tip / 日志，半透明会把那两行读成对话框里的字 */
   background: linear-gradient(180deg, #151b26, #0a0e16);
@@ -1291,7 +1300,7 @@ html.fx-low .ts-photo img { animation: none !important; }
   opacity: 0.55;
 }
 /* 画面内小对话与全屏共用同一套定尺（2026-12-01）：以前这里写 width:108px 造出
-   「同一个姐姐，画面内一档、全屏另一档」——用户报的正是这个。尺寸只由槽高（132）决定，
+   「同一个姐姐，画面内一档、全屏另一档」——用户报的正是这个。尺寸只由槽高决定，
    两种框里完全一致；画面内不再单独改宽。 */
 .overlay.dialog.inmap .pt[data-char="weiluo"] .pt-img {
   /* 2026-12-01：注释与数值都过期了。旧注释写「这一张是暗甲 + 铁锈，84px 下会糊成一块」
@@ -2305,8 +2314,9 @@ html.fx-low .bd-shot { animation: sceneIn var(--scene-in) ease-out both; }
      341–380 的名字列仍比 320 档宽，且脚注本来就会折行）。 */
   .board-panel { --bd-cols: 18px 1fr 58px 24px 40px 50px; }
   .bd-row { font-size: var(--fs-tag); }
-  .dlg-portrait { width: 86px; height: 108px; }
-  .dlg-box { min-height: 118px; }
+  /* 2026-12-08：跟随主档提到 95×119（原 86×108），框 131（原 118）——长句同样不露暗档 */
+  .dlg-portrait { width: 95px; height: 119px; }
+  .dlg-box { min-height: 131px; }
   .dlg-text { font-size: var(--fs-body); }
   .choice-card { min-height: 168px; }
   .cc-title { font-size: var(--fs-body); }
