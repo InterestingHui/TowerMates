@@ -2472,7 +2472,9 @@ ok(lossOf(99).loss === '-99' && lossOf(99).lossCls === 'warn', '99 < 1/4 走提�
 
 // 承伤判据只有一处：图鉴与「怪物速查卡」共用 lossModel（此前两处各写一份，连破防的写法都不一样）
 ok(V.lossModel({ pred: null, maxHp: 400 }).kind === 'unknown', '没有预测（还没照过面）给 ??');
-ok(V.lossModel({ pred: { damage: null }, maxHp: 400, needAtk: 3 }).text === '攻 +3 才能破防', '速查卡给得出缺几点攻');
+// 「差 N 攻」不是「攻 +N」（2026-12-11）：`攻+N` 在本作里是拾取/齿印的收益写法，
+// 长在破防提示上会被玩家读成「打它我能涨攻」。
+ok(V.lossModel({ pred: { damage: null }, maxHp: 400, needAtk: 3 }).text === '差 3 攻才能破防', '速查卡给得出缺几点攻');
 ok(V.lossModel({ pred: { damage: null }, maxHp: 400 }).text === '无法破防', '图鉴给不出数字时只说「无法破防」');
 ok(V.lossModel({ pred: { damage: 120 }, maxHp: 400 }).text === '-120', '有承伤写成 -N，档位由同一个阈值判');
 
@@ -3056,6 +3058,15 @@ ok(mainSrc.indexOf("searchParams.set('rival'") < 0, 'main.js 不许自己拼链�
   ok(cntCh('k') >= cntCh('y') * 0.5 && cntCh('k') < cntCh('y') * 1.5,
     `黄钥匙与门数同量级且不过分富余（k=${cntCh('k')} / y=${cntCh('y')}，经典布局门含可绕支路）`);
   ok(src.indexOf('黄钥匙只有几把') < 0, '第一次开门不再说「黄钥匙只有几把」（与地图相反）');
+  // 2026-12-11 19:3x 用户实测：「精灵的对话为什么说又是你，明明之前没有出现过」。
+  // 病根是时序错位：进塔对白（towerRust，精灵自报家门「站住。……活的」）是 `!isFirstRun()` 才播，
+  // 首局压根不出；而 sisterTalk 的开场假设「towerRust 里已经打过照面」，于是首局第一次见
+  // 就听他说「又是你」。处置是首句改成两情形都成立的「你来了」，不拆两版（拆了整段重复，
+  // 会被「台词不跨段复读」判据抓红，两份文案还必然漂）。这里钉两条，一前一后夹住这个病：
+  ok(body.indexOf('又是') < 0 && body.indexOf('你来了') >= 0,
+    '首屏开场不假设前情（不许「又是」，用两情形都成立的「你来了」）');
+  ok(/!isFirstRun\(\) && twHere\.enter/.test(mainForDoor),
+    '守前提：进塔对白仍只在二周目播——若改成首局也播，「又是你」才重新成立，届时这条要一起改');
 }
 
 // 塔心石「放下」那一屏的灯不许无因变化（2026-11-27 加练·叙事）。
@@ -5158,10 +5169,15 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
   // 守誓之盾（2026-12-01 22:0x 自动轮）：与誓约同型的坑——0.88 曾在引擎实战 / 引擎预估 / sim 里
   // 各抄一份（三处），改一处另两处不动。现在收进 D.relics.ward.takeMul，这里同时验「数在」
   // 「字跟着数」「旧字面量绝迹」三件。
+  // 守誓之盾（2026-12-11 可叠之后）：不再是一个定值 takeMul，而是「每层步长 + 封顶」两个数。
+  // 三件仍然要验：数在（步长/封顶都在合法区间）、字跟着数（说明里的 −12% 就是步长）、旧字面量绝迹。
   const wardBlk = (dataSrc2.match(/ward:\s*\{[\s\S]{0,300}?tail:/) || [''])[0];
-  const wardTake = Number((wardBlk.match(/takeMul:\s*([0-9.]+)/) || [])[1]);
-  ok(wardTake > 0.7 && wardTake < 1, `守誓之盾的 takeMul 落在 (0.7, 1)（实际 ${wardTake || '缺'}）`);
-  ok(wardBlk.includes(`承伤 −${Math.round((1 - wardTake) * 100)}%`), '守誓之盾的说明与 takeMul 同源');
+  const wardStep = Number((wardBlk.match(/takeStep:\s*([0-9.]+)/) || [])[1]);
+  const wardFloor = Number((wardBlk.match(/takeFloor:\s*([0-9.]+)/) || [])[1]);
+  ok(wardStep > 0 && wardStep < 0.25, `守誓之盾的每层步长落在 (0, 0.25)（实际 ${wardStep || '缺'}）`);
+  ok(wardFloor > 0.3 && wardFloor < 1, `守誓之盾的封顶落在 (0.3, 1)（实际 ${wardFloor || '缺'}）`);
+  ok(!/takeMul:\s*[0-9.]+/.test(wardBlk), 'ward 里不再留 takeMul（一层才成立的定值，叠层会算错）');
+  ok(wardBlk.includes(`承伤 −${Math.round(wardStep * 100)}%`), '守誓之盾的说明与每层步长同源');
   const wardStale = [
     [eng2, /Math\.floor\(damage \* 0\.88\)/, '引擎实战承伤写死 0.88'],
     [eng2, /Math\.floor\(dmg \* 0\.88\)/, '引擎预估承伤写死 0.88'],
@@ -5705,9 +5721,13 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
   ok(inlined.length === 0, `两个函数体里都不许再内联特性分支（回潮：${inlined.join('、') || '无'}）`);
   // 同一类病的下半截：承伤乘区（盾向下取整 / 铁壁四舍五入 / 难度乘区）也各写过一遍。
   // 这两条守的是「乘区只算一次」——顺序与取整方式变了，图鉴与面板会各说一套（差 1 点血也算分裂）。
-  const wardMul = (eng.match(/D\.relics\.ward\.takeMul/g) || []).length;
+  // 2026-12-11 盾可叠之后：乘区从「一个 takeMul」变成「步长 + 封顶」两个数，仍然只许读一处。
+  const wardStep = (eng.match(/D\.relics\.ward\.takeStep/g) || []).length;
+  const wardFloor = (eng.match(/D\.relics\.ward\.takeFloor/g) || []).length;
   const guardMul = (eng.match(/D\.vows\.guard\.takeMul/g) || []).length;
-  ok(wardMul === 1, `守誓之盾的乘区只算一处（实 ${wardMul} 处）`);
+  ok(wardStep === 1 && wardFloor === 1, `守誓之盾的每层步长/封顶只算一处（步长 ${wardStep} / 封顶 ${wardFloor}）`);
+  ok(!/D\.relics\.ward\.takeMul/.test(eng),
+    '引擎不再直接乘 takeMul（一层才成立的定值，叠层时会算成 −22.6%）');
   ok(guardMul === 1, `铁壁之誓的乘区只算一处（实 ${guardMul} 处）`);
   ok(pb.indexOf('applyTakeMuls(') >= 0 && mg.indexOf('applyTakeMuls(') >= 0,
     '两处的承伤都走 applyTakeMuls()（乘区与取整方式单源）');
@@ -5909,58 +5929,79 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
   ok(!/resumeHideT/.test(src), '续走目标没有定时器清场（不过期，只能由玩家自己动掉）');
 }
 
-// ── 2026-12-11 17:1x 棋盘「体量档」：值表要等长、刀口要能切到全塔分布 ─────────────
-// 15:55 用户「怪物图标应该能看得出来强弱，而不是点过去了才知道」→ 16:32 落了四档体量（render.js:1893）。
-// 它有三处天然脆，且都不在任何现有闸门上：
-// ①加一刀却漏补某张值表 ⇒ `TIER_X[4]` 是 undefined，`TILE * undefined` 得 NaN，canvas 静默不画
-//   （影子/脚下灯/背光整层消失，控制台一声不响，截图也看不出是哪一版坏的）；
-// ②`hp > HP_TIERS[i]` 的 `>` 写成 `>=`（或阈值不是递增）⇒ 档位整体错一格，读数全错但不报错；
-// ③数值重做把血量推过最后一刀 ⇒ 全塔挤进顶档，「看得出强弱」退化成满屏一样重
-//   （12-11 这版血量 4~630，而代码注释还写着「2~260」——那个数就是换尺度时漏改的抄件）。
+// ── 2026-12-11 棋盘「体量档」：值表等长、分位能切开、每层真有两档以上 ─────────────
+// 15:55 用户「怪物图标应该能看得出来强弱」→ 16:32 落了四档（绝对阈值 8/40/120）。
+// **19:5x 改版**：用户「一个瘦哥布林，一个胖哥布林不就好了……后面很难看得出来相对强弱差距」
+// —— 绝对阈值让第 1 层（2~8 血）整层挤在最低档、后期大半怪挤在中间档，两头都没对比。
+// 现在改成「按当层怪血的唯一值做三分位」+ 非等比体型（瘦档窄高、壮档宽矮）。
+// 闸门跟着模型走，仍然守三件最容易静默坏掉的事：
+// ①某张值表项数与档数不等 ⇒ `TIER_X[3]` undefined，`TILE * undefined` 得 NaN，
+//   canvas 静默不画（影子/灯/背光整层消失，截图也看不出是哪一版坏的）；
+// ②分位的边界语义写反（`<=` 写成 `<`）⇒ 同一 hp 的怪被切到两档，一胖一瘦两只一样的怪；
+// ③数据一侧退化（某层只有一种血）时死代码造档 ⇒ 现在必须显式退回中档，不假装分得出。
 {
-  const hit = renderSrc.indexOf('const HP_TIERS = [');
   const numsOf = (s) => (String(s).match(/-?\d+(?:\.\d+)?/g) || []).map(Number);
-  const tiers = hit > 0 ? numsOf((/const HP_TIERS = \[([^\]]*)\]/.exec(renderSrc) || [, ''])[1]) : [];
-  ok(hit > 0 && tiers.length >= 2, `render.js 有体量档阈值（${tiers.join('/')}）`);
-  ok(tiers.every((v, i) => i === 0 || v > tiers[i - 1]), '体量档阈值严格递增（乱序会让档位整体错一格，读数全错且不报错）');
   const tables = {};
   const reT = /const (TIER_[A-Z_]+) = \[([^\]]*)\]/g;
   let mt;
   while ((mt = reT.exec(renderSrc))) tables[mt[1]] = numsOf(mt[2]);
   const tnames = Object.keys(tables);
   ok(tnames.length >= 6, `体量档的值表都找得到（${tnames.length} 张：${tnames.join(' ')}）`);
-  const wrongLen = tnames.filter((n) => tables[n].length !== tiers.length + 1);
-  ok(wrongLen.length === 0,
-    `每张体量值表的项数＝档数 ${tiers.length + 1}（不等长的会被画成 NaN，整层静默消失：${wrongLen.join(' ') || '无'}）`);
-  const tierOf = (hp) => { let i = 0; while (i < tiers.length && hp > tiers[i]) i++; return i; };
-  ok(tierOf(0) === 0 && tierOf(tiers[tiers.length - 1] * 4) === tiers.length,
-    '档位两端不越界（极小＝0 档、极大＝顶档；越界会取到 undefined）');
-  ok(tiers.every((t, i) => tierOf(t) === i && tierOf(t + 1) === i + 1),
-    '每一刀都真的切开档位（`hp > 刀` 的语义，边界值留在低一档）');
-  // 分布侧：载真 data.js，按当层 monAt 后的血算——每一档都得有怪，顶档不能是死档
+  const lens = Array.from(new Set(tnames.map((n) => tables[n].length)));
+  ok(lens.length === 1 && lens[0] === 3,
+    `每张体量值表的项数都等于档数 3（实测 ${lens.join('/')}；不等长的会被画成 NaN，整层静默消失）`);
+
+  // 分位与取档：源码里必须真的存在这两个函数，且退化分支在
+  ok(/function tierCuts\(/.test(renderSrc) && /function tierOfHp\(/.test(renderSrc),
+    'render.js 有 tierCuts / tierOfHp（分位切档的唯一出口）');
+  ok(/uniq\.length < 2\) return null/.test(renderSrc),
+    'tierCuts 在「本层只有一种血」时返回 null（不硬造档位，退回中档）');
+  ok(/if \(!cuts\) return 1;/.test(renderSrc),
+    'tierOfHp 在无分位表时退回中档 1（不是 0：瘦档是「弱」，不是「基准」）');
+
+  // 语义镜像：与源码同一条公式，用真实数据验「每层能切出几档」
+  const tierCuts = (hps) => {
+    const uniq = Array.from(new Set(hps)).sort((a, b) => a - b);
+    if (uniq.length < 2) return null;
+    return [uniq[Math.floor((uniq.length - 1) / 3)], uniq[Math.floor((uniq.length - 1) * 2 / 3)]];
+  };
+  const tierOfHp = (hp, cuts) => (cuts ? (hp <= cuts[0] ? 0 : hp <= cuts[1] ? 1 : 2) : 1);
+
+  ok(tierCuts([2, 4, 6, 8]).join('/') === '4/6',
+    'tierCuts 对 2/4/6/8 切在 4/6（第 1 层就是这么切出三档的）');
+  const c1 = tierCuts([2, 4, 6, 8]);
+  ok(tierOfHp(2, c1) === 0 && tierOfHp(4, c1) === 0 && tierOfHp(6, c1) === 1 && tierOfHp(8, c1) === 2,
+    '同一 hp 值必然同档（两刀都写 `hp <= 刀`；写反会让两只一样的怪一胖一瘦）');
+  ok(tierOfHp(9999, null) === 1, '没有分位表时任何血都落在中档（不越界、不取 undefined）');
+
+  // 分布侧：载真 data.js，按层算「这层能切出几档」——切不出两档的层等于没分强弱
   const vmT = require('vm'), fsT = require('fs'), pthT = require('path');
   const wT = {};
   vmT.runInNewContext(fsT.readFileSync(pthT.join(__dirname, '..', 'js', 'data.js'), 'utf8'), { window: wT });
   const RDT = wT.GAME_DATA || {};
-  const bucket = new Array(tiers.length + 1).fill(0);
-  let hpMax = 0, floorsWithMon = 0;
+  let floorsWithMon = 0, floorsWithTwo = 0;
+  const tierTotal = [0, 0, 0];
   (RDT.floors || []).forEach((f, fi) => {
+    const hps = [];
     const seen = new Set();
     (f.map || []).forEach((row) => String(row).split('').forEach((ch) => {
       const m = (RDT.monsters || {})[ch];
       if (!m || m.ghost || seen.has(ch)) return;
       seen.add(ch);
-      const hp = (RDT.monAt ? RDT.monAt(ch, fi) : m).hp;
-      hpMax = Math.max(hpMax, hp);
-      bucket[tierOf(hp)]++;
+      hps.push((RDT.monAt ? RDT.monAt(ch, fi) : m).hp);
     }));
-    if (seen.size) floorsWithMon++;
+    if (!hps.length) return;
+    floorsWithMon++;
+    const cuts = tierCuts(hps);
+    const used = new Set(hps.map((h) => tierOfHp(h, cuts)));
+    used.forEach((t) => tierTotal[t]++);
+    if (used.size >= 2) floorsWithTwo++;
   });
   ok(floorsWithMon >= 40, `按层遍历拿得到怪（${floorsWithMon} 层有怪；读不到就说明地图结构变了，这条闸门已经量空）`);
-  ok(bucket.every((n) => n > 0),
-    `每一档在塔里都出现过（分布 ${bucket.join('/')}；某档为 0＝阈值与数值尺度脱节，那一档的视觉效果从不出现）`);
-  ok(hpMax > tiers[tiers.length - 1] * 1.5,
-    `最高一刀（${tiers[tiers.length - 1]}）留在全塔最高血（${hpMax}）之下——顶档是留给真硬茬的，不是全塔的天花板`);
+  ok(tierTotal.every((n) => n > 0),
+    `三档在塔里都出现过（层×档计数 ${tierTotal.join('/')}；某档为 0＝分位与数值尺度脱节）`);
+  ok(floorsWithTwo >= floorsWithMon * 0.9,
+    `≥90% 的有怪层能切出两档以上（${floorsWithTwo}/${floorsWithMon}）——「同层看不出谁强谁弱」正是这一条在守`);
 }
 
 // 12-11 19:0x：叙事里「一次 +N 攻」是玩家换算「还差几点＝买几次＝多少金」的**乘数** ⇒ 必须从货架现算。
