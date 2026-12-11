@@ -1474,6 +1474,25 @@
     if (sh.kind === 'block') return sh.msg || '这一层的格挡不可用';
     return '';
   }
+  // 路遇里那口「回复 N% 生命」必须当场换成绝对数（2026-12-11 21:0x/23:0x 两轮）
+  // 百分比是以 `maxHp`（本局血条参考值）为底算的，而 HUD 只报当前血、全仓不显示 maxHp
+  // ⇒ 「花 10 金回 20%」这一刻玩家**算不出**到手多少，只能赌。这不是「替玩家算掉一步」：
+  // 那一口与点下去发生在同一刻，maxHp 此刻不再变，写绝对数＝把这句报价说成真话。
+  // 两类含 % 的文案**故意不改**：
+  //   ①规则类（每上一层 / 每次击杀 / 每倒一位锁匠）——底数随成长一路涨，钉死一个数反而撒谎；
+  //   ②「生命 −N%」——那是按**当前血**算的（engine 里 `hpPct` 乘 `s.hp`），而当前血就在 HUD 上。
+  // maxHp 缺失时不写 0（写 0 比写 % 更像谎）：原样返回，交给人看原句。
+  const HEAL_PCT_RE = /(回复|回)\s*(\d+(?:\.\d+)?)%\s*生命/;
+  function healPctNote(tip, maxHp) {
+    const t = String(tip || '');
+    // 「每上一层 / 每次击杀」带的是持续性规则，它的底数会随着你变厚一路涨 ⇒ 一律原样留着
+    if (/每/.test(t)) return t;
+    const m = HEAL_PCT_RE.exec(t);
+    const pct = m ? parseFloat(m[2]) : 0;
+    if (!m || !(pct > 0) || !(maxHp > 0)) return t;
+    const abs = Math.round(maxHp * pct / 100);
+    return t.slice(0, m.index) + `${m[1]} ${abs} 生命（${m[2]}%）` + t.slice(m.index + m[0].length);
+  }
   function eventModel(input) {
     const o = input || {};
     const e = o.event || {};
@@ -1484,7 +1503,7 @@
       text: e.text || '',
       opts: (e.options || []).map((opt, i) => {
         const why = shortfallText(shorts[i]);
-        const tip = opt.tip || '';
+        const tip = healPctNote(opt.tip, o.maxHp);
         return {
           i,
           label: opt.label,
@@ -1790,7 +1809,7 @@
     hpInt, hpLeft,
     boardModel, shopModel, codexModel, marginLine, lossModel, CODEX_CHARS, drySupplyStallLine, replacedNote,
     rivalLink, shareBaseOk, withoutRival, rivalFromSearch, RIVAL_CAP, capRivals, dedupeRivals, replacedBy, personKey,
-    altarModel, echoModel, eventModel, shortfallText,
+    altarModel, echoModel, eventModel, shortfallText, healPctNote,
     endScoreModel, emberDetailModel, emberDetailHtml, winBrief, deathBrief, hpLine, HP_TIGHT, briefModel, hintSweep, HINT_TTL,
     sealOf, nextSealHint, sealTarget, emberModel,
     cmpBoard, fmtTime, endName, marginRank, sameRun, isMine, RUN_KEYS, rivalVerdict, VERDICT_NONE, NAME_FALLBACK,

@@ -2367,6 +2367,41 @@ ok(V.shortfallText({ kind: 'key', key: 'r', need: 1 }) === '还差 1 把红钥�
 ok(V.shortfallText(null) === '', '不缺就什么都不写');
 ok(V.eventModel({ event: { name: 'x', text: 'y', options: [{ label: 'a' }] }, shorts: [] }).opts[0].note === '', '没有 tip 的选项不会写出 undefined');
 
+// 路遇「回复 N% 生命」当场换成绝对数（2026-12-11 23:0x）
+// 底数 maxHp 在 HUD 上不显示 ⇒ 百分比对玩家是算不出来的数；兑换发生在同一刻（maxHp 不再变），
+// 所以这里给绝对数不违反「不许替玩家算掉他要算的那一步」——那句话本来就没给他算的料。
+ok(V.healPctNote('回复 20% 生命', 1000) === '回复 200 生命（20%）', '回血 % 换成绝对数（1000 血上 20% = 200）');
+ok(V.healPctNote('金币 −1，随他哼的歌回 8% 生命', 250) === '金币 −1，随他哼的歌回 20 生命（8%）',
+  '换个动词也说对（「回 8%」不许写成「回 0 生命」或漏掉金币那句）');
+ok(V.healPctNote('回复 40% 生命', 159) === '回复 64 生命（40%）', '绝对数按引擎口径四舍五入（159×0.4=63.6→64）');
+ok(V.healPctNote('回复 20% 生命', undefined) === '回复 20% 生命'
+  && V.healPctNote('回复 20% 生命', 0) === '回复 20% 生命',
+  '没有 maxHp 时原样返回（写 0 比写 % 更像谎）');
+ok(V.healPctNote('生命 −10%，通关余烬 +2', 1000) === '生命 −10%，通关余烬 +2',
+  '「生命 −N%」不换算（engine 的 hpPct 乘的是当前血，而当前血就在 HUD 上）');
+ok(V.healPctNote('每上一层回复 5% 生命', 1000) === '每上一层回复 5% 生命',
+  '规则类「每上一层 / 每击杀」不换算（底数随成长涨，钉死会撒谎）');
+{
+  // 12 个带回血的选项逐个走一遍：文案里印的数必须等于引擎会加的数（1000 血下现算）
+  const healOpts = [];
+  GD.events.forEach((e) => e.options.forEach((o, i) => {
+    if (o.effect && o.effect.healPct) healOpts.push({ id: e.id, i, o });
+  }));
+  const wrong = healOpts.filter(({ o }) => {
+    const note = V.healPctNote(o.tip, 1000);
+    return note.indexOf(String(Math.round(1000 * o.effect.healPct))) < 0 || note.indexOf('%') < 0;
+  });
+  ok(healOpts.length === 12 && wrong.length === 0,
+    `12 个回血选项的报价都能现算（实得 ${healOpts.length} 个，不符：${wrong.map((w) => w.id).join(',') || '无'}）`);
+  // 再过一遍真面板：模型层拿到的必须是同一句（不许只在函数里换、模型还吐原句）
+  const hp1000 = GD.events.find((e) => e.id === 'herbalist');
+  const nm = V.eventModel({ event: hp1000, shorts: [null, null, null], maxHp: 1000 });
+  ok(nm.opts[0].note === '回复 300 生命（30%）', `面板层也换了绝对数（实得「${nm.opts[0].note}」）`);
+}
+ok(/eventModel\(\{ event: e, shorts: e\.options\.map\(\(o\) => Engine\.eventShortfall\(o\)\), maxHp: st\.maxHp \}\)/
+  .test(mainSrc) && /const st = Engine\.state\(\) \|\| \{\}/.test(mainSrc),
+  'main.js 打开路遇时把 maxHp 一起传（不传就退回 %，玩家又算不出来）');
+
 // 「全明码」数据契约：路遇 24 个事件 / 52 个选项，tip 承诺的每个数都得在 effect 里找到同一个数
 {
   const KW = { atk: '攻击', def: '防御', maxHp: '生命上限', hp: '生命', gold: '金币', exp: '经验', ember: '余烬', block: '格挡' };

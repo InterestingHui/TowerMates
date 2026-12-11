@@ -6752,6 +6752,16 @@
           if (sh.kind === "block") return sh.msg || "\u8FD9\u4E00\u5C42\u7684\u683C\u6321\u4E0D\u53EF\u7528";
           return "";
         }
+        const HEAL_PCT_RE = /(回复|回)\s*(\d+(?:\.\d+)?)%\s*生命/;
+        function healPctNote(tip, maxHp) {
+          const t = String(tip || "");
+          if (/每/.test(t)) return t;
+          const m = HEAL_PCT_RE.exec(t);
+          const pct = m ? parseFloat(m[2]) : 0;
+          if (!m || !(pct > 0) || !(maxHp > 0)) return t;
+          const abs = Math.round(maxHp * pct / 100);
+          return t.slice(0, m.index) + `${m[1]} ${abs} \u751F\u547D\uFF08${m[2]}%\uFF09` + t.slice(m.index + m[0].length);
+        }
         function eventModel(input) {
           const o = input || {};
           const e = o.event || {};
@@ -6762,7 +6772,7 @@
             text: e.text || "",
             opts: (e.options || []).map((opt, i) => {
               const why = shortfallText(shorts[i]);
-              const tip = opt.tip || "";
+              const tip = healPctNote(opt.tip, o.maxHp);
               return {
                 i,
                 label: opt.label,
@@ -7015,6 +7025,7 @@
           echoModel,
           eventModel,
           shortfallText,
+          healPctNote,
           endScoreModel,
           emberDetailModel,
           emberDetailHtml,
@@ -18369,7 +18380,8 @@
           const e = D.events.find((x) => x.id === id);
           if (!e) return;
           curEvent = e;
-          const m = View.eventModel({ event: e, shorts: e.options.map((o) => Engine2.eventShortfall(o)) });
+          const st = Engine2.state() || {};
+          const m = View.eventModel({ event: e, shorts: e.options.map((o) => Engine2.eventShortfall(o)), maxHp: st.maxHp });
           el.evEmoji.textContent = m.emoji;
           el.evName.textContent = m.name;
           el.evText.textContent = m.text;

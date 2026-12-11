@@ -4645,7 +4645,9 @@
     curEvent = e;
     // 缺多少由引擎判（`eventShortfall` 唯一判据），写成什么话由 View 定：
     // 付不起时旧版把整句 tip 换成「还差 N 金」，等于在最该看清取舍的一刻把账藏了
-    const m = View.eventModel({ event: e, shorts: e.options.map((o) => Engine.eventShortfall(o)) });
+    // maxHp 必须一起传（2026-12-11）：选项里「回复 N% 生命」的底数就是它，而它不在 HUD 上
+    const st = Engine.state() || {};
+    const m = View.eventModel({ event: e, shorts: e.options.map((o) => Engine.eventShortfall(o)), maxHp: st.maxHp });
     el.evEmoji.textContent = m.emoji;
     el.evName.textContent = m.name;
     el.evText.textContent = m.text;
