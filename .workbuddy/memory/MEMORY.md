@@ -47,10 +47,13 @@
 
 禁忌：①UI 术语 ②无指代概念 ③别解释机制 ④别自报「八十年」⑤不提灯 ⑥镜子只说「主塔的秤上」**不报层号**（现 10 金）⑦说清是「怪的」血攻防 ⑧别写金句 ⑨动词有依据（「打不了」→「上不去」）⑩别编「为什么上不去」。加内容先删同量字。改这段同步 `tools/sister-check.html`。方法论：功能型 NPC 先定功能再定人物——「她打不过」就是最好的理由。
 
-## 四 发布 / 双版本（交付＝APK + 微信小游戏；网页不是独立渠道）
-- 给用户链接只给 `https://towermates.app.workbuddy.host/?sharecode=U7XMLC2NKJ`（不带 `?v=`）。
-- 自更新三层：入口 XHR 拉 `version.json` 不一致带 v 重载／仍旧页 `no-store` 抓整页重写／根 `sw.js` 拦导航回源；设置面板「检查更新」。
-- **网页发版**：`sync-publish.js` → `deploy-prep.js out`（美术大目录移走）→ 部署（`directory: publish` + `language: static`）→ `deploy-prep.js in`（目标已存在会静默跳过，要手工核）。
+## 四 发布（交付＝APK + 微信小游戏，**网页版不再维护**）
+- **2026-12-11 15:3x 用户原话「不用维护网页版了」（永久规则，覆盖此前所有「改完就部署网页」的流程）**：
+  网页版停更——不再跑 `sync-publish.js` / `deploy-prep` / `sites_deploy`，也不再往回复里放网页链接当作交付入口。
+  线上那一版（build `ec459f93ac`）就停在原地；玩家侧的正式入口只剩 **APK 与微信小游戏**。
+- 网页侧的历史机制（自更新三层、`version.json`、`sw.js`、`publish/`）保留不动但**不再跟版**：
+  `publish/` 会自然落后于源码，`apk-sync-check` 的「Web / APK 同源」判据随之失效——以后只核 **APK 包内 build == 本地 `index.html` 的 build**（`build-apk-web` 打印的那一行）。
+- 例外：用户明确要网页链接 / 要我起个演示时才发；不许自作主张又去部署。
 - **APK 四步**：①`build/www`、`android/app/src/main/assets/public`、`android/capacitor-cordova-android-plugins` 先 Move-Item 改名（cap sync 批量 rm 被拦）②`node tools/build-apk-web.js` ③`npx.cmd cap sync android` ④`$env:JAVA_HOME='D://lhui//_android-toolchain//jdk21'; & 'D:\lhui\TowerMates\android\gradlew.bat' -p 'D:\lhui\TowerMates\android' assembleRelease`（必须 JDK21）→ 拷 `dist/towermates-1.0.0.apk` → `node tools/apk-sync-check.js` 复核。
   **打包前必清 `android/app/src/main/assets/` 下除 `public` 外的所有 `public*` 目录**（cap sync 遇已存在 public 会自动改名备份成 `public_prev*_bakN`，Gradle 全打进包 ⇒ 15M 虚胖到 50M；备份移到 `D:\lhui\_tm_apk_hold_backup`）→ 正常包 15M、只有一套 `assets/public`、逐字节核对零差异。
 - **玩家可感知改动（js/css/资产/文案/数值/地图）两端同时落地**：APK 重打包 + 小游戏 build/冒烟/上传。`index.html`/`css/`/`js/` 是唯一真源，不能删。
