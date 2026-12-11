@@ -1908,15 +1908,22 @@
   // 当前正在画的这只怪的危险度（默认 = 图鉴/预览档，按中档画）。
   // 由实体层逐格设置，drawMinion / drawMinionBmp 读取；别在别处依赖它。
   let curWall = false;      // 这一只现在破不了防
-  let curTier = 2;          // 它的体量档（0..4）
+  let curTier = 0;          // 它的体量档（0..3；缺表时按基准档画，绝不给怪凭空放大）
   let threatNow = null;     // 当前层的表（键 = y*COLS+x → {t,w}），与窥探徽记共用一次遍历
 
   // 当前层的表。体量档取 monAt 后的血（同一种怪在不同塔数值不同）；「打不动」只判
   // out ≤ 0（与 predictBase 同一条判据），不算承伤——承伤是玩家的账，图标不该替他算。
+  let threatKey = '';
   function computeThreats(state) {
     const out = new Map();
     try {
       if (!window.Engine || !state || !state.maps) return out;
+      // 缓存：只有「层 / 攻 / 防 / 十字架」会改变这张表（承伤那一侧不参与判定，
+      // 判定用的是 out ≤ 0，只跟 atk 与怪的 def 有关）。其余属性变了不必重算，
+      // 免得 135 格 × predictReal 每帧跑一遍。
+      const key = state.floor + '|' + state.atk + '|' + state.def + '|'
+        + ((state.relics && state.relics.length) || 0);
+      if (key === threatKey && threatNow) return threatNow;
       const map = state.maps[state.floor];
       if (!map) return out;
       for (let y = 0; y < ROWS; y++) {
@@ -1931,6 +1938,7 @@
           out.set(y * COLS + x, { t: hpTier(mm.hp), w: !!(pred && pred.damage == null) });
         }
       }
+      threatKey = key;
     } catch (err) {
       // 读数算不出来最多退回「没有标记」，绝不能把棋盘带崩
       noteRenderFail('threat', err);
@@ -2324,12 +2332,41 @@
     }
   }
 
+  // 踩裂的地面（2026-12-11）：只给最重的档（血 > 120）。地板被压出几道放射状的浅痕，
+  // 读作「这东西很沉」——比再堆一圈光更像这个世界里会发生的事，也不会和会发光的道具混淆。
+  // 用固定的角度表而不是随机：截图/回归可复现，同一格每帧一个样。
+  const CRACK_A = [0.42, 1.28, 2.24, 3.05, 4.02, 5.19];
+  function drawGroundCrack(px, py, t) {
+    const cx = px + TILE / 2;
+    const cy = py + TILE * 0.74;
+    ctx.save();
+    ctx.lineCap = 'round';
+    for (let k = 0; k < CRACK_A.length; k++) {
+      const a = CRACK_A[k];
+      const near = TILE * 0.20;
+      const far = TILE * (k % 2 ? 0.40 : 0.33);
+      const wob = Math.sin(a * 3.1) * TILE * 0.03;
+      ctx.strokeStyle = 'rgba(206,192,168,' + (k % 2 ? 0.13 : 0.19) + ')';
+      ctx.lineWidth = Math.max(1, TILE * 0.026);
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(a) * near, cy + Math.sin(a) * near * 0.45);
+      ctx.quadraticCurveTo(
+        cx + Math.cos(a) * (near + far) * 0.5, cy + Math.sin(a) * (near + far) * 0.45 + wob,
+        cx + Math.cos(a) * far, cy + Math.sin(a) * far * 0.45
+      );
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   function drawMonster(ch, px, py, t) {
     const m = D.monsters[ch];
     if (m.boss) { drawBossFigure(m, ch, px, py, t); return; }
     // v2 小怪剪影：库里有造型的走剪影（与 Boss 同一画风语言），
     // 没收录的（测试注入的临时怪）保留 emoji 兜底，不让渲染炸裂。
     if (MINION_ART[ch]) {
+      // 最重那一档先把地板踩出裂纹（画在怪底下，压不住本体）
+      if (curTier >= 3 && !curWall) drawGroundCrack(px, py, t);
       // 优先位图（扁平矢量资产）；没加载完或加载失败就回落到路径剪影，绝不出现空格
       if (!drawMinionBmp(ch, m, px, py, t)) drawMinion(ch, m, px, py, t);
       return;
@@ -3994,10 +4031,10 @@
         } else if (D.monsters[ch]) {
           const info = threatNow && threatNow.get(y * COLS + x);
           curWall = !!(info && info.w);
-          curTier = info ? info.t : 2;
+          curTier = info ? info.t : 0;
           safeCell(ch, () => drawMonster(ch, px, py, simT));
           curWall = false;
-          curTier = 2;
+          curTier = 0;
         }
         else if (D.items[ch] || ch === '$') safeCell(ch, () => drawItem(ch, px, py, simT));
       }

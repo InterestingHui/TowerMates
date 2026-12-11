@@ -3130,6 +3130,21 @@ html.fx-low .end-sign.write > span, html.fx-low .end-sign.write > span::after { 
   100% { transform: scale(1); opacity: 1; }
 }
 .tower-hint { margin-top: 12px; font-size: var(--fs-tag); color: var(--muted); }
+/* 赏金已领明细行（2026-12-11 誓约循环）：塔群面板上「哪座塔的哪条誓领过多少 ✦」。
+   块级居中、行内 chips 换行——320 三档都放得下（每条 ~130px，最多 3×3+1 行）。 */
+.tower-bounty { margin-top: 10px; text-align: center; font-size: var(--fs-tag); }
+.tower-bounty[hidden] { display: none; }
+.tower-bounty .tb-head { display: inline-block; margin-bottom: 5px; letter-spacing: 2px; color: var(--gold); opacity: 0.92; }
+.tower-bounty .tb-row {
+  display: inline-block;
+  margin: 0 4px 4px;
+  padding: 3px 9px;
+  border-radius: 9px;
+  border: 1px solid rgba(232, 196, 106, 0.22);
+  background: rgba(232, 196, 106, 0.07);
+  color: var(--gold);
+  white-space: nowrap;
+}
 /* 2026-12-03 减负：标题行右端直接挂余额，省掉原来独立一行的胶囊（以及上面那段 30 字的解释） */
 .vow-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 2px; }
 .vow-kicker { font-size: var(--fs-tag); letter-spacing: 9px; color: var(--gold); opacity: 0.9; }
