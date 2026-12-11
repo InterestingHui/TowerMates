@@ -51,8 +51,11 @@
 - **2026-12-11 15:3x 用户原话「不用维护网页版了」（永久规则，覆盖此前所有「改完就部署网页」的流程）**：
   网页版停更——不再跑 `sync-publish.js` / `deploy-prep` / `sites_deploy`，也不再往回复里放网页链接当作交付入口。
   线上那一版（build `ec459f93ac`）就停在原地；玩家侧的正式入口只剩 **APK 与微信小游戏**。
-- 网页侧的历史机制（自更新三层、`version.json`、`sw.js`、`publish/`）保留不动但**不再跟版**：
-  `publish/` 会自然落后于源码，`apk-sync-check` 的「Web / APK 同源」判据随之失效——以后只核 **APK 包内 build == 本地 `index.html` 的 build**（`build-apk-web` 打印的那一行）。
+- **但 `publish/` 不能停同步**（2026-12-11 16:0x 踩到）：`build-apk-web.js` 的取料口就是 `publish/`
+  （`SRC = publish`，还校验 publish/index.html 的 build == 根 index.html 的 build，不等就 die）。
+  所以**每次打 APK 前仍要跑 `node tools/sync-publish.js`**——它只做「拷文件 + 打指纹 + 写 version.json」，
+  不发网页，跟「停维护」不冲突。漏跑的症状：APK 里跑的是旧代码（第一次踩到：打完的包里没有当轮的修复）。
+  `apk-sync-check` 照旧可用（publish 现打 ⇒ 与 APK 同源），它核的是「这一次打包用的 publish」而不是线上网页。
 - 例外：用户明确要网页链接 / 要我起个演示时才发；不许自作主张又去部署。
 - **APK 四步**：①`build/www`、`android/app/src/main/assets/public`、`android/capacitor-cordova-android-plugins` 先 Move-Item 改名（cap sync 批量 rm 被拦）②`node tools/build-apk-web.js` ③`npx.cmd cap sync android` ④`$env:JAVA_HOME='D://lhui//_android-toolchain//jdk21'; & 'D:\lhui\TowerMates\android\gradlew.bat' -p 'D:\lhui\TowerMates\android' assembleRelease`（必须 JDK21）→ 拷 `dist/towermates-1.0.0.apk` → `node tools/apk-sync-check.js` 复核。
   **打包前必清 `android/app/src/main/assets/` 下除 `public` 外的所有 `public*` 目录**（cap sync 遇已存在 public 会自动改名备份成 `public_prev*_bakN`，Gradle 全打进包 ⇒ 15M 虚胖到 50M；备份移到 `D:\lhui\_tm_apk_hold_backup`）→ 正常包 15M、只有一套 `assets/public`、逐字节核对零差异。
