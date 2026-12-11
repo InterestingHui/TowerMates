@@ -1,0 +1,221 @@
+// 连续寻路 / 中断行径 / 选路教学 —— H5 真页验收（2026-12-11）
+//
+// 验三件事（都是这一轮新增的玩家可见行为）：
+//   ① 点一个「路线上有怪」的格子：人一路走过去，路上三只锈鼠一只一只打完，最后停在目标格；
+//   ② 走的途中右下角出现「中断行径」，按下就停（剩路不走），按钮自己收掉；
+//   ③ 选路教学：脚下真有两条等长路时才教（第一层是单线，第二层「双厅」才有得选），
+//      并且 `__tm.padDemo()` 给出的两条路确实一条有怪、一条没有。
+//
+// 用法：node tools/chain-probe.js
+// 依赖：本机 Chrome/Edge；file:// 直接开 index.html（不依赖本地服务器）
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const os = require('os');
+const net = require('net');
+const http = require('http');
+const { spawn } = require('child_process');
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const CHROME = [
+  'C:/Program Files/Google/Chrome/Application/chrome.exe',
+  'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
+  'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
+  'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
+].find((p) => fs.existsSync(p));
+if (!CHROME) { console.log('! no chrome/edge'); process.exit(1); }
+
+let pass = 0, fail = 0;
+const ok = (cond, msg) => { if (cond) { pass++; console.log('  ✓', msg); } else { fail++; console.log('  ✗', msg); } };
+
+(async () => {
+  const CDP = await new Promise((res) => {
+    const s = net.createServer();
+    s.listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => res(p)); });
+  });
+  const getJSON = (u) => new Promise((res, rej) => {
+    http.get(u, (r) => { let b = ''; r.on('data', (c) => (b += c)); r.on('end', () => { try { res(JSON.parse(b)); } catch (e) { rej(e); } }); }).on('error', rej);
+  });
+  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'tm-chain-'));
+  const chrome = spawn(CHROME, [
+    '--headless=new', '--disable-gpu', '--hide-scrollbars', '--no-first-run', '--mute-audio',
+    '--remote-debugging-port=' + CDP, '--user-data-dir=' + profile,
+    '--window-size=430,900', 'about:blank',
+  ], { stdio: 'ignore' });
+  const kill = () => { try { chrome.kill(); } catch (e) {} };
+  process.on('exit', kill);
+
+  let list = null;
+  for (let i = 0; i < 80 && !list; i++) {
+    try { const l = await getJSON('http://127.0.0.1:' + CDP + '/json/list'); if (l && l.length) list = l; } catch (e) {}
+    if (!list) await sleep(200);
+  }
+  if (!list) throw new Error('CDP not up');
+  const ws = new WebSocket(list.find((t) => t.type === 'page').webSocketDebuggerUrl);
+  let id = 0;
+  const pending = new Map();
+  ws.addEventListener('message', (ev) => {
+    const m = JSON.parse(ev.data);
+    if (m.id && pending.has(m.id)) { pending.get(m.id)(m); pending.delete(m.id); }
+  });
+  await new Promise((r) => ws.addEventListener('open', r));
+  const send = (method, params) => new Promise((res) => { const i = ++id; pending.set(i, res); ws.send(JSON.stringify({ id: i, method, params })); });
+  const E = async (expr) => {
+    const r = await send('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true });
+    if (r.result && r.result.exceptionDetails) {
+      const d = r.result.exceptionDetails;
+      throw new Error('page err: ' + String((d.exception && d.exception.description) || d.text).split('\n')[0]);
+    }
+    return r.result && r.result.result ? r.result.result.value : undefined;
+  };
+
+  await send('Page.enable');
+  await send('Runtime.enable');
+  await send('Emulation.setDeviceMetricsOverride', { width: 430, height: 900, deviceScaleFactor: 2, mobile: true });
+  await send('Page.navigate', { url: 'file:///' + path.resolve(__dirname, '..', 'index.html').replace(/\\/g, '/') + '?sharecode=U7XMLC2NKJ' });
+  await sleep(2500);
+  await E('try{localStorage.clear()}catch(e){}');
+  await send('Page.reload');
+  // 重载瞬间旧上下文还能回答求值（会假就位）：连续三次读到 ready 才算真的起来了
+  let readyStreak = 0;
+  for (let i = 0; i < 60 && readyStreak < 3; i++) {
+    await sleep(300);
+    let r = false;
+    try { r = !!(await E("document.readyState === 'complete' && !!window.Engine && !!window.__tm && !!window.TouchGestures")); } catch (e) { r = false; }
+    readyStreak = r ? readyStreak + 1 : 0;
+  }
+
+  // 直接把一局开起来（绕开标题页的动画与序章：这一段不是本轮要验的东西）
+  const boot = await E(`(function(){
+    try {
+      document.querySelectorAll('.overlay.show').forEach(function(e){ e.classList.remove('show'); });
+      window.Engine.newGame('none', { tower: 'rust', carry: true });
+      var s = Engine.state();
+      window.__tm.enterFloor(true);
+      // 探针专用：给足攻防血，让「打三只锈鼠」这一段不因数值卡住（数值平衡不在本探针范围）
+      s.atk = 8; s.def = 2; s.hp = 60; s.maxHp = 60;
+      window.__tm.refreshHud();
+      return s.floor + ',' + s.x + ',' + s.y;
+    } catch (e) { return 'ERR ' + e.message; }
+  })()`);
+  console.log('[boot]', boot);
+
+  // ---------- ① 连续寻路：点 (2,1)，路上先撞道口的老者、再撞三只锈鼠 ----------
+  const before = await E(`(function(){var s=Engine.state();return JSON.stringify({x:s.x,y:s.y,hp:s.hp,gold:s.gold,atk:s.atk})})()`);
+  console.log('[before]', before);
+  const dismiss = async () => {
+    let n = 0;
+    for (let i = 0; i < 12; i++) {
+      const shown = await E(`document.getElementById('dialogOverlay').classList.contains('show')`);
+      if (!shown) break;
+      await E(`document.getElementById('dialogOverlay').click()`);
+      n++;
+      await sleep(180);
+    }
+    return n;
+  };
+  await E(`window.__tm.clickMove(2, 1)`);
+  await sleep(300);
+  ok(await E(`document.getElementById('walkStop').classList.contains('show')`), '走起来的同一刻，「中断行径」出现了');
+  let dialogs = 0;
+  let reached = false;
+  for (let i = 0; i < 60; i++) {
+    dialogs += await dismiss();
+    if (await E(`(function(){var s=Engine.state();return s.x===2&&s.y===1})()`)) { reached = true; break; }
+    await sleep(250);
+  }
+  const after = await E(`(function(){var s=Engine.state();return JSON.stringify({x:s.x,y:s.y,hp:s.hp,gold:s.gold})})()`);
+  console.log('[after]', after, 'dialogs:', dialogs);
+  const a = JSON.parse(after);
+  ok(dialogs > 0, '路上撞到道口的老者，说了话（对白被点掉后继续走）');
+  ok(reached, '人真的走到了目标格 (2,1)');
+  ok(a.gold > JSON.parse(before).gold, '路上那几只怪被打了（金币变多了）');
+  ok(await E(`!document.getElementById('walkStop').classList.contains('show')`), '走完「中断行径」自己收掉了');
+
+  // ---------- ② 中断行径 ----------
+  await E(`window.__tm.clickMove(11, 8)`);
+  await sleep(420);
+  const walking = await E(`window.__tm.walking()`);
+  ok(!!walking, '第二次指令在走');
+  await E(`document.getElementById('walkStop').click()`);
+  await sleep(120);
+  const stopped1 = await E(`(function(){var s=Engine.state();return s.x+','+s.y})()`);
+  await sleep(700);
+  const stopped2 = await E(`(function(){var s=Engine.state();return s.x+','+s.y})()`);
+  ok(stopped1 === stopped2, `按下就停住（${stopped1} → ${stopped2} 位置不再变）`);
+  ok(await E(`!window.__tm.walking()`), '停住之后走位状态清空');
+
+  // ---------- ③ 选路教学：第一层没有「两条路」，第一次真分岔在第 2 层的侧厅 ----------
+  const f1 = await E(`JSON.stringify(window.__tm.padDemo())`);
+  ok(f1 === 'null', '第 1 层（单线走廊）不弹选路教学');
+  await E(`(function(){ Engine.devJump(1); window.__tm.enterFloor(false); var s=Engine.state(); s.keys={y:5,r:1}; s.atk=9; s.def=3; s.hp=80; s.maxHp=80; window.__tm.refreshHud(); return 1; })()`);
+  await sleep(400);
+  const pos2 = await E(`(function(){var s=Engine.state();return s.floor+','+s.x+','+s.y})()`);
+  // 侧厅那几格才真有两条路：把「人」放到那儿再刷一次 HUD，等价于玩家自己走进去
+  const placed = await E(`(function(){
+    var s=Engine.state();
+    var cells=[[7,1],[8,1],[9,1],[7,2],[8,2],[9,2],[7,3],[8,3],[5,11]];
+    for (var i=0;i<cells.length;i++){
+      s.x=cells[i][0]; s.y=cells[i][1];
+      if (__tm.padDemo()) { window.__tm.refreshHud(); return cells[i].join(','); }
+    }
+    return 'none';
+  })()`);
+  console.log('[padDemo@2] entry', pos2, 'placed', placed);
+  ok(placed !== 'none', `第 2 层有「两条等长路」的落脚点（${placed}）`);
+  const demo = await E(`JSON.stringify(window.__tm.padDemo())`);
+  const d = demo === 'null' ? null : JSON.parse(demo);
+  ok(!!d, 'padDemo 给出的是一处真分岔');
+  if (d) {
+    const lab = (r) => (r.mon && r.mon.m.name) || (r.pick && r.pick.name) || '';
+    ok(lab(d.a) && lab(d.b) && lab(d.a) !== lab(d.b),
+      `两条路上遇上的东西不一样（${lab(d.a)} vs ${lab(d.b)}）`);
+  }
+  await sleep(600);
+  // 探针那一次 refreshHud 可能正撞上 800ms 的探测节流：隔一会儿再问一次（玩家那边是「多走一步」）
+  await sleep(500);
+  await E(`window.__tm.refreshHud()`);
+  const coachOpen = await E(`(function(){var c=document.getElementById('coachCard');return c && !c.hidden})()`);
+  ok(!!coachOpen, '走到分岔格上教练卡自己弹出来（两条虚线 + 说明）');
+  const coachTxt = await E(`(document.getElementById('coachText')||{}).textContent||''`);
+  console.log('[coach]', coachTxt);
+  ok(/按住/.test(coachTxt) && /圆盘/.test(coachTxt), '教练卡教的是「按住 → 圆盘」');
+  const routes = await E(`document.querySelectorAll('#coachSvg .coach-route').length`);
+  ok(routes === 2, `棋盘上画了两条候选路线（实得 ${routes}）`);
+
+  // ---------- ④ 鼠标长按 → 圆盘 → 拖向一边 → 松手走那条路 ----------
+  await E(`document.getElementById('coachOk').click()`);
+  await sleep(200);
+  const geom = await E(`(function(){var c=document.getElementById('game');var r=c.getBoundingClientRect();return JSON.stringify({l:r.left,t:r.top,w:r.width,h:r.height})})()`);
+  const G = JSON.parse(geom);
+  const T = G.w / 13;
+  const cxp = G.l + (d.tx + 0.5) * T;
+  const cyp = G.t + (d.ty + 0.5) * T;
+  const VEC = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+  const dv = VEC[d.a.dir] || [1, 0];
+  const pointer = (type, x, y) => E(`(function(){
+    var c = document.getElementById('game');
+    var ev = new PointerEvent(${JSON.stringify(type)}, { clientX: ${x}, clientY: ${y}, pointerId: 11, pointerType: 'mouse', button: 0, buttons: 1, bubbles: true, cancelable: true });
+    c.dispatchEvent(ev); return 'ok';
+  })()`);
+  const posBefore = await E(`(function(){var s=Engine.state();return s.x+','+s.y})()`);
+  await pointer('pointerdown', cxp, cyp);
+  await sleep(400);   // 超过按住时限（鼠标 220ms）
+  await pointer('pointermove', cxp + dv[0] * 60, cyp + dv[1] * 60);
+  await sleep(120);
+  const padAlive = await E(`document.getElementById('game').style.touchAction || ''`);
+  await pointer('pointerup', cxp + dv[0] * 60, cyp + dv[1] * 60);
+  await sleep(400);
+  ok(await E(`window.__tm.walking()`), '按住 400ms 拖向一边松手：人开始走那条路（鼠标长按也出圆盘）');
+  for (let i = 0; i < 20; i++) {
+    if (!(await E(`window.__tm.walking()`))) break;
+    await sleep(250);
+  }
+  const posAfter = await E(`(function(){var s=Engine.state();return s.x+','+s.y})()`);
+  console.log('[pad pick]', posBefore, '→', posAfter, 'touchAction', padAlive);
+  ok(posAfter !== posBefore, `人按选的那条路走开了（${posBefore} → ${posAfter}）`);
+
+  console.log(`\n结果：${pass} 通过 / ${fail} 失败`);
+  kill();
+  process.exit(fail ? 1 : 0);
+})().catch((e) => { console.error('[probe] FAIL', e && e.message); process.exit(1); });

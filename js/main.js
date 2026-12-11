@@ -351,6 +351,22 @@
         save();
         return true;
       },
+      // 誓约赏金（2026-12-11 誓约循环）：「每座塔 × 每条誓」首次走通各发一次。
+      // 目的：灰塔卡住时，玩家有第二条正解——回锈塔立更重的誓（利刃/重压），
+      // 拿那笔更高的赏金，回来把防/攻补上。难度不再只靠「死了再来」一条腿。
+      // 键形如 'rust:dmg10'；全通关约（主塔结局）仍走 firstVowWin / reward 那条老账。
+      towerVowBounty(towerId, vowId) {
+        const key = towerId + ':' + vowId;
+        const tab = mem.towerVowWin = mem.towerVowWin || {};
+        if (tab[key]) return false;
+        tab[key] = true;
+        save();
+        return true;
+      },
+      hasTowerVowBounty(towerId, vowId) {
+        const tab = mem.towerVowWin || {};
+        return !!tab[towerId + ':' + vowId];
+      },
       lightLamp(cost) {
         if (mem.lamps >= LAMP_MAX) return 'full';
         if ((data.ember || 0) < cost) return 'poor';
@@ -5567,19 +5583,31 @@
         // 跨局记一笔：下次开新局时，这座塔的门在这座塔群的选塔页上就亮着。
         Meta.markTowerEver(r.tower.id);
         Achievements.evaluate('tower', Engine.state(), notifyAchievement);
+      // 誓约赏金（2026-12-11 誓约循环）：矮塔走通按「当前誓约 × 塔位」发一次 ✦。
+      // 重玩已领过的组合不再发（塔门面板照旧，只是没有那行 ✦）。
+      // 賞金表 D.vowBountyOf（data 单源）：锈 ×1 / 灰 ×2 / 钟 ×4，none 2 / 利刃 6 / 重压 12。
+      const vowId = (Engine.state().flags || {}).vow || 'none';
+      const bounty = D.vowBountyOf(r.tower.id, vowId);
+      const bountyFresh = bounty > 0 && Meta.towerVowBounty(r.tower.id, vowId);
+      if (bountyFresh) Meta.add(bounty);
         const line = (S[r.tower.clear] || []).join('');
         openTower(`<b>${r.tower.name} · 走通了</b><br>${line}<br>`
           + (r.first
             ? `获得「${r.mark.emoji} ${r.mark.name}」 · 攻 +${r.mark.atk} / 防 +${r.mark.def} / 上限 +${r.mark.maxHp}，带进下一座塔`
-            : `这座塔你已经走通过——「${r.mark.emoji} ${r.mark.name}」还带着。`), { newMark: r.first });
+            : `这座塔你已经走通过——「${r.mark.emoji} ${r.mark.name}」还带着。`)
+          + (bountyFresh
+            ? `<br><span style="color:var(--gold)">「${(D.vows[vowId] || D.vows.none).name}」的赏金 +${bounty} ✦——换一条更重的誓再走一遍，赏金翻倍。</span>`
+            : ''), { newMark: r.first });
         // 走通那一套只给「第一次」：`first=false` 时面板正文写的是「这座塔你已经走通过」，
         // 而演出（遗物音 + 两段震动 + 白脉冲 + 日志「走通了」）照旧全给 —— 重玩一座走通过的塔，
         // 每次踩门都像又拿到一枚印记，与同一屏那句话说反（2026-11-29 焦点A 手感回归）。
-        if (r.first) {
+        if (r.first || bountyFresh) {
           Sound.play('relic');
           vibrate([10, 30, 10, 30]);
           Renderer.pulse();
-          log(`塔门开了：${r.tower.name} 走通了。`, 'gold');
+          log(bountyFresh
+            ? `塔门开了：${r.tower.name} 走通了 ·「${(D.vows[vowId] || D.vows.none).name}」赏金 +${bounty} ✦`
+            : `塔门开了：${r.tower.name} 走通了。`, 'gold');
         } else {
           Sound.play('door');
           log(`「${r.tower.name}」的塔门开着——你已经走通过这座塔。`);
@@ -6632,7 +6660,10 @@
   const towerLockMsg = (t) => {
     if (t.main) return '三座矮塔还没走通，主塔的门不认你';
     const prev = prevTower(t);
-    return prev ? `先走通「${prev.name}」` : '这座塔还没开';
+    // 2026-12-11 誓约循环：指路的话带上「重誓领赏」这条正解——灰塔锁着时，
+    // 玩家该听到的不是「去不了」，而是「回上一座塔立更重的誓，赏金够你补账」。
+    if (prev) return `先走通「${prev.name}」——打不动就回${prev.name}立更重的誓（利刃/重压），赏金 ✦ 够把账补上`;
+    return '这座塔还没开';
   };
   // 锁卡上那四个字的因由（2026-12-03 12:5x）：此前一律「未解锁」，于是「先读一圈再动手」的玩家
   // 读到的是「不知道要满足什么」——因由只存在于点下去后 2 秒就消失的那行红字里。

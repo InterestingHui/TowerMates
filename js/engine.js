@@ -1191,7 +1191,7 @@
   // tangle=true 是「缠斗」视角：不急着收招，一个回合来回多磨一轮——
   // 多挨一轮（先攻怪也一样），换来这一战看得更清：经验翻倍（TANGLE_EXP）。
   function predictBase(ch, tangle) {
-    const m = D.monsters[ch];
+    const m = D.monAt(ch, s.floor);
     if (!m || m.ghost) return null;
     const tr = m.trait || '';
     const edge = traitEdge(tr, s.atk, s.def, m.def);
@@ -1234,7 +1234,7 @@
   // 图鉴用：加 1 点攻 / 1 点防，各能少挨多少血（含十字架、守誓之盾、锁环、战意等乘区）
   // 只给边际收益，不给结论——「该加什么」仍然留给玩家判断
   function margin(ch) {
-    const m = D.monsters[ch];
+    const m = D.monAt(ch, s.floor);
     if (!m || m.ghost || !s) return null;
     const tr = m.trait || '';
     const cross = hasRelic('cross') && m.kind === '亡';
@@ -1275,7 +1275,7 @@
   function predictReal(ch) {
     const p = predictBase(ch, false);
     if (!p || p.damage === null) return p;
-    const dmg = takeMuls(p.damage, D.monsters[ch], 1);
+    const dmg = takeMuls(p.damage, D.monAt(ch, s.floor), 1);
     const alive = s ? s.hp > dmg : p.win;
     return Object.assign({}, p, {
       damage: dmg,
@@ -1303,8 +1303,10 @@
 
   function pickup(ch) {
     if (ch === '$') {
-      s.gold += 5;
-      return { type: 'pickup', msg: '拾取金币 ×5', short: '+5💰', good: true };
+      // 金币袋按塔缩放（与物价/药水同一 mul）：锈塔 5、灰塔 15、钟塔 40、主塔 70
+      const g = Math.round(5 * ((D.towerOf(s.floor) || {}).mul || 1));
+      s.gold += g;
+      return { type: 'pickup', msg: `拾取金币 ×${g}`, short: `+${g}💰`, good: true };
     }
     const it = D.items[ch];
     if (!it) return null;
@@ -1313,8 +1315,10 @@
       return { type: 'story', story: it.story, msg: '拾取了一本泛黄的手记', good: true };
     }
     if (it.type === 'gold') {
-      s.gold += it.value;
-      return { type: 'pickup', msg: `拾取${it.name}，金币 +${it.value}`, short: `+${it.value}💰`, good: true, story: it.story || null };
+      // 一袋金币同样按塔 mul 缩放（o 砖：锈 10 / 灰 30 / 钟 80 / 主 140）
+      const g = Math.round(it.value * ((D.towerOf(s.floor) || {}).mul || 1));
+      s.gold += g;
+      return { type: 'pickup', msg: `拾取${it.name}，金币 +${g}`, short: `+${g}💰`, good: true, story: it.story || null };
     }
     if (it.type === 'relic') {
       s.flags['relic_' + it.relic] = true;
@@ -1885,7 +1889,7 @@
     const nx = s.x + dx;
     const ny = s.y + dy;
     const ch = tile(nx, ny);
-    const m = D.monsters[ch];
+    const m = D.monAt(ch, s.floor);
     if (!m || m.ghost) return { type: 'idle' };
     const p = predict(ch);
     // 生死判定用「真实承伤」：誓约/锁环乘区都在内（铁壁 ×1.18 会比基础预判更疼），
@@ -1940,6 +1944,10 @@
     const goldMul = (vow() === 'greed' ? D.vows.greed.goldMul : 1) * (hasRelic('coin') ? 2 : 1) * (hasRing('ledger2') ? 1.15 : 1);
     const goldGain = Math.round(m.gold * goldMul);
     s.gold += goldGain;
+    // 金币掉落按塔缩放（2026-12-11）：与物价/药水同一 mul，跨塔的钱不通用（进塔清零）。
+    // rust ×1 / ash ×3 / bell ×8 / main ×14。
+    const towerGoldMul = (D.towerOf(s.floor) || {}).mul || 1;
+    s.gold += Math.round(m.gold * (towerGoldMul - 1));
     // 后半部盾谱的「格挡反击」：挡下的那场，被卸掉的伤的三成化为经验
     let riposte = 0;
     if (blocked && blockRiposte()) {
@@ -2063,15 +2071,16 @@
     const skipDeal = !!(opts && opts.noDeal);
     const step = (hasRing('chain') && (item.id === 'atk' || item.id === 'def')) ? 0 : (item.step || 0);
     let price = item.price + (s.flags['buy_' + item.id] || 0) * step;
-    // 区域物价（2026-12-01）：同一件货，越往上越贵。
-    // 经典魔塔的理由很实在——后期玩家手里几百上千，如果蓝钥匙还是 50 金，钥匙就贬值成白送。
-    // 按**塔内层号**分四档（四座塔各自从 1 数，不是总进度号，否则主塔一进门就是最贵档）：
-    //   锈塔 1–5 ×1.00 / 灰塔 6–13 ×1.22 / 钟塔 14–26 ×1.48 / 无名塔 27–46 ×1.75
-    const tierNo = D.floorNo(s.floor) || 1;
-    const areaMul = tierNo <= 5 ? 1 : tierNo <= 13 ? 1.22 : tierNo <= 26 ? 1.48 : 1.75;
+    // 区域物价（2026-12-11 难度重做）：同一件货，塔与塔之间按 mul 跳涨。
+    // rust ×1 / ash ×3 / bell ×8 / main ×14 —— 与金币掉落、药水回复同一个乘区，
+    // 玩家在每座塔里的「钱 → 数值」兑换率恒定，但跨塔的钱不能带走花（进塔清零）。
+    // 这就是「第二座塔难度陡升」的经济面：灰塔的宝石还是 +1，可训练价已经是锈塔的 3 倍。
+    // 按**塔内层号**分档的旧写法（×1.0/1.22/1.48/1.75） retired：那是单塔世界的平缓坡，
+    // 四塔各带曲线后，塔间跳变比塔内缓涨更能教「重新算账」。
+    const mul = (D.towerOf(s.floor) || {}).mul || 1;
     // 一次性货（遗物/盾谱/碎片）不随区域涨价：它们是「买下即永久」的固定价，
     // 涨价只会让后期玩家误以为是另一件货（engine-test 的「窥探之镜扣 100 金」就是这么挂的）。
-    if (areaMul !== 1 && !item.once) price = Math.round(price * areaMul);
+    if (mul !== 1 && !item.once) price = Math.round(price * mul);
     // 行情：摊主随手挑的一件可重复货（按「本局种子 + 楼层」定，重进/重来都不重摇；
     // 不是「最便宜的那件」——2026-11-30 05:xx 焦点C 改正这句老注释，代码从来是种子抽一件），
     // 与遗物/锁环/誓约的折扣叠乘
@@ -2111,10 +2120,13 @@
     return sum;
   }
 
-  // 药水回复量：干粮之环 +30%。地图药水与商店药水共用，避免两套口径
+  // 药水回复量：干粮之环 +30%，并按所在塔的 mul 缩放（rust ×1 / ash ×3 / bell ×8 / main ×14）。
+  // 同一瓶红药水在锈塔回 3、在主塔回 42——数值跟着塔的曲线走，地图砖不用重排。
+  // 地图药水与商店药水共用，避免两套口径。
   function potionHeal(base) {
     const v = Number(base) || 0;
-    return hasRing('ration') ? Math.round(v * 1.3) : v;
+    const mul = (D.towerOf(s.floor) || {}).mul || 1;
+    return Math.round(v * mul * (hasRing('ration') ? 1.3 : 1));
   }
 
   // 决战余裕：打完最终 Boss 那一刻还剩多少血（S/A/B/C）。
@@ -2393,6 +2405,59 @@
     return null;
   }
 
+  // 连续寻路（2026-12-11）：普通怪当「可通行」——路过就开打，打完接着走。
+  // 与 pathThrough 的差别是**三样东西不许穿**：
+  //   ① Boss：会弹亮相卡/章末回响，链到这里必须停（谁在前面挡着，玩家自己点）；
+  //   ② 剧情 NPC（`&`）：撞上去要读对白，读完才算让路，链不能替他决定；
+  //   ③ 商店（`M`）/碑文（`!`）/墙：与 pathTo 同口径。
+  // 目标格允许是普通怪（"点它就打它"），其余目标规则与 pathTo 一致。
+  function pathChain(tx, ty) {
+    if (!s || s.over || s.won) return null;
+    if (tx < 0 || ty < 0 || tx >= MW || ty >= MH) return null;
+    if (tx === s.x && ty === s.y) return [];
+    const targetCh = tile(tx, ty);
+    if (targetCh === '#' || targetCh === '!' || targetCh === '&') return null;
+    if ((targetCh === 'y' || targetCh === 'r') && s.keys[targetCh] <= 0) return null;
+    const canStep = (x, y, isTarget) => {
+      const ch = tile(x, y);
+      if (ch === '#' || ch === '!' || ch === 'M' || ch === '&') return false;
+      if (ch === 'y' || ch === 'r') return s.keys[ch] > 0;
+      if (ch === 'u' || ch === 'n') return !!isTarget;
+      const m = D.monsters[ch];
+      if (m && !m.ghost && m.boss) return false;   // Boss 不进链：它自带对白与章末结算
+      return true;
+    };
+    const prev = new Map();
+    prev.set(s.x + ',' + s.y, null);
+    const q = [[s.x, s.y]];
+    while (q.length) {
+      const [x, y] = q.shift();
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = x + dx;
+        const ny = y + dy;
+        const key = nx + ',' + ny;
+        if (prev.has(key)) continue;
+        if (nx < 0 || ny < 0 || nx >= MW || ny >= MH) continue;
+        const isTarget = nx === tx && ny === ty;
+        if (!canStep(nx, ny, isTarget)) continue;
+        prev.set(key, [x, y]);
+        q.push([nx, ny]);
+        if (isTarget) {
+          const path = [];
+          let cur = [nx, ny];
+          while (!(cur[0] === s.x && cur[1] === s.y)) {
+            const p = prev.get(cur.join(','));
+            if (!p) return null;
+            path.push([cur[0] - p[0], cur[1] - p[1]]);
+            cur = p;
+          }
+          return path.reverse();
+        }
+      }
+    }
+    return null;
+  }
+
   function pathToNear(tx, ty) {
     if (!s || s.over || s.won) return null;
     const visited = new Map();
@@ -2549,7 +2614,7 @@
       const ch = tile(s.x + dx, s.y + dy);
       return D.monsters[ch] ? predict(ch) : null;
     },
-    tryMove, fight, stairGo, lastTactic, canBlock, canGuard, blockLimit, blockLeft, blockUsedAt, grantBlock, blockSpreadAt, blockSpreadActive, blockSpreadScale, BLOCK_SPREAD, BLOCK_BASE, BLOCK_BASE2, buy, priceOf, trainCost, shopStock, dealOf, openShopAt, floorMonsterCount, floorPickupCount, floorThreat, battleMargin, potionHeal, finish, altarChoices, pickRelic, pathTo, pathThrough, pathToNear, pathsTo,
+    tryMove, fight, stairGo, lastTactic, canBlock, canGuard, blockLimit, blockLeft, blockUsedAt, grantBlock, blockSpreadAt, blockSpreadActive, blockSpreadScale, BLOCK_SPREAD, BLOCK_BASE, BLOCK_BASE2, buy, priceOf, trainCost, shopStock, dealOf, openShopAt, floorMonsterCount, floorPickupCount, floorThreat, battleMargin, potionHeal, finish, altarChoices, pickRelic, pathTo, pathChain, pathThrough, pathToNear, pathsTo,
     nextLevelExp, margin, predictReal, keyName, summary, accrueActive, ACTIVE_CAP, hasRelic, ownedRelics, beginFloor, restoreFloor, npcStepAside, revealCore, heartState, heartTake, heartLeave, vow, pickEvent, eventPool, eventTier, eventCost, eventShortfall, resolveEvent, applyEffect, jumpTo, visitedMax, gateForth, sealPlan,
     enterTower, canEnterTower, towerClear, towerExit, marks, markBonus, towerById, nextFloorOf, prevFloorOf, devJump,
     rings, hasRing, ringBlockScale, zealScale, zealNext, zealNeed, finalLedger, cleanEmber, fightDamage, tangleInfo, bossLine, settleChapter, ringChoices, pendingRing, pickRing,

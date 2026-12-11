@@ -542,6 +542,18 @@ module.exports = {
   },
   {
    "k": "btn",
+   "id": "cfgChain",
+   "t": "连续寻路 开",
+   "cls": "cfg-row"
+  },
+  {
+   "k": "text",
+   "id": "cfgChainVal",
+   "t": "开",
+   "cls": ""
+  },
+  {
+   "k": "btn",
    "id": "cfgBattleSpeed",
    "t": "战斗动画速度 标准",
    "cls": "cfg-row"

@@ -7,7 +7,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="build" content="917deeae92">
+<meta name="build" content="8a1989f7b3">
 <title>再生魔塔 · TowerMates</title>
 <!-- 稳定链接自更新 v2（2026-12-03 重写）。
      病根：服务器不给 Cache-Control，手机浏览器（尤其微信内置 webview）按启发式规则
@@ -100,7 +100,7 @@
 <meta property="og:image:height" content="1200">
 <meta property="og:url" content="https://towermates.app.workbuddy.host/?sharecode=U7XMLC2NKJ">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="css/style.css?v=917deeae92">
+<link rel="stylesheet" href="css/style.css?v=8a1989f7b3">
 </head>
 <body>
 <div id="app">
@@ -182,6 +182,10 @@
         <span class="ap-switch" aria-hidden="true"><i></i></span>
       </button>
     </div>
+    <!-- 中断行径（2026-12-11 用户要）：点远的格子会自动一路走过去、路上有怪就一路打过去；
+         想把这条指令停掉，按这里。只在自动行走期间出现（走完 / 被打断 / 撞上对白就收），
+         所以它是「正在进行的事」而不是一个常驻按钮。 -->
+    <button id="walkStop" type="button" aria-label="中断行径"><span class="ws-x" aria-hidden="true">✕</span>中断行径</button>
   </main>
 
   <footer id="bottom">
@@ -207,8 +211,8 @@
     <div class="ts-photo">
       <!-- 竖屏与桌面是同一张画的两套构图：宽屏用 16:9 那张，塔才不会顶到天花板 -->
       <picture>
-        <source media="(min-width: 700px)" srcset="assets/title/one-ember-wide.jpg?v=917deeae92">
-        <img src="assets/title/one-ember.jpg?v=917deeae92" alt="" decoding="async" fetchpriority="high">
+        <source media="(min-width: 700px)" srcset="assets/title/one-ember-wide.jpg?v=8a1989f7b3">
+        <img src="assets/title/one-ember.jpg?v=8a1989f7b3" alt="" decoding="async" fetchpriority="high">
       </picture>
     </div>
     <div class="ts-vignette"></div>
@@ -510,6 +514,9 @@
       <button class="cfg-row" id="cfgVib"><span>震动反馈</span><b id="cfgVibVal">开</b></button>
       <button class="cfg-row" id="cfgCritters"><span>氛围小生物</span><b id="cfgCrittersVal">开</b></button>
       <button class="cfg-row" id="cfgFast"><span>快速模式</span><b id="cfgFastVal">关</b></button>
+      <!-- 连续寻路（2026-12-11 用户要）：点远的格子时，路上挡着的怪要不要一只只打过去。
+           开着＝直穿过去打（走最短的那条路）；关掉＝一律绕开怪，只在绕不过去时打第一只。 -->
+      <button class="cfg-row" id="cfgChain"><span>连续寻路</span><b id="cfgChainVal">开</b></button>
       <button class="cfg-row" id="cfgBattleSpeed"><span>战斗动画速度</span><b id="cfgBattleSpeedVal">标准</b></button>
       <button class="cfg-row" id="cfgFullRounds"><span>全量回合</span><b id="cfgFullRoundsVal">关</b></button>
       <button class="cfg-row" id="cfgHintSpeed"><span>提示停留</span><b id="cfgHintSpeedVal">标准</b></button>
@@ -759,26 +766,26 @@
 
 </div>
 
-<script src="js/data.js?v=917deeae92"></script>
-<script src="js/score.js?v=917deeae92"></script>
-<script src="js/vow-icons.js?v=917deeae92"></script>
-<script src="js/story.js?v=917deeae92"></script>
-<script src="js/portraits.js?v=917deeae92"></script>
-<script src="js/backdrops.js?v=917deeae92"></script>
-<script src="js/scenes.js?v=917deeae92"></script>
-<script src="js/achievements.js?v=917deeae92"></script>
-<script src="js/daily.js?v=917deeae92"></script>
-<script src="js/view.js?v=917deeae92"></script>
-<script src="js/engine.js?v=917deeae92"></script>
-<script src="js/render.js?v=917deeae92"></script>
-<script src="js/devgate.js?v=917deeae92"></script>
-<script src="js/ads.js?v=917deeae92"></script>
-<script src="js/main.js?v=917deeae92"></script>
-<script src="js/title.js?v=917deeae92"></script>
-<script src="js/challenge.js?v=917deeae92"></script>
-<script src="js/wxbridge.js?v=917deeae92"></script>
-<script src="js/touch.js?v=917deeae92"></script>
-<script src="js/gate-forth.js?v=917deeae92"></script>
-<script src="js/wxwire.js?v=917deeae92"></script>
+<script src="js/data.js?v=8a1989f7b3"></script>
+<script src="js/score.js?v=8a1989f7b3"></script>
+<script src="js/vow-icons.js?v=8a1989f7b3"></script>
+<script src="js/story.js?v=8a1989f7b3"></script>
+<script src="js/portraits.js?v=8a1989f7b3"></script>
+<script src="js/backdrops.js?v=8a1989f7b3"></script>
+<script src="js/scenes.js?v=8a1989f7b3"></script>
+<script src="js/achievements.js?v=8a1989f7b3"></script>
+<script src="js/daily.js?v=8a1989f7b3"></script>
+<script src="js/view.js?v=8a1989f7b3"></script>
+<script src="js/engine.js?v=8a1989f7b3"></script>
+<script src="js/render.js?v=8a1989f7b3"></script>
+<script src="js/devgate.js?v=8a1989f7b3"></script>
+<script src="js/ads.js?v=8a1989f7b3"></script>
+<script src="js/main.js?v=8a1989f7b3"></script>
+<script src="js/title.js?v=8a1989f7b3"></script>
+<script src="js/challenge.js?v=8a1989f7b3"></script>
+<script src="js/wxbridge.js?v=8a1989f7b3"></script>
+<script src="js/touch.js?v=8a1989f7b3"></script>
+<script src="js/gate-forth.js?v=8a1989f7b3"></script>
+<script src="js/wxwire.js?v=8a1989f7b3"></script>
 </body>
 </html>

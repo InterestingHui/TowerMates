@@ -11,7 +11,7 @@ window.GAME_DATA = (function () {
     a: '精钢剑', b: '秘银甲', c: '魂晶', h: '圣水',
     k: '黄钥匙', L: '红钥匙', $: '金币', M: '商人', T: '公主', J: '工匠手记',
     O: '守誓之盾', S: '断裂佩剑', X: '八个人的行李', K: '塔心石', '?': '路遇', Q: '层阶之钥', j: '半部盾谱', v: '盾谱·后半', o: '一袋金币',
-    '!': '塔的碑文', '&': '长公主', x: '暗墙', f: '红宝石', l: '蓝宝石',
+    '!': '塔的碑文', '&': '精灵', x: '暗墙', f: '红宝石', l: '蓝宝石',
     '{': '锈壳', '}': '锈牙', ',': '灰烬僧', ':': '灰壳', ';': '炉爪',
     '[': '钟壳', ']': '钟妖僧', '^': '齿轮人', '_': '发条犬',
     '`': '铁蜂', '%': '石俑', '+': '刻痕兽', '-': '香灰僧', '=': '碑犬', '*': '锁鼠',
@@ -23,11 +23,11 @@ window.GAME_DATA = (function () {
   // 2026-12-08 用户报障「说完就潜进墙里」。aside 只留作 check 验「让开后通路真通」的锚点。
   const npcs = [
     {
-      // 2026-12-08 用户：「把公主的姐姐改成老者吧」——第一层的教学人换成老者，遇到打不过的怪
-      // 再见到他给提示才顺（他本来就是塔里唯一肯说话的人，锈塔门厅 towerRust 也是他先开口）。
-      // 薇洛仍活在剧情里（薇拉的姐姐、真结局线），只是不再站在这条道上。
-      // 键名保留 sister* 不改：老档 flags / 量具锚点全认这套名字，换名会让老档的「已让路」作废。
-      id: 'weiluo', floor: 0, ch: '&', name: '老者',
+      // 2026-12-08 用户：「把老人都换成精灵」——教学人就是精灵本人（第六位工匠的一点冷光）：
+      // 可见、跟着主人公走、给指点，**没有战斗能力**——八十年上不去，只能陪一个能走到顶的人。
+      // 这也是「精灵能讲怪的血攻防」的设定依据：他跟在身边看得到，但他打不了，动手的永远是玩家。
+      // 键名保留 sister* / id weiluo 不改：老档 flags / 量具锚点全认这套名字，换名会让老档的「已让路」作废。
+      id: 'weiluo', floor: 0, ch: '&', name: '精灵',
       // 2026-12-08 照搬经典魔塔后重锚：第 1 层的单行道是「底行 → 右列 → 顶行」的 U 形，
       // (9,8) 是右列走廊的割点（把该格当墙后 n 到不了 u）；(9,7) 是他身后的墙缝凹龛。
       at: [9, 8], aside: [9, 7], flag: 'sisterTalk',
@@ -63,19 +63,76 @@ window.GAME_DATA = (function () {
 
   const monsters = {
     // ================================================================
-    // 小怪生态（2026-12-03 重做）
+    // 四塔数值（2026-12-11 难度重做）
     //
-    // 设计律（见 docs/DESIGN-LEVELS-2026-12-03.md）：每座塔五种**角色**，让「加攻 / 加防 / 加血 / 绕开」
-    // 在每一层都有取舍。角色用引擎已有的四种特性实现：
-    //   猎犬  血少攻高防低       → 加攻：一回合解决（攻击的临界）
-    //   甲虫  血多攻低防高       → 加防：堆过它的攻就零伤（防御的临界）
-    //   拳手  血厚攻高 double    → 加血或绕开（血量是资源）
-    //   法师  magic 无视防御     → 只能加攻速杀（防御无效）
-    //   石像  solid 坚固         → 防堆过攻 = 白送（防御的另一种价值）
-    // 数值按「玩家到达那层时的攻防」设计（攻防和原则）：同一座塔内五种的攻防和分别落在
-    // 玩家攻防和的 ±15%，保证两种加点都有对象。
-    // 旧世界的 A~V 六只保留（engine-test 旧世界快照、图鉴、影子勇者都引用），数值不动。
+    // 旧表的问题（sim 实测：全程总承伤 46、终局 100% 满血、碑魔打人 0 点）：
+    // 全图宝石/经验/物价一套数，玩家攻防指数跑赢怪线性 → 三层之后零伤无敌。
+    // 新口径：**每座塔自带一条完整曲线**——玩家入场强度、宝石与训练预算、
+    // 怪的攻防与血都按「该塔入口 → 出口」配，塔与塔之间靠印记（+1~+3）衔接。
+    // 设计律不变：hp = 回合数 × 每击伤害；防过玩家攻 = 零伤；小整数、可心算。
+    //
+    // 各塔预算（全拾取口径，sim 复核）：
+    //   锈塔  入场 1/1/10   → 出场 ≈35/24/25（宝石 +20/+20、训练 +9、Lv5）
+    //   灰塔  入场 32/22/30 → 出场 ≈79/62/55（宝石 +34/+34、训练 +6、Lv6-7）
+    //   钟塔  入场 75/58/58 → 出场 ≈130/112/95（宝石 +50/+50、训练 +5、Lv9）
+    //   主塔  入场 128/108/100 → 出场 ≈200/178/200（宝石 +70/+70、训练 +4、Lv11）
+    // 跨塔复用的同族怪（` ^ ] _）按塔缩放，见文件末尾 TOWER_TUNING / applyTowerStats。
     // ================================================================
+
+    // ---- 锈塔（1–5 层）｜教学：每一场都能心算 ----
+    // 锈鼠 = 猎犬兼偷袭者（first）：第 1 层教「先攻」。hp4 = 2 回合 × 每击 2。
+    t: { name: '锈鼠', emoji: '🐀', hp: 4, atk: 2, def: 0, gold: 1, exp: 1, kind: '兽', trait: 'first' },
+    // 铁屑虫 = 猎犬：攻高防低，加攻到 4 一回合解决。
+    i: { name: '铁屑虫', emoji: '🐛', hp: 8, atk: 3, def: 0, gold: 2, exp: 1, kind: '异' },
+    // 咬铁 = 甲虫：防 5 是第一堵墙——攻不到 6 打不动；防到 4 就零伤。
+    z: { name: '咬铁', emoji: '⚙️', hp: 12, atk: 4, def: 5, gold: 2, exp: 2, kind: '构' },
+    // 锈壳 = 石像（solid）：回合数就是代价，血 6 = 磨 6 回合。
+    '{': { name: '锈壳', emoji: '🦀', hp: 6, atk: 3, def: 6, gold: 2, exp: 2, kind: '构', trait: 'solid' },
+    // 锈牙 = 拳手（double）：只在灰塔后段出现（11–13 层，玩家 ≈55/45）。
+    // 血 70 = 2 回合 × 35；连击每击 ≈12，硬打亏半管血，能绕就绕。
+    '}': { name: '锈牙', emoji: '🦷', hp: 70, atk: 52, def: 10, gold: 4, exp: 3, kind: '兽', trait: 'double' },
+
+    // ---- 灰塔（6–13 层）｜第一座「要算账」的塔：def 墙与法师首次出现 ----
+    // 灰蛾 = 猎犬兼偷袭者：入场期每只 ≈4 伤。
+    e: { name: '灰蛾', emoji: '🪰', hp: 10, atk: 26, def: 2, gold: 2, exp: 2, kind: '异', trait: 'first' },
+    // 炉壳 = 甲虫：防 14，攻 30 以下打它就是磨；防堆过 26 零伤。
+    q: { name: '炉壳', emoji: '🪨', hp: 30, atk: 26, def: 14, gold: 2, exp: 2, kind: '构' },
+    // 灰烬僧 = 法师（magic）：无视防御，每击固定 12——只能速杀。
+    ',': { name: '灰烬僧', emoji: '🧙', hp: 55, atk: 12, def: 8, gold: 3, exp: 3, kind: '亡', trait: 'magic' },
+    // 灰壳 = 石像（solid）：时间成本，血 12 = 12 回合。
+    ':': { name: '灰壳', emoji: '🪹', hp: 12, atk: 12, def: 12, gold: 2, exp: 2, kind: '构', trait: 'solid' },
+    // 炉爪 = 拳手（double）：末段两层的重怪，每场 ≈28 伤，绕是正解。
+    ';': { name: '炉爪', emoji: '🔥', hp: 110, atk: 60, def: 16, gold: 5, exp: 3, kind: '异', trait: 'double' },
+
+    // ---- 钟塔（14–26 层）｜玩家 ≈75/58 → 130/112：规划塔 ----
+    // 摆锤 = 猎犬：血 70 = 2 回合，每击 ≈12。
+    w: { name: '摆锤', emoji: '⚖️', hp: 70, atk: 70, def: 12, gold: 3, exp: 4, kind: '构' },
+    // 停摆鸦 = 偷袭者（first）：一回合定输赢，残血别碰。
+    g: { name: '停摆鸦', emoji: '🐦', hp: 60, atk: 66, def: 4, gold: 3, exp: 4, kind: '亡', trait: 'first' },
+    // 钟壳 = 甲虫：防 30，零伤线在防 50。
+    '[': { name: '钟壳', emoji: '🔔', hp: 90, atk: 50, def: 30, gold: 4, exp: 4, kind: '构' },
+    // 钟妖僧 = 法师（bell 基准值；主塔另有缩放，见 applyTowerStats）。
+    ']': { name: '钟妖僧', emoji: '🕰️', hp: 130, atk: 20, def: 26, gold: 5, exp: 5, kind: '亡', trait: 'magic' },
+    // 齿轮人 = 石像（solid）：血 10 = 磨 10 回合，防 60 高到没意义——它考的是「值不值这点经验」。
+    '^': { name: '齿轮人', emoji: '🔩', hp: 10, atk: 48, def: 60, gold: 4, exp: 4, kind: '构', trait: 'solid' },
+    // 发条犬 = 拳手（double）：血 250 = 4 回合 × 62，连击每击 ≈20——硬打亏两成血，末段两层才出现。
+    '_': { name: '发条犬', emoji: '🐕‍🦺', hp: 250, atk: 80, def: 36, gold: 6, exp: 5, kind: '构', trait: 'double' },
+    // 铁蜂 = 猎犬（bell 基准值；主塔另有缩放）。
+    '`': { name: '铁蜂', emoji: '🐝', hp: 40, atk: 64, def: 0, gold: 3, exp: 3, kind: '异', trait: 'first' },
+
+    // ---- 无名塔（27–46 层）｜玩家 ≈128/108 → 200/178：终局塔 ----
+    // 同族四只在主塔的缩放值收在 applyTowerStats（钟塔/主塔一份表两套数）；
+    // 这里写的是钟塔基准，图鉴在主塔打开时看到的就是缩放后的数。
+    // 石俑 = 石像（solid）：血 12、防 110——纯时间成本。
+    '%': { name: '石俑', emoji: '🗿', hp: 7, atk: 8, def: 16, gold: 4, exp: 3, kind: '构', trait: 'solid', deep: true },
+    // 刻痕兽 = 甲虫（血极厚）：5 回合 × 52，每击 ≈10。
+    '+': { name: '刻痕兽', emoji: '🪵', hp: 260, atk: 118, def: 70, gold: 6, exp: 6, kind: '兽', deep: true },
+    // 香灰僧 = 法师：每击固定 16、4 击 ≈64，血 220 要磨 5 回合——速杀或绕开。
+    '-': { name: '香灰僧', emoji: '📿', hp: 220, atk: 3, def: 23, gold: 6, exp: 5, kind: '亡', trait: 'magic', deep: true },
+    // 碑犬 = 拳手（double）：当前地图未落砖，数值留档（roster 兜底用）。
+    '=': { name: '碑犬', emoji: '🐺', hp: 132, atk: 29, def: 40, gold: 6, exp: 5, kind: '兽', trait: 'double', deep: true },
+    // 锁鼠 = 偷袭者（first）：一回合 ≈19 伤，残血清场前先看它。
+    '*': { name: '锁鼠', emoji: '🐀', hp: 20, atk: 11, def: 3, gold: 3, exp: 3, kind: '兽', trait: 'first', deep: true },
     A: { name: '蝙蝠', emoji: '🦇', hp: 2, atk: 2, def: 0, gold: 1, exp: 1, kind: '兽', trait: 'first' },
     B: { name: '史莱姆', emoji: '🦠', hp: 4, atk: 2, def: 0, gold: 1, exp: 1, kind: '异' },
     C: { name: '骷髅兵', emoji: '💀', hp: 6, atk: 4, def: 1, gold: 1, exp: 1, kind: '亡' },
@@ -94,64 +151,11 @@ window.GAME_DATA = (function () {
     5: { name: '锈王', emoji: '👑', hp: 116, atk: 26, def: 34, gold: 6, exp: 5, kind: '兽', trait: 'double', deep: true },
     6: { name: '守名人', emoji: '🗿', hp: 10, atk: 24, def: 63, gold: 6, exp: 5, kind: '构', trait: 'solid', deep: true },
 
-    // ---- 锈塔（1–5 层）｜玩家到达：攻 10→54 / 防 10→41 ----
-    // 锈鼠 = 猎犬兼偷袭者（first）：第 1 层教「先攻」。
-    t: { name: '锈鼠', emoji: '🐀', hp: 4, atk: 2, def: 0, gold: 1, exp: 1, kind: '兽', trait: 'first' },
-    // 铁屑虫 = 猎犬：攻高防低，加攻一回合解决。
-    i: { name: '铁屑虫', emoji: '🐛', hp: 16, atk: 5, def: 0, gold: 2, exp: 2, kind: '异' },
-    // 咬铁 = 甲虫：血多攻低防高，堆防到 60 以上就零伤。
-    z: { name: '咬铁', emoji: '⚙️', hp: 40, atk: 6, def: 1, gold: 2, exp: 2, kind: '构' },
-    // 锈壳 = 石像（solid）：血极少但每回合只掉 1 点，防堆过 58 就白送。
-    '{': { name: '锈壳', emoji: '🦀', hp: 8, atk: 3, def: 7, gold: 2, exp: 2, kind: '构', trait: 'solid' },
-    // 锈牙 = 拳手（double）：血厚攻高，硬打亏，第 4–5 层才出现。
-    '}': { name: '锈牙', emoji: '🦷', hp: 40, atk: 11, def: 10, gold: 3, exp: 3, kind: '兽', trait: 'double' },
-
-    // ---- 灰塔（6–13 层）｜玩家到达：攻 25→73 / 防 20→41 ----
-    // 灰蛾 = 猎犬兼偷袭者。
-    e: { name: '灰蛾', emoji: '🪰', hp: 6, atk: 3, def: 0, gold: 1, exp: 1, kind: '异', trait: 'first' },
-    // 炉壳 = 甲虫。
-    q: { name: '炉壳', emoji: '🪨', hp: 16, atk: 5, def: 0, gold: 2, exp: 2, kind: '构' },
-    // 灰烬僧 = 法师（magic）：无视防御，只能加攻。
-    ',': { name: '灰烬僧', emoji: '🧙', hp: 20, atk: 1, def: 2, gold: 2, exp: 2, kind: '亡', trait: 'magic' },
-    // 灰壳 = 石像（solid）。
-    ':': { name: '灰壳', emoji: '🪹', hp: 7, atk: 2, def: 6, gold: 2, exp: 2, kind: '构', trait: 'solid' },
-    // 炉爪 = 拳手（double）。
-    ';': { name: '炉爪', emoji: '🔥', hp: 40, atk: 9, def: 10, gold: 3, exp: 3, kind: '异', trait: 'double' },
-
-    // ---- 钟塔（14–26 层）｜玩家到达：攻 31→107 / 防 26→58 ----
-    // 摆锤 = 猎犬。
-    w: { name: '摆锤', emoji: '⚖️', hp: 10, atk: 6, def: 0, gold: 2, exp: 2, kind: '构' },
-    // 停摆鸦 = 偷袭者（first）。
-    g: { name: '停摆鸦', emoji: '🐦', hp: 18, atk: 6, def: 0, gold: 2, exp: 2, kind: '亡', trait: 'first' },
-    // 钟壳 = 甲虫。
-    '[': { name: '钟壳', emoji: '🔔', hp: 20, atk: 8, def: 3, gold: 3, exp: 2, kind: '构' },
-    // 钟妖僧 = 法师。
-    ']': { name: '钟妖僧', emoji: '🕰️', hp: 33, atk: 2, def: 14, gold: 4, exp: 4, kind: '亡', trait: 'magic' },
-    // 齿轮人 = 石像（solid）。
-    '^': { name: '齿轮人', emoji: '🔩', hp: 7, atk: 6, def: 15, gold: 3, exp: 3, kind: '构', trait: 'solid' },
-    // 发条犬 = 拳手（double）。
-    '_': { name: '发条犬', emoji: '🐕‍🦺', hp: 60, atk: 15, def: 19, gold: 5, exp: 4, kind: '构', trait: 'double' },
-
-    // ---- 无名塔（27–46 层）｜玩家到达：攻 41→150 / 防 35→72 ----
-    // 旧八只（I/R/1~6）继续用，补六种让「加攻/加防/加血」在后段仍有取舍。
-    // 铁蜂 = 猎犬。
-    '`': { name: '铁蜂', emoji: '🐝', hp: 14, atk: 8, def: 0, gold: 2, exp: 2, kind: '异', deep: true },
-    // 石俑 = 石像（solid）。
-    '%': { name: '石俑', emoji: '🗿', hp: 7, atk: 8, def: 16, gold: 4, exp: 3, kind: '构', trait: 'solid', deep: true },
-    // 刻痕兽 = 甲虫（血极厚，防高）。
-    '+': { name: '刻痕兽', emoji: '🪵', hp: 64, atk: 17, def: 20, gold: 5, exp: 5, kind: '兽', deep: true },
-    // 香灰僧 = 法师。
-    '-': { name: '香灰僧', emoji: '📿', hp: 54, atk: 3, def: 23, gold: 6, exp: 5, kind: '亡', trait: 'magic', deep: true },
-    // 碑犬 = 拳手（double）。
-    '=': { name: '碑犬', emoji: '🐺', hp: 132, atk: 29, def: 40, gold: 6, exp: 5, kind: '兽', trait: 'double', deep: true },
-    // 锁鼠 = 偷袭者（first）。
-    '*': { name: '锁鼠', emoji: '🐀', hp: 20, atk: 11, def: 3, gold: 3, exp: 3, kind: '兽', trait: 'first', deep: true },
-
     // ---- 章节 Boss：每位守一道锁，也守着上楼的唯一一条路 ----
     // 命名（2026-11-28）：name 是塔给的「活计名」（锁上的称呼，战斗面板/图鉴尾部用它），
     // title 开头补真名——玩家在开打前就知道锁里是谁，打完他才会用自己的名字说话。
     N: {
-      name: '墨妖', emoji: '📖', hp: 40, atk: 15, def: 10, gold: 18, exp: 14, boss: true, kind: '锁',
+      name: '墨妖', emoji: '📖', hp: 130, atk: 62, def: 46, gold: 18, exp: 14, boss: true, kind: '锁',
       title: '抄名的 · 第二位工匠 · 名册之锁', story: 'bossYan', after: 'afterYan', chapter: 1,
       defeat: '名册合上了。纸页自己翻到最后一页，又慢慢停住。',
       // 战中一句（2026-11-28 用户口径：一场最多说一次，不要一掉血就开口）。
@@ -164,7 +168,7 @@ window.GAME_DATA = (function () {
       ],
     },
     Z: {
-      name: '魔王', emoji: '🐉', hp: 44, atk: 19, def: 18, gold: 24, exp: 18, boss: true, kind: '锁',
+      name: '魔王', emoji: '🐉', hp: 220, atk: 138, def: 73, gold: 24, exp: 18, boss: true, kind: '锁',
       title: '守炉的 · 第一位工匠 · 炉心之锁', story: 'bossJu', after: 'afterJu', chapter: 2,
       defeat: '魔王散成六盏灯，一层一层落了下去。',
       midLines: [
@@ -175,7 +179,7 @@ window.GAME_DATA = (function () {
       ],
     },
     Y: {
-      name: '钟妖', emoji: '🔔', hp: 48, atk: 25, def: 32, gold: 30, exp: 22, boss: true, kind: '锁',
+      name: '钟妖', emoji: '🔔', hp: 330, atk: 122, def: 96, gold: 30, exp: 22, boss: true, kind: '锁',
       title: '看钟的 · 第四位工匠 · 时辰之锁', story: 'bossDuo', after: 'afterDuo', chapter: 3,
       defeat: '钟声停了。整座塔安静得能听见灰尘落下。',
       midLines: [
@@ -186,7 +190,7 @@ window.GAME_DATA = (function () {
       ],
     },
     U: {
-      name: '碑魔', emoji: '🪶', hp: 170, atk: 42, def: 48, gold: 40, exp: 28, boss: true, kind: '锁',
+      name: '碑魔', emoji: '🪶', hp: 560, atk: 172, def: 150, gold: 40, exp: 28, boss: true, kind: '锁',
       title: '刻碑的 · 第五位工匠 · 无名之锁', story: 'bossHeng', after: 'afterHeng', chapter: 4, finalBoss: true,
       defeat: '刻刀落在桌上。刀刃还是朝着门。',
       midLines: [
@@ -198,9 +202,12 @@ window.GAME_DATA = (function () {
     },
     // ---- 三道门：主塔外围三座矮塔的守门兽（2026-11-28 多塔结构） ----
     // 它们不是工匠，是那三座矮塔的门。打倒一个，主塔的锁就松一分。
-    // 数值只服务各自那座 3 层小塔（塔内独立成长，不带进下一座塔）。
+    // 数值只服务各自那座矮塔（塔内独立成长，不带进下一座塔）。
+    // 2026-12-11：守门兽 = 出塔前的最后一道账。锈齿考「血换钥匙的取舍」，
+    // 灰齿防 48 是全塔第一堵硬墙（裸誓 ≈0 伤过关不可能，逼训练取舍），
+    // 钟齿 280/112/88 考「钟塔末段攻防和有没有凑到 200」。
     7: {
-      name: '锈齿', emoji: '⚙️', hp: 36, atk: 14, def: 14, gold: 20, exp: 14, boss: true, kind: '构',
+      name: '锈齿', emoji: '⚙️', hp: 60, atk: 26, def: 16, gold: 20, exp: 14, boss: true, kind: '构',
       tower: 'rust', title: '锈塔 · 第一座 · 啮合', epithet: '啮合', story: 'bossRust', after: 'afterRust',
       defeat: '锈齿散成一地铁锈。门框空着，风穿过去。',
       midLines: [
@@ -211,7 +218,7 @@ window.GAME_DATA = (function () {
       ],
     },
     8: {
-      name: '灰齿', emoji: '🕳️', hp: 36, atk: 13, def: 18, gold: 24, exp: 18, boss: true, kind: '亡',
+      name: '灰齿', emoji: '🕳️', hp: 64, atk: 45, def: 37, gold: 24, exp: 18, boss: true, kind: '亡',
       tower: 'ash', title: '灰塔 · 第二座 · 余温', epithet: '余温', story: 'bossAsh', after: 'afterAsh',
       defeat: '灰齿塌成一捧冷灰。灰里有一枚没烧完的钥匙。',
       midLines: [
@@ -222,7 +229,7 @@ window.GAME_DATA = (function () {
       ],
     },
     9: {
-      name: '钟齿', emoji: '⏱️', hp: 36, atk: 19, def: 32, gold: 28, exp: 22, boss: true, kind: '异',
+      name: '钟齿', emoji: '⏱️', hp: 280, atk: 112, def: 88, gold: 28, exp: 22, boss: true, kind: '异',
       tower: 'bell', title: '钟塔 · 第三座 · 停摆', epithet: '停摆', story: 'bossBell', after: 'afterBell',
       defeat: '钟齿裂开，里面是一圈停住的秒针。',
       midLines: [
@@ -232,7 +239,7 @@ window.GAME_DATA = (function () {
         { title: '第三座 · 让', text: '钟齿：我不拦你。我只是想看看，你上不上得去。' },
       ],
     },
-    G: { name: '老者', emoji: '🕯️', hp: 3, atk: 0, def: 1, gold: 0, exp: 0, ghost: true, kind: '魂' },
+    G: { name: '精灵', emoji: '🕯️', hp: 3, atk: 0, def: 1, gold: 0, exp: 0, ghost: true, kind: '魂' },
   };
 
   // 怪物特性：决定「该加攻还是该加防」——图鉴、战斗面板、地图角标共用这一份
@@ -257,8 +264,11 @@ window.GAME_DATA = (function () {
     // 没有这两颗，「先加攻还是先加防」从来不是一个问题——力量宝石两头都加，等于没得选。
     // 红宝石只在「踩到某只怪的临界」时值得拿；蓝宝石只在「堆过某只怪的攻」时值得拿。
     // 这是每层都能做的决定：先吃哪颗、留哪颗。
-    f: { name: '红宝石', emoji: '🔴', type: 'atk', value: 2 },
-    l: { name: '蓝宝石', emoji: '🔵', type: 'def', value: 2 },
+    // 2026-12-11 难度重做：宝石固定 +1（原 +2）。全图宝石总量没变，
+    // 收缩的是**玩家成长的斜率**——旧表玩家比怪跑得快，三层后无敌；
+    // 新表怪按各塔曲线配，+1/+2 的取舍恢复「踩临界」的意义（+2 档留给 m/c 两块双加砖）。
+    f: { name: '红宝石', emoji: '🔴', type: 'atk', value: 1 },
+    l: { name: '蓝宝石', emoji: '🔵', type: 'def', value: 1 },
     k: { name: '黄钥匙', emoji: '🔑', type: 'key', key: 'y' },
     L: { name: '红钥匙', emoji: '🔑', type: 'key', key: 'r' },  // 2026-12-08 用户「🗝️ 是黑色的」：emoji 无红钥匙，改 🔑 靠 UI 红色区分（地图像素 sprite 已重画大红）
     J: { name: '工匠手记', emoji: '📜', type: 'story', flag: 'journal', story: 'journal' },
@@ -430,13 +440,15 @@ window.GAME_DATA = (function () {
       // 5 层。2026-11-29 四塔重排：锈塔从 3 层扩到 5 层，教学从「三拍」拉成「五拍」——
       // 1 层先捡再打、2 层看血、3 层钥匙开主路、4 层花钱、5 层见门。
       // 层数按 5 / 8 / 13 / 20 递增，越往上越深：这是玩家能感觉到的「塔在长」。
-      floors: [0, 1, 2, 3, 4], boss: '7', scene: 'gate',
+      // mul = 本塔经济乘区（2026-12-11）：物价、药水回复、金币袋全按它缩放——
+      // 引擎 priceOf / potionHeal / pickup 三处读它，sim 同读。
+      floors: [0, 1, 2, 3, 4], boss: '7', scene: 'gate', mul: 1,
       // 2026-12-08 用户：「一登场就满血，出门却必经血包、又肯定喝不了——很奇怪」。
       // 开局带 2 点微伤：血包不再是摆设，第一瓶红药（+4）真的喝得掉一半；
       // 塔内换塔仍是整血重来（那是「新的一座塔」的仪式感，不是出门第一步）。
-      start: { hp: 8, maxHp: 10, atk: 1, def: 1 },
-      // 新手塔的经验按 ×4.5 结算：不是给数值开后门，是让「每 2~3 只怪升一级」的节奏
-      // 在 5 层里走完（塔内独立成长，这个乘区不出这座塔）。
+      start: { hp: 10, maxHp: 12, atk: 1, def: 1 },
+      // 新手塔的经验按 ×2.5 结算：让「每 2~3 只怪升一级」的节奏在 5 层里走完
+      // （塔内独立成长，这个乘区不出这座塔）。
       expMul: 2.5,
       enter: 'towerRust', clear: 'clearRust',
       mark: { id: 'rust', name: '锈印', emoji: '⚙️', atk: 1, def: 1, maxHp: 2, desc: '下一座塔起始：攻 +1 / 防 +1 / 上限 +2' },
@@ -450,8 +462,10 @@ window.GAME_DATA = (function () {
       },
       // 8 层。第一座「要算账」的塔：商店变成必需品，红门第一次出现，
       // 两条路只能选一条的题从这一塔开始每层都有。
-      floors: [5, 6, 7, 8, 9, 10, 11, 12], boss: '8', scene: 'namewall',
-      start: { hp: 14, maxHp: 16, atk: 3, def: 2 },
+      floors: [5, 6, 7, 8, 9, 10, 11, 12], boss: '8', scene: 'namewall', mul: 3,
+      // 2026-12-11 难度重做：灰塔是第一座「要算账」的塔。入场 32/22/30（锈塔出口 30/20/28
+      // + 锈印 2/2/2），怪带 def 墙与法师，裸誓到这里会真实卡住——卡住就回锈塔立更重的誓。
+      start: { hp: 30, maxHp: 32, atk: 32, def: 22 },
       expMul: 1.5,
       enter: 'towerAsh', clear: 'clearAsh',
       mark: { id: 'ash', name: '灰印', emoji: '🕳️', atk: 2, def: 2, maxHp: 4, desc: '下一座塔起始：攻 +2 / 防 +2 / 上限 +4' },
@@ -465,8 +479,9 @@ window.GAME_DATA = (function () {
       },
       // 13 层。全塔最长的一座矮塔，用来教「规划」：双环、红门、螺旋、
       // 封死一条入口的小屋——每层一道「怎么走才不亏」的题。
-      floors: [13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25], boss: '9', scene: 'bell',
-      start: { hp: 38, maxHp: 40, atk: 8, def: 6 },
+      floors: [13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25], boss: '9', scene: 'bell', mul: 8,
+      // 2026-12-11 难度重做：钟塔入场 75/58/58（灰塔出口 ≈73/56/54 + 灰印），出塔要 ≈130。
+      start: { hp: 58, maxHp: 60, atk: 75, def: 58 },
       expMul: 1,
       enter: 'towerBell', clear: 'clearBell',
       mark: { id: 'bell', name: '钟印', emoji: '⏱️', atk: 3, def: 3, maxHp: 10, desc: '下一座塔起始：攻 +3 / 防 +3 / 上限 +10' },
@@ -477,13 +492,37 @@ window.GAME_DATA = (function () {
       // 20 层 = 19 层塔身 + 第 20 层锁芯。四道锁开在 5 / 10 / 15 / 19，
       // 每段 5 层；最后一段 4 层，短一格是故意的——决战前不该再有一整层的缓冲。
       floors: [26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45],
-      boss: 'U', scene: 'gate',
-      // 2026-12-08 照搬经典魔塔后重配：主塔接经典 MT8-23 的硬段（守门怪 hp60-132），
-      // 入场强度按经典该段比例放大（≈ 入场 ATK15/DEF12/HP80）。同样带 2 点微伤。
-      start: { hp: 78, maxHp: 80, atk: 15, def: 12 },
+      boss: 'U', scene: 'gate', mul: 14,
+      // 2026-12-11 难度重做：主塔入场 128/108/100（钟塔出口 ≈126/106/98 + 钟印 2/2/2），
+      // 接经典 MT8-23 的硬段；` ^ ] _ 四只钟塔同族怪在本塔走 TOWER_TUNING 缩放值。
+      start: { hp: 100, maxHp: 102, atk: 128, def: 108 },
     },
   ];
   const towerOf = (floor) => towers.find((t) => t.floors.indexOf(floor) >= 0) || towers[towers.length - 1];
+
+  // ---------- 跨塔同族怪的塔级缩放（2026-12-11 难度重做） ----------
+  // ` ^ ] _（铁蜂/齿轮人/钟妖僧/发条犬）在钟塔与主塔都落砖，但数值必须两套：
+  // 钟塔值对接钟塔曲线，主塔值对接主塔曲线（≈血×3 / 攻×1.9 / 防×2.2，取整到 5）。
+  // **不能把缩放值写回 monsters 表**——同一只怪两座塔共用一份对象，后落位的塔会覆盖
+  // 先落位的塔（实测 ^ 被写成主塔的 30/90/130，钟塔第 11 层直接卡死）。
+  // 所以表里存钟塔基准，读取走 monAt(ch, floor)：引擎 predict / 图鉴 / sim 都走这一个入口。
+  const TOWER_TUNING = {
+    '`': { main: { hp: 120, atk: 120, def: 0 } },
+    '^': { main: { hp: 30, atk: 90, def: 130 } },
+    ']': { main: { hp: 390, atk: 38, def: 57 } },
+    '_': { main: { hp: 630, atk: 122, def: 66 } },
+  };
+  // 「这一层看到的这只怪」的数值：floor 传 0 基层索引；不确定时传当前层。
+  // 没有 tuning 的怪（绝大多数）直接返回表值——返回的是 monsters[ch] 本体，调用方零改动。
+  function monAt(ch, floor) {
+    const m = monsters[ch];
+    if (!m) return m;
+    const t = TOWER_TUNING[ch];
+    if (!t) return m;
+    const towerId = floor != null ? towerOf(floor).id : 'bell';
+    return (t[towerId] || t.bell || m) && Object.assign({}, m, t[towerId] || t.bell || {});
+  }
+
   const floorNo = (floor) => {
     const t = towerOf(floor);
     return floor - t.floors[0] + 1;
@@ -588,9 +627,12 @@ window.GAME_DATA = (function () {
   const floors = [
     {
       // 经典 MT1 布局（照搬成型魔塔，数值重配；怪映射 greenSlime→t redSlime→t bat→t skeleton→t skeletonSoilder→i bluePriest→i blackSlime→i zombie→i）
+      // 2026-12-08 用户报「开局就有一本书在旁边，点过去是老人」：出生 (6,11) 两步就是 j(7,10)，
+      // 道心精灵却要 6 步——玩家先捡书听到讲解、后才见到说话的人。j 重锚到 (11,10)
+      // （右上支路深处，路过 i 怪才拿得到，出生→书 10 步 > 出生→精灵 6 步），先见人、再捡书。
       name: '门厅', chapter: 1,
       tip: '这里的每一瓶血都有怪守着。',
-      // 老者 & 补种（单行道割点，npcs.at=[9,8] 同格）
+      // 精灵 & 补种（单行道割点，npcs.at=[9,8] 同格）
       map: [
         '#############',
         '#u.kttt.....#',
@@ -602,7 +644,7 @@ window.GAME_DATA = (function () {
         '#l.k#.#####.#',
         '##y##....&..#',
         '#.i.##.###y##',
-        '#p.k#..j#ki.#',
+        '#p.k#...#kij#',
         '#pP.#.n.#...#',
         '#############',
       ],
@@ -836,6 +878,8 @@ window.GAME_DATA = (function () {
     },
     {
       // 经典 MT13 布局（照搬成型魔塔，数值重配；怪映射 yellowKnight→e blueGuard→: swordsman→q redGuard→, redKnight→, soldier→; ghostSkeleton→}）
+      // 2026-12-11 难度重做补缺：MT13 底行与楼梯之间靠 y 门连接，照搬后 8 的左边缺一扇门——
+      // 原版这里靠「事件自动门」开启（本项目没有），补一扇 y 让 Boss 真正堵在唯一上楼路上。
       name: '王座前', chapter: 2,
       tip: '灰齿守着这一塔的出口。它的防比锈王更高，靠攻砍不动时试试加防——防御对某些怪的收益是对攻的两倍，账要两层两层地算。',
       // 章末守门 8 落在楼梯前
@@ -852,7 +896,7 @@ window.GAME_DATA = (function () {
         '#.#####.#.#l#',
         '#.e.#...;.#l#',
         '###.#P#####.#',
-        '#n..y8u#$}y.#',
+        '#n.yy8u#$}y.#',
         '#############',
       ],
     },
@@ -899,6 +943,9 @@ window.GAME_DATA = (function () {
     },
     {
       // 经典 MT17 布局（照搬成型魔塔，数值重配；怪映射 darkKnight→w ghostSkeleton→` slimeMan→[）
+      // 2026-12-11 连通性修复：原 n 在 (6,8)，四邻三墙一地（(7,8)），而 (7,9) 是墙——
+      // 入口与蛇形走廊 / u 完全不连通（经典原图靠第二组楼梯进出，折楼梯后断路）。
+      // n 挪到 (8,8)：向下经摆锤 w 进蛇形走廊。
       name: '钟牢', chapter: 3,
       tip: '停摆的钟，停着的秒针。',
       map: [
@@ -910,7 +957,7 @@ window.GAME_DATA = (function () {
         '##.#.#w...w##',
         '##.#w..###.##',
         '##.#####w.w##',
-        '##`###n#.####',
+        '##`###..n####',
         '##w`.[.#w..w#',
         '###########.#',
         '#u.[.......w#',
@@ -1564,6 +1611,20 @@ window.GAME_DATA = (function () {
     },
   ];
 
+  // 誓约赏金表（2026-12-11 誓约循环）：矮塔走通时按「当前誓约 × 塔位」发一次 ✦。
+  // 每塔倍率 mul（锈 1 / 灰 2 / 钟 4），基础额 = 誓约难度（none 2 / 利刃 6 / 重压 12）。
+  // 锈塔重压 = 12 ✦ ≈ 半条助力誓的价——「回锈塔立更重的誓」第一次有真实的钱味。
+  // 数值写在这里（data 单源），引擎 towerClear 结算、立誓页展示都读它。
+  const VOW_BOUNTY = {
+    base: { none: 2, dmg10: 6, dmg20: 12 },
+    towerMul: { rust: 1, ash: 2, bell: 4 },
+  };
+  const vowBountyOf = (towerId, vowId) => {
+    const base = (VOW_BOUNTY.base[vowId] || 0);
+    const mul = VOW_BOUNTY.towerMul[towerId] || 1;
+    return base * mul;
+  };
+
   // 开局三路 + 五条助力（2026-11-26 用户定稿）：
   // ① 开局三路免费、难度递增、通关额外 ✦ 也递增——越难走，塔记得越深。
   // ② 另外五条是「用 ✦ 买下的助力」，永久可选；它们让路好走，所以**不再额外给 ✦**
@@ -1849,8 +1910,13 @@ window.GAME_DATA = (function () {
   const shop = [
     { id: 'rkey', name: '红钥匙', emoji: '🔑', price: 5, step: 1, key: 'r' },  // 🗝️ 黑钥匙→🔑（UI 红色区分）
     { id: 'potion', name: '红药水', emoji: '🧪', price: 3, step: 1, hp: 3 },
-    { id: 'atk', name: '力量训练', emoji: '🗡️', price: 8, step: 2, atk: 1 },
-    { id: 'def', name: '护甲强化', emoji: '🛡️', price: 16, step: 3, def: 1 },
+    // 2026-12-11 难度重做：训练价 = 每座塔的第一道经济题。
+    // 旧价 8/16 走完全塔还能剩几十金——训练白送，攻防只靠宝石。
+    // 新价按塔入场强度定：锈塔第 1 只就能买到（教「钱 → 数值」这条兑换），
+    // 灰塔起价格跳到宝石的 4 倍上下——「打这层的怪攒钱，还是绕开省血」从灰塔开始是道真选择题。
+    // 区域物价 areaMul（×1.0/1.22/1.48/1.75）照旧叠乘，主塔训练自然落到 170/340 上下。
+    { id: 'atk', name: '力量训练', emoji: '🗡️', price: 14, step: 3, atk: 1 },
+    { id: 'def', name: '护甲强化', emoji: '🛡️', price: 24, step: 4, def: 1 },
     { id: 'blockbook', name: '半部盾谱', emoji: '📖', price: 15, block: true, once: true },
     // 战备罗盘（2026-11-28）：撞怪不再每场弹面板，战前决策收成「右侧一个开关」。
     // 这件货就是开关的钥匙——16 金，第 3 层起上架（第一个货摊就摆出来，让玩家看见这条路）。
@@ -1951,5 +2017,5 @@ window.GAME_DATA = (function () {
   // 量具量的永远是线上真正生效的那组数，不会出现「改了 data 量具还在量旧常数」。
   const trail = { gap: 0.3, lifeMs: 500, max: 8, alpha: 0.9, falloff: 0.7 };
 
-  return { LEGEND, PALETTE, kindColor, TRAITS, monsters, items, relics, altarPool, rings, ringPools, levelExp, growth, floors, chapters, towers, towerOf, floorNo, progressNo, depthText, floorLabel, howtoText, vows, events, shop, npcs, npcOn, trail, stallFloors, bookFloors, stallInTower, blockSourceInTower };
+  return { LEGEND, PALETTE, kindColor, TRAITS, monsters, monAt, items, relics, altarPool, rings, ringPools, levelExp, growth, floors, chapters, towers, towerOf, floorNo, progressNo, depthText, floorLabel, howtoText, vows, vowBountyOf, events, shop, npcs, npcOn, trail, stallFloors, bookFloors, stallInTower, blockSourceInTower };
 })();

@@ -492,6 +492,39 @@ html, body {
 #autoPrep.on .ap-text b { color: var(--gold); }
 #autoPrep.on .ap-text i { color: var(--gold2); }
 
+/* ---------- 中断行径（2026-12-11） ----------
+   自动行走（点击寻路 / 连续寻路）期间才出现，压在舞台右下角。
+   为什么要它：点了远处的格子之后，人会自己一路走、路上一只只打；中途改主意得有地方按。
+   位置：右下角贴边（与右上角的战备罗盘对称），只挡角落里那一两格，走路时也不影响点格子的大面。
+   显隐用 opacity + pointer-events（不用 hidden）：淡入淡出比突然冒出来更像「正在发生的事」。 */
+#walkStop {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 11px 7px 9px;
+  border: 1px solid rgba(226, 106, 106, 0.5);
+  border-radius: var(--r-pill);
+  background: linear-gradient(180deg, rgba(40, 20, 22, 0.94), rgba(16, 10, 12, 0.94));
+  color: #f0c0c0;
+  font-family: inherit;
+  font-size: var(--fs-tag);
+  letter-spacing: 1px;
+  cursor: pointer;
+  touch-action: manipulation;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+  opacity: 0;
+  transform: translateY(6px);
+  pointer-events: none;
+  transition: opacity 0.16s, transform 0.16s;
+}
+#walkStop.show { opacity: 1; transform: none; pointer-events: auto; }
+#walkStop:active { transform: scale(0.97); }
+.ws-x { font-size: 11px; opacity: 0.85; }
+
 
 /* ---------- 新手标注：高亮格子 + 虚线 + 说明卡（点击才收） ---------- */
 #coachSvg {
@@ -514,6 +547,14 @@ html, body {
   50% { transform: scale(1.12); opacity: 0.7; }
 }
 .coach-line { stroke: var(--cyan); stroke-width: 1.6; stroke-dasharray: 6 5; opacity: 0.85; }
+/* 选路教学的「两条一样长的路」：颜色由 JS 给（红＝撞怪那条 / 青＝另一条） */
+.coach-route {
+  fill: none;
+  stroke-width: 2.5;
+  stroke-dasharray: 5 4;
+  stroke-linecap: round;
+  opacity: 0.9;
+}
 .coach-card {
   position: absolute;
   z-index: 7;

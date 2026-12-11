@@ -5,7 +5,9 @@
 // 鼠标不受影响：仍是点击寻路。独立模块，自己找画布、自己判断遮罩。
 (function () {
   const THRESHOLD = 26;   // 快滑触发一格的最小距离（CSS 像素）
-  const HOLD_MS = 220;    // 按住多久进入「选路」模式
+  // 按住多久进入「选路」模式。2026-12-11：鼠标也接这套手势了（用户要「按住出轮盘」），
+  // 而小游戏里的 DOM shim 更吃「点一下被当成按住」的亏——两处都可以用全局量覆盖。
+  const HOLD_MS = (typeof window !== 'undefined' && +window.__TM_ROUTE_HOLD_MS) || 220;
   const STEP_GAP = 105;   // 连续快滑两格之间的最小间隔
   const HOT_DEAD = 12;    // 圆盘死区：拖回圆心附近恢复默认路线
   const DIR_NAMES = ['up', 'down', 'left', 'right'];
@@ -47,7 +49,13 @@
     let suppressClick = false;
 
     function covered() {
-      // 任何全屏遮罩（含开始页、对白、战斗、结算）打开时不接收手势
+      // 任何全屏遮罩（含开始页、对白、战斗、结算）打开时不接收手势。
+      // 2026-12-11：优先问主逻辑自己的 `covered()`（`__tm.gestureBlocked`）——小游戏的 DOM shim
+      // 里 `querySelector('.overlay.show')` 会返回一个「按选择器缓存的空壳」（恒真），
+      // 于是这边永远以为有遮罩、圆盘一次都不弹。遮罩名单只有 main.js 的 FULL_OVERLAYS 一份。
+      if (typeof window !== 'undefined' && window.__tm && typeof window.__tm.gestureBlocked === 'function') {
+        return !!window.__tm.gestureBlocked();
+      }
       return !!document.querySelector('.overlay.show');
     }
     function renderer() { return (typeof window !== 'undefined') ? window.Renderer : null; }
@@ -101,8 +109,11 @@
     }
 
     canvas.addEventListener('pointerdown', (e) => {
-      if (e.pointerType === 'mouse' || covered()) return;
-      if (press) return; // 已有一根手指在处理
+      // 2026-12-11：鼠标也走这套手势——「按住不放」＝在落点浮出方向圆盘，短按仍然是一格/寻路。
+      // 右键留给怪物速查卡（main.js 的 contextmenu），所以这里只认左键。
+      if (e.button != null && e.button !== 0) return;
+      if (covered()) return;
+      if (press) return; // 已经有一个指针在处理（多指同时按只认第一根）
       const rect = canvas.getBoundingClientRect();
       const R = renderer();
       const cols = (R && typeof R.getCols === 'function') ? R.getCols() : 11;
@@ -114,6 +125,7 @@
       press = {
         id: e.pointerId, sx: e.clientX, sy: e.clientY,
         tx, ty, t: performance.now(), steps: 0,
+        mouse: e.pointerType === 'mouse',
       };
       pad = { x: e.clientX - rect.left, y: e.clientY - rect.top };
       mode = 'press';
@@ -142,6 +154,10 @@
         }
         return;
       }
+
+      // 鼠标只认「按住 → 圆盘」：拖拽不是走格子的手势（这之前鼠标拖动本来就什么都不做）。
+      // 快滑/连滑是触屏的补充手势，别把桌面上的随手一拖变成「人走了一格」。
+      if (press.mouse) return;
 
       if (mode === 'swipe') {
         const d = direction(dx, dy);
