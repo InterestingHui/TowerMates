@@ -191,7 +191,11 @@
           // 香灰僧 = 法师：每击固定 16、4 击 ≈64，血 220 要磨 5 回合——速杀或绕开。
           "-": { name: "\u9999\u7070\u50E7", emoji: "\u{1F4FF}", hp: 220, atk: 3, def: 23, gold: 6, exp: 5, kind: "\u4EA1", trait: "magic", deep: true },
           // 碑犬 = 拳手（double）：当前地图未落砖，数值留档（roster 兜底用）。
-          "=": { name: "\u7891\u72AC", emoji: "\u{1F43A}", hp: 132, atk: 29, def: 40, gold: 6, exp: 5, kind: "\u517D", trait: "double", deep: true },
+          // 碑犬 = 拳手（double）：2026-12-11 落砖（41 窄廊 (1,4) / 45 暗厅 (8,9)，均支路非割点）。
+          // 数值对齐主塔后段曲线（玩家 ≈190/170）：hp 420 = 5 回合 × 每击 84（out = atk−108 = 82~130，
+          // 取 200 攻 → 92/击，4 刀 368 < 420 ≤ 5 刀 ✓ 心算口径）；连击 per = 96×1.7 ≈ 164，
+          // 一场挨 4 击 ≈ 653 —— 血池 200 扛不住，**打不过就绕**（拳手线的终局款）。
+          "=": { name: "\u7891\u72AC", emoji: "\u{1F43A}", hp: 420, atk: 96, def: 108, gold: 6, exp: 5, kind: "\u517D", trait: "double", deep: true },
           // 锁鼠 = 偷袭者（first）：一回合 ≈19 伤，残血清场前先看它。
           "*": { name: "\u9501\u9F20", emoji: "\u{1F400}", hp: 20, atk: 11, def: 3, gold: 3, exp: 3, kind: "\u517D", trait: "first", deep: true },
           A: { name: "\u8759\u8760", emoji: "\u{1F987}", hp: 2, atk: 2, def: 0, gold: 1, exp: 1, kind: "\u517D", trait: "first" },
@@ -443,7 +447,7 @@
           // 长度守商店货架副标题的单行预算（98px @360）：这行字直接进 .si-tip，
           // 写长一点就会被省略号吃掉——「每只怪的」四个字 2026-11-18 实测把这条断言顶红。
           scout: { name: "\u65E0\u540D\u4E4B\u955C", emoji: "\u{1F50D}", short: "\u955C", desc: "\u89E3\u9501\u602A\u7269\u56FE\u9274" },
-          heart: { name: "\u5854\u5FC3\u77F3", emoji: "\u{1F497}", short: "\u5FC3", desc: "\u751F\u547D\u4E0A\u9650 +3\uFF08\u5E26\u8D70\u65F6\u7ED3\u7B97\uFF09", at: "K", tail: " \xB7 \u9501\u82AF \xB7 \u4E09\u76CF\u706F\u4E2D\u592E" },
+          heart: { name: "\u5854\u5FC3\u77F3", emoji: "\u{1F497}", short: "\u5FC3", desc: "\u751F\u547D +3\uFF08\u5E26\u8D70\u65F6\u7ED3\u7B97\uFF09", at: "K", tail: " \xB7 \u9501\u82AF \xB7 \u4E09\u76CF\u706F\u4E2D\u592E" },
           gate: { name: "\u5C42\u9636\u4E4B\u94A5", emoji: "\u{1F5DD}\uFE0F", short: "\u94A5", desc: "\u5728\u8D70\u8FC7\u7684\u697C\u5C42\u95F4\u8DF3\uFF1B\u5934\u4E00\u6B21\u8FD8\u80FD\u5F80\u524D\u5F00\u4E00\u5C42\uFF0C\u4EE3\u4EF7\u662F\u90A3\u5C42\u4E24\u4EF6\u6700\u597D\u7684\u4E1C\u897F\u88AB\u5C01\u4F4F", at: "Q", tail: " \xB7 \u5916\u5708 \xB7 \u957F\u67C4\u65E7\u94A5\u5319" },
           cross: { name: "\u65E7\u5341\u5B57\u67B6", emoji: "\u271D\uFE0F", short: "\u67B6", desc: "\u5BF9\u4EA1\u7075\u7C7B\uFF08\u9AB7\u9AC5\u3001\u50F5\u5C38\u3001\u6028\u7075\u3001\u5438\u8840\u9B3C\u2026\uFF09\u4F24\u5BB3 \xD71.5", at: "X" },
           coin: { name: "\u5E78\u8FD0\u91D1\u5E01", emoji: "\u{1FA99}", short: "\u5E01", desc: "\u6218\u6597\u83B7\u5F97\u7684\u91D1\u5E01 \xD72", at: "X" },
@@ -461,14 +465,14 @@
           parry: { cat: "rule", name: "\u65AD\u5203\u4E4B\u73AF", emoji: "\u{1F5E1}\uFE0F", short: "\u65AD", chapter: 2, desc: "\u683C\u6321\u65F6\u627F\u4F24 \xD70.45\uFF08\u539F \xD70.55\uFF09" },
           cinder: { cat: "heal", name: "\u7070\u70EC\u4E4B\u73AF", emoji: "\u{1F525}", short: "\u7070", chapter: 2, desc: "\u6BCF\u6B21\u51FB\u6740\u56DE\u590D 0.7% \u751F\u547D\uFF08\u81F3\u5C11 2\uFF09" },
           thrift2: { cat: "rule", name: "\u8D26\u671F\u4E4B\u73AF", emoji: "\u{1F4C9}", short: "\u8D26", chapter: 2, desc: "\u5546\u5E97\u4EF7\u683C\u518D \u221225%" },
-          vitality: { cat: "heal", name: "\u706F\u6CB9\u4E4B\u73AF", emoji: "\u{1F3FA}", short: "\u6CB9", chapter: 2, desc: "\u751F\u547D\u4E0A\u9650 +3\uFF0C\u5E76\u56DE\u590D 3" },
+          vitality: { cat: "heal", name: "\u706F\u6CB9\u4E4B\u73AF", emoji: "\u{1F3FA}", short: "\u6CB9", chapter: 2, desc: "\u751F\u547D +3" },
           bell: { cat: "rule", name: "\u505C\u949F\u4E4B\u73AF", emoji: "\u{1F514}", short: "\u949F", chapter: 3, desc: "Boss \u6218\u627F\u4F24 \u221215%" },
           stair: { cat: "heal", name: "\u56DE\u5ECA\u4E4B\u73AF", emoji: "\u{1FA9C}", short: "\u5ECA", chapter: 3, desc: "\u6BCF\u4E0A\u4E00\u5C42\u989D\u5916\u56DE\u590D 4% \u751F\u547D" },
           scope: { cat: "info", name: "\u660E\u955C\u4E4B\u73AF", emoji: "\u{1F52E}", short: "\u660E", chapter: 3, desc: "\u9876\u680F\u663E\u793A\u672C\u5C42\u8FD8\u5269\u51E0\u53EA\u602A" },
           hour: { cat: "ember", name: "\u65F6\u8FB0\u4E4B\u73AF", emoji: "\u23F3", short: "\u8FB0", chapter: 3, desc: "\u901A\u5173\u989D\u5916 +2 \u4F59\u70EC\uFF1B20 \u5206\u949F\u5185\u901A\u5173\u518D +2" },
           seventh: { cat: "ember", name: "\u7B2C\u4E03\u683C\u4E4B\u73AF", emoji: "\u270D\uFE0F", short: "\u683C", chapter: 4, desc: "\u540D\u5B57\u523B\u5F97\u66F4\u6DF1\uFF1A\u901A\u5173\u989D\u5916 +3 \u4F59\u70EC\uFF1B\u672C\u5C40\u4E00\u6B21\u6CA1\u56DE\u5934\uFF08\u6CA1\u91CD\u6765\u672C\u5C42\uFF09\u518D +3" },
           chisel: { cat: "ember", name: "\u523B\u5200\u4E4B\u73AF", emoji: "\u{1FAB6}", short: "\u5200", chapter: 4, desc: "\u901A\u5173\u989D\u5916 +4 \u4F59\u70EC" },
-          heart: { cat: "rule", name: "\u5854\u5FC3\u4E4B\u73AF", emoji: "\u{1F497}", short: "\u5FC3", chapter: 4, desc: "\u5E26\u8D70\u5854\u5FC3\u77F3\u591A +2 \u4E0A\u9650\uFF1B\u653E\u4E0B\u518D\u591A +3 \u4F59\u70EC" },
+          heart: { cat: "rule", name: "\u5854\u5FC3\u4E4B\u73AF", emoji: "\u{1F497}", short: "\u5FC3", chapter: 4, desc: "\u5E26\u8D70\u5854\u5FC3\u77F3\u591A +2 \u751F\u547D\uFF1B\u653E\u4E0B\u518D\u591A +3 \u4F59\u70EC" },
           oath: { cat: "ember", name: "\u5B88\u8A93\u4E4B\u73AF", emoji: "\u{1F4FF}", short: "\u8A93", chapter: 4, desc: "\u901A\u5173\u989D\u5916 +3 \u4F59\u70EC\uFF1B\u5E26\u7740\u8A93\u7EA6\u901A\u5173\u518D +2" },
           // ---- 扩容池（P-3）：每章 4→6 枚，每局抽 3，同一条锁配出不同的构筑 ----
           pace: { cat: "ember", name: "\u66F4\u6F0F\u4E4B\u73AF", emoji: "\u23F1\uFE0F", short: "\u6F0F", chapter: 1, desc: "\u901A\u5173\u989D\u5916 +2 \u4F59\u70EC" },
@@ -476,7 +480,7 @@
           ash: { cat: "ember", name: "\u62FE\u67F4\u4E4B\u73AF", emoji: "\u{1FAB5}", short: "\u67F4", chapter: 2, desc: "\u6BCF\u51FB\u8D25 10 \u53EA\u602A\u989D\u5916 +1 \u4F59\u70EC\uFF0C\u6BCF\u51FB\u8D25\u4E00\u4F4D\u9501\u5320\u518D +1" },
           scout2: { cat: "info", name: "\u7AA5\u63A2\u4E4B\u73AF", emoji: "\u{1F441}\uFE0F", short: "\u7AA5", chapter: 2, desc: "\u7ACB\u523B\u83B7\u5F97\u7AA5\u63A2\u4E4B\u955C\uFF1B\u9876\u680F\u5E38\u9A7B\u663E\u793A\u672C\u5C42\u8FD8\u5269\u51E0\u4EF6\u4E1C\u897F\u6CA1\u6361" },
           ledger2: { cat: "ember", name: "\u58A8\u8D26\u4E4B\u73AF", emoji: "\u{1F4D3}", short: "\u58A8", chapter: 3, desc: "\u6BCF\u51FB\u8D25 10 \u53EA\u602A\u989D\u5916 +1 \u4F59\u70EC\uFF0C\u4E14\u51FB\u6740\u91D1\u5E01 +15%" },
-          vitality2: { cat: "heal", name: "\u6DF1\u4E95\u4E4B\u73AF", emoji: "\u{1F4A7}", short: "\u4E95", chapter: 3, desc: "\u751F\u547D\u4E0A\u9650 +3\uFF0C\u5E76\u56DE\u590D 3" },
+          vitality2: { cat: "heal", name: "\u6DF1\u4E95\u4E4B\u73AF", emoji: "\u{1F4A7}", short: "\u4E95", chapter: 3, desc: "\u751F\u547D +3" },
           coin2: { cat: "resource", name: "\u591C\u5E02\u4E4B\u73AF", emoji: "\u{1FA99}", short: "\u5E02", chapter: 4, desc: "\u7ACB\u523B\u83B7\u5F97 30 \u91D1\u5E01" },
           lamp2: { cat: "heal", name: "\u957F\u660E\u4E4B\u73AF", emoji: "\u{1F56F}\uFE0F", short: "\u660E", chapter: 4, desc: "\u6BCF\u4E0A\u4E00\u5C42\u56DE\u590D 4% \u751F\u547D" },
           // ---- 扩容池（每章 6→7，组合数 20→35）：只改资源与信息，不碰攻防 ----
@@ -559,7 +563,7 @@
             expMul: 2.5,
             enter: "towerRust",
             clear: "clearRust",
-            mark: { id: "rust", name: "\u9508\u5370", emoji: "\u2699\uFE0F", atk: 1, def: 1, maxHp: 2, desc: "\u4E0B\u4E00\u5EA7\u5854\u8D77\u59CB\uFF1A\u653B +1 / \u9632 +1 / \u4E0A\u9650 +2" }
+            mark: { id: "rust", name: "\u9508\u5370", emoji: "\u2699\uFE0F", atk: 1, def: 1, maxHp: 2, desc: "\u4E0B\u4E00\u5EA7\u5854\u8D77\u59CB\uFF1A\u653B +1 / \u9632 +1 / \u751F\u547D +2" }
           },
           {
             id: "ash",
@@ -589,7 +593,7 @@
             expMul: 1.5,
             enter: "towerAsh",
             clear: "clearAsh",
-            mark: { id: "ash", name: "\u7070\u5370", emoji: "\u{1F573}\uFE0F", atk: 2, def: 2, maxHp: 4, desc: "\u4E0B\u4E00\u5EA7\u5854\u8D77\u59CB\uFF1A\u653B +2 / \u9632 +2 / \u4E0A\u9650 +4" }
+            mark: { id: "ash", name: "\u7070\u5370", emoji: "\u{1F573}\uFE0F", atk: 2, def: 2, maxHp: 4, desc: "\u4E0B\u4E00\u5EA7\u5854\u8D77\u59CB\uFF1A\u653B +2 / \u9632 +2 / \u751F\u547D +4" }
           },
           {
             id: "bell",
@@ -618,7 +622,7 @@
             expMul: 1,
             enter: "towerBell",
             clear: "clearBell",
-            mark: { id: "bell", name: "\u949F\u5370", emoji: "\u23F1\uFE0F", atk: 3, def: 3, maxHp: 10, desc: "\u4E0B\u4E00\u5EA7\u5854\u8D77\u59CB\uFF1A\u653B +3 / \u9632 +3 / \u4E0A\u9650 +10" }
+            mark: { id: "bell", name: "\u949F\u5370", emoji: "\u23F1\uFE0F", atk: 3, def: 3, maxHp: 10, desc: "\u4E0B\u4E00\u5EA7\u5854\u8D77\u59CB\uFF1A\u653B +3 / \u9632 +3 / \u751F\u547D +10" }
           },
           {
             id: "main",
@@ -1618,7 +1622,7 @@
               "#############",
               "#...........#",
               "#.#.#####.#.#",
-              "#.#.#####.#.#",
+              "#=#.#####.#.#",
               "#.#.##u##.#.#",
               "#.#.##.##.#.#",
               "#.#`##.##`#.#",
@@ -1693,7 +1697,7 @@
               "#.#y##y##y###",
               "#......#.`.##",
               "#.#y##y#y#y##",
-              "#.#k#Pp#.#.##",
+              "#.#k#Pp#=#.##",
               "#U#k#Pp#.#.##",
               "#.#f#Pp#M#P##",
               "#############"
@@ -1703,7 +1707,7 @@
             // 经典 MT4 布局（照搬成型魔塔，数值重配；怪映射 redSlime→` bat→* skeleton→^ blackSlime→% bigBat→] zombie→- yellowGuard→_ redBat→+）
             name: "\u9501\u82AF",
             chapter: 4,
-            tip: "\u9501\u82AF\u3002\u5854\u5FC3\u77F3\u5728\u6B63\u4E2D\u8DF3\u3002\u5E26\u8D70\u5B83\uFF0C\u4E0A\u9650\u52A0\u4E09\uFF1B\u7559\u4E0B\u5B83\uFF0C\u4F59\u70EC\u52A0\u6210\u3002\u8FD9\u5C31\u662F\u6700\u540E\u4E00\u9053\u8D26\u2014\u2014\u7B97\u6E05\u695A\uFF0C\u518D\u8E29\u4E0A\u53BB\u3002",
+            tip: "\u9501\u82AF\u3002\u5854\u5FC3\u77F3\u5728\u6B63\u4E2D\u8DF3\u3002\u5E26\u8D70\u5B83\uFF0C\u751F\u547D\u52A0\u4E09\uFF1B\u7559\u4E0B\u5B83\uFF0C\u4F59\u70EC\u52A0\u6210\u3002\u8FD9\u5C31\u662F\u6700\u540E\u4E00\u9053\u8D26\u2014\u2014\u7B97\u6E05\u695A\uFF0C\u518D\u8E29\u4E0A\u53BB\u3002",
             // 塔心石 K 补种（锁芯中央）
             map: [
               "#############",
@@ -1887,7 +1891,7 @@
             accent: "#a99cf0",
             // onLock：四位锁匠倒下时各加一次（引擎与 sim 都读它）
             onLock: { atk: 1, def: 1, maxHp: 3, healPct: 0.25 },
-            desc: "\u6BCF\u51FB\u8D25\u4E00\u4F4D\u9501\u5320\uFF1A\u653B\u51FB/\u9632\u5FA1 +1\u3001\u751F\u547D\u4E0A\u9650 +3\uFF0C\u5E76\u56DE\u590D 25% \u751F\u547D",
+            desc: "\u6BCF\u51FB\u8D25\u4E00\u4F4D\u9501\u5320\uFF1A\u653B\u51FB/\u9632\u5FA1 +1\u3001\u751F\u547D +3\uFF0C\u5E76\u56DE\u590D 25% \u751F\u547D",
             reward: 0,
             ember: 48,
             echo: "\u4F60\u7ACB\u8FC7\u65E0\u540D\uFF1A\u4F60\u628A\u540D\u5B57\u62BC\u4E0A\u53BB\uFF0C\u5854\u8BB0\u7740\u8FD9\u7B14\u62BC\u3002"
@@ -1901,7 +1905,7 @@
             emoji: "\u{1F528}",
             text: "\u94C1\u5320\u628A\u9524\u5B50\u67B6\u5728\u77F3\u5934\u4E0A\uFF1A\u300C\u78E8\u5203\u4F24\u8EAB\u3002\u300D\u4ED6\u8BF4\u5B8C\u5C31\u4E0D\u518D\u5F00\u53E3\u3002",
             options: [
-              { label: "\u78E8\u5203", tip: "\u653B\u51FB +1\uFF0C\u751F\u547D\u4E0A\u9650 \u22121", effect: { atk: 1, maxHp: -1 }, msg: "\u5203\u53E3\u4EAE\u4E86\u4E00\u7EBF\u3002\u4F60\u7684\u624B\u8155\u5230\u73B0\u5728\u8FD8\u5728\u6296\u3002" },
+              { label: "\u78E8\u5203", tip: "\u653B\u51FB +1\uFF0C\u751F\u547D \u22121", effect: { atk: 1, hp: -1 }, msg: "\u5203\u53E3\u4EAE\u4E86\u4E00\u7EBF\u3002\u4F60\u7684\u624B\u8155\u5230\u73B0\u5728\u8FD8\u5728\u6296\u3002" },
               { label: "\u628A\u65E7\u94C1\u5356\u4ED6", tip: "\u91D1\u5E01 +12", effect: { gold: 12 }, msg: "\u4ED6\u628A\u4F60\u7684\u65E7\u94C1\u6536\u8FDB\u888B\u91CC\uFF0C\u6CA1\u8FD8\u4EF7\u3002" }
             ]
           },
@@ -1924,7 +1928,7 @@
             emoji: "\u{1F56F}\uFE0F",
             text: "\u4F9B\u684C\u4E0A\u7684\u70DB\u65E9\u5C31\u4E0D\u70B9\u4E86\uFF0C\u53F0\u4E0A\u8FD8\u6446\u7740\u6CA1\u70C2\u5B8C\u7684\u5E72\u679C\u3002",
             options: [
-              { label: "\u628A\u5E72\u679C\u5403\u4E86", tip: "\u751F\u547D\u4E0A\u9650 +2", effect: { maxHp: 2 }, msg: "\u751C\u5F97\u53D1\u82E6\uFF0C\u4F60\u5374\u5403\u5B8C\u4E86\u3002" },
+              { label: "\u628A\u5E72\u679C\u5403\u4E86", tip: "\u751F\u547D +2", effect: { hp: 2 }, msg: "\u751C\u5F97\u53D1\u82E6\uFF0C\u4F60\u5374\u5403\u5B8C\u4E86\u3002" },
               { label: "\u8FDE\u4F9B\u76D8\u4E00\u8D77\u62FF\u8D70", tip: "\u91D1\u5E01 +9\uFF0C\u9632\u5FA1 \u22121", effect: { gold: 9, def: -1 }, msg: "\u4F60\u6CA1\u6562\u56DE\u5934\u3002" }
             ]
           },
@@ -2041,7 +2045,7 @@
             emoji: "\u{1FA9E}",
             text: "\u955C\u5B50\u91CC\u7684\u4F60\u6BD4\u4F60\u5148\u4E00\u6B65\u62AC\u624B\u3002\u5B83\u770B\u8D77\u6765\u6BD4\u4F60\u66F4\u719F\u6089\u8FD9\u5EA7\u5854\u3002",
             options: [
-              { label: "\u4F38\u624B\u78B0\u5B83", tip: "\u653B\u51FB +1\u3001\u9632\u5FA1 +1\uFF0C\u751F\u547D\u4E0A\u9650 \u22122", effect: { atk: 1, def: 1, maxHp: -2 }, msg: "\u955C\u5B50\u788E\u4E86\u3002\u788E\u7684\u90A3\u4E00\u534A\uFF0C\u6BD4\u4F60\u8F7B\u3002" },
+              { label: "\u4F38\u624B\u78B0\u5B83", tip: "\u653B\u51FB +1\u3001\u9632\u5FA1 +1\uFF0C\u751F\u547D \u22122", effect: { atk: 1, def: 1, hp: -2 }, msg: "\u955C\u5B50\u788E\u4E86\u3002\u788E\u7684\u90A3\u4E00\u534A\uFF0C\u6BD4\u4F60\u8F7B\u3002" },
               { label: "\u7ED5\u5F00", tip: "\u56DE\u590D 8% \u751F\u547D", effect: { healPct: 0.08 }, msg: "\u4F60\u4ECE\u955C\u6846\u8FB9\u4E0A\u6324\u8FC7\u53BB\u3002" }
             ]
           },
@@ -2097,7 +2101,7 @@
             emoji: "\u270D\uFE0F",
             text: "\u5899\u4E0A\u7A7A\u7740\u4E00\u683C\uFF0C\u77F3\u7070\u8FD8\u662F\u65B0\u7684\u3002\u65C1\u8FB9\u653E\u7740\u534A\u622A\u7C89\u7B14\u3002",
             options: [
-              { label: "\u523B\u4E00\u4E2A\u5047\u540D", tip: "\u9632\u5FA1 +1\uFF0C\u751F\u547D\u4E0A\u9650 \u22121", effect: { def: 1, maxHp: -1 }, msg: "\u4F60\u523B\u4E86\u4E00\u4E2A\u8C01\u4E5F\u4E0D\u662F\u7684\u540D\u5B57\u3002\u5899\u6CA1\u6709\u53CD\u5E94\u3002" },
+              { label: "\u523B\u4E00\u4E2A\u5047\u540D", tip: "\u9632\u5FA1 +1\uFF0C\u751F\u547D \u22121", effect: { def: 1, hp: -1 }, msg: "\u4F60\u523B\u4E86\u4E00\u4E2A\u8C01\u4E5F\u4E0D\u662F\u7684\u540D\u5B57\u3002\u5899\u6CA1\u6709\u53CD\u5E94\u3002" },
               { label: "\u4EC0\u4E48\u4E5F\u4E0D\u523B", tip: "\u56DE\u590D 12% \u751F\u547D", effect: { healPct: 0.12 }, msg: "\u4F60\u628A\u7C89\u7B14\u653E\u56DE\u539F\u5904\uFF0C\u6307\u5C16\u767D\u4E86\u4E00\u5C42\u3002" }
             ]
           },
@@ -2119,7 +2123,7 @@
             emoji: "\u{1F3EE}",
             text: "\u63D0\u706F\u50E7\u5750\u5728\u53F0\u9636\u4E0A\uFF0C\u706F\u91CC\u7684\u706B\u6BD4\u4ED6\u4EBA\u8FD8\u9AD8\u3002\u4ED6\u628A\u706F\u9012\u8FC7\u6765\uFF0C\u6CA1\u8BF4\u8BDD\u3002",
             options: [
-              { label: "\u63A5\u8FC7\u6765", tip: "\u751F\u547D\u4E0A\u9650 +2\uFF0C\u751F\u547D \u221210%", effect: { maxHp: 2, hpPct: -0.1 }, msg: "\u706F\u5F88\u70EB\u3002\u4F60\u7684\u5F71\u5B50\u5728\u5899\u4E0A\u591A\u7559\u4E86\u4E00\u4F1A\u513F\u3002" },
+              { label: "\u63A5\u8FC7\u6765", tip: "\u751F\u547D +2\uFF0C\u751F\u547D \u221210%", effect: { hp: 2, hpPct: -0.1 }, msg: "\u706F\u5F88\u70EB\u3002\u4F60\u7684\u5F71\u5B50\u5728\u5899\u4E0A\u591A\u7559\u4E86\u4E00\u4F1A\u513F\u3002" },
               { label: "\u66FF\u4ED6\u5439\u706D", tip: "\u56DE\u590D 40% \u751F\u547D", effect: { healPct: 0.4 }, msg: "\u706F\u706D\u7684\u4E00\u77AC\uFF0C\u4ED6\u7684\u80A9\u8180\u584C\u4E86\u4E0B\u53BB\uFF0C\u50CF\u7EC8\u4E8E\u7761\u7740\u4E86\u3002" }
             ]
           },
@@ -2165,7 +2169,7 @@
             emoji: "\u{1FA9E}",
             text: "\u516D\u9762\u955C\u5B50\u9760\u5899\u7ACB\u7740\uFF0C\u524D\u4E94\u9762\u90FD\u8499\u7740\u5E03\u3002\u7B2C\u516D\u9762\u5E72\u51C0\u5F97\u80FD\u7167\u51FA\u4F60\u8EAB\u540E\u7684\u697C\u68AF\u3002",
             options: [
-              { label: "\u6380\u5F00\u7B2C\u4E00\u9762", tip: "\u653B\u51FB +2\uFF0C\u751F\u547D\u4E0A\u9650 \u22122", effect: { atk: 2, maxHp: -2 }, msg: "\u955C\u5B50\u91CC\u7684\u4F60\u4E0D\u80AF\u8DDF\u4F60\u4E00\u8D77\u62AC\u624B\u3002\u4F60\u4EEC\u5BF9\u89C6\u4E86\u4E00\u4F1A\u513F\u3002" },
+              { label: "\u6380\u5F00\u7B2C\u4E00\u9762", tip: "\u653B\u51FB +2\uFF0C\u751F\u547D \u22122", effect: { atk: 2, hp: -2 }, msg: "\u955C\u5B50\u91CC\u7684\u4F60\u4E0D\u80AF\u8DDF\u4F60\u4E00\u8D77\u62AC\u624B\u3002\u4F60\u4EEC\u5BF9\u89C6\u4E86\u4E00\u4F1A\u513F\u3002" },
               { label: "\u628A\u5E03\u91CD\u65B0\u76D6\u597D", tip: "\u9632\u5FA1 +2", effect: { def: 2 }, msg: "\u5E03\u843D\u4E0B\u7684\u58F0\u97F3\u5F88\u8F7B\u3002\u73BB\u7483\u540E\u9762\u6709\u4EBA\u677E\u4E86\u53E3\u6C14\u3002" }
             ]
           }
@@ -2748,7 +2752,7 @@
           ["", "\u9508\u9F7F\u6563\u6210\u4E00\u5730\u94C1\u9508\u3002\u95E8\u6846\u7A7A\u7740\uFF0C\u98CE\u7A7F\u8FC7\u53BB\u3002"],
           ["", "\u5899\u91CC\u4F20\u6765\u5F88\u8FDC\u7684\u4E00\u58F0\uFF1A\u50CF\u4E3B\u5854\u90A3\u8FB9\uFF0C\u6709\u4EC0\u4E48\u677E\u4E86\u534A\u5BF8\u3002"],
           // 2026-11-29 加练·叙事：原句「不是力气，是塔记住你的那一点」——而紧跟这一屏的塔门结算
-          // 横幅写的是「攻 +2 / 防 +2 / 上限 +150」，印记实实在在算进了力气（自审第⑦项：文案与机制
+          // 横幅写的是「攻 +2 / 防 +2 / 生命 +2」，印记实实在在算进了力气（自审第⑦项：文案与机制
           // 相反）。改成同一件事的实话：塔记住了他，代价与好处都落在手上。
           // 2026-12-03 复核：原句「往下走」——玩家要往上走，锈塔清完是去下一座矮塔，不是往下。改成「往前走」。
           ["\u7CBE\u7075", "\u7B2C\u4E00\u5EA7\u3002\u4F60\u8EAB\u4E0A\u591A\u4E86\u4E00\u70B9\u4E1C\u897F\u2014\u2014\u5854\u628A\u4F60\u8BB0\u4E0B\u6765\u4E86\u3002\u5F80\u524D\u8D70\uFF0C\u4F60\u7684\u624B\u4F1A\u6BD4\u8FDB\u6765\u65F6\u6C89\u4E00\u70B9\u3002", "warm"]
@@ -7112,8 +7116,8 @@
           const t = towerById(id);
           const b = markBonus();
           s.floor = t.floors[0];
-          s.maxHp = t.start.maxHp + b.maxHp;
-          s.hp = Math.max(1, s.maxHp - (t.start.maxHp - t.start.hp));
+          s.hp = Math.max(1, s.hp || 0, t.start.hp) + b.maxHp;
+          s.maxHp = Math.max(1, t.start.maxHp + b.maxHp);
           s.atk = t.start.atk + b.atk;
           s.def = t.start.def + b.def;
           s.gold = 0;
@@ -7905,7 +7909,7 @@
           const firstVisit = !s.flags[healedKey];
           if (firstVisit) s.flags[healedKey] = true;
           const gain = (pct) => {
-            const v = Math.min(Math.round((s.maxHp || s.hp) * pct), Math.max(0, s.maxHp - s.hp));
+            const v = Math.round((s.maxHp || s.hp) * pct);
             s.hp += v;
             heal += v;
           };
@@ -8098,13 +8102,8 @@
           }
           if (it.type === "hp") {
             const heal = potionHeal(it.value);
-            const room = Math.max(0, s.maxHp - s.hp);
-            if (room <= 0) {
-              return { type: "pickup", msg: `\u751F\u547D\u5DF2\u6EE1\uFF0C${it.name}\u7559\u5728\u539F\u5904`, short: "\u751F\u547D\u5DF2\u6EE1", good: false, keep: true };
-            }
-            const real = Math.min(heal, room);
-            s.hp += real;
-            return { type: "pickup", msg: `\u62FE\u53D6${it.name}\uFF0C\u751F\u547D +${real}`, short: `+${real}\u2764`, good: true };
+            s.hp += heal;
+            return { type: "pickup", msg: `\u62FE\u53D6${it.name}\uFF0C\u751F\u547D +${heal}`, short: `+${heal}\u2764`, good: true };
           }
           if (it.type === "atk") {
             s.atk += it.value;
@@ -8323,8 +8322,8 @@
             const b = markBonus();
             s.atk = t.start.atk + b.atk;
             s.def = t.start.def + b.def;
-            s.maxHp = t.start.maxHp + b.maxHp;
-            s.hp = Math.max(1, s.maxHp - (t.start.maxHp - t.start.hp));
+            s.hp = Math.max(1, s.hp || 0, t.start.hp) + b.maxHp;
+            s.maxHp = Math.max(1, t.start.maxHp + b.maxHp);
             s.gold = 0;
             s.exp = 0;
             s.level = 1;
@@ -8465,13 +8464,10 @@
           if (eff.gold) s.gold = Math.max(0, s.gold + eff.gold);
           if (eff.atk) s.atk = Math.max(1, s.atk + eff.atk);
           if (eff.def) s.def = Math.max(0, s.def + eff.def);
-          if (eff.maxHp) {
-            s.maxHp = Math.max(1, s.maxHp + eff.maxHp);
-            s.hp = Math.min(s.hp, s.maxHp);
-          }
-          if (eff.healPct) s.hp = Math.min(s.maxHp, s.hp + Math.round(s.maxHp * eff.healPct));
-          if (eff.hpPct) s.hp = Math.max(1, Math.min(s.maxHp, s.hp + Math.round(s.maxHp * eff.hpPct)));
-          if (eff.hp) s.hp = Math.max(1, Math.min(s.maxHp, s.hp + eff.hp));
+          if (eff.maxHp) s.hp = Math.max(1, s.hp + eff.maxHp);
+          if (eff.healPct) s.hp += Math.round((s.maxHp || s.hp) * eff.healPct);
+          if (eff.hpPct) s.hp = Math.max(1, s.hp + Math.round(s.hp * eff.hpPct));
+          if (eff.hp) s.hp = Math.max(1, s.hp + eff.hp);
           if (eff.keys) Object.keys(eff.keys).forEach((k) => {
             s.keys[k] = (s.keys[k] || 0) + eff.keys[k];
           });
@@ -8529,7 +8525,7 @@
           s.hp += 3 + bonus;
           if (tile(s.x, s.y) === "K") setTile(s.x, s.y, ".");
           save();
-          return { type: "heart", choice: "taken", name: "\u5854\u5FC3\u77F3", msg: `\u4F60\u5E26\u8D70\u4E86\u5854\u5FC3\u77F3 \xB7 \u751F\u547D\u4E0A\u9650 +${3 + bonus}` };
+          return { type: "heart", choice: "taken", name: "\u5854\u5FC3\u77F3", msg: `\u4F60\u5E26\u8D70\u4E86\u5854\u5FC3\u77F3 \xB7 \u751F\u547D +${3 + bonus}` };
         }
         function heartLeave() {
           if (!s) return { type: "refuse", msg: "\u6CA1\u6709\u8FDB\u884C\u6E38\u620F" };
@@ -8686,20 +8682,20 @@
               const ol = D.vows.nameless.onLock;
               s.atk += ol.atk;
               s.def += ol.def;
-              s.maxHp += ol.maxHp;
-              const h = Math.min(Math.round(s.maxHp * ol.healPct), Math.max(0, s.maxHp - s.hp));
+              s.hp += ol.maxHp;
+              const h = Math.round(s.maxHp * ol.healPct);
               s.hp += h;
               heal += h;
             }
           }
           if (!m.boss) {
             if (hasRelic("ember")) {
-              const h = Math.min(Math.max(4, Math.floor((s.maxHp || s.hp) * 0.02)), Math.max(0, s.maxHp - s.hp));
+              const h = Math.max(4, Math.floor((s.maxHp || s.hp) * 0.02));
               s.hp += h;
               heal += h;
             }
             if (hasRing("cinder")) {
-              const h = Math.min(Math.max(2, Math.floor((s.maxHp || s.hp) * 7e-3)), Math.max(0, s.maxHp - s.hp));
+              const h = Math.max(2, Math.floor((s.maxHp || s.hp) * 7e-3));
               s.hp += h;
               heal += h;
             }
@@ -8887,7 +8883,6 @@
           if (item.relic && hasRelic(item.relic)) return { type: "refuse", msg: "\u8FD9\u4EF6\u4E1C\u897F\u5DF2\u7ECF\u5728\u4F60\u8EAB\u4E0A\u4E86" };
           if (item.block && s.flags.hasBlock) return { type: "refuse", msg: "\u4F60\u5DF2\u7ECF\u5B66\u8FC7\u683C\u6321\u4E86" };
           if (item.heartShard && s.flags.heartShard) return { type: "refuse", msg: "\u5854\u5FC3\u788E\u7247\u4E00\u679A\u5C31\u591F\u2014\u2014\u5B83\u8BA4\u4E3B" };
-          if (item.hp && s.hp >= s.maxHp) return { type: "refuse", msg: "\u4F60\u8EAB\u4E0A\u6CA1\u6709\u4F24\u53E3\uFF0C\u5148\u628A\u91D1\u5E01\u7559\u7740" };
           const price = priceOf(item);
           if (s.gold < price) return { type: "refuse", msg: "\u91D1\u5E01\u4E0D\u591F" };
           s.gold -= price;
@@ -8895,7 +8890,7 @@
           if (item.key) s.keys[item.key]++;
           if (item.hp) {
             const heal = potionHeal(item.hp);
-            healed = Math.min(heal, Math.max(0, s.maxHp - s.hp));
+            healed = heal;
             s.hp += healed;
           }
           if (item.atk) s.atk += item.atk;
@@ -9369,42 +9364,6 @@
         let dirty = true;
         let beamCanvas = null, beamKey = "";
         const EMOJI_FONT = '"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji","Microsoft YaHei",sans-serif';
-        const PIX = 16;
-        const pxCanvas = typeof document !== "undefined" ? document.createElement("canvas") : null;
-        if (pxCanvas) {
-          pxCanvas.width = PIX;
-          pxCanvas.height = PIX;
-        }
-        const pxCtx = pxCanvas ? pxCanvas.getContext("2d") : null;
-        function pxFill(x, y, w, h, color) {
-          pxCtx.fillStyle = color;
-          pxCtx.fillRect(x | 0, y | 0, Math.max(1, w | 0), Math.max(1, h | 0));
-        }
-        function pxBegin(bg) {
-          pxCtx.clearRect(0, 0, PIX, PIX);
-          if (bg) {
-            pxCtx.fillStyle = bg;
-            pxCtx.fillRect(0, 0, PIX, PIX);
-          }
-          pxCtx.imageSmoothingEnabled = false;
-        }
-        function pxBlit(px, py) {
-          ctx.imageSmoothingEnabled = false;
-          ctx.drawImage(pxCanvas, 0, 0, PIX, PIX, px, py, TILE, TILE);
-          ctx.imageSmoothingEnabled = true;
-        }
-        const pixHash = (x, y) => {
-          let h = x * 374761393 + y * 668265263;
-          h = (h ^ h >> 13) * 1274126177;
-          return Math.abs(h ^ h >> 16) % 1e3;
-        };
-        function pxShade(hex, n) {
-          const r = parseInt(hex.substr(1, 2), 16) + n * 14;
-          const g = parseInt(hex.substr(3, 2), 16) + n * 14;
-          const b = parseInt(hex.substr(5, 2), 16) + n * 14;
-          const cl = (v) => Math.max(0, Math.min(255, Math.round(v)));
-          return "rgb(" + cl(r) + "," + cl(g) + "," + cl(b) + ")";
-        }
         function hardenCtx(c) {
           const num = (v, d) => Number.isFinite(v) ? v : d;
           const rg = c.createRadialGradient.bind(c);
@@ -9631,85 +9590,144 @@
           return Math.abs(h ^ h >> 16) % 1e3;
         }
         function drawFloorTile(px, py, x, y) {
-          const h = pixHash(x, y);
+          const h = hash(x, y);
           const paint = paintOf(lastFloor);
           const tint = paint && paint.floor || lookOf(lastFloor).tint;
-          const base = (x + y) % 2 === 0 ? tint ? tint[0] : "#101622" : tint ? tint[1] : "#0d121c";
-          pxBegin();
-          pxFill(0, 0, PIX, PIX, base);
-          pxFill(0, 0, PIX, 1, pxShade(base, -2));
-          pxFill(0, 8, PIX, 1, pxShade(base, -2));
-          const vx = h % 2 ? 4 : 12;
-          pxFill(vx, 0, 1, 8, pxShade(base, -2));
-          pxFill((vx + 8) % 16, 8, 1, 8, pxShade(base, -2));
-          pxFill(0, 1, PIX, 1, pxShade(base, 1));
-          pxFill(0, 9, PIX, 1, pxShade(base, 1));
-          if (h % 7 === 0) pxFill(3 + h % 9, 5 + h % 3 * 2, 1, 1, pxShade(base, 2));
-          if (h % 11 === 0) pxFill(10 - h % 6, 12, 2, 1, pxShade(base, -1));
-          pxBlit(px, py);
+          let base = (x + y) % 2 === 0 ? tint ? tint[0] : "#101622" : tint ? tint[1] : "#0d121c";
+          ctx.fillStyle = base;
+          ctx.fillRect(px, py, TILE, TILE);
+          ctx.strokeStyle = "rgba(255,255,255,0.028)";
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(px, py + TILE * 0.5);
+          ctx.lineTo(px + TILE, py + TILE * 0.5);
+          ctx.moveTo(px + (h % 2 ? TILE * 0.5 : TILE * 0.25), py);
+          ctx.lineTo(px + (h % 2 ? TILE * 0.5 : TILE * 0.25), py + TILE * 0.5);
+          ctx.moveTo(px + (h % 2 ? TILE * 0.25 : TILE * 0.5), py + TILE * 0.5);
+          ctx.lineTo(px + (h % 2 ? TILE * 0.25 : TILE * 0.5), py + TILE);
+          ctx.stroke();
+          if (h % 7 === 0) {
+            ctx.fillStyle = "rgba(255,255,255,0.035)";
+            ctx.fillRect(px + TILE * (0.3 + h % 5 * 0.08), py + TILE * 0.62, 2, 2);
+          }
+          if (h % 11 === 0) {
+            ctx.fillStyle = "rgba(0,0,0,0.22)";
+            ctx.beginPath();
+            ctx.ellipse(px + TILE * 0.66, py + TILE * 0.36, TILE * 0.11, TILE * 0.06, 0.4, 0, Math.PI * 2);
+            ctx.fill();
+          }
         }
         function drawWall(px, py, x, y) {
           const paint = paintOf(lastFloor);
           const mat = paint && paint.wall || lookOf(lastFloor).wall;
-          const h = pixHash(x, y);
-          let face2 = C.stone, deep = C.stone2;
+          const h = hash(x, y);
+          let face2 = C.stone, edge = "#1b2130", deep = C.stone2;
           if (mat === "brick") {
             face2 = "#33405a";
+            edge = "#141b26";
             deep = "#3d4c68";
           } else if (mat === "wet") {
             face2 = "#28304a";
+            edge = "#10141e";
             deep = "#333d5c";
           } else if (mat === "charred") {
             face2 = "#2e2527";
+            edge = "#0e0a0b";
             deep = "#3a2e30";
           } else if (mat === "iron") {
             face2 = "#463b31";
+            edge = "#131009";
             deep = "#52453a";
           } else if (mat === "soot") {
             face2 = "#332e3f";
+            edge = "#100e14";
             deep = "#3f3949";
           } else if (mat === "cut") {
             face2 = "#465364";
+            edge = "#161b23";
             deep = "#526277";
           }
-          pxBegin("#05070c");
-          pxFill(1, 1, 14, 14, face2);
-          pxFill(1, 1, 14, 2, pxShade(face2, 2));
-          pxFill(1, 1, 1, 14, pxShade(face2, 1));
-          pxFill(1, 13, 14, 2, pxShade(face2, -2));
-          pxFill(14, 1, 1, 14, pxShade(face2, -1));
-          pxFill(4, 4, 8, 8, deep);
-          pxFill(4, 4, 8, 1, pxShade(deep, 1));
+          const G = Math.max(1, TILE * 0.035);
+          const bx = px + G * 0.5, by = py + G * 0.5;
+          const bw = TILE - G, bh = TILE - G;
+          ctx.fillStyle = edge;
+          ctx.fillRect(px, py, TILE, TILE);
+          ctx.fillStyle = deep;
+          ctx.fillRect(bx, by, bw, bh);
+          ctx.fillStyle = face2;
+          ctx.fillRect(bx, by, bw, bh);
+          const bevel = Math.max(1.5, TILE * 0.075);
+          ctx.fillStyle = "rgba(255,255,255,0.14)";
+          ctx.fillRect(bx, by, bw, bevel);
+          ctx.fillStyle = "rgba(255,255,255,0.06)";
+          ctx.fillRect(bx, by, bevel, bh);
+          ctx.fillStyle = "rgba(0,0,0,0.34)";
+          ctx.fillRect(bx, by + bh - bevel, bw, bevel);
+          ctx.fillStyle = "rgba(0,0,0,0.22)";
+          ctx.fillRect(bx + bw - bevel, by, bevel, bh);
           if (mat === "iron") {
-            const seamY = h % 2 === 0 ? 5 : 10;
-            pxFill(2, seamY, 12, 1, pxShade(face2, -3));
-            pxFill(2, seamY + 1, 12, 1, pxShade(face2, 2));
-            pxFill(3, seamY, 1, 1, "#120e08");
-            pxFill(12, seamY, 1, 1, "#120e08");
-            if (h % 3 === 0) pxFill(5 + h % 7, 6 + h % 5, 2, 2, "#7a4a26");
+            const seamY = h % 2 === 0 ? by + bh * 0.34 : by + bh * 0.66;
+            ctx.fillStyle = "rgba(0,0,0,0.4)";
+            ctx.fillRect(bx, seamY, bw, Math.max(1, TILE * 0.03));
+            ctx.fillStyle = "rgba(255,235,205,0.07)";
+            ctx.fillRect(bx, seamY + Math.max(1, TILE * 0.03), bw, 1);
+            ctx.fillStyle = "rgba(16, 12, 9, 0.8)";
+            [0.16, 0.84].forEach((rx) => {
+              ctx.beginPath();
+              ctx.arc(bx + bw * rx, seamY + TILE * 0.015, Math.max(1, TILE * 0.035), 0, Math.PI * 2);
+              ctx.fill();
+            });
+            if (h % 3 === 0) {
+              const rg = ctx.createLinearGradient(px, py, px + TILE * 0.6, py + TILE);
+              rg.addColorStop(0, "rgba(196, 112, 52, 0.2)");
+              rg.addColorStop(1, "rgba(196, 112, 52, 0)");
+              ctx.fillStyle = rg;
+              ctx.fillRect(bx, by, bw, bh);
+            }
           } else if (mat === "soot") {
+            ctx.fillStyle = "rgba(150, 140, 190, 0.06)";
+            ctx.fillRect(bx, by, bw, bh * 0.4);
             if (h % 5 === 0) {
-              pxFill(6, 11, 3, 1, "#c25032");
-              pxFill(7, 10, 1, 1, "#e8805a");
+              ctx.fillStyle = "rgba(255, 96, 48, 0.15)";
+              ctx.fillRect(bx + bw * 0.2, by + bh * 0.68, bw * 0.4, 1.5);
             }
           } else if (mat === "cut") {
-            pxFill(2, 2, 12, 1, "#9ec4d8");
-          } else if (mat === "charred") {
-            if (h % 100 / 100 < 0.55) {
-              const sx = 4 + h % 6;
-              pxFill(sx, 2, 1, 5, "#180f0e");
-              pxFill(sx + 1, 7, 1, 4, "#180f0e");
-              pxFill(sx - 1, 11, 1, 2, "#180f0e");
+            ctx.fillStyle = "rgba(190, 225, 255, 0.1)";
+            ctx.fillRect(bx, by + bevel, bw, 1.5);
+          }
+          const crackChance = mat === "charred" || mat === "soot" ? 0.55 : mat === "wet" ? 0.18 : mat === "iron" ? 0.1 : mat === "cut" ? 0.06 : 0.13;
+          if (h % 100 / 100 < crackChance) {
+            ctx.strokeStyle = mat === "charred" || mat === "soot" ? "rgba(255,120,60,0.18)" : "rgba(0,0,0,0.42)";
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            const sx = bx + bw * (0.22 + h % 5 * 0.09);
+            ctx.moveTo(sx, by + bevel);
+            ctx.lineTo(sx + bw * 0.13, by + bh * 0.4);
+            ctx.lineTo(sx - bw * 0.04, by + bh * 0.58);
+            ctx.lineTo(sx + bw * 0.1, by + bh - bevel);
+            ctx.stroke();
+          }
+          if (mat === "wet") {
+            const wg = ctx.createLinearGradient(bx, by, bx + bw, by + bh);
+            wg.addColorStop(0, "rgba(120,170,220,0.09)");
+            wg.addColorStop(0.42, "rgba(120,170,220,0.02)");
+            wg.addColorStop(1, "rgba(0,0,0,0.24)");
+            ctx.fillStyle = wg;
+            ctx.fillRect(bx, by, bw, bh);
+            if (h % 9 === 0) {
+              ctx.strokeStyle = "rgba(150,200,255,0.18)";
+              ctx.beginPath();
+              ctx.moveTo(bx + bw * (0.3 + h % 4 * 0.1), by + bh * 0.12);
+              ctx.lineTo(bx + bw * (0.34 + h % 4 * 0.1), by + bh * 0.5);
+              ctx.stroke();
             }
-          } else if (mat === "wet") {
-            if (h % 9 === 0) pxFill(5 + h % 6, 2, 1, 7, "#5a82a8");
           }
-          if ((mat === "brick" || mat === "stone" || mat === "wet") && h % 100 / 100 < 0.18) {
-            const sx = 5 + h % 7;
-            pxFill(sx, 3, 1, 4, pxShade(face2, -3));
-            pxFill(sx + 1, 7, 1, 5, pxShade(face2, -3));
+          if ((mat === "charred" || mat === "soot") && h % 13 === 0) {
+            ctx.fillStyle = "rgba(255,110,50,0.16)";
+            ctx.beginPath();
+            ctx.arc(bx + bw * 0.5, by + bh * 0.58, bw * 0.08, 0, Math.PI * 2);
+            ctx.fill();
           }
-          pxBlit(px, py);
         }
         function drawSecretSeam(px, py) {
           const w = TILE;
@@ -10044,559 +10062,72 @@
           }
         }
         function drawDoor(ch, px, py) {
-          const dark = ch === "y" ? "#6a520f" : "#5c181d";
-          const main = ch === "y" ? "#d8b04a" : "#d2535b";
-          const lite = ch === "y" ? "#f2da8a" : "#f09a9e";
-          pxBegin();
-          pxFill(1, 0, 14, 16, "rgba(0,0,0,0.55)");
-          pxFill(2, 2, 12, 13, main);
-          pxFill(3, 1, 10, 1, main);
-          pxFill(4, 0, 8, 1, main);
-          pxFill(2, 2, 12, 2, lite);
-          pxFill(3, 1, 10, 1, lite);
-          pxFill(2, 12, 12, 3, dark);
-          pxFill(2, 5, 12, 1, "#3a3630");
-          pxFill(2, 9, 12, 1, "#3a3630");
-          pxFill(2, 6, 12, 1, "#57524a");
-          pxFill(2, 10, 12, 1, "#57524a");
-          pxFill(8, 3, 1, 10, dark);
-          pxFill(7, 7, 2, 2, "#fff0c0");
-          pxBlit(px, py);
+          const color = ch === "y" ? ["#8a6a18", "#d8b04a"] : ["#7a1f24", "#d2535b"];
+          ctx.fillStyle = "rgba(0,0,0,0.4)";
+          roundRect(px + TILE * 0.1, py + TILE * 0.06, TILE * 0.8, TILE * 0.88, TILE * 0.08);
+          ctx.fill();
+          const g = ctx.createLinearGradient(px, py, px, py + TILE);
+          g.addColorStop(0, color[1]);
+          g.addColorStop(0.55, color[0]);
+          g.addColorStop(1, "#241408");
+          ctx.fillStyle = g;
+          roundRect(px + TILE * 0.15, py + TILE * 0.11, TILE * 0.7, TILE * 0.78, TILE * 0.07);
+          ctx.fill();
+          ctx.strokeStyle = "rgba(0,0,0,0.4)";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(px + TILE * 0.22, py + TILE * 0.32);
+          ctx.lineTo(px + TILE * 0.78, py + TILE * 0.32);
+          ctx.moveTo(px + TILE * 0.22, py + TILE * 0.66);
+          ctx.lineTo(px + TILE * 0.78, py + TILE * 0.66);
+          ctx.stroke();
+          ctx.fillStyle = "rgba(255,235,190,0.75)";
+          ctx.beginPath();
+          ctx.arc(px + TILE * 0.5, py + TILE * 0.5, TILE * 0.045, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = color[1];
+          ctx.font = `${Math.floor(TILE * 0.2)}px ${EMOJI_FONT}`;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.globalAlpha = 0.85;
+          ctx.fillText(ch === "y" ? "\u{1F511}" : "\u{1F5DD}\uFE0F", px + TILE * 0.5, py + TILE * 0.78);
+          ctx.globalAlpha = 1;
         }
         function drawStairs(ch, px, py) {
           const up = ch === "u";
-          const lite = up ? "#a8dcff" : "#ffcf8a";
-          const mid = up ? "#5a88b8" : "#b8873a";
-          const dark = up ? "#2a3c58" : "#584020";
-          pxBegin();
-          pxFill(2, 4, 12, 12, dark);
+          ctx.fillStyle = up ? "rgba(120,200,255,0.09)" : "rgba(255,190,90,0.08)";
+          ctx.fillRect(px + 1, py + 1, TILE - 2, TILE - 2);
+          ctx.fillStyle = up ? "rgba(140,210,255,0.2)" : "rgba(255,196,107,0.18)";
           for (let i = 0; i < 3; i++) {
-            const y = 6 + i * 3;
-            const w = 10 - i * 2;
-            const x0 = 8 - w / 2;
-            pxFill(x0, y, w, 2, mid);
-            pxFill(x0, y, w, 1, lite);
+            const w = TILE * (0.62 - i * 0.14);
+            ctx.fillRect(px + (TILE - w) / 2, py + TILE * (0.34 + i * 0.16), w, TILE * 0.08);
           }
-          if (up) {
-            pxFill(7, 0, 2, 1, lite);
-            pxFill(6, 1, 4, 1, lite);
-            pxFill(5, 2, 6, 1, lite);
-            pxFill(7, 1, 2, 1, mid);
-          } else {
-            pxFill(5, 0, 6, 1, lite);
-            pxFill(6, 1, 4, 1, lite);
-            pxFill(7, 2, 2, 1, lite);
-            pxFill(7, 1, 2, 1, mid);
-          }
-          pxBlit(px, py);
-        }
-        const ITEM_SPRITES = {
-          p: {
-            // 红药水：透明玻璃瓶——窄颈、木塞亮蓝液、液面留隙、大高光（2026-12-08 用户「看不出来是啥」重画）
-            pal: { r: "#c93a42", R: "#ef6068", h: "#ffc9cd", w: "#dce8f2", W: "#f4f9fc", g: "#3a3328", o: "#b07a3e", O: "#d8a45e" },
-            rows: [
-              "................",
-              ".......OO.......",
-              ".......oo.......",
-              ".......ww.......",
-              "......gwwg......",
-              "......g..g......",
-              ".....g....g.....",
-              ".....g.ww.g.....",
-              "....g..ww..g....",
-              "....g.rrrr.g....",
-              "....gRrrrrRg....",
-              "....gRhrhrRg....",
-              "....gRrrrrRg....",
-              ".....gRRRRg.....",
-              "......gggg......",
-              "................"
-            ]
-          },
-          P: {
-            // 蓝药水：同瓶换蓝
-            pal: { r: "#2a5cd0", R: "#4f84f0", h: "#b8d2ff", w: "#dce8f2", W: "#f4f9fc", g: "#3a3328", o: "#b07a3e", O: "#d8a45e" },
-            rows: [
-              "................",
-              ".......OO.......",
-              ".......oo.......",
-              ".......ww.......",
-              "......gwwg......",
-              "......g..g......",
-              ".....g....g.....",
-              ".....g.ww.g.....",
-              "....g..ww..g....",
-              "....g.rrrr.g....",
-              "....gRrrrrRg....",
-              "....gRhrhrRg....",
-              "....gRrrrrRg....",
-              ".....gRRRRg.....",
-              "......gggg......",
-              "................"
-            ]
-          },
-          h: {
-            // 圣水：宽瓶
-            pal: { r: "#38a860", R: "#68d898", h: "#c8f5da", g: "#2a2520", o: "#b8a868" },
-            rows: [
-              "................",
-              ".......oo.......",
-              "......oooo......",
-              "........g.......",
-              "......g..g......",
-              ".....g....g.....",
-              "....g.rrrr.g....",
-              "....g.rrrr.g....",
-              "....gRrrrrRg....",
-              "....gRrrrrRg....",
-              "....gRrrrrRg....",
-              "....g.RRRR.g....",
-              ".....gRRRRg.....",
-              "......gggg......",
-              "................",
-              "................"
-            ]
-          },
-          s: {
-            pal: { b: "#8a8f98", B: "#c8ccd4", h: "#e8ecf2", g: "#5a4630", G: "#8a6a3a", y: "#e8c46a" },
-            // 铁剑：斜置，刃朝右上
-            rows: [
-              "................",
-              "..........hh....",
-              ".........hB.....",
-              "........hB.b....",
-              ".......hB.b.....",
-              "......hB.b......",
-              ".....hB.b.......",
-              "....hB.b........",
-              "...GB.b.........",
-              "..yGB...........",
-              ".yyG............",
-              ".yy.............",
-              "y.g.............",
-              "................",
-              "................",
-              "................"
-            ]
-          },
-          a: {
-            pal: { b: "#c8ccd4", B: "#e8ecf2", h: "#ffffff", g: "#5a4630", G: "#8a6a3a", y: "#ffdc8a" },
-            // 精钢剑：同形更亮
-            rows: [
-              "................",
-              "..........hh....",
-              ".........hB.....",
-              "........hB.b....",
-              ".......hB.b.....",
-              "......hB.b......",
-              ".....hB.b.......",
-              "....hB.b........",
-              "...GB.b.........",
-              "..yGB...........",
-              ".yyG............",
-              ".yy.............",
-              "y.g.............",
-              "................",
-              "................",
-              "................"
-            ]
-          },
-          d: {
-            pal: { s: "#4a5670", S: "#6a7a98", h: "#9ab0cc", b: "#3a2a1a", y: "#c8aa5a" },
-            // 铁盾：盾面 + 十字肋
-            rows: [
-              "................",
-              "....ssssssss....",
-              "...sShhhhhhSs...",
-              "...shSssssShs...",
-              "...ssSsyySsSs...",
-              "...ssssyyssss...",
-              "...ssssyyssss...",
-              "...ssssyyssss...",
-              "...ssssyyssss...",
-              "...ssSsyySsSs...",
-              "....sSssssSs....",
-              ".....sSssSs.....",
-              "......shhs......",
-              ".......bb.......",
-              "................",
-              "................"
-            ]
-          },
-          b: {
-            pal: { s: "#6a7a98", S: "#9ab0cc", h: "#d0e0f0", b: "#3a2a1a", y: "#e8c46a" },
-            // 秘银甲盾：同形更亮
-            rows: [
-              "................",
-              "....ssssssss....",
-              "...sShhhhhhSs...",
-              "...shSssssShs...",
-              "...ssSsyySsSs...",
-              "...ssssyyssss...",
-              "...ssssyyssss...",
-              "...ssssyyssss...",
-              "...ssssyyssss...",
-              "...ssSsyySsSs...",
-              "....sSssssSs....",
-              ".....sSssSs.....",
-              "......shhs......",
-              ".......bb.......",
-              "................",
-              "................"
-            ]
-          },
-          m: {
-            pal: { r: "#e85868", R: "#f8a0a8", h: "#fde0e2", d: "#7a1826" },
-            // 力量宝石（红菱形）
-            rows: [
-              "................",
-              "................",
-              ".......RR.......",
-              "......RrrR......",
-              ".....RrrrrR.....",
-              "....RrrhhrrR....",
-              "...dRrrhhrrRd...",
-              "...ddrrrrrrdd...",
-              "....ddrrrrdd....",
-              ".....drrrrd.....",
-              "......drrd......",
-              ".......dd.......",
-              "................",
-              "................",
-              "................",
-              "................"
-            ]
-          },
-          c: {
-            pal: { r: "#e8c46a", R: "#f8e0a8", h: "#fff6da", d: "#8a6a18" },
-            // 魂晶（金菱形）
-            rows: [
-              "................",
-              "................",
-              ".......RR.......",
-              "......RrrR......",
-              ".....RrrrrR.....",
-              "....RrrhhrrR....",
-              "...dRrrhhrrRd...",
-              "...ddrrrrrrdd...",
-              "....ddrrrrdd....",
-              ".....drrrrd.....",
-              "......drrd......",
-              ".......dd.......",
-              "................",
-              "................",
-              "................",
-              "................"
-            ]
-          },
-          f: {
-            pal: { r: "#d83a3a", R: "#f88080", h: "#ffc8c8", d: "#6e1010" },
-            // 红宝石（方形切面）
-            rows: [
-              "................",
-              "................",
-              "................",
-              "....dRRRRRRd....",
-              "...dRrrrrrrRd...",
-              "...drrhhhhrrd...",
-              "...drhhhhhhrd...",
-              "...drrhhhhrrd...",
-              "...drrrrrrrrd...",
-              "...dRrrrrrrRd...",
-              "....dRRRRRRd....",
-              "................",
-              "................",
-              "................",
-              "................",
-              "................"
-            ]
-          },
-          l: {
-            pal: { r: "#3a6fd8", R: "#80aef8", h: "#c8e0ff", d: "#102a6e" },
-            // 蓝宝石
-            rows: [
-              "................",
-              "................",
-              "................",
-              "....dRRRRRRd....",
-              "...dRrrrrrrRd...",
-              "...drrhhhhrrd...",
-              "...drhhhhhhrd...",
-              "...drrhhhhrrd...",
-              "...drrrrrrrrd...",
-              "...dRrrrrrrRd...",
-              "....dRRRRRRd....",
-              "................",
-              "................",
-              "................",
-              "................",
-              "................"
-            ]
-          },
-          k: {
-            pal: { y: "#e8c46a", Y: "#f8e0a0", h: "#fff6d8", g: "#8a6a18" },
-            // 黄钥匙（2026-12-08 重画）：环占比收小、柄加长、双齿加大——远看是「钥匙」不是「爱心」
-            rows: [
-              "................",
-              "................",
-              "....yyyyy.......",
-              "...yy...yy......",
-              "...y.....y......",
-              "...y.....y......",
-              "....y...y.......",
-              ".....yyyy.......",
-              "......yy........",
-              "......yYh.......",
-              "......yYh.......",
-              "......yYhh......",
-              "......yYh.......",
-              "......yyhh......",
-              "................",
-              "................"
-            ]
-          },
-          L: {
-            pal: { y: "#d0393f", Y: "#f06a70", h: "#ffc4c8", g: "#7a1d22" },
-            // 红钥匙：同形换红（颜色三档全亮——旧版深红在暗地板上读成黑色，用户点名要「红」）
-            rows: [
-              "................",
-              "................",
-              "....yyyyy.......",
-              "...yy...yy......",
-              "...y.....y......",
-              "...y.....y......",
-              "....y...y.......",
-              ".....yyyy.......",
-              "......yy........",
-              "......yYh.......",
-              "......yYh.......",
-              "......yYhh......",
-              "......yYh.......",
-              "......yyhh......",
-              "................",
-              "................"
-            ]
-          },
-          "$": {
-            pal: { y: "#e8c46a", Y: "#f8e0a8", h: "#fff6d8", d: "#8a6a18", g: "#5a4630" },
-            // 金币袋：束口袋 + 几枚散币
-            rows: [
-              "................",
-              "................",
-              ".......yy.......",
-              "......yyyy......",
-              ".....yyyyyy.....",
-              "....dyyyyyyd....",
-              "...dyyhyyyyyd...",
-              "...dyyhyyyyyd...",
-              "...dyyyyyyyyd...",
-              "....dyyyyyyd....",
-              "....ydyyyydy....",
-              ".....dddddd.....",
-              "................",
-              "................",
-              "................",
-              "................"
-            ]
-          },
-          o: {
-            pal: { y: "#e8c46a", Y: "#f8e0a8", h: "#fff6d8", d: "#8a6a18" },
-            // 一袋金币（同金币袋，故事道具）
-            rows: [
-              "................",
-              "................",
-              ".......yy.......",
-              "......yyyy......",
-              ".....yyyyyy.....",
-              "....dyyyyyyd....",
-              "...dyyhyyyyyd...",
-              "...dyyhyyyyyd...",
-              "...dyyyyyyyyd...",
-              "....dyyyyyyd....",
-              "....ydyyyydy....",
-              ".....dddddd.....",
-              "................",
-              "................",
-              "................",
-              "................"
-            ]
-          },
-          J: {
-            pal: { c: "#d8cba8", C: "#efe6cc", t: "#5a4630", y: "#e8c46a", g: "#3a2e20" },
-            // 工匠手记：卷轴
-            rows: [
-              "................",
-              "................",
-              "....gggggggg....",
-              "....tCCCCCCt....",
-              "....tCCCCCCt....",
-              "....tCyyyyCt....",
-              "....tCCCCCCt....",
-              "....tCyyyyCt....",
-              "....tCCCCCCt....",
-              "....tCyyyyCt....",
-              "....tCCCCCCt....",
-              "....gggggggg....",
-              "................",
-              "................",
-              "................",
-              "................"
-            ]
-          },
-          K: {
-            pal: { r: "#e85878", R: "#f8a0b8", h: "#ffd8e2", d: "#8a1838", w: "#ffffff" },
-            // 塔心石（心形）
-            rows: [
-              "................",
-              "................",
-              "...RR....RR.....",
-              "..RrrR..RrrR....",
-              "..RrrrRRrrrR....",
-              "..RrhrrrrhrR....",
-              "..RrrrrrrrrR....",
-              "...drrrrrrd.....",
-              "....drrrrd......",
-              ".....drrd.......",
-              "......drd.......",
-              ".......dd.......",
-              "................",
-              "................",
-              "................",
-              "................"
-            ]
-          },
-          O: {
-            pal: { s: "#6a7a98", S: "#9ab0cc", h: "#d0e0f0", y: "#e8c46a", b: "#2a3448" },
-            // 守誓之盾（遗物）：盾面 + 金徽
-            rows: [
-              "................",
-              "....ssssssss....",
-              "...sShhhhhhSs...",
-              "...shsssssshs...",
-              "...ss.syyS.ss...",
-              "...ss.syyS.ss...",
-              "...ssssyyssss...",
-              "...ssssyyssss...",
-              "...ss.syyS.ss...",
-              "...ss.syyS.ss...",
-              "....sssssss.....",
-              ".....sssss......",
-              "......shs.......",
-              ".......b........",
-              "................",
-              "................"
-            ]
-          },
-          S: {
-            pal: { b: "#8a8f98", B: "#b8bcc4", h: "#e0e4ea", g: "#5a4630", G: "#8a6a3a", y: "#e8c46a", n: "#2a2520" },
-            // 断裂佩剑（遗物）：刃从中段断开
-            rows: [
-              "................",
-              "..........hh....",
-              ".........hB.....",
-              "........hB.b....",
-              ".......hB.b.....",
-              "......nn.n......",
-              ".....nn.........",
-              "....hB..........",
-              "...GB...........",
-              "..yGB...........",
-              ".yyG............",
-              ".yy.............",
-              "y.g.............",
-              "................",
-              "................",
-              "................"
-            ]
-          },
-          Q: {
-            pal: { y: "#b8bece", Y: "#d8dce8", h: "#f0f4fa", g: "#4a5068" },
-            // 层阶之钥（遗物）：银灰钥匙
-            rows: [
-              "................",
-              "................",
-              ".....yyyy.......",
-              "....yY..yY......",
-              "....y....y......",
-              "....y....y......",
-              ".....y..y.......",
-              "......yy........",
-              ".......y........",
-              ".......yYh......",
-              ".......yyhh.....",
-              ".......y.h......",
-              ".......yyhh.....",
-              ".......y........",
-              "................",
-              "................"
-            ]
-          },
-          j: {
-            pal: { c: "#4a3426", C: "#6a4e38", t: "#2a1e14", y: "#e8c46a", w: "#cbbfa2", n: "#07090f" },
-            // 半部盾谱：撕角的书
-            rows: [
-              "................",
-              "...CCCCCCCnn....",
-              "...Ccccccccnn...",
-              "...Ccyyyyycnn...",
-              "...Ccccccccnn...",
-              "...Ccyyyyycnn...",
-              "...Ccccccccnn...",
-              "...Ccyyyyycnn...",
-              "...Ccccccccnn...",
-              "...Ccyyyyycnn...",
-              "...Ccccccccnn...",
-              "...CCCCCCCCnn...",
-              "...tttttttttn...",
-              "................",
-              "................",
-              "................"
-            ]
-          },
-          v: {
-            pal: { c: "#4a2430", C: "#6a3648", t: "#2a141c", y: "#e8c46a", w: "#cbbfa2" },
-            // 盾谱·后半：完整的书 + 两道金线
-            rows: [
-              "................",
-              "...CCCCCCCCCC...",
-              "...CccccccccC...",
-              "...CcyyyyyyycC..",
-              "...CccccccccC...",
-              "...CcyyyyyycC...",
-              "...CccccccccC...",
-              "...CcyyyyyyycC..",
-              "...CccccccccC...",
-              "...CcyyyyyycC...",
-              "...CccccccccC...",
-              "...CCCCCCCCCC...",
-              "...tttttttttt...",
-              "................",
-              "................",
-              "................"
-            ]
-          }
-        };
-        function pxDrawItemSprite(ch, cx, cy) {
-          const sp = ITEM_SPRITES[ch];
-          if (!sp) return false;
-          pxBegin();
-          for (let y = 0; y < PIX; y++) {
-            const row = sp.rows[y];
-            if (!row) continue;
-            for (let x = 0; x < PIX; x++) {
-              const c = row[x];
-              if (!c || c === ".") continue;
-              const col = sp.pal[c];
-              if (col) pxFill(x, y, 1, 1, col);
-            }
-          }
-          pxBlit(cx, cy);
-          return true;
+          ctx.fillStyle = up ? "rgba(160,220,255,0.95)" : "rgba(255,200,120,0.95)";
+          ctx.font = `${Math.floor(TILE * 0.3)}px ${EMOJI_FONT}`;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(up ? "\u25B2" : "\u25BC", px + TILE * 0.5, py + TILE * 0.2);
         }
         function drawItem(ch, px, py, t) {
           const it = D.items[ch];
           const bob = Math.sin(t / 520 + px * 0.07 + py * 0.05) * TILE * 0.035;
           groundShadow(px, py, TILE * 0.24, 0.32);
+          if (ch === "f") {
+            drawGem(px, py, bob, t, "#ffb3b3", "#d83a3a", "#6e1010", "rgba(255,70,70,0.20)");
+            return;
+          }
+          if (ch === "l") {
+            drawGem(px, py, bob, t, "#cfe6ff", "#3a6fd8", "#102a6e", "rgba(80,140,255,0.20)");
+            return;
+          }
+          if (ch === "j") {
+            drawBook(px, py, bob, false);
+            return;
+          }
+          if (ch === "v") {
+            drawBook(px, py, bob, true);
+            return;
+          }
           const isRelic = it && it.type === "relic";
           if (it && it.type === "hp") itemHaze(px, py, "rgba(111,227,160,0.15)");
           else if (it && (it.type === "atk" || it.type === "both")) itemHaze(px, py, "rgba(255,120,110,0.14)");
@@ -10605,17 +10136,13 @@
           else if (ch === "$" || it && it.type === "gold") itemHaze(px, py, "rgba(255,200,90,0.14)");
           else if (isRelic) itemHaze(px, py, "rgba(255,210,120,0.16)");
           else if (it && it.type === "story") itemHaze(px, py, "rgba(220,210,180,0.12)");
-          const spX = px + Math.round((TILE - TILE * 0.88) / 2);
-          const spY = py + Math.round((TILE - TILE * 0.88) / 2) + Math.round(bob);
-          if (!pxDrawItemSprite(ch, spX, spY)) {
-            drawEmoji(ch === "$" ? "\u{1F4B0}" : it && it.type === "key" ? "\u{1F511}" : it ? it.emoji : "\u2753", px, py + bob, isRelic ? 0.62 : 0.58);
-            return;
-          }
+          drawEmoji(ch === "$" ? "\u{1F4B0}" : ch === "k" ? "\u{1F511}" : ch === "L" ? "\u{1F5DD}\uFE0F" : it ? it.emoji : "\u2753", px, py + bob, isRelic ? 0.62 : 0.58);
           if (isRelic) {
-            ctx.strokeStyle = "rgba(255,225,150,0.45)";
-            ctx.lineWidth = 1;
-            const r = TILE * 0.36;
-            ctx.strokeRect(px + TILE / 2 - r, py + TILE / 2 + bob - r, r * 2, r * 2);
+            ctx.strokeStyle = "rgba(255,225,150,0.5)";
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.arc(px + TILE / 2, py + TILE / 2 + bob, TILE * 0.34, 0, Math.PI * 2);
+            ctx.stroke();
           }
         }
         function drawBadge(px, py, text, color) {
@@ -11571,7 +11098,7 @@
           }
           return { dx, dy, rot, kx, ky, dim };
         }
-        const MIN_V = "5d94d348";
+        const MIN_V = "d163d1f7";
         const MINION_BMP = {};
         let minionTier = "";
         let minionDeepFloor = -1;
@@ -11610,6 +11137,39 @@
         function bodyPaint() {
           return minionBody || MINION_INK;
         }
+        const HP_TIERS = [12, 64, 200];
+        const TIER_GROW = [0.86, 1, 1.1, 1.2];
+        const TIER_GLOW = [0.05, 0.14, 0.24, 0.34];
+        function hpTier(hp) {
+          let i = 0;
+          while (i < HP_TIERS.length && hp > HP_TIERS[i]) i++;
+          return i;
+        }
+        const THREAT_WALL_L = ["#c8d2e0", "rgba(200,210,224,"];
+        let curWall = false;
+        let threatNow = null;
+        function computeThreats(state) {
+          const out = /* @__PURE__ */ new Set();
+          try {
+            if (!window.Engine || !state || !state.maps) return out;
+            const map = state.maps[state.floor];
+            if (!map) return out;
+            for (let y = 0; y < ROWS; y++) {
+              const row = map[y];
+              if (!row) continue;
+              for (let x = 0; x < COLS; x++) {
+                const ch = row[x];
+                const m = D.monsters[ch];
+                if (!m || m.ghost) continue;
+                const pred = window.Engine.predictReal(ch);
+                if (pred && pred.damage == null) out.add(y * COLS + x);
+              }
+            }
+          } catch (err) {
+            noteRenderFail("threat", err);
+          }
+          return out;
+        }
         function drawMinion(ch, m, px, py, t) {
           const art = MINION_ART[ch];
           const pal = m.deep ? MINION_KIND_COLOR_DEEP : MINION_KIND_COLOR;
@@ -11621,28 +11181,33 @@
           const breathe = 1 + Math.sin(t / 560 + py * 0.09) * 0.02;
           const P = minionPose(ch, px, py, t);
           const dx = P.dx, dy = P.dy, rot = P.rot, kx = P.kx, ky = P.ky, dim = P.dim;
-          groundShadow(px, py, TILE * 0.3 * (1 - Math.abs(dy) / TILE * 1.4), 0.4);
-          const kg = ctx.createRadialGradient(cx, py + TILE * 0.6, 1, cx, py + TILE * 0.6, TILE * 0.5);
-          kg.addColorStop(0, L[1] + "0.16)");
+          const tier = hpTier(m.hp);
+          groundShadow(px, py, TILE * 0.3 * (1 - Math.abs(dy) / TILE * 1.4), curWall ? 0.46 : 0.4);
+          const GL = curWall ? THREAT_WALL_L : L;
+          const ga = curWall ? 0.1 : TIER_GLOW[tier];
+          const gr = 0.34 + tier * 0.08;
+          const kg = ctx.createRadialGradient(cx, py + TILE * 0.6, 1, cx, py + TILE * 0.6, TILE * gr * 1.09);
+          kg.addColorStop(0, GL[1] + ga + ")");
           kg.addColorStop(1, "rgba(0,0,0,0)");
           ctx.fillStyle = kg;
           ctx.beginPath();
-          ctx.arc(cx, py + TILE * 0.6, TILE * 0.46, 0, Math.PI * 2);
+          ctx.arc(cx, py + TILE * 0.6, TILE * gr, 0, Math.PI * 2);
           ctx.fill();
           ctx.save();
           ctx.translate(cx + dx, cy + bob + dy);
           if (rot) ctx.rotate(rot);
-          const GROW = 1.24;
+          const GROW = 1.24 * TIER_GROW[tier];
           ctx.scale(s * breathe * GROW * kx, s * breathe * GROW * ky);
           ctx.globalAlpha = (m.ghost ? 0.92 : 1) * dim;
           if (!art.noRim) {
+            const RL = curWall ? THREAT_WALL_L : L;
             const rimSoft = ctx.createLinearGradient(0, -17, 0, 12);
-            rimSoft.addColorStop(0, L[1] + "0.14)");
-            rimSoft.addColorStop(1, L[1] + "0.03)");
+            rimSoft.addColorStop(0, RL[1] + "0.14)");
+            rimSoft.addColorStop(1, RL[1] + "0.03)");
             const rimHard = ctx.createLinearGradient(0, -17, 0, 12);
-            rimHard.addColorStop(0, L[1] + "0.92)");
-            rimHard.addColorStop(0.55, L[1] + "0.4)");
-            rimHard.addColorStop(1, L[1] + "0.1)");
+            rimHard.addColorStop(0, RL[1] + "0.92)");
+            rimHard.addColorStop(0.55, RL[1] + "0.4)");
+            rimHard.addColorStop(1, RL[1] + "0.1)");
             const kk = s * breathe * GROW;
             const rimPx = Math.min(3.4, Math.max(1.1, TILE * 0.035));
             const oH = rimPx / kk, oS = oH * 1.9;
@@ -11691,15 +11256,19 @@
           const cy = py + TILE / 2;
           const bob = Math.sin(t / 420 + px * 0.11) * TILE * 0.035;
           const P = minionPose(ch, px, py, t);
-          groundShadow(px, py, TILE * 0.3 * (1 - Math.abs(P.dy) / TILE * 1.4), 0.4);
-          const kg = ctx.createRadialGradient(cx, py + TILE * 0.6, 1, cx, py + TILE * 0.6, TILE * 0.5);
-          kg.addColorStop(0, L[1] + "0.16)");
+          const tier = hpTier(m.hp);
+          groundShadow(px, py, TILE * 0.3 * (1 - Math.abs(P.dy) / TILE * 1.4), curWall ? 0.46 : 0.4);
+          const GL = curWall ? THREAT_WALL_L : L;
+          const ga = curWall ? 0.1 : TIER_GLOW[tier];
+          const gr = 0.34 + tier * 0.08;
+          const kg = ctx.createRadialGradient(cx, py + TILE * 0.6, 1, cx, py + TILE * 0.6, TILE * gr * 1.09);
+          kg.addColorStop(0, GL[1] + ga + ")");
           kg.addColorStop(1, "rgba(0,0,0,0)");
           ctx.fillStyle = kg;
           ctx.beginPath();
-          ctx.arc(cx, py + TILE * 0.6, TILE * 0.46, 0, Math.PI * 2);
+          ctx.arc(cx, py + TILE * 0.6, TILE * gr, 0, Math.PI * 2);
           ctx.fill();
-          const size = TILE * 0.92;
+          const size = TILE * 0.92 * TIER_GROW[tier];
           ctx.save();
           ctx.translate(cx + P.dx, cy + bob + P.dy);
           if (P.rot) ctx.rotate(P.rot);
@@ -11727,7 +11296,7 @@
           9: ["#8fd8c8", "rgba(143,216,200,"]
           // 钟齿：铜绿
         };
-        const BOSS_V = "99944666";
+        const BOSS_V = "c81c4729";
         const BOSS_ART = { 7: "rustfang", 8: "ashfang", 9: "bellfang", N: "yanmo", Z: "mowang", Y: "zhongyao", U: "beimou" };
         const BOSS_BMP = {};
         function bossBmp(ch) {
@@ -13180,6 +12749,8 @@
             ctx.drawImage(bgCanvas, 0, 0, TILE * COLS, TILE * ROWS);
           }
           drawStage = "entities";
+          threatNow = computeThreats(state);
+          curWall = false;
           const map = state.maps[state.floor];
           if (state.floor === D.floors.length - 1) safeCell("core", () => drawCoreRings(state, map));
           for (let y = 0; y < ROWS; y++) {
@@ -13371,8 +12942,11 @@
                   const lw = TILE * (ln === 3 ? 0.18 : ln === 1 ? 0.3 : 0.38);
                   ctx.fillRect(bx - TILE * 0.19, yTop + TILE * (0.24 + ln * 0.105), lw, Math.max(1, TILE * 0.036));
                 }
-              } else if (D.monsters[ch]) safeCell(ch, () => drawMonster(ch, px, py, simT));
-              else if (D.items[ch] || ch === "$") safeCell(ch, () => drawItem(ch, px, py, simT));
+              } else if (D.monsters[ch]) {
+                curWall = !!(threatNow && threatNow.has(y * COLS + x));
+                safeCell(ch, () => drawMonster(ch, px, py, simT));
+                curWall = false;
+              } else if (D.items[ch] || ch === "$") safeCell(ch, () => drawItem(ch, px, py, simT));
             }
           }
           const seals = state.flags && state.flags.gateSeals;
@@ -13715,6 +13289,9 @@
           setAmbient,
           setTarget,
           setRoutePreview,
+          // 量具用（2026-12-11）：换层后画面上还留着上一层路线点串那一类 bug，
+          // 只有渲染层自己知道「现在有没有东西在画」——给探针一个直读入口，别去猜像素。
+          getRoutePreview: () => routePreview,
           needsDraw: () => dirty,
           getTile: () => TILE,
           // 棋盘列/行（触摸取格、教练高亮都要用它换像素坐标，不能再写死 11）
@@ -14556,6 +14133,19 @@
               const tab = mem.towerVowWin || {};
               return !!tab[towerId + ":" + vowId];
             },
+            // 已领明细（塔群面板那行「赏金已领 N ✦」）：键就是 'towerId:vowId'，拆开回给界面。
+            // 与 towerVowBounty / hasTowerVowBounty 同读一个 mem.towerVowWin，不另存一份。
+            towerVowBountyList() {
+              const tab = mem.towerVowWin || {};
+              const out = [];
+              Object.keys(tab).forEach((k) => {
+                if (!tab[k]) return;
+                const i = k.indexOf(":");
+                if (i <= 0) return;
+                out.push({ tower: k.slice(0, i), vow: k.slice(i + 1) });
+              });
+              return out;
+            },
             lightLamp(cost) {
               if (mem.lamps >= LAMP_MAX) return "full";
               if ((data.ember || 0) < cost) return "poor";
@@ -15312,6 +14902,7 @@
           towerList: $("towerList"),
           towerBanner: $("towerBanner"),
           towerMarks: $("towerMarks"),
+          towerBounty: $("towerBounty"),
           towerKicker: $("towerKicker"),
           towerDesc: $("towerDesc"),
           towerHint: $("towerHint"),
@@ -16179,12 +15770,12 @@
           const s = Engine2.state();
           if (!s) return;
           const maxHp = s.maxHp || Math.max(s.hp, 1);
-          const hp = Math.max(0, Math.min(maxHp, Math.round(v)));
+          const hp = Math.max(0, Math.round(v));
           const pct = Math.max(0, Math.min(100, hp / maxHp * 100));
           $("hpBar").style.width = pct + "%";
           el.hpGhost.style.transition = "none";
           el.hpGhost.style.width = pct + "%";
-          $("hpText").textContent = `${hp}/${Math.round(maxHp)}`;
+          $("hpText").textContent = `${hp}`;
           $("hpBar").parentElement.classList.toggle("low", pct <= HP_LOW);
           const hs = $("heroState");
           if (hs) hs.textContent = hp <= 0 ? "\u5012\u4E0B\u4E86" : pct <= HP_LOW ? "\u5FEB\u6491\u4E0D\u4F4F\u4E86" : pct <= 60 ? "\u5E26\u7740\u4F24" : "\u8FD8\u6709\u4F59\u529B";
@@ -16208,7 +15799,7 @@
             el.hpGhost.style.width = pct + "%";
           }
           lastPct = pct;
-          $("hpText").textContent = `${Math.max(0, Math.round(s.hp))}/${Math.round(maxHp)}`;
+          $("hpText").textContent = `${Math.max(0, Math.round(s.hp))}`;
           wrap.classList.toggle("low", pct <= HP_LOW);
           el.floorName.textContent = `\u7B2C ${D.floorNo(s.floor)} \u5C42 \xB7 ${D.floors[s.floor].name}`;
           const heroMoodNow = pct <= HP_LOW ? "sad" : pct <= 60 ? "tired" : floorBossAlive(s) ? "firm" : "calm";
@@ -16219,7 +15810,7 @@
           }
           const hs = $("heroState");
           if (hs) {
-            hs.textContent = pct <= HP_LOW ? "\u5FEB\u6491\u4E0D\u4F4F\u4E86" : pct <= 60 ? "\u5E26\u7740\u4F24" : s.hp >= maxHp ? "\u72B6\u6001\u5B8C\u597D" : "\u8FD8\u6709\u4F59\u529B";
+            hs.textContent = pct <= HP_LOW ? "\u5FEB\u6491\u4E0D\u4F4F\u4E86" : pct <= 60 ? "\u5E26\u7740\u4F24" : pct >= 99 ? "\u72B6\u6001\u5B8C\u597D" : "\u8FD8\u6709\u4F59\u529B";
           }
           el.statAtk.textContent = s.atk;
           el.statDef.textContent = s.def;
@@ -18862,16 +18453,11 @@
             if (!s1 || s1.over || s1.won || battleBusy || el.dialogOverlay.classList.contains("show") || shopOpen || el.codexOverlay.classList.contains("show") || s1.floor !== floor0 || s1.x === px0 && s1.y === py0) {
               const npcBlock = s1 && el.dialogOverlay.classList.contains("show") && !battleBusy;
               if (npcBlock && chain) pendingChain = { x: tx, y: ty };
-              if (!npcBlock) {
-                walkGoal = null;
-                pendingChain = null;
-                syncWalkHud();
-              }
-              if (walkTimer) {
+              if (!npcBlock) stopWalk();
+              else if (walkTimer) {
                 clearTimeout(walkTimer);
                 walkTimer = null;
               }
-              if (!npcBlock) Renderer.setTarget(null);
               return;
             }
             walkTimer = setTimeout(step, walkMs(105));
@@ -19077,6 +18663,7 @@
         function enterFloor(first) {
           const s = Engine2.state();
           clearResume();
+          stopWalk();
           const f = D.floors[s.floor];
           clearStuck();
           Renderer.fade(first ? 420 : 320);
@@ -19198,7 +18785,7 @@
               const bountyFresh = bounty > 0 && Meta.towerVowBounty(r.tower.id, vowId);
               if (bountyFresh) Meta.add(bounty);
               const line = (S2[r.tower.clear] || []).join("");
-              openTower(`<b>${r.tower.name} \xB7 \u8D70\u901A\u4E86</b><br>${line}<br>` + (r.first ? `\u83B7\u5F97\u300C${r.mark.emoji} ${r.mark.name}\u300D \xB7 \u653B +${r.mark.atk} / \u9632 +${r.mark.def} / \u4E0A\u9650 +${r.mark.maxHp}\uFF0C\u5E26\u8FDB\u4E0B\u4E00\u5EA7\u5854` : `\u8FD9\u5EA7\u5854\u4F60\u5DF2\u7ECF\u8D70\u901A\u8FC7\u2014\u2014\u300C${r.mark.emoji} ${r.mark.name}\u300D\u8FD8\u5E26\u7740\u3002`) + (bountyFresh ? `<br><span style="color:var(--gold)">\u300C${(D.vows[vowId] || D.vows.none).name}\u300D\u7684\u8D4F\u91D1 +${bounty} \u2726\u2014\u2014\u6362\u4E00\u6761\u66F4\u91CD\u7684\u8A93\u518D\u8D70\u4E00\u904D\uFF0C\u8D4F\u91D1\u7FFB\u500D\u3002</span>` : ""), { newMark: r.first });
+              openTower(`<b>${r.tower.name} \xB7 \u8D70\u901A\u4E86</b><br>${line}<br>` + (r.first ? `\u83B7\u5F97\u300C${r.mark.emoji} ${r.mark.name}\u300D \xB7 \u653B +${r.mark.atk} / \u9632 +${r.mark.def} / \u751F\u547D +${r.mark.maxHp}\uFF0C\u5E26\u8FDB\u4E0B\u4E00\u5EA7\u5854` : `\u8FD9\u5EA7\u5854\u4F60\u5DF2\u7ECF\u8D70\u901A\u8FC7\u2014\u2014\u300C${r.mark.emoji} ${r.mark.name}\u300D\u8FD8\u5E26\u7740\u3002`) + (bountyFresh ? `<br><span style="color:var(--gold)">\u300C${(D.vows[vowId] || D.vows.none).name}\u300D\u7684\u8D4F\u91D1 +${bounty} \u2726\u2014\u2014\u6362\u4E00\u6761\u66F4\u91CD\u7684\u8A93\u518D\u8D70\u4E00\u904D\uFF0C\u8D4F\u91D1\u7FFB\u500D\u3002</span>` : ""), { newMark: r.first });
               if (r.first || bountyFresh) {
                 Sound.play("relic");
                 vibrate([10, 30, 10, 30]);
@@ -20318,6 +19905,13 @@
           const freshMark = !!(opts && opts.newMark) && marks.length > 0;
           el.towerMarks.innerHTML = marks.length ? `<span>\u5E26\u8FDB\u4E0B\u4E00\u5EA7\u5854</span>` + marks.map((m) => `<span>${m.emoji} ${m.name}</span>`).join("") : "";
           if (freshMark) el.towerMarks.lastElementChild.classList.add("new");
+          const bountyRows = Meta.towerVowBountyList();
+          el.towerBounty.hidden = !bountyRows.length;
+          el.towerBounty.innerHTML = bountyRows.length ? `<span class="tb-head">\u8D4F\u91D1\u5DF2\u9886 ${bountyRows.reduce((s2, r) => s2 + D.vowBountyOf(r.tower, r.vow), 0)} \u2726</span>` + bountyRows.map((r) => {
+            const t = D.towers.find((x) => x.id === r.tower);
+            const v = D.vows[r.vow] || D.vows.none;
+            return `<span class="tb-row">${t ? t.mark.emoji + " " + t.name : r.tower} \xB7 ${v.name} +${D.vowBountyOf(r.tower, r.vow)} \u2726</span>`;
+          }).join("") : "";
           el.towerList.innerHTML = D.towers.map((t) => {
             const done = cleared.indexOf(t.id) >= 0;
             const can = fresh ? towerOpenEver(t, cleared) : Engine2.canEnterTower(t.id).ok;

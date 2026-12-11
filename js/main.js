@@ -367,6 +367,19 @@
         const tab = mem.towerVowWin || {};
         return !!tab[towerId + ':' + vowId];
       },
+      // 已领明细（塔群面板那行「赏金已领 N ✦」）：键就是 'towerId:vowId'，拆开回给界面。
+      // 与 towerVowBounty / hasTowerVowBounty 同读一个 mem.towerVowWin，不另存一份。
+      towerVowBountyList() {
+        const tab = mem.towerVowWin || {};
+        const out = [];
+        Object.keys(tab).forEach((k) => {
+          if (!tab[k]) return;
+          const i = k.indexOf(':');
+          if (i <= 0) return;
+          out.push({ tower: k.slice(0, i), vow: k.slice(i + 1) });
+        });
+        return out;
+      },
       lightLamp(cost) {
         if (mem.lamps >= LAMP_MAX) return 'full';
         if ((data.ember || 0) < cost) return 'poor';
@@ -1055,7 +1068,7 @@
     heartOverlay: $('heartOverlay'), heartTake: $('heartTake'), heartLeave: $('heartLeave'),
     vowOverlay: $('vowOverlay'), vowCards: $('vowCards'), vowTag: $('vowTag'), vowFlash: $('vowFlash'),
     vowTower: $('vowTower'), vowBack: $('vowBack'),
-    towerOverlay: $('towerOverlay'), towerList: $('towerList'), towerBanner: $('towerBanner'), towerMarks: $('towerMarks'),
+    towerOverlay: $('towerOverlay'), towerList: $('towerList'), towerBanner: $('towerBanner'), towerMarks: $('towerMarks'), towerBounty: $('towerBounty'),
     towerKicker: $('towerKicker'), towerDesc: $('towerDesc'), towerHint: $('towerHint'),
     eventOverlay: $('eventOverlay'), evEmoji: $('evEmoji'), evName: $('evName'), evText: $('evText'), evOpts: $('evOpts'),
     gateOverlay: $('gateOverlay'), gateList: $('gateList'),
@@ -2062,12 +2075,13 @@
     const s = Engine.state();
     if (!s) return;
     const maxHp = s.maxHp || Math.max(s.hp, 1);
-    const hp = Math.max(0, Math.min(maxHp, Math.round(v)));
+    // 2026-12-11 取消生命上限：血没有天花板，HUD 只报当前血量（血条按本局峰值算比例）
+    const hp = Math.max(0, Math.round(v));
     const pct = Math.max(0, Math.min(100, (hp / maxHp) * 100));
     $('hpBar').style.width = pct + '%';
     el.hpGhost.style.transition = 'none';
     el.hpGhost.style.width = pct + '%';
-    $('hpText').textContent = `${hp}/${Math.round(maxHp)}`;
+    $('hpText').textContent = `${hp}`;
     $('hpBar').parentElement.classList.toggle('low', pct <= HP_LOW);
     const hs = $('heroState');
     if (hs) hs.textContent = hp <= 0 ? '倒下了' : pct <= HP_LOW ? '快撑不住了' : pct <= 60 ? '带着伤' : '还有余力';
@@ -2091,7 +2105,7 @@
       el.hpGhost.style.width = pct + '%';
     }
     lastPct = pct;
-    $('hpText').textContent = `${Math.max(0, Math.round(s.hp))}/${Math.round(maxHp)}`;
+    $('hpText').textContent = `${Math.max(0, Math.round(s.hp))}`;
     wrap.classList.toggle('low', pct <= HP_LOW);
     // 矮塔的层名本身已经带塔名（「锈塔 · 门厅」），这里不再前置一次塔名——否则读成「锈塔 · 第 1 层 · 锈塔 · 门厅」
     el.floorName.textContent = `第 ${D.floorNo(s.floor)} 层 · ${D.floors[s.floor].name}`;
@@ -2108,7 +2122,7 @@
     if (hs) {
       hs.textContent = pct <= HP_LOW ? '快撑不住了'
         : pct <= 60 ? '带着伤'
-          : s.hp >= maxHp ? '状态完好'
+          : pct >= 99 ? '状态完好'
             : '还有余力';
     }
     el.statAtk.textContent = s.atk;
@@ -5314,9 +5328,10 @@
         const npcBlock = s1 && el.dialogOverlay.classList.contains('show') && !battleBusy;
         // 对白把人拦下时，连续寻路要记住「还要去那儿」：读完 closeDialog 会接着走（见那边的 resume）。
         if (npcBlock && chain) pendingChain = { x: tx, y: ty };
-        if (!npcBlock) { walkGoal = null; pendingChain = null; syncWalkHud(); }
-        if (walkTimer) { clearTimeout(walkTimer); walkTimer = null; }
-        if (!npcBlock) Renderer.setTarget(null);
+        // 走不通了（墙 / 换层 / 撞东西 / 手滑点到了人身上）：整条行程收干净——
+        // 以前这里只清 walkGoal 与目标框，**路线点串留在画面上**，换层后就变成上一层残留的轨迹。
+        if (!npcBlock) stopWalk();
+        else if (walkTimer) { clearTimeout(walkTimer); walkTimer = null; }
         return;
       }
       walkTimer = setTimeout(step, walkMs(105));
@@ -5529,6 +5544,11 @@
     const s = Engine.state();
     // 换层＝上一层的「接着走」没意义了（目标在别的楼层）
     clearResume();
+    // 换层必须把上一条行程彻底收干净（2026-12-11 用户报「刚进下一层，地图上还留着上一次行径的轨迹」）：
+    // 只在 walkAlong 里清 walkGoal 是不够的——**路线点串（Renderer.setRoutePreview）和虚线目标框
+    // 是渲染层的状态**，没人通知就一直画在新楼层上。stopWalk 是这条链唯一的清场出口
+    // （计时器 / 目标 / 点串 / 中断按钮 一起收），换层一律从这里走。
+    stopWalk();
     const f = D.floors[s.floor];
     // Boss 出场卡不再进层自动弹（2026-11-17）：一上楼就闪 1.2 秒，等于抢在遭遇前剧透、
     // 又什么都没看清。挪到 resolveBattle——点击 Boss 这一刻才亮相，读完才开打。
@@ -5677,7 +5697,7 @@
         const line = (S[r.tower.clear] || []).join('');
         openTower(`<b>${r.tower.name} · 走通了</b><br>${line}<br>`
           + (r.first
-            ? `获得「${r.mark.emoji} ${r.mark.name}」 · 攻 +${r.mark.atk} / 防 +${r.mark.def} / 上限 +${r.mark.maxHp}，带进下一座塔`
+            ? `获得「${r.mark.emoji} ${r.mark.name}」 · 攻 +${r.mark.atk} / 防 +${r.mark.def} / 生命 +${r.mark.maxHp}，带进下一座塔`
             : `这座塔你已经走通过——「${r.mark.emoji} ${r.mark.name}」还带着。`)
           + (bountyFresh
             ? `<br><span style="color:var(--gold)">「${(D.vows[vowId] || D.vows.none).name}」的赏金 +${bounty} ✦——换一条更重的誓再走一遍，赏金翻倍。</span>`
@@ -6831,6 +6851,20 @@
       ? `<span>带进下一座塔</span>` + marks.map((m) => `<span>${m.emoji} ${m.name}</span>`).join('')
       : '';
     if (freshMark) el.towerMarks.lastElementChild.classList.add('new');
+    // 赏金已领明细行（2026-12-11）：「锈塔 · 利刃之誓 +6 ✦」一条一条列。
+    // 挂在塔群面板上，玩家能一眼看到「哪座塔的哪条誓还有钱没拿」——
+    // 这行是「回矮塔立重誓」正解的记账页：领过的组合列出来，没领的塔在卡片状态里自然可见。
+    // 全空（一局没领过）时整块隐藏，不给空清单占位。
+    const bountyRows = Meta.towerVowBountyList();
+    el.towerBounty.hidden = !bountyRows.length;
+    el.towerBounty.innerHTML = bountyRows.length
+      ? `<span class="tb-head">赏金已领 ${bountyRows.reduce((s, r) => s + D.vowBountyOf(r.tower, r.vow), 0)} ✦</span>`
+        + bountyRows.map((r) => {
+          const t = D.towers.find((x) => x.id === r.tower);
+          const v = D.vows[r.vow] || D.vows.none;
+          return `<span class="tb-row">${t ? t.mark.emoji + ' ' + t.name : r.tower} · ${v.name} +${D.vowBountyOf(r.tower, r.vow)} ✦</span>`;
+        }).join('')
+      : '';
     el.towerList.innerHTML = D.towers.map((t) => {
       const done = cleared.indexOf(t.id) >= 0;
       const can = fresh ? towerOpenEver(t, cleared) : Engine.canEnterTower(t.id).ok;

@@ -141,6 +141,30 @@ const ok = (cond, msg) => { if (cond) { pass++; console.log('  ✓', msg); } els
   await sleep(250);   // 最后一步的 stopWalk 落在下一拍（105ms）
   ok(await E(`!document.getElementById('walkStop').classList.contains('show')`), '走完「中断行径」自己收掉了');
 
+  // ---------- ①b 换层必须把上一条行程收干净（2026-12-11 用户报「刚进下一层还留着上一次行径的轨迹」）----------
+  {
+    // 从 (7,1) 点楼梯 (1,1)：一路打三只锈鼠、最后一格踏上楼，楼层在描着点串的时候切走
+    await E(`(function(){var s=Engine.state();s.atk=9;s.def=3;s.hp=80;s.maxHp=80;s.x=7;s.y=1;__tm.refreshHud();return 1})()`);
+    const f0 = await E(`Engine.state().floor`);
+    await E(`window.__tm.clickMove(1,1)`);
+    for (let i = 0; i < 40; i++) {
+      dialogs = await dismiss();
+      if ((await E(`Engine.state().floor`)) !== f0) break;
+      await sleep(220);
+    }
+    await sleep(300);
+    const landed = await E(`Engine.state().floor`);
+    ok(landed !== f0, `从楼梯换层了（${f0} → ${landed}）`);
+    const preview = await E(`JSON.stringify(window.Renderer.getRoutePreview())`);
+    ok(preview === 'null', `新楼层没有残留的路线点串（getRoutePreview = ${preview}）`);
+    ok(await E(`!window.__tm.walking()`), '换层后走位状态为空（不会接着朝旧坐标走）');
+    ok(await E(`!document.getElementById('walkStop').classList.contains('show')`), '换层后中断按钮收掉');
+    // 回到第 1 层继续后面的用例（用 devJump 换回，位置由引擎放在入口）
+    await E(`(function(){ Engine.devJump(${f0}); window.__tm.enterFloor(false); var s=Engine.state(); s.atk=9;s.def=3;s.hp=80;s.maxHp=80; window.__tm.refreshHud(); return 1; })()`);
+    await sleep(400);
+    await dismiss();
+  }
+
   // ---------- ② 中断行径 → 接着走 ----------
   await E(`window.__tm.clickMove(11, 8)`);
   await sleep(420);
