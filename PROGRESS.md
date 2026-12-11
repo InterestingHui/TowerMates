@@ -28,7 +28,7 @@
 ═══ 并行占用表（多会话必读 · 见手册【多会话并行协议】）═══
 | 会话 | 认领事项 | 时间 | 涉及文件 |
 |---|---|---|---|
-| 自动@12-11 21:00 | [已收·谨慎·~22 分钟·零运行时改动、零部署] **加练 游戏性 焦点D**：一个 `maxHp` 兼任两职（回血分母 + 血条刻度）而两者要求相反 ⇒ F1 14 处「回复 X% 生命」的底数玩家端零显示且换塔被重置（带 300 血进钟塔「25%」实给 21、玩家算 75）／F2 hp>maxHp 后血条恒满状态词恒「还有余力」+ `main.js:2147` 注释「按本局峰值算」是假话／F3 基石「三成」与死亡页「只剩 N%」同底。另 **变体 6 增量**：三窗口不变，抓到「我认输，重来！」常驻按钮从未进元素登记（`grep 认输`=0） | 21:2x | PROGRESS.md / .workbuddy/memory（**未碰** js/{data,engine,main,story,render,view}.js、css/style.css、tools/{check,code-test,engine-test,sim,ui-check,shot}、wechat/**、assets、android、publish） |
+| 自动@12-11 21:00 | [已收·谨慎·~22 分钟·零运行时改动、零部署] **加练 游戏性 焦点D**：一个 `maxHp` 兼任两职（回血分母 + 血条刻度）而两者要求相反 ⇒ F1 14 处「回复 X% 生命」的底数玩家端零显示且换塔被重置（带 300 血进钟塔「25%」实给 21、玩家算 75）／F2 hp>maxHp 后血条恒满状态词恒「还有余力」+ `main.js:2147` 注释「按本局峰值算」是假话／F3 基石「三成」与死亡页「只剩 N%」同底。另 **变体 6 增量**：三窗口不变，抓到「我认输，重来！」常驻按钮从未进元素登记（`grep 认输`=0）｜**第 2 段 变体 4 自检**（对象＝遗物叠加）：引擎侧单源干净（唯一读 `relicCount` 含 `true`→1 兜老档、唯一写 `addRelic`、盾封顶第 5 层正好 0.4 不破），但 **`tools/sim.js` 写侧仍是布尔** ⇒ sim 完全不模拟叠层，而他正在用 sim 拍数值收口 | 21:4x | PROGRESS.md / .workbuddy/memory（**未碰** js/{data,engine,main,story,render,view}.js、css/style.css、tools/{check,code-test,engine-test,sim,ui-check,shot}、wechat/**、assets、android、publish） |
 | 用户@12-11 19:36 | [已收·用户要求·~30 分钟·三端已发] **遗物可以叠加**（原话「遗物选了就换不了的设定改一下，可以叠加」）：`flags.relic_*` 从布尔改成**层数**（老档 `true` 当 1 层），单一出口 `relicCount` / `addRelic`，引擎实战 / 预估 / 图鉴边际 / sim 四处全读层数；祭坛 `altarChoices` 不再过滤拿过的可叠件（六件行李可重复拿，镜/心/钥/盘仍只一次）。加法口径：盾 −12%/层（封顶 −60%）、账本 −25%/层（封顶 −75%）、灯芯 2%/层、灯油 +2/级/层、十字架 +50%/层（×1.5→×2.0）、金币 +100%/层（×2→×3）——刻意不用连乘，玩家按「每层 N」心算的数才对。盾的 `takeMul` 撤掉换成 `takeStep/takeFloor`（一层定值乘第 2 层会算成 −22.6%）。卡面：祭坛卡「已 N 层 · 再拿一层」、遗物 chip 右下角 ×N（宽度不许涨：试过「图标旁跟 ×N」，320 宽 12 件时整行 2 行→3 行，顶栏挤下去）、商店「已 N 层」标签且能叠的货不再写「唯一」「再买不会更强」。小游戏 `paintAltarSelf` 手画层数药丸。闸门：engine-test（叠第 2 层/金币 ×3/盾 −24%/灯芯二次购买/祭坛池仍含已拥有）+ code-test（步长与封顶单源）+ ui-test（盾探针改读 relicCount）全绿，check/map-smoke/小游戏冒烟通过。两端：APK 15.3MB `b777a438b7`（同源 ✓）、小游戏 v0.5.21 UPLOAD_OK+PREVIEW_OK | 20:0x | js/{data,engine,main,view}.js / css/style.css / index.html / tools/{engine-test,code-test,sim,ui-check} / wechat/wxgame/{bundle,src/main-entry} / wechat/ci/{upload-game,preview,preview-qr} / publish/**（取料） / version.json（**未碰** js/render.js、js/story.js 他会话正在写的、assets、android 源码；`js/data.js` 里的怪物数值调线是他会话 19:5x 的，随文件一并提交） |
 | 自动@12-11 20:00 | [已收·谨慎·~6 分钟·零运行时改动、零部署] 加练叙事（百分比回血底数 `maxHp` 玩家端零显示 ⇒ 「回复 25%/7% 生命」算不出来，待办中）+ 变体3 收敛（纠 17:0x 假结案：`brokenSaveHint` 在 extra 表≠被画，退回开启；台账 82→83） | 20:0x | PROGRESS.md / .workbuddy/memory（**未碰** js/{data,engine,main,view,story}.js、css、tools/{sim,engine-test,ui-check}、wechat/**） |
 | 用户@12-11 15:55 | [已收·用户报障·~25 分钟·三端已发] **窥视之镜的数值徽记把怪物遮没了**（原话「买了窥视之镜之后会有很多怪物看不到图标了，直接消失不见了，尤其是那些无伤的怪物」）：`drawBadge` 自 11-08 起给每个数字垫一块不透明黑牌（w=文字+6 / h=fs+5=14），当时格宽 48px；11-30 棋盘改 13×13 / 9×15 后格宽只剩 30px ⇒ 那块牌≈**半格**，怪物的头身正好在牌后面，绿色「无伤」两字最扎眼。改：去掉底牌，字收到**格子右下角**（盖住的是脚下的接地阴影，不是脸），字号 `clamp(round(TILE×0.3), 8, 13)` 随格宽走、暗色 `strokeText` 描边压底再填色；420/320 两档 + 灰塔 8 层（石像）实拍：怪物轮廓/亮边/眼睛全在，-28/-36/无伤 均读得清。`node --check` ✓ / `check.js` 全绿 ✓ / 小游戏冒烟 ✓。两端：APK 15.3MB build `c9e15dabc8`（`apk-sync-check` 同源 ✓）、小游戏 v0.5.9 UPLOAD_OK + PREVIEW_OK（`strokeText` 已进 bundle）。注：`publish/` 本次仅为 APK 取料而 sync（未部署网页）；`js/render.js` 里他会话的 threat 缓存改动不是我的、我也没提交它 | 16:1x | js/render.js（drawBadge）/ publish/**（取料）/ wechat/wxgame/bundle.js / wechat/ci/{upload-game,preview}.js / dist/towermates-1.0.0.apk / PROGRESS.md（**未碰** js/{data,engine,main,story}.js 他会话正在写的、assets、android 源码） |
@@ -8097,3 +8097,43 @@ H5 侧恒不执行的死路（浏览器里 `window.wx` 为 undefined），玩法
 - **下轮建议**：**全力**首项＝小游戏首屏补 `brokenSaveHint`（20:0x 起两轮押后，改法在待办）；
   次项＝`healText` 14 处改绝对数（纯渲染侧 + 14 条钉，`js/view.js` 单文件，需树干净）；加练 **美术**（四向 游戏性→美术）；
   变体最久＝**4 自检**（17:0x）/ **2 校准**（19:2x）；血条拆 `peakHp` 等他拍板。
+
+### 21:3x 同轮第 2 段（**变体 4 自检** · ~10 分钟 · 零运行时改动、零部署 · 对象＝12-11 19:36 刚落地的「遗物叠加」）
+
+- 量具选点：这是**最新落地、且用户点名要的机制**（`flags.relic_*` 从布尔改成层数，改的是存档字段类型），
+  闸门当时补了 `engine-test`（叠第 2 层 / 金币 ×3 / 盾 −24% / 灯芯二次购买 / 祭坛池仍含已拥有），
+  但**没有一面是「读数是否还成立」** ⇒ 按六面里的「条件数值 + 结构」两面查。
+
+- **正结论先记（引擎侧是干净的）**：①`relicCount` 是**唯一读口径**（`engine.js:718-726`），
+  `v === true` 显式兜住老档、`s` 为空返 0、负数/非数返 0；②`addRelic` 是**唯一写口径**（`:728`）；
+  ③盾封顶 `Math.max(takeFloor, 1 − step×N)`（`:1237-1241`）= 第 5 层正好 0.4、第 6 层被 floor 夹住，
+  **−60% 不会破**（`code-test:5728` 还钉着「引擎不再读 `ward.takeMul`」）；④十字架 `1 + 0.5×N`
+  在 `predictBase`（`:1286`）与 `margin`（`:1327`）两处同式；⑤金币 `1 + count`（`:2030`）= ×2/×3 与卡面对得上。
+
+- **F4（中·量具，会给他会话的数值收口喂错数）：sim 的**写侧**没跟上——读侧改了，写侧还是布尔。**
+  `tools/sim.js:149` 的 `relicCount` 已是层数口径（19:36 跟着改的），但写入仍是
+  `applyItem`（`:239-243`）`s.flags['relic_' + it.relic] = true`、`altar()`（`:253/258`）`relic_steel = true` /
+  `relic_vigor = true` ⇒ **写进去永远是 1 层**，与引擎唯一写入口 `addRelic`（`relicCount+1`）语义相反。
+  **当前可达性＝不可达**（不夸大）：sim 的祭坛是硬编码两手「第 3 层铁腕 / 第 5 层灯油」（`:247` 注释写明），
+  每件遗物只拿一次 ⇒ **此刻读数没有漂移**。真问题是另一件：**sim 根本不模拟「遗物叠加」**，
+  而 `altarChoices`（`engine.js:2389`）只过滤非 `stack` 件、六件行李可重复拿 ⇒ 他会话正拿 sim 拍数值收口，
+  sim 代表的是「1 层 + 两手」的玩家，**实际玩家（能堆层）比它强**。改法两行：写侧改 `relicCount(id) + 1`；
+  祭坛策略补一条同名第二层（或加 `--stack=N` 参数）——建议后者，既不破坏基线又可单独量「叠满多少强度」。
+
+- **F5（低）：`tools/sim.js:155` 的注释仍在说「与引擎同读 `D.relics.ward.takeMul` 一处」**，
+  实现已是 `takeStep / takeFloor`（`:158`）。代码对、注释旧——属「注释说错了数」这一族，改一个词。
+
+- **教训（新，值得写进 MEMORY 五）**：**改存档字段类型（布尔→数字）时，「读侧」和「写侧」是两个迁移点，
+  闸门只验了引擎这一对；量具（sim）自带第二套读写，读侧跟着改了、写侧没改，静默卡在 1 层。**
+  与「字段写进盘、读回来没人接」同族第四形态：**读侧接了、写侧不产**。
+
+- **新增待办 1 条**：见日志末（sim 写侧 + 祭坛叠层路径）。
+
+- **收尾自审八项（本段）**：①回归：零改动，`check` 上段已 ✓ 且未再动任何文件；②边界：`relicCount` 的
+  `true`/0/负/非数/`s` 为空五条边界逐条读过，都有显式分支；③逻辑六问：「同一阈值多处硬编码」——盾的
+  0.12 / 0.4 只在 `data.relics.ward` 一处，引擎与 sim 各读一次（同源，不是第二份实现）✓；
+  ④残留：只 `grep`/`sed`，零临时文件零进程；⑤代码质量：F4 本质是「复制粘贴的第二份实现」的反面——
+  **同一个写语义两份实现，其中一份还停在旧类型上**；⑥上轮复核：19:36 的两端（APK `b777a438b7` /
+  小游戏 0.5.21）仍成立，他此后自己又发了 `6741c76638` / 0.5.22（日志有）；⑦文案与代码一致＝F5；
+  ⑧引导四问：无新增玩家可见元素（叠层标签已在 19:36 登记，认输按钮本轮补登）。
+- [ ] `tools/sim.js` 写侧仍是布尔（`applyItem`/`altar` 写 `relic_*=true`），与引擎唯一写入口 `addRelic`（+1 层）语义相反；且 sim 完全不模拟「遗物叠加」| 复现：`node tools/sim.js` 看遗物行——永远 1 层；祭坛是硬编码两手 | 影响：他会话正拿 sim 拍数值收口，sim 代表「1 层+两手」的玩家，实际玩家更强（读数保守，非错值）| 优先级：中（改法：写侧 `relicCount(id)+1`；加 `--stack=N` 参数单量「叠满多少强度」，不动默认基线）
