@@ -893,6 +893,8 @@
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.globalAlpha = 0.85;
+    // 门角那把小钥匙是**门**的纹样，不是地上的钥匙：红门仍用 🗝️（换 🔑 会读成黄门）。
+    // 地上的红钥匙走 drawKey（见 drawItem），两处不相干，别一起改。
     ctx.fillText(ch === 'y' ? '🔑' : '🗝️', px + TILE * 0.5, py + TILE * 0.78);
     ctx.globalAlpha = 1;
   }
@@ -914,6 +916,49 @@
     ctx.fillText(up ? '▲' : '▼', px + TILE * 0.5, py + TILE * 0.2);
   }
 
+  // 钥匙（2026-12-11 用户「红钥匙在地图上的图标还是没变」）。
+  // 病根：渲染层对 'L' 硬编码了 `🗝️`，而 data.js 在 12-08 早把 emoji 改成了 🔑
+  // —— **数据改了、渲染没跟上**，地图上那把一直是黑铜色旧钥匙；emoji 本身也染不成红。
+  // 现在两把钥匙都画矢量（与宝石 / 盾谱同一套思路：颜色和形状自己会说话）：
+  // 同一个造型、只差配色，玩家一眼读出「同一种东西的两个颜色」。
+  function drawKey(px, py, bob, red) {
+    const hi = red ? '#ffc2c2' : '#ffe9b8';
+    const mid = red ? '#e04b4b' : '#e8c46a';
+    const lo = red ? '#5e1010' : '#6a4a08';
+    const L = TILE * 0.33;
+    ctx.save();
+    ctx.translate(px + TILE * 0.5, py + TILE * 0.5 + bob);
+    // -38°：环落左上、齿朝右下，读起来像真钥匙；-45° 会让齿竖成一根旗杆
+    ctx.rotate(-Math.PI * 0.21);
+    ctx.lineCap = 'round';
+    // 杆：暗底压一圈，再压一道亮面，30px 格上仍有实体感
+    ctx.strokeStyle = lo;
+    ctx.lineWidth = TILE * 0.085;
+    ctx.beginPath(); ctx.moveTo(-L * 0.28, 0); ctx.lineTo(L * 0.62, 0); ctx.stroke();
+    ctx.strokeStyle = mid;
+    ctx.lineWidth = TILE * 0.052;
+    ctx.beginPath(); ctx.moveTo(-L * 0.26, -TILE * 0.009); ctx.lineTo(L * 0.59, -TILE * 0.009); ctx.stroke();
+    // 钥匙环（比杆粗一档：一眼先看到"环"，确认这是钥匙而不是钉子）
+    ctx.strokeStyle = lo;
+    ctx.lineWidth = TILE * 0.078;
+    ctx.beginPath(); ctx.arc(-L * 0.44, 0, TILE * 0.118, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = mid;
+    ctx.lineWidth = TILE * 0.05;
+    ctx.beginPath(); ctx.arc(-L * 0.44, 0, TILE * 0.118, 0, Math.PI * 2); ctx.stroke();
+    // 左上受光：只勾一段弧，不整圈发亮（整圈会读成「一个环」，不是钥匙）
+    ctx.strokeStyle = hi;
+    ctx.lineWidth = TILE * 0.022;
+    ctx.beginPath(); ctx.arc(-L * 0.44, 0, TILE * 0.118, Math.PI * 1.10, Math.PI * 1.92); ctx.stroke();
+    // 齿：两条，长短错开；都从杆心往外长，旋转后不会压到邻格
+    ctx.strokeStyle = lo;
+    ctx.lineWidth = TILE * 0.052;
+    ctx.beginPath();
+    ctx.moveTo(L * 0.36, 0); ctx.lineTo(L * 0.36, TILE * 0.13);
+    ctx.moveTo(L * 0.58, 0); ctx.lineTo(L * 0.58, TILE * 0.16);
+    ctx.stroke();
+    ctx.restore();
+  }
+
   function drawItem(ch, px, py, t) {
     const it = D.items[ch];
     const bob = Math.sin(t / 520 + px * 0.07 + py * 0.05) * TILE * 0.035;
@@ -927,6 +972,12 @@
     if (ch === 'l') { drawGem(px, py, bob, t, '#cfe6ff', '#3a6fd8', '#102a6e', 'rgba(80,140,255,0.20)'); return; }
     if (ch === 'j') { drawBook(px, py, bob, false); return; }
     if (ch === 'v') { drawBook(px, py, bob, true); return; }
+    // 两把钥匙：同一个造型，金黄 / 玫红。雾也跟着换色，暗地板上先被看见再被认出。
+    if (ch === 'k' || ch === 'L') {
+      itemHaze(px, py, ch === 'L' ? 'rgba(255,70,70,0.22)' : 'rgba(255,214,120,0.15)');
+      drawKey(px, py, bob, ch === 'L');
+      return;
+    }
     const isRelic = it && it.type === 'relic';
     if (it && it.type === 'hp') itemHaze(px, py, 'rgba(111,227,160,0.15)');
     else if (it && (it.type === 'atk' || it.type === 'both')) itemHaze(px, py, 'rgba(255,120,110,0.14)');
@@ -935,7 +986,9 @@
     else if (ch === '$' || (it && it.type === 'gold')) itemHaze(px, py, 'rgba(255,200,90,0.14)');
     else if (isRelic) itemHaze(px, py, 'rgba(255,210,120,0.16)');
     else if (it && it.type === 'story') itemHaze(px, py, 'rgba(220,210,180,0.12)');
-    drawEmoji(ch === '$' ? '💰' : ch === 'k' ? '🔑' : ch === 'L' ? '🗝️' : it ? it.emoji : '❓', px, py + bob, isRelic ? 0.62 : 0.58);
+    // 钥匙在上面已经走矢量分支（drawKey），这里不再兜 emoji —— 那段 '🗝️' 正是
+    // 「红钥匙一直是黑钥匙」的病根，别再写回来。
+    drawEmoji(ch === '$' ? '💰' : it ? it.emoji : '❓', px, py + bob, isRelic ? 0.62 : 0.58);
     if (isRelic) {
       // 遗物：外圈金环，一眼可辨
       ctx.strokeStyle = 'rgba(255,225,150,0.5)';

@@ -2473,23 +2473,20 @@ function paintHud(ctx, w, h) {
   let stNow = null;
   try { stNow = (g.Engine && g.Engine.state && g.Engine.state()) || null; } catch (e) {}
 
-  // 血条：底槽 + 进度 + 数字
+  // 血量：2026-12-11 取消生命上限后**不画槽**——槽这个形状本身在说「还剩多少 / 最多多少」。
+  // 只报当前血量（与 H5 的 .hptext 同色同字号）；低血靠数字转亮红，不靠一条永远填不满的横条。
   const hp = R.hpBar;
   if (hp) {
-    // H5 的 #hpText 是「10/10」这种串，#statHp 只是给脚本读的隐藏数字
+    // H5 的 #hpText 现在只报当前血量（没有分母），#statHp 只是给脚本读的隐藏数字
     const hpTxt = String(textOf('hpText') || '');
     const mm2 = /(\d+)\s*\/\s*(\d+)/.exec(hpTxt);
     const cur = stNow ? (stNow.hp | 0) : (mm2 ? Number(mm2[1]) : (Number(textOf('statHp') || 0) || 0));
     const max = Math.max(1, stNow ? (stNow.maxHp | 0) : (mm2 ? Number(mm2[2]) : cur || 1));
     const ratio = Math.max(0, Math.min(1, cur / max));
-    ctx.fillStyle = 'rgba(255,255,255,0.08)';
-    _roundRect(ctx, hp.x, hp.y, hp.w, hp.h, hp.h / 2); ctx.fill();
-    ctx.fillStyle = ratio > 0.3 ? '#d0534f' : '#e0a03a';
-    _roundRect(ctx, hp.x, hp.y, Math.max(hp.h, hp.w * ratio), hp.h, hp.h / 2); ctx.fill();
     ctx.textAlign = 'center';
-    ctx.fillStyle = '#fff';
-    ctx.font = '9.5px sans-serif';
-    // 2026-12-11 取消生命上限：H5 的 #hpText 现在只报当前血量（没有分母），这里照抄
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = ratio > 0.3 ? '#ff9b9b' : '#ff5a5a';
+    ctx.font = '10px sans-serif';
     ctx.fillText(String(cur), hp.x + hp.w / 2, hp.y + hp.h / 2 + 0.5);
   }
 
