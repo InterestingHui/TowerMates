@@ -574,6 +574,7 @@
     try {
       localStorage.setItem(SAVE_KEY, raw);
       storageErr = null;
+      notifySaved();
       return true;
     } catch (e) {
       // 一次自救：坏档备查副本是纯留档，先删它腾地方再写一次
@@ -581,12 +582,23 @@
         localStorage.removeItem(SAVE_KEY + '_broken');
         localStorage.setItem(SAVE_KEY, raw);
         storageErr = null;
+        notifySaved();
         return true;
       } catch (e2) {
         markStorageFail(e2);
         return false;
       }
     }
+  }
+
+  // 落盘成功的一记回执（2026-12-11 反馈审计）：引擎不认 DOM，只喊一声，顶栏那颗小点由 UI 接。
+  // Node 侧（sim / check / map-smoke）没有 window —— try 兜住，不影响存档本身。
+  function notifySaved() {
+    try {
+      if (typeof window !== 'undefined' && window.dispatchEvent && typeof CustomEvent === 'function') {
+        window.dispatchEvent(new CustomEvent('tm:saved'));
+      }
+    } catch (e) {}
   }
   // 磁盘上那份档的写者（读不出来／没有标记 → 空串＝无主）
   function writerOf(raw) {

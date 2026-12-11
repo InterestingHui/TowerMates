@@ -175,6 +175,57 @@ html, body {
   line-height: 1;
 }
 .brand span { color: var(--text); opacity: 0.86; }
+/* 存档回执的小点（2026-12-11 反馈审计）：落盘成功时在「TOWERMATES」尾巴上亮一下。
+   不加元素、不进面板、不打断操作——它回答的只是「关了会不会丢」这一个问题。
+   引擎每写一次 localStorage 都会派 `tm:saved`（见 engine.js notifySaved），UI 侧节流 1.2s。 */
+.brand { position: relative; padding-right: 9px; }
+.brand::after {
+  content: '';
+  position: absolute;
+  right: 2px;
+  top: 50%;
+  width: 3px;
+  height: 3px;
+  margin-top: -1.5px;
+  border-radius: 50%;
+  background: var(--gold);
+  opacity: 0;
+  pointer-events: none;
+}
+body.saved .brand::after { animation: saveDot 0.7s ease-out; }
+@keyframes saveDot {
+  0% { opacity: 0; transform: scale(0.5); }
+  28% { opacity: 0.95; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1); }
+}
+/* 存档点是一次性动画（0.7s 淡出），按项目口径「一次性进场保留」——不挂 fx-low/减动效豁免。 */
+
+/* 首屏就绪态（2026-12-11 反馈审计）：index.html 的 <body class="booting"> 进来，
+   main.js 在 boot() 里摘掉（另有 8s 内联兜底）。此前标题页 DOM 先画出来、按钮的监听
+   要等 1.4MB 脚本执行完才挂——这段窗口里「看得见、点不动」比白屏更伤，玩家已经以为界面好了。 */
+body.booting #btnNew,
+body.booting #btnContinue,
+body.booting #btnDaily {
+  opacity: 0.6;
+  pointer-events: none;
+}
+body.booting #btnNew .ts-btn-label::before,
+body.booting #btnContinue .ts-btn-label::before {
+  content: '';
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 7px;
+  vertical-align: -1px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(0, 0, 0, 0.28);
+  border-top-color: currentColor;
+  animation: bootSpin 0.9s linear infinite;
+}
+@keyframes bootSpin { to { transform: rotate(360deg); } }
+/* 游戏内「减弱」入口：与上面媒体查询那一份逐项相同（code-test 现算比对）。 */
+html.fx-low body.booting #btnNew .ts-btn-label::before,
+html.fx-low body.booting #btnContinue .ts-btn-label::before { animation: none; opacity: 0.55; }
 
 .floor-row { display: flex; align-items: center; justify-content: flex-start; gap: var(--sp-2); }
 .floor-name { font-size: var(--fs-aux); color: var(--muted); letter-spacing: 0.8px; white-space: nowrap; }
@@ -534,6 +585,19 @@ html, body {
 }
 .ws-x { font-size: 11px; opacity: 0.85; }
 .ws-t { line-height: 1; }
+/* 连续寻路的「还剩几场」（2026-12-11 反馈审计）：挂在同一颗按钮尾巴上，不新增浮层。
+   比「中断行径」低一级，读得到就好——它是进度，不是可点项。 */
+.ws-note {
+  font-size: 10px;
+  letter-spacing: 0.5px;
+  color: rgba(240, 192, 192, 0.72);
+  border-left: 1px solid rgba(226, 106, 106, 0.35);
+  padding-left: 7px;
+  line-height: 1;
+  white-space: nowrap;
+}
+.ws-note[hidden] { display: none; }
+#walkStop.resume .ws-note { display: none; }
 
 
 /* ---------- 新手标注：高亮格子 + 虚线 + 说明卡（点击才收） ---------- */
@@ -1598,8 +1662,11 @@ html.fx-low .bd-shot { animation: sceneIn var(--scene-in) ease-out both; }
   font-family: inherit;
   transition: background 0.15s;
 }
-.shop-item .si-buy:hover:not(:disabled) { background: rgba(232, 196, 106, 0.2); }
-.shop-item .si-buy:disabled { opacity: 0.3; cursor: not-allowed; }
+/* 2026-12-11 反馈审计：灰卡不再挂 `disabled`（它不派发 click，点了全场静默），
+   改用 `aria-disabled` + `data-deny`。选择器两态并列，视觉一分不变。 */
+.shop-item .si-buy:hover:not(:disabled):not([aria-disabled="true"]) { background: rgba(232, 196, 106, 0.2); }
+.shop-item .si-buy:disabled,
+.shop-item .si-buy[aria-disabled="true"] { opacity: 0.3; cursor: not-allowed; }
 .shop-item.owned { opacity: 0.55; }
 .shop-more {
   display: flex;
@@ -2686,7 +2753,8 @@ body.at-start #bottom { visibility: hidden; }
   padding: 4px 10px;
   cursor: pointer;
 }
-.lamp-btn:disabled { opacity: 0.38; cursor: default; }
+.lamp-btn:disabled,
+.lamp-btn[aria-disabled="true"] { opacity: 0.38; cursor: default; }
 
 @media (max-width: 380px) {
   .altar-cards { gap: 6px; }
@@ -2964,6 +3032,12 @@ body.at-start #bottom { visibility: hidden; }
      同特异性下后写的会赢 —— 不加这一级，「减弱动效」里抖动照样跑（这条 09:0x 读代码看出来的；
      截图环境自带 `*{animation:none!important}`，量不到，故由 code-test 的选择器契约守）。 */
   html .tw-card.deny { animation: none; border-color: rgba(226, 106, 106, 0.72); }
+  /* 禁用控件的回执抖动同理：减动效下不抖，回执仍由顶部条 + 锁音完成（不是「点了没反应」）。 */
+  html .si-buy.deny, html .cx-char.deny, html .gate-row.deny, html .ev-opt.deny, html .lamp-btn.deny { animation: none; }
+  /* 首屏 pending 的呼吸点：减动效下不转，改成常亮一圈，仍然读得出「还在准备」。
+     这段媒体查询写在基础规则之后（基础那条在 .brand 旁边），同特异性下这里赢，不必加 `html` 级。 */
+  body.booting #btnNew .ts-btn-label::before,
+  body.booting #btnContinue .ts-btn-label::before { animation: none; opacity: 0.55; }
 }
 /* 同上：游戏内开关那一份（名单与上面媒体查询逐项相同，code-test 现算比对）。 */
 html.fx-low .g-ico, html.fx-low .coach-spot, html.fx-low .dlg-cue, html.fx-low .pt-aura,
@@ -3110,6 +3184,20 @@ html.fx-low .end-sign.write > span, html.fx-low .end-sign.write > span::after { 
   78% { transform: translateX(-2px); }
 }
 .tw-card.deny { animation: twDeny 0.28s cubic-bezier(0.2, 0.9, 0.25, 1); }
+/* 禁用控件的回执抖动（2026-12-11 反馈审计）：与选塔卡同一个关键帧、同一条手势手感。
+   这几处以前挂的是 `disabled`——它不派发 click，玩家点一张灰卡全场静默；
+   现在改 `aria-disabled` + `data-deny`，点一下就是这一抖 + 顶栏一句话（见 main.js denyHit）。 */
+.si-buy.deny,
+.cx-char.deny,
+.gate-row.deny,
+.ev-opt.deny,
+.lamp-btn.deny { animation: twDeny 0.28s cubic-bezier(0.2, 0.9, 0.25, 1); }
+/* 低特效档只留边框变色，不抖（与 .tw-card 那条同口径） */
+html.fx-low .si-buy.deny,
+html.fx-low .cx-char.deny,
+html.fx-low .gate-row.deny,
+html.fx-low .ev-opt.deny,
+html.fx-low .lamp-btn.deny { animation: none; }
 .tw-card.done { border-color: rgba(111, 227, 160, 0.25); }
 .tw-card.now { border-color: var(--tw, var(--gold)); box-shadow: 0 0 0 1px var(--tw-wash, rgba(232,196,106,0.16)) inset; }
 .tw-ico { flex: none; width: 28px; text-align: center; font-size: 21px; }
@@ -3525,7 +3613,8 @@ html.fx-low .end-sign.write > span, html.fx-low .end-sign.write > span::after { 
 /* 付不起时那行会变成「还差 125 金 · 红钥匙 +1」——两件事都得看得见，
    所以允许折行（原来是 nowrap，长了就溢出按钮外，短了又必须砍文案） */
 .ev-opt small { font-size: var(--fs-tag); color: var(--muted); white-space: normal; text-align: left; line-height: 1.45; }
-.ev-opt:disabled { opacity: 0.35; cursor: not-allowed; transform: none; box-shadow: none; }
+.ev-opt:disabled,
+.ev-opt[aria-disabled="true"] { opacity: 0.35; cursor: not-allowed; transform: none; box-shadow: none; }
 
 /* ---------- 塔的记忆：余烬 ---------- */
 .start-ember {
@@ -3651,11 +3740,13 @@ html.fx-low .end-sign.write > span, html.fx-low .end-sign.write > span::after { 
 }
 .gate-row span { flex: 1; }
 .gate-row small { font-size: var(--fs-tag); color: var(--dim); }
-.gate-row:hover:not(:disabled) { border-color: rgba(232, 196, 106, 0.66); transform: translateX(3px); }
+.gate-row:hover:not(:disabled):not([aria-disabled="true"]) { border-color: rgba(232, 196, 106, 0.66); transform: translateX(3px); }
 .gate-row.here { border-color: rgba(232, 196, 106, 0.55); background: rgba(232, 196, 106, 0.1); }
 .gate-row.here small { color: var(--gold); }
-.gate-row:disabled { cursor: default; }
-.gate-row:disabled:not(.here) { opacity: 0.34; }
+.gate-row:disabled,
+.gate-row[aria-disabled="true"] { cursor: default; }
+.gate-row:disabled:not(.here),
+.gate-row[aria-disabled="true"]:not(.here) { opacity: 0.34; }
 .gate-fold {
   display: flex;
   align-items: center;
@@ -4393,7 +4484,7 @@ html.fx-low .end-sign.write > span, html.fx-low .end-sign.write > span::after { 
 .dlg-tool:active,
 .mem-toggle:active { transform: scale(0.98); }
 
-.shop-item .si-buy:active:not(:disabled) { transform: scale(0.97); }
+.shop-item .si-buy:active:not(:disabled):not([aria-disabled="true"]) { transform: scale(0.97); }
 
 /* 楼梯口确认（2026-12-04）已撤：89 个楼梯里 80 个都在过道中间，逐次弹窗等于每上一层多点一下。
    改为「踩上就换层」，那 9 处真正的割点在地图上补了旁路（forge.js stairBypass）。 */
