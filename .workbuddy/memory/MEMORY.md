@@ -18,7 +18,7 @@
 - 数值单源 `js/data.js`：誓约 `D.vows.<id>`、守誓之盾 `D.relics.ward.takeMul`（0.88，引擎/预估/sim 同读）；货架分级用 `D.floorNo(f)` 不是 `f+1`。
 - `sim --vow=` 不能当难度对比（路线不同）⇒ 锁路线。**钥匙账（12-08 精简后）**：全图黄钥 186/红 13 对黄门 235/红门 25——门含大量可绕支路门+商店兜底，钥匙不必 ≥ 门；check 判据 keys≥doors×0.5。**换塔=钥匙重置（engine 243/1592），每塔独立钥匙经济，塔内总量不必平。**裁剪工具 `tools/trim-keys.js`（预演/--write）。红钥匙零余量的旧口径作废。
 - 隐藏门层（无名塔 19）：无 `u` 砖，打完 U 后 `engine.revealCore` 在 `gate` 落点生成窄梯，`sim` 也认这条。「按砖找判据」先问这层有没有那种砖。
-- 称呼：老者/掌柜/守炉的·抄名的·打铁的·看钟的·刻碑的；名墙＝五道刻完的活计；真结局角落一个没写完的名字。改口径同步 story/view(TRAIT_WHY)/data/engine/achievements/portraits；`CHAR_ALIAS` 保旧名。
+- 称呼：**精灵**（12-11 起，原老者）/掌柜/守炉的·抄名的·打铁的·看钟的·刻碑的；名墙＝五道刻完的活计；真结局角落一个没写完的名字。**精灵设定＝可见+跟随主人公+给指点+无战斗能力**（讲怪的血攻防的设定依据）；键名 `sister*`/`weiluo`/`ELDER_*` 不改（老档/量具锚点）。改口径同步 story/view(TRAIT_WHY)/data/engine/achievements/portraits；`CHAR_ALIAS` 保旧名。对白框：立绘槽恒定 145 / 框 149（320 档 95×119/131）——**不许 stretch**（量具钉「同角色恒定尺寸」）。开局书 j@(11,10)（出生 10 步 > 精灵 6 步，先见人再捡书）。
 
 ## 一·五 立绘 / 场景 / 标题
 - **全地图像素风（12-08 用户拍板，当前画风）**：小怪管线 = `minion-pixel.js`（FLUX 像素语法+品红底+码点命名，`*` 等字符非法）→ `minion-bake-pixel.js`（抠图→网格吸附→k-means≤24色→NEAREST 128/64/32）；Boss = `boss-pixel.js` 黑底版直烘 192。render.js 地板/墙/门/楼梯 = 16×16 离屏 `pxBegin/pxFill/pxBlit`；道具 = `ITEM_SPRITES` 手绘字符矩阵。**Boss 烘焙 alpha 域必须 0..255**（0..1 会让 ws<0.5 全格跳过→全透明）。怪图 assets-ext/转换 JOBS 必含 bosses（此前小游戏 Boss 图一直 404 回退剪影）。
@@ -34,6 +34,7 @@
 - 不是 H5 套壳：DOM shim 跑 21 个 H5 源文件，**CSS 全不生效** ⇒ 改 H5 界面必须同步改 `main-entry.js` paint 函数（三屏 `paintTitle`/`paintTowerScreen`/`paintVowScreen`，16 屏浮层靠 `screens.js`）。
 - 验收：`node wechat/ci/smoke-game.js` + `node tools/wxgame-shot.js`；发版 `build.js`→冒烟→`upload-game.js`→`preview.js`（脚本在 `wechat/ci/`）。
 - **换资产（图/音效）必须全链**：`src/build.js` 只重打代码 bundle，**CG/立绘分包的 jpg/png 靠 `tools/wxgame-img-convert.js` 落盘**——bundle 重了不等于图换了（12-08 tome 新图漏转被抓）。CG 按体积装箱分 cg1/cg2，重转后分布可能变 ⇒ 查 `assets-ext.js` 映射、删旧分包孤儿文件。
+  **漏转有核具了**：`node tools/wxgame-assets-sync.js`（同名 basename × 小游戏侧**全部**副本比 mtime，差 >60s 即报，`--pixels` 附像素差，退出码 1＝有图没转；两张 H5 专用在 `H5_ONLY` 白名单）。
 - 包内只认相对路径、`Image` 用 `wx.createImage()`、剥掉 `?v=build`；主包 4MB（分包 `pkg/*` 不计，量具已修）。
 - **只许一个绘制循环**（12-08：interval + tick 抢画布，底图异步 load 盖掉选塔页）。触摸走路＝棋盘元素要有真实 `getBoundingClientRect`，clientX/Y 直接派发 `#game`；shim 父节点不聚合子文本（递归 `deepText`）。`miniprogram-ci` 裁掉运行时拼路径的资产 ⇒ S3 分包仍卡。
 
