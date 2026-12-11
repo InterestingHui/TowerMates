@@ -6,7 +6,7 @@
   "textEncoder": "qwen_3_8b_fp8mixed.safetensors",
   "vae": "flux2-vae.safetensors",
   "batch": {
-    "date": "2026-12-08",
+    "date": "2026-12-11",
     "art": "anime",
     "lora": "klein9b_anime_v3_refined.safetensors:0.9",
     "scenes": "ANIME_SCENE（日系动画背景：线稿+赛璐璐）+ LoRA，CFG 5.0；场景不吃 --art",
