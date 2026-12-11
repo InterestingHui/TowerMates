@@ -4969,7 +4969,7 @@ ok(/busyState: \(\) => \(\{ battle: battleBusy/.test(mainSrc),
 // 断供预告（2026-12-01 13:4x · 变体1 诊断）：这一屏播在主塔第 14 层＝进度第 40 层，
 // 而**那一层自己也有一台秤**——原句写死「最近的秤在下面两层」，老者站在秤边上把人往楼下指。
 {
-  ok(/这一层也有一台秤/.test(V.drySupplyStallLine(0, { count: 2, last: 20 })), '层差 0 ＝ 脚下就是一台秤');
+  ok(/这一层就有秤/.test(V.drySupplyStallLine(0, { count: 2, last: 20 })), '层差 0 ＝ 脚下就是一台秤');
   ok(/下面第 2 层/.test(V.drySupplyStallLine(2, { count: 3, last: 19 })), '层差 2 时报「下面第 2 层」');
   ok(!/\d/.test(V.drySupplyStallLine(null)), '算不出落点时不许编层号（写死的数正是这次的病根）');
   ok(!/下面两层|在下面两层/.test(stripComments(storySrcTop)), 'story.js 的断供预告不再写死「下面两层」');
@@ -4984,6 +4984,17 @@ ok(/busyState: \(\) => \(\{ battle: battleBusy/.test(mainSrc),
   ok(dsLine.indexOf(`还剩 ${mUp.length} 台`) >= 0 && dsLine.indexOf(`第 ${mUp[mUp.length - 1]} 层`) >= 0,
     '断供预告按地图报「上面还剩几台、最后一台在第几层」（不再断言「一间也没有」）');
   ok(!/一间也没有/.test(dsLine), '上面还有摊时不许说「一间也没有了」');
+  // 2026-12-12 06:0x 自检：`gap` 来自 `stallFloorInTower`（**当前层及以下**最近那台），它答的是
+  // 「回哪台秤补」，不是「最近的一台秤在哪」——主塔塔内 14 往上 1 层（15）就有一台，说「最近在下面 3 层」
+  // 与同一句里的「往上还剩 4 台」互相打脸。措辞必须限定成回补方向。
+  const dsGap3 = V.drySupplyStallLine(3, { count: 4, last: 20 });
+  ok(/回头补/.test(dsGap3) && !/最近/.test(dsGap3),
+    '「下面第 N 层」只能以「要回头补」的口径说，不许冒充「最近的一台」（上面那几台也是最近的候选）');
+  // 同一屏自相矛盾（05:0x 只修了现算那句、漏了开场那句）：story 表的断供开场不许自己断言「没有秤」，
+  // 断供的数目只许由 View.drySupplyStallLine（读地图）说。
+  const dsStory = ((storySrcTop.match(/drySupply:\s*\[[\s\S]*?\]\s*,/) || [''])[0]);
+  ok(dsStory.length > 0 && !/没有秤|一间也没有|再没有/.test(dsStory),
+    'story.js 的断供开场只说方向/后果，不许写死「就没有秤了」（主塔 14 往上还有 4 台）');
   ok(/View\.drySupplyStallLine\(\s*st\s*\?/.test(mainSrc) && /stallFloorInTower\(s\.floor\)[\s\S]{0,400}View\.drySupplyStallLine/.test(mainSrc),
     '断供预告的落点由 stallFloorInTower 现算后交给 View.drySupplyStallLine（参数必须吃 st，不许另给常数）');
   // 尺子自身要有牙：站在一台秤的同一层复算，落点必须就是本层（层差 0）。

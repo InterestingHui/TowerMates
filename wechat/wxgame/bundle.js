@@ -2702,8 +2702,12 @@
         // 2026-12-01 13:4x：中间那句（「最后一台秤在哪儿」）从这张表里拿掉了——它原先写死「下面两层」，
         // 而这一屏就播在进度第 40 层，那层自己也有一台秤。落点改为 main.js 现算（View.drySupplyStallLine），
         // 这里只留「开头」与「收尾」两句。
+        // 2026-12-12 06:0x 自检：**那句 11-30 的实测（8 台秤 / 最后一个在 38 层）在 12-11「每台秤一张货单」之后
+        // 已经不成立**——主塔现有 8 台秤铺在塔内 3/4/10/11/15/18/19/20，这一屏播在塔内 14，往上还有 4 台。
+        // 所以开场那句「再往上，就没有秤了」和紧跟着的现算句（「往上还剩 4 台」）**同一屏自相矛盾**。
+        // 断供的**数目**只许由 `View.drySupplyStallLine`（读地图）说；这张表里的句子只能说方向与后果。
         drySupply: [
-          ["\u7CBE\u7075", "\u518D\u5F80\u4E0A\uFF0C\u5C31\u6CA1\u6709\u79E4\u4E86\u3002"],
+          ["\u7CBE\u7075", "\u518D\u5F80\u4E0A\uFF0C\u79E4\u5C31\u5230\u5934\u4E86\u3002"],
           ["\u7CBE\u7075", "\u8D81\u73B0\u5728\u56DE\u5934\u8FD8\u770B\u5F97\u89C1\u8DEF\uFF0C\u628A\u8BE5\u8865\u7684\u8865\u4E86\u3002", "calm"]
         ],
         // ---------- 灰塔 · 冷炉：精灵在灰里找自己那一笔 ----------
@@ -5957,8 +5961,8 @@
         const drySupplyStallLine = (gap, up) => {
           const tail = up && up.count > 0 ? `\u5F80\u4E0A\u8FD8\u5269 ${up.count} \u53F0\uFF0C\u6700\u540E\u4E00\u53F0\u5728\u7B2C ${up.last} \u5C42\u2014\u2014\u8FC7\u4E86\u90A3\u513F\u5C31\u518D\u6CA1\u6709\u79E4\u4E86\u3002` : "\u518D\u5F80\u4E0A\u4E00\u76F4\u5230\u5854\u7684\u5C3D\u5934\uFF0C\u4E00\u53F0\u79E4\u4E5F\u6CA1\u6709\u3002";
           if (gap == null) return "\u518D\u5F80\u4E0A\uFF0C\u79E4\u8D8A\u6765\u8D8A\u5C11\u3002" + tail;
-          if (gap > 0) return `\u6700\u8FD1\u7684\u4E00\u53F0\u79E4\u5728\u4E0B\u9762\u7B2C ${gap} \u5C42\u3002` + tail;
-          if (gap === 0) return "\u8FD9\u4E00\u5C42\u4E5F\u6709\u4E00\u53F0\u79E4\u3002" + tail;
+          if (gap > 0) return `\u8981\u56DE\u5934\u8865\uFF0C\u4E0B\u9762\u7B2C ${gap} \u5C42\u5C31\u6709\u79E4\u3002` + tail;
+          if (gap === 0) return "\u8FD9\u4E00\u5C42\u5C31\u6709\u79E4\u3002" + tail;
           return `\u4E0A\u9762\u7B2C ${-gap} \u5C42\u662F\u7B2C\u4E00\u53F0\u79E4\u3002` + tail;
         };
         const NOTE_STALE = (n) => `\u540D\u5F55\u91CC\u53E6\u6709 ${n} \u6761\u6311\u6218\u662F\u522B\u7684\u65E5\u5B50\u7684\u2014\u2014\u300C\u5168\u90E8\u300D\u6863\u8FD8\u770B\u5F97\u89C1\u3002`;

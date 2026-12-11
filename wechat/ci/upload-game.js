@@ -19,7 +19,7 @@ const project = new ci.Project({
     const result = await ci.upload({
       project,
       version: VERSION,
-      desc: '灰塔前五层没有秤、第六层才有秤——补一屏交代；主塔 14 层那句「再往上就没有秤了」改成按地图报剩余台数；灰塔/钟塔进塔对白首局也播',
+      desc: '断供预告同一屏自相矛盾修正：开场那句「再往上就没有秤了」改成只说方向，台数/末台层号全由地图现算；「最近的一台秤」改成「要回头补」（塔内 15 层就有秤）',
       // ignoreUploadUnusedFiles:false —— 默认会把「代码没直接引用」的图片全裁掉
       // （CG/小人位图是运行时按字符串拼路径加载的，CI 分析不出来，裁掉就整包没图）
       setting: { es6: true, minify: true, ignoreUploadUnusedFiles: false },

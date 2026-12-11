@@ -28,6 +28,7 @@
 ═══ 并行占用表（多会话必读 · 见手册【多会话并行协议】）═══
 | 会话 | 认领事项 | 时间 | 涉及文件 |
 |---|---|---|---|
+| 自动@12-12 06:0x | [已收·全力·~40 分钟·两端已发] **变体4 自检（六面审计）+ 加练 叙事**：断供预告同一屏自相矛盾 —— ①`S.drySupply[0]`「再往上，就没有秤了」vs 同屏现算「往上还剩 4 台」⇒ 改「秤就到头了」，数目只许现算句说；②`drySupplyStallLine` 的「最近的一台秤在下面第 3 层」是假话（`gap` 来自「当前层及以下最近」的 `stallFloorInTower`，而塔内 15 层就有秤）⇒ 改「要回头补，下面第 N 层就有秤」；③两处过期注释（story 94–97 / main 5801–5808 的旧 8 台秤实测）更正。`code-test` 1550→**1552**。六面审计其余五面正结论（进塔对白早退无死角 / onShow 单注册去重 / 新 flag 无迁移 / 错误处理有痕迹 / 结构无第二份实现），留 2 条待办（drywarn 场景拍不到三句合成；landRival 战斗中强开榜）。两端：APK 15.35MB `f393f6a387`（同源 ✓）/ 小游戏 **0.5.33** UPLOAD_OK。push 仍被 `198.18.0.64:443` 掐（ahead 22）。 | 06:4x | js/{story,view,main}.js / tools/code-test.js / wechat/wxgame/version.json / wechat/wxgame/bundle.js / wechat/wxgame/src/_gen-ver.js / wechat/ci/upload-game.js / publish/** / index.html / version.json / dist / PROGRESS.md（**未碰** `applications.yaml`（12-08 静止）、`tools/{shot,ui-check}.html`、assets、android 源码） |
 | 自动@12-12 05:0x | [已收·全力·~75 分钟·两端已发] **灰塔补给交代 + 两处「秤」的假话**：①`dryAsh` 新屏（灰塔塔内 3 层粮仓，精灵「灰塔前五层没有秤，第六层才摆第一台」，锚点每局一次）——台账原改法「打不动就下楼」是坑人的（出塔＝这座塔从门厅重来）；②主塔 14 层「再往上一直到塔的尽头，一间也没有了」在 12-11 每台秤一张货单之后是假话（往上还有 4 台，末台塔内 20）⇒ `View.drySupplyStallLine(gap,{count,last})` 按地图现算；③首局进塔对白只挡锈塔（灰塔/钟塔首局也该听到设定）。`code-test` 1541→**1550**（九钉，两刀变异验红）+ 修「剧情锚点表」写死 3200 字窗口挤爆 core 锚点。`regress` EXIT=0（75 张 + 质量闸门全过）。两端：APK 15.35MB `8a7b94f140`（同源 ✓）/ 小游戏 **0.5.32** UPLOAD_OK。push 仍被 `198.18.0.64:443` 掐（ahead 19）。 | 05:1x | js/{story,main,view}.js / tools/code-test.js / wechat/wxgame/{version.json,bundle.js,src/_gen-ver.js} / wechat/ci/upload-game.js / publish/** / index.html / version.json / dist / PROGRESS.md（**未碰** `applications.yaml`（12-08 静止）、`tools/{shot,ui-check}.html`、assets、android 源码） |
 | 自动@12-12 04:0x | [已收·全力·~30 分钟] **regress 11 红收口**（全在量具锚点，非玩家可见回归）：弹层多视口 4（`#demo` 16,2,30→30,16,30）+ 自动战备 3（autoPrep 血池 8/2/15→26/18/20）+ 锁芯碎片 3（取末行→按 `data-id="heartshard"` 找行）+ 摊子 1（非主塔 `stockN===4` 写死→下界 3，data 里矮塔第一摊就是 3 件）。验证：ui-test 7→0 红 / vp-modal-check ALLPASS 116/116 / 全量 regress EXIT=0 零 ✗。打磨：vm-check 失败分支补 prepShown+卡数+prepPanel（P2）。**并入他会话 12-11 20:3x 的 shot.html/ui-check.html 数值锚点 WIP**（8h 静止、已验证全绿）。 | 04:2x | tools/{vp-modal-check,ui-check,ui-test}.html/js + tools/shot.html（接手他人 WIP）+ PROGRESS.md |
 | 自动@12-12 03:00 | [已收·全力·~35 分钟] **小游戏转发出口**（`wx.onShareAppMessage` 全目录 0 处 ⇒ 微信端没有「发给朋友」）：payload 读 `#myCode`/`#endCode`（不另编码）+ `imageUrl='pkg/cg2/gate.jpg'`（不用 share-card：那张卡印着指向已停维护网页版的二维码）+ 标题按 `Challenge.decode` 现算层号；冷启动在 bundle 前把 launch query 拼回 `location.search`，热启动接 `wx.onShow`（同码只落一次），两支都调 main.js 新抽出的 `landRival()`。`code-test` 1531→**1541**（10 钉）；冒烟新增第 4 段「转发」（占位符/有码/回落 endCode/热启动去重，spy 数落地次数）全 OK。顺手修 `shareBaseOk` 把 `towermates.wxgame` 当可发主机的假出口。`regress` 13 红 → 修 5（ui-test 分享断言改判「发出去的东西能被对方打开」）／留 7（摊子+锁芯+战备，非本轮引入）。小游戏 **0.5.31** UPLOAD_OK + PREVIEW_OK（__APP__ 3.45MB / FULL 10.96MB）；APK 未重打（本轮改动在 APK 不可感知）。 | 03:3x | js/{main,view}.js / tools/{code-test,ui-test}.js / wechat/wxgame/src/{main-entry,_gen-ver}.js / wechat/wxgame/{version.json,bundle.js} / wechat/ci/{smoke-game,upload-game}.js / publish/**（sync-publish 取料）/ PROGRESS.md（**未碰** tools/{shot,ui-check}.html 他会话 20:3x 的 WIP、js/{data,engine,render,story}.js、assets、android） |
@@ -8477,3 +8478,30 @@ APK 本轮修好；小游戏仍**零分享出口**（`shareAppMessage` 全目录
 - **push**：本轮 commit 后推远端；`198.18.0.64:443` 仍掐（开轮前积压 18 个提交），推不上去就记 ahead 数留给下轮。
 
 > 本轮 commit `6ae2271`；push 连试 3 次仍被 `198.18.0.64:443` 掐断，**ahead 19**（含前几轮积压），下轮先推。
+
+## 2026-12-12 06:0x 自动轮（**全力** · 变体 4 自检＝代码与逻辑审计 · 主活：断供预告同一屏自相矛盾 · 两端已发）
+
+- **判定**：`js/` 最新 05:05（55 分钟）、PROGRESS 05:15（45 分钟）、tracked 脏的只有 `applications.yaml`（12-08 静止，零交集）⇒ 全力。开轮 push 仍被 `198.18.0.64:443` 掐断（ahead 21）。
+- **主活（变体 4 第二段审计抓出，P1 文案说谎）**：12-12 05:0x 那轮只修了断供预告的**现算句**，同一屏的**开场句**没跟 ——
+  - ①`S.drySupply[0]` =「再往上，就没有秤了。」与紧随其后的「往上还剩 4 台，最后一台在第 20 层——过了那儿就再没有秤了」**同一屏自相矛盾**（主塔 8 台秤铺在塔内 3/4/10/11/15/18/19/20，这一屏在塔内 14，往上还有 4 台）。改「再往上，秤就到头了。」（末台在塔顶，真；**数目只许现算句说**）。
+  - ②`View.drySupplyStallLine` 的「最近的**一台秤在下面第 3 层**」里「最近」也是假的：`gap` 来自 `stallFloorInTower`，那个函数答的是「**回哪台秤补**」（本塔内当前层**及以下**最近那台），而主塔塔内 15 层（往上 1 层）就有一台秤。改「**要回头补**，下面第 3 层就有秤。」——限定成回补方向，不再冒充「最近」。
+  - ③两处过期注释一并更正（`story.js` 94–97 / `main.js` 5801–5808）：里面「全图只有 8 层有秤（4/7/9/12/20/30/33/38）」「这一层自己也有一台秤（主塔内 14）」都是 12-11 之前的实测。
+  - 闸门 `code-test` 1550 → **1552**：+「下面第 N 层必须带『回头补』且不许出现『最近』」+「`story.js` 的断供开场不许自己断言没有秤」；原有「这一层也有一台秤」那条按新措辞改。跑绿。
+- **变体 4 第二段 · 六面审计**（对象：12-12 03:0x 转发出口 + 05:0x 三处，全是最新的未审面）：
+  1. **状态机与流程死角**：进塔对白早退（`playStory(twHere.enter); return;`）会跳过本章锚点与 `Achievements.evaluate('floor')`，但早退发生在塔内第 1 层、那里零锚点，且 `Engine.save()` 已在早退前落盘 ⇒ 无出不去/丢进度的状态。正结论。
+  2. **时序与资源**：`wx.onShow` 只注册一处、`_appliedRival` 去重（smoke 数落地次数已覆盖同码/换码/无码三态）；`resize` 与 `ResizeObserver` 各一次、页面级。`setInterval` 5 / `clearInterval` 5 成对。正结论。
+  3. **数据与存档**：本轮新增 flag 全走「undefined＝未播」，无迁移；`drySupply` 置真在算句之前（算句若抛错该屏永久丢失）——与全仓锚点同形，判可接受。正结论。
+  4. **条件与数值**：`up` 用 `f > s.floor`（层索引）再 `D.floorNo` ⇒ 刻度对（实测 [15,18,19,20] / count 4 / last 20）；**抓到「最近」错位**（见主活）。`gap == null` 只在「本塔零台秤」时可达（现役四塔都有秤）⇒ 该分支措辞冗余，记低。
+  5. **错误处理**：`main-entry` 三处 catch 都写 `globalThis.__TM_ERR__`（可见痕迹）；`js/` 64 处空 catch 抽样 5 处（localStorage 读写 / 配置解析）全部有兜底路径；`JSON.parse` 21 处抽样（`loadRivals`/`loadBoard`/`engine` 四处）全在 try 内。正结论。
+  6. **代码结构**：抓到 2 处过期注释（已改，见主活③）；`drySupplyStallLine` 仍是 view.js 纯函数（可单测）；同一逻辑无第二份实现。**量具缺口 1 处**：`shot.html?scene=drywarn` 只 `playStory('drySupply')`（静态两句），**真实的三句合成从未上镜** ⇒ 记待办。
+- **加练 叙事（四向 社交→叙事 走完一圈，下次起回到 游戏性）**：按「碎片是否可读、有没有形成悬念」查本轮相关三处 ——
+  - `dryAsh`（灰塔塔内 3 层）：空麻袋画面 + 精灵「前五层没有秤，第六层才摆第一台」与地图一致（首台在塔内 6，`code-test` 有钉）；只教「往前」不教「下楼」（出塔会重来），可读、不欠悬念。
+  - `towerAsh` / `towerBell`（05:0x 起首局也播）：两段是设定（灰＝烧掉的名字 / 钟塔＝主塔的表），与 `bellCount`、灰齿、`ch4` 的埋收链不冲突；查了「三道锁」与「六道锁」是否一词两指 —— **不是**：三座矮塔是「锚」各一道（`story.js:316/410/440`），主塔锁身是六个名字（`:90/132/153/516`），两套数各有其主，不改。
+  - 断供预告三句（本轮改）：开场「秤就到头了」→ 现算「要回头补…往上还剩 4 台，末台 20」→「趁现在回头还看得见路」⇒ 三句同向，无矛盾。结论 **已优化**。
+- **打磨（维度＝文案与代码一致；本轮只触及文案与注释）**：发现 **4** 处 / 修 **4** 处 / 留待办 **2** 处（①`drywarn` 场景拍不到三句合成 ②`landRival` 在战斗中会强开塔友榜盖住战斗面板）。薄弱层＝**「同一句里的两个半句各写各的」**（第六次记「读数/抄件」这一族：前五次是价格、层号、步长、百分比底数、统计量，这次是**一句话的两半**）。
+- **收尾自审八项**：①回归 `code-test` **1552** ✓ / `check` ✓（四塔货架账与新摊层一致）/ `ui-test` ✓（全项通过）/ 小游戏冒烟「选塔/立誓/开局/转发」OK / `apk-sync-check` 同源 ✓ ｜②边界：`gap` 的 null / 0 / 正 / 负四支都有真话；`up` 为 0 台时只说「一台也没有」；`drySupply` 每局一次｜③逻辑六问：无取反、无漏 return、无定时器/监听器新增、无共享引用、无 await｜④残留：`.workbuddy/tmp_round_log.md` 用完即删，仓库零残留脚本，gradle 已退出、`cap sync` 无后台进程｜⑤代码质量：断供数目单源（`D.stallFloors`），未有第二份「哪层有秤」表；`shot.html` 那份静态播放是本轮登记的缺口而非新实现｜⑥上轮自动改动复核：05:0x 的 `dryAsh` 锚点、`introOk` 门禁、`drySupplyStallLine` 现算全在位（本轮正是在复核时抓到它的另一半）｜⑦文案与代码一致：见打磨｜⑧引导四问：无新增交互，说话人仍是精灵（跟队、指路是本职）。
+- **新增待办 2 条**：
+  - [ ] `shot.html?scene=drywarn` 拍不到断供预告的三句合成（只 `playStory('drySupply')` 静态两句）| 复现：`?scene=drywarn` 截图看不到中间那句现算行 | 影响：这一屏的长度/折行从未上镜（本轮改了措辞只能靠字数估算）| 优先级：中（改法：场景改走真路径 `RefreshFloorDirect(40)`，或把合成抽成 `View.dryWarnLines(st, up)` 纯函数再单测+渲染两次用同一份）
+  - [ ] `landRival` 在战斗中也会 `openBoard()`（微信热启动收到同事转发时可能盖住战斗面板）| 复现：小游戏战斗中切后台 → 点朋友转发消息回来 | 影响：两浮层叠加（体验，不崩）| 优先级：低（改法：`if (!firstRunLanding && !battleBusy && !covered()) openBoard();`）
+- **两端**：`sync-publish` build **f393f6a387** → APK **15.35MB**（`dist/towermates-1.0.0.apk`，`apk-sync-check` 同源 ✓）；小游戏 `version.json` 0.5.32 → **0.5.33**，bundle 1122KB，冒烟 4 段 OK，UPLOAD_OK（__APP__ 3.45MB / FULL 10.96MB），`upload-game.js` 的 desc 换成这一轮的。**两端都是玩家可见文案改动，一起发的**（按铁律：先挪 `build/www` + `assets/public` 到 `_tm_apk_hold_backup/www_0606 / pub_0606` 再重建，防包虚胖）。
+- **push**：连试仍被 `198.18.0.64:443` 掐断；本轮 commit 后 ahead 数留给下一轮先推。
