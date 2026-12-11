@@ -2776,9 +2776,11 @@ ok(mainSrc.indexOf("searchParams.set('rival'") < 0, 'main.js 不许自己拼链�
   // 自己贴回来的守卫：名录只收通关局，败局码光靠 isMine(rec, loadBoard()) 认不出自己 ⇒ 多一行「挑战·自己」
   ok(mainSrc.indexOf('function saveLastRun(') > 0 && mainSrc.indexOf('const isMyRun =') > 0,
     '「这是不是我自己那一局」收在一处（名录 + 最近一局）');
+  // 判据放在两条收码口上，不钉写法：2026-12-12 落地抽成 landRival() 时 `else if (isMyRun(rrec))`
+  // 变成 `if (isMyRun(rrec)) { …; return false; }`，比写法会假红——语义是「两支都走同一个判据」。
   ok((mainSrc.match(/isMyRun\(/g) || []).length >= 2
     && mainSrc.indexOf("if (isMyRun(rec)) { warn('这是你自己打的成绩')") > 0
-    && mainSrc.indexOf('else if (isMyRun(rrec))') > 0,
+    && mainSrc.indexOf('if (isMyRun(rrec))') > 0,
     '两处收码口（贴码 / 链接落地）走的都是这个判据，不是各自再写一份');
   // v7 起结局是三态：`saveLastRun` 若还把 null 写成 'plain'，那「贴自己的码」这一守会在败局上
   // 差一位（解码记录 ending=''、最近一局 ending='plain'）⇒ 榜上多一行「挑战·自己」。
@@ -6197,6 +6199,50 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
   // （占位符原样漏给玩家）。出现次数 2＝定义 + vars 各一处，少一处这条就红。
   ok((mainSrc.match(/atkStep/g) || []).length >= 2,
     `main.js 里 atkStep 有定义也有接线（现 ${(mainSrc.match(/atkStep/g) || []).length} 处，少一处＝卡关条漏字面占位符）`);
+}
+
+// 微信端转发出口（2026-12-12 03:0x 加练·社交 / 主活）
+// 病根：`wx.onShareAppMessage` 全目录 0 处，微信端玩家只能把「朋友也在玩」的榜当社交。
+// 补出口最容易犯的两种错都不是「没写」，而是**写了却不生效**：
+//   ① imageUrl 路径写错 ⇒ 微信静默回落到游戏截图，没有任何报错（分享图从此没人管）
+//   ② 码的消费端缺一行 ⇒ 朋友点开转发消息进游戏，什么都不发生（有出口没人接）
+// 所以这里量四件事：注册在、图在盘上、冷启动 query 拼在 bundle 之前、热启动复用 main.js 那一份落地。
+{
+  const p = require('path');
+  const rfs = require('fs');
+  const ME = rfs.readFileSync(p.join(__dirname, '..', 'wechat', 'wxgame', 'src', 'main-entry.js'), 'utf8');
+  const MEc = stripComments(ME);
+  const mainSrc = rfs.readFileSync(p.join(__dirname, '..', 'js', 'main.js'), 'utf8');
+  const h5c = stripComments(mainSrc);
+  ok(/wx\.onShareAppMessage\(\(\) => sharePayload\(\)\)/.test(MEc),
+    '小游戏注册了转发监听，且内容来自 sharePayload（不写死一份文案）');
+  // 图：从源码里取那个路径，再按包根去盘上找——写错文件名只有真机上才看得出来
+  const img = (MEc.match(/const SHARE_IMG = '([^']+)'/) || [])[1] || '';
+  const imgAbs = p.join(__dirname, '..', 'wechat', 'wxgame', img);
+  ok(!!img && rfs.existsSync(imgAbs) && rfs.statSync(imgAbs).size > 20000,
+    `转发图的路径在包内真实存在（${img || '缺'} → ${img && rfs.existsSync(imgAbs) ? Math.round(rfs.statSync(imgAbs).size / 1024) + 'KB' : '找不到'}——路径错＝微信静默用截图，无报错）`);
+  ok(img.indexOf('share-card') < 0,
+    '转发图不是 share-card.png（那张印着「扫码即玩」的二维码，扫码去的是已停维护的网页版）');
+  // 占位符不许被当成码发出去（H5 复制按钮按同一个前缀判）
+  ok(/t\.indexOf\('——'\) !== 0/.test(MEc) && /——/.test(MEc),
+    '分享码取数挡掉了「—— 未达结局 ——」这类占位符');
+  ok(/query = code \? 'rival=' \+ code : ''/.test(MEc) || /rival=' \+ code/.test(MEc),
+    '有码才拼 rival=（没码时发空 query，不许发一条 rival=—— 的消息）');
+  // 冷启动：query 必须在 bundle 之前拼回 location.search —— main.js boot() 只读那一次
+  const iBundle = MEc.indexOf("require('../bundle.js')");
+  const iQuery = MEc.indexOf("location.search = '?rival='");
+  ok(iBundle > 0 && iQuery > 0 && iQuery < iBundle,
+    `冷启动的码在加载 bundle 之前就拼进 location.search（bundle@${iBundle} / query@${iQuery}）`);
+  // 热启动：只许复用 main.js 的落地函数，不许在小游戏里再写一份「收下挑战」
+  ok(/__tmLandRival/.test(MEc) && !/saveRival|decodeChallenge/.test(MEc),
+    '热启动调 main.js 的落地函数（__tmLandRival），小游戏里没有第二份收码实现');
+  ok(/wx\.onShow\(\(res\) =>/.test(MEc) && /code === _appliedRival/.test(MEc),
+    '热启动接了 wx.onShow 且按「同一条码只收一次」去重（连点两次不该弹两遍提示）');
+  ok(/window\.__tmLandRival = landRival/.test(h5c) && /landRival\(rivalCode\)/.test(h5c),
+    'main.js 把 landRival 抽成函数并挂到 window（boot 的 URL 那条路调的是同一个函数）');
+  // 假出口：小游戏宿主 href 是 https://towermates.wxgame/，shareBaseOk 原来判它「能发」⇒ 复制出假域名链接
+  ok(/host !== 'towermates\.wxgame'/.test(require('fs').readFileSync(p.join(__dirname, '..', 'js', 'view.js'), 'utf8')),
+    'shareBaseOk 不再把 towermates.wxgame 当可发主机的（否则小游戏里「复制挑战链接」发出一条打不开的地址）');
 }
 
 console.log(`挑战码 / 触控 / 桥接 / 视图模型单测：${pass} 项通过${bad ? `，${bad} 项失败` : ''}`);

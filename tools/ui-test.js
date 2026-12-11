@@ -138,14 +138,21 @@ const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'tm-ui-'));
   ok(out.plainDay === true && out.dailyRowsAfterPlain === 1, '没有日签的普通码进不了「今日」档');
   // 挑战链接（社交面）：发出去的是链接而不是 50 多个字符——复制的内容必须带码、且还落在同一个页面
   ok(out.rivalBtn === true, '榜面板有「复制挑战链接」按钮且真的占位');
-  ok(out.rivalCopiedHasCode === true, `复制出去的链接里带着这一局的码（实测 ${out.rivalCopiedLen} 字符）`);
-  ok(out.rivalCopiedSamePage === true, '链接指向同一个页面（不是空白页或别的站）');
-  ok(typeof out.rivalLog === 'string' && out.rivalLog.indexOf('挑战链接已复制') >= 0,
-    `点完说清复制了什么（实测「${out.rivalLog}」）`);
+  // 2026-12-12 05:0x 改口径：出口按**宿主能力**分流——本地 / 裸域拼出的链接对方打不开
+  // （无 sharecode，线上网关直接 403），这种宿主上按设计改发「码」。旧断言背死「一定发链接」，
+  // 在 127.0.0.1 的量具里必然假红（shareBaseOk 是 12-12 02:0x 落的，那一轮没跑 regress）。
+  // 现在判「发出去的东西能被对方打开」：链接 ⇒ 带 rival= 且落在同页面；码 ⇒ 就是屏幕上那串。
+  const copiedIsLink = out.rivalCopiedHasCode === true && out.rivalCopiedSamePage === true;
+  const copiedIsCode = out.rivalCopiedHasCode === false && out.rivalCopiedLen >= 20 && out.rivalCopiedLen <= 80;
+  ok(copiedIsLink || copiedIsCode,
+    `发出去的那一串要么是能打开的链接、要么是屏幕这串码（链接=${out.rivalCopiedHasCode} / 同页=${out.rivalCopiedSamePage} / ${out.rivalCopiedLen} 字符）`);
+  ok(copiedIsLink ? out.rivalLog.indexOf('挑战链接已复制') >= 0 : out.rivalLog.indexOf('挑战码已复制') >= 0,
+    `点完说清复制了什么（实测「${out.rivalLog}」，这一支走${copiedIsLink ? '链接' : '码'}）`);
   // 复制的反馈必须落在按钮自己身上：榜单是整屏浮层，日志被压在下面看不见（2026-11-17 焦点A）
   ok(out.rivalBtnDone === true && out.rivalBtnDoneClass === true && out.rivalBtnDoneSame >= 34,
     `点完按钮就地换成「已复制」（高 ${out.rivalBtnDoneSame}px，不挪版）`);
-  ok(out.rivalPill.indexOf('挑战链接已复制') >= 0, `顶部提示同时说清复制了什么（实测「${out.rivalPill}」）`);
+  ok(copiedIsLink ? out.rivalPill.indexOf('挑战链接已复制') >= 0 : out.rivalPill.indexOf('挑战码已复制') >= 0,
+    `顶部提示同时说清复制了什么（实测「${out.rivalPill}」）`);
   ok(out.rivalBtnRestored === '复制挑战链接' && out.rivalBtnRestoredClass === false,
     `1.4 秒后按钮文案自己回到原样（实测「${out.rivalBtnRestored}」）`);
   ok(out.rivalCodeCopied === true && out.rivalCodeBtnDone === true, '「复制码」那颗走同一个出口，同样就地反馈');
@@ -168,10 +175,12 @@ const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'tm-ui-'));
   ok(out.endActsInDom === true, '结算页有「把这一局发给朋友」一颗出口');
   ok(out.endActsShown === true && /^\d+x\d+$/.test(out.endBtnSize || ''),
     `胜利局面板里它真的看得见、有尺寸（实测 ${out.endBtnSize}）`);
-  ok(out.endLinkHasCode === true && out.endBtnDone === true,
-    '复制出去的是**屏幕上这串码**拼的链接（不是榜单里「历史最好一局」那份），按钮就地换字');
-  ok(out.endActsDeadShown === true && out.endDeadLinkHasCode === true,
-    '败局也有码：灰调面板里这颗出口仍然看得见、仍然把屏幕上这串码发得出去（2026-11-29 起不再藏）');
+  // 结算页两条与榜面板同一个出口 ⇒ 同一支（本地走码、真域名走链接）。判「与榜那条同支」而不是各自背文案：
+  // 两处若分叉（一处发码一处发链接），玩家会在同一晚收到两条不同形状的东西。
+  ok(out.endLinkHasCode === copiedIsLink && out.endBtnDone === true,
+    `结算页的出口与榜面板同一支（这一支=${copiedIsLink ? '链接' : '码'}），按钮就地换字`);
+  ok(out.endActsDeadShown === true && out.endDeadLinkHasCode === copiedIsLink,
+    '败局也有码：灰调面板里这颗出口仍然看得见、仍然发得出去（2026-11-29 起不再藏）');
   // 摘要里的 ⓘ：整句不能只活在 title 里（触屏没有 hover，等于把那两句话锁了）
   ok(out.briefTipCount === 2 && out.briefTipHasTitle === true,
     `摘要里两处 ⓘ 都带着整句（实得 ${out.briefTipCount} 处）`);

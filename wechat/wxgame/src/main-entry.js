@@ -470,6 +470,21 @@ wx.onTouchEnd((ev) => {
   shim.dispatchPointer('click', x, y);
 });
 
+// ---------- 2.9 冷启动带码：转发消息的 query 塞回 location.search ----------
+// 小游戏没有地址栏：朋友点开转发消息进来时，码在 `wx.getLaunchOptionsSync().query` 里，
+// H5 的落地逻辑只认 `location.search`。这里把它拼回去，**必须在 bundle 之前**——
+// main.js boot() 只在启动时读一次 location.search，之后不再读。
+// 自己编一遍「收下挑战」的第二个实现才是真该避的（两份迟早只有一份被修）。
+let _appliedRival = '';
+try {
+  const lo = typeof wx.getLaunchOptionsSync === 'function' ? wx.getLaunchOptionsSync() : null;
+  const lq = lo && lo.query;
+  if (lq && lq.rival) {
+    _appliedRival = String(lq.rival);
+    shim.window.location.search = '?rival=' + encodeURIComponent(_appliedRival);
+  }
+} catch (e) { globalThis.__TM_ERR__ = 'launch query: ' + String((e && e.message) || e); }
+
 // ---------- 3. 加载游戏代码（esbuild 产出的 bundle） ----------
 try {
   require('../bundle.js');
@@ -488,6 +503,61 @@ try {
   paintFatal(e);
   throw e;
 }
+
+// ---------- 3.2 转发（微信端此前零分享出口，2026-12-12 补） ----------
+// 口径与 H5 一致：码只从**已经打完的那一局**来（`#myCode` / `#endCode` 由 main.js 写入），
+// 本文件不另编一遍码——两套编码器分叉那天，「这链接是谁的那一局」就说不清了。
+// imageUrl 用塔门 CG：相对代码包根目录的路径（官方文档：imageUrl 可填本地/代码包相对路径，
+// 显示 5:4）。**不用 share-card.png**——那张卡印着「扫码即玩」的二维码，扫码去的是网页版，
+// 网页版 12-11 起停止维护，发在微信里等于把玩家导去一个旧入口；而 gate.jpg 就是那张卡的底图。
+const SHARE_IMG = 'pkg/cg2/gate.jpg';
+const SHARE_TAGLINE = '第九十九位勇者，从今夜开始';
+function shareCode() {
+  for (const id of ['myCode', 'endCode']) {
+    let t = '';
+    try { const el = _ov(id); t = String((el && el.textContent) || '').trim(); } catch (e) { t = ''; }
+    // 「—— 未达结局 ——」「—— 通关后生成 ——」是占位符不是码（H5 的复制按钮也按这个前缀判）
+    if (t && t.indexOf('——') !== 0) return t;
+  }
+  return '';
+}
+function sharePayload() {
+  const code = shareCode();
+  const q = code ? 'rival=' + code : '';
+  let title = SHARE_TAGLINE;
+  if (code) {
+    try {
+      const W = shim.window;
+      const r = W.Challenge && typeof W.Challenge.decode === 'function' ? W.Challenge.decode(code) : null;
+      const D = W.GAME_DATA;
+      // 层号走 D.floorLabel（吃进度号 1–46），与 H5 榜上那句话同一个刻度
+      if (r && D && typeof D.floorLabel === 'function') title = `我爬到${D.floorLabel(r.floor)}了，来追我`;
+    } catch (e) {}
+  }
+  return { title, imageUrl: SHARE_IMG, query: q };
+}
+try {
+  if (typeof wx.onShareAppMessage === 'function') wx.onShareAppMessage(() => sharePayload());
+  // 菜单里只留「转发」：小游戏右上角默认还带别的项，这一版只承诺得了这一条
+  if (typeof wx.showShareMenu === 'function') wx.showShareMenu({ withShareTicket: false, menus: ['shareAppMessage'] });
+} catch (e) { globalThis.__TM_ERR__ = 'share: ' + String((e && e.message) || e); }
+
+// 热启动：游戏在后台时点同事的转发消息进来走 onShow（不是冷启动），query 在这里。
+// 同一条码只收一次（连点两条消息各收一次是应该的，重复 onShow 不该重复弹提示）。
+try {
+  if (typeof wx.onShow === 'function') {
+    wx.onShow((res) => {
+      try {
+        const q = res && res.query;
+        const code = q && q.rival ? String(q.rival) : '';
+        if (!code || code === _appliedRival) return;
+        _appliedRival = code;
+        const land = shim.window.__tmLandRival;
+        if (typeof land === 'function') land(code);
+      } catch (e) { globalThis.__TM_ERR__ = 'onShow rival: ' + String((e && e.message) || e); }
+    });
+  }
+} catch (e) {}
 
 // ---------- 3.5 启动即画：标题屏垫底帧 ----------
 // 微信启动页要等主 canvas 出现第一笔绘制才切走；H5 的标题屏是 DOM+CSS，shim 下没有样式引擎，

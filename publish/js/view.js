@@ -1750,7 +1750,10 @@
       const u = new URL(s, LINK_BASE);
       if (u.protocol === 'file:' || u.protocol === 'capacitor:' || u.protocol === 'ionic:') return false;
       const host = String(u.hostname || '').toLowerCase();
-      return host !== '' && host !== 'localhost' && host !== '127.0.0.1' && host !== '[::1]' && host !== '::1';
+      // towermates.wxgame 是小游戏 shim 的假宿主（H5 那套 location 只是为了跑起来），
+      // 拼出来的链接微信里谁也打不开——与 APK 的 localhost 同一类，只是它长得像域名。
+      return host !== '' && host !== 'localhost' && host !== '127.0.0.1' && host !== '[::1]' && host !== '::1'
+        && host !== 'towermates.wxgame';
     } catch (e) { return false; }
   }
   function rivalLink(href, code) {

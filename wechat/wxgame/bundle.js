@@ -6964,7 +6964,7 @@
             const u = new URL(s, LINK_BASE);
             if (u.protocol === "file:" || u.protocol === "capacitor:" || u.protocol === "ionic:") return false;
             const host = String(u.hostname || "").toLowerCase();
-            return host !== "" && host !== "localhost" && host !== "127.0.0.1" && host !== "[::1]" && host !== "::1";
+            return host !== "" && host !== "localhost" && host !== "127.0.0.1" && host !== "[::1]" && host !== "::1" && host !== "towermates.wxgame";
           } catch (e) {
             return false;
           }
@@ -20985,6 +20985,35 @@
             return false;
           }
         }
+        function landRival(raw) {
+          const code = String(raw == null ? "" : raw).trim();
+          if (!code) return false;
+          const rrec = decodeChallenge(code);
+          if (!rrec) {
+            warn("\u8FD9\u4E2A\u6311\u6218\u94FE\u63A5\u8BFB\u4E0D\u51FA\u6765\uFF0C\u8BA9\u670B\u53CB\u91CD\u65B0\u590D\u5236\u4E00\u6B21");
+            return false;
+          }
+          if (isMyRun(rrec)) {
+            warn("\u8FD9\u662F\u4F60\u81EA\u5DF1\u90A3\u4E00\u5C40\u7684\u94FE\u63A5");
+            return false;
+          }
+          const kept = saveRival(code, rrec);
+          if (!kept.ok) {
+            warn("\u8FD9\u4E2A\u6311\u6218\u6536\u4E0B\u4E86\uFF0C\u4F46\u5B58\u4E0D\u8FDB\u672C\u5730\uFF08\u6D4F\u89C8\u5668\u5B58\u50A8\u88AB\u7981\u7528\uFF09");
+            return true;
+          }
+          lastRival = { rec: rrec, dup: !!kept.prev, prev: kept.prev, evicted: kept.evicted, fresh: true };
+          const firstRunLanding = isFirstRun();
+          if (firstRunLanding) {
+            warn(kept.evicted ? `\u670B\u53CB\u7684\u6311\u6218\uFF1A${D.floorLabel(rrec.floor)}\uFF08\u6324\u6389\u6700\u65E9\u90A3\u6761\uFF09` : `\u670B\u53CB\u7684\u6311\u6218\uFF1A${D.floorLabel(rrec.floor)} \u2014\u2014 \u6253\u5B8C\u8FD9\u5C40\u5C31\u80FD\u6BD4`, 3600, "info");
+          } else warn(kept.evicted ? `\u6536\u4E0B\u4E86${rivalName(rrec)}\uFF1A${D.floorLabel(rrec.floor)}\uFF08\u6324\u6389\u6700\u65E9\u90A3\u6761\uFF09` : `\u6536\u4E0B\u4E86${rivalName(rrec)}\uFF1A${D.floorLabel(rrec.floor)} \xB7 \u7528\u65F6 ${fmtTime(rrec.time)}`, null, "info");
+          if (!firstRunLanding) openBoard();
+          return true;
+        }
+        try {
+          window.__tmLandRival = landRival;
+        } catch (e) {
+        }
         function boot() {
           if (window.Portraits && Portraits.preload) Portraits.preload();
           Renderer.init(el.canvas);
@@ -21060,21 +21089,7 @@
           if (qs.get("funnel") === "1") showFunnelView();
           const rivalCode = View.rivalFromSearch(location.search);
           if (!demo && rivalCode) {
-            const rrec = decodeChallenge(rivalCode);
-            if (!rrec) warn("\u8FD9\u4E2A\u6311\u6218\u94FE\u63A5\u8BFB\u4E0D\u51FA\u6765\uFF0C\u8BA9\u670B\u53CB\u91CD\u65B0\u590D\u5236\u4E00\u6B21");
-            else if (isMyRun(rrec)) warn("\u8FD9\u662F\u4F60\u81EA\u5DF1\u90A3\u4E00\u5C40\u7684\u94FE\u63A5");
-            else {
-              const kept = saveRival(rivalCode, rrec);
-              if (!kept.ok) warn("\u8FD9\u4E2A\u6311\u6218\u6536\u4E0B\u4E86\uFF0C\u4F46\u5B58\u4E0D\u8FDB\u672C\u5730\uFF08\u6D4F\u89C8\u5668\u5B58\u50A8\u88AB\u7981\u7528\uFF09");
-              else {
-                lastRival = { rec: rrec, dup: !!kept.prev, prev: kept.prev, evicted: kept.evicted, fresh: true };
-                const firstRunLanding = isFirstRun();
-                if (firstRunLanding) {
-                  warn(kept.evicted ? `\u670B\u53CB\u7684\u6311\u6218\uFF1A${D.floorLabel(rrec.floor)}\uFF08\u6324\u6389\u6700\u65E9\u90A3\u6761\uFF09` : `\u670B\u53CB\u7684\u6311\u6218\uFF1A${D.floorLabel(rrec.floor)} \u2014\u2014 \u6253\u5B8C\u8FD9\u5C40\u5C31\u80FD\u6BD4`, 3600, "info");
-                } else warn(kept.evicted ? `\u6536\u4E0B\u4E86${rivalName(rrec)}\uFF1A${D.floorLabel(rrec.floor)}\uFF08\u6324\u6389\u6700\u65E9\u90A3\u6761\uFF09` : `\u6536\u4E0B\u4E86${rivalName(rrec)}\uFF1A${D.floorLabel(rrec.floor)} \xB7 \u7528\u65F6 ${fmtTime(rrec.time)}`, null, "info");
-                if (!firstRunLanding) openBoard();
-              }
-            }
+            landRival(rivalCode);
             try {
               history.replaceState(null, "", View.withoutRival(location.href));
             } catch (e) {

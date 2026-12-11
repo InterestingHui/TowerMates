@@ -33,6 +33,13 @@ const SHIELD = {
     return im;
   },
   getOpenDataContext: () => null,
+  // 转发（2026-12-12）：接住 onShareAppMessage 注册，冒烟最后按真实路径取 payload。
+  // 真机才有的菜单/热启动也补空实现——入口里那几段 try/catch 一旦被 mock 的「缺函数」绕过，
+  // 「注册了转发但没有内容」这种半成品就永远测不出来。
+  onShareAppMessage: (h) => { SHIELD.__share = h; },
+  showShareMenu() {},
+  onShow: (h) => { SHIELD.__show = h; },
+  getLaunchOptionsSync: () => ({ query: {} }),
 };
 
 // 万能 canvas 上下文：任何属性/方法都返回自身，setter 吞掉。
@@ -79,6 +86,64 @@ const tapBox = (kind, i) => {
   return b;
 };
 
+// ---------- 转发出口（2026-12-12）----------
+// 入口只注册了监听、回调里却永远返回空（或图路径写错，微信静默回落成游戏截图），
+// 在真机上看不出来。这里按「玩家真的点右上角转发」那条路取三次 payload：
+// 没打完（占位符）不许带码 / 有码必须 rival=码 / 图必须指回包内那张。
+function shareCheck() {
+  const h = SHIELD.__share;
+  if (typeof h !== 'function') return ['没有注册 wx.onShareAppMessage'];
+  const bad = [];
+  const myEl = doc().getElementById('myCode');
+  const endEl = doc().getElementById('endCode');
+  if (!myEl || !endEl) return ['myCode / endCode 元素不在 shim 注册表里（码从这两处读）'];
+  const p0 = h();
+  if (!p0 || typeof p0 !== 'object') return ['回调没返回对象'];
+  if (p0.imageUrl !== 'pkg/cg2/gate.jpg') bad.push('imageUrl 不是包内那张塔门 CG（' + p0.imageUrl + '）');
+  if (!p0.title) bad.push('title 为空');
+  // ① 占位符态（开局那屏两个码就是 `——`）：不许拼出一条 rival=—— 的消息
+  myEl.textContent = '——'; endEl.textContent = '——';
+  const p1 = h();
+  if (p1.query) bad.push('占位符被当成码发了出去（query=' + p1.query + '）');
+  // ② 有码态：query 必须带 rival=，而且码只从元素读（不另编一遍）
+  myEl.textContent = 'TESTCODE.9.1'; endEl.textContent = '——';
+  const p2 = h();
+  if (p2.query !== 'rival=TESTCODE.9.1') bad.push('有码时 query 不是 rival=码（' + p2.query + '）');
+  // 读不出来（不是合法码）时标题回落成标语——不许把半截码当层号念到标题里
+  if (p2.title !== '第九十九位勇者，从今夜开始') bad.push('读不出的码却改了标题（' + p2.title + '）');
+  // ③ 只读最后一局：myCode 是占位符、endCode 有码时，取 endCode 那份
+  myEl.textContent = '——'; endEl.textContent = 'ENDCODE.3.2';
+  const p3 = h();
+  if (p3.query !== 'rival=ENDCODE.3.2') bad.push('myCode 空时不回落到 endCode（' + p3.query + '）');
+  myEl.textContent = '——'; endEl.textContent = '——';
+  // ④ 热启动收码：模拟「游戏在后台时点开同事的转发消息」——wx.onShow 带着 query 进来。
+  // 这一支最容易写成死代码（注册了 onShow 却没接 main.js 那份落地），所以要真走一遍。
+  // 计数靠包一层 spy：提示条在 shim 里读不出字（renderRich 写的是子树，textContent 只有 _text），
+  // 但「落地被调了几次」正是去重语义本身。
+  const C = globalThis.window && globalThis.window.Challenge;
+  const show = SHIELD.__show;
+  if (typeof show !== 'function') bad.push('没有注册 wx.onShow（热启动收不到码）');
+  else if (C && typeof C.encode === 'function') {
+    const real = globalThis.window.__tmLandRival;
+    let calls = 0;
+    globalThis.window.__tmLandRival = (c) => { calls++; return real(c); };
+    const codeA = C.encode({ floor: 9 });
+    const codeB = C.encode({ floor: 12 });
+    show({ query: { rival: codeA } });
+    const shown = !!(doc().getElementById('warnPill') || { classList: { contains: () => false } }).classList.contains('show');
+    if (calls !== 1) bad.push('热启动收到码没落地（落地被调 ' + calls + ' 次）');
+    if (!shown) bad.push('收到码却没弹提示（玩家唯一的信息来源）');
+    show({ query: { rival: codeA } });        // 同一条码再来一次
+    if (calls !== 1) bad.push('同一条码重复 onShow 又落了一次（' + calls + ' 次）');
+    show({ query: { rival: codeB } });        // 另一条码：应当再收
+    if (calls !== 2) bad.push('换一条码却没落地（共 ' + calls + ' 次）');
+    show({ query: {} });                      // 自己启动/无码：不许动
+    if (calls !== 2) bad.push('没有码的 onShow 也落了地（共 ' + calls + ' 次）');
+    globalThis.window.__tmLandRival = real;
+  }
+  return bad;
+}
+
 setTimeout(() => {
   if (!tapBox('title')) { console.error('SMOKE_FAIL 标题屏没有热区（paintTitle 没跑？）'); process.exit(1); }
   setTimeout(() => {
@@ -89,10 +154,12 @@ setTimeout(() => {
       tapBox('vow', 0);   // 立誓页第一条誓约
       setTimeout(() => {
         const s = globalThis.window.Engine && globalThis.window.Engine.state && globalThis.window.Engine.state();
+        const shareBad = shareCheck();
         console.log('选塔页:', towerOk ? 'OK' : 'FAIL',
           '| 立誓页:', vowOk ? 'OK' : 'FAIL',
-          '| 开局:', s ? 'OK floor=' + s.floor : 'FAIL');
-        process.exit(towerOk && vowOk && s ? 0 : 1);
+          '| 开局:', s ? 'OK floor=' + s.floor : 'FAIL',
+          '| 转发:', shareBad.length ? 'FAIL ' + shareBad.join('；') : 'OK');
+        process.exit(towerOk && vowOk && s && !shareBad.length ? 0 : 1);
       }, 600);
     }, 500);
   }, 600);
