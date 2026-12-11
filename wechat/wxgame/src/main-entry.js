@@ -1319,7 +1319,7 @@ let _bakedCur = null;
 // 版本号由 build.js 的 define 注入（require JSON 在小游戏打包里没生效过，别再走那条路）
 // 版本号直接写字面量：试过 require JSON / define 注入，前者在插件管线里不生效、
 // 后者被 esbuild 当成 '' 干掉。这个值要和 upload-game.js 的 version 手动对齐。
-const WX_VER = '0.5.7';
+const WX_VER = '0.5.13';
 globalThis.__TM_VER_MARK__ = 'TMVERMARK-' + WX_VER;
 let SCREENS = {};
 let SCENE_MAP = {};
@@ -2433,7 +2433,7 @@ function startFrameLoop() {
       realCtx.textBaseline = 'alphabetic';
       realCtx.fillStyle = 'rgba(154,165,184,0.55)';
       realCtx.font = '9px sans-serif';
-      realCtx.fillText('cur=' + (_curOverlay || '-') + ' tap=' + (_lastTap || '-') +
+      if (globalThis.__TM_SHOW_DIAG__) realCtx.fillText('cur=' + (_curOverlay || '-') + ' tap=' + (_lastTap || '-') +
         ' s=' + shim.gameScreen().w + 'x' + shim.gameScreen().h + ' w=' + (_walkGoal ? (_walkGoal.x + ',' + _walkGoal.y) : '-') + (_walkTimer ? '*' : ''), 6, shim.gameScreen().h - 6);
     } catch (e) {}
 

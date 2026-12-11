@@ -120,7 +120,7 @@ const getJSON = (u) => new Promise((res, rej) => {
         await sleep(200);
         const ok = await E('!!(window.__wxTap && window.__TM_HITBOXES__ && (window.__TM_HITBOXES__().title||[]).length)');
         if (ok === true) {
-          await E('(function(){try{Settings.fast = true;return 1}catch(e){return 0}})()');
+          await E('(function(){try{Settings.fast = true;globalThis.__TM_SHOW_DIAG__ = true;return 1}catch(e){return 0}})()');
           return true;
         }
       }

@@ -5897,6 +5897,7 @@
             if (def != null) needAtk = { name: stuck.monster, def };
           }
           let needGold = 0;
+          const farmLeft = typeof fx.floorsLeft === "function" ? fx.floorsLeft() : 0;
           const rows = rowsIn.map((item) => {
             const owned = !!fx.owned(item);
             const forbidden = !!(item.block && fx.forbidsBlock());
@@ -5914,6 +5915,7 @@
             } else if (item.def && stuck && stuck.key === "stuckHp") {
               tip = `\u9632\u5FA1 +${item.def} \xB7 **\u4E70\u51E0\u4E2A\u80FD\u5C11\u6389\u4E0D\u5C11\u8840**`;
             }
+            const deny = owned ? `${item.name || "\u8FD9\u4EF6"}\u5DF2\u7ECF\u4E70\u8FC7\u4E86\u2014\u2014\u518D\u4E70\u4E0D\u4F1A\u66F4\u5F3A` : forbidden ? "\u8FD9\u6761\u8A93\u7EA6\u4E0D\u80FD\u683C\u6321\uFF0C\u4E70\u4E86\u4E5F\u7528\u4E0D\u4E0A" : !afford ? `\u8FD8\u5DEE ${gap} \u91D1${farmLeft ? ` \xB7 \u672C\u5C42\u8FD8\u5269 ${farmLeft} \u53EA\u602A\u53EF\u5237` : ""}` : "";
             return {
               id: item.id,
               emoji: item.emoji || "",
@@ -5923,6 +5925,7 @@
               gap,
               owned,
               forbidden,
+              deny,
               disabled: owned || forbidden || !afford,
               label: owned ? "\u5DF2\u62E5\u6709" : forbidden ? "\u4E0D\u9002\u7528" : "\u8D2D\u4E70",
               tip
@@ -6577,6 +6580,8 @@
                 label: opt.label,
                 note: why ? tip ? `${why} \xB7 ${tip}` : why : tip,
                 why,
+                // 点不动的理由即回执：与卡面 note 前半句同一个串（2026-12-11 反馈审计）
+                deny: why,
                 disabled: !!why
               };
             })
@@ -7387,17 +7392,27 @@
           try {
             localStorage.setItem(SAVE_KEY, raw);
             storageErr = null;
+            notifySaved();
             return true;
           } catch (e) {
             try {
               localStorage.removeItem(SAVE_KEY + "_broken");
               localStorage.setItem(SAVE_KEY, raw);
               storageErr = null;
+              notifySaved();
               return true;
             } catch (e2) {
               markStorageFail(e2);
               return false;
             }
+          }
+        }
+        function notifySaved() {
+          try {
+            if (typeof window !== "undefined" && window.dispatchEvent && typeof CustomEvent === "function") {
+              window.dispatchEvent(new CustomEvent("tm:saved"));
+            }
+          } catch (e) {
           }
         }
         function writerOf(raw) {
@@ -11484,31 +11499,6 @@
             ctx.fillText(tag, tx, ty + th / 2 + 0.5);
           }
         }
-        const CRACK_A = [0.42, 1.28, 2.24, 3.05, 4.02, 5.19];
-        function drawGroundCrack(px, py, t) {
-          const cx = px + TILE / 2;
-          const cy = py + TILE * 0.74;
-          ctx.save();
-          ctx.lineCap = "round";
-          for (let k = 0; k < CRACK_A.length; k++) {
-            const a = CRACK_A[k];
-            const near = TILE * 0.2;
-            const far = TILE * (k % 2 ? 0.4 : 0.33);
-            const wob = Math.sin(a * 3.1) * TILE * 0.03;
-            ctx.strokeStyle = "rgba(206,192,168," + (k % 2 ? 0.13 : 0.19) + ")";
-            ctx.lineWidth = Math.max(1, TILE * 0.026);
-            ctx.beginPath();
-            ctx.moveTo(cx + Math.cos(a) * near, cy + Math.sin(a) * near * 0.45);
-            ctx.quadraticCurveTo(
-              cx + Math.cos(a) * (near + far) * 0.5,
-              cy + Math.sin(a) * (near + far) * 0.45 + wob,
-              cx + Math.cos(a) * far,
-              cy + Math.sin(a) * far * 0.45
-            );
-            ctx.stroke();
-          }
-          ctx.restore();
-        }
         function drawMonster(ch, px, py, t) {
           const m = D.monsters[ch];
           if (m.boss) {
@@ -11516,7 +11506,6 @@
             return;
           }
           if (MINION_ART[ch]) {
-            if (curTier >= 3 && !curWall) drawGroundCrack(px, py, t);
             if (!drawMinionBmp(ch, m, px, py, t)) drawMinion(ch, m, px, py, t);
             return;
           }
@@ -13785,6 +13774,7 @@
         let endShown = false;
         let typing = null;
         let warnTimer = null;
+        let warnAt = 0, warnText = "";
         let battleBusy = false;
         let guideTimer = null;
         let quickStart = false;
@@ -15310,12 +15300,21 @@
         function warn(msg, ms, tone) {
           const p = el.warnPill;
           if (!p) return;
-          renderRich(p, msg);
-          p.classList.toggle("info", tone === "info");
+          const now = performance.now();
+          const join = p.classList.contains("show") && now - warnAt < 320 && warnText;
+          const text = join ? `${warnText} \xB7 ${msg}` : msg;
+          renderRich(p, text);
+          if (tone === "info") p.classList.add("info");
+          else if (!join) p.classList.remove("info");
           p.classList.add("show");
+          warnAt = now;
+          warnText = text;
           clearTimeout(warnTimer);
           const dur = ms ? hintMs(ms) : readMs(p.textContent);
-          warnTimer = setTimeout(() => p.classList.remove("show"), dur);
+          warnTimer = setTimeout(() => {
+            p.classList.remove("show");
+            warnText = "";
+          }, dur);
         }
         let denyEl = null, denyTimer = null;
         function denyCard(b) {
@@ -15330,6 +15329,34 @@
             if (denyEl) denyEl.classList.remove("deny");
             denyEl = null;
           }, 320);
+        }
+        function denyHit(b) {
+          const why = b && b.dataset && b.dataset.deny || "";
+          denyCard(b);
+          Sound.play("lock");
+          if (why) {
+            warn(why, 2600, "info");
+            log(why, "warn");
+          }
+        }
+        let savedAt = 0, savedTold = false;
+        function saveDot() {
+          try {
+            const now = performance.now();
+            if (now - savedAt < 1200) return;
+            savedAt = now;
+            const b = document.body;
+            if (!b) return;
+            b.classList.remove("saved");
+            void b.offsetWidth;
+            b.classList.add("saved");
+            setTimeout(() => b.classList.remove("saved"), 700);
+            if (!savedTold) {
+              savedTold = true;
+              log("\u8FDB\u5EA6\u4F1A\u81EA\u52A8\u8BB0\u4E0B\u2014\u2014\u53F3\u4E0A\u89D2\u90A3\u9897\u70B9\u5C31\u662F\u5B83\u3002", "good");
+            }
+          } catch (e) {
+          }
         }
         function tapTip(root) {
           if (!root || root.dataset.tapTip === "1") return;
@@ -16507,7 +16534,7 @@
             towerOf: D.towerOf
           });
           const charHtml = `<div class="cx-sec"><span>\u4EBA \u7269</span><small>${model.metLine}</small></div>
-      <div class="cx-chars">${model.chars.map((c) => `<button class="cx-char${c.met ? "" : " off"}" data-who="${c.who}" data-cap="${c.cap}"${c.met ? "" : " disabled"}>
+      <div class="cx-chars">${model.chars.map((c) => `<button class="cx-char${c.met ? "" : " off"}" data-who="${c.who}" data-cap="${c.cap}"${c.met ? "" : ` aria-disabled="true" data-deny="\u8FD8\u6CA1\u9047\u89C1${c.who}\u2014\u2014\u5F80\u4E0A\u8D70\uFF0C\u4F1A\u78B0\u5230\u7684"`}>
           ${window.Portraits ? Portraits.render(c.who, "calm") : ""}
           <b>${c.who}</b><i>${c.roleText}</i>${c.boss ? '<span class="cx-mark">Boss</span>' : ""}
         </button>`).join("")}</div>`;
@@ -16530,6 +16557,9 @@
             b.addEventListener("click", () => {
               openPortraitZoom(b.dataset.who, b.dataset.cap);
             });
+          });
+          $("codexList").querySelectorAll(".cx-char.off").forEach((b) => {
+            b.addEventListener("click", () => denyHit(b));
           });
           el.codexOverlay.classList.add("show");
         }
@@ -17671,7 +17701,7 @@
         <span class="si-emoji">${r.emoji}</span>
         <span class="si-name"><b>${r.name}${r.tags.map((t) => `<small class="si-tag${t.cls ? " " + t.cls : ""}">${t.text}</small>`).join("")}</b><small class="si-tip"></small></span>
         <span class="si-price">${r.price}<small class="si-gap">${r.gap ? `\u8FD8\u5DEE ${r.gap}` : ""}</small></span>
-        <button class="si-buy" data-id="${r.id}" ${r.disabled ? "disabled" : ""}>${r.label}</button>
+        <button class="si-buy${r.disabled ? " off" : ""}" data-id="${r.id}"${r.disabled ? ` aria-disabled="true" data-deny="${r.deny || "\u8FD9\u4EF6\u73B0\u5728\u4E70\u4E0D\u4E86"}"` : ""}>${r.label}</button>
       `;
             renderRich(row.querySelector(".si-tip"), r.tip);
             list.appendChild(row);
@@ -17698,6 +17728,10 @@
           }
           list.querySelectorAll(".si-buy").forEach((b) => {
             b.addEventListener("click", () => {
+              if (b.dataset.deny) {
+                denyHit(b);
+                return;
+              }
               const before = Engine2.state();
               const res = Engine2.buy(b.dataset.id);
               if (res.type === "buy") {
@@ -17795,7 +17829,7 @@
           tw.floors.forEach((fi) => {
             if (fi > max) return;
             const here = fi === s.floor;
-            rows.push(`<button class="gate-row ${here ? "here" : ""}" data-f="${fi}" ${here ? "disabled" : ""}>
+            rows.push(`<button class="gate-row ${here ? "here" : ""}" data-f="${fi}"${here ? ' aria-disabled="true" data-deny="\u4F60\u5C31\u7AD9\u5728\u8FD9\u5C42\u2014\u2014\u522B\u5904\u624D\u7528\u5F97\u4E0A\u8DF3\u8FC7\u53BB"' : ""}>
         <b>${D.floorNo(fi)}</b><span>${D.floors[fi].name}</span><small>${here ? "\u4F60\u5728\u8FD9\u91CC" : "\u8DF3\u8FC7\u53BB"}</small>
       </button>`);
           });
@@ -17804,7 +17838,13 @@
           }
           el.gateList.innerHTML = rows.join("");
           el.gateList.querySelectorAll(".gate-row").forEach((b) => {
-            b.addEventListener("click", () => doJump(Number(b.dataset.f)));
+            b.addEventListener("click", () => {
+              if (b.dataset.deny) {
+                denyHit(b);
+                return;
+              }
+              doJump(Number(b.dataset.f));
+            });
           });
           el.gateOverlay.classList.add("show");
         }
@@ -17829,11 +17869,17 @@
           el.evEmoji.textContent = m.emoji;
           el.evName.textContent = m.name;
           el.evText.textContent = m.text;
-          el.evOpts.innerHTML = m.opts.map((o) => `<button class="ev-opt" data-i="${o.i}" ${o.disabled ? "disabled" : ""}>
+          el.evOpts.innerHTML = m.opts.map((o) => `<button class="ev-opt${o.disabled ? " off" : ""}" data-i="${o.i}"${o.disabled ? ` aria-disabled="true" data-deny="${o.deny || "\u8FD9\u4E2A\u9009\u9879\u73B0\u5728\u9009\u4E0D\u4E86"}"` : ""}>
         <b>${o.label}</b><small>${o.note}</small>
       </button>`).join("");
           el.evOpts.querySelectorAll(".ev-opt").forEach((b) => {
-            b.addEventListener("click", () => chooseEvent(Number(b.dataset.i)));
+            b.addEventListener("click", () => {
+              if (b.dataset.deny) {
+                denyHit(b);
+                return;
+              }
+              chooseEvent(Number(b.dataset.i));
+            });
           });
           el.eventOverlay.classList.add("show");
         }
@@ -18124,12 +18170,17 @@
             memWrap.classList.remove("open");
             const paint = () => {
               const lampFull = Meta.lamps >= LAMP_MAX;
-              const lampRow = !memView.lockedVow ? `<div class="mem-lamps"><span>\u2726 ${Meta.ember} \xB7 \u5C42\u706F ${Meta.lamps}/${LAMP_MAX}</span>` + (lampFull ? "<span>\u5341\u4E09\u76CF\u90FD\u4EAE\u4E86\u2014\u2014\u4F59\u70EC\u7559\u7740\uFF0C\u5854\u8BB0\u5F97\u3002</span>" : `<button class="lamp-btn" data-lamp="1" ${Meta.ember < LAMP_COST ? "disabled" : ""}>\u70B9\u4EAE\u4E00\u76CF\uFF08${LAMP_COST} \u2726\uFF09</button>`) + "</div>" : "";
+              const lampRow = !memView.lockedVow ? `<div class="mem-lamps"><span>\u2726 ${Meta.ember} \xB7 \u5C42\u706F ${Meta.lamps}/${LAMP_MAX}</span>` + (lampFull ? "<span>\u5341\u4E09\u76CF\u90FD\u4EAE\u4E86\u2014\u2014\u4F59\u70EC\u7559\u7740\uFF0C\u5854\u8BB0\u5F97\u3002</span>" : `<button class="lamp-btn" data-lamp="1"${Meta.ember < LAMP_COST ? ` aria-disabled="true" data-deny="\u4F59\u70EC\u4E0D\u591F\uFF1A\u8FD8\u5DEE ${LAMP_COST - Meta.ember} \u2726\u2014\u2014\u901A\u5173\u4E00\u6B21\u80FD\u5E26\u56DE\u6765"` : ""}>\u70B9\u4EAE\u4E00\u76CF\uFF08${LAMP_COST} \u2726\uFF09</button>`) + "</div>" : "";
               renderMemory(memView, lampRow);
             };
             paint();
             memWrap.onclick = (e) => {
               if (!e.target || !e.target.dataset || !e.target.dataset.lamp) return;
+              const lb = e.target.closest("[data-lamp]");
+              if (lb && lb.dataset.deny) {
+                denyHit(lb);
+                return;
+              }
               const r = Meta.lightLamp(LAMP_COST);
               if (r !== "ok") {
                 warn(r === "full" ? "\u5341\u4E09\u76CF\u706F\u90FD\u4EAE\u4E86" : `\u4F59\u70EC\u4E0D\u591F\uFF0C\u8FD8\u5DEE ${LAMP_COST - Meta.ember} \u2726`);
@@ -18405,6 +18456,17 @@
           if (x) x.textContent = walking ? "\u2715" : "\u25B6";
           if (t) t.textContent = walking ? "\u4E2D\u65AD\u884C\u5F84" : "\u63A5\u7740\u8D70";
           b.setAttribute("aria-label", walking ? "\u4E2D\u65AD\u884C\u5F84" : "\u63A5\u7740\u8D70");
+          const note = b.querySelector(".ws-note");
+          if (note) {
+            const goal = pendingChain || (walking ? walkGoal : null);
+            let txt = "";
+            if (goal && typeof Engine2.pathChain === "function") {
+              const r = Engine2.pathChain(goal.x, goal.y);
+              if (r && r.path && r.path.length) txt = chainTag(r.path, true) || "";
+            }
+            note.textContent = txt;
+            note.hidden = !txt;
+          }
         }
         function stopWalk() {
           if (walkTimer) {
@@ -18442,7 +18504,7 @@
           if (s.x === g.x && s.y === g.y) return;
           clickMove(g.x, g.y);
         }
-        function chainTag(path) {
+        function chainTag(path, brief) {
           const s = Engine2.state();
           if (!s || !path) return null;
           let px = s.x, py = s.y;
@@ -18463,6 +18525,7 @@
             dmg += p.damage;
           }
           if (!fights) return null;
+          if (brief) return dmg <= 0 ? `\u5269 ${fights} \u573A \xB7 \u4E0D\u6389\u8840` : `\u5269 ${fights} \u573A \xB7 \u2212${Math.round(dmg)} \u8840`;
           const take = `+${gold}\u{1F4B0} +${exp}\u2728`;
           if (dmg <= 0) return `${fights} \u573A \xB7 \u4E0D\u6389\u8840 \xB7 ${take}`;
           return `${fights} \u573A \xB7 \u7EA6 \u2212${Math.round(dmg)} \u8840 \xB7 ${take}`;
@@ -19999,8 +20062,11 @@
             b.addEventListener("click", () => {
               const t = D.towers.find((x) => x.id === b.dataset.id);
               if (b.dataset.st === "locked") {
+                const msg = t ? towerLockMsg(t) : "\u8FD9\u5EA7\u5854\u8FD8\u6CA1\u5F00";
                 denyCard(b);
-                warn(t ? towerLockMsg(t) : "\u8FD9\u5EA7\u5854\u8FD8\u6CA1\u5F00");
+                Sound.play("lock");
+                warn(msg);
+                log(msg, "warn");
                 return;
               }
               if (fresh) {
@@ -20401,9 +20467,11 @@
             Sound.play("flit");
           });
           document.body.classList.add("at-start");
+          document.body.classList.remove("booting");
           renderRelicRow(null);
           buildFloorDots();
           bindInput();
+          window.addEventListener("tm:saved", saveDot);
           refreshStartBadges();
           mountAdDemo();
           refreshStartActions();

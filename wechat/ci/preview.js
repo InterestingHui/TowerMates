@@ -13,8 +13,8 @@ const project = new ci.Project({
   try {
     const result = await ci.preview({
       project,
-      version: '0.5.7',
-      desc: 'shim 修 innerHTML 不清子树（越点越卡/点不动）+ firstChild 缺失致死循环',
+      version: '0.5.13',
+      desc: '合并：走位自驱动+shim保真 + 棋盘怪四档 + 美术回退（三端同源）',
       // ignoreUploadUnusedFiles:false —— 默认会把「代码没直接引用」的图片全裁掉
       // （CG/小人位图是运行时按字符串拼路径加载的，CI 分析不出来，裁掉就整包没图）
       setting: { es6: true, minify: true, ignoreUploadUnusedFiles: false },
