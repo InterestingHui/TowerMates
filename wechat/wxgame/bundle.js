@@ -432,13 +432,19 @@
           // 更把玩家指到一座只有 20 层的塔的第 46 层。G-14 ⑪：两种刻度不许同行。
           // `takeMul` 是数值单源（2026-12-01 22:0x 收口）：引擎实战 / 引擎预估 / sim 三处都读它。
           // 之前是四份字面量 0.88，改一处另外三处不动 —— 与誓约那批「同型坑」一模一样（见 D.vows）。
-          ward: { name: "\u5B88\u8A93\u4E4B\u76FE", emoji: "\u{1F6E1}\uFE0F", short: "\u76FE", desc: "\u6BCF\u573A\u6218\u6597\u627F\u4F24 \u221212%", takeMul: 0.88, at: "O", tail: " \xB7 \u56DE\u58F0 \xB7 \u67F1\u540E\u7684\u76FE" },
-          edge: { name: "\u65AD\u5203\u4E4B\u950B", emoji: "\u{1F5E1}\uFE0F", short: "\u5203", desc: "\u653B\u51FB +2\uFF08\u62FE\u53D6\u65F6\u7ED3\u7B97\uFF09", at: "S", tail: " \xB7 \u7B2C\u4E00\u9053\u9501 \xB7 \u9501\u524D\u7684\u65AD\u5251" },
-          ember: { name: "\u4F59\u70EC\u706F\u82AF", emoji: "\u{1F525}", short: "\u70EC", desc: "\u6BCF\u6B21\u51FB\u6740\u56DE\u590D 2% \u751F\u547D\uFF08\u81F3\u5C11 4\uFF09" },
+          //
+          // 2026-12-11 用户「遗物可以叠加」：`stack: true` 的遗物可以**重复拿**，每拿一次算一层，
+          // 效果按层数现算（引擎 `relicCount`）。口径一律**加法**、不用连乘——玩家要能心算：
+          //   盾 −12%/层（封顶 −60%）· 刃 +2 攻/层 · 烬 2% 血/层 · 铁腕 +1 攻防/层
+          //   · 账本 −25%/层（封顶 −75%）· 灯油 +2 血/级/层 · 十字架 +50%/层 · 金币 +100%/层
+          // desc 写的都是**一层**的量（卡面另写「已有 N 层」），所以 desc 不用改。
+          ward: { name: "\u5B88\u8A93\u4E4B\u76FE", emoji: "\u{1F6E1}\uFE0F", short: "\u76FE", desc: "\u6BCF\u573A\u6218\u6597\u627F\u4F24 \u221212%", takeMul: 0.88, takeStep: 0.12, takeFloor: 0.4, stack: true, at: "O", tail: " \xB7 \u56DE\u58F0 \xB7 \u67F1\u540E\u7684\u76FE" },
+          edge: { name: "\u65AD\u5203\u4E4B\u950B", emoji: "\u{1F5E1}\uFE0F", short: "\u5203", desc: "\u653B\u51FB +2\uFF08\u62FE\u53D6\u65F6\u7ED3\u7B97\uFF09", stack: true, at: "S", tail: " \xB7 \u7B2C\u4E00\u9053\u9501 \xB7 \u9501\u524D\u7684\u65AD\u5251" },
+          ember: { name: "\u4F59\u70EC\u706F\u82AF", emoji: "\u{1F525}", short: "\u70EC", desc: "\u6BCF\u6B21\u51FB\u6740\u56DE\u590D 2% \u751F\u547D\uFF08\u81F3\u5C11 4\uFF09", stack: true },
           // 前八位勇者留下的行李：地图上每一处 `X` 都是一个三选一堆
-          steel: { name: "\u9E26\u7684\u94C1\u8155", emoji: "\u{1F9BE}", short: "\u8155", desc: "\u653B\u51FB +1\u3001\u9632\u5FA1 +1", at: "X" },
-          thrift: { name: "\u5DDD\u7684\u8D26\u672C", emoji: "\u{1F4D2}", short: "\u8D26", desc: "\u5546\u5E97\u4EF7\u683C \u221225%", at: "X" },
-          vigor: { name: "\u5CA9\u7684\u706F\u6CB9", emoji: "\u{1F3FA}", short: "\u6CB9", desc: "\u6BCF\u6B21\u5347\u7EA7\u989D\u5916 +2 \u751F\u547D", at: "X" },
+          steel: { name: "\u9E26\u7684\u94C1\u8155", emoji: "\u{1F9BE}", short: "\u8155", desc: "\u653B\u51FB +1\u3001\u9632\u5FA1 +1", stack: true, at: "X" },
+          thrift: { name: "\u5DDD\u7684\u8D26\u672C", emoji: "\u{1F4D2}", short: "\u8D26", desc: "\u5546\u5E97\u4EF7\u683C \u221225%", stack: true, at: "X" },
+          vigor: { name: "\u5CA9\u7684\u706F\u6CB9", emoji: "\u{1F3FA}", short: "\u6CB9", desc: "\u6BCF\u6B21\u5347\u7EA7\u989D\u5916 +2 \u751F\u547D", stack: true, at: "X" },
           // desc 说的必须是「拿到之后你多了什么」——旧的「直接获得窥探之镜」在玩家手里已经是镜子时
           // 读起来是个循环（它就是那面镜子）。
           // 2026-11-18 03:5x 更正：上一条改口写成「地图上标出预计伤害」，也是假话——地图上什么都不画
@@ -449,8 +455,8 @@
           scout: { name: "\u65E0\u540D\u4E4B\u955C", emoji: "\u{1F50D}", short: "\u955C", desc: "\u89E3\u9501\u602A\u7269\u56FE\u9274" },
           heart: { name: "\u5854\u5FC3\u77F3", emoji: "\u{1F497}", short: "\u5FC3", desc: "\u751F\u547D +3\uFF08\u5E26\u8D70\u65F6\u7ED3\u7B97\uFF09", at: "K", tail: " \xB7 \u9501\u82AF \xB7 \u4E09\u76CF\u706F\u4E2D\u592E" },
           gate: { name: "\u5C42\u9636\u4E4B\u94A5", emoji: "\u{1F5DD}\uFE0F", short: "\u94A5", desc: "\u5728\u8D70\u8FC7\u7684\u697C\u5C42\u95F4\u8DF3\uFF1B\u5934\u4E00\u6B21\u8FD8\u80FD\u5F80\u524D\u5F00\u4E00\u5C42\uFF0C\u4EE3\u4EF7\u662F\u90A3\u5C42\u4E24\u4EF6\u6700\u597D\u7684\u4E1C\u897F\u88AB\u5C01\u4F4F", at: "Q", tail: " \xB7 \u5916\u5708 \xB7 \u957F\u67C4\u65E7\u94A5\u5319" },
-          cross: { name: "\u65E7\u5341\u5B57\u67B6", emoji: "\u271D\uFE0F", short: "\u67B6", desc: "\u5BF9\u4EA1\u7075\u7C7B\uFF08\u9AB7\u9AC5\u3001\u50F5\u5C38\u3001\u6028\u7075\u3001\u5438\u8840\u9B3C\u2026\uFF09\u4F24\u5BB3 \xD71.5", at: "X" },
-          coin: { name: "\u5E78\u8FD0\u91D1\u5E01", emoji: "\u{1FA99}", short: "\u5E01", desc: "\u6218\u6597\u83B7\u5F97\u7684\u91D1\u5E01 \xD72", at: "X" },
+          cross: { name: "\u65E7\u5341\u5B57\u67B6", emoji: "\u271D\uFE0F", short: "\u67B6", desc: "\u5BF9\u4EA1\u7075\u7C7B\uFF08\u9AB7\u9AC5\u3001\u50F5\u5C38\u3001\u6028\u7075\u3001\u5438\u8840\u9B3C\u2026\uFF09\u4F24\u5BB3 \xD71.5\uFF1B\u6BCF\u5C42\u518D +0.5", stack: true, at: "X" },
+          coin: { name: "\u5E78\u8FD0\u91D1\u5E01", emoji: "\u{1FA99}", short: "\u5E01", desc: "\u6218\u6597\u83B7\u5F97\u7684\u91D1\u5E01 \xD72\uFF1B\u6BCF\u5C42\u518D +1 \u500D", stack: true, at: "X" },
           // 2026-11-28：撞怪不再每场弹「选打法」的面板（用户要求），战前决策收成右侧一个开关。
           // 这件神器就是那个开关的钥匙：没买＝白打，买了＝撞怪时自动挑最省血的打法（见 View.autoPickTactic）。
           // desc 要说明「要学过格挡才有得挡」——不然没拿盾谱的人会以为买了没效果。
@@ -2557,27 +2563,11 @@
           ["\u638C\u67DC", "\u77EE\u5854\u91CC\u6211\u8FD9\u79E4\u6302\u56DB\u6837\uFF1A\u836F\u6C34\u3001\u529B\u91CF\u8BAD\u7EC3\u3001\u62A4\u7532\u5F3A\u5316\uFF0C\u8FD8\u6709\u4E00\u9762\u7AA5\u63A2\u4E4B\u955C\u3002\u522B\u7684\u5728\u4E3B\u5854\u2014\u2014\u90A3\u513F\u79E4\u591A\uFF0C\u8D27\u4E5F\u5168\u3002", "calm"],
           ["\u638C\u67DC", "\u94B1\u5728\u8FD9\u513F\u6CA1\u7528\u3002\u6D3B\u7740\u51FA\u53BB\uFF0C\u624D\u6709\u7528\u3002", "warm"]
         ],
-        // ---------- 空廊里的第二副货摊 ----------
-        merchant2: [
-          ["", "\u7A7A\u623F\u95F4\u91CC\u6446\u7740\u4E00\u526F\u719F\u6089\u7684\u8D27\u644A\u3002\u644A\u4E0A\u538B\u7740\u4E00\u5F20\u7EB8\u6761\uFF0C\u5B57\u8FF9\u662F\u638C\u67DC\u7684\u3002"],
-          ["", "\u300C\u5F80\u4E0A\u7684\u4EBA\u4E5F\u5F97\u4E70\u836F\u3002\u4EF7\u94B1\u7167\u65E7\u3002\u2014\u2014\u638C\u67DC\u300D"],
-          ["", "\u8D27\u644A\u540E\u9762\u6CA1\u6709\u4EBA\u3002\u94DC\u76D8\u91CC\u7684\u91D1\u5E01\uFF0C\u81EA\u5DF1\u7FFB\u4E86\u4E2A\u9762\u3002"]
-        ],
-        // ---------- 钟塔里的第三副货摊 ----------
-        merchant3: [
-          ["", "\u8D27\u644A\u5C31\u6446\u5728\u949F\u6446\u7684\u5F71\u5B50\u91CC\uFF0C\u50CF\u662F\u5148\u4E8E\u8FD9\u5EA7\u949F\u5B58\u5728\u3002"],
-          ["", "\u94DC\u76D8\u8FB9\u538B\u7740\u65B0\u7EB8\u6761\uFF0C\u58A8\u8FF9\u6CA1\u5E72\uFF1A\u300C\u8D8A\u5F80\u4E0A\u8D8A\u8D35\u3002\u4E0D\u662F\u9ED1\u5FC3\uFF0C\u662F\u4F60\u8981\u7684\u4E1C\u897F\u8D8A\u6765\u8D8A\u8D35\u3002\u2014\u2014\u638C\u67DC\u300D"],
-          ["", "\u8D27\u644A\u540E\u9762\u4F9D\u65E7\u6CA1\u6709\u4EBA\u3002\u53EF\u4F60\u89C9\u5F97\uFF0C\u4ED6\u4E00\u76F4\u8DDF\u7740\u4F60\u5F80\u4E0A\u8D70\u3002"]
-        ],
-        // ---------- 无名塔（四道锁底下）的最后一副货摊 ----------
-        // 2026-12-03 复核：主塔是唯一买得到镜子（无名之镜）的地方（矮塔旧秤只挂药/攻/防），而第 1 层的
-        // 教学精灵就指了路。首会纸条里点一句，那句「秤上有面镜子」才有落点。
-        merchant4: [
-          ["", "\u56DB\u9053\u9501\u90FD\u5728\u697C\u4E0A\u3002\u9501\u5E95\u4E0B\u6446\u7740\u4E00\u526F\u8D27\u644A\u2014\u2014\u8FD9\u4E0D\u5408\u7406\uFF0C\u4F46\u4ED6\u4ECE\u6765\u4E0D\u8BB2\u7406\uFF0C\u53EA\u8BB2\u79E4\u3002"],
-          ["", "\u7EB8\u6761\u53EA\u6709\u4E00\u884C\uFF1A\u300C\u6700\u540E\u4E00\u6279\u8D27\u3002\u4E70\u4E0D\u4E70\uFF0C\u4F60\u90FD\u8981\u8FDB\u90A3\u6247\u95E8\u4E86\u3002\u300D"],
-          ["", "\u644A\u89D2\u53E6\u538B\u7740\u4E00\u5F20\u5C0F\u6761\uFF1A\u300C\u9508\u5854\u7B2C\u4E8C\u5C42\u90A3\u53F0\u79E4\u4E0A\u6302\u7740\u4E00\u8DEF\u966A\u4F60\u8D70\u7684\u7CBE\u7075\u8BF4\u7684\u955C\u5B50\u3002\u8D70\u5230\u8FD9\u513F\u8FD8\u6CA1\u4E70\u7684\u8BDD\u2014\u2014\u8FD9\u53F0\u79E4\u4E0A\u4E5F\u6709\u4E00\u9762\u3002\u5341\u91D1\u3002\u300D"],
-          ["", "\u94DC\u76D8\u91CC\u7684\u91D1\u5E01\u6392\u6210\u4E86\u4E00\u884C\uFF0C\u50CF\u63D0\u524D\u66FF\u4F60\u6570\u597D\u4E86\u4F59\u6570\u3002"]
-        ],
+        // ---------- 商人首会：只保留第一副摊（merchant） ----------
+        // 2026-12-11 用户：「上第 3 层会显示商店老板……不要有这样的对话流程」⇒ 撞秤直接开摊，
+        // 首会不再挡路。原 merchant2/3/4（空摊纸条 / 越往上越贵 / 最后一副）都是撞秤时播的染色，
+        // 入口一撤就成了「写了却播不到」的孤段（check.js 三条红），一并删除。
+        // merchant 本身仍有触发点：商店面板 / 图鉴的掌柜立绘走 `who === '掌柜'`（main.js）。
         // ---------- 承：第八位勇者的断剑（无名塔第 5 层「第一道锁」拾取——他倒下的地方） ----------
         // 2026-12-03 复核：原句「这一层是第五层。掌柜说他死在了上面——原来就是这儿」——玩家在这一层
         // 同时要打抄名的（第一道锁），旁白却先替他数层；而且「掌柜说他死在上面」是在锈塔第 4 层说的，
@@ -2710,11 +2700,14 @@
         // ① 镜子那句保留——下一层的秤上就有（mirrorNudge 会在撞到秤时再提一次）；
         // ② 「前面九十八个，你是第九十九个」保留——candle1 里也是他说的这一句；
         // ③ 薇拉那句托付保留——他跟着走，说「她带出去」与「我等不到顶」同一件事的两面。
-        // 起手不用「站住」：towerRust 里他已经打过照面，首局这段不播（isFirstRun 跳过），
-        // 二周目两段连听会像复读——换成「又是你」承接前文。
+        // **2026-12-11 19:3x 修时序错位**：原注释写「towerRust 里他已经打过照面，首局这段不播」，
+        // 但 `main.js` 的进塔对白是 `!isFirstRun()` 才播 ⇒ **首局 towerRust 根本不出**，
+        // 玩家第一次见精灵就是这里，开口却说「又是你」（用户实测报错：「明明之前没有出现过」）。
+        // 处置：首句改成**两种情形都成立**的写法，不拆两版（拆了整段重复，会被「跨段复读」判据抓红，
+        // 而且两份文案必然漂）。「你来了」对首局是初见招呼、对二周目是「你进来了」——都不假设前情。
         sisterTalk: [
           ["", "\u7A84\u9053\u7684\u5C3D\u5934\u6D6E\u7740\u4E00\u70B9\u51B7\u5149\u3002\u5149\u91CC\u6709\u4E2A\u5F88\u6DE1\u7684\u4EBA\u5F71\uFF0C\u628A\u90A3\u6761\u9053\u7167\u6210\u4E00\u7EBF\u3002"],
-          // 精灵首屏（2026-12-08 换人重写，4 句 141 字）。句数上限 5 是 code-test 钉着的（首动词时间）。
+          // 精灵首屏（2026-12-08 换人重写，4 句 145 字）。句数上限 5 是 code-test 钉着的（首动词时间）。
           // ① 不许 UI 术语（点格子 / 面板 / 方向键）；第 1 层是单行道、没有门可选，「走对门」也不行。
           // ② 他跟着你走是他的本体设定（towerRust 已立），这里只补一句「上不去的原因＝不能战斗」。
           // ③ 别解释塔的机制（血、锁、续锁）——那是第 20 层密档的事，第 1 层说就是替设定做旁白。
@@ -2724,7 +2717,7 @@
           //    说清镜子照的是「怪的」血攻防——只写「血、攻、防全写着」会读成在照玩家自己。
           // ⑥ 别写金句（作者腔）：每句带破折号判词就成了审判者。他可以说冷话，但要有依据。
           // ⑦ 每个动词都要有依据：「看一眼它被打开」是他的动机（towerRust 原句），这里不重复。
-          ["\u7CBE\u7075", "\u53C8\u662F\u4F60\u3002\u2026\u2026\u4E5F\u597D\u3002\u6211\u6253\u4E0D\u4E86\u602A\uFF0C\u4E0A\u4E0D\u53BB\u2014\u2014\u8DDF\u7740\u4F60\u8FD9\u79CD\u8D70\u5F97\u4E0A\u53BB\u7684\uFF0C\u4E0D\u7B97\u767D\u7B49\u3002", "calm"],
+          ["\u7CBE\u7075", "\u4F60\u6765\u4E86\u3002\u2026\u2026\u4E5F\u597D\u3002\u6211\u6253\u4E0D\u4E86\u602A\uFF0C\u4E0A\u4E0D\u53BB\u2014\u2014\u8DDF\u7740\u4F60\u8FD9\u79CD\u8D70\u5F97\u4E0A\u53BB\u7684\uFF0C\u4E0D\u7B97\u767D\u7B49\u3002", "calm"],
           ["\u7CBE\u7075", "\u78B0\u4E4B\u524D\u5148\u6382\u91CF\uFF0C\u6382\u91CF\u4E0D\u6E05\u5C31\u7ED5\u3002**\u4E0B\u4E00\u5C42\u7684\u79E4\u4E0A\u6709\u9762\u955C\u5B50**\uFF0C\u7B2C\u5341\u4E09\u4E2A\u7559\u4E0B\u7684\u2014\u2014\u7167\u4E00\u773C\uFF0C\u602A\u7684\u8840\u3001\u653B\u3001\u9632\uFF0C\u5168\u5199\u7740\u3002", "calm"],
           ["\u7CBE\u7075", "\u524D\u9762\u4E5D\u5341\u516B\u4E2A\uFF0C\u4E0A\u53BB\u4E86\u5C31\u6CA1\u4E0B\u6765\u3002\u4F60\u662F\u7B2C\u4E5D\u5341\u4E5D\u4E2A\u3002", "sad"],
           ["\u7CBE\u7075", "\u53BB\u5427\u3002\u8587\u62C9\u5728\u4E0A\u9762\u3002\u628A\u5979\u5E26\u51FA\u53BB\u2014\u2014\u6211\u5728\u5854\u4E0B\u7B49\u4E86\u4E00\u8F88\u5B50\uFF0C\u5C31\u7B49\u8FD9\u4E00\u56DE\u3002", "warm"],
@@ -4469,9 +4462,6 @@
           candle5: "namewall",
           solitude: "ridge",
           merchant: "market",
-          merchant2: "market",
-          merchant3: "market",
-          merchant4: "market",
           journal: "library",
           stele: "gate",
           blockLore: "tome",
@@ -4536,9 +4526,6 @@
           ch4: ["namewall", "namewall", "namewall", "forge", "namewall", "namewall", "carve", "carve"],
           journal: ["ledger", "core", "core", "core", "town", "ledger", "roof"],
           merchant: ["market", "market", "market", "market", "market", "market"],
-          merchant2: ["empty", "empty", "empty"],
-          merchant3: ["carve", "carve", "carve"],
-          merchant4: ["core", "core", "market", "core"],
           eighthSword: ["wolfhall", "wolfhall", "wolfhall"],
           gateLore: ["passage", "passage", "passage"],
           wardLore: ["passage", "passage"],
@@ -5902,6 +5889,8 @@
           const farmLeft = typeof fx.floorsLeft === "function" ? fx.floorsLeft() : 0;
           const rows = rowsIn.map((item) => {
             const owned = !!fx.owned(item);
+            const stackN = item.relic && fx.relicCount ? fx.relicCount(item.relic) || 0 : 0;
+            const stackable = !!(item.relic && fx.isStack && fx.isStack(item));
             const forbidden = !!(item.block && fx.forbidsBlock());
             const price = fx.price(item);
             const afford = gold >= price;
@@ -5922,7 +5911,7 @@
               id: item.id,
               emoji: item.emoji || "",
               name: item.name || "",
-              tags: [].concat(item.once ? [{ text: "\u552F\u4E00", cls: "" }] : []).concat(item.id === dealId ? [{ text: "\u8BA9\u4EF7", cls: "deal" }] : []),
+              tags: [].concat(item.once && !stackable ? [{ text: "\u552F\u4E00", cls: "" }] : []).concat(stackN ? [{ text: `\u5DF2 ${stackN} \u5C42`, cls: "deal" }] : []).concat(item.id === dealId ? [{ text: "\u8BA9\u4EF7", cls: "deal" }] : []),
               price,
               gap,
               owned,
@@ -6515,17 +6504,22 @@
           });
           return { keep, dropped };
         }
-        const ALTAR_DESC_EARLY = "\u516B\u4E2A\u4EBA\u7559\u4E0B\u7684\u4E1C\u897F\u5806\u5728\u5899\u89D2\uFF1A\u5377\u5203\u7684\u5251\u3001\u5E72\u7CAE\u3001\u6CE1\u70C2\u7684\u8D26\u518C\u3002<br>\u4F60\u53EA\u80FD\u5E26\u8D70\u4E00\u4EF6\u3002";
-        const ALTAR_DESC_LATE = "\u8FD9\u4E00\u5806\u8FD8\u6CA1\u4EBA\u52A8\u8FC7\uFF1A\u4E00\u53CC\u94C1\u8155\u3001\u534A\u74F6\u706F\u6CB9\u3001\u4E00\u672C\u6CA1\u5199\u5B8C\u7684\u8D26\u3002<br>\u4F60\u53EA\u80FD\u5E26\u8D70\u4E00\u4EF6\u3002";
+        const ALTAR_DESC_EARLY = "\u516B\u4E2A\u4EBA\u7559\u4E0B\u7684\u4E1C\u897F\u5806\u5728\u5899\u89D2\uFF1A\u5377\u5203\u7684\u5251\u3001\u5E72\u7CAE\u3001\u6CE1\u70C2\u7684\u8D26\u518C\u3002<br>\u4F60\u53EA\u80FD\u5E26\u8D70\u4E00\u4EF6\uFF1B\u540C\u4E00\u4EF6\u518D\u62FF\u4E00\u6B21\uFF0C\u6548\u679C\u53E0\u4E00\u5C42\u3002";
+        const ALTAR_DESC_LATE = "\u8FD9\u4E00\u5806\u8FD8\u6CA1\u4EBA\u52A8\u8FC7\uFF1A\u4E00\u53CC\u94C1\u8155\u3001\u534A\u74F6\u706F\u6CB9\u3001\u4E00\u672C\u6CA1\u5199\u5B8C\u7684\u8D26\u3002<br>\u4F60\u53EA\u80FD\u5E26\u8D70\u4E00\u4EF6\uFF1B\u540C\u4E00\u4EF6\u518D\u62FF\u4E00\u6B21\uFF0C\u6548\u679C\u53E0\u4E00\u5C42\u3002";
         const ALTAR_EMPTY = "\u884C\u674E\u91CC\u5DF2\u7ECF\u7A7A\u4E86\uFF0C\u53EA\u5269\u7070\u3002";
         function altarModel(input) {
           const o = input || {};
           const relics = o.relics || {};
+          const counts = o.counts || {};
           const cards = (o.choices || []).filter((id) => relics[id]).map((id) => ({
             id,
             emoji: relics[id].emoji,
             name: relics[id].name,
-            desc: relics[id].desc
+            desc: relics[id].desc,
+            // 已有层数（2026-12-11 遗物可叠）：卡面据此写「已 N 层 · 再拿一层」，
+            // 叠不起来的（stack 为假）也照实报——它们本就不该出现在同一张堆里两次
+            have: counts[id] || 0,
+            stack: !!relics[id].stack
           }));
           return {
             desc: (o.floor || 0) >= 4 ? ALTAR_DESC_LATE : ALTAR_DESC_EARLY,
@@ -6631,7 +6625,9 @@
           if (pred.damage == null) {
             return {
               kind: "nopen",
-              text: o.needAtk != null ? `\u653B +${o.needAtk} \u624D\u80FD\u7834\u9632` : "\u65E0\u6CD5\u7834\u9632",
+              // 「差 N 攻」而不是「攻 +N」（2026-12-11 与棋盘徽记同改）：`攻+N` 在本作里是
+              // 拾取 / 齿印的收益写法，写在破防提示上会被读成「打它我能涨攻」。
+              text: o.needAtk != null ? `\u5DEE ${o.needAtk} \u653B\u624D\u80FD\u7834\u9632` : "\u65E0\u6CD5\u7834\u9632",
               cls: "danger",
               amount: null
             };
@@ -7533,7 +7529,16 @@
         const setTile = (x, y, ch) => {
           s.maps[s.floor][y][x] = ch;
         };
-        const hasRelic = (id) => !!(s && s.flags && s.flags["relic_" + id]);
+        const relicCount = (id) => {
+          const v = s && s.flags && s.flags["relic_" + id];
+          if (!v) return 0;
+          if (v === true) return 1;
+          return typeof v === "number" && v > 0 ? Math.floor(v) : 0;
+        };
+        const hasRelic = (id) => relicCount(id) > 0;
+        const addRelic = (id) => {
+          if (s) s.flags["relic_" + id] = relicCount(id) + 1;
+        };
         const ownedRelics = () => s ? Object.keys(D.relics).filter(hasRelic) : [];
         const rings = () => s && Array.isArray(s.flags.rings) ? s.flags.rings : [];
         const hasRing = (id) => rings().indexOf(id) >= 0;
@@ -7981,7 +7986,11 @@
         function applyTakeMuls(dmg) {
           if (dmg <= 0) return dmg;
           let v = dmg;
-          if (hasRelic("ward")) v = Math.max(1, Math.floor(v * D.relics.ward.takeMul));
+          const wardN = relicCount("ward");
+          if (wardN) {
+            const mul = Math.max(D.relics.ward.takeFloor, 1 - D.relics.ward.takeStep * wardN);
+            v = Math.max(1, Math.floor(v * mul));
+          }
           if (vow() === "guard") v = Math.max(1, Math.round(v * D.vows.guard.takeMul));
           const vd = D.vows[vow()];
           if (vd && vd.dmgMul && vd.dmgMul !== 1) v = Math.max(1, Math.round(v * vd.dmgMul));
@@ -8004,7 +8013,8 @@
           if (!m || m.ghost) return null;
           const tr = m.trait || "";
           const edge = traitEdge(tr, s.atk, s.def, m.def);
-          const effAtk = hasRelic("cross") && m.kind === "\u4EA1" ? Math.round(s.atk * 1.5) : s.atk;
+          const crossN = relicCount("cross");
+          const effAtk = crossN && m.kind === "\u4EA1" ? Math.round(s.atk * (1 + 0.5 * crossN)) : s.atk;
           const out = effAtk - edge.eDef;
           if (out <= 0) return { win: false, reason: "\u653B\u51FB\u529B\u4E0D\u8DB3\uFF0C\u65E0\u6CD5\u7834\u9632", damage: null, rounds: null, m, trait: tr };
           const rounds = Math.ceil(m.hp / out);
@@ -8040,10 +8050,10 @@
           const m = D.monAt(ch, s.floor);
           if (!m || m.ghost || !s) return null;
           const tr = m.trait || "";
-          const cross = hasRelic("cross") && m.kind === "\u4EA1";
+          const crossN = relicCount("cross");
           const calc = (atk, def) => {
             const edge = traitEdge(tr, atk, def, m.def);
-            const eff = cross ? Math.round(atk * 1.5) : atk;
+            const eff = crossN && m.kind === "\u4EA1" ? Math.round(atk * (1 + 0.5 * crossN)) : atk;
             const out = eff - edge.eDef;
             if (out <= 0) return null;
             const rounds = Math.ceil(m.hp / out);
@@ -8080,7 +8090,7 @@
             s.level++;
             s.atk += g.atk;
             if (!g.defEvery || s.level % g.defEvery === 0) s.def += g.def;
-            const gain = g.maxHp + (hasRelic("vigor") ? 2 : 0);
+            const gain = g.maxHp + 2 * relicCount("vigor");
             s.hp += gain;
             s.maxHp += gain;
             ups++;
@@ -8105,7 +8115,7 @@
             return { type: "pickup", msg: `\u62FE\u53D6${it.name}\uFF0C\u91D1\u5E01 +${g}`, short: `+${g}\u{1F4B0}`, good: true, story: it.story || null };
           }
           if (it.type === "relic") {
-            s.flags["relic_" + it.relic] = true;
+            addRelic(it.relic);
             if (it.relic === "edge") s.atk += 2;
             const r = D.relics[it.relic];
             return {
@@ -8654,7 +8664,7 @@
           }
           setTile(nx, ny, ".");
           moveTo(nx, ny);
-          const goldMul = (vow() === "greed" ? D.vows.greed.goldMul : 1) * (hasRelic("coin") ? 2 : 1) * (hasRing("ledger2") ? 1.15 : 1);
+          const goldMul = (vow() === "greed" ? D.vows.greed.goldMul : 1) * (1 + relicCount("coin")) * (hasRing("ledger2") ? 1.15 : 1);
           const goldGain = Math.round(m.gold * goldMul);
           s.gold += goldGain;
           const towerGoldMul = (D.towerOf(s.floor) || {}).mul || 1;
@@ -8706,8 +8716,9 @@
             }
           }
           if (!m.boss) {
-            if (hasRelic("ember")) {
-              const h = Math.max(4, Math.floor((s.maxHp || s.hp) * 0.02));
+            const emberN = relicCount("ember");
+            if (emberN) {
+              const h = Math.max(4 * emberN, Math.floor((s.maxHp || s.hp) * 0.02 * emberN));
               s.hp += h;
               heal += h;
             }
@@ -8782,7 +8793,8 @@
           const mul = (D.towerOf(s.floor) || {}).mul || 1;
           if (mul !== 1 && !item.once) price = Math.round(price * mul);
           if (!skipDeal && !item.once && dealOf() === item.id) price = Math.max(1, Math.round(price * DEAL_FACTOR));
-          if (hasRelic("thrift")) price = Math.max(1, Math.round(price * 0.75));
+          const thriftN = relicCount("thrift");
+          if (thriftN) price = Math.max(1, Math.round(price * Math.max(0.25, 1 - 0.25 * thriftN)));
           if (hasRing("thrift2")) price = Math.max(1, Math.round(price * 0.75));
           if (item.key && hasRing("bargain")) price = Math.max(1, Math.round(price * 0.5));
           if (vow() === "ascetic" && (item.id === "atk" || item.id === "def")) {
@@ -8897,7 +8909,7 @@
           const item = D.shop.find((x) => x.id === id);
           if (!item) return { type: "refuse", msg: "\u5546\u54C1\u4E0D\u5B58\u5728" };
           if (item.codex && s.flags.codex) return { type: "refuse", msg: "\u5DF2\u7ECF\u62E5\u6709\u7AA5\u63A2\u4E4B\u955C" };
-          if (item.relic && hasRelic(item.relic)) return { type: "refuse", msg: "\u8FD9\u4EF6\u4E1C\u897F\u5DF2\u7ECF\u5728\u4F60\u8EAB\u4E0A\u4E86" };
+          if (item.relic && hasRelic(item.relic) && !D.relics[item.relic].stack) return { type: "refuse", msg: "\u8FD9\u4EF6\u4E1C\u897F\u5DF2\u7ECF\u5728\u4F60\u8EAB\u4E0A\u4E86" };
           if (item.block && s.flags.hasBlock) return { type: "refuse", msg: "\u4F60\u5DF2\u7ECF\u5B66\u8FC7\u683C\u6321\u4E86" };
           if (item.heartShard && s.flags.heartShard) return { type: "refuse", msg: "\u5854\u5FC3\u788E\u7247\u4E00\u679A\u5C31\u591F\u2014\u2014\u5B83\u8BA4\u4E3B" };
           const price = priceOf(item);
@@ -8912,7 +8924,7 @@
           }
           if (item.atk) s.atk += item.atk;
           if (item.def) s.def += item.def;
-          if (item.relic) s.flags["relic_" + item.relic] = true;
+          if (item.relic) addRelic(item.relic);
           if (item.codex) s.flags.codex = true;
           if (item.block) grantBlock();
           if (item.heartShard) s.flags.heartShard = true;
@@ -8923,7 +8935,7 @@
         }
         function altarChoices(count) {
           if (!s) return [];
-          const pool = D.altarPool.filter((id) => !hasRelic(id));
+          const pool = D.altarPool.filter((id) => !(hasRelic(id) && !D.relics[id].stack));
           for (let i = pool.length - 1; i > 0; i--) {
             const j = nextRand() * (i + 1) | 0;
             const t = pool[i];
@@ -8935,8 +8947,10 @@
         function pickRelic(id) {
           if (!s) return { type: "refuse", msg: "\u6CA1\u6709\u8FDB\u884C\u6E38\u620F" };
           if (!D.relics[id]) return { type: "refuse", msg: "\u6CA1\u6709\u8FD9\u4EF6\u4E1C\u897F" };
-          if (hasRelic(id)) return { type: "refuse", msg: "\u5DF2\u7ECF\u62FF\u4E86" };
-          s.flags["relic_" + id] = true;
+          const r = D.relics[id];
+          if (hasRelic(id) && !r.stack) return { type: "refuse", msg: "\u5DF2\u7ECF\u62FF\u4E86" };
+          const layer = relicCount(id) + 1;
+          addRelic(id);
           if (id === "steel") {
             s.atk += 1;
             s.def += 1;
@@ -8946,8 +8960,8 @@
           s.flags["altar_f" + s.floor] = true;
           if (tile(s.x, s.y) === "X") setTile(s.x, s.y, ".");
           save();
-          const r = D.relics[id];
-          return { type: "relic", relic: id, name: r.name, msg: `\u53D6\u8D70\u300C${r.name}\u300D\xB7 ${r.desc}` };
+          const msg = layer > 1 ? `\u300C${r.name}\u300D\u518D\u53E0\u4E00\u5C42\uFF08\u5171 ${layer} \u5C42\uFF09\xB7 ${r.desc}` : `\u53D6\u8D70\u300C${r.name}\u300D\xB7 ${r.desc}`;
+          return { type: "relic", relic: id, name: r.name, layer, msg };
         }
         function nextLevelExp() {
           if (!s) return null;
@@ -9298,6 +9312,7 @@
           accrueActive,
           ACTIVE_CAP,
           hasRelic,
+          relicCount,
           ownedRelics,
           beginFloor,
           restoreFloor,
@@ -10145,6 +10160,52 @@
           ctx.textBaseline = "middle";
           ctx.fillText(up ? "\u25B2" : "\u25BC", px + TILE * 0.5, py + TILE * 0.2);
         }
+        function drawKey(px, py, bob, red) {
+          const hi = red ? "#ffc2c2" : "#ffe9b8";
+          const mid = red ? "#e04b4b" : "#e8c46a";
+          const lo = red ? "#5e1010" : "#6a4a08";
+          const L = TILE * 0.33;
+          ctx.save();
+          ctx.translate(px + TILE * 0.5, py + TILE * 0.5 + bob);
+          ctx.rotate(-Math.PI * 0.21);
+          ctx.lineCap = "round";
+          ctx.strokeStyle = lo;
+          ctx.lineWidth = TILE * 0.085;
+          ctx.beginPath();
+          ctx.moveTo(-L * 0.28, 0);
+          ctx.lineTo(L * 0.62, 0);
+          ctx.stroke();
+          ctx.strokeStyle = mid;
+          ctx.lineWidth = TILE * 0.052;
+          ctx.beginPath();
+          ctx.moveTo(-L * 0.26, -TILE * 9e-3);
+          ctx.lineTo(L * 0.59, -TILE * 9e-3);
+          ctx.stroke();
+          ctx.strokeStyle = lo;
+          ctx.lineWidth = TILE * 0.078;
+          ctx.beginPath();
+          ctx.arc(-L * 0.44, 0, TILE * 0.118, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.strokeStyle = mid;
+          ctx.lineWidth = TILE * 0.05;
+          ctx.beginPath();
+          ctx.arc(-L * 0.44, 0, TILE * 0.118, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.strokeStyle = hi;
+          ctx.lineWidth = TILE * 0.022;
+          ctx.beginPath();
+          ctx.arc(-L * 0.44, 0, TILE * 0.118, Math.PI * 1.1, Math.PI * 1.92);
+          ctx.stroke();
+          ctx.strokeStyle = lo;
+          ctx.lineWidth = TILE * 0.052;
+          ctx.beginPath();
+          ctx.moveTo(L * 0.36, 0);
+          ctx.lineTo(L * 0.36, TILE * 0.13);
+          ctx.moveTo(L * 0.58, 0);
+          ctx.lineTo(L * 0.58, TILE * 0.16);
+          ctx.stroke();
+          ctx.restore();
+        }
         function drawItem(ch, px, py, t) {
           const it = D.items[ch];
           const bob = Math.sin(t / 520 + px * 0.07 + py * 0.05) * TILE * 0.035;
@@ -10165,6 +10226,11 @@
             drawBook(px, py, bob, true);
             return;
           }
+          if (ch === "k" || ch === "L") {
+            itemHaze(px, py, ch === "L" ? "rgba(255,70,70,0.22)" : "rgba(255,214,120,0.15)");
+            drawKey(px, py, bob, ch === "L");
+            return;
+          }
           const isRelic = it && it.type === "relic";
           if (it && it.type === "hp") itemHaze(px, py, "rgba(111,227,160,0.15)");
           else if (it && (it.type === "atk" || it.type === "both")) itemHaze(px, py, "rgba(255,120,110,0.14)");
@@ -10173,7 +10239,7 @@
           else if (ch === "$" || it && it.type === "gold") itemHaze(px, py, "rgba(255,200,90,0.14)");
           else if (isRelic) itemHaze(px, py, "rgba(255,210,120,0.16)");
           else if (it && it.type === "story") itemHaze(px, py, "rgba(220,210,180,0.12)");
-          drawEmoji(ch === "$" ? "\u{1F4B0}" : ch === "k" ? "\u{1F511}" : ch === "L" ? "\u{1F5DD}\uFE0F" : it ? it.emoji : "\u2753", px, py + bob, isRelic ? 0.62 : 0.58);
+          drawEmoji(ch === "$" ? "\u{1F4B0}" : it ? it.emoji : "\u2753", px, py + bob, isRelic ? 0.62 : 0.58);
           if (isRelic) {
             ctx.strokeStyle = "rgba(255,225,150,0.5)";
             ctx.lineWidth = 1.2;
@@ -11170,22 +11236,30 @@
         function bodyPaint() {
           return minionBody || MINION_INK;
         }
-        const HP_TIERS = [8, 40, 120];
-        const TIER_GROW = [1, 1.05, 1.12, 1.22];
-        const TIER_GLOW = [0.14, 0.19, 0.26, 0.34];
-        const TIER_RIM = [0.9, 1.3, 1.9, 2.6];
-        const TIER_RIM_A = [0.82, 0.92, 1, 1];
-        const TIER_BACK = [0, 0.08, 0.2, 0.46];
-        const TIER_SHADOW = [0.26, 0.29, 0.34, 0.4];
-        const TIER_SHADOW_A = [0.34, 0.4, 0.47, 0.56];
-        function hpTier(hp) {
-          let i = 0;
-          while (i < HP_TIERS.length && hp > HP_TIERS[i]) i++;
-          return i;
+        const TIER_KX = [0.84, 1, 1.15];
+        const TIER_KY = [1.11, 1, 0.91];
+        const TIER_GROW = [0.97, 1, 1.05];
+        const TIER_GLOW = [0.12, 0.18, 0.3];
+        const TIER_RIM = [0.85, 1.3, 2.1];
+        const TIER_RIM_A = [0.8, 0.95, 1];
+        const TIER_BACK = [0, 0.1, 0.34];
+        const TIER_SHADOW = [0.26, 0.31, 0.38];
+        const TIER_SHADOW_A = [0.34, 0.43, 0.55];
+        function tierCuts(hps) {
+          const uniq = Array.from(new Set(hps)).sort((a, b) => a - b);
+          if (uniq.length < 2) return null;
+          return [
+            uniq[Math.floor((uniq.length - 1) / 3)],
+            uniq[Math.floor((uniq.length - 1) * 2 / 3)]
+          ];
+        }
+        function tierOfHp(hp, cuts) {
+          if (!cuts) return 1;
+          return hp <= cuts[0] ? 0 : hp <= cuts[1] ? 1 : 2;
         }
         const THREAT_WALL_L = ["#c8d2e0", "rgba(200,210,224,"];
         let curWall = false;
-        let curTier = 0;
+        let curTier = 1;
         let threatNow = null;
         let threatKey = "";
         function computeThreats(state) {
@@ -11196,6 +11270,20 @@
             if (key === threatKey && threatNow) return threatNow;
             const map = state.maps[state.floor];
             if (!map) return out;
+            const orig = D.floors[state.floor] && D.floors[state.floor].map || map;
+            const hps = [];
+            for (let y = 0; y < ROWS; y++) {
+              const row = orig[y];
+              if (!row) continue;
+              for (let x = 0; x < COLS; x++) {
+                const ch = row[x];
+                const mo = D.monsters[ch];
+                if (!mo || mo.ghost) continue;
+                const om = D.monAt && D.monAt(ch, state.floor) || mo;
+                hps.push(om.hp);
+              }
+            }
+            const cuts = tierCuts(hps);
             for (let y = 0; y < ROWS; y++) {
               const row = map[y];
               if (!row) continue;
@@ -11205,7 +11293,7 @@
                 if (!m || m.ghost) continue;
                 const mm = D.monAt && D.monAt(ch, state.floor) || m;
                 const pred = window.Engine.predictReal(ch);
-                out.set(y * COLS + x, { t: hpTier(mm.hp), w: !!(pred && pred.damage == null) });
+                out.set(y * COLS + x, { t: tierOfHp(mm.hp, cuts), w: !!(pred && pred.damage == null) });
               }
             }
             threatKey = key;
@@ -11253,7 +11341,7 @@
           ctx.translate(cx + dx, cy + bob + dy);
           if (rot) ctx.rotate(rot);
           const GROW = 1.24 * TIER_GROW[tier];
-          ctx.scale(s * breathe * GROW * kx, s * breathe * GROW * ky);
+          ctx.scale(s * breathe * GROW * kx * TIER_KX[tier], s * breathe * GROW * ky * TIER_KY[tier]);
           ctx.globalAlpha = (m.ghost ? 0.92 : 1) * dim * (curWall ? 0.82 : 1);
           if (!art.noRim) {
             const RL = curWall ? THREAT_WALL_L : L;
@@ -11341,7 +11429,7 @@
           ctx.save();
           ctx.translate(cx + P.dx, cy + bob + P.dy);
           if (P.rot) ctx.rotate(P.rot);
-          ctx.scale(P.kx, P.ky);
+          ctx.scale(P.kx * TIER_KX[tier], P.ky * TIER_KY[tier]);
           ctx.globalAlpha = (m.ghost ? 0.92 : 1) * P.dim * (curWall ? 0.82 : 1);
           ctx.imageSmoothingQuality = "high";
           ctx.drawImage(img, -size / 2, -size / 2, size, size);
@@ -12522,7 +12610,7 @@
               if (!pred) continue;
               if (pred.damage == null) {
                 const gap = m.def + 1 - state.atk;
-                drawBadge(x * TILE, y * TILE, "\u653B +" + gap, "#ff6b6b");
+                drawBadge(x * TILE, y * TILE, "\u5DEE" + gap + "\u653B", "#ff6b6b");
                 continue;
               }
               const color = pred.damage === 0 ? "#6fe3a0" : pred.damage >= heroHp * 0.25 ? "#ff6b6b" : "#ffd27d";
@@ -13014,10 +13102,10 @@
               } else if (D.monsters[ch]) {
                 const info = threatNow && threatNow.get(y * COLS + x);
                 curWall = !!(info && info.w);
-                curTier = info ? info.t : 0;
+                curTier = info ? info.t : 1;
                 safeCell(ch, () => drawMonster(ch, px, py, simT));
                 curWall = false;
-                curTier = 0;
+                curTier = 1;
               } else if (D.items[ch] || ch === "$") safeCell(ch, () => drawItem(ch, px, py, simT));
             }
           }
@@ -13302,7 +13390,7 @@
           const okPaint = paintInto(cv, size, (ss) => {
             iconBackdrop(ss, light);
             const pt = curTier, pw = curWall;
-            curTier = 0;
+            curTier = 1;
             curWall = false;
             drawMonster(ch, 0, 0, simT);
             curTier = pt;
@@ -13318,7 +13406,7 @@
                 paintInto(cv, size, (ss) => {
                   iconBackdrop(ss, light);
                   const pt = curTier, pw = curWall;
-                  curTier = 0;
+                  curTier = 1;
                   curWall = false;
                   drawMonster(ch, 0, 0, simT);
                   curTier = pt;
@@ -15510,7 +15598,10 @@
         let relicSig = null;
         function renderRelicRow(s) {
           const owned = RELIC_ORDER.filter((id) => s && s.flags["relic_" + id]);
-          const sig = owned.join(",");
+          const sig = owned.map((id) => {
+            const n = Engine2.relicCount(id);
+            return n > 1 ? id + "\xD7" + n : id;
+          }).join(",");
           if (sig === relicSig) return;
           relicSig = sig;
           if (!owned.length) {
@@ -15519,7 +15610,10 @@
           }
           el.relicRow.innerHTML = owned.map((id) => {
             const r = D.relics[id];
-            return `<span class="relic on" data-relic="${id}" title="${r.name}\uFF1A${r.desc}">${r.emoji}</span>`;
+            const n = Engine2.relicCount(id);
+            const badge = n > 1 ? `<i class="relic-n">${n}</i>` : "";
+            const tip = r.desc + (n > 1 ? `\uFF08\u5DF2 ${n} \u5C42\uFF09` : "");
+            return `<span class="relic on" data-relic="${id}" title="${r.name}\uFF1A${tip}">${r.emoji}${badge}</span>`;
           }).join("");
           const gateChip = el.relicRow.querySelector('.relic[data-relic="gate"]');
           if (gateChip) gateChip.addEventListener("click", openGate);
@@ -15533,7 +15627,9 @@
             if (id === "gate" || id === "scout") return;
             chip.addEventListener("click", () => {
               const r = D.relics[id];
-              if (r) warn(`${r.emoji} **${r.name}**\uFF1A${r.desc}`, null, "info");
+              if (!r) return;
+              const n = Engine2.relicCount(id);
+              warn(`${r.emoji} **${r.name}**\uFF1A${r.desc}${n > 1 ? `\uFF08\u5DF2 ${n} \u5C42\uFF09` : ""}`, null, "info");
             });
           });
         }
@@ -16842,7 +16938,7 @@
             for (let lv = s2.level - res.levelUps + 1; lv <= s2.level; lv++) {
               if (!g.defEvery || lv % g.defEvery === 0) dg++;
             }
-            const gain = g.maxHp + (Engine2.hasRelic("vigor") ? 2 : 0);
+            const gain = g.maxHp + 2 * Engine2.relicCount("vigor");
             log(`\u5347\u7EA7\uFF01Lv.${s2.level}\u3000\u653B\u51FB+${g.atk * res.levelUps}\u3000\u9632\u5FA1+${g.def * dg}\u3000\u751F\u547D+${gain * res.levelUps}`, "gold");
           }
           if (res.boss) {
@@ -17267,7 +17363,7 @@
             if (choices.some((id) => !old.has(id))) break;
             choices = Engine2.altarChoices(curAltar.count);
           }
-          const m = View.altarModel({ floor: s.floor, choices, relics: D.relics });
+          const m = View.altarModel({ floor: s.floor, choices, relics: D.relics, counts: altarCounts() });
           if (m.empty) return;
           curAltar.ids = choices.slice();
           paintAltarCards(m.cards);
@@ -17276,11 +17372,16 @@
           renderAltarAd();
         }
         function paintAltarCards(cards) {
-          el.altarCards.innerHTML = cards.map((r) => `<button class="altar-card" data-id="${r.id}">
+          el.altarCards.innerHTML = cards.map((r) => {
+            const have = r.have || 0;
+            const tag = have > 0 ? `<span class="ac-have">\u5DF2 ${have} \u5C42 \xB7 \u518D\u62FF\u4E00\u5C42</span>` : "";
+            return `<button class="altar-card" data-id="${r.id}">
         <span class="ac-emoji">${r.emoji}</span>
         <span class="ac-name">${r.name}</span>
         <span class="ac-desc">${r.desc}</span>
-      </button>`).join("");
+        ${tag}
+      </button>`;
+          }).join("");
           el.altarCards.querySelectorAll(".altar-card").forEach((b) => {
             b.addEventListener("click", () => chooseAltar(b.dataset.id));
           });
@@ -17702,8 +17803,14 @@
             fx: {
               price: (item) => Engine2.priceOf(item),
               listPrice: (item) => Engine2.priceOf(item, { noDeal: true }),
-              owned: (item) => !!(item.codex && s.flags.codex || item.relic && Engine2.hasRelic(item.relic) || item.block && s.flags.hasBlock || item.heartShard && s.flags.heartShard),
-              relicDesc: (id) => D.relics[id].desc,
+              owned: (item) => !!(item.codex && s.flags.codex || item.relic && Engine2.hasRelic(item.relic) && !D.relics[item.relic].stack || item.block && s.flags.hasBlock || item.heartShard && s.flags.heartShard),
+              isStack: (item) => !!(item.relic && D.relics[item.relic] && D.relics[item.relic].stack),
+              relicCount: (id) => Engine2.relicCount(id),
+              relicDesc: (id) => {
+                const n = Engine2.relicCount(id);
+                const d = D.relics[id].desc;
+                return n > 1 ? `${d}\uFF08\u5DF2 ${n} \u5C42\uFF09` : d;
+              },
               // 药水回复量有干粮之环 ×1.3：货架上的数字必须走引擎同一个出口
               potionHeal: (n) => Engine2.potionHeal(n),
               forbidsBlock: () => false,
@@ -17799,11 +17906,19 @@
           });
           renderShopAd();
         }
+        function altarCounts() {
+          const out = {};
+          Object.keys(D.relics).forEach((id) => {
+            const n = Engine2.relicCount(id);
+            if (n) out[id] = n;
+          });
+          return out;
+        }
         function openAltar() {
           const s = Engine2.state();
           const count = s.floor >= 4 ? 2 : 3;
           const choices = Engine2.altarChoices(count);
-          const m = View.altarModel({ floor: s.floor, choices, relics: D.relics });
+          const m = View.altarModel({ floor: s.floor, choices, relics: D.relics, counts: altarCounts() });
           if (m.empty) {
             s.flags.altar = true;
             s.flags["altar_f" + s.floor] = true;
@@ -19129,36 +19244,17 @@
               openEvent(ev.eventId);
               break;
             case "shop": {
-              const SHOP_INTRO_BY_TOWER = { rust: "merchant", ash: "merchant2", bell: "merchant3", main: "merchant4" };
-              const intro = SHOP_INTRO_BY_TOWER[D.towerOf(s.floor).id];
               if (!s.flags.mirrorNudged && !s.flags.codex) {
                 s.flags.mirrorNudged = true;
                 Engine2.save();
                 playStory(S2.mirrorNudge, () => {
-                  if (intro && !s.flags[intro]) {
-                    s.flags[intro] = true;
-                    Engine2.save();
-                    playStory(intro, () => {
-                      Sound.play("buy");
-                      openShop();
-                    });
-                  } else {
-                    Sound.play("buy");
-                    openShop();
-                  }
+                  Sound.play("buy");
+                  openShop();
                 }, null, null, { inmap: true });
                 break;
               }
-              if (intro && !s.flags[intro]) {
-                s.flags[intro] = true;
-                Engine2.save();
-                playStory(intro, () => {
-                  Sound.play("buy");
-                  openShop();
-                });
-              } else {
-                openShop();
-              }
+              Sound.play("buy");
+              openShop();
               break;
             }
             case "npc": {

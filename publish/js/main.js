@@ -1636,7 +1636,8 @@
   let relicSig = null;
   function renderRelicRow(s) {
     const owned = RELIC_ORDER.filter((id) => s && s.flags['relic_' + id]);
-    const sig = owned.join(',');
+    // 2026-12-11 遗物可叠：签名要带层数，否则叠到第 2 层时 chip 不重画（还停在 ×1）
+    const sig = owned.map((id) => { const n = Engine.relicCount(id); return n > 1 ? id + '×' + n : id; }).join(',');
     if (sig === relicSig) return;
     relicSig = sig;
     if (!owned.length) {
@@ -1647,7 +1648,11 @@
     }
     el.relicRow.innerHTML = owned.map((id) => {
       const r = D.relics[id];
-      return `<span class="relic on" data-relic="${id}" title="${r.name}：${r.desc}">${r.emoji}</span>`;
+      const n = Engine.relicCount(id);
+      // 层数写成角标（2 / 3）：顶栏只有一格宽，不能再给它开一列
+      const badge = n > 1 ? `<i class="relic-n">${n}</i>` : '';
+      const tip = r.desc + (n > 1 ? `（已 ${n} 层）` : '');
+      return `<span class="relic on" data-relic="${id}" title="${r.name}：${tip}">${r.emoji}${badge}</span>`;
     }).join('');
     const gateChip = el.relicRow.querySelector('.relic[data-relic="gate"]');
     if (gateChip) gateChip.addEventListener('click', openGate);
@@ -1664,7 +1669,9 @@
       if (id === 'gate' || id === 'scout') return;
       chip.addEventListener('click', () => {
         const r = D.relics[id];
-        if (r) warn(`${r.emoji} **${r.name}**：${r.desc}`, null, 'info');
+        if (!r) return;
+        const n = Engine.relicCount(id);
+        warn(`${r.emoji} **${r.name}**：${r.desc}${n > 1 ? `（已 ${n} 层）` : ''}`, null, 'info');
       });
     });
   }
@@ -3366,7 +3373,8 @@
       for (let lv = s2.level - res.levelUps + 1; lv <= s2.level; lv++) {
         if (!g.defEvery || lv % g.defEvery === 0) dg++;
       }
-      const gain = g.maxHp + (Engine.hasRelic('vigor') ? 2 : 0);
+      // 灯油可叠：与 engine.levelUp 同一条（+2/层），日志里的数不许各写一份
+      const gain = g.maxHp + 2 * Engine.relicCount('vigor');
       log(`升级！Lv.${s2.level}　攻击+${g.atk * res.levelUps}　防御+${g.def * dg}　生命+${gain * res.levelUps}`, 'gold');
     }
     if (res.boss) {
@@ -3845,7 +3853,7 @@
       if (choices.some((id) => !old.has(id))) break;
       choices = Engine.altarChoices(curAltar.count);
     }
-    const m = View.altarModel({ floor: s.floor, choices, relics: D.relics });
+    const m = View.altarModel({ floor: s.floor, choices, relics: D.relics, counts: altarCounts() });
     if (m.empty) return;
     curAltar.ids = choices.slice();
     paintAltarCards(m.cards);
@@ -3855,11 +3863,19 @@
   }
 
   function paintAltarCards(cards) {
-    el.altarCards.innerHTML = cards.map((r) => `<button class="altar-card" data-id="${r.id}">
+    el.altarCards.innerHTML = cards.map((r) => {
+      // have = 手里已有几层；叠到第 2 层起，卡面必须写「再叠一层」，不许只摆同一句 desc
+      const have = r.have || 0;
+      const tag = have > 0
+        ? `<span class="ac-have">已 ${have} 层 · 再拿一层</span>`
+        : '';
+      return `<button class="altar-card" data-id="${r.id}">
         <span class="ac-emoji">${r.emoji}</span>
         <span class="ac-name">${r.name}</span>
         <span class="ac-desc">${r.desc}</span>
-      </button>`).join('');
+        ${tag}
+      </button>`;
+    }).join('');
     el.altarCards.querySelectorAll('.altar-card').forEach((b) => {
       b.addEventListener('click', () => chooseAltar(b.dataset.id));
     });
@@ -4491,11 +4507,18 @@
   }
 
   // ---------- 祭坛：三选一 ----------
+  // 卡面要告诉玩家「这件我已经有几层了」（2026-12-11 遗物可叠）：只报 desc 的话，
+  // 第 3 次看到「川的账本」的人分不清这是新货还是又一层。
+  function altarCounts() {
+    const out = {};
+    Object.keys(D.relics).forEach((id) => { const n = Engine.relicCount(id); if (n) out[id] = n; });
+    return out;
+  }
   function openAltar() {
     const s = Engine.state();
     const count = s.floor >= 4 ? 2 : 3;
     const choices = Engine.altarChoices(count);
-    const m = View.altarModel({ floor: s.floor, choices, relics: D.relics });
+    const m = View.altarModel({ floor: s.floor, choices, relics: D.relics, counts: altarCounts() });
     if (m.empty) {
       s.flags.altar = true;
       s.flags['altar_f' + s.floor] = true;
@@ -6011,38 +6034,19 @@
         openEvent(ev.eventId);
         break;
       case 'shop': {
-        // 每座塔的**第一副摊子**各有一段首会（按塔发，不按层号）。
-        // 老写法是 `{2:'merchant',7:'merchant2',10:'merchant3',12:'merchant4'}`——13 层世界的下标，
-        // 46 层重排后那四个数全落在锈塔/灰塔（锈塔 1 副 + 灰塔 3 副），于是秦权四段在头 12 层一口气播完，
-        // 而主塔三副摊与三座矮塔的旧秤走的是「沉默」那条分支（实测 rec.dialog 三处全 false）。
-        // 四段本来就按「往上」递进（活人 → 空摊纸条 → 越往上越贵 → 最后一副），所以一座塔一段最贴原意。
-        const SHOP_INTRO_BY_TOWER = { rust: 'merchant', ash: 'merchant2', bell: 'merchant3', main: 'merchant4' };
-        const intro = SHOP_INTRO_BY_TOWER[D.towerOf(s.floor).id];
-        // 2026-12-08 用户要求「让引路人提醒去拿镜子」：全图第一次撞到秤、且还没买镜子时，
-        // 精灵隔摊托一句（inmap 小对话，只放一次）。排在塔首会之前——锈塔第 2 层玩家的顺序是
-        // 先听精灵这句提醒，再接掌柜首会；两段都是一次性，之后撞秤直接开摊。
+        // 2026-12-11 用户：「当前上第 3 层会显示商店老板，这很奇怪呀，不要有这样的对话流程」。
+        // 撞到秤＝要买东西，**直接开摊**：不再播四段掌柜首会（merchant / merchant2 / merchant3 / merchant4）。
+        // 那四段是「承：商人」的叙事染色，读一次要挡 4 屏；玩家撞秤的意图是交易，不是听身世。
+        // 文本留在 story.js 里（图鉴/叙事库可查），只是不再挡在摊子前面。
+        // 精灵「秤上有面镜子」那句（2026-12-08 用户点名要的）保留：一次性的 inmap 小对话，不打断操作。
         if (!s.flags.mirrorNudged && !s.flags.codex) {
           s.flags.mirrorNudged = true;
           Engine.save();
-          playStory(S.mirrorNudge, () => {
-            if (intro && !s.flags[intro]) {
-              s.flags[intro] = true;
-              Engine.save();
-              playStory(intro, () => { Sound.play('buy'); openShop(); });
-            } else {
-              Sound.play('buy');
-              openShop();
-            }
-          }, null, null, { inmap: true });
+          playStory(S.mirrorNudge, () => { Sound.play('buy'); openShop(); }, null, null, { inmap: true });
           break;
         }
-        if (intro && !s.flags[intro]) {
-          s.flags[intro] = true;
-          Engine.save();
-          playStory(intro, () => { Sound.play('buy'); openShop(); });
-        } else {
-          openShop();
-        }
+        Sound.play('buy');
+        openShop();
         break;
       }
       case 'npc': {
