@@ -4600,7 +4600,7 @@
           ossuary: "assets/cg/ossuary.webp",
           corridor2: "assets/cg/corridor2.webp"
         };
-        const ASSET_V = "d8847e71";
+        const ASSET_V = "dcd0a290";
         const SHARECODE = (() => {
           try {
             return new URLSearchParams(location.search).get("sharecode") || "";
@@ -11571,7 +11571,7 @@
           }
           return { dx, dy, rot, kx, ky, dim };
         }
-        const MIN_V = "1446db82";
+        const MIN_V = "5d94d348";
         const MINION_BMP = {};
         let minionTier = "";
         let minionDeepFloor = -1;
