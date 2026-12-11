@@ -634,7 +634,7 @@
     intro: null,                 // 序章四幕归 scenes.js
     candle1: 'gate', candle2: 'corridor', candle3: 'passage', candle4: 'corridor', candle5: 'namewall',
     solitude: 'ridge',
-    merchant: 'market', merchant2: 'market', merchant3: 'market', merchant4: 'market',
+    merchant: 'market',
     journal: 'library', stele: 'gate',
     blockLore: 'tome', blockLore2: 'tome',
     coinBagLore: 'bell', eighthSword: 'wolfhall', wardLore: 'passage',
@@ -683,9 +683,6 @@
     journal: ['ledger', 'core', 'core', 'core', 'town', 'ledger', 'roof'],
 
     merchant: ['market', 'market', 'market', 'market', 'market', 'market'],
-    merchant2: ['empty', 'empty', 'empty'],
-    merchant3: ['carve', 'carve', 'carve'],
-    merchant4: ['core', 'core', 'market', 'core'],
 
     eighthSword: ['wolfhall', 'wolfhall', 'wolfhall'],
     gateLore: ['passage', 'passage', 'passage'],

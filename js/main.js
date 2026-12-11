@@ -6011,38 +6011,19 @@
         openEvent(ev.eventId);
         break;
       case 'shop': {
-        // 每座塔的**第一副摊子**各有一段首会（按塔发，不按层号）。
-        // 老写法是 `{2:'merchant',7:'merchant2',10:'merchant3',12:'merchant4'}`——13 层世界的下标，
-        // 46 层重排后那四个数全落在锈塔/灰塔（锈塔 1 副 + 灰塔 3 副），于是秦权四段在头 12 层一口气播完，
-        // 而主塔三副摊与三座矮塔的旧秤走的是「沉默」那条分支（实测 rec.dialog 三处全 false）。
-        // 四段本来就按「往上」递进（活人 → 空摊纸条 → 越往上越贵 → 最后一副），所以一座塔一段最贴原意。
-        const SHOP_INTRO_BY_TOWER = { rust: 'merchant', ash: 'merchant2', bell: 'merchant3', main: 'merchant4' };
-        const intro = SHOP_INTRO_BY_TOWER[D.towerOf(s.floor).id];
-        // 2026-12-08 用户要求「让引路人提醒去拿镜子」：全图第一次撞到秤、且还没买镜子时，
-        // 精灵隔摊托一句（inmap 小对话，只放一次）。排在塔首会之前——锈塔第 2 层玩家的顺序是
-        // 先听精灵这句提醒，再接掌柜首会；两段都是一次性，之后撞秤直接开摊。
+        // 2026-12-11 用户：「当前上第 3 层会显示商店老板，这很奇怪呀，不要有这样的对话流程」。
+        // 撞到秤＝要买东西，**直接开摊**：不再播四段掌柜首会（merchant / merchant2 / merchant3 / merchant4）。
+        // 那四段是「承：商人」的叙事染色，读一次要挡 4 屏；玩家撞秤的意图是交易，不是听身世。
+        // 文本留在 story.js 里（图鉴/叙事库可查），只是不再挡在摊子前面。
+        // 精灵「秤上有面镜子」那句（2026-12-08 用户点名要的）保留：一次性的 inmap 小对话，不打断操作。
         if (!s.flags.mirrorNudged && !s.flags.codex) {
           s.flags.mirrorNudged = true;
           Engine.save();
-          playStory(S.mirrorNudge, () => {
-            if (intro && !s.flags[intro]) {
-              s.flags[intro] = true;
-              Engine.save();
-              playStory(intro, () => { Sound.play('buy'); openShop(); });
-            } else {
-              Sound.play('buy');
-              openShop();
-            }
-          }, null, null, { inmap: true });
+          playStory(S.mirrorNudge, () => { Sound.play('buy'); openShop(); }, null, null, { inmap: true });
           break;
         }
-        if (intro && !s.flags[intro]) {
-          s.flags[intro] = true;
-          Engine.save();
-          playStory(intro, () => { Sound.play('buy'); openShop(); });
-        } else {
-          openShop();
-        }
+        Sound.play('buy');
+        openShop();
         break;
       }
       case 'npc': {
