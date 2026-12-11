@@ -523,7 +523,15 @@ html, body {
 }
 #walkStop.show { opacity: 1; transform: none; pointer-events: auto; }
 #walkStop:active { transform: scale(0.97); }
+/* 停完之后同一位变成「接着走」（同一条指令可以续上，不用重找格子）：换一套中性色，
+   免得一颗随时能按的红按钮挂着让人以为还在走。 */
+#walkStop.resume {
+  border-color: rgba(232, 196, 106, 0.5);
+  background: linear-gradient(180deg, rgba(38, 32, 20, 0.94), rgba(16, 14, 10, 0.94));
+  color: var(--gold2);
+}
 .ws-x { font-size: 11px; opacity: 0.85; }
+.ws-t { line-height: 1; }
 
 
 /* ---------- 新手标注：高亮格子 + 虚线 + 说明卡（点击才收） ---------- */

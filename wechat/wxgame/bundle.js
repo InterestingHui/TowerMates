@@ -3132,6 +3132,8 @@
           // 连续寻路（2026-12-11）：第一次「路线上有怪」时播。走底部提示条不走对白——
           // 全屏对白会在寻路启动的同一瞬间把脚步停住（与 walk 同一条教训）。
           chain: [["\u7CBE\u7075", "\u8DEF\u4E0A\u6321\u7740\u7684\u602A\uFF0C\u4F1A**\u4E00\u53EA\u4E00\u53EA\u6253\u8FC7\u53BB**\u3002\u4E0D\u60F3\u6253\u5B8C\uFF0C\u6309\u53F3\u4E0B\u89D2\u7684**\u4E2D\u65AD\u884C\u5F84**\u3002", "calm"]],
+          // 第三课（2026-12-11）：圆盘只亮一边时玩家会以为盘坏了/自己按错了——它其实是「这一格没得选」。
+          pad1: [["\u7CBE\u7075", "\u5706\u76D8\u53EA\u4EAE\u4E00\u8FB9\uFF0C\u5C31\u662F**\u8FD9\u4E00\u683C\u53EA\u6709\u4E00\u6761\u8DEF**\u2014\u2014\u6CA1\u5F97\u6311\uFF0C\u76F4\u63A5\u70B9\u4E5F\u884C\u3002", "calm"]],
           fight: [["\u7CBE\u7075", "\u649E\u4E0A\u602A\u7269\u5C31\u5F00\u6218\u3002**\u6253\u4E0D\u8FC7\u4F1A\u88AB\u62E6\u4F4F**\u2014\u2014\u5148\u53BB\u53D8\u5F3A\uFF0C\u522B\u786C\u95EF\u3002", "calm"]],
           block: [["\u7CBE\u7075", "**\u683C\u6321**\u6BCF\u5C42\u4E00\u6B21\uFF0C\u6321\u7684\u662F**\u90A3\u4E00\u6574\u573A**\uFF1A\u627F\u4F24 \u221245%\u3002{compass}", "calm"]],
           // 这一条只在 `pred.blockSave`（＝这一场用格挡真能活）时播，而 blockSave 的判据里已经含
@@ -12669,6 +12671,35 @@
               ctx.fill();
             }
           }
+          if (routePreview.tag && routePreview.tagAt) {
+            const tx = routePreview.tagAt[0];
+            const ty = routePreview.tagAt[1];
+            const txt = String(routePreview.tag);
+            const bad = /打不过/.test(txt);
+            ctx.save();
+            ctx.font = `600 ${Math.max(10, Math.floor(TILE * 0.34))}px "Microsoft YaHei",sans-serif`;
+            const tw = ctx.measureText(txt).width;
+            const padX = TILE * 0.18;
+            const w = tw + padX * 2;
+            const h = Math.max(18, TILE * 0.5);
+            const cols = COLS || 13;
+            let x = tx * TILE + TILE / 2 - w / 2;
+            let y = ty * TILE - h - TILE * 0.14;
+            if (y < 2) y = (ty + 1) * TILE + TILE * 0.14;
+            x = Math.max(2, Math.min(TILE * cols - w - 2, x));
+            ctx.fillStyle = "rgba(8,11,18,0.88)";
+            roundRect(x, y, w, h, h / 2);
+            ctx.fill();
+            ctx.strokeStyle = bad ? "rgba(226,106,106,0.75)" : "rgba(232,196,106,0.6)";
+            ctx.lineWidth = 1;
+            roundRect(x + 0.5, y + 0.5, w - 1, h - 1, h / 2);
+            ctx.stroke();
+            ctx.fillStyle = bad ? "#f0b0b0" : "#f2d79a";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(txt, x + w / 2, y + h / 2 + 0.5);
+            ctx.restore();
+          }
           if (!routePreview.pad) return;
           const cx = routePreview.cx;
           const cy = routePreview.cy;
@@ -17152,6 +17183,7 @@
           if (deathShown) return;
           deathShown = true;
           stopWalk();
+          clearResume();
           Sound.stopMusic();
           Sound.stopMotif();
           Sound.play("hitBig");
@@ -18652,12 +18684,41 @@
         let walkTimer = null;
         let walkGoal = null;
         let pendingChain = null;
+        let resumeGoal = null;
+        let resumeAt = 0;
+        let resumeHideT = 0;
+        const RESUME_MS = 8e3;
+        function clearResume() {
+          resumeGoal = null;
+          if (resumeHideT) {
+            clearTimeout(resumeHideT);
+            resumeHideT = 0;
+          }
+        }
+        function offerResume(g) {
+          if (!g) return;
+          resumeGoal = { x: g.x, y: g.y };
+          resumeAt = performance.now();
+          if (resumeHideT) clearTimeout(resumeHideT);
+          resumeHideT = setTimeout(() => {
+            resumeGoal = null;
+            resumeHideT = 0;
+            syncWalkHud();
+          }, RESUME_MS);
+        }
         function syncWalkHud() {
           const b = $("walkStop");
           if (!b) return;
-          const on = !!(walkGoal || pendingChain);
-          b.classList.toggle("show", on);
-          b.setAttribute("aria-hidden", on ? "false" : "true");
+          const walking = !!(walkGoal || pendingChain);
+          const canResume = !walking && !!resumeGoal;
+          b.classList.toggle("show", walking || canResume);
+          b.classList.toggle("resume", !walking && canResume);
+          b.setAttribute("aria-hidden", walking || canResume ? "false" : "true");
+          const x = b.querySelector(".ws-x");
+          const t = b.querySelector(".ws-t");
+          if (x) x.textContent = walking ? "\u2715" : "\u25B6";
+          if (t) t.textContent = walking ? "\u4E2D\u65AD\u884C\u5F84" : "\u63A5\u7740\u8D70";
+          b.setAttribute("aria-label", walking ? "\u4E2D\u65AD\u884C\u5F84" : "\u63A5\u7740\u8D70");
         }
         function stopWalk() {
           if (walkTimer) {
@@ -18694,14 +18755,43 @@
           if (s.x === g.x && s.y === g.y) return;
           clickMove(g.x, g.y);
         }
+        function chainTag(path) {
+          const s = Engine2.state();
+          if (!s || !path) return null;
+          let px = s.x, py = s.y;
+          let fights = 0, dmg = 0;
+          for (const [dx, dy] of path) {
+            px += dx;
+            py += dy;
+            const ch = Engine2.tile(px, py);
+            const m = D.monsters[ch];
+            if (!m || m.ghost) continue;
+            fights++;
+            const p = Engine2.predictReal(ch);
+            if (!p || p.damage == null || !p.win) return `\u7B2C ${fights} \u573A\u6253\u4E0D\u8FC7`;
+            dmg += p.damage;
+          }
+          if (!fights) return null;
+          if (dmg <= 0) return `${fights} \u573A \xB7 \u4E0D\u6389\u8840`;
+          return `${fights} \u573A \xB7 \u7EA6 \u2212${Math.round(dmg)} \u8840`;
+        }
         function walkAlong(path, tx, ty, through, cells, opts) {
           if (!path || !path.length) return;
           const chain = !!(opts && opts.chain);
+          clearResume();
           Renderer.setTarget(tx, ty);
           walkGoal = { x: tx, y: ty };
           if (!chain) pendingChain = null;
           if (cells && cells.length && typeof Renderer.setRoutePreview === "function") {
-            Renderer.setRoutePreview({ pad: false, cells: [{ pts: cells.slice(), start: performance.now() }], hotIdx: 0 });
+            const preview = { pad: false, cells: [{ pts: cells.slice(), start: performance.now() }], hotIdx: 0 };
+            if (chain) {
+              const tag = chainTag(path);
+              if (tag) {
+                preview.tag = tag;
+                preview.tagAt = cells[cells.length - 1];
+              }
+            }
+            Renderer.setRoutePreview(preview);
           }
           syncWalkHud();
           let i = 0;
@@ -18814,7 +18904,11 @@
         }
         window.__tmRouteHooks = {
           open: routeOpen,
-          pick: routePick
+          pick: routePick,
+          // 圆盘只亮了一个方向（＝这一格只有一条最短路）：第三课只说一遍，走底部提示条不打断手势
+          only: () => {
+            if (Tips.mark("pad1")) Tips.banner("pad1");
+          }
         };
         function clickMonster(cx, cy) {
           const m = D.monsters[Engine2.tile(cx, cy)];
@@ -18952,6 +19046,7 @@
         }
         function enterFloor(first) {
           const s = Engine2.state();
+          clearResume();
           const f = D.floors[s.floor];
           clearStuck();
           Renderer.fade(first ? 420 : 320);
@@ -19535,10 +19630,21 @@
           if (walkStopBtn) {
             walkStopBtn.addEventListener("click", (e) => {
               e.stopPropagation();
-              if (!walkGoal && !pendingChain) return;
-              Sound.play("lock");
-              stopWalk();
-              warn("\u505C\u4E0B\u4E86\u2014\u2014\u5269\u4E0B\u7684\u8DEF\u6CA1\u8D70\u3002", null, "info");
+              if (walkGoal || pendingChain) {
+                const g = walkGoal;
+                Sound.play("lock");
+                stopWalk();
+                offerResume(g);
+                syncWalkHud();
+                warn("\u505C\u4E0B\u4E86\u2014\u20148 \u79D2\u5185\u6309\u300C\u63A5\u7740\u8D70\u300D\u80FD\u7EED\u4E0A\u3002", null, "info");
+                return;
+              }
+              if (resumeGoal) {
+                const g = resumeGoal;
+                clearResume();
+                Sound.play("step");
+                clickMove(g.x, g.y);
+              }
             });
           }
           let probeTimer = 0;
@@ -20770,6 +20876,12 @@
             const st = Engine2.state();
             return st ? padDemo(st) : null;
           },
+          // 连续寻路的账（量具用）：「这一路几场、约掉多少血」是玩家点下去就看到的那一行
+          chainTagOf: (x, y) => {
+            const p = Engine2.pathChain(x, y);
+            return p ? chainTag(p) : null;
+          },
+          resumeOffer: () => resumeGoal ? { x: resumeGoal.x, y: resumeGoal.y } : null,
           // 战前面板（headless 探针用）：open 判断面板在不在，pick 等同玩家点卡（none/block/guard/tangle）
           // 移动闸门的四个「按住不放」的旗子：无头探针点不动人时，先看是谁挡住了
           // （否则只能看到 reached=false，得靠猜）。act() 的第一道门就是这四个 + modalBlocksMove()。
@@ -21627,6 +21739,8 @@
             if (!hooks || typeof hooks.open !== "function") return false;
             routes = hooks.open(press ? press.tx : 5, press ? press.ty : 5);
             if (!routes) return false;
+            const availDirs = DIR_NAMES.filter((d) => routes[d]);
+            if (availDirs.length === 1 && typeof hooks.only === "function") hooks.only(availDirs[0]);
             mode = "route";
             hotDir = routes.defaultDir || DIR_NAMES.find((d) => routes[d]) || null;
             const R = renderer();

@@ -100,6 +100,10 @@
       if (!hooks || typeof hooks.open !== 'function') return false;
       routes = hooks.open(press ? press.tx : 5, press ? press.ty : 5);
       if (!routes) return false;
+      // 只亮一个方向＝这一格没得选（2026-12-11 第三课）：告诉玩家一声，免得以为圆盘坏了。
+      // 判据只看「可用方向数」，不看是谁点的——鼠标长按与手指按住同一条路。
+      const availDirs = DIR_NAMES.filter((d) => routes[d]);
+      if (availDirs.length === 1 && typeof hooks.only === 'function') hooks.only(availDirs[0]);
       mode = 'route';
       hotDir = routes.defaultDir || DIR_NAMES.find((d) => routes[d]) || null;
       const R = renderer();

@@ -3375,6 +3375,7 @@
     if (deathShown) return;
     deathShown = true;
     stopWalk();
+    clearResume();
     Sound.stopMusic();
     Sound.stopMotif();
     Sound.play('hitBig');
@@ -5139,13 +5140,38 @@
   // 连续寻路（2026-12-11）：路上一只怪打完，从当前格重算到同一目标的剩余路，接着走。
   // 记的是**目标**不是剩余的步子——怪死了格子变空、钥匙被花了门就开了，原路径会过期。
   let pendingChain = null;
-  // 屏幕右下的「中断行径」：只在自动行走（点击寻路 / 连续寻路）期间出现。
+  // 中断之后还能接着走（2026-12-11 用户要）：按下「中断行径」不是把这条路忘掉——目标记 8 秒，
+  // 同一颗按钮变成「接着走」，按一下就按当前局面重新寻路过去。手动走、换层、死亡都会先清掉它。
+  let resumeGoal = null;
+  let resumeAt = 0;
+  let resumeHideT = 0;
+  const RESUME_MS = 8000;
+  function clearResume() {
+    resumeGoal = null;
+    if (resumeHideT) { clearTimeout(resumeHideT); resumeHideT = 0; }
+  }
+  function offerResume(g) {
+    if (!g) return;
+    resumeGoal = { x: g.x, y: g.y };
+    resumeAt = performance.now();
+    if (resumeHideT) clearTimeout(resumeHideT);
+    resumeHideT = setTimeout(() => { resumeGoal = null; resumeHideT = 0; syncWalkHud(); }, RESUME_MS);
+  }
+  // 屏幕右下的「中断行径 / 接着走」：只在自动行走（点击寻路 / 连续寻路）期间出现，
+  // 停下来的 8 秒内变成「接着走」。两个状态共用一颗按钮，位置不变。
   function syncWalkHud() {
     const b = $('walkStop');
     if (!b) return;
-    const on = !!(walkGoal || pendingChain);
-    b.classList.toggle('show', on);
-    b.setAttribute('aria-hidden', on ? 'false' : 'true');
+    const walking = !!(walkGoal || pendingChain);
+    const canResume = !walking && !!resumeGoal;
+    b.classList.toggle('show', walking || canResume);
+    b.classList.toggle('resume', !walking && canResume);
+    b.setAttribute('aria-hidden', walking || canResume ? 'false' : 'true');
+    const x = b.querySelector('.ws-x');
+    const t = b.querySelector('.ws-t');
+    if (x) x.textContent = walking ? '✕' : '▶';
+    if (t) t.textContent = walking ? '中断行径' : '接着走';
+    b.setAttribute('aria-label', walking ? '中断行径' : '接着走');
   }
   function stopWalk() {
     if (walkTimer) { clearTimeout(walkTimer); walkTimer = null; }
@@ -5178,9 +5204,33 @@
     if (s.x === g.x && s.y === g.y) return; // 已经到了
     clickMove(g.x, g.y);
   }
+  // 这一路的账（2026-12-11 用户要「打不打过去得能先算」）：沿路线数怪，按「现在的攻防」
+  // 估每一场要掉多少血（含守誓之盾/誓约/锁环，与战前卡同一个 `predictReal`）。
+  // 打不过哪只就停在哪只——不编「打穿全程」的假账。数值是**约**：打完成长会变，实际只会更省。
+  function chainTag(path) {
+    const s = Engine.state();
+    if (!s || !path) return null;
+    let px = s.x, py = s.y;
+    let fights = 0, dmg = 0;
+    for (const [dx, dy] of path) {
+      px += dx; py += dy;
+      const ch = Engine.tile(px, py);
+      const m = D.monsters[ch];
+      if (!m || m.ghost) continue;
+      fights++;
+      const p = Engine.predictReal(ch);
+      if (!p || p.damage == null || !p.win) return `第 ${fights} 场打不过`;
+      dmg += p.damage;
+    }
+    if (!fights) return null;
+    // 一刀一个（承伤 0）就别写「−0 血」：读起来像坏了
+    if (dmg <= 0) return `${fights} 场 · 不掉血`;
+    return `${fights} 场 · 约 −${Math.round(dmg)} 血`;
+  }
   function walkAlong(path, tx, ty, through, cells, opts) {
     if (!path || !path.length) return;
     const chain = !!(opts && opts.chain);
+    clearResume();          // 又要走了：上一条指令留下的「接着走」作废
     Renderer.setTarget(tx, ty);
     walkGoal = { x: tx, y: ty };
     if (!chain) pendingChain = null;
@@ -5188,7 +5238,13 @@
     // 渲染层逐帧画点串——玩家点下去立刻看得见「会经过哪些格」，走到即灭。选路圆盘（touch.js）
     // 用的同一通道，pad:false＝只画点串不画圆盘。cells 缺省（键盘/拖动入口）不画。
     if (cells && cells.length && typeof Renderer.setRoutePreview === 'function') {
-      Renderer.setRoutePreview({ pad: false, cells: [{ pts: cells.slice(), start: performance.now() }], hotIdx: 0 });
+      const preview = { pad: false, cells: [{ pts: cells.slice(), start: performance.now() }], hotIdx: 0 };
+      // 连续寻路：目标格上挂一行账（几场 / 约掉多少血 / 第几场打不过）
+      if (chain) {
+        const tag = chainTag(path);
+        if (tag) { preview.tag = tag; preview.tagAt = cells[cells.length - 1]; }
+      }
+      Renderer.setRoutePreview(preview);
     }
     syncWalkHud();
     let i = 0;
@@ -5305,6 +5361,8 @@
   window.__tmRouteHooks = {
     open: routeOpen,
     pick: routePick,
+    // 圆盘只亮了一个方向（＝这一格只有一条最短路）：第三课只说一遍，走底部提示条不打断手势
+    only: () => { if (Tips.mark('pad1')) Tips.banner('pad1'); },
   };
 
   // 点怪物：一次点击走到它跟前并直接开打，不用再点第二下
@@ -5445,6 +5503,8 @@
 
   function enterFloor(first) {
     const s = Engine.state();
+    // 换层＝上一层的「接着走」没意义了（目标在别的楼层）
+    clearResume();
     const f = D.floors[s.floor];
     // Boss 出场卡不再进层自动弹（2026-11-17）：一上楼就闪 1.2 秒，等于抢在遭遇前剧透、
     // 又什么都没看清。挪到 resolveBattle——点击 Boss 这一刻才亮相，读完才开打。
@@ -6061,16 +6121,28 @@
       clickMove(x, y);
     });
 
-    // 中断行径（2026-12-11）：把「正在走的那条指令」停掉。战斗已经开打的那一场不会被打断——
-    // 它只是不再接着走下一只（pendingChain 清掉，applyFightResult 里的续走判据就失效了）。
+    // 中断行径 / 接着走（2026-12-11）：把「正在走的那条指令」停掉。已经开打的那一场不会被打断——
+    // 它只是不再接着走下一只（pendingChain 清掉，applyFightResult 的续走判据就失效）。
+    // 停下后目标留 8 秒：同一颗按钮变「接着走」，按一下就按当前局面重新算路走过去。
     const walkStopBtn = $('walkStop');
     if (walkStopBtn) {
       walkStopBtn.addEventListener('click', (e) => {
         e.stopPropagation();
-        if (!walkGoal && !pendingChain) return;
-        Sound.play('lock');
-        stopWalk();
-        warn('停下了——剩下的路没走。', null, 'info');
+        if (walkGoal || pendingChain) {
+          const g = walkGoal;
+          Sound.play('lock');
+          stopWalk();
+          offerResume(g);
+          syncWalkHud();
+          warn('停下了——8 秒内按「接着走」能续上。', null, 'info');
+          return;
+        }
+        if (resumeGoal) {
+          const g = resumeGoal;
+          clearResume();
+          Sound.play('step');
+          clickMove(g.x, g.y);
+        }
       });
     }
 
@@ -7429,6 +7501,9 @@
     setChain: (on) => { if (Settings.chain !== !!on) Settings.toggleChain(); refreshCfg(); return Settings.chain; },
     // 选路教学（量具用）：给一个「脚下这一格有没有分岔」的直读入口，别让探针去猜
     padDemo: () => { const st = Engine.state(); return st ? padDemo(st) : null; },
+    // 连续寻路的账（量具用）：「这一路几场、约掉多少血」是玩家点下去就看到的那一行
+    chainTagOf: (x, y) => { const p = Engine.pathChain(x, y); return p ? chainTag(p) : null; },
+    resumeOffer: () => (resumeGoal ? { x: resumeGoal.x, y: resumeGoal.y } : null),
     // 战前面板（headless 探针用）：open 判断面板在不在，pick 等同玩家点卡（none/block/guard/tangle）
     // 移动闸门的四个「按住不放」的旗子：无头探针点不动人时，先看是谁挡住了
     // （否则只能看到 reached=false，得靠猜）。act() 的第一道门就是这四个 + modalBlocksMove()。

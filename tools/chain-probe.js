@@ -114,6 +114,13 @@ const ok = (cond, msg) => { if (cond) { pass++; console.log('  ✓', msg); } els
     }
     return n;
   };
+  // 这一路的账：点下去之前，目标格上就该写着几场、约掉多少血。
+  // 站位借 (7,1)：入口那一格到 (2,1) 被道口老者挡着（链不认识 NPC），账要在「路真能直穿」的位置量。
+  const tag = await E(`(function(){var s=Engine.state();var ox=s.x,oy=s.y;s.x=7;s.y=1;var t=__tm.chainTagOf(2,1);s.x=ox;s.y=oy;return t})()`);
+  console.log('[tag]', tag);
+  ok(!!tag && /^\d+ 场/.test(tag), `点 (2,1) 前目标格上的账（${tag}）`);
+  ok(/^3 场/.test(tag || ''), '账里数到的场数就是路上那 3 只锈鼠');
+
   await E(`window.__tm.clickMove(2, 1)`);
   await sleep(300);
   ok(await E(`document.getElementById('walkStop').classList.contains('show')`), '走起来的同一刻，「中断行径」出现了');
@@ -130,9 +137,10 @@ const ok = (cond, msg) => { if (cond) { pass++; console.log('  ✓', msg); } els
   ok(dialogs > 0, '路上撞到道口的老者，说了话（对白被点掉后继续走）');
   ok(reached, '人真的走到了目标格 (2,1)');
   ok(a.gold > JSON.parse(before).gold, '路上那几只怪被打了（金币变多了）');
+  await sleep(250);   // 最后一步的 stopWalk 落在下一拍（105ms）
   ok(await E(`!document.getElementById('walkStop').classList.contains('show')`), '走完「中断行径」自己收掉了');
 
-  // ---------- ② 中断行径 ----------
+  // ---------- ② 中断行径 → 接着走 ----------
   await E(`window.__tm.clickMove(11, 8)`);
   await sleep(420);
   const walking = await E(`window.__tm.walking()`);
@@ -144,10 +152,35 @@ const ok = (cond, msg) => { if (cond) { pass++; console.log('  ✓', msg); } els
   const stopped2 = await E(`(function(){var s=Engine.state();return s.x+','+s.y})()`);
   ok(stopped1 === stopped2, `按下就停住（${stopped1} → ${stopped2} 位置不再变）`);
   ok(await E(`!window.__tm.walking()`), '停住之后走位状态清空');
+  // 停下后同一颗按钮变「接着走」：按一下按当前局面续上
+  const resumeUi = await E(`(function(){var b=document.getElementById('walkStop');return JSON.stringify({show:b.classList.contains('show'),resume:b.classList.contains('resume'),t:(b.querySelector('.ws-t')||{}).textContent})})()`);
+  console.log('[stop ui]', resumeUi);
+  const RU = JSON.parse(resumeUi);
+  ok(RU.show && RU.resume && RU.t === '接着走', '按钮原地变成「接着走」（8 秒内有效）');
+  ok(!!(await E(`window.__tm.resumeOffer()`)), '目标记着（resumeOffer 不为空）');
+  await E(`document.getElementById('walkStop').click()`);
+  await sleep(350);
+  ok(await E(`window.__tm.walking()`), '按「接着走」真的又走起来了');
+  await E(`document.getElementById('walkStop').click()`);   // 收尾：再停一次，别让后面的用例带着走
+  await sleep(200);
+  await E(`window.__tm.stopWalkNow()`);
+  await sleep(150);
 
   // ---------- ③ 选路教学：第一层没有「两条路」，第一次真分岔在第 2 层的侧厅 ----------
   const f1 = await E(`JSON.stringify(window.__tm.padDemo())`);
   ok(f1 === 'null', '第 1 层（单线走廊）不弹选路教学');
+  // 第三课：圆盘只亮一个方向时说一句「这一格没得选」
+  const pad1 = await E(`(function(){
+    var s=Engine.state(); s.x=6; s.y=11;
+    var r = (window.TouchGestures && window.TouchGestures.__debugRoute) ? window.TouchGestures.__debugRoute(5,10) : 'no-api';
+    if (window.TouchGestures && window.TouchGestures.__releaseRoute) window.TouchGestures.__releaseRoute();
+    var g=document.getElementById('guideText');
+    return JSON.stringify({ r: r && r.avail ? r.avail.join('/') : r, seen: __tm.Tips.seen('pad1'), guide:(g&&g.textContent)||'' });
+  })()`);
+  console.log('[pad1]', pad1);
+  const P1 = JSON.parse(pad1);
+  ok(P1.r === 'left', `单路目标只亮一个方向（实得 ${P1.r}）`);
+  ok(P1.seen && /只有一条路/.test(P1.guide), `只亮一边时说了「这一格只有一条路」（提示条：${P1.guide}）`);
   await E(`(function(){ Engine.devJump(1); window.__tm.enterFloor(false); var s=Engine.state(); s.keys={y:5,r:1}; s.atk=9; s.def=3; s.hp=80; s.maxHp=80; window.__tm.refreshHud(); return 1; })()`);
   await sleep(400);
   const pos2 = await E(`(function(){var s=Engine.state();return s.floor+','+s.x+','+s.y})()`);

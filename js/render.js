@@ -3551,7 +3551,39 @@
         ctx.fill();
       }
     }
-    // 2) 方向圆盘：以手指落点为圆心，四个可用方向画扇面 + 箭头
+    // 2) 目标格旁的一行账（2026-12-11）：「3 场 · 约 −12 血」/「第 2 场打不过」。
+    //    位置钉在目标格上方，贴到棋盘顶就翻到格子下方；左右夹在棋盘内。
+    //    这条只在连续寻路（点远处一路打过去）时出现，走完随预览一起灭。
+    if (routePreview.tag && routePreview.tagAt) {
+      const tx = routePreview.tagAt[0];
+      const ty = routePreview.tagAt[1];
+      const txt = String(routePreview.tag);
+      const bad = /打不过/.test(txt);
+      ctx.save();
+      ctx.font = `600 ${Math.max(10, Math.floor(TILE * 0.34))}px "Microsoft YaHei",sans-serif`;
+      const tw = ctx.measureText(txt).width;
+      const padX = TILE * 0.18;
+      const w = tw + padX * 2;
+      const h = Math.max(18, TILE * 0.5);
+      const cols = COLS || 13;
+      let x = tx * TILE + TILE / 2 - w / 2;
+      let y = ty * TILE - h - TILE * 0.14;
+      if (y < 2) y = (ty + 1) * TILE + TILE * 0.14;
+      x = Math.max(2, Math.min(TILE * cols - w - 2, x));
+      ctx.fillStyle = 'rgba(8,11,18,0.88)';
+      roundRect(x, y, w, h, h / 2);
+      ctx.fill();
+      ctx.strokeStyle = bad ? 'rgba(226,106,106,0.75)' : 'rgba(232,196,106,0.6)';
+      ctx.lineWidth = 1;
+      roundRect(x + 0.5, y + 0.5, w - 1, h - 1, h / 2);
+      ctx.stroke();
+      ctx.fillStyle = bad ? '#f0b0b0' : '#f2d79a';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(txt, x + w / 2, y + h / 2 + 0.5);
+      ctx.restore();
+    }
+    // 3) 方向圆盘：以手指落点为圆心，四个可用方向画扇面 + 箭头
     if (!routePreview.pad) return;
     const cx = routePreview.cx;
     const cy = routePreview.cy;

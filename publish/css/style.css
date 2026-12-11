@@ -523,7 +523,15 @@ html, body {
 }
 #walkStop.show { opacity: 1; transform: none; pointer-events: auto; }
 #walkStop:active { transform: scale(0.97); }
+/* 停完之后同一位变成「接着走」（同一条指令可以续上，不用重找格子）：换一套中性色，
+   免得一颗随时能按的红按钮挂着让人以为还在走。 */
+#walkStop.resume {
+  border-color: rgba(232, 196, 106, 0.5);
+  background: linear-gradient(180deg, rgba(38, 32, 20, 0.94), rgba(16, 14, 10, 0.94));
+  color: var(--gold2);
+}
 .ws-x { font-size: 11px; opacity: 0.85; }
+.ws-t { line-height: 1; }
 
 
 /* ---------- 新手标注：高亮格子 + 虚线 + 说明卡（点击才收） ---------- */
@@ -3225,6 +3233,10 @@ html.fx-low .end-sign.write > span, html.fx-low .end-sign.write > span::after { 
 }
 .vp-diff i.on { background: var(--vy); border-color: var(--vy); box-shadow: 0 0 5px var(--vy-soft); }
 .vp-reward { font-size: var(--fs-aux); font-weight: 700; color: var(--gold-bright); letter-spacing: 0.4px; white-space: nowrap; }
+/* 誓约赏金角标（2026-12-11 誓约循环）：入塔立誓页上「这座塔走通的赏金」。 */
+/* 字号压到 aux 之下（10px 档）：vp-side 列宽只有 ~54px，再大就把 desc 挤断行。 */
+.vp-bounty { font-size: 10px; font-weight: 600; color: var(--gold-bright); white-space: nowrap; opacity: 0.9; }
+.vp-bounty.got { color: var(--muted); opacity: 0.55; text-decoration: line-through; }
 /* 段标题：两把尺子（难度 / 价格）之间的一道细线 */
 .vow-sect {
   display: flex;
