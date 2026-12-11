@@ -12,7 +12,8 @@ module.exports = {
     "w": 80,
     "h": 16,
     "tag": "DIV",
-    "cls": "floor-name"
+    "cls": "floor-name",
+    "text": "第 1 层 · 门厅"
    },
    {
     "id": "heroState",
@@ -21,7 +22,8 @@ module.exports = {
     "w": 46,
     "h": 15,
     "tag": "I",
-    "cls": ""
+    "cls": "",
+    "text": "还有余力"
    },
    {
     "id": "hpBar",
@@ -30,7 +32,8 @@ module.exports = {
     "w": 52,
     "h": 11,
     "tag": "DIV",
-    "cls": "hpbar"
+    "cls": "hpbar",
+    "text": ""
    },
    {
     "id": "hpText",
@@ -39,7 +42,8 @@ module.exports = {
     "w": 62,
     "h": 11,
     "tag": "SPAN",
-    "cls": "hptext"
+    "cls": "hptext",
+    "text": "10"
    },
    {
     "id": "statAtk",
@@ -48,7 +52,8 @@ module.exports = {
     "w": 7,
     "h": 16,
     "tag": "B",
-    "cls": ""
+    "cls": "",
+    "text": "1"
    },
    {
     "id": "statDef",
@@ -57,7 +62,8 @@ module.exports = {
     "w": 7,
     "h": 16,
     "tag": "B",
-    "cls": ""
+    "cls": "",
+    "text": "1"
    },
    {
     "id": "statGold",
@@ -66,7 +72,8 @@ module.exports = {
     "w": 7,
     "h": 16,
     "tag": "B",
-    "cls": ""
+    "cls": "",
+    "text": "0"
    },
    {
     "id": "statLv",
@@ -75,7 +82,8 @@ module.exports = {
     "w": 23,
     "h": 16,
     "tag": "B",
-    "cls": ""
+    "cls": "",
+    "text": "Lv.1"
    },
    {
     "id": "keyY",
@@ -84,7 +92,8 @@ module.exports = {
     "w": 7,
     "h": 15,
     "tag": "B",
-    "cls": ""
+    "cls": "",
+    "text": "1"
    },
    {
     "id": "keyR",
@@ -93,7 +102,8 @@ module.exports = {
     "w": 7,
     "h": 15,
     "tag": "B",
-    "cls": ""
+    "cls": "",
+    "text": "0"
    }
   ],
   "forced": false,
@@ -111,7 +121,8 @@ module.exports = {
     "w": 316,
     "h": 38,
     "tag": "BUTTON",
-    "cls": "cfg-row"
+    "cls": "cfg-row",
+    "text": "画面特效"
    },
    {
     "id": "cfgFxVal",
@@ -120,7 +131,8 @@ module.exports = {
     "w": 24,
     "h": 16,
     "tag": "B",
-    "cls": ""
+    "cls": "",
+    "text": "全开"
    },
    {
     "id": "cfgSfx",
@@ -129,7 +141,8 @@ module.exports = {
     "w": 316,
     "h": 38,
     "tag": "BUTTON",
-    "cls": "cfg-row"
+    "cls": "cfg-row",
+    "text": "音效"
    },
    {
     "id": "cfgSfxVal",
@@ -138,7 +151,8 @@ module.exports = {
     "w": 12,
     "h": 16,
     "tag": "B",
-    "cls": ""
+    "cls": "",
+    "text": "开"
    },
    {
     "id": "cfgMusic",
@@ -147,7 +161,8 @@ module.exports = {
     "w": 316,
     "h": 38,
     "tag": "BUTTON",
-    "cls": "cfg-row"
+    "cls": "cfg-row",
+    "text": "环境音乐"
    },
    {
     "id": "cfgMusicVal",
@@ -156,7 +171,8 @@ module.exports = {
     "w": 12,
     "h": 16,
     "tag": "B",
-    "cls": ""
+    "cls": "",
+    "text": "开"
    },
    {
     "id": "cfgVib",
@@ -165,7 +181,8 @@ module.exports = {
     "w": 316,
     "h": 38,
     "tag": "BUTTON",
-    "cls": "cfg-row"
+    "cls": "cfg-row",
+    "text": "震动反馈"
    },
    {
     "id": "cfgVibVal",
@@ -174,7 +191,8 @@ module.exports = {
     "w": 12,
     "h": 16,
     "tag": "B",
-    "cls": ""
+    "cls": "",
+    "text": "开"
    },
    {
     "id": "cfgCritters",
@@ -183,7 +201,8 @@ module.exports = {
     "w": 316,
     "h": 38,
     "tag": "BUTTON",
-    "cls": "cfg-row"
+    "cls": "cfg-row",
+    "text": "氛围小生物"
    },
    {
     "id": "cfgCrittersVal",
@@ -192,7 +211,8 @@ module.exports = {
     "w": 12,
     "h": 16,
     "tag": "B",
-    "cls": ""
+    "cls": "",
+    "text": "开"
    },
    {
     "id": "cfgFast",
@@ -201,7 +221,8 @@ module.exports = {
     "w": 316,
     "h": 38,
     "tag": "BUTTON",
-    "cls": "cfg-row"
+    "cls": "cfg-row",
+    "text": "快速模式"
    },
    {
     "id": "cfgFastVal",
@@ -210,7 +231,8 @@ module.exports = {
     "w": 12,
     "h": 16,
     "tag": "B",
-    "cls": "off"
+    "cls": "off",
+    "text": "关"
    },
    {
     "id": "cfgChain",
@@ -219,7 +241,8 @@ module.exports = {
     "w": 316,
     "h": 38,
     "tag": "BUTTON",
-    "cls": "cfg-row"
+    "cls": "cfg-row",
+    "text": "连续寻路"
    },
    {
     "id": "cfgChainVal",
@@ -228,7 +251,8 @@ module.exports = {
     "w": 96,
     "h": 16,
     "tag": "B",
-    "cls": ""
+    "cls": "",
+    "text": "开（一路打过去）"
    },
    {
     "id": "cfgBattleSpeed",
@@ -237,7 +261,8 @@ module.exports = {
     "w": 316,
     "h": 38,
     "tag": "BUTTON",
-    "cls": "cfg-row"
+    "cls": "cfg-row",
+    "text": "战斗动画速度"
    },
    {
     "id": "cfgBattleSpeedVal",
@@ -246,7 +271,8 @@ module.exports = {
     "w": 24,
     "h": 16,
     "tag": "B",
-    "cls": ""
+    "cls": "",
+    "text": "标准"
    },
    {
     "id": "cfgFullRounds",
@@ -255,7 +281,8 @@ module.exports = {
     "w": 316,
     "h": 38,
     "tag": "BUTTON",
-    "cls": "cfg-row"
+    "cls": "cfg-row",
+    "text": "全量回合"
    },
    {
     "id": "cfgFullRoundsVal",
@@ -264,7 +291,8 @@ module.exports = {
     "w": 12,
     "h": 16,
     "tag": "B",
-    "cls": "off"
+    "cls": "off",
+    "text": "关"
    },
    {
     "id": "cfgHintSpeed",
@@ -273,7 +301,8 @@ module.exports = {
     "w": 316,
     "h": 38,
     "tag": "BUTTON",
-    "cls": "cfg-row"
+    "cls": "cfg-row",
+    "text": "提示停留"
    },
    {
     "id": "cfgHintSpeedVal",
@@ -282,7 +311,8 @@ module.exports = {
     "w": 24,
     "h": 16,
     "tag": "B",
-    "cls": ""
+    "cls": "",
+    "text": "标准"
    },
    {
     "id": "cfgHintBook",
@@ -291,7 +321,8 @@ module.exports = {
     "w": 316,
     "h": 38,
     "tag": "BUTTON",
-    "cls": "cfg-row"
+    "cls": "cfg-row",
+    "text": "重看提示"
    },
    {
     "id": "cfgHintBookVal",
@@ -300,7 +331,8 @@ module.exports = {
     "w": 66,
     "h": 16,
     "tag": "B",
-    "cls": ""
+    "cls": "",
+    "text": "全部 19 条 ›"
    },
    {
     "id": "cfgStory",
@@ -309,7 +341,8 @@ module.exports = {
     "w": 316,
     "h": 38,
     "tag": "BUTTON",
-    "cls": "cfg-row"
+    "cls": "cfg-row",
+    "text": "重看序章\n4 段 ›"
    },
    {
     "id": "cfgDev",
@@ -318,7 +351,8 @@ module.exports = {
     "w": 316,
     "h": 38,
     "tag": "BUTTON",
-    "cls": "cfg-row"
+    "cls": "cfg-row",
+    "text": "测试版 · 跳层\n打开 ›"
    },
    {
     "id": "cfgCollection",
@@ -327,7 +361,8 @@ module.exports = {
     "w": 316,
     "h": 38,
     "tag": "BUTTON",
-    "cls": "cfg-row"
+    "cls": "cfg-row",
+    "text": "收藏图鉴"
    },
    {
     "id": "cfgCollectionVal",
@@ -336,7 +371,8 @@ module.exports = {
     "w": 131,
     "h": 16,
     "tag": "B",
-    "cls": ""
+    "cls": "",
+    "text": "遗物 0/12 · 锁环 0/40 ›"
    },
    {
     "id": "cfgUpdate",
@@ -345,7 +381,8 @@ module.exports = {
     "w": 316,
     "h": 38,
     "tag": "BUTTON",
-    "cls": "cfg-row"
+    "cls": "cfg-row",
+    "text": "检查更新"
    },
    {
     "id": "cfgUpdateVal",
@@ -354,7 +391,8 @@ module.exports = {
     "w": 104,
     "h": 16,
     "tag": "B",
-    "cls": ""
+    "cls": "",
+    "text": "已是最新 · da768a"
    },
    {
     "id": "cfgRelics",
@@ -363,7 +401,8 @@ module.exports = {
     "w": 316,
     "h": 236,
     "tag": "DIV",
-    "cls": "cfg-relics"
+    "cls": "cfg-relics",
+    "text": "○守誓之盾未获得○断刃之锋未获得○余烬灯芯未获得"
    },
    {
     "id": "howtoText",
@@ -372,7 +411,8 @@ module.exports = {
     "w": 316,
     "h": 612,
     "tag": "P",
-    "cls": ""
+    "cls": "",
+    "text": "点远处自动寻路，触屏上在地图上滑一下走一格、连续"
    },
    {
     "id": "cfgClose",
@@ -381,7 +421,8 @@ module.exports = {
     "w": 316,
     "h": 42,
     "tag": "BUTTON",
-    "cls": "btn primary"
+    "cls": "btn primary",
+    "text": "关闭"
    },
    {
     "id": "cfgClearSave",
@@ -390,7 +431,8 @@ module.exports = {
     "w": 316,
     "h": 40,
     "tag": "BUTTON",
-    "cls": "btn ghost"
+    "cls": "btn ghost",
+    "text": "清空存档（保留成就）"
    },
    {
     "id": "cfgWipe",
@@ -399,7 +441,8 @@ module.exports = {
     "w": 316,
     "h": 40,
     "tag": "BUTTON",
-    "cls": "btn ghost"
+    "cls": "btn ghost",
+    "text": "清空存档与成就"
    },
    {
     "id": "buildTag",
@@ -408,7 +451,8 @@ module.exports = {
     "w": 316,
     "h": 14,
     "tag": "DIV",
-    "cls": "build-tag"
+    "cls": "build-tag",
+    "text": "build da768ad5a3 · 四塔 46"
    }
   ],
   "forced": false,
@@ -443,7 +487,8 @@ module.exports = {
     "w": 316,
     "h": 33,
     "tag": "INPUT",
-    "cls": ""
+    "cls": "",
+    "text": ""
    },
    {
     "id": "hbList",
@@ -452,7 +497,8 @@ module.exports = {
     "w": 316,
     "h": 439,
     "tag": "DIV",
-    "cls": "hb-list"
+    "cls": "hb-list",
+    "text": "常规提示精灵别急着往上冲——这一层的怪和药，都是"
    },
    {
     "id": "hbClose",
@@ -461,7 +507,8 @@ module.exports = {
     "w": 316,
     "h": 42,
     "tag": "BUTTON",
-    "cls": "btn primary"
+    "cls": "btn primary",
+    "text": "关闭"
    }
   ],
   "forced": false,
@@ -482,7 +529,8 @@ module.exports = {
     "w": 118,
     "h": 16,
     "tag": "DIV",
-    "cls": "shop-gold"
+    "cls": "shop-gold",
+    "text": "遗物 0/12 · 锁环 0/40"
    },
    {
     "id": "colBody",
@@ -491,7 +539,8 @@ module.exports = {
     "w": 306,
     "h": 526,
     "tag": "DIV",
-    "cls": "collection-body"
+    "cls": "collection-body",
+    "text": "下 一 件\n            🔍无名之镜"
    },
    {
     "id": "colRelics",
@@ -500,7 +549,8 @@ module.exports = {
     "w": 304,
     "h": 376,
     "tag": "DIV",
-    "cls": "col-group"
+    "cls": "col-group",
+    "text": "遗 物 · 0/12\n      ❔\n     "
    },
    {
     "id": "colAch",
@@ -509,7 +559,8 @@ module.exports = {
     "w": 304,
     "h": 1269,
     "tag": "DIV",
-    "cls": "col-group"
+    "cls": "col-group",
+    "text": "成 就 · 0/38战 斗 · 0/16\n   "
    },
    {
     "id": "colHint",
@@ -518,7 +569,8 @@ module.exports = {
     "w": 306,
     "h": 53,
     "tag": "P",
-    "cls": "code-hint"
+    "cls": "code-hint",
+    "text": "还差 52 件 · 47 件来源固定，点「下一件"
    },
    {
     "id": "colClose",
@@ -527,7 +579,8 @@ module.exports = {
     "w": 306,
     "h": 42,
     "tag": "BUTTON",
-    "cls": "btn primary"
+    "cls": "btn primary",
+    "text": "关闭"
    }
   ],
   "forced": false,
@@ -550,7 +603,8 @@ module.exports = {
     "w": 74,
     "h": 36,
     "tag": "DIV",
-    "cls": "shop-gold"
+    "cls": "shop-gold",
+    "text": "成就 0/38"
    },
    {
     "id": "boardTabs",
@@ -559,7 +613,8 @@ module.exports = {
     "w": 316,
     "h": 33,
     "tag": "DIV",
-    "cls": "board-tabs"
+    "cls": "board-tabs",
+    "text": "全部今日不立誓利刃重压助力"
    },
    {
     "id": "boardList",
@@ -568,7 +623,8 @@ module.exports = {
     "w": 316,
     "h": 338,
     "tag": "DIV",
-    "cls": "board-list"
+    "cls": "board-list",
+    "text": "榜上还没有你——名录只记走到塔顶的那一局，通关一"
    },
    {
     "id": "myCode",
@@ -577,7 +633,8 @@ module.exports = {
     "w": 226,
     "h": 15,
     "tag": "SPAN",
-    "cls": "code-val"
+    "cls": "code-val",
+    "text": "—— 通关后生成 ——"
    },
    {
     "id": "btnCopyCode",
@@ -586,7 +643,8 @@ module.exports = {
     "w": 154,
     "h": 36,
     "tag": "BUTTON",
-    "cls": "si-buy"
+    "cls": "si-buy",
+    "text": "复制码"
    },
    {
     "id": "btnCopyLink",
@@ -595,7 +653,8 @@ module.exports = {
     "w": 154,
     "h": 36,
     "tag": "BUTTON",
-    "cls": "si-buy"
+    "cls": "si-buy",
+    "text": "复制挑战链接"
    },
    {
     "id": "pasteCode",
@@ -604,7 +663,8 @@ module.exports = {
     "w": 236,
     "h": 35,
     "tag": "INPUT",
-    "cls": "code-input"
+    "cls": "code-input",
+    "text": ""
    },
    {
     "id": "btnPasteCode",
@@ -613,7 +673,8 @@ module.exports = {
     "w": 50,
     "h": 36,
     "tag": "BUTTON",
-    "cls": "si-buy"
+    "cls": "si-buy",
+    "text": "贴码"
    },
    {
     "id": "boardHint",
@@ -622,7 +683,8 @@ module.exports = {
     "w": 316,
     "h": 53,
     "tag": "P",
-    "cls": "code-hint"
+    "cls": "code-hint",
+    "text": "把链接发给朋友，他点开就收下；收到码也一样，贴进"
    },
    {
     "id": "boardClose",
@@ -631,7 +693,8 @@ module.exports = {
     "w": 316,
     "h": 42,
     "tag": "BUTTON",
-    "cls": "btn primary"
+    "cls": "btn primary",
+    "text": "关闭"
    }
   ],
   "forced": false,
@@ -659,7 +722,8 @@ module.exports = {
     "w": 390,
     "h": 844,
     "tag": "DIV",
-    "cls": "panel-scene"
+    "cls": "panel-scene",
+    "text": ""
    },
    {
     "id": "shopTitle",
@@ -668,7 +732,8 @@ module.exports = {
     "w": 113,
     "h": 22,
     "tag": "DIV",
-    "cls": "shop-title"
+    "cls": "shop-title",
+    "text": "⚖️ 塔里的旧秤"
    },
    {
     "id": "shopGold",
@@ -677,7 +742,8 @@ module.exports = {
     "w": 8,
     "h": 18,
     "tag": "B",
-    "cls": ""
+    "cls": "",
+    "text": "0"
    },
    {
     "id": "shopDeal",
@@ -686,7 +752,8 @@ module.exports = {
     "w": 306,
     "h": 21,
     "tag": "DIV",
-    "cls": "shop-deal"
+    "cls": "shop-deal",
+    "text": "旧秤上压着半张价目：力量训练 14 → 10"
    },
    {
     "id": "shopNote",
@@ -695,7 +762,8 @@ module.exports = {
     "w": 306,
     "h": 21,
     "tag": "P",
-    "cls": "shop-note"
+    "cls": "shop-note",
+    "text": "旧秤的账不带走：买在塔里，出塔就归位。"
    },
    {
     "id": "shopFarm",
@@ -704,7 +772,8 @@ module.exports = {
     "w": 306,
     "h": 15,
     "tag": "P",
-    "cls": "shop-farm"
+    "cls": "shop-farm",
+    "text": "这一层还剩 12 只怪可刷"
    },
    {
     "id": "shopList",
@@ -713,7 +782,8 @@ module.exports = {
     "w": 306,
     "h": 250,
     "tag": "DIV",
-    "cls": "shop-list"
+    "cls": "shop-list",
+    "text": "🧪\n        红药水回复 3 生命\n  "
    },
    {
     "id": "shopClose",
@@ -722,7 +792,8 @@ module.exports = {
     "w": 306,
     "h": 42,
     "tag": "BUTTON",
-    "cls": "btn primary"
+    "cls": "btn primary",
+    "text": "离开商店"
    }
   ],
   "forced": false,
@@ -795,7 +866,8 @@ module.exports = {
     "w": 316,
     "h": 388,
     "tag": "DIV",
-    "cls": "codex-list"
+    "cls": "codex-list",
+    "text": "人 物已相遇 1 / 12 · 点开看大图\n  "
    },
    {
     "id": "codexClose",
@@ -804,7 +876,8 @@ module.exports = {
     "w": 316,
     "h": 42,
     "tag": "BUTTON",
-    "cls": "btn primary"
+    "cls": "btn primary",
+    "text": "关闭"
    }
   ],
   "forced": false,
@@ -824,7 +897,8 @@ module.exports = {
     "w": 308,
     "h": 38,
     "tag": "DIV",
-    "cls": "ev-emoji"
+    "cls": "ev-emoji",
+    "text": "🔨"
    },
    {
     "id": "evName",
@@ -833,7 +907,8 @@ module.exports = {
     "w": 308,
     "h": 22,
     "tag": "DIV",
-    "cls": "ev-name"
+    "cls": "ev-name",
+    "text": "流浪铁匠"
    },
    {
     "id": "evText",
@@ -842,7 +917,8 @@ module.exports = {
     "w": 308,
     "h": 46,
     "tag": "P",
-    "cls": "ev-text"
+    "cls": "ev-text",
+    "text": "铁匠把锤子架在石头上：「磨刃伤身。」他说完就不再"
    },
    {
     "id": "evOpts",
@@ -851,7 +927,8 @@ module.exports = {
     "w": 308,
     "h": 92,
     "tag": "DIV",
-    "cls": "ev-opts"
+    "cls": "ev-opts",
+    "text": "磨刃攻击 +1，生命 −1\n      \n   "
    }
   ],
   "forced": false,
@@ -874,7 +951,8 @@ module.exports = {
     "w": 171,
     "h": 186,
     "tag": "BUTTON",
-    "cls": "choice-card take"
+    "cls": "choice-card take",
+    "text": "💗\n带走\n生命 +3\n塔里从此没有心跳\n点它 "
    },
    {
     "id": "heartLeave",
@@ -883,7 +961,8 @@ module.exports = {
     "w": 171,
     "h": 186,
     "tag": "BUTTON",
-    "cls": "choice-card leave"
+    "cls": "choice-card leave",
+    "text": "🪨\n放下\n你空手离开\n它继续跳 · 余烬 +3"
    }
   ],
   "forced": false,
@@ -901,7 +980,8 @@ module.exports = {
     "w": 320,
     "h": 400,
     "tag": "DIV",
-    "cls": "pt-zoom"
+    "cls": "pt-zoom",
+    "text": ""
    },
    {
     "id": "ptZoomCap",
@@ -910,7 +990,8 @@ module.exports = {
     "w": 29,
     "h": 16,
     "tag": "DIV",
-    "cls": "pt-zoom-cap"
+    "cls": "pt-zoom-cap",
+    "text": "小满"
    }
   ],
   "forced": false,
@@ -928,7 +1009,8 @@ module.exports = {
     "w": 306,
     "h": 51,
     "tag": "DIV",
-    "cls": "end-emoji"
+    "cls": "end-emoji",
+    "text": "🗡️"
    },
    {
     "id": "endTitle",
@@ -937,7 +1019,8 @@ module.exports = {
     "w": 306,
     "h": 29,
     "tag": "H2",
-    "cls": ""
+    "cls": "",
+    "text": "结局 · 铁与霜"
    },
    {
     "id": "endDesc",
@@ -946,7 +1029,8 @@ module.exports = {
     "w": 306,
     "h": 41,
     "tag": "P",
-    "cls": ""
+    "cls": "",
+    "text": "你把王冠和绣帕带回灰港镇。塔在身后合上，像一只终"
    },
    {
     "id": "endBody",
@@ -955,7 +1039,8 @@ module.exports = {
     "w": 306,
     "h": 244,
     "tag": "DIV",
-    "cls": "end-body"
+    "cls": "end-body",
+    "text": "薇拉留在了锁里。她没有回头。\n她托你带话：公主不"
    },
    {
     "id": "endEpi",
@@ -964,7 +1049,8 @@ module.exports = {
     "w": 306,
     "h": 63,
     "tag": "P",
-    "cls": "end-epi"
+    "cls": "end-epi",
+    "text": "回灰港镇的第七年，你把那柄没开刃的铁剑熔了，打成"
    },
    {
     "id": "endScore",
@@ -973,7 +1059,8 @@ module.exports = {
     "w": 306,
     "h": 64,
     "tag": "DIV",
-    "cls": "end-score"
+    "cls": "end-score",
+    "text": "未竟\n      ✦ 5余烬\n      普通结"
    },
    {
     "id": "endEmberDetail",
@@ -982,7 +1069,8 @@ module.exports = {
     "w": 306,
     "h": 18,
     "tag": "DIV",
-    "cls": "end-ember-detail"
+    "cls": "end-ember-detail",
+    "text": "本局余烬走到结局 +5合计 +5✦ 0 → 5"
    },
    {
     "id": "endTag",
@@ -991,7 +1079,8 @@ module.exports = {
     "w": 306,
     "h": 20,
     "tag": "P",
-    "cls": "end-tag"
+    "cls": "end-tag",
+    "text": "塔记住了你的名字——仅此而已。"
    },
    {
     "id": "nextVow",
@@ -1000,7 +1089,8 @@ module.exports = {
     "w": 306,
     "h": 137,
     "tag": "DIV",
-    "cls": "next-vow"
+    "cls": "next-vow",
+    "text": "下一局开局可以立誓\n            \n "
    },
    {
     "id": "endBrief",
@@ -1009,7 +1099,8 @@ module.exports = {
     "w": 306,
     "h": 79,
     "tag": "DIV",
-    "cls": "end-brief"
+    "cls": "end-brief",
+    "text": "带走 0 件遗物 · 击杀 0 只一次没回头下一"
    },
    {
     "id": "endMemory",
@@ -1018,7 +1109,8 @@ module.exports = {
     "w": 306,
     "h": 220,
     "tag": "DIV",
-    "cls": "end-memory"
+    "cls": "end-memory",
+    "text": "进塔 1 次 · 最远 锈塔 第 1 层 · 最"
    },
    {
     "id": "endStats",
@@ -1027,7 +1119,8 @@ module.exports = {
     "w": 306,
     "h": 162,
     "tag": "DIV",
-    "cls": "end-stats"
+    "cls": "end-stats",
+    "text": "结局 未竟塔印 未竟最终等级 Lv.1攻击 / "
    },
    {
     "id": "endCode",
@@ -1036,7 +1129,8 @@ module.exports = {
     "w": 240,
     "h": 31,
     "tag": "SPAN",
-    "cls": "code-val"
+    "cls": "code-val",
+    "text": "TM9.OS5kLm5vbmUuMS4xLjAu"
    },
    {
     "id": "btnEndShare",
@@ -1045,7 +1139,8 @@ module.exports = {
     "w": 306,
     "h": 36,
     "tag": "BUTTON",
-    "cls": "si-buy"
+    "cls": "si-buy",
+    "text": "把这一局发给朋友"
    },
    {
     "id": "btnAgain",
@@ -1054,7 +1149,8 @@ module.exports = {
     "w": 149,
     "h": 43,
     "tag": "BUTTON",
-    "cls": "btn primary"
+    "cls": "btn primary",
+    "text": "再来一局"
    },
    {
     "id": "btnBoard3",
@@ -1063,7 +1159,8 @@ module.exports = {
     "w": 149,
     "h": 43,
     "tag": "BUTTON",
-    "cls": "btn"
+    "cls": "btn",
+    "text": "🏆 榜单"
    }
   ],
   "forced": false,
@@ -1097,7 +1194,8 @@ module.exports = {
     "w": 390,
     "h": 844,
     "tag": "DIV",
-    "cls": "panel-scene"
+    "cls": "panel-scene",
+    "text": ""
    },
    {
     "id": "altarCards",
@@ -1106,7 +1204,8 @@ module.exports = {
     "w": 314,
     "h": 172,
     "tag": "DIV",
-    "cls": "altar-cards"
+    "cls": "altar-cards",
+    "text": "🔥\n        余烬灯芯\n        "
    }
   ],
   "forced": false,
@@ -1126,7 +1225,8 @@ module.exports = {
     "w": 390,
     "h": 844,
     "tag": "DIV",
-    "cls": "panel-scene"
+    "cls": "panel-scene",
+    "text": ""
    },
    {
     "id": "echoKicker",
@@ -1135,7 +1235,8 @@ module.exports = {
     "w": 308,
     "h": 15,
     "tag": "DIV",
-    "cls": "echo-kicker"
+    "cls": "echo-kicker",
+    "text": "章 末 回 响"
    }
   ],
   "forced": true,
@@ -1160,7 +1261,8 @@ module.exports = {
     "w": 306,
     "h": 15,
     "tag": "DIV",
-    "cls": "tab-kicker"
+    "cls": "tab-kicker",
+    "text": "另 一 页 在 玩"
    },
    {
     "id": "tabBody",
@@ -1169,7 +1271,8 @@ module.exports = {
     "w": 306,
     "h": 40,
     "tag": "P",
-    "cls": "tab-body"
+    "cls": "tab-body",
+    "text": "另一个标签页刚存过档，那边可能还在玩。\n在这页接"
    },
    {
     "id": "tabMain",
@@ -1178,7 +1281,8 @@ module.exports = {
     "w": 306,
     "h": 42,
     "tag": "BUTTON",
-    "cls": "btn primary"
+    "cls": "btn primary",
+    "text": "在这页接着玩"
    },
    {
     "id": "tabAlt",
@@ -1187,7 +1291,8 @@ module.exports = {
     "w": 306,
     "h": 42,
     "tag": "BUTTON",
-    "cls": "btn"
+    "cls": "btn",
+    "text": "算了，先不进去"
    }
   ],
   "forced": false,
@@ -1331,7 +1436,8 @@ module.exports = {
     "w": 46,
     "h": 15,
     "tag": "SPAN",
-    "cls": "prep-rounds"
+    "cls": "prep-rounds",
+    "text": "共 3 回合"
    },
    {
     "id": "prepFoe",
@@ -1340,7 +1446,8 @@ module.exports = {
     "w": 56,
     "h": 56,
     "tag": "CANVAS",
-    "cls": "prep-icon"
+    "cls": "prep-icon",
+    "text": ""
    },
    {
     "id": "prepName",
@@ -1349,7 +1456,8 @@ module.exports = {
     "w": 59,
     "h": 22,
     "tag": "B",
-    "cls": ""
+    "cls": "",
+    "text": "蝙蝠"
    },
    {
     "id": "prepInfo",
@@ -1358,7 +1466,8 @@ module.exports = {
     "w": 59,
     "h": 15,
     "tag": "I",
-    "cls": ""
+    "cls": "",
+    "text": "你 10 / 它 3"
    },
    {
     "id": "prepHint",
@@ -1367,7 +1476,8 @@ module.exports = {
     "w": 322,
     "h": 15,
     "tag": "P",
-    "cls": "prep-hint"
+    "cls": "prep-hint",
+    "text": "选一种打法再开打 · 决定之后这一场不再改"
    }
   ],
   "forced": true,

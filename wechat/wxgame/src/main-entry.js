@@ -168,6 +168,16 @@ function touchListCs(tl) { return (tl || []).map((t) => ({ clientX: t.clientX ??
 let _lastTap = '';
 let _curOverlay = '';
 let _tapMiss = 0;
+// 烘焙屏的纵向滚动：图鉴/结算这类内容比一屏高，H5 里是可滚动的，小游戏必须自己滚
+const _ovScroll = {};
+let _scrollDrag = null;
+function _ovContentH(b) {
+  let m = 0;
+  for (const r of (b && b.rects) || []) m = Math.max(m, (r.y || 0) + (r.h || 0));
+  return m;
+}
+function _ovMaxScroll(b) { return Math.max(0, _ovContentH(b) - shim.gameScreen().h + 24); }
+function _ovScrollOf(id, b) { return Math.max(0, Math.min(_ovMaxScroll(b), _ovScroll[id] || 0)); }
 let _dlgIdleAt = 0;   // 对白层「挂着 show 但没内容」的起始时刻
 // 探针：把 UI 内部状态暴露出来（真机排查时同一条信息也画在左下角）
 globalThis.__TM_UI_STATE__ = () => ({
@@ -302,6 +312,9 @@ function routeOverlayTap(x, y) {
   //    浮层开着时绝不能把点击透给棋盘——否则点商店会顺手走一步。
   paintOverlays();
   if (_bakedCur === cur) {
+    // 进烘焙屏先重建一次热区：有些屏（设置/图鉴）不是走 paintBakedGeneric 画的，
+    // 只在那里登记会让它们「没有热区」⇒ 玩家点关闭没反应。
+    try { _collectBakedHitboxes(bakeOf(cur)); } catch (e) {}
     // 商店的「买」：按 data-id 找回真实的按钮元素
     for (const hb of _ovHitboxes) {
       if (!hb.dynId) continue;
@@ -372,10 +385,27 @@ wx.onTouchMove((ev) => {
   const t = (ev.touches && ev.touches[0]) || (ev.changedTouches && ev.changedTouches[0]);
   if (!t) return;
   const x = t.clientX ?? t.x, y = t.clientY ?? t.y;
+  // 烘焙屏纵向拖动：图鉴/结算的内容比一屏高
+  try {
+    const cur = currentOverlay();
+    const bb = cur && bakeOf(cur);
+    if (cur && bb && _ovContentH(bb) > shim.gameScreen().h + 8 && cur !== 'cfgOverlay') {
+      if (_scrollDrag) {
+        const dy = _scrollDrag.y - y;
+        if (Math.abs(dy) > 2) {
+          _ovScroll[cur] = _ovScrollOf(cur, bb) + dy;
+          _scrollDrag.y = y;
+          paintOverlays();
+        }
+      } else { _scrollDrag = { y, id: cur }; }
+      return;
+    }
+  } catch (e) {}
   if (feedBoard('pointermove', x, y)) return;
   shim.dispatchPointer('mousemove', x, y);
 });
 wx.onTouchEnd((ev) => {
+  _scrollDrag = null;
   const t = (ev.changedTouches && ev.changedTouches[0]) || (ev.touches && ev.touches[0]);
   if (!t) return;
   const x = t.clientX ?? t.x, y = t.clientY ?? t.y;
@@ -813,7 +843,10 @@ function paintOverlays() {
     const b = bakeOf(cur);
     _bakedCur = cur;
     ctx.fillStyle = '#05070b'; ctx.fillRect(0, 0, w, h);
-    if (cur === 'shopOverlay') {
+    if (cur === 'cfgOverlay') {
+      // 设置页内容比一屏高（H5 里排到 1800px）⇒ 用自绘紧凑列表，别套那张截不全的底图
+      paintCfgSelf(ctx, w, h, b);
+    } else if (cur === 'shopOverlay') {
       if (!paintShopBaked(ctx, w, h, b)) paintGenericOverlay(ctx, w, h, cur);
     } else {
       if (!drawBaked(ctx, b, w, h)) paintGenericOverlay(ctx, w, h, cur);
@@ -1319,7 +1352,7 @@ let _bakedCur = null;
 // 版本号由 build.js 的 define 注入（require JSON 在小游戏打包里没生效过，别再走那条路）
 // 版本号直接写字面量：试过 require JSON / define 注入，前者在插件管线里不生效、
 // 后者被 esbuild 当成 '' 干掉。这个值要和 upload-game.js 的 version 手动对齐。
-const WX_VER = '0.5.13';
+const WX_VER = '0.5.15';
 globalThis.__TM_VER_MARK__ = 'TMVERMARK-' + WX_VER;
 let SCREENS = {};
 let SCENE_MAP = {};
@@ -1910,12 +1943,106 @@ function drawLiveText(ctx, b, ids, color, align) {
 }
 
 // 点底图上的控件＝点真实 DOM 元素（热区来自 bake 的矩形，坐标即真机坐标）
-function routeBaked(x, y, b) {
-  for (const r of b.rects || []) {
-    if (x < r.x || x > r.x + r.w || y < r.y || y > r.y + r.h) continue;
-    if (!/^(BUTTON|INPUT)$/.test(r.tag) && !/btn|row|tab|item/.test(r.cls)) continue;
+
+// 设置页：烘焙底图只有一屏高，而 H5 的内容排到 1800px（下半部分「清除存档/擦除」根本够不到）。
+// 这里不套底图，改画一列紧凑行：每行 = 标签 + 当前值，点一行就派发它自己的 click。
+function paintCfgSelf(ctx, w, h, b) {
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.fillStyle = 'rgba(6,8,12,0.94)';
+  ctx.fillRect(0, 0, w, h);
+  _ovHitboxes = [];
+
+  const rows = (b.rects || []).filter((r) => /cfgRow|cfg-row/i.test(r.cls || '') || (!r.cls && /^cfg[A-Z]/.test(r.id || '') && !/Val$/.test(r.id)));
+  const list = rows.length ? rows : [];
+  const top = 74, bottom = 96;
+  const avail = h - top - bottom;
+  const rowH = Math.max(30, Math.min(46, Math.floor(avail / Math.max(1, list.length)) - 6));
+  const pad = 18;
+  const bw = w - pad * 2;
+
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = '#e8c46a';
+  ctx.font = '700 17px sans-serif';
+  ctx.fillText('设置', w / 2, 46);
+
+  list.forEach((r, i) => {
+    const y = top + i * (rowH + 6);
     const el = _ov(r.id);
-    if (el) { el.dispatch('click', { target: el, preventDefault() {}, stopPropagation() {} }); return true; }
+    // 标签优先用烘焙时抓到的文字（行标签在 <span> 里，shim 读不到），其次 deepText，最后 id
+    let label = String(r.text || '').replace(/\s+/g, ' ').trim();
+    if (!label) label = String(deepText(el) || '').replace(/\s+/g, ' ').trim();
+    if (!label) label = String(r.id);
+    // 按真实宽度截断（中文按字号算），别用「前 12 个字」这种估法
+    if (ctx.measureText(label).width > bw - 120) {
+      let cut = label;
+      while (cut.length > 2 && ctx.measureText(cut + '…').width > bw - 120) cut = cut.slice(0, -1);
+      label = cut + '…';
+    }
+    const valEl = _ov(String(r.id) + 'Val');
+    const val = String(elemText(valEl, '') || '').trim();
+    ctx.fillStyle = 'rgba(255,255,255,0.05)';
+    _roundRect(ctx, pad, y, bw, rowH, 10); ctx.fill();
+    ctx.strokeStyle = 'rgba(232,196,106,0.22)';
+    _roundRect(ctx, pad + 0.5, y + 0.5, bw - 1, rowH - 1, 10); ctx.stroke();
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#dfe5ee';
+    ctx.font = '13px sans-serif';
+    ctx.fillText(label, pad + 14, y + rowH / 2 + 4);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = 'rgba(232,196,106,0.85)';
+    ctx.font = '12px sans-serif';
+    ctx.fillText(val, pad + bw - 14, y + rowH / 2 + 4);
+    _ovHitboxes.push({ id: r.id, x: pad, y, w: bw, h: rowH });
+  });
+
+  // 关闭
+  const cy = h - 62;
+  ctx.textAlign = 'center';
+  ctx.fillStyle = 'rgba(232,196,106,0.16)';
+  _roundRect(ctx, pad, cy, bw, 44, 12); ctx.fill();
+  ctx.strokeStyle = 'rgba(232,196,106,0.45)';
+  _roundRect(ctx, pad + 0.5, cy + 0.5, bw - 1, 43, 12); ctx.stroke();
+  ctx.fillStyle = '#ffe6b8';
+  ctx.font = '600 14px sans-serif';
+  ctx.fillText('关 闭', w / 2, cy + 27);
+  _ovHitboxes.push({ id: 'cfgClose', x: pad, y: cy, w: bw, h: 44 });
+  ctx.textAlign = 'left';
+}
+
+// 烘焙屏的点击：**以「这个元素到底有没有绑 click」为准**，不再靠 tag/cls 猜。
+// 以前只认 tag=BUTTON，而烘焙快照里 tag 常常缺失 ⇒ 设置/图鉴的「关闭」在小游戏里没有热区，
+// 玩家点了没反应（2026-12-11 fuzz 抓到 6 次「面板点了关不掉」）。
+function _elClickable(el) {
+  if (!el) return false;
+  const l = el._listeners && el._listeners.click;
+  if (l && l.length) return true;
+  // 有些按钮的监听挂在子节点上（span/b），退一层看
+  for (const c of (el.children || [])) {
+    const cl = c._listeners && c._listeners.click;
+    if (cl && cl.length) return true;
+  }
+  return false;
+}
+function routeBaked(x, y, b) {
+  const rects = b.rects || [];
+  let fallback = null;
+  const sy = (b.__scroll || _ovScrollOf(_bakedCur, b) || 0);
+  for (const r of rects) {
+    if (x < r.x || x > r.x + r.w || y < r.y - sy || y > r.y - sy + r.h) continue;
+    if (!r.id) continue;
+    const el = _ov(r.id);
+    if (!el) continue;
+    // 精确优先：本身就是按钮/行
+    if (/^(BUTTON|INPUT)$/.test(r.tag || '') || /btn|row|tab|item|close|buy/i.test(r.cls || '') || _elClickable(el)) {
+      try { el.dispatch('click', { target: el, preventDefault() {}, stopPropagation() {} }); } catch (e) {}
+      return true;
+    }
+    if (!fallback) fallback = el;
+  }
+  if (fallback && _elClickable(fallback)) {
+    try { fallback.dispatch('click', { target: fallback, preventDefault() {}, stopPropagation() {} }); } catch (e) {}
+    return true;
   }
   return false;
 }
@@ -2020,18 +2147,26 @@ const NO_BAKE = { startOverlay: 1, boardOverlay: 1, resetConfirmOverlay: 1, dial
 
 function paintBakedGeneric(ctx, w, h, id, b) {
   if (!drawBaked(ctx, b, w, h)) return false;
+  b.__scroll = _ovScrollOf(id, b);
+  // 每次重绘都按「有绑 click 的元素」重建热区（图鉴/设置/塔友榜的关闭按钮就靠这个）
+  _collectBakedHitboxes(b);
   const textIds = new Set(b.textIds || []);
   ctx.textBaseline = 'middle';
   // 兜一层「内容区」裁剪：结算这类动态内容比底图长，正文会压到底部按钮、甚至溢出面板。
   // 底部 104px 留给按钮行，顶部 26px 留给标题条。
   ctx.save();
   ctx.beginPath();
-  ctx.rect(6, 26, w - 12, Math.max(40, h - 130));
+  // 会滚动的屏（图鉴/结算）内容要在标题条下面、关闭按钮上面裁剪，否则文字会压到标题上
+  const scrollable = _ovContentH(b) > h + 8;
+  const clipTop = scrollable ? Math.max(96, (b.__clipTop || 96)) : 26;
+  ctx.rect(6, clipTop, w - 12, Math.max(40, h - clipTop - (scrollable ? 104 : 130)));
   ctx.clip();
   for (const r of b.rects || []) {
     if (!r.id || !textIds.has(r.id)) continue;
     const t = String(elemText(_ov(r.id), '')).trim();
     if (!t) continue;
+    const sy = (b.__scroll || 0);
+    if (r.y + r.h < sy || r.y - sy > h) continue;   // 滚出视野的块跳过
     const fs = Math.max(9, Math.min(14, Math.round(r.h * 0.58)));
     ctx.font = fs + 'px sans-serif';
     ctx.fillStyle = '#cfd6e2';
@@ -2044,7 +2179,7 @@ function paintBakedGeneric(ctx, w, h, id, b) {
     // 裁到这块文本自己的矩形：结算屏正文比面板高，不裁会压到底部按钮上
     ctx.save();
     ctx.beginPath();
-    ctx.rect(r.x - 2, r.y - 2, r.w + 4, r.h + 4);
+    ctx.rect(r.x - 2, r.y - 2 - sy, r.w + 4, r.h + 4);
     ctx.clip();
     const lines = [];
     let cur = '';
@@ -2056,7 +2191,7 @@ function paintBakedGeneric(ctx, w, h, id, b) {
     }
     if (cur) lines.push(cur);
     const lh = Math.max(fs + 3, Math.round(r.h / Math.max(1, lines.length)));
-    const startY = r.y + Math.min(r.h / 2, lh / 2);
+    const startY = r.y - sy + Math.min(r.h / 2, lh / 2);
     for (let i = 0; i < lines.length && i < 6; i++) {
       if (i === 5 && (lines.length > 5 || cur)) {
         ctx.fillText(lines[i].slice(0, Math.max(2, lines[i].length - 1)) + '…', tx, startY + i * lh);
@@ -2072,6 +2207,17 @@ function paintBakedGeneric(ctx, w, h, id, b) {
 }
 
 // 通用浮层的点击：先按钮热区，再「点任意处」，最后返回 false 交给别的路由
+// 为烘焙屏登记可点热区：自测/fuzz 要能像玩家一样点到「关闭」这类按钮
+function _collectBakedHitboxes(b) {
+  _ovHitboxes = [];
+  for (const r of (b && b.rects) || []) {
+    if (!r || !r.id) continue;
+    const el = _ov(r.id);
+    if (!_elClickable(el)) continue;
+    _ovHitboxes.push({ id: r.id, x: r.x, y: r.y, w: r.w, h: r.h });
+  }
+}
+
 function routeGenericOverlay(x, y, cur) {
   for (const hb of _ovHitboxes) {
     if (x < hb.x || x > hb.x + hb.w || y < hb.y || y > hb.y + hb.h) continue;
@@ -2510,7 +2656,11 @@ setTimeout(() => {
 // ---------- 5. 热区读数（只给本地冒烟用）----------
 // 真机不需要；冒烟脚本靠它按「当前这屏真实热区」去点，而不是写死坐标——
 // 布局一改（多半是改了 CSS 又同步改 paintTitle），写死坐标的冒烟会假红或假绿。
-globalThis.__TM_HITBOXES__ = () => ({ title: _titleHitboxes, tower: _towerHitboxes, vow: _vowHitboxes });
+globalThis.__TM_HITBOXES__ = () => ({
+  title: _titleHitboxes, tower: _towerHitboxes, vow: _vowHitboxes,
+  // 通用浮层的按钮热区：自测/fuzz 要能像玩家一样「去点那个按钮」，而不是调 API
+  ov: (_ovHitboxes || []).map((h) => ({ id: h.id || '', dyn: h.dynId || '', x: h.x, y: h.y, w: h.w, h: h.h, label: h.label || '' })),
+});
 globalThis.__TM_BOARD__ = () => boardRect();
 globalThis.__TM_RESOLVE__ = (p) => shim.resolveAsset(p);
 globalThis.__TM_IMG__ = () => { const el = _ov('dlgPortrait'); const src = firstImgSrc(el); return { html: String((el && el.innerHTML) || '').slice(0, 60), src, hit: src ? !!(_imgCache[src] && _imgCache[src].ready) : false }; };

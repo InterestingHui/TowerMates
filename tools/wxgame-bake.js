@@ -194,8 +194,10 @@ const getJSON = (u) => new Promise((res, rej) => {
         const push = (el) => {
           const r = el.getBoundingClientRect();
           if (!r.width || !r.height) return;
+          // 顺手记下控件里的文字（设置页这类行的标签在 <span> 里，小游戏的 shim 读不到）
+          const txt = String(el.innerText || el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 24);
           out.push({ id: el.id, x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height),
-                     tag: el.tagName, cls: String(el.className || '') });
+                     tag: el.tagName, cls: String(el.className || ''), text: txt });
         };
         if (only) only.forEach((i) => { const el = document.getElementById(i); if (el) push(el); });
         else root.querySelectorAll('[id]').forEach(push);

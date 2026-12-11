@@ -7241,12 +7241,12 @@
           if (!isFiniteNum(p.exp) || p.exp < 0) p.exp = 0;
           if (!isFiniteNum(p.level)) p.level = 1;
           if (!isFiniteNum(p.steps)) p.steps = 0;
-          if (!isFiniteNum(p.maxHp) || p.maxHp <= 0) p.maxHp = Math.max(p.hp, 1e3);
           p.floor = Math.min(D.floors.length - 1, Math.max(0, Math.floor(p.floor)));
           p.steps = Math.max(0, Math.floor(p.steps));
           p.level = Math.max(1, Math.floor(p.level));
           p.hp = Math.round(p.hp);
-          p.maxHp = Math.max(p.hp, Math.round(p.maxHp));
+          if (!isFiniteNum(p.maxHp) || p.maxHp <= 0) p.maxHp = 1e3;
+          p.maxHp = Math.max(1, Math.round(p.maxHp));
           if (!p.flags || typeof p.flags !== "object") p.flags = {};
           const f = p.flags;
           if (!Array.isArray(f.rings)) f.rings = [];
@@ -9662,34 +9662,45 @@
             edge = "#161b23";
             deep = "#526277";
           }
-          const G = Math.max(1, TILE * 0.035);
-          const bx = px + G * 0.5, by = py + G * 0.5;
-          const bw = TILE - G, bh = TILE - G;
-          ctx.fillStyle = edge;
-          ctx.fillRect(px, py, TILE, TILE);
           ctx.fillStyle = deep;
-          ctx.fillRect(bx, by, bw, bh);
+          ctx.fillRect(px, py, TILE, TILE);
           ctx.fillStyle = face2;
-          ctx.fillRect(bx, by, bw, bh);
-          const bevel = Math.max(1.5, TILE * 0.075);
-          ctx.fillStyle = "rgba(255,255,255,0.14)";
-          ctx.fillRect(bx, by, bw, bevel);
-          ctx.fillStyle = "rgba(255,255,255,0.06)";
-          ctx.fillRect(bx, by, bevel, bh);
-          ctx.fillStyle = "rgba(0,0,0,0.34)";
-          ctx.fillRect(bx, by + bh - bevel, bw, bevel);
-          ctx.fillStyle = "rgba(0,0,0,0.22)";
-          ctx.fillRect(bx + bw - bevel, by, bevel, bh);
+          ctx.fillRect(px, py, TILE, TILE);
+          if (h % 3 === 0) {
+            ctx.fillStyle = "rgba(255,255,255,0.022)";
+            ctx.fillRect(px, py, TILE, TILE);
+          } else if (h % 3 === 1) {
+            ctx.fillStyle = "rgba(0,0,0,0.055)";
+            ctx.fillRect(px, py, TILE, TILE);
+          }
+          ctx.fillStyle = "rgba(255,255,255,0.095)";
+          ctx.fillRect(px, py, TILE, Math.max(1.5, TILE * 0.05));
+          const seams = mat === "iron" || mat === "cut" ? [0.4] : [0.34, 0.67];
+          const seamH = Math.max(1.2, TILE * 0.038);
+          for (let i = 0; i < seams.length; i++) {
+            const sy = py + TILE * seams[i];
+            const gapAt = 0.12 + (h >> i * 3) % 7 * 0.105;
+            const gapW = 0.17;
+            ctx.fillStyle = "rgba(0,0,0,0.46)";
+            ctx.fillRect(px, sy, TILE * gapAt, seamH);
+            ctx.fillRect(px + TILE * (gapAt + gapW), sy, TILE * (1 - gapAt - gapW), seamH);
+            ctx.fillStyle = "rgba(255,255,255,0.045)";
+            ctx.fillRect(px, sy + seamH, TILE, 1);
+            const rowTop = i === 0 ? py + Math.max(1.5, TILE * 0.05) : py + TILE * seams[i - 1] + seamH;
+            ctx.fillStyle = "rgba(0,0,0,0.40)";
+            ctx.fillRect(px + TILE * gapAt, rowTop, Math.max(1, TILE * 0.032), sy - rowTop);
+          }
+          ctx.save();
+          ctx.globalAlpha = 0.38;
+          ctx.fillStyle = edge;
+          ctx.fillRect(px, py + TILE * 0.94, TILE, TILE * 0.06);
+          ctx.restore();
           if (mat === "iron") {
-            const seamY = h % 2 === 0 ? by + bh * 0.34 : by + bh * 0.66;
-            ctx.fillStyle = "rgba(0,0,0,0.4)";
-            ctx.fillRect(bx, seamY, bw, Math.max(1, TILE * 0.03));
-            ctx.fillStyle = "rgba(255,235,205,0.07)";
-            ctx.fillRect(bx, seamY + Math.max(1, TILE * 0.03), bw, 1);
+            const sy = py + TILE * 0.4;
             ctx.fillStyle = "rgba(16, 12, 9, 0.8)";
             [0.16, 0.84].forEach((rx) => {
               ctx.beginPath();
-              ctx.arc(bx + bw * rx, seamY + TILE * 0.015, Math.max(1, TILE * 0.035), 0, Math.PI * 2);
+              ctx.arc(px + TILE * rx, sy + seamH, Math.max(1, TILE * 0.035), 0, Math.PI * 2);
               ctx.fill();
             });
             if (h % 3 === 0) {
@@ -9697,50 +9708,50 @@
               rg.addColorStop(0, "rgba(196, 112, 52, 0.2)");
               rg.addColorStop(1, "rgba(196, 112, 52, 0)");
               ctx.fillStyle = rg;
-              ctx.fillRect(bx, by, bw, bh);
+              ctx.fillRect(px, py, TILE, TILE);
             }
           } else if (mat === "soot") {
             ctx.fillStyle = "rgba(150, 140, 190, 0.06)";
-            ctx.fillRect(bx, by, bw, bh * 0.4);
+            ctx.fillRect(px, py, TILE, TILE * 0.4);
             if (h % 5 === 0) {
               ctx.fillStyle = "rgba(255, 96, 48, 0.15)";
-              ctx.fillRect(bx + bw * 0.2, by + bh * 0.68, bw * 0.4, 1.5);
+              ctx.fillRect(px + TILE * 0.2, py + TILE * 0.68, TILE * 0.4, 1.5);
             }
           } else if (mat === "cut") {
             ctx.fillStyle = "rgba(190, 225, 255, 0.1)";
-            ctx.fillRect(bx, by + bevel, bw, 1.5);
+            ctx.fillRect(px, py + TILE * 0.4 + seamH, TILE, 1.5);
           }
           const crackChance = mat === "charred" || mat === "soot" ? 0.55 : mat === "wet" ? 0.18 : mat === "iron" ? 0.1 : mat === "cut" ? 0.06 : 0.13;
           if (h % 100 / 100 < crackChance) {
             ctx.strokeStyle = mat === "charred" || mat === "soot" ? "rgba(255,120,60,0.18)" : "rgba(0,0,0,0.42)";
             ctx.lineWidth = 1;
             ctx.beginPath();
-            const sx = bx + bw * (0.22 + h % 5 * 0.09);
-            ctx.moveTo(sx, by + bevel);
-            ctx.lineTo(sx + bw * 0.13, by + bh * 0.4);
-            ctx.lineTo(sx - bw * 0.04, by + bh * 0.58);
-            ctx.lineTo(sx + bw * 0.1, by + bh - bevel);
+            const sx = px + TILE * (0.22 + h % 5 * 0.09);
+            ctx.moveTo(sx, py + TILE * 0.08);
+            ctx.lineTo(sx + TILE * 0.13, py + TILE * 0.4);
+            ctx.lineTo(sx - TILE * 0.04, py + TILE * 0.58);
+            ctx.lineTo(sx + TILE * 0.1, py + TILE * 0.92);
             ctx.stroke();
           }
           if (mat === "wet") {
-            const wg = ctx.createLinearGradient(bx, by, bx + bw, by + bh);
+            const wg = ctx.createLinearGradient(px, py, px + TILE, py + TILE);
             wg.addColorStop(0, "rgba(120,170,220,0.09)");
             wg.addColorStop(0.42, "rgba(120,170,220,0.02)");
             wg.addColorStop(1, "rgba(0,0,0,0.24)");
             ctx.fillStyle = wg;
-            ctx.fillRect(bx, by, bw, bh);
+            ctx.fillRect(px, py, TILE, TILE);
             if (h % 9 === 0) {
               ctx.strokeStyle = "rgba(150,200,255,0.18)";
               ctx.beginPath();
-              ctx.moveTo(bx + bw * (0.3 + h % 4 * 0.1), by + bh * 0.12);
-              ctx.lineTo(bx + bw * (0.34 + h % 4 * 0.1), by + bh * 0.5);
+              ctx.moveTo(px + TILE * (0.3 + h % 4 * 0.1), py + TILE * 0.12);
+              ctx.lineTo(px + TILE * (0.34 + h % 4 * 0.1), py + TILE * 0.5);
               ctx.stroke();
             }
           }
           if ((mat === "charred" || mat === "soot") && h % 13 === 0) {
             ctx.fillStyle = "rgba(255,110,50,0.16)";
             ctx.beginPath();
-            ctx.arc(bx + bw * 0.5, by + bh * 0.58, bw * 0.08, 0, Math.PI * 2);
+            ctx.arc(px + TILE * 0.5, py + TILE * 0.58, TILE * 0.08, 0, Math.PI * 2);
             ctx.fill();
           }
         }
@@ -15301,14 +15312,12 @@
           const p = el.warnPill;
           if (!p) return;
           const now = performance.now();
-          const join = p.classList.contains("show") && now - warnAt < 320 && warnText;
-          const text = join ? `${warnText} \xB7 ${msg}` : msg;
-          renderRich(p, text);
-          if (tone === "info") p.classList.add("info");
-          else if (!join) p.classList.remove("info");
+          if (warnText === msg && now - warnAt < 150) return;
+          renderRich(p, msg);
+          p.classList.toggle("info", tone === "info");
           p.classList.add("show");
           warnAt = now;
-          warnText = text;
+          warnText = msg;
           clearTimeout(warnTimer);
           const dur = ms ? hintMs(ms) : readMs(p.textContent);
           warnTimer = setTimeout(() => {
@@ -18461,8 +18470,8 @@
             const goal = pendingChain || (walking ? walkGoal : null);
             let txt = "";
             if (goal && typeof Engine2.pathChain === "function") {
-              const r = Engine2.pathChain(goal.x, goal.y);
-              if (r && r.path && r.path.length) txt = chainTag(r.path, true) || "";
+              const p = Engine2.pathChain(goal.x, goal.y);
+              if (p && p.length) txt = chainTag(p, true) || "";
             }
             note.textContent = txt;
             note.hidden = !txt;
@@ -20063,8 +20072,8 @@
               const t = D.towers.find((x) => x.id === b.dataset.id);
               if (b.dataset.st === "locked") {
                 const msg = t ? towerLockMsg(t) : "\u8FD9\u5EA7\u5854\u8FD8\u6CA1\u5F00";
-                denyCard(b);
                 Sound.play("lock");
+                denyCard(b);
                 warn(msg);
                 log(msg, "warn");
                 return;
