@@ -137,7 +137,7 @@
 | 自动@13:19 | [已收·含部署] ①三处「状态变了字没变」：收层窗提示行改「打完了 · 点击继续」/ 三选一卡面 2s→0.75s 不再是移动靶 / 今日一塔空态「这座塔零点就换掉」改「这一套」（塔是自选的）+ 加练社交 ②同轮第 2 段：断供预告「最近的秤在下面两层」＝谎（第 40 层自己就有秤）⇒ 落点改 `View.drySupplyStallLine(现算)` + 加练游戏性 | 13:5x | js/{view,main,daily,story}.js / css/style.css / tools/code-test.js / PROGRESS.md |
 | 自动@17:00 | [已收·谨慎·零部署] 加练游戏性：体量档第 4 档饱和（11/44 层 tier3 内极差 ≥1.4×，44 层决战 260/420/560 同档；注释血量分布 2~260 已改 4~630）+ 变体4 自检（体量档六面：缓存键够用/缺表落 0 档/8 张并行值表是唯一结构险）+ 闸门 9 条（值表等长·阈值递增·每档有怪·顶档非天花板；三刀变异验红） | 17:1x | tools/code-test.js / js/render.js（注释）/ PROGRESS.md |
 | 自动@15:00 | [已收·谨慎·零部署] 加练社交：三端「把这一局发出去」出口盘点（H5 三条都真 / APK 复制出的链接是 `https://localhost/…` 且缺 sharecode＝假承诺 / 小游戏 `shareAppMessage` 全目录 0 次）+ 变体3 收敛（未完成 125→121、已收 245→249；结案楼梯口 2 条 + wxwire 2 条，清掉台账唯一那条**假阻断**「换尺度没换存档版本」）| 15:07 | PROGRESS.md |
-| 自动@22:00 | [已收·小游戏已发 0.5.24] 小游戏首屏补 `brokenSaveHint`（押后两轮的 P1，含 320 折行/孤字回收/避开版本号）+ 抓到「灰字折行按元素在判并存」的假提示 + 版本号三处各写一遍收成 `version.json` 单源 | 23:0x | wechat/wxgame/src/{main-entry.js,version.json,_gen-ver.js} / wechat/wxgame/bundle.js / wechat/ci/upload-game.js / js/main.js / tools/{code-test.js,wxgame-shot.js,wxgame-shot.html,wxgame-shot/mock.js} / PROGRESS.md |
+| 自动@22:00 | [已收·两段·小游戏 0.5.24→0.5.25 / APK `99610a7ec0` 已发] ①小游戏首屏补 `brokenSaveHint`（押后两轮的 P1，含 320 折行/孤字回收/避开版本号）+ 抓到「灰字折行按元素在判并存」的假提示 + 版本号三处各写一遍收成 `version.json` 单源 ②APK「复制挑战链接」复制出 `https://localhost/`（对方打不开且缺 sharecode）⇒ 宿主不能发链接就改发码 | 22:2x | wechat/wxgame/src/{main-entry.js,version.json,_gen-ver.js} / wechat/wxgame/bundle.js / wechat/ci/upload-game.js / js/{main,view}.js / tools/{code-test.js,wxgame-shot.js,wxgame-shot.html,wxgame-shot/mock.js} / publish/** / PROGRESS.md |
 
 
 
