@@ -71,6 +71,11 @@ v0.1.8 起三屏都已按 `css/style.css` 的 `.ts-*` / `.tw-card` / `.vow-card`
 > 只要 `js/*.js` 或 `index.html` 的 mtime 比 `wechat/wxgame/bundle.js` 新，就必须重跑 ①——
 > 否则上传的是上一版代码（v0.1.6 就踩过：bundle 停在 18:38，源码已到 20:21）。
 
+> **改过 `assets/**` 就先跑同源核对**：`node tools/wxgame-assets-sync.js`（退出码 1 = 有图没转）。
+> 分包里的 `.png/.jpg` 不会跟着 `assets/` 自动更新，而 `.webp` 会被微信上传器裁掉 ⇒ 忘了转就是「图还是旧的」。
+> 这条已经踩过三次（12-08 tome / 12-11 精灵 7 张 / 12-11 两屏 CG），三次都是人眼发现的。`--pixels` 附带像素差，
+> 用来判断「是二次导出还是真换图」；白名单里两张是 H5 专用（`og:image`、≥700px 宽屏封面），报「缺同名」不算错。
+
 ```bash
 # ① 构建：读 TowerMates 最新源码 → 打 bundle.js + ids.js
 node D:/lhui/TowerMates/wechat/wxgame/src/build.js
@@ -83,7 +88,7 @@ node D:/lhui/TowerMates/wechat/ci/preview.js
 # 产物：D:/lhui/TowerMates/wechat/ci/preview-qr.png → 弹给用户扫
 ```
 
-**典型发版循环**：改代码 → `build.js` → 本地冒烟（见 §3）→ `upload-game.js` → `preview.js` → 把 png 弹给用户扫。
+**典型发版循环**：改代码 → （动过图则 `wxgame-assets-sync.js` → `wxgame-img-convert.js`）→ `build.js` → 本地冒烟（见 §3）→ `upload-game.js` → `preview.js` → 把 png 弹给用户扫。
 
 **版本号**：`upload-game.js` 与 `preview.js` 里的 `version` 字段，每次发版同步递增（0.1.x）。
 体验版列表在后台「版本管理与发布→开发版本」，保留最新若干条。
