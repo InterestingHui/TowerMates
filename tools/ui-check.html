@@ -2137,7 +2137,9 @@ async function run() {
           var dlgW = d.getElementById('dialogOverlay');
           dlgW.classList.remove('show');
           w.__tm.act(from.dx, from.dy);
-          out.wardGot = sW.flags.relic_ward === true;
+          // 2026-12-11 遗物可叠之后 flags 存的是**层数**（数字），不是 true；读口径统一走 relicCount
+          out.wardGot = (w.Engine && w.Engine.relicCount ? w.Engine.relicCount('ward') : 0) > 0
+            || sW.flags.relic_ward === true;
           out.wardStepped = sW.x === wardAt.x && sW.y === wardAt.y;
           out.wardDialog = dlgW.classList.contains('show');
           // 打字机是按字往 dlgText 里写的，同一时刻读到的可能是半句：

@@ -2035,7 +2035,8 @@ function paintAltarSelf(ctx, w, h, b) {
   ctx.fillText('祭 坛', w / 2, 52);
   ctx.fillStyle = 'rgba(200,210,225,0.65)';
   ctx.font = '12px sans-serif';
-  ctx.fillText('只能带走一件', w / 2, 74);
+  // 2026-12-11 遗物可叠：同件再拿一层（H5 的祭坛说明也写了同一句，两边不许各说一套）
+  ctx.fillText('只能带走一件 · 同一件再拿一次，效果叠一层', w / 2, 74);
 
   const host = _ov('altarCards');
   const keys = host && host._dynChildren ? Array.from(host._dynChildren.keys()) : [];
@@ -2054,6 +2055,9 @@ function paintAltarSelf(ctx, w, h, b) {
     const emoji = (raw.match(/ac-emoji[^>]*>([^<]*)/) || [, ''])[1].trim();
     const name = (raw.match(/ac-name[^>]*>([^<]*)/) || [, ''])[1].trim() || ('选项 ' + (i + 1));
     const desc = (raw.match(/ac-desc[^>]*>([^<]*)/) || [, ''])[1].trim();
+    // 已有层数（2026-12-11 遗物可叠）：H5 卡面那颗「已 N 层 · 再拿一层」小药丸，
+    // 小游戏这边得手画一遍——DOM 的 span 不会被烘焙进 canvas
+    const have = (raw.match(/ac-have[^>]*>([^<]*)/) || [, ''])[1].trim();
     const y = top + i * (ch + gap);
 
     ctx.fillStyle = 'rgba(255,255,255,0.05)';
@@ -2066,15 +2070,28 @@ function paintAltarSelf(ctx, w, h, b) {
     ctx.font = '600 15px sans-serif';
     ctx.fillText((emoji ? emoji + ' ' : '') + name, pad + 14, y + 26);
 
-    // 说明按真实字宽换行（最多 3 行）
+    // 说明按真实字宽换行（最多 3 行；有层数药丸时下沿让出 22px，别压上去）
+    const descBottom = have ? y + ch - 30 : y + ch - 8;
     ctx.fillStyle = 'rgba(210,220,232,0.82)';
     ctx.font = '12px sans-serif';
     let line = '', ly = y + 46;
     for (const ch2 of desc) {
-      if (ctx.measureText(line + ch2).width > w - pad * 2 - 28) { ctx.fillText(line, pad + 14, ly); line = ch2; ly += 16; if (ly > y + ch - 8) break; }
+      if (ctx.measureText(line + ch2).width > w - pad * 2 - 28) { ctx.fillText(line, pad + 14, ly); line = ch2; ly += 16; if (ly > descBottom) break; }
       else line += ch2;
     }
-    if (line && ly <= y + ch - 8) ctx.fillText(line, pad + 14, ly);
+    if (line && ly <= descBottom) ctx.fillText(line, pad + 14, ly);
+
+    if (have) {
+      ctx.font = '700 11px sans-serif';
+      const tw = ctx.measureText(have).width + 14;
+      const bx = pad + 12, by = y + ch - 23;
+      ctx.fillStyle = 'rgba(185,143,53,0.18)';
+      _roundRect(ctx, bx, by, tw, 16, 8); ctx.fill();
+      ctx.strokeStyle = 'rgba(232,196,106,0.5)';
+      _roundRect(ctx, bx + 0.5, by + 0.5, tw - 1, 15, 8); ctx.stroke();
+      ctx.fillStyle = '#ffdf9a';
+      ctx.fillText(have, bx + 7, by + 12);
+    }
 
     const cardId = (raw.match(/data-id="([^"]*)"/) || [, ''])[1];
     _ovHitboxes.push({ dyn: keys[i], container: host, id2: cardId, x: pad, y, w: w - pad * 2, h: ch });

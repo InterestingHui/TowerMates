@@ -211,7 +211,10 @@ window.GAME_DATA = (function () {
     // 灰齿防 48 是全塔第一堵硬墙（裸誓 ≈0 伤过关不可能，逼训练取舍），
     // 钟齿 280/112/88 考「钟塔末段攻防和有没有凑到 200」。
     7: {
-      name: '锈齿', emoji: '⚙️', hp: 60, atk: 26, def: 16, gold: 20, exp: 14, boss: true, kind: '构',
+      // **2026-12-11 19:5x**：60/26/16 → 45/22/14。玩家打完第 5 层小怪约剩 23 血（血池 52），
+      // 原值要 7 回合 × 8 伤 = 56 ⇒ 必死；现值 5 回合 × 4 伤 = 20，剩 3 血出门——
+      // 章末仍是最紧的一笔账，但「血换钥匙的取舍」有了可算的答案。
+      name: '锈齿', emoji: '⚙️', hp: 45, atk: 22, def: 14, gold: 20, exp: 14, boss: true, kind: '构',
       tower: 'rust', title: '锈塔 · 第一座 · 啮合', epithet: '啮合', story: 'bossRust', after: 'afterRust',
       defeat: '锈齿散成一地铁锈。门框空着，风穿过去。',
       midLines: [
@@ -458,7 +461,10 @@ window.GAME_DATA = (function () {
       // 2026-12-08 用户：「一登场就满血，出门却必经血包、又肯定喝不了——很奇怪」。
       // 开局带 2 点微伤：血包不再是摆设，第一瓶红药（+4）真的喝得掉一半；
       // 塔内换塔仍是整血重来（那是「新的一座塔」的仪式感，不是出门第一步）。
-      start: { hp: 10, maxHp: 12, atk: 1, def: 1 },
+      // **2026-12-11 19:5x 血池 10→22、攻 1→2**（用户「难度加大」）：10 血 × 1 攻是
+      // 「必挨 4 次、只能掉 10 伤」的死约束 ⇒ 怪的 atk 被锁在 2 ⇒ 玩家一升防就永久无敌。
+      // 血厚 + 攻 2（每只小怪 2–3 回合）才让「怪的 atk 高于你的 def」成立，伤害才有意义。
+      start: { hp: 22, maxHp: 22, atk: 2, def: 1 },
       // 新手塔的经验按 ×2.5 结算：让「每 2~3 只怪升一级」的节奏在 5 层里走完
       // （塔内独立成长，这个乘区不出这座塔）。
       expMul: 2.5,
@@ -524,15 +530,44 @@ window.GAME_DATA = (function () {
     ']': { main: { hp: 390, atk: 38, def: 57 } },
     '_': { main: { hp: 630, atk: 122, def: 66 } },
   };
+  // ---------- 塔内层段（2026-12-11 19:5x 用户报「拿完第二层道具，后面好几层连带第一层都无伤」） ----------
+  // 病根：玩家 def 每层涨 3–4（宝石 + 升级），而同一只怪的 atk 是**一辈子一个值**——
+  // 锈鼠 atk 2，玩家 def 到 2 就永远免疫。全图实测 84% 的战斗零伤（42 层里 39 层超标）。
+  // 处置：同字符在**塔内不同层段**取不同数值（整数，不带小数倍率、不带隐藏系数）——
+  // 图鉴/战前面板/连击预估读的都是 monAt → 玩家看到的永远是那一层的真值，仍可心算。
+  // 表形：{ 塔id: { 字符: [[塔内层号上限, {hp?,atk?,def?}], ...] } }，按层号从上往下取第一个命中段。
+  const FLOOR_TUNING = {
+    rust: {
+      // 起手 1/1/22（原 10 血太薄：挨 4 次就死 ⇒ 怪 atk 只能压到 2 ⇒ 一升防就永久无敌）
+      // 段值按 sim 实测的**逐层玩家 def**推：层1 1→4 / 层2 4→8 / 层3 8→11 / 层4 11→15 / 层5 15→19，
+      // 怪 atk 一律压在「该层玩家 def + 2~4」，深一层抬一档。同名字在深处更狠是塔养出来的，
+      // 图鉴/战前面板按层号显示真值（^ 在钟塔 48 攻、主塔 90 攻，同一套先例）。
+      t: [[1, { hp: 5, atk: 5 }], [2, { hp: 10, atk: 11 }], [3, { hp: 12, atk: 13 }],
+        [4, { hp: 16, atk: 17 }], [5, { hp: 20, atk: 20 }]],
+      i: [[1, { hp: 9, atk: 6, def: 1 }], [2, { hp: 14, atk: 12, def: 2 }], [3, { hp: 18, atk: 14, def: 3 }],
+        [4, { hp: 22, atk: 18, def: 4 }], [5, { hp: 26, atk: 21, def: 5 }]],
+      z: [[3, { hp: 20, atk: 15, def: 5 }], [4, { hp: 26, atk: 19, def: 6 }], [5, { hp: 32, atk: 22, def: 7 }]],
+    },
+  };
   // 「这一层看到的这只怪」的数值：floor 传 0 基层索引；不确定时传当前层。
   // 没有 tuning 的怪（绝大多数）直接返回表值——返回的是 monsters[ch] 本体，调用方零改动。
   function monAt(ch, floor) {
     const m = monsters[ch];
     if (!m) return m;
+    let v = m;
     const t = TOWER_TUNING[ch];
-    if (!t) return m;
-    const towerId = floor != null ? towerOf(floor).id : 'bell';
-    return (t[towerId] || t.bell || m) && Object.assign({}, m, t[towerId] || t.bell || {});
+    if (t && floor != null) {
+      const id = towerOf(floor).id;
+      const patch = t[id] || t.bell;
+      if (patch) v = Object.assign({}, m, patch);
+    }
+    const ft = floor != null ? FLOOR_TUNING[towerOf(floor).id] : null;
+    if (ft && ft[ch]) {
+      const no = floorNo(floor);
+      const seg = ft[ch].find((s) => no <= s[0]);
+      if (seg) v = Object.assign({}, v, seg[1]);
+    }
+    return v;
   }
 
   const floorNo = (floor) => {

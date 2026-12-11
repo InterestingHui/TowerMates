@@ -368,18 +368,18 @@ html.fx-low body.booting #btnContinue .ts-btn-label::before { animation: none; o
   55% { transform: scale(1.18); box-shadow: 0 0 18px rgba(232, 196, 106, 0.6); }
   100% { transform: scale(1); box-shadow: 0 0 10px rgba(232, 196, 106, 0.14); }
 }
-/* 遗物层数角标（2026-12-11 遗物可叠）：chip 只有 20px，第二行字放不下，
-   层数就压在右下角那颗小圆牌上。数字 8px 是 20px 格里还能读清的下限；
-   底色要实（棋盘顶栏半透明会让 8px 白字糊成一团）。 */
+/* 遗物层数（2026-12-11 遗物可叠）：chip 宽 20px、一行最多九件，**宽度不能再涨**——
+   试过「图标右边跟 ×N」，320 宽、12 件全叠时整行从 2 行涨到 3 行，顶栏连带往下挤。
+   所以层数压在右下角的小圆牌上，牌心落在格子边上（只压掉 emoji 一格角，不遮形状）。 */
 .relic { position: relative; }
-.relic-n {
-  position: absolute; right: -3px; bottom: -3px;
-  min-width: 11px; padding: 0 2px;
-  font-size: 8px; font-weight: 800; line-height: 11px; height: 11px;
-  text-align: center; font-style: normal;
+.relic .relic-n {
+  position: absolute; right: -3px; bottom: -2px; z-index: 1;
+  min-width: 11px; height: 11px; padding: 0 2px;
+  font-style: normal; text-align: center;
+  font-size: 8px; font-weight: 800; line-height: 11px; letter-spacing: -0.2px;
   color: var(--gold2);
-  background: rgba(18, 14, 9, 0.94);
-  border: 1px solid rgba(185, 143, 53, 0.55);
+  background: rgba(16, 12, 8, 0.96);
+  border: 1px solid rgba(185, 143, 53, 0.6);
   border-radius: 6px;
 }
 

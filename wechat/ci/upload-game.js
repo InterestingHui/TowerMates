@@ -13,8 +13,8 @@ const project = new ci.Project({
   try {
     const result = await ci.upload({
       project,
-      version: '0.5.19',
-      desc: '体量档改为层内三分位 + 非等比体型（瘦高个/矮壮个）',
+      version: '0.5.21',
+      desc: '遗物可以叠加：祭坛同件再拿一层，顶栏显示层数（盾−12%/层、灯芯2%/层…）',
       // ignoreUploadUnusedFiles:false —— 默认会把「代码没直接引用」的图片全裁掉
       // （CG/小人位图是运行时按字符串拼路径加载的，CI 分析不出来，裁掉就整包没图）
       setting: { es6: true, minify: true, ignoreUploadUnusedFiles: false },

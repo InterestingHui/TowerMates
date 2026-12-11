@@ -1649,10 +1649,13 @@
     el.relicRow.innerHTML = owned.map((id) => {
       const r = D.relics[id];
       const n = Engine.relicCount(id);
-      // 层数写成角标（2 / 3）：顶栏只有一格宽，不能再给它开一列
-      const badge = n > 1 ? `<i class="relic-n">${n}</i>` : '';
+      // 层数写在图标右边（2026-12-11）：压在图标右下角会把那颗 emoji 挡掉一角，
+      // 一行九件遗物时读起来像缺了一块——加宽半格反而更省地方也更清楚。
+      // 层数写成右下角小圆牌里的「×N」（2026-12-11）：chip 宽度不许涨，
+      // 涨一格就会在 320 宽、九件遗物那一档把顶栏挤出一行（实测 2 行 → 3 行）。
+      const badge = n > 1 ? `<i class="relic-n">×${n}</i>` : '';
       const tip = r.desc + (n > 1 ? `（已 ${n} 层）` : '');
-      return `<span class="relic on" data-relic="${id}" title="${r.name}：${tip}">${r.emoji}${badge}</span>`;
+      return `<span class="relic on${n > 1 ? ' stack' : ''}" data-relic="${id}" title="${r.name}：${tip}">${r.emoji}${badge}</span>`;
     }).join('');
     const gateChip = el.relicRow.querySelector('.relic[data-relic="gate"]');
     if (gateChip) gateChip.addEventListener('click', openGate);

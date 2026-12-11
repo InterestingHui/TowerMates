@@ -490,6 +490,10 @@
     // 与货架下那行 farmLine 同一个源，不许各算一次。
     const farmLeft = typeof fx.floorsLeft === 'function' ? fx.floorsLeft() : 0;
     const rows = rowsIn.map((item) => {      const owned = !!fx.owned(item);
+      // 2026-12-11 遗物可叠：能叠的货「买过」不再是死路——再买一次是加一层。
+      // 卡面要报清已有几层，否则那句旧文案「再买不会更强」会当场变成假话。
+      const stackN = (item.relic && fx.relicCount) ? (fx.relicCount(item.relic) || 0) : 0;
+      const stackable = !!(item.relic && fx.isStack && fx.isStack(item));
       // 铁壁 / 苦行 / 无名三条誓约不能格挡：盾谱置灰，别让人白花钱
       const forbidden = !!(item.block && fx.forbidsBlock());
       const price = fx.price(item);
@@ -523,7 +527,9 @@
         emoji: item.emoji || '',
         name: item.name || '',
         tags: []
-          .concat(item.once ? [{ text: '唯一', cls: '' }] : [])
+          // 「唯一」只对拿不了第二件的货成立（镜/盘）：能叠的货再买一次是有用的
+          .concat(item.once && !stackable ? [{ text: '唯一', cls: '' }] : [])
+          .concat(stackN ? [{ text: `已 ${stackN} 层`, cls: 'deal' }] : [])
           .concat(item.id === dealId ? [{ text: '让价', cls: 'deal' }] : []),
         price,
         gap,
@@ -1401,14 +1407,19 @@
   // ——本作的身份是「全明码」，这条不能只靠写的人记性。
 
   // 前四层是「八个人的行李」，第 5 层起换成另一堆（引擎侧同一个 `s.floor >= 4` 分界）
-  const ALTAR_DESC_EARLY = '八个人留下的东西堆在墙角：卷刃的剑、干粮、泡烂的账册。<br>你只能带走一件。';
-  const ALTAR_DESC_LATE = '这一堆还没人动过：一双铁腕、半瓶灯油、一本没写完的账。<br>你只能带走一件。';
+  const ALTAR_DESC_EARLY = '八个人留下的东西堆在墙角：卷刃的剑、干粮、泡烂的账册。<br>你只能带走一件；同一件再拿一次，效果叠一层。';
+  const ALTAR_DESC_LATE = '这一堆还没人动过：一双铁腕、半瓶灯油、一本没写完的账。<br>你只能带走一件；同一件再拿一次，效果叠一层。';
   const ALTAR_EMPTY = '行李里已经空了，只剩灰。';
   function altarModel(input) {
     const o = input || {};
     const relics = o.relics || {};
+    const counts = o.counts || {};
     const cards = (o.choices || []).filter((id) => relics[id]).map((id) => ({
       id, emoji: relics[id].emoji, name: relics[id].name, desc: relics[id].desc,
+      // 已有层数（2026-12-11 遗物可叠）：卡面据此写「已 N 层 · 再拿一层」，
+      // 叠不起来的（stack 为假）也照实报——它们本就不该出现在同一张堆里两次
+      have: counts[id] || 0,
+      stack: !!relics[id].stack,
     }));
     return {
       desc: (o.floor || 0) >= 4 ? ALTAR_DESC_LATE : ALTAR_DESC_EARLY,

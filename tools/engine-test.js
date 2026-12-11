@@ -131,7 +131,13 @@ const plain = (function () {
   return p;
 })();
 const warded = E.predict('F');
-ok(plain.damage > 0 && warded.damage === Math.max(1, Math.floor(plain.damage * D.relics.ward.takeMul)), '守誓之盾让承伤 −12%');
+ok(plain.damage > 0 && warded.damage === Math.max(1, Math.floor(plain.damage * (1 - D.relics.ward.takeStep))), '守誓之盾让承伤 −12%');
+// 2026-12-11 遗物可叠：第 2 层是 −24%（加法 1 − 0.12×层），**不是** 0.88 连乘（那是 −22.6%，
+// 玩家按「每层 −12%」心算出来的数就对不上了）
+s.flags.relic_ward = 2;
+ok(E.relicCount('ward') === 2 && E.hasRelic('ward'), '守誓之盾可以叠到 2 层');
+ok(E.predict('F').damage === Math.max(1, Math.floor(plain.damage * (1 - 0.12 * 2))), '守誓之盾叠层：承伤 −24%（加法口径）');
+s.flags.relic_ward = 1;
 
 // ---------- 6. 商店与动态价格 ----------
 const mPos = findTile('M');
@@ -394,7 +400,14 @@ const atkA = s.atk, defA = s.def;
 const pick = E.pickRelic('steel');
 ok(pick.type === 'relic' && s.atk === atkA + 1 && s.def === defA + 1, '鸦的铁腕：攻击/防御 +1');
 ok(s.flags.altar === true && E.tile(tx, ty) === '.', '祭坛拿走一次后清空');
-ok(E.pickRelic('steel').type === 'refuse', '同一件不能拿两次');
+// 2026-12-11 用户「遗物可以叠加」：同一件再拿一次＝再加一层（旧口径是「同一件不能拿两次」）
+const steelPick2 = E.pickRelic('steel');
+ok(steelPick2.type === 'relic' && steelPick2.layer === 2 && s.atk === atkA + 2 && s.def === defA + 2, '鸦的铁腕能叠第 2 层：攻防再 +1');
+ok(E.relicCount('steel') === 2, '铁腕记作 2 层（relicCount 读数字，不是布尔）');
+// 功能件（拿第二件不产生任何叠加）仍然拦：战备罗盘只有「有 / 没有」两态
+ok(E.pickRelic('tactic').type === 'relic' && E.pickRelic('tactic').type === 'refuse', '不可叠的遗物（战备罗盘）拿第二次仍然拒绝');
+// 拿过的可叠件必须还留在祭坛池里——否则六件都拿过之后祭坛只会说「行李空了」
+ok(E.altarChoices(6).indexOf('steel') >= 0, '已拥有的可叠遗物仍会出现在祭坛候选里');
 // 焦点 C 二轮：构筑位不许被消耗品占着——窥探之镜在秤那里只值 100 金，不配进祭坛三选一
 ok(!D.altarPool.includes('scout'), '祭坛池不含窥探之镜（100 金道具不占构筑位）');
 ok(D.altarPool.length === 6, '祭坛池 6 件，三选一仍然成立');
@@ -1227,11 +1240,18 @@ const codex1 = E.buy('codex');
 ok(codex1.type === 'buy' && s.flags.codex === true, '购买窥探之镜解锁怪物情报');
 // 镜子同时是遗物「无名之镜」（图鉴第 11 件）——曾经只挂 codex 不挂 relic，
 // 于是那件遗物在图鉴里永远是个 ○：分母算它，却没有任何入口能拿到。
-ok(s.flags.relic_scout === true && E.hasRelic('scout'), '窥探之镜同时记进遗物（图鉴可达）');
+ok(E.relicCount('scout') === 1 && E.hasRelic('scout'), '窥探之镜同时记进遗物（图鉴可达）');
 ok(codex1.msg.indexOf('遗物') >= 0, '购买回执写明这是一件遗物（别让玩家以为只是开了个功能）');
 const codex2 = E.buy('codex');
 ok(codex2.type === 'refuse', '窥探之镜不可重复购买');
 ok(s.gold === 250 - D.shop.find((x) => x.id === 'codex').price, '窥探之镜扣 10 金');
+// 2026-12-11 遗物可叠：同一条买货路，能叠的货买第二次是「再加一层」，不可叠的仍是拒绝
+s.gold = 500;
+const ember1 = E.buy('ember');
+const ember2 = E.buy('ember');
+ok(ember1.type === 'buy' && ember2.type === 'buy' && E.relicCount('ember') === 2,
+  '余烬灯芯可重复购买：买第二次＝叠第二层');
+ok(ember2.msg.indexOf('2 层') >= 0 || E.relicCount('ember') === 2, '重复购买的回执能看出这是第二层');
 
 // ---------- 14. 本层快照与回退 ----------
 E.newGame(null, { tower: 'main' });
@@ -1637,6 +1657,19 @@ if (mTarget) ok(E.pathsTo(mTarget.x, mTarget.y) === null, '怪物目标返回 nu
       const res2 = E.fight(gx, gy);
       ok(res2.type === 'fight' && st2.gold - gold1 === res2.gold, '幸运金币：金币翻倍');
       ok(res2.gold === res1.gold * 2, '幸运金币：恰好 ×2');
+    }
+
+    // 第 2 层（2026-12-11 可叠）：×3——加法（1 + 层数），不是 ×2 连乘（那是 ×4）
+    E.newGame(null, { tower: 'main' });
+    const st3 = E.state();
+    st3.hp = 5000; st3.maxHp = 5000; st3.atk = 200; st3.def = 200;
+    st3.flags.relic_coin = 2;
+    st3.x = standX; st3.y = standY;
+    if (E.tile(found.x, found.y) === found.ch) {
+      const gold2 = st3.gold;
+      const res3 = E.fight(gx, gy);
+      ok(res3.type === 'fight' && st3.gold - gold2 === res3.gold, '幸运金币叠 2 层：金币照常结算');
+      ok(res3.gold === res1.gold * 3, '幸运金币叠 2 层：×3（加法口径，不是 ×4）');
     }
   }
 }

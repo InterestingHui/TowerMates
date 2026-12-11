@@ -709,7 +709,18 @@
     return m[y] ? m[y][x] : '#';
   };
   const setTile = (x, y, ch) => { s.maps[s.floor][y][x] = ch; };
-  const hasRelic = (id) => !!(s && s.flags && s.flags['relic_' + id]);
+  // 遗物层数（2026-12-11 用户「遗物可以叠加」）：flags 里存**数字**，老档的 true 一律当 1 层。
+  // 所有效果都读 relicCount，别再去读 flags 的真假——叠加之后「有没有」永远是对的，
+  // 「有几层」才是要用的那个数（盾 −12%/层、烬 2% 血/层…见 data.relics 的 stack）。
+  const relicCount = (id) => {
+    const v = s && s.flags && s.flags['relic_' + id];
+    if (!v) return 0;
+    if (v === true) return 1;
+    return typeof v === 'number' && v > 0 ? Math.floor(v) : 0;
+  };
+  const hasRelic = (id) => relicCount(id) > 0;
+  // 拿一层（不是「置为有」）：叠加的唯一写入口子，地图/祭坛/商店三处都走它
+  const addRelic = (id) => { if (s) s.flags['relic_' + id] = relicCount(id) + 1; };
   const ownedRelics = () => (s ? Object.keys(D.relics).filter(hasRelic) : []);
 
   // ---------- 锁环：章末回响给的构筑，改规则不改攻防 ----------
@@ -1215,7 +1226,14 @@
   function applyTakeMuls(dmg) {
     if (dmg <= 0) return dmg;
     let v = dmg;
-    if (hasRelic('ward')) v = Math.max(1, Math.floor(v * D.relics.ward.takeMul));
+    // 守誓之盾可叠：一层 −12%，封顶 −60%（2026-12-11 用户「遗物可以叠加」）。
+    // 口径是**加法**（1 − 0.12×层），不是 0.88 连乘——连乘到第 5 层是 −50.1%，
+    // 玩家按「每层 −12%」算出来的数才是对的（心算口径见 data.relics 的 stack 注释）。
+    const wardN = relicCount('ward');
+    if (wardN) {
+      const mul = Math.max(D.relics.ward.takeFloor, 1 - D.relics.ward.takeStep * wardN);
+      v = Math.max(1, Math.floor(v * mul));
+    }
     // 铁壁之誓：每场承伤 −12%。写进基础承伤，预测 / 实战 / 缠斗账读的是同一个数
     if (vow() === 'guard') v = Math.max(1, Math.round(v * D.vows.guard.takeMul));
     // 开局三路的难度乘区（利刃 +10% / 重压 +20%）：只加怪物伤害，同样写进基础承伤
@@ -1252,8 +1270,9 @@
     if (!m || m.ghost) return null;
     const tr = m.trait || '';
     const edge = traitEdge(tr, s.atk, s.def, m.def);
-    // 旧十字架：对亡灵的每一次攻击按攻击力 ×1.5 结算
-    const effAtk = hasRelic('cross') && m.kind === '亡' ? Math.round(s.atk * 1.5) : s.atk;
+    // 旧十字架：对亡灵的每一次攻击按攻击力结算；可叠，一层 ×1.5、每层再 +0.5（加法）
+    const crossN = relicCount('cross');
+    const effAtk = crossN && m.kind === '亡' ? Math.round(s.atk * (1 + 0.5 * crossN)) : s.atk;
     const out = effAtk - edge.eDef;
     if (out <= 0) return { win: false, reason: '攻击力不足，无法破防', damage: null, rounds: null, m, trait: tr };
     const rounds = Math.ceil(m.hp / out);
@@ -1294,10 +1313,10 @@
     const m = D.monAt(ch, s.floor);
     if (!m || m.ghost || !s) return null;
     const tr = m.trait || '';
-    const cross = hasRelic('cross') && m.kind === '亡';
+    const crossN = relicCount('cross');   // 十字架可叠：倍率 = 1 + 0.5×层（与 predictBase 同一条）
     const calc = (atk, def) => {
       const edge = traitEdge(tr, atk, def, m.def);
-      const eff = cross ? Math.round(atk * 1.5) : atk;
+      const eff = crossN && m.kind === '亡' ? Math.round(atk * (1 + 0.5 * crossN)) : atk;
       const out = eff - edge.eDef;
       if (out <= 0) return null;
       const rounds = Math.ceil(m.hp / out);
@@ -1350,7 +1369,8 @@
       // 防御每两Level +1：小数值里 +1 防就是「一只怪从掉 3 血变成掉 2 血」，
       // 每级都加会把后半塔的怪全变成零伤。
       if (!g.defEvery || s.level % g.defEvery === 0) s.def += g.def;
-      const gain = g.maxHp + (hasRelic('vigor') ? 2 : 0);
+      // 灯油可叠：一层 +2 生命，两层 +4（每级都算）
+      const gain = g.maxHp + 2 * relicCount('vigor');
       s.hp += gain;
       s.maxHp += gain;
       ups++;
@@ -1378,7 +1398,7 @@
       return { type: 'pickup', msg: `拾取${it.name}，金币 +${g}`, short: `+${g}💰`, good: true, story: it.story || null };
     }
     if (it.type === 'relic') {
-      s.flags['relic_' + it.relic] = true;
+      addRelic(it.relic);          // 叠加：同一个砖位不会出现两次，但计数口径与祭坛/商店一致
       if (it.relic === 'edge') s.atk += 2;
       const r = D.relics[it.relic];
       return {
@@ -1991,7 +2011,8 @@
     }
     setTile(nx, ny, '.');
     moveTo(nx, ny);
-    const goldMul = (vow() === 'greed' ? D.vows.greed.goldMul : 1) * (hasRelic('coin') ? 2 : 1) * (hasRing('ledger2') ? 1.15 : 1);
+    // 幸运金币可叠：一层 ×2、两层 ×3（加法，不是连乘 ×4——连乘会让后段的金币彻底失控）
+    const goldMul = (vow() === 'greed' ? D.vows.greed.goldMul : 1) * (1 + relicCount('coin')) * (hasRing('ledger2') ? 1.15 : 1);
     const goldGain = Math.round(m.gold * goldMul);
     s.gold += goldGain;
     // 金币掉落按塔缩放（2026-12-11）：与物价/药水同一 mul，跨塔的钱不通用（进塔清零）。
@@ -2050,8 +2071,10 @@
     }
 
     if (!m.boss) {
-      if (hasRelic('ember')) {
-        const h = Math.max(4, Math.floor((s.maxHp || s.hp) * 0.02));
+      // 灯芯可叠：一层 2%/至少 4，两层 4%/至少 8（与 desc 的「每层」同口径）
+      const emberN = relicCount('ember');
+      if (emberN) {
+        const h = Math.max(4 * emberN, Math.floor((s.maxHp || s.hp) * 0.02 * emberN));
         s.hp += h; heal += h;
       }
       if (hasRing('cinder')) {
@@ -2136,7 +2159,9 @@
     // 不是「最便宜的那件」——2026-11-30 05:xx 焦点C 改正这句老注释，代码从来是种子抽一件），
     // 与遗物/锁环/誓约的折扣叠乘
     if (!skipDeal && !item.once && dealOf() === item.id) price = Math.max(1, Math.round(price * DEAL_FACTOR));
-    if (hasRelic('thrift')) price = Math.max(1, Math.round(price * 0.75));
+    // 账本可叠：一层 −25%、两层 −50%、三层封顶 −75%（加法；最低仍收 1 金）
+    const thriftN = relicCount('thrift');
+    if (thriftN) price = Math.max(1, Math.round(price * Math.max(0.25, 1 - 0.25 * thriftN)));
     if (hasRing('thrift2')) price = Math.max(1, Math.round(price * 0.75));
     // 秤砣之环（bargain）：钥匙价目再 −25%（只影响钥匙，药水与训练照旧）
     if (item.key && hasRing('bargain')) price = Math.max(1, Math.round(price * 0.5));
@@ -2290,7 +2315,8 @@
     const item = D.shop.find((x) => x.id === id);
     if (!item) return { type: 'refuse', msg: '商品不存在' };
     if (item.codex && s.flags.codex) return { type: 'refuse', msg: '已经拥有窥探之镜' };
-    if (item.relic && hasRelic(item.relic)) return { type: 'refuse', msg: '这件东西已经在你身上了' };
+    // 遗物可叠（2026-12-11）：能叠的货买第二次是「再加一层」，只有不可叠的（镜/盘）才拒
+    if (item.relic && hasRelic(item.relic) && !D.relics[item.relic].stack) return { type: 'refuse', msg: '这件东西已经在你身上了' };
     if (item.block && s.flags.hasBlock) return { type: 'refuse', msg: '你已经学过格挡了' };
     if (item.heartShard && s.flags.heartShard) return { type: 'refuse', msg: '塔心碎片一枚就够——它认主' };
     // 2026-12-11 取消生命上限：药水随时能买，买了就叠上去（不再「满血不卖」）
@@ -2307,7 +2333,7 @@
     }
     if (item.atk) s.atk += item.atk;
     if (item.def) s.def += item.def;
-    if (item.relic) s.flags['relic_' + item.relic] = true;
+    if (item.relic) addRelic(item.relic);
     if (item.codex) s.flags.codex = true;
     if (item.block) grantBlock();
     if (item.heartShard) s.flags.heartShard = true;
@@ -2316,7 +2342,10 @@
     const msg = item.codex
       ? '获得遗物「无名之镜」：怪物情报已解锁，图鉴记下这一件'
       : item.relic
-        ? `获得遗物「${item.name}」· ${D.relics[item.relic].desc}`
+        // 叠加的货要把「现在是第几层」说出来，否则第二次买到的回执和第一次一字不差
+        ? (relicCount(item.relic) > 1
+            ? `「${item.name}」再叠一层（共 ${relicCount(item.relic)} 层）· ${D.relics[item.relic].desc}`
+            : `获得遗物「${item.name}」· ${D.relics[item.relic].desc}`)
         : item.block
           ? '掌柜把盾谱后半卷摊开：「学不会就再来。」——你学会了**格挡**'
           : item.heartShard
@@ -2326,9 +2355,12 @@
   }
 
   // ---------- 祭坛：前八位勇者的行李，三选一 ----------
+  // 2026-12-11 用户「遗物可以叠加」：**拿过的也能再上架**——一局里堆了三四处的 X 才有活干，
+  // 否则六件都拿过之后祭坛只会说一句「行李里已经空了」（那正是「选了就换不了」的那半句）。
+  // 只有不可叠的（镜/盘那类功能件）拿了就不再出现；六件行李全都 stack。
   function altarChoices(count) {
     if (!s) return [];
-    const pool = D.altarPool.filter((id) => !hasRelic(id));
+    const pool = D.altarPool.filter((id) => !(hasRelic(id) && !D.relics[id].stack));
     for (let i = pool.length - 1; i > 0; i--) {
       const j = (nextRand() * (i + 1)) | 0;
       const t = pool[i]; pool[i] = pool[j]; pool[j] = t;
@@ -2339,16 +2371,21 @@
   function pickRelic(id) {
     if (!s) return { type: 'refuse', msg: '没有进行游戏' };
     if (!D.relics[id]) return { type: 'refuse', msg: '没有这件东西' };
-    if (hasRelic(id)) return { type: 'refuse', msg: '已经拿了' };
-    s.flags['relic_' + id] = true;
+    const r = D.relics[id];
+    if (hasRelic(id) && !r.stack) return { type: 'refuse', msg: '已经拿了' };
+    const layer = relicCount(id) + 1;
+    addRelic(id);
     if (id === 'steel') { s.atk += 1; s.def += 1; }
     if (id === 'scout') s.flags.codex = true;
     s.flags.altar = true;
     s.flags['altar_f' + s.floor] = true;
     if (tile(s.x, s.y) === 'X') setTile(s.x, s.y, '.');
     save();
-    const r = D.relics[id];
-    return { type: 'relic', relic: id, name: r.name, msg: `取走「${r.name}」· ${r.desc}` };
+    // 叠上去之后要说清楚「现在是第几层」——否则拿到第二层的人只会看到同一句 desc
+    const msg = layer > 1
+      ? `「${r.name}」再叠一层（共 ${layer} 层）· ${r.desc}`
+      : `取走「${r.name}」· ${r.desc}`;
+    return { type: 'relic', relic: id, name: r.name, layer, msg };
   }
 
   function nextLevelExp() {
@@ -2665,7 +2702,7 @@
       return D.monsters[ch] ? predict(ch) : null;
     },
     tryMove, fight, stairGo, lastTactic, canBlock, canGuard, blockLimit, blockLeft, blockUsedAt, grantBlock, blockSpreadAt, blockSpreadActive, blockSpreadScale, BLOCK_SPREAD, BLOCK_BASE, BLOCK_BASE2, buy, priceOf, trainCost, shopStock, dealOf, openShopAt, floorMonsterCount, floorPickupCount, floorThreat, battleMargin, potionHeal, finish, altarChoices, pickRelic, pathTo, pathChain, pathThrough, pathToNear, pathsTo,
-    nextLevelExp, margin, predictReal, keyName, summary, accrueActive, ACTIVE_CAP, hasRelic, ownedRelics, beginFloor, restoreFloor, npcStepAside, revealCore, heartState, heartTake, heartLeave, vow, pickEvent, eventPool, eventTier, eventCost, eventShortfall, resolveEvent, applyEffect, jumpTo, visitedMax, gateForth, sealPlan,
+    nextLevelExp, margin, predictReal, keyName, summary, accrueActive, ACTIVE_CAP, hasRelic, relicCount, ownedRelics, beginFloor, restoreFloor, npcStepAside, revealCore, heartState, heartTake, heartLeave, vow, pickEvent, eventPool, eventTier, eventCost, eventShortfall, resolveEvent, applyEffect, jumpTo, visitedMax, gateForth, sealPlan,
     enterTower, canEnterTower, towerClear, towerExit, marks, markBonus, towerById, nextFloorOf, prevFloorOf, devJump,
     rings, hasRing, ringBlockScale, zealScale, zealNext, zealNeed, finalLedger, cleanEmber, fightDamage, tangleInfo, bossLine, settleChapter, ringChoices, pendingRing, pickRing,
     // 存档清洗（2026-12-01）：旧世界存档（22 层 × 11×11）要能救回来、真坏档要拒收——

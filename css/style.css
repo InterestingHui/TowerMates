@@ -368,6 +368,20 @@ html.fx-low body.booting #btnContinue .ts-btn-label::before { animation: none; o
   55% { transform: scale(1.18); box-shadow: 0 0 18px rgba(232, 196, 106, 0.6); }
   100% { transform: scale(1); box-shadow: 0 0 10px rgba(232, 196, 106, 0.14); }
 }
+/* 遗物层数（2026-12-11 遗物可叠）：chip 宽 20px、一行最多九件，**宽度不能再涨**——
+   试过「图标右边跟 ×N」，320 宽、12 件全叠时整行从 2 行涨到 3 行，顶栏连带往下挤。
+   所以层数压在右下角的小圆牌上，牌心落在格子边上（只压掉 emoji 一格角，不遮形状）。 */
+.relic { position: relative; }
+.relic .relic-n {
+  position: absolute; right: -3px; bottom: -2px; z-index: 1;
+  min-width: 11px; height: 11px; padding: 0 2px;
+  font-style: normal; text-align: center;
+  font-size: 8px; font-weight: 800; line-height: 11px; letter-spacing: -0.2px;
+  color: var(--gold2);
+  background: rgba(16, 12, 8, 0.96);
+  border: 1px solid rgba(185, 143, 53, 0.6);
+  border-radius: 6px;
+}
 
 /* 版本戳（2026-11-29）：玩家报「怎么没更新」时，先让他看一眼这一行——
    值是从 script 的 ?v= 指纹里读的，每次 sync 自动变，不靠手写。 */
@@ -2617,6 +2631,16 @@ body.at-start #bottom { visibility: hidden; }
 .altar-card .ac-emoji { font-size: 28px; filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.6)); }
 .altar-card .ac-name { font-size: var(--fs-aux); font-weight: 700; color: var(--gold); letter-spacing: 0.5px; }
 .altar-card .ac-desc { font-size: var(--fs-tag); line-height: 1.6; color: var(--muted); }
+/* 已有层数（2026-12-11 遗物可叠）：同一张堆能拿第二次，卡面必须说清「这是第几层」，
+   否则三选一读起来和三件新货没有分别。 */
+.altar-card .ac-have {
+  align-self: flex-start;
+  font-size: var(--fs-tag); font-weight: 700;
+  color: var(--gold2);
+  padding: 1px 7px; border-radius: 999px;
+  background: rgba(185, 143, 53, 0.16);
+  border: 1px solid rgba(185, 143, 53, 0.45);
+}
 /* 拿起：被选中的卡片向上提起并收光，没选中的两张沉暗退后，然后再整体收面板 */
 .altar-card.picking {
   transform: translateY(-14px) scale(1.08);

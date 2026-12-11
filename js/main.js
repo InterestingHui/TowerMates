@@ -1636,7 +1636,8 @@
   let relicSig = null;
   function renderRelicRow(s) {
     const owned = RELIC_ORDER.filter((id) => s && s.flags['relic_' + id]);
-    const sig = owned.join(',');
+    // 2026-12-11 遗物可叠：签名要带层数，否则叠到第 2 层时 chip 不重画（还停在 ×1）
+    const sig = owned.map((id) => { const n = Engine.relicCount(id); return n > 1 ? id + '×' + n : id; }).join(',');
     if (sig === relicSig) return;
     relicSig = sig;
     if (!owned.length) {
@@ -1647,7 +1648,14 @@
     }
     el.relicRow.innerHTML = owned.map((id) => {
       const r = D.relics[id];
-      return `<span class="relic on" data-relic="${id}" title="${r.name}：${r.desc}">${r.emoji}</span>`;
+      const n = Engine.relicCount(id);
+      // 层数写在图标右边（2026-12-11）：压在图标右下角会把那颗 emoji 挡掉一角，
+      // 一行九件遗物时读起来像缺了一块——加宽半格反而更省地方也更清楚。
+      // 层数写成右下角小圆牌里的「×N」（2026-12-11）：chip 宽度不许涨，
+      // 涨一格就会在 320 宽、九件遗物那一档把顶栏挤出一行（实测 2 行 → 3 行）。
+      const badge = n > 1 ? `<i class="relic-n">×${n}</i>` : '';
+      const tip = r.desc + (n > 1 ? `（已 ${n} 层）` : '');
+      return `<span class="relic on${n > 1 ? ' stack' : ''}" data-relic="${id}" title="${r.name}：${tip}">${r.emoji}${badge}</span>`;
     }).join('');
     const gateChip = el.relicRow.querySelector('.relic[data-relic="gate"]');
     if (gateChip) gateChip.addEventListener('click', openGate);
@@ -1664,7 +1672,9 @@
       if (id === 'gate' || id === 'scout') return;
       chip.addEventListener('click', () => {
         const r = D.relics[id];
-        if (r) warn(`${r.emoji} **${r.name}**：${r.desc}`, null, 'info');
+        if (!r) return;
+        const n = Engine.relicCount(id);
+        warn(`${r.emoji} **${r.name}**：${r.desc}${n > 1 ? `（已 ${n} 层）` : ''}`, null, 'info');
       });
     });
   }
@@ -3366,7 +3376,8 @@
       for (let lv = s2.level - res.levelUps + 1; lv <= s2.level; lv++) {
         if (!g.defEvery || lv % g.defEvery === 0) dg++;
       }
-      const gain = g.maxHp + (Engine.hasRelic('vigor') ? 2 : 0);
+      // 灯油可叠：与 engine.levelUp 同一条（+2/层），日志里的数不许各写一份
+      const gain = g.maxHp + 2 * Engine.relicCount('vigor');
       log(`升级！Lv.${s2.level}　攻击+${g.atk * res.levelUps}　防御+${g.def * dg}　生命+${gain * res.levelUps}`, 'gold');
     }
     if (res.boss) {
@@ -3845,7 +3856,7 @@
       if (choices.some((id) => !old.has(id))) break;
       choices = Engine.altarChoices(curAltar.count);
     }
-    const m = View.altarModel({ floor: s.floor, choices, relics: D.relics });
+    const m = View.altarModel({ floor: s.floor, choices, relics: D.relics, counts: altarCounts() });
     if (m.empty) return;
     curAltar.ids = choices.slice();
     paintAltarCards(m.cards);
@@ -3855,11 +3866,19 @@
   }
 
   function paintAltarCards(cards) {
-    el.altarCards.innerHTML = cards.map((r) => `<button class="altar-card" data-id="${r.id}">
+    el.altarCards.innerHTML = cards.map((r) => {
+      // have = 手里已有几层；叠到第 2 层起，卡面必须写「再叠一层」，不许只摆同一句 desc
+      const have = r.have || 0;
+      const tag = have > 0
+        ? `<span class="ac-have">已 ${have} 层 · 再拿一层</span>`
+        : '';
+      return `<button class="altar-card" data-id="${r.id}">
         <span class="ac-emoji">${r.emoji}</span>
         <span class="ac-name">${r.name}</span>
         <span class="ac-desc">${r.desc}</span>
-      </button>`).join('');
+        ${tag}
+      </button>`;
+    }).join('');
     el.altarCards.querySelectorAll('.altar-card').forEach((b) => {
       b.addEventListener('click', () => chooseAltar(b.dataset.id));
     });
@@ -4380,9 +4399,17 @@
       fx: {
         price: (item) => Engine.priceOf(item),
         listPrice: (item) => Engine.priceOf(item, { noDeal: true }),
-        owned: (item) => !!((item.codex && s.flags.codex) || (item.relic && Engine.hasRelic(item.relic))
+        owned: (item) => !!((item.codex && s.flags.codex)
+          // 能叠的遗物买过也照样上架（再买＝再叠一层），只有不可叠的才算「已拥有」
+          || (item.relic && Engine.hasRelic(item.relic) && !D.relics[item.relic].stack)
           || (item.block && s.flags.hasBlock) || (item.heartShard && s.flags.heartShard)),
-        relicDesc: (id) => D.relics[id].desc,
+        isStack: (item) => !!(item.relic && D.relics[item.relic] && D.relics[item.relic].stack),
+        relicCount: (id) => Engine.relicCount(id),
+        relicDesc: (id) => {
+          const n = Engine.relicCount(id);
+          const d = D.relics[id].desc;
+          return n > 1 ? `${d}（已 ${n} 层）` : d;
+        },
         // 药水回复量有干粮之环 ×1.3：货架上的数字必须走引擎同一个出口
         potionHeal: (n) => Engine.potionHeal(n),
         forbidsBlock: () => false,   // 2026-11-26 起没有禁挡誓约；商店的置灰分支保留给后续规则扩
@@ -4491,11 +4518,18 @@
   }
 
   // ---------- 祭坛：三选一 ----------
+  // 卡面要告诉玩家「这件我已经有几层了」（2026-12-11 遗物可叠）：只报 desc 的话，
+  // 第 3 次看到「川的账本」的人分不清这是新货还是又一层。
+  function altarCounts() {
+    const out = {};
+    Object.keys(D.relics).forEach((id) => { const n = Engine.relicCount(id); if (n) out[id] = n; });
+    return out;
+  }
   function openAltar() {
     const s = Engine.state();
     const count = s.floor >= 4 ? 2 : 3;
     const choices = Engine.altarChoices(count);
-    const m = View.altarModel({ floor: s.floor, choices, relics: D.relics });
+    const m = View.altarModel({ floor: s.floor, choices, relics: D.relics, counts: altarCounts() });
     if (m.empty) {
       s.flags.altar = true;
       s.flags['altar_f' + s.floor] = true;

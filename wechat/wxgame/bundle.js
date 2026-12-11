@@ -316,11 +316,14 @@
           // 灰齿防 48 是全塔第一堵硬墙（裸誓 ≈0 伤过关不可能，逼训练取舍），
           // 钟齿 280/112/88 考「钟塔末段攻防和有没有凑到 200」。
           7: {
+            // **2026-12-11 19:5x**：60/26/16 → 45/22/14。玩家打完第 5 层小怪约剩 23 血（血池 52），
+            // 原值要 7 回合 × 8 伤 = 56 ⇒ 必死；现值 5 回合 × 4 伤 = 20，剩 3 血出门——
+            // 章末仍是最紧的一笔账，但「血换钥匙的取舍」有了可算的答案。
             name: "\u9508\u9F7F",
             emoji: "\u2699\uFE0F",
-            hp: 60,
-            atk: 26,
-            def: 16,
+            hp: 45,
+            atk: 22,
+            def: 14,
             gold: 20,
             exp: 14,
             boss: true,
@@ -430,15 +433,17 @@
           // 2026-12-01 14:5x 之前这里写死的是**进度号**（跨塔可比 1..46），却和塔名排在同一行——
           // 「钟塔 · 回声（第 21 层）」读起来像钟塔有 21 层（实际 13 层），「无名塔 · 锁芯（第 46 层）」
           // 更把玩家指到一座只有 20 层的塔的第 46 层。G-14 ⑪：两种刻度不许同行。
-          // `takeMul` 是数值单源（2026-12-01 22:0x 收口）：引擎实战 / 引擎预估 / sim 三处都读它。
-          // 之前是四份字面量 0.88，改一处另外三处不动 —— 与誓约那批「同型坑」一模一样（见 D.vows）。
-          //
           // 2026-12-11 用户「遗物可以叠加」：`stack: true` 的遗物可以**重复拿**，每拿一次算一层，
           // 效果按层数现算（引擎 `relicCount`）。口径一律**加法**、不用连乘——玩家要能心算：
           //   盾 −12%/层（封顶 −60%）· 刃 +2 攻/层 · 烬 2% 血/层 · 铁腕 +1 攻防/层
           //   · 账本 −25%/层（封顶 −75%）· 灯油 +2 血/级/层 · 十字架 +50%/层 · 金币 +100%/层
-          // desc 写的都是**一层**的量（卡面另写「已有 N 层」），所以 desc 不用改。
-          ward: { name: "\u5B88\u8A93\u4E4B\u76FE", emoji: "\u{1F6E1}\uFE0F", short: "\u76FE", desc: "\u6BCF\u573A\u6218\u6597\u627F\u4F24 \u221212%", takeMul: 0.88, takeStep: 0.12, takeFloor: 0.4, stack: true, at: "O", tail: " \xB7 \u56DE\u58F0 \xB7 \u67F1\u540E\u7684\u76FE" },
+          // desc 写的都是**一层**的量（卡面另写「已有 N 层」），所以 desc 里不出现「每层」两个字。
+          // 没有 stack 的四件（镜 / 心 / 钥 / 盘）只有「有 / 没有」两态，拿第二次仍然拒绝。
+          //
+          // 承伤乘区（2026-12-11 改可叠之后）＝ `max(takeFloor, 1 − takeStep × 层数)`，
+          // 引擎实战 / 引擎预估 / sim 三处都从这两个数现算——**别再加回 takeMul**：
+          // 那是个只有一层时才成立的定值，留着就会有人拿它去乘第 2 层（−22.6% ≠ 玩家算的 −24%）。
+          ward: { name: "\u5B88\u8A93\u4E4B\u76FE", emoji: "\u{1F6E1}\uFE0F", short: "\u76FE", desc: "\u6BCF\u573A\u6218\u6597\u627F\u4F24 \u221212%", takeStep: 0.12, takeFloor: 0.4, stack: true, at: "O", tail: " \xB7 \u56DE\u58F0 \xB7 \u67F1\u540E\u7684\u76FE" },
           edge: { name: "\u65AD\u5203\u4E4B\u950B", emoji: "\u{1F5E1}\uFE0F", short: "\u5203", desc: "\u653B\u51FB +2\uFF08\u62FE\u53D6\u65F6\u7ED3\u7B97\uFF09", stack: true, at: "S", tail: " \xB7 \u7B2C\u4E00\u9053\u9501 \xB7 \u9501\u524D\u7684\u65AD\u5251" },
           ember: { name: "\u4F59\u70EC\u706F\u82AF", emoji: "\u{1F525}", short: "\u70EC", desc: "\u6BCF\u6B21\u51FB\u6740\u56DE\u590D 2% \u751F\u547D\uFF08\u81F3\u5C11 4\uFF09", stack: true },
           // 前八位勇者留下的行李：地图上每一处 `X` 都是一个三选一堆
@@ -563,7 +568,10 @@
             // 2026-12-08 用户：「一登场就满血，出门却必经血包、又肯定喝不了——很奇怪」。
             // 开局带 2 点微伤：血包不再是摆设，第一瓶红药（+4）真的喝得掉一半；
             // 塔内换塔仍是整血重来（那是「新的一座塔」的仪式感，不是出门第一步）。
-            start: { hp: 10, maxHp: 12, atk: 1, def: 1 },
+            // **2026-12-11 19:5x 血池 10→22、攻 1→2**（用户「难度加大」）：10 血 × 1 攻是
+            // 「必挨 4 次、只能掉 10 伤」的死约束 ⇒ 怪的 atk 被锁在 2 ⇒ 玩家一升防就永久无敌。
+            // 血厚 + 攻 2（每只小怪 2–3 回合）才让「怪的 atk 高于你的 def」成立，伤害才有意义。
+            start: { hp: 22, maxHp: 22, atk: 2, def: 1 },
             // 新手塔的经验按 ×2.5 结算：让「每 2~3 只怪升一级」的节奏在 5 层里走完
             // （塔内独立成长，这个乘区不出这座塔）。
             expMul: 2.5,
@@ -657,13 +665,46 @@
           "]": { main: { hp: 390, atk: 38, def: 57 } },
           "_": { main: { hp: 630, atk: 122, def: 66 } }
         };
+        const FLOOR_TUNING = {
+          rust: {
+            // 起手 1/1/22（原 10 血太薄：挨 4 次就死 ⇒ 怪 atk 只能压到 2 ⇒ 一升防就永久无敌）
+            // 段值按 sim 实测的**逐层玩家 def**推：层1 1→4 / 层2 4→8 / 层3 8→11 / 层4 11→15 / 层5 15→19，
+            // 怪 atk 一律压在「该层玩家 def + 2~4」，深一层抬一档。同名字在深处更狠是塔养出来的，
+            // 图鉴/战前面板按层号显示真值（^ 在钟塔 48 攻、主塔 90 攻，同一套先例）。
+            t: [
+              [1, { hp: 5, atk: 5 }],
+              [2, { hp: 10, atk: 11 }],
+              [3, { hp: 12, atk: 13 }],
+              [4, { hp: 16, atk: 17 }],
+              [5, { hp: 20, atk: 20 }]
+            ],
+            i: [
+              [1, { hp: 9, atk: 6, def: 1 }],
+              [2, { hp: 14, atk: 12, def: 2 }],
+              [3, { hp: 18, atk: 14, def: 3 }],
+              [4, { hp: 22, atk: 18, def: 4 }],
+              [5, { hp: 26, atk: 21, def: 5 }]
+            ],
+            z: [[3, { hp: 20, atk: 15, def: 5 }], [4, { hp: 26, atk: 19, def: 6 }], [5, { hp: 32, atk: 22, def: 7 }]]
+          }
+        };
         function monAt(ch, floor) {
           const m = monsters[ch];
           if (!m) return m;
+          let v = m;
           const t = TOWER_TUNING[ch];
-          if (!t) return m;
-          const towerId = floor != null ? towerOf(floor).id : "bell";
-          return (t[towerId] || t.bell || m) && Object.assign({}, m, t[towerId] || t.bell || {});
+          if (t && floor != null) {
+            const id = towerOf(floor).id;
+            const patch = t[id] || t.bell;
+            if (patch) v = Object.assign({}, m, patch);
+          }
+          const ft = floor != null ? FLOOR_TUNING[towerOf(floor).id] : null;
+          if (ft && ft[ch]) {
+            const no = floorNo(floor);
+            const seg = ft[ch].find((s) => no <= s[0]);
+            if (seg) v = Object.assign({}, v, seg[1]);
+          }
+          return v;
         }
         const floorNo = (floor) => {
           const t = towerOf(floor);
@@ -8930,7 +8971,7 @@
           if (item.heartShard) s.flags.heartShard = true;
           s.flags.shopCount = (s.flags.shopCount || 0) + 1;
           save();
-          const msg = item.codex ? "\u83B7\u5F97\u9057\u7269\u300C\u65E0\u540D\u4E4B\u955C\u300D\uFF1A\u602A\u7269\u60C5\u62A5\u5DF2\u89E3\u9501\uFF0C\u56FE\u9274\u8BB0\u4E0B\u8FD9\u4E00\u4EF6" : item.relic ? `\u83B7\u5F97\u9057\u7269\u300C${item.name}\u300D\xB7 ${D.relics[item.relic].desc}` : item.block ? "\u638C\u67DC\u628A\u76FE\u8C31\u540E\u534A\u5377\u644A\u5F00\uFF1A\u300C\u5B66\u4E0D\u4F1A\u5C31\u518D\u6765\u3002\u300D\u2014\u2014\u4F60\u5B66\u4F1A\u4E86**\u683C\u6321**" : item.heartShard ? "\u638C\u67DC\u7528\u7ED2\u5E03\u5305\u8D77\u90A3\u679A\u788E\u7247\uFF1A\u300C\u5854\u7684\u5FC3\u8DF3\uFF0C\u5E26\u4E00\u70B9\u51FA\u53BB\u4E5F\u65E0\u59A8\u3002\u300D\u2014\u2014\u901A\u5173\u65F6\u5B83\u4F1A\u5316\u4E3A\u4F59\u70EC" : `\u8D2D\u4E70\u4E86${item.name}`;
+          const msg = item.codex ? "\u83B7\u5F97\u9057\u7269\u300C\u65E0\u540D\u4E4B\u955C\u300D\uFF1A\u602A\u7269\u60C5\u62A5\u5DF2\u89E3\u9501\uFF0C\u56FE\u9274\u8BB0\u4E0B\u8FD9\u4E00\u4EF6" : item.relic ? relicCount(item.relic) > 1 ? `\u300C${item.name}\u300D\u518D\u53E0\u4E00\u5C42\uFF08\u5171 ${relicCount(item.relic)} \u5C42\uFF09\xB7 ${D.relics[item.relic].desc}` : `\u83B7\u5F97\u9057\u7269\u300C${item.name}\u300D\xB7 ${D.relics[item.relic].desc}` : item.block ? "\u638C\u67DC\u628A\u76FE\u8C31\u540E\u534A\u5377\u644A\u5F00\uFF1A\u300C\u5B66\u4E0D\u4F1A\u5C31\u518D\u6765\u3002\u300D\u2014\u2014\u4F60\u5B66\u4F1A\u4E86**\u683C\u6321**" : item.heartShard ? "\u638C\u67DC\u7528\u7ED2\u5E03\u5305\u8D77\u90A3\u679A\u788E\u7247\uFF1A\u300C\u5854\u7684\u5FC3\u8DF3\uFF0C\u5E26\u4E00\u70B9\u51FA\u53BB\u4E5F\u65E0\u59A8\u3002\u300D\u2014\u2014\u901A\u5173\u65F6\u5B83\u4F1A\u5316\u4E3A\u4F59\u70EC" : `\u8D2D\u4E70\u4E86${item.name}`;
           return { type: "buy", item, price, healed, msg };
         }
         function altarChoices(count) {
@@ -11236,9 +11277,9 @@
         function bodyPaint() {
           return minionBody || MINION_INK;
         }
-        const TIER_KX = [0.84, 1, 1.15];
-        const TIER_KY = [1.11, 1, 0.91];
-        const TIER_GROW = [0.97, 1, 1.05];
+        const TIER_KX = [0.74, 1, 1.3];
+        const TIER_KY = [1.18, 1, 0.86];
+        const TIER_GROW = [0.93, 1, 1.11];
         const TIER_GLOW = [0.12, 0.18, 0.3];
         const TIER_RIM = [0.85, 1.3, 2.1];
         const TIER_RIM_A = [0.8, 0.95, 1];
@@ -15611,9 +15652,9 @@
           el.relicRow.innerHTML = owned.map((id) => {
             const r = D.relics[id];
             const n = Engine2.relicCount(id);
-            const badge = n > 1 ? `<i class="relic-n">${n}</i>` : "";
+            const badge = n > 1 ? `<i class="relic-n">\xD7${n}</i>` : "";
             const tip = r.desc + (n > 1 ? `\uFF08\u5DF2 ${n} \u5C42\uFF09` : "");
-            return `<span class="relic on" data-relic="${id}" title="${r.name}\uFF1A${tip}">${r.emoji}${badge}</span>`;
+            return `<span class="relic on${n > 1 ? " stack" : ""}" data-relic="${id}" title="${r.name}\uFF1A${tip}">${r.emoji}${badge}</span>`;
           }).join("");
           const gateChip = el.relicRow.querySelector('.relic[data-relic="gate"]');
           if (gateChip) gateChip.addEventListener("click", openGate);

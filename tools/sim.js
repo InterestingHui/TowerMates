@@ -145,14 +145,17 @@ function startTower(t) {
 }
 if (TOWER_SEQ[0] !== 'rust') startTower(FIRST);
 
-const hasRelic = (id) => USE_RELIC && !!s.flags['relic_' + id];
+// 遗物层数（2026-12-11 可叠，与引擎 relicCount 同口径）：老档 true 当 1 层
+const relicCount = (id) => { if (!USE_RELIC) return 0; const v = s.flags['relic_' + id]; if (!v) return 0; return v === true ? 1 : (typeof v === 'number' && v > 0 ? Math.floor(v) : 0); };
+const hasRelic = (id) => relicCount(id) > 0;
 // 誓约乘区（2026-11-26 与引擎同序）：铁壁 ×0.88 → 三路 dmgMul（利齿 ×1.1 / 重压 ×1.2）。
 // 旧版那套「慈悲攻−3 / 铁壁×1.18 / 苦行回血 / 物价惩罚」已经全部作废，别再照着旧读数调平衡。
 const VOWDEF = D.vows[VOW] || D.vows.none;
 const DMG_MUL = VOWDEF.dmgMul || 1;
 // 守誓之盾的承伤乘区：与引擎同读 D.relics.ward.takeMul 一处（2026-12-01 22:0x 收口），
 // 别再在这儿抄字面量 —— 抄了就等于有两份「−12%」。
-const WARD_TAKE = D.relics.ward.takeMul;
+// 盾可叠：一层 −12%、封顶 −60%（加法，与引擎 applyTakeMuls 同一条）
+const wardMul = () => Math.max(D.relics.ward.takeFloor, 1 - D.relics.ward.takeStep * relicCount('ward'));
 function applyVow(d) {
   let x = d;
   if (x > 0 && VOW === 'guard') x = Math.max(1, Math.round(x * D.vows.guard.takeMul));
@@ -165,7 +168,7 @@ function predict(ch) {
   if (!m || m.ghost) return { win: false, damage: Infinity, rounds: Infinity };
   const tr = m.trait || '';
   const eDef = tr === 'solid' ? s.atk - 1 : m.def;
-  const effAtk = hasRelic('cross') && m.kind === '亡' ? Math.round(s.atk * 1.5) : s.atk;
+  const effAtk = relicCount('cross') && m.kind === '亡' ? Math.round(s.atk * (1 + 0.5 * relicCount('cross'))) : s.atk;
   if (effAtk <= eDef) return { win: false, damage: Infinity, rounds: Infinity };
   const rounds = Math.ceil(m.hp / (effAtk - eDef));
   const myDef = tr === 'magic' ? 0 : s.def;
@@ -178,13 +181,13 @@ function predict(ch) {
   if (TANGLE && per > 0 && m.exp > 0 && s.level < D.levelExp.length + 1) {
     const hitsT = hits + TANGLE_HIT;
     let dmgT = hitsT * per;
-    if (hasRelic('ward')) dmgT = Math.max(1, Math.floor(dmgT * WARD_TAKE));
+    if (relicCount('ward')) dmgT = Math.max(1, Math.floor(dmgT * wardMul()));
     dmgT = applyVow(dmgT);
     tangled = TANGLE_SAFE ? dmgT <= s.maxHp * 0.6 : s.hp > dmgT;
   }
   if (tangled) hits += TANGLE_HIT;
   let damage = hits * per;
-  if (damage > 0 && hasRelic('ward')) damage = Math.max(1, Math.floor(damage * WARD_TAKE));
+  if (damage > 0 && relicCount('ward')) damage = Math.max(1, Math.floor(damage * wardMul()));
   if (damage > 0 && hasRing('bell') && m.boss) damage = Math.round(damage * 0.92);
   // 誓约乘区写进基础承伤（与引擎 predictBase 同源），生死判定与面板读的是同一个数
   damage = applyVow(damage);
@@ -202,7 +205,7 @@ function levelUp() {
     s.level++;
     s.atk += g.atk;
     if (!g.defEvery || s.level % g.defEvery === 0) s.def += g.def;
-    const gain = g.maxHp + (USE_RELIC && s.flags.relic_vigor ? 2 : 0);
+    const gain = g.maxHp + 2 * relicCount('vigor');
     s.hp += gain; s.maxHp += gain;
   }
 }
@@ -260,7 +263,7 @@ function priceOf(item) {
   // 塔级物价乘区（2026-12-11 与引擎 priceOf 同源）：rust ×1 / ash ×3 / bell ×8 / main ×14
   const mul = (D.towerOf(s.floor) || {}).mul || 1;
   if (mul !== 1 && !item.once) price = Math.round(price * mul);
-  if (USE_RELIC && s.flags.relic_thrift) price = Math.max(1, Math.round(price * 0.75));
+  if (relicCount('thrift')) price = Math.max(1, Math.round(price * Math.max(0.25, 1 - 0.25 * relicCount('thrift'))));
   // 苦行：秤上训练（攻/防）打折——读 data 单源，与引擎 priceOf 同一判据
   if (VOW === 'ascetic' && (item.id === 'atk' || item.id === 'def')) {
     price = Math.max(1, Math.round(price * D.vows.ascetic.trainMul));
@@ -621,8 +624,8 @@ function floorLoop(fi) {
       s.hp += ol.maxHp;
       s.hp += Math.round(s.maxHp * ol.healPct);
     }
-    if (hasRelic('ember') && !m.boss) {
-      const heal = Math.max(4, Math.floor(s.maxHp * 0.02));
+    if (relicCount('ember') && !m.boss) {
+      const heal = Math.max(4 * relicCount('ember'), Math.floor(s.maxHp * 0.02 * relicCount('ember')));
       s.hp += heal;
     }
     s.maps[s.floor][t.y][t.x] = '.';
