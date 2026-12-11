@@ -1908,15 +1908,22 @@
   // 当前正在画的这只怪的危险度（默认 = 图鉴/预览档，按中档画）。
   // 由实体层逐格设置，drawMinion / drawMinionBmp 读取；别在别处依赖它。
   let curWall = false;      // 这一只现在破不了防
-  let curTier = 2;          // 它的体量档（0..4）
+  let curTier = 0;          // 它的体量档（0..3；缺表时按基准档画，绝不给怪凭空放大）
   let threatNow = null;     // 当前层的表（键 = y*COLS+x → {t,w}），与窥探徽记共用一次遍历
 
   // 当前层的表。体量档取 monAt 后的血（同一种怪在不同塔数值不同）；「打不动」只判
   // out ≤ 0（与 predictBase 同一条判据），不算承伤——承伤是玩家的账，图标不该替他算。
+  let threatKey = '';
   function computeThreats(state) {
     const out = new Map();
     try {
       if (!window.Engine || !state || !state.maps) return out;
+      // 缓存：只有「层 / 攻 / 防 / 十字架」会改变这张表（承伤那一侧不参与判定，
+      // 判定用的是 out ≤ 0，只跟 atk 与怪的 def 有关）。其余属性变了不必重算，
+      // 免得 135 格 × predictReal 每帧跑一遍。
+      const key = state.floor + '|' + state.atk + '|' + state.def + '|'
+        + ((state.relics && state.relics.length) || 0);
+      if (key === threatKey && threatNow) return threatNow;
       const map = state.maps[state.floor];
       if (!map) return out;
       for (let y = 0; y < ROWS; y++) {
@@ -1931,6 +1938,7 @@
           out.set(y * COLS + x, { t: hpTier(mm.hp), w: !!(pred && pred.damage == null) });
         }
       }
+      threatKey = key;
     } catch (err) {
       // 读数算不出来最多退回「没有标记」，绝不能把棋盘带崩
       noteRenderFail('threat', err);
@@ -3994,10 +4002,10 @@
         } else if (D.monsters[ch]) {
           const info = threatNow && threatNow.get(y * COLS + x);
           curWall = !!(info && info.w);
-          curTier = info ? info.t : 2;
+          curTier = info ? info.t : 0;
           safeCell(ch, () => drawMonster(ch, px, py, simT));
           curWall = false;
-          curTier = 2;
+          curTier = 0;
         }
         else if (D.items[ch] || ch === '$') safeCell(ch, () => drawItem(ch, px, py, simT));
       }
