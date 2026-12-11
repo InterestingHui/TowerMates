@@ -328,10 +328,12 @@
   }
 
   // ---------- 墙 ----------
-  // 2026-12-08 用户：「当前地图里的墙有点像门，要换图标，换成更像墙的格点」。
+  // 2026-12-08 用户：「当前地图里的墙有点像门，要换图标，换成更像墙的格点」——
   // 旧画法整格渐变 + 细缝，在深色调下读成一扇扇立着的门板。
-  // 新画法＝经典魔塔的「格点砖」：每格一块外凸砖体——厚高光顶边、厚投影底边、
-  // 左亮右暗的侧棱，砖面中央再压一块错缝小砖；缝是真正的黑缝，一格一格读得出来。
+  // 2026-12-11 用户从六张样张里选中 **2 号「横砌石」**（tools/wall-picker.html）：
+  // 横向层缝是「砌墙」最强的符号，且整面没有一条竖向通长线 ⇒ 不会被读成门。
+  // 画法三层：整格铺石面（相邻墙连成一片，不画格缝）→ 顶沿受光 → 两条横向层缝，
+  // 每条在随机位置断一截、断口处立一小段竖缝（错缝），缝下沿压一线受光当砖厚。
   function drawWall(px, py, x, y) {
     const paint = paintOf(lastFloor);
     const mat = (paint && paint.wall) || lookOf(lastFloor).wall;
@@ -344,50 +346,60 @@
     else if (mat === 'iron') { face = '#463b31'; edge = '#131009'; deep = '#52453a'; }
     else if (mat === 'soot') { face = '#332e3f'; edge = '#100e14'; deep = '#3f3949'; }
     else if (mat === 'cut') { face = '#465364'; edge = '#161b23'; deep = '#526277'; }
-    // 2026-12-08 用户报障「墙的格点中间分开、看着像门」：旧画法一格铺满深黑缝 +
-    // 四面留缝 + 中央两段错缝小砖 ⇒ 一格里横竖都是黑线，读成两扇并排的门。
-    // 改成整块外凸砖：相邻墙连成片（只留细缝），不画格内错缝；门靠金框/红框区分。
-    const G = Math.max(1, TILE * 0.035);             // 细缝（原 0.09 太宽）
-    const bx = px + G * 0.5, by = py + G * 0.5;
-    const bw = TILE - G, bh = TILE - G;
 
-    // 1) 缝色打底（只有格边一线）
-    ctx.fillStyle = edge;
-    ctx.fillRect(px, py, TILE, TILE);
-
-    // 2) 砖体整块：一整面受光石，不再一格切两半
+    // 1) 整格铺石面。不画格缝 —— 相邻墙在画面上连成一整面（这是「不像门」的关键）
     ctx.fillStyle = deep;
-    ctx.fillRect(bx, by, bw, bh);
+    ctx.fillRect(px, py, TILE, TILE);
     ctx.fillStyle = face;
-    ctx.fillRect(bx, by, bw, bh);
+    ctx.fillRect(px, py, TILE, TILE);
+    // 石面色差：同一面墙不至于死板一整块（按 hash 三档浮动，幅度只有 2%）
+    if (h % 3 === 0) {
+      ctx.fillStyle = 'rgba(255,255,255,0.022)';
+      ctx.fillRect(px, py, TILE, TILE);
+    } else if (h % 3 === 1) {
+      ctx.fillStyle = 'rgba(0,0,0,0.055)';
+      ctx.fillRect(px, py, TILE, TILE);
+    }
 
-    // 3) 外凸靠四棱：顶/左提亮、底/右压暗，整格读成一块砖，不是两扇门
-    const bevel = Math.max(1.5, TILE * 0.075);
-    ctx.fillStyle = 'rgba(255,255,255,0.14)';
-    ctx.fillRect(bx, by, bw, bevel);
-    ctx.fillStyle = 'rgba(255,255,255,0.06)';
-    ctx.fillRect(bx, by, bevel, bh);
-    ctx.fillStyle = 'rgba(0,0,0,0.34)';
-    ctx.fillRect(bx, by + bh - bevel, bw, bevel);
-    ctx.fillStyle = 'rgba(0,0,0,0.22)';
-    ctx.fillRect(bx + bw - bevel, by, bevel, bh);
+    // 2) 顶沿受光：光从上方来，每一层砖的上沿比下沿亮
+    ctx.fillStyle = 'rgba(255,255,255,0.095)';
+    ctx.fillRect(px, py, TILE, Math.max(1.5, TILE * 0.05));
 
-    // 5) 材质细节（齿塔三套）：一张墙就能读出「这是哪座塔」
-    // 2026-12-08 用户再报「还是从中间分开、像门」：iron 的中央竖拼缝 + 四角铆钉是门板语言
-    // （两扇并排的门），不是墙。铁板墙改成**横向层叠板**：每格一或两条水平层缝（按 h 抖动），
-    // 层缝错开竖向对齐，铆钉只钉在层缝上——竖向没有任何通长线，就读不成门了。
+    // 3) 横向层缝。铁板/磨光石是整块大料，只一道缝；其余两道。
+    // 每条缝在随机位置断一截，断口里立一小段竖缝 —— 错缝，所以竖向上永远没有通长线。
+    const seams = (mat === 'iron' || mat === 'cut') ? [0.40] : [0.34, 0.67];
+    const seamH = Math.max(1.2, TILE * 0.038);
+    for (let i = 0; i < seams.length; i++) {
+      const sy = py + TILE * seams[i];
+      const gapAt = 0.12 + ((h >> (i * 3)) % 7) * 0.105;   // 断口起点（0.12 ~ 0.75）
+      const gapW = 0.17;
+      ctx.fillStyle = 'rgba(0,0,0,0.46)';
+      ctx.fillRect(px, sy, TILE * gapAt, seamH);
+      ctx.fillRect(px + TILE * (gapAt + gapW), sy, TILE * (1 - gapAt - gapW), seamH);
+      // 缝下沿一线受光：石头有厚度，缝不是画上去的黑线
+      ctx.fillStyle = 'rgba(255,255,255,0.045)';
+      ctx.fillRect(px, sy + seamH, TILE, 1);
+      // 断口里的竖缝：把这一层分成左右两块石头
+      const rowTop = i === 0 ? py + Math.max(1.5, TILE * 0.05) : py + TILE * seams[i - 1] + seamH;
+      ctx.fillStyle = 'rgba(0,0,0,0.40)';
+      ctx.fillRect(px + TILE * gapAt, rowTop, Math.max(1, TILE * 0.032), sy - rowTop);
+    }
+
+    // 4) 底部沉暗：整面墙压地的一线，让墙"坐"在地上（用本材质的暗色，不是一律死黑）
+    ctx.save();
+    ctx.globalAlpha = 0.38;
+    ctx.fillStyle = edge;
+    ctx.fillRect(px, py + TILE * 0.94, TILE, TILE * 0.06);
+    ctx.restore();
+
+    // 5) 材质细节（齿塔三套）：一面墙就能读出「这是哪座塔」
     if (mat === 'iron') {
-      // 横向层缝：一格一条（上 1/3 或下 1/3，按 h 抖），占满格宽
-      const seamY = (h % 2 === 0) ? by + bh * 0.34 : by + bh * 0.66;
-      ctx.fillStyle = 'rgba(0,0,0,0.4)';
-      ctx.fillRect(bx, seamY, bw, Math.max(1, TILE * 0.03));
-      ctx.fillStyle = 'rgba(255,235,205,0.07)';       // 层缝下沿一线受光：板有厚度
-      ctx.fillRect(bx, seamY + Math.max(1, TILE * 0.03), bw, 1);
-      // 铆钉只钉在层缝两端（竖向不成列、四角不成框）
+      // 铆铁板：层缝两端各钉一枚铆钉（横向层叠是这套材质本来的语言，与层缝天然合）
+      const sy = py + TILE * 0.40;
       ctx.fillStyle = 'rgba(16, 12, 9, 0.8)';
       [0.16, 0.84].forEach((rx) => {
         ctx.beginPath();
-        ctx.arc(bx + bw * rx, seamY + TILE * 0.015, Math.max(1, TILE * 0.035), 0, Math.PI * 2);
+        ctx.arc(px + TILE * rx, sy + seamH, Math.max(1, TILE * 0.035), 0, Math.PI * 2);
         ctx.fill();
       });
       if (h % 3 === 0) {
@@ -395,58 +407,58 @@
         rg.addColorStop(0, 'rgba(196, 112, 52, 0.2)');
         rg.addColorStop(1, 'rgba(196, 112, 52, 0)');
         ctx.fillStyle = rg;
-        ctx.fillRect(bx, by, bw, bh);
+        ctx.fillRect(px, py, TILE, TILE);
       }
     } else if (mat === 'soot') {
-      // 焦砖：缝里没熄的一点火，墙面上压一层冷灰
+      // 焦砖：墙面上压一层冷灰，缝里留一点没熄的火
       ctx.fillStyle = 'rgba(150, 140, 190, 0.06)';
-      ctx.fillRect(bx, by, bw, bh * 0.4);
+      ctx.fillRect(px, py, TILE, TILE * 0.4);
       if (h % 5 === 0) {
         ctx.fillStyle = 'rgba(255, 96, 48, 0.15)';
-        ctx.fillRect(bx + bw * 0.2, by + bh * 0.68, bw * 0.4, 1.5);
+        ctx.fillRect(px + TILE * 0.2, py + TILE * 0.68, TILE * 0.4, 1.5);
       }
     } else if (mat === 'cut') {
-      // 磨光石：一道冷色亮边
+      // 磨光石：一道冷色亮边压在层缝上
       ctx.fillStyle = 'rgba(190, 225, 255, 0.1)';
-      ctx.fillRect(bx, by + bevel, bw, 1.5);
+      ctx.fillRect(px, py + TILE * 0.40 + seamH, TILE, 1.5);
     }
 
-    // 裂纹：焦砖/焦墙更多（画在砖体上，起止都缩进缝里）
+    // 6) 裂纹：焦砖/焦墙更多（画在砖面上，起止都缩进缝里）
     const crackChance = mat === 'charred' || mat === 'soot' ? 0.55
       : mat === 'wet' ? 0.18 : mat === 'iron' ? 0.1 : mat === 'cut' ? 0.06 : 0.13;
     if ((h % 100) / 100 < crackChance) {
       ctx.strokeStyle = mat === 'charred' || mat === 'soot' ? 'rgba(255,120,60,0.18)' : 'rgba(0,0,0,0.42)';
       ctx.lineWidth = 1;
       ctx.beginPath();
-      const sx = bx + bw * (0.22 + (h % 5) * 0.09);
-      ctx.moveTo(sx, by + bevel);
-      ctx.lineTo(sx + bw * 0.13, by + bh * 0.4);
-      ctx.lineTo(sx - bw * 0.04, by + bh * 0.58);
-      ctx.lineTo(sx + bw * 0.1, by + bh - bevel);
+      const sx = px + TILE * (0.22 + (h % 5) * 0.09);
+      ctx.moveTo(sx, py + TILE * 0.08);
+      ctx.lineTo(sx + TILE * 0.13, py + TILE * 0.4);
+      ctx.lineTo(sx - TILE * 0.04, py + TILE * 0.58);
+      ctx.lineTo(sx + TILE * 0.1, py + TILE * 0.92);
       ctx.stroke();
     }
 
-    // 湿墙：水光与滴痕（压在砖体上）
+    // 7) 湿墙：水光与滴痕（压在石面上）
     if (mat === 'wet') {
-      const wg = ctx.createLinearGradient(bx, by, bx + bw, by + bh);
+      const wg = ctx.createLinearGradient(px, py, px + TILE, py + TILE);
       wg.addColorStop(0, 'rgba(120,170,220,0.09)');
       wg.addColorStop(0.42, 'rgba(120,170,220,0.02)');
       wg.addColorStop(1, 'rgba(0,0,0,0.24)');
       ctx.fillStyle = wg;
-      ctx.fillRect(bx, by, bw, bh);
+      ctx.fillRect(px, py, TILE, TILE);
       if (h % 9 === 0) {
         ctx.strokeStyle = 'rgba(150,200,255,0.18)';
         ctx.beginPath();
-        ctx.moveTo(bx + bw * (0.3 + (h % 4) * 0.1), by + bh * 0.12);
-        ctx.lineTo(bx + bw * (0.34 + (h % 4) * 0.1), by + bh * 0.5);
+        ctx.moveTo(px + TILE * (0.3 + (h % 4) * 0.1), py + TILE * 0.12);
+        ctx.lineTo(px + TILE * (0.34 + (h % 4) * 0.1), py + TILE * 0.5);
         ctx.stroke();
       }
     }
-    // 焦砖 / 焦墙：余烬
+    // 8) 焦砖 / 焦墙：余烬
     if ((mat === 'charred' || mat === 'soot') && h % 13 === 0) {
       ctx.fillStyle = 'rgba(255,110,50,0.16)';
       ctx.beginPath();
-      ctx.arc(bx + bw * 0.5, by + bh * 0.58, bw * 0.08, 0, Math.PI * 2);
+      ctx.arc(px + TILE * 0.5, py + TILE * 0.58, TILE * 0.08, 0, Math.PI * 2);
       ctx.fill();
     }
   }
