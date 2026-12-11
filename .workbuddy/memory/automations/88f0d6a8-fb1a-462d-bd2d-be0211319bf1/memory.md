@@ -547,7 +547,7 @@
 - 闸门：`code-test` 1459 ✓。打磨＝按手册只打磨量具（无运行时改动）；薄弱层＝交付面一致性（第二次记）。
 - 下轮：**全力**首项＝9 张资产转码（`wxgame-img-convert` → build → smoke → `wxgame-shot` 核图 → 上传，注意 cg 装箱重排与孤儿文件）；次项＝小游戏首屏补 `brokenSaveHint`；加练 **社交**（四向 美术→社交）；变体最久＝**3 收敛**（12-05 23:0x）/ 4 自检（12-11 12:0x）。
 
-## 12-11 15:0x 自动轮（**谨慎** · ~22 分钟 · 零运行时改动、零部署 · 只改 PROGRESS + 日志）
+## 12-11 15:0x 自动轮（**谨慎** · ~7 分钟 · 零运行时改动、零部署 · 只改 PROGRESS + 日志）
 - 判定：`js/render.js` 0 分钟前 / `tools/minion-pixel.js` 1 分钟前 / `assets/minions/{93,94,ELDER}_*` 全 0 分钟前 ⇒ 他在重烘小怪像素图 + 改渲染 ⇒ 只读。
 - 加练 **社交**（四向 美术→社交）：三端「把这一局发出去」出口盘点 —— H5 三条都真（`copyText`→`writeClipboard` 350ms 超时+execCommand 兜底）；
   **APK 假**：`capacitor.config.json` 只有 `androidScheme:https` ⇒ `location.href=https://localhost/`，`View.rivalLink` 直接拼 ⇒ 复制出 `https://localhost/?rival=…`
