@@ -5909,6 +5909,60 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
   ok(!/resumeHideT/.test(src), '续走目标没有定时器清场（不过期，只能由玩家自己动掉）');
 }
 
+// ── 2026-12-11 17:1x 棋盘「体量档」：值表要等长、刀口要能切到全塔分布 ─────────────
+// 15:55 用户「怪物图标应该能看得出来强弱，而不是点过去了才知道」→ 16:32 落了四档体量（render.js:1893）。
+// 它有三处天然脆，且都不在任何现有闸门上：
+// ①加一刀却漏补某张值表 ⇒ `TIER_X[4]` 是 undefined，`TILE * undefined` 得 NaN，canvas 静默不画
+//   （影子/脚下灯/背光整层消失，控制台一声不响，截图也看不出是哪一版坏的）；
+// ②`hp > HP_TIERS[i]` 的 `>` 写成 `>=`（或阈值不是递增）⇒ 档位整体错一格，读数全错但不报错；
+// ③数值重做把血量推过最后一刀 ⇒ 全塔挤进顶档，「看得出强弱」退化成满屏一样重
+//   （12-11 这版血量 4~630，而代码注释还写着「2~260」——那个数就是换尺度时漏改的抄件）。
+{
+  const hit = renderSrc.indexOf('const HP_TIERS = [');
+  const numsOf = (s) => (String(s).match(/-?\d+(?:\.\d+)?/g) || []).map(Number);
+  const tiers = hit > 0 ? numsOf((/const HP_TIERS = \[([^\]]*)\]/.exec(renderSrc) || [, ''])[1]) : [];
+  ok(hit > 0 && tiers.length >= 2, `render.js 有体量档阈值（${tiers.join('/')}）`);
+  ok(tiers.every((v, i) => i === 0 || v > tiers[i - 1]), '体量档阈值严格递增（乱序会让档位整体错一格，读数全错且不报错）');
+  const tables = {};
+  const reT = /const (TIER_[A-Z_]+) = \[([^\]]*)\]/g;
+  let mt;
+  while ((mt = reT.exec(renderSrc))) tables[mt[1]] = numsOf(mt[2]);
+  const tnames = Object.keys(tables);
+  ok(tnames.length >= 6, `体量档的值表都找得到（${tnames.length} 张：${tnames.join(' ')}）`);
+  const wrongLen = tnames.filter((n) => tables[n].length !== tiers.length + 1);
+  ok(wrongLen.length === 0,
+    `每张体量值表的项数＝档数 ${tiers.length + 1}（不等长的会被画成 NaN，整层静默消失：${wrongLen.join(' ') || '无'}）`);
+  const tierOf = (hp) => { let i = 0; while (i < tiers.length && hp > tiers[i]) i++; return i; };
+  ok(tierOf(0) === 0 && tierOf(tiers[tiers.length - 1] * 4) === tiers.length,
+    '档位两端不越界（极小＝0 档、极大＝顶档；越界会取到 undefined）');
+  ok(tiers.every((t, i) => tierOf(t) === i && tierOf(t + 1) === i + 1),
+    '每一刀都真的切开档位（`hp > 刀` 的语义，边界值留在低一档）');
+  // 分布侧：载真 data.js，按当层 monAt 后的血算——每一档都得有怪，顶档不能是死档
+  const vmT = require('vm'), fsT = require('fs'), pthT = require('path');
+  const wT = {};
+  vmT.runInNewContext(fsT.readFileSync(pthT.join(__dirname, '..', 'js', 'data.js'), 'utf8'), { window: wT });
+  const RDT = wT.GAME_DATA || {};
+  const bucket = new Array(tiers.length + 1).fill(0);
+  let hpMax = 0, floorsWithMon = 0;
+  (RDT.floors || []).forEach((f, fi) => {
+    const seen = new Set();
+    (f.map || []).forEach((row) => String(row).split('').forEach((ch) => {
+      const m = (RDT.monsters || {})[ch];
+      if (!m || m.ghost || seen.has(ch)) return;
+      seen.add(ch);
+      const hp = (RDT.monAt ? RDT.monAt(ch, fi) : m).hp;
+      hpMax = Math.max(hpMax, hp);
+      bucket[tierOf(hp)]++;
+    }));
+    if (seen.size) floorsWithMon++;
+  });
+  ok(floorsWithMon >= 40, `按层遍历拿得到怪（${floorsWithMon} 层有怪；读不到就说明地图结构变了，这条闸门已经量空）`);
+  ok(bucket.every((n) => n > 0),
+    `每一档在塔里都出现过（分布 ${bucket.join('/')}；某档为 0＝阈值与数值尺度脱节，那一档的视觉效果从不出现）`);
+  ok(hpMax > tiers[tiers.length - 1] * 1.5,
+    `最高一刀（${tiers[tiers.length - 1]}）留在全塔最高血（${hpMax}）之下——顶档是留给真硬茬的，不是全塔的天花板`);
+}
+
 console.log(`挑战码 / 触控 / 桥接 / 视图模型单测：${pass} 项通过${bad ? `，${bad} 项失败` : ''}`);
 
 process.exit(bad ? 1 : 0);
