@@ -28,6 +28,12 @@ function run(title, args, opts) {
   // 1. 重建量具包（自测跑的是这一份，必须先重建，否则测的是旧包）
   if (!run('重建量具包', ['tools/wxgame-shot.js', '--stage=title'], { tail: 1 }).ok) process.exit(1);
 
+  // 1b. API 差异审计：用了真机 API 却没在量具里模拟 ⇒ 本地绿、真机坏的温床
+  if (!run('API 差异审计', ['tools/wxgame-api-audit.js', '--strict'], { tail: 6 }).ok) {
+    console.error('\n[ship] 有「真机有、量具没有」的 API，先补模拟再发版');
+    process.exit(1);
+  }
+
   // 2. 自动化自测：不过就停
   const st = run('自动化自测', ['tools/wxgame-selftest.js'], { tail: 20, timeout: 420000 });
   if (!st.ok) {

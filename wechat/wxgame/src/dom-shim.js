@@ -96,6 +96,26 @@
       if (v === '' || v == null) { this.children.forEach((c) => { c.parentNode = null; }); this.children = []; }
       this._dirty = true;
     }
+    // 标准节点接口：main.js 里有 `while (children.length > 7) removeChild(firstChild)` 这种清理循环，
+    // 缺 firstChild 就等于每次 removeChild(undefined) —— 以前抛 TypeError（日志区清空失败），
+    // 容错之后更糟：**变成死循环**，点「买」直接卡死页面（2026-12-11 实测）。
+    get firstChild() { return this.children.length ? this.children[0] : null; }
+    get lastChild() { return this.children.length ? this.children[this.children.length - 1] : null; }
+    get firstElementChild() { return this.children.length ? this.children[0] : null; }
+    get childNodes() { return this.children; }
+    get parentElement() { return this.parentNode || null; }
+    get nextSibling() {
+      const p = this.parentNode;
+      if (!p || !p.children) return null;
+      const i = p.children.indexOf(this);
+      return i >= 0 && i + 1 < p.children.length ? p.children[i + 1] : null;
+    }
+    get previousSibling() {
+      const p = this.parentNode;
+      if (!p || !p.children) return null;
+      const i = p.children.indexOf(this);
+      return i > 0 ? p.children[i - 1] : null;
+    }
     appendChild(c) { c.parentNode = this; this.children.push(c); this._dirty = true; return c; }
     // c 可能是 undefined（游戏用 `while (firstChild) removeChild(firstChild)` 之外的写法，
     // 或先插后删时节点已不在 children 里）。真浏览器对 null 会抛 TypeError，
@@ -122,6 +142,13 @@
       Object.defineProperty(this, 'innerHTML', {
         get() { return self._innerHTML; },
         set(v) {
+          // 真浏览器里 innerHTML 赋值 = **替换整棵子树**。以前这里只换字符串不清节点，
+          // 于是 `list.innerHTML = ''` 清不掉旧货架，每次重绘都往上叠：商店点几次就 100+ 个节点
+          // （越点越卡，且 querySelectorAll 会返回早已废弃的旧节点 ⇒ 点了没反应）。
+          for (const c of (self.children || [])) { try { c.parentNode = null; } catch (e) {} }
+          self.children = [];
+          self._dynChildren = new Map();
+          self._innerHTMLIds = new Set();
           self._innerHTML = String(v);
           self._dirty = true;
           // 抓 id

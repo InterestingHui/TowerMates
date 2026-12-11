@@ -11134,11 +11134,13 @@
           return minionBody || MINION_INK;
         }
         const HP_TIERS = [8, 40, 120];
-        const TIER_GROW = [1, 1.04, 1.1, 1.18];
-        const TIER_GLOW = [0.14, 0.18, 0.24, 0.32];
-        const TIER_RIM = [0.9, 1.2, 1.7, 2.4];
+        const TIER_GROW = [1, 1.05, 1.12, 1.22];
+        const TIER_GLOW = [0.14, 0.19, 0.26, 0.34];
+        const TIER_RIM = [0.9, 1.3, 1.9, 2.6];
         const TIER_RIM_A = [0.82, 0.92, 1, 1];
-        const TIER_BACK = [0, 0.08, 0.18, 0.3];
+        const TIER_BACK = [0, 0.08, 0.2, 0.46];
+        const TIER_SHADOW = [0.26, 0.29, 0.34, 0.4];
+        const TIER_SHADOW_A = [0.34, 0.4, 0.47, 0.56];
         function hpTier(hp) {
           let i = 0;
           while (i < HP_TIERS.length && hp > HP_TIERS[i]) i++;
@@ -11146,12 +11148,15 @@
         }
         const THREAT_WALL_L = ["#c8d2e0", "rgba(200,210,224,"];
         let curWall = false;
-        let curTier = 2;
+        let curTier = 0;
         let threatNow = null;
+        let threatKey = "";
         function computeThreats(state) {
           const out = /* @__PURE__ */ new Map();
           try {
             if (!window.Engine || !state || !state.maps) return out;
+            const key = state.floor + "|" + state.atk + "|" + state.def + "|" + (state.relics && state.relics.length || 0);
+            if (key === threatKey && threatNow) return threatNow;
             const map = state.maps[state.floor];
             if (!map) return out;
             for (let y = 0; y < ROWS; y++) {
@@ -11166,6 +11171,7 @@
                 out.set(y * COLS + x, { t: hpTier(mm.hp), w: !!(pred && pred.damage == null) });
               }
             }
+            threatKey = key;
           } catch (err) {
             noteRenderFail("threat", err);
           }
@@ -11183,7 +11189,7 @@
           const P = minionPose(ch, px, py, t);
           const dx = P.dx, dy = P.dy, rot = P.rot, kx = P.kx, ky = P.ky, dim = P.dim;
           const tier = curTier;
-          groundShadow(px, py, TILE * 0.3 * (1 - Math.abs(dy) / TILE * 1.4), curWall ? 0.46 : 0.4);
+          groundShadow(px, py, TILE * TIER_SHADOW[tier] * (1 - Math.abs(dy) / TILE * 1.4), curWall ? 0.5 : TIER_SHADOW_A[tier]);
           const GL = curWall ? THREAT_WALL_L : L;
           const ga = curWall ? 0.1 : TIER_GLOW[tier];
           const gr = 0.34 + tier * 0.08;
@@ -11271,7 +11277,7 @@
           const bob = Math.sin(t / 420 + px * 0.11) * TILE * 0.035;
           const P = minionPose(ch, px, py, t);
           const tier = curTier;
-          groundShadow(px, py, TILE * 0.3 * (1 - Math.abs(P.dy) / TILE * 1.4), curWall ? 0.46 : 0.4);
+          groundShadow(px, py, TILE * TIER_SHADOW[tier] * (1 - Math.abs(P.dy) / TILE * 1.4), curWall ? 0.5 : TIER_SHADOW_A[tier]);
           const GL = curWall ? THREAT_WALL_L : L;
           const ga = curWall ? 0.1 : TIER_GLOW[tier];
           const gr = 0.34 + tier * 0.08;
@@ -11478,6 +11484,31 @@
             ctx.fillText(tag, tx, ty + th / 2 + 0.5);
           }
         }
+        const CRACK_A = [0.42, 1.28, 2.24, 3.05, 4.02, 5.19];
+        function drawGroundCrack(px, py, t) {
+          const cx = px + TILE / 2;
+          const cy = py + TILE * 0.74;
+          ctx.save();
+          ctx.lineCap = "round";
+          for (let k = 0; k < CRACK_A.length; k++) {
+            const a = CRACK_A[k];
+            const near = TILE * 0.2;
+            const far = TILE * (k % 2 ? 0.4 : 0.33);
+            const wob = Math.sin(a * 3.1) * TILE * 0.03;
+            ctx.strokeStyle = "rgba(206,192,168," + (k % 2 ? 0.13 : 0.19) + ")";
+            ctx.lineWidth = Math.max(1, TILE * 0.026);
+            ctx.beginPath();
+            ctx.moveTo(cx + Math.cos(a) * near, cy + Math.sin(a) * near * 0.45);
+            ctx.quadraticCurveTo(
+              cx + Math.cos(a) * (near + far) * 0.5,
+              cy + Math.sin(a) * (near + far) * 0.45 + wob,
+              cx + Math.cos(a) * far,
+              cy + Math.sin(a) * far * 0.45
+            );
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
         function drawMonster(ch, px, py, t) {
           const m = D.monsters[ch];
           if (m.boss) {
@@ -11485,6 +11516,7 @@
             return;
           }
           if (MINION_ART[ch]) {
+            if (curTier >= 3 && !curWall) drawGroundCrack(px, py, t);
             if (!drawMinionBmp(ch, m, px, py, t)) drawMinion(ch, m, px, py, t);
             return;
           }
@@ -12971,10 +13003,10 @@
               } else if (D.monsters[ch]) {
                 const info = threatNow && threatNow.get(y * COLS + x);
                 curWall = !!(info && info.w);
-                curTier = info ? info.t : 2;
+                curTier = info ? info.t : 0;
                 safeCell(ch, () => drawMonster(ch, px, py, simT));
                 curWall = false;
-                curTier = 2;
+                curTier = 0;
               } else if (D.items[ch] || ch === "$") safeCell(ch, () => drawItem(ch, px, py, simT));
             }
           }
@@ -13258,7 +13290,12 @@
           const light = m.boss ? (BOSS_LIGHT[ch] || BOSS_LIGHT.Z)[1] : (pal[(MINION_ART[ch] || {}).c] || pal["\u6784"])[1];
           const okPaint = paintInto(cv, size, (ss) => {
             iconBackdrop(ss, light);
+            const pt = curTier, pw = curWall;
+            curTier = 0;
+            curWall = false;
             drawMonster(ch, 0, 0, simT);
+            curTier = pt;
+            curWall = pw;
           }, show);
           if (okPaint && !m.boss && MINION_ART[ch]) {
             const rec = MINION_BMP[ch];
@@ -13269,7 +13306,12 @@
                 if (!pickMinionBmp(rec, m.deep)) return;
                 paintInto(cv, size, (ss) => {
                   iconBackdrop(ss, light);
+                  const pt = curTier, pw = curWall;
+                  curTier = 0;
+                  curWall = false;
                   drawMonster(ch, 0, 0, simT);
+                  curTier = pt;
+                  curWall = pw;
                 }, show);
               };
               Object.keys(rec).forEach((k) => {

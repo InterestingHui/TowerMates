@@ -150,6 +150,20 @@
       return { play: function () {}, stop: function () {}, pause: function () {}, destroy: function () {},
         src: '', loop: false, volume: 1, onEnded: null, onError: null, seek: function () {} };
     },
+    // 下面这几个真机都有；量具里以前没有 ⇒ 走广告/开放数据/分包预载的代码在量具里「什么都不发生」，
+    // 真机却会真的执行（2026-12-11 用 api-audit 扫出来的差异）。补成可控的桩，让这些分支在自测里也跑到。
+    loadSubpackage: function (o) {
+      setTimeout(function () {
+        if (o && typeof o.success === 'function') o.success({});
+      }, 10);
+    },
+    onMessage: function (f) { (window.__wxMessages = window.__wxMessages || []).push(f); },
+    setUserCloudStorage: function (o) {
+      if (o && typeof o.success === 'function') setTimeout(function () { o.success({}); }, 5);
+    },
+    getFriendCloudStorage: function (o) {
+      if (o && typeof o.success === 'function') setTimeout(function () { o.success({ data: [] }); }, 5);
+    },
   };
 
   // 给量具用：按坐标点一下（走的是真机同一条 onTouchEnd 路径）
