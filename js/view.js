@@ -1543,7 +1543,9 @@
     if (pred.damage == null) {
       return {
         kind: 'nopen',
-        text: o.needAtk != null ? `攻 +${o.needAtk} 才能破防` : '无法破防',
+        // 「差 N 攻」而不是「攻 +N」（2026-12-11 与棋盘徽记同改）：`攻+N` 在本作里是
+        // 拾取 / 齿印的收益写法，写在破防提示上会被读成「打它我能涨攻」。
+        text: o.needAtk != null ? `差 ${o.needAtk} 攻才能破防` : '无法破防',
         cls: 'danger',
         amount: null,
       };

@@ -3505,9 +3505,13 @@
         const pred = window.Engine.predictReal(ch);
         if (!pred) continue;
         if (pred.damage == null) {
-          // 破不了防：窥探之镜也必须说话——显示「还差几点攻击」，别让格子空着
+          // 破不了防：窥探之镜也必须说话——显示「还差几点攻击」，别让格子空着。
+          // 写法必须是「差 N 攻」而不是「攻 +N」（2026-12-11 用户指着锈齿问「攻+6 是什么意思，
+          // 不是该显示掉多少血吗」）：同一块棋盘上捡宝石的飘字就是「攻+1 防+1」，同一个
+          // `攻+N` 长在怪物身上会被读成「打它我能涨 6 攻」。破不了防时也没有「掉多少血」
+          // 可报——每一击都是 0，回合数无穷，它是死局（速查卡里那句话才说全：差 N 攻才能破防）。
           const gap = m.def + 1 - state.atk;
-          drawBadge(x * TILE, y * TILE, '攻 +' + gap, '#ff6b6b');
+          drawBadge(x * TILE, y * TILE, '差' + gap + '攻', '#ff6b6b');
           continue;
         }
         const color = pred.damage === 0 ? '#6fe3a0' : pred.damage >= heroHp * 0.25 ? '#ff6b6b' : '#ffd27d';
