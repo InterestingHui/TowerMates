@@ -3866,7 +3866,7 @@
       if (choices.some((id) => !old.has(id))) break;
       choices = Engine.altarChoices(curAltar.count);
     }
-    const m = View.altarModel({ floor: s.floor, choices, relics: D.relics, counts: altarCounts() });
+    const m = View.altarModel({ floor: s.floor, choices, relics: D.relics, counts: altarCounts(), caps: altarCaps() });
     if (m.empty) return;
     curAltar.ids = choices.slice();
     paintAltarCards(m.cards);
@@ -3875,13 +3875,16 @@
     renderAltarAd();
   }
 
+  function altarCaps() {
+    const out = {};
+    Object.keys(D.relics).forEach((id) => { out[id] = D.relicLayerMax(id); });
+    return out;
+  }
   function paintAltarCards(cards) {
     el.altarCards.innerHTML = cards.map((r) => {
-      // have = 手里已有几层；叠到第 2 层起，卡面必须写「再叠一层」，不许只摆同一句 desc
-      const have = r.have || 0;
-      const tag = have > 0
-        ? `<span class="ac-have">已 ${have} 层 · 再拿一层</span>`
-        : '';
+      // 叠层行已是成品（`View.altarModel` 的 `tag`）：有封顶的写「已 2/3 层」，
+      // 这里只负责贴，不再自己拼——拼第二遍就是第二份口径（2026-12-12）。
+      const tag = r.tag ? `<span class="ac-have">${r.tag}</span>` : '';
       return `<button class="altar-card" data-id="${r.id}">
         <span class="ac-emoji">${r.emoji}</span>
         <span class="ac-name">${r.name}</span>
@@ -4554,7 +4557,7 @@
     const s = Engine.state();
     const count = s.floor >= 4 ? 2 : 3;
     const choices = Engine.altarChoices(count);
-    const m = View.altarModel({ floor: s.floor, choices, relics: D.relics, counts: altarCounts() });
+    const m = View.altarModel({ floor: s.floor, choices, relics: D.relics, counts: altarCounts(), caps: altarCaps() });
     if (m.empty) {
       s.flags.altar = true;
       s.flags['altar_f' + s.floor] = true;

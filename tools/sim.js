@@ -266,7 +266,10 @@ function priceOf(item) {
   // 塔级物价乘区（2026-12-11 与引擎 priceOf 同源）：rust ×1 / ash ×3 / bell ×8 / main ×14
   const mul = (D.towerOf(s.floor) || {}).mul || 1;
   if (mul !== 1 && !item.once) price = Math.round(price * mul);
-  if (relicCount('thrift')) price = Math.max(1, Math.round(price * Math.max(0.25, 1 - 0.25 * relicCount('thrift'))));
+  if (relicCount('thrift')) {
+    const tr = D.relics.thrift; // 步长/下限与引擎同源（2026-12-12，别再内联 0.25）
+    price = Math.max(1, Math.round(price * Math.max(tr.priceFloor, 1 - tr.priceStep * relicCount('thrift'))));
+  }
   // 苦行：秤上训练（攻/防）打折——读 data 单源，与引擎 priceOf 同一判据
   if (VOW === 'ascetic' && (item.id === 'atk' || item.id === 'def')) {
     price = Math.max(1, Math.round(price * D.vows.ascetic.trainMul));

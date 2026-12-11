@@ -2074,7 +2074,8 @@
         s.flags.finalHp = Math.round(s.hp);
         s.flags.finalMaxHp = Math.round(s.maxHp);
       }
-      // 无名之誓：每倒一位锁匠，塔把你的名字刻得更深（攻防 +2、生命 +200、回 25%）
+      // 无名之誓：每倒一位锁匠，塔把你的名字刻得更深——加多少全读 D.vows.nameless.onLock
+      // （2026-12-11 之后是 攻/防 +1、生命 +3、回 25%；旧注释写的 +2/+200 是 12-03 前的尺度）
       if (m.chapter && vow() === 'nameless') {
         const ol = D.vows.nameless.onLock;
         s.atk += ol.atk; s.def += ol.def;
@@ -2175,8 +2176,12 @@
     // 与遗物/锁环/誓约的折扣叠乘
     if (!skipDeal && !item.once && dealOf() === item.id) price = Math.max(1, Math.round(price * DEAL_FACTOR));
     // 账本可叠：一层 −25%、两层 −50%、三层封顶 −75%（加法；最低仍收 1 金）
+    // 步长与下限读 `D.relics.thrift`（2026-12-12）：卡面要写「已 2/3 层」，两处必须是同一对数。
     const thriftN = relicCount('thrift');
-    if (thriftN) price = Math.max(1, Math.round(price * Math.max(0.25, 1 - 0.25 * thriftN)));
+    if (thriftN) {
+      const tr = D.relics.thrift;
+      price = Math.max(1, Math.round(price * Math.max(tr.priceFloor, 1 - tr.priceStep * thriftN)));
+    }
     if (hasRing('thrift2')) price = Math.max(1, Math.round(price * 0.75));
     // 秤砣之环（bargain）：钥匙价目再 −25%（只影响钥匙，药水与训练照旧）
     if (item.key && hasRing('bargain')) price = Math.max(1, Math.round(price * 0.5));
@@ -2384,9 +2389,16 @@
   // 2026-12-11 用户「遗物可以叠加」：**拿过的也能再上架**——一局里堆了三四处的 X 才有活干，
   // 否则六件都拿过之后祭坛只会说一句「行李里已经空了」（那正是「选了就换不了」的那半句）。
   // 只有不可叠的（镜/盘那类功能件）拿了就不再出现；六件行李全都 stack。
+  // 2026-12-12 00:0x：**叠满的不再上架**——账本第 4 层、盾第 6 层起，效果被下限吃光，
+  // 摆上来就是让人白挑一件（而这作的身份是「每一步都算得出来」）。封顶从 `D.relicLayerMax` 现推。
+  function relicFull(id) {
+    const max = D.relicLayerMax(id) || 0;
+    return max > 0 && relicCount(id) >= max;
+  }
+
   function altarChoices(count) {
     if (!s) return [];
-    const pool = D.altarPool.filter((id) => !(hasRelic(id) && !D.relics[id].stack));
+    const pool = D.altarPool.filter((id) => !(hasRelic(id) && !D.relics[id].stack) && !relicFull(id));
     for (let i = pool.length - 1; i > 0; i--) {
       const j = (nextRand() * (i + 1)) | 0;
       const t = pool[i]; pool[i] = pool[j]; pool[j] = t;
@@ -2399,6 +2411,8 @@
     if (!D.relics[id]) return { type: 'refuse', msg: '没有这件东西' };
     const r = D.relics[id];
     if (hasRelic(id) && !r.stack) return { type: 'refuse', msg: '已经拿了' };
+    // 叠满就拒绝：祭坛不会把它摆上来，但广告重抽/手写调用不该能绕过封顶白拿一件
+    if (relicFull(id)) return { type: 'refuse', msg: `「${r.name}」已经叠满（${D.relicLayerMax(id)} 层）` };
     const layer = relicCount(id) + 1;
     addRelic(id);
     if (id === 'steel') { s.atk += 1; s.def += 1; }

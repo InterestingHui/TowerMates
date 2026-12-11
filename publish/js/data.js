@@ -314,7 +314,10 @@ window.GAME_DATA = (function () {
     ember: { name: '余烬灯芯', emoji: '🔥', short: '烬', desc: '每次击杀回复 2% 生命（至少 4）', stack: true },
     // 前八位勇者留下的行李：地图上每一处 `X` 都是一个三选一堆
     steel: { name: '鸦的铁腕', emoji: '🦾', short: '腕', desc: '攻击 +1、防御 +1', stack: true, at: 'X' },
-    thrift: { name: '川的账本', emoji: '📒', short: '账', desc: '商店价格 −25%', stack: true, at: 'X' },
+    // 账本的步长与下限（2026-12-12 00:0x 从 `priceOf` 的内联字面量搬上来）：
+    // 卡面要写「已 2/3 层」就得知道封顶在第几层，而封顶必须由这两个数推——
+    // 一份写引擎、一份写卡面，改一处另一处就开始说谎。
+    thrift: { name: '川的账本', emoji: '📒', short: '账', desc: '商店价格 −25%', priceStep: 0.25, priceFloor: 0.25, stack: true, at: 'X' },
     vigor: { name: '岩的灯油', emoji: '🏺', short: '油', desc: '每次升级额外 +2 生命', stack: true, at: 'X' },
     // desc 说的必须是「拿到之后你多了什么」——旧的「直接获得窥探之镜」在玩家手里已经是镜子时
     // 读起来是个循环（它就是那面镜子）。
@@ -332,6 +335,20 @@ window.GAME_DATA = (function () {
     // 这件神器就是那个开关的钥匙：没买＝白打，买了＝撞怪时自动挑最省血的打法（见 View.autoPickTactic）。
     // desc 要说明「要学过格挡才有得挡」——不然没拿盾谱的人会以为买了没效果。
     tactic: { name: '战备罗盘', emoji: '🧭', short: '盘', desc: '撞怪自动挡：用格挡省血' },
+  };
+
+  // 叠层封顶：这件东西最多叠到第几层还**有用**（0 = 不封顶）。
+  // 2026-12-12 00:0x：封顶此前只活在 `Math.max(下限, …)` 里，卡面照旧写「已 3 层 · 再拿一层」，
+  // 祭坛也照旧把第 4 本账本摆上来——玩家白拿一件，还以为商店更便宜了（错值/体验，中）。
+  // 封顶**由效果本身推**（1 − 步长×层 触到下限的那一层），不另立一个 cap 常量：
+  // 两个数一旦分家，改步长的人会不知不觉让卡面说谎（「价格也是刻度」同族，这次是「上限也是刻度」）。
+  // 哨兵 1e-9：0.6/0.12 在浮点里是 5.000000000000001，ceil 会翻成 6，把第 6 层错判成「还能叠」。
+  const relicLayerMax = (id) => {
+    const r = relics[id] || {};
+    const fromCap = (step, floor) => (step > 0 ? Math.ceil((1 - floor) / step - 1e-9) : 0);
+    if (r.takeStep) return fromCap(r.takeStep, r.takeFloor);      // 守誓之盾 −12%/层 · 封顶 −60% ⇒ 5 层
+    if (r.priceStep) return fromCap(r.priceStep, r.priceFloor);   // 川的账本 −25%/层 · 封顶 −75% ⇒ 3 层
+    return 0;                                                     // 刃/烬/腕/油/架/币：叠多少给多少
   };
 
   // 祭坛的可选池（不含剧情固定的守誓之盾/断刃之锋）
@@ -2184,5 +2201,5 @@ window.GAME_DATA = (function () {
   // 量具量的永远是线上真正生效的那组数，不会出现「改了 data 量具还在量旧常数」。
   const trail = { gap: 0.3, lifeMs: 500, max: 8, alpha: 0.9, falloff: 0.7 };
 
-  return { LEGEND, PALETTE, kindColor, TRAITS, monsters, monAt, items, relics, altarPool, rings, ringPools, levelExp, growth, floors, chapters, towers, towerOf, floorNo, progressNo, depthText, floorLabel, howtoText, vows, vowBountyOf, events, shop, stallGoods, stallSign, stallKeyOf, npcs, npcOn, trail, stallFloors, bookFloors, stallInTower, blockSourceInTower };
+  return { LEGEND, PALETTE, kindColor, TRAITS, monsters, monAt, items, relics, relicLayerMax, altarPool, rings, ringPools, levelExp, growth, floors, chapters, towers, towerOf, floorNo, progressNo, depthText, floorLabel, howtoText, vows, vowBountyOf, events, shop, stallGoods, stallSign, stallKeyOf, npcs, npcOn, trail, stallFloors, bookFloors, stallInTower, blockSourceInTower };
 })();

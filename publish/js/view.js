@@ -1407,20 +1407,40 @@
   // ——本作的身份是「全明码」，这条不能只靠写的人记性。
 
   // 前四层是「八个人的行李」，第 5 层起换成另一堆（引擎侧同一个 `s.floor >= 4` 分界）
-  const ALTAR_DESC_EARLY = '八个人留下的东西堆在墙角：卷刃的剑、干粮、泡烂的账册。<br>你只能带走一件；同一件再拿一次，效果叠一层。';
-  const ALTAR_DESC_LATE = '这一堆还没人动过：一双铁腕、半瓶灯油、一本没写完的账。<br>你只能带走一件；同一件再拿一次，效果叠一层。';
+  const ALTAR_DESC_EARLY = '八个人留下的东西堆在墙角：卷刃的剑、干粮、泡烂的账册。<br>你只能带走一件；同一件再拿一次，效果叠一层，叠到顶为止。';
+  const ALTAR_DESC_LATE = '这一堆还没人动过：一双铁腕、半瓶灯油、一本没写完的账。<br>你只能带走一件；同一件再拿一次，效果叠一层，叠到顶为止。';
   const ALTAR_EMPTY = '行李里已经空了，只剩灰。';
+  // 卡面那行「已 N 层」的写法（2026-12-12）：有封顶的写成分数「已 2/3 层」——
+  // 只写「不封顶的一层量」等于让玩家以为第 4 本账本还是 −25%（实际被下限吃光）。
+  // 封顶值由调用方注入（`caps`），view 不自己推：推法只有 `D.relicLayerMax` 一份。
+  function altarLayerTag(have, max) {
+    // 「再拿一层」四个字撤掉（2026-12-12）：这行只有 11px，360 宽下卡片内容区约 84px，
+    // 「已 2 层 · 再拿一层」本来就要折成两行；而「同一件再拿一次，效果叠一层，叠到顶为止」
+    // 已经写在堆的说明里，卡面重复一遍只是在挤自己的宽度。
+    if (!(max > 0)) return `已 ${have} 层`;
+    if (have >= max) return `已 ${max}/${max} 层 · 叠满`;
+    return `已 ${have}/${max} 层`;
+  }
   function altarModel(input) {
     const o = input || {};
     const relics = o.relics || {};
     const counts = o.counts || {};
-    const cards = (o.choices || []).filter((id) => relics[id]).map((id) => ({
-      id, emoji: relics[id].emoji, name: relics[id].name, desc: relics[id].desc,
-      // 已有层数（2026-12-11 遗物可叠）：卡面据此写「已 N 层 · 再拿一层」，
-      // 叠不起来的（stack 为假）也照实报——它们本就不该出现在同一张堆里两次
-      have: counts[id] || 0,
-      stack: !!relics[id].stack,
-    }));
+    const caps = o.caps || {};
+    const cards = (o.choices || []).filter((id) => relics[id]).map((id) => {
+      const have = counts[id] || 0;
+      const max = caps[id] || 0;
+      return {
+        id, emoji: relics[id].emoji, name: relics[id].name, desc: relics[id].desc,
+        // 已有层数（2026-12-11 遗物可叠）：卡面据此写「已 N 层 / 已 2/3 层」，
+        // 叠不起来的（stack 为假）也照实报——它们本就不该出现在同一张堆里两次
+        have,
+        max,
+        full: max > 0 && have >= max,
+        stack: !!relics[id].stack,
+        // 整行已经是成品：谁画卡就贴它，别在画的地方再拼一遍（拼第二遍就会跟这条分家）
+        tag: have > 0 ? altarLayerTag(have, max) : '',
+      };
+    });
     return {
       desc: (o.floor || 0) >= 4 ? ALTAR_DESC_LATE : ALTAR_DESC_EARLY,
       empty: cards.length === 0,

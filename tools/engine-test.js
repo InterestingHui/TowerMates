@@ -456,6 +456,49 @@ s = E.state();
 E.pickRelic('scout');
 ok(s.flags.codex === true, '无名之镜：直接解锁窥探之镜');
 
+// ---------- 9c2. 叠层封顶（2026-12-12）：上限由效果推出来，祭坛不再摆叠满的 ----------
+// 之前封顶只活在 `Math.max(下限, …)` 里：第 4 本账本一分钱都不再省，卡面照旧写「再拿一层」，
+// 祭坛照旧把它摆上来 ⇒ 白挑一件。这里守三件事：上限能从效果推、封顶是真封顶、叠满不再上架。
+ok(D.relicLayerMax('ward') === 5, '守誓之盾 5 层到顶（−12%/层，−60% 封顶）');
+ok(D.relicLayerMax('thrift') === 3, '川的账本 3 层到顶（−25%/层，−75% 封顶）');
+ok(D.relicLayerMax('steel') === 0 && D.relicLayerMax('coin') === 0, '不封顶的遗物报 0（上限从效果推，不是拍脑袋给个数）');
+E.newGame(null, { tower: 'main' });
+s = E.state();
+s.flags.relic_thrift = 3;
+const priceAt3 = E.priceOf(D.shop.find((x) => x.id === 'atk'));
+s.flags.relic_thrift = 4;
+ok(E.priceOf(D.shop.find((x) => x.id === 'atk')) === priceAt3, '账本第 4 层一分钱也不再省（封顶是真封顶，不只是卡面说说）');
+// 盾同理：5 层之后承伤不再降。取「打得到你」的最疼那只，0 伤的怪乘几层都是 0，验不出东西。
+{
+  E.newGame(null, { tower: 'main' });
+  s = E.state();
+  const worstDam = (layers) => {
+    s.flags.relic_ward = layers;
+    let worst = 0;
+    for (let f = 0; f < 6; f++) {
+      s.floor = f;
+      for (let y = 1; y < 10; y++) for (let x = 1; x < 10; x++) {
+        const ch = E.tile(x, y);
+        if (!D.monsters[ch]) continue;
+        const p = E.predictReal(ch);
+        if (p && p.damage > worst) worst = p.damage;
+      }
+    }
+    return worst;
+  };
+  const worst5 = worstDam(5);
+  const worst6 = worstDam(6);
+  ok(worst5 > 0 && worst6 === worst5, `盾第 6 层不再减伤（5 层最疼 ${worst5} 血，6 层还是 ${worst5}）`);
+}
+E.newGame(null, { tower: 'main' });
+s = E.state();
+s.flags.relic_thrift = 3;
+let sawThrift = false;
+for (let i = 0; i < 60; i++) if (E.altarChoices(6).indexOf('thrift') >= 0) sawThrift = true;
+ok(!sawThrift, '账本叠满后祭坛 60 次重抽都不再给（白挑一件比没得挑更坏）');
+ok(E.pickRelic('thrift').type === 'refuse', '叠满的遗物即使被直接点名也拒绝（重抽与手写调用绕不过封顶）');
+ok(E.altarChoices(6).indexOf('steel') >= 0, '没叠满的照旧上架（封顶只挡那一件）');
+
 // ---------- 9d. 隐藏门「锁芯」（塔规系统已移除：击败碑魔即开窄梯） ----------
 E.newGame(null, { tower: 'main' });
 s = E.state();

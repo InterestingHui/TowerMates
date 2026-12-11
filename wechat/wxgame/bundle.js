@@ -451,7 +451,10 @@
           ember: { name: "\u4F59\u70EC\u706F\u82AF", emoji: "\u{1F525}", short: "\u70EC", desc: "\u6BCF\u6B21\u51FB\u6740\u56DE\u590D 2% \u751F\u547D\uFF08\u81F3\u5C11 4\uFF09", stack: true },
           // 前八位勇者留下的行李：地图上每一处 `X` 都是一个三选一堆
           steel: { name: "\u9E26\u7684\u94C1\u8155", emoji: "\u{1F9BE}", short: "\u8155", desc: "\u653B\u51FB +1\u3001\u9632\u5FA1 +1", stack: true, at: "X" },
-          thrift: { name: "\u5DDD\u7684\u8D26\u672C", emoji: "\u{1F4D2}", short: "\u8D26", desc: "\u5546\u5E97\u4EF7\u683C \u221225%", stack: true, at: "X" },
+          // 账本的步长与下限（2026-12-12 00:0x 从 `priceOf` 的内联字面量搬上来）：
+          // 卡面要写「已 2/3 层」就得知道封顶在第几层，而封顶必须由这两个数推——
+          // 一份写引擎、一份写卡面，改一处另一处就开始说谎。
+          thrift: { name: "\u5DDD\u7684\u8D26\u672C", emoji: "\u{1F4D2}", short: "\u8D26", desc: "\u5546\u5E97\u4EF7\u683C \u221225%", priceStep: 0.25, priceFloor: 0.25, stack: true, at: "X" },
           vigor: { name: "\u5CA9\u7684\u706F\u6CB9", emoji: "\u{1F3FA}", short: "\u6CB9", desc: "\u6BCF\u6B21\u5347\u7EA7\u989D\u5916 +2 \u751F\u547D", stack: true, at: "X" },
           // desc 说的必须是「拿到之后你多了什么」——旧的「直接获得窥探之镜」在玩家手里已经是镜子时
           // 读起来是个循环（它就是那面镜子）。
@@ -469,6 +472,13 @@
           // 这件神器就是那个开关的钥匙：没买＝白打，买了＝撞怪时自动挑最省血的打法（见 View.autoPickTactic）。
           // desc 要说明「要学过格挡才有得挡」——不然没拿盾谱的人会以为买了没效果。
           tactic: { name: "\u6218\u5907\u7F57\u76D8", emoji: "\u{1F9ED}", short: "\u76D8", desc: "\u649E\u602A\u81EA\u52A8\u6321\uFF1A\u7528\u683C\u6321\u7701\u8840" }
+        };
+        const relicLayerMax = (id) => {
+          const r = relics[id] || {};
+          const fromCap = (step, floor) => step > 0 ? Math.ceil((1 - floor) / step - 1e-9) : 0;
+          if (r.takeStep) return fromCap(r.takeStep, r.takeFloor);
+          if (r.priceStep) return fromCap(r.priceStep, r.priceFloor);
+          return 0;
         };
         const altarPool = ["steel", "thrift", "vigor", "ember", "cross", "coin"];
         const rings = {
@@ -2450,7 +2460,7 @@
           r.from = r.no ? `${floorLabel(r.no)}\u644A \xB7 ${item.price} \u91D1` : "\u638C\u67DC\u7684\u644A";
         });
         const trail = { gap: 0.3, lifeMs: 500, max: 8, alpha: 0.9, falloff: 0.7 };
-        return { LEGEND, PALETTE, kindColor, TRAITS, monsters, monAt, items, relics, altarPool, rings, ringPools, levelExp, growth, floors, chapters, towers, towerOf, floorNo, progressNo, depthText, floorLabel, howtoText, vows, vowBountyOf, events, shop, stallGoods, stallSign, stallKeyOf, npcs, npcOn, trail, stallFloors, bookFloors, stallInTower, blockSourceInTower };
+        return { LEGEND, PALETTE, kindColor, TRAITS, monsters, monAt, items, relics, relicLayerMax, altarPool, rings, ringPools, levelExp, growth, floors, chapters, towers, towerOf, floorNo, progressNo, depthText, floorLabel, howtoText, vows, vowBountyOf, events, shop, stallGoods, stallSign, stallKeyOf, npcs, npcOn, trail, stallFloors, bookFloors, stallInTower, blockSourceInTower };
       })();
     }
   });
@@ -6696,23 +6706,37 @@
           });
           return { keep, dropped };
         }
-        const ALTAR_DESC_EARLY = "\u516B\u4E2A\u4EBA\u7559\u4E0B\u7684\u4E1C\u897F\u5806\u5728\u5899\u89D2\uFF1A\u5377\u5203\u7684\u5251\u3001\u5E72\u7CAE\u3001\u6CE1\u70C2\u7684\u8D26\u518C\u3002<br>\u4F60\u53EA\u80FD\u5E26\u8D70\u4E00\u4EF6\uFF1B\u540C\u4E00\u4EF6\u518D\u62FF\u4E00\u6B21\uFF0C\u6548\u679C\u53E0\u4E00\u5C42\u3002";
-        const ALTAR_DESC_LATE = "\u8FD9\u4E00\u5806\u8FD8\u6CA1\u4EBA\u52A8\u8FC7\uFF1A\u4E00\u53CC\u94C1\u8155\u3001\u534A\u74F6\u706F\u6CB9\u3001\u4E00\u672C\u6CA1\u5199\u5B8C\u7684\u8D26\u3002<br>\u4F60\u53EA\u80FD\u5E26\u8D70\u4E00\u4EF6\uFF1B\u540C\u4E00\u4EF6\u518D\u62FF\u4E00\u6B21\uFF0C\u6548\u679C\u53E0\u4E00\u5C42\u3002";
+        const ALTAR_DESC_EARLY = "\u516B\u4E2A\u4EBA\u7559\u4E0B\u7684\u4E1C\u897F\u5806\u5728\u5899\u89D2\uFF1A\u5377\u5203\u7684\u5251\u3001\u5E72\u7CAE\u3001\u6CE1\u70C2\u7684\u8D26\u518C\u3002<br>\u4F60\u53EA\u80FD\u5E26\u8D70\u4E00\u4EF6\uFF1B\u540C\u4E00\u4EF6\u518D\u62FF\u4E00\u6B21\uFF0C\u6548\u679C\u53E0\u4E00\u5C42\uFF0C\u53E0\u5230\u9876\u4E3A\u6B62\u3002";
+        const ALTAR_DESC_LATE = "\u8FD9\u4E00\u5806\u8FD8\u6CA1\u4EBA\u52A8\u8FC7\uFF1A\u4E00\u53CC\u94C1\u8155\u3001\u534A\u74F6\u706F\u6CB9\u3001\u4E00\u672C\u6CA1\u5199\u5B8C\u7684\u8D26\u3002<br>\u4F60\u53EA\u80FD\u5E26\u8D70\u4E00\u4EF6\uFF1B\u540C\u4E00\u4EF6\u518D\u62FF\u4E00\u6B21\uFF0C\u6548\u679C\u53E0\u4E00\u5C42\uFF0C\u53E0\u5230\u9876\u4E3A\u6B62\u3002";
         const ALTAR_EMPTY = "\u884C\u674E\u91CC\u5DF2\u7ECF\u7A7A\u4E86\uFF0C\u53EA\u5269\u7070\u3002";
+        function altarLayerTag(have, max) {
+          if (!(max > 0)) return `\u5DF2 ${have} \u5C42`;
+          if (have >= max) return `\u5DF2 ${max}/${max} \u5C42 \xB7 \u53E0\u6EE1`;
+          return `\u5DF2 ${have}/${max} \u5C42`;
+        }
         function altarModel(input) {
           const o = input || {};
           const relics = o.relics || {};
           const counts = o.counts || {};
-          const cards = (o.choices || []).filter((id) => relics[id]).map((id) => ({
-            id,
-            emoji: relics[id].emoji,
-            name: relics[id].name,
-            desc: relics[id].desc,
-            // 已有层数（2026-12-11 遗物可叠）：卡面据此写「已 N 层 · 再拿一层」，
-            // 叠不起来的（stack 为假）也照实报——它们本就不该出现在同一张堆里两次
-            have: counts[id] || 0,
-            stack: !!relics[id].stack
-          }));
+          const caps = o.caps || {};
+          const cards = (o.choices || []).filter((id) => relics[id]).map((id) => {
+            const have = counts[id] || 0;
+            const max = caps[id] || 0;
+            return {
+              id,
+              emoji: relics[id].emoji,
+              name: relics[id].name,
+              desc: relics[id].desc,
+              // 已有层数（2026-12-11 遗物可叠）：卡面据此写「已 N 层 / 已 2/3 层」，
+              // 叠不起来的（stack 为假）也照实报——它们本就不该出现在同一张堆里两次
+              have,
+              max,
+              full: max > 0 && have >= max,
+              stack: !!relics[id].stack,
+              // 整行已经是成品：谁画卡就贴它，别在画的地方再拼一遍（拼第二遍就会跟这条分家）
+              tag: have > 0 ? altarLayerTag(have, max) : ""
+            };
+          });
           return {
             desc: (o.floor || 0) >= 4 ? ALTAR_DESC_LATE : ALTAR_DESC_EARLY,
             empty: cards.length === 0,
@@ -9015,7 +9039,10 @@
           if (mul !== 1 && !item.once) price = Math.round(price * mul);
           if (!skipDeal && !item.once && dealOf() === item.id) price = Math.max(1, Math.round(price * DEAL_FACTOR));
           const thriftN = relicCount("thrift");
-          if (thriftN) price = Math.max(1, Math.round(price * Math.max(0.25, 1 - 0.25 * thriftN)));
+          if (thriftN) {
+            const tr = D.relics.thrift;
+            price = Math.max(1, Math.round(price * Math.max(tr.priceFloor, 1 - tr.priceStep * thriftN)));
+          }
           if (hasRing("thrift2")) price = Math.max(1, Math.round(price * 0.75));
           if (item.key && hasRing("bargain")) price = Math.max(1, Math.round(price * 0.5));
           if (vow() === "ascetic" && (item.id === "atk" || item.id === "def")) {
@@ -9161,9 +9188,13 @@
           const msg = item.codex ? "\u83B7\u5F97\u9057\u7269\u300C\u65E0\u540D\u4E4B\u955C\u300D\uFF1A\u602A\u7269\u60C5\u62A5\u5DF2\u89E3\u9501\uFF0C\u56FE\u9274\u8BB0\u4E0B\u8FD9\u4E00\u4EF6" : item.relic ? relicCount(item.relic) > 1 ? `\u300C${item.name}\u300D\u518D\u53E0\u4E00\u5C42\uFF08\u5171 ${relicCount(item.relic)} \u5C42\uFF09\xB7 ${D.relics[item.relic].desc}` : `\u83B7\u5F97\u9057\u7269\u300C${item.name}\u300D\xB7 ${D.relics[item.relic].desc}` : item.block ? "\u638C\u67DC\u628A\u76FE\u8C31\u540E\u534A\u5377\u644A\u5F00\uFF1A\u300C\u5B66\u4E0D\u4F1A\u5C31\u518D\u6765\u3002\u300D\u2014\u2014\u4F60\u5B66\u4F1A\u4E86**\u683C\u6321**" : item.heartShard ? "\u638C\u67DC\u7528\u7ED2\u5E03\u5305\u8D77\u90A3\u679A\u788E\u7247\uFF1A\u300C\u5854\u7684\u5FC3\u8DF3\uFF0C\u5E26\u4E00\u70B9\u51FA\u53BB\u4E5F\u65E0\u59A8\u3002\u300D\u2014\u2014\u901A\u5173\u65F6\u5B83\u4F1A\u5316\u4E3A\u4F59\u70EC" : `\u8D2D\u4E70\u4E86${item.name}`;
           return { type: "buy", item, price, healed, msg };
         }
+        function relicFull(id) {
+          const max = D.relicLayerMax(id) || 0;
+          return max > 0 && relicCount(id) >= max;
+        }
         function altarChoices(count) {
           if (!s) return [];
-          const pool = D.altarPool.filter((id) => !(hasRelic(id) && !D.relics[id].stack));
+          const pool = D.altarPool.filter((id) => !(hasRelic(id) && !D.relics[id].stack) && !relicFull(id));
           for (let i = pool.length - 1; i > 0; i--) {
             const j = nextRand() * (i + 1) | 0;
             const t = pool[i];
@@ -9177,6 +9208,7 @@
           if (!D.relics[id]) return { type: "refuse", msg: "\u6CA1\u6709\u8FD9\u4EF6\u4E1C\u897F" };
           const r = D.relics[id];
           if (hasRelic(id) && !r.stack) return { type: "refuse", msg: "\u5DF2\u7ECF\u62FF\u4E86" };
+          if (relicFull(id)) return { type: "refuse", msg: `\u300C${r.name}\u300D\u5DF2\u7ECF\u53E0\u6EE1\uFF08${D.relicLayerMax(id)} \u5C42\uFF09` };
           const layer = relicCount(id) + 1;
           addRelic(id);
           if (id === "steel") {
@@ -17731,7 +17763,7 @@
             if (choices.some((id) => !old.has(id))) break;
             choices = Engine2.altarChoices(curAltar.count);
           }
-          const m = View.altarModel({ floor: s.floor, choices, relics: D.relics, counts: altarCounts() });
+          const m = View.altarModel({ floor: s.floor, choices, relics: D.relics, counts: altarCounts(), caps: altarCaps() });
           if (m.empty) return;
           curAltar.ids = choices.slice();
           paintAltarCards(m.cards);
@@ -17739,10 +17771,16 @@
           warn("\u884C\u674E\u5E95\u4E0B\u7684\u4E1C\u897F\u7FFB\u4E86\u4E2A\u9762\u2014\u2014**\u8FD8\u662F\u53EA\u80FD\u5E26\u8D70\u4E00\u4EF6**\u3002", null, "info");
           renderAltarAd();
         }
+        function altarCaps() {
+          const out = {};
+          Object.keys(D.relics).forEach((id) => {
+            out[id] = D.relicLayerMax(id);
+          });
+          return out;
+        }
         function paintAltarCards(cards) {
           el.altarCards.innerHTML = cards.map((r) => {
-            const have = r.have || 0;
-            const tag = have > 0 ? `<span class="ac-have">\u5DF2 ${have} \u5C42 \xB7 \u518D\u62FF\u4E00\u5C42</span>` : "";
+            const tag = r.tag ? `<span class="ac-have">${r.tag}</span>` : "";
             return `<button class="altar-card" data-id="${r.id}">
         <span class="ac-emoji">${r.emoji}</span>
         <span class="ac-name">${r.name}</span>
@@ -18291,7 +18329,7 @@
           const s = Engine2.state();
           const count = s.floor >= 4 ? 2 : 3;
           const choices = Engine2.altarChoices(count);
-          const m = View.altarModel({ floor: s.floor, choices, relics: D.relics, counts: altarCounts() });
+          const m = View.altarModel({ floor: s.floor, choices, relics: D.relics, counts: altarCounts(), caps: altarCaps() });
           if (m.empty) {
             s.flags.altar = true;
             s.flags["altar_f" + s.floor] = true;

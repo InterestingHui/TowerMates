@@ -2324,6 +2324,29 @@ ok(V.altarModel({ floor: 2, choices: [], relics: GD.relics }).empty === true, '�
 ok(V.altarModel({ floor: 2, choices: ['steel', '不存在'], relics: GD.relics }).cards.length === 1, '不认识的遗物不摆卡片（数据脏了不该画出空卡）');
 ok(a0.cards[0].id === 'steel' && a0.cards[0].emoji === GD.relics.steel.emoji, '卡片字段取自遗物本身（图标换掉就跟着换）');
 
+// 叠层封顶的卡面口径（2026-12-12）：有封顶的必须写成分数「已 2/3 层」，
+// 只写「已 N 层」会让玩家以为第 4 本账本还是 −25%（实际被下限吃光）。
+const capCaps = { thrift: GD.relicLayerMax('thrift'), steel: GD.relicLayerMax('steel') };
+const capMid = V.altarModel({ floor: 2, choices: ['thrift', 'steel'], relics: GD.relics, counts: { thrift: 2, steel: 2 }, caps: capCaps });
+ok(capMid.cards[0].max === 3 && capMid.cards[0].tag === '已 2/3 层', '有封顶的卡面写成分数（账本 2/3 层）');
+ok(capMid.cards[1].max === 0 && capMid.cards[1].tag === '已 2 层', '不封顶的照旧只报层数（铁腕没有上限就别编一个）');
+// 这行只有 11px、卡片内容区 360 宽下约 84px：10 个字就要折行 ⇒ 卡面只留层数，规则交给堆的说明
+ok(capMid.cards.every((c) => c.tag.length <= 12), '层数行不超过 12 字（11px × 12 字仍在一行内，别把它挤成两行）');
+const capFull = V.altarModel({ floor: 2, choices: ['thrift'], relics: GD.relics, counts: { thrift: 3 }, caps: capCaps });
+ok(capFull.cards[0].full === true && /叠满/.test(capFull.cards[0].tag), '叠到顶的卡面写「叠满」（不写「再拿一层」）');
+ok(/叠到顶为止/.test(V.ALTAR_DESC_EARLY), '堆的说明交代了「叠到顶为止」这条规则');
+// 上限只能从效果推，不许另立一个 cap 常量；两个数分家 = 卡面开始说谎
+const dataSrcNoCmt = readSrc('js/data.js').replace(/\/\/[^\n]*/g, '');
+ok(typeof GD.relicLayerMax === 'function' && !/\bcap\s*:/.test(dataSrcNoCmt),
+  '上限由 `D.relicLayerMax` 从 takeStep/takeFloor、priceStep/priceFloor 现推（relics 里没有第二个 cap 字段）');
+ok(/const fromCap = \(step, floor\) => \(step > 0 \? Math\.ceil\(\(1 - floor\) \/ step - 1e-9\)/.test(readSrc('js/data.js')),
+  '上限的推导带浮点哨兵（0.6/0.12 在浮点里是 5.000000000000001，ceil 会错判成 6 层）');
+// 价目表读 data，不许再内联 0.25
+ok(/const tr = D\.relics\.thrift;/.test(engineSrc) && !/Math\.max\(0\.25, 1 - 0\.25 \* thriftN\)/.test(engineSrc),
+  '商店价的账本乘区读 `D.relics.thrift`（步长/下限只有一份）');
+ok(/relicFull\(id\)\) return \{ type: 'refuse'/.test(engineSrc), '叠满的遗物在 `pickRelic` 里被拒绝（绕不过封顶）');
+ok(/!relicFull\(id\)/.test(engineSrc), '叠满的遗物不再进祭坛候选池');
+
 // 回响：拿过没有决定「能不能关」与提示行
 const echoPend = V.echoModel({ title: '墨妖', pending: true, choices: ['spare', 'twice'], owned: ['twice'], rings: GD.rings });
 ok(echoPend.kicker === '墨妖 · 回响' && echoPend.reward === V.ECHO_REWARD_PENDING && !echoPend.muted, '待选时写「塔从墙上取下一枚」');
