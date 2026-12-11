@@ -622,7 +622,7 @@ function floorLoop(fi) {
     const g0 = Math.round(m.gold * goldMulT);
     s.gold += VOW === 'greed' ? Math.round(g0 * D.vows.greed.goldMul) : g0;
     s.flags.killCount = (s.flags.killCount || 0) + 1;
-    // 无名之誓：每倒一位锁匠，攻防 +2 / 生命 +200 / 回 25%（2026-12-11 取消上限）
+    // 无名之誓：每倒一位锁匠，攻/防 +1、生命 +3、回 25%——数一律读 D.vows.nameless.onLock（旧注释 +2/+200 已作废）
     if (m.chapter && VOW === 'nameless') {
       const ol = D.vows.nameless.onLock;
       s.atk += ol.atk; s.def += ol.def;

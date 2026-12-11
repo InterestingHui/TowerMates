@@ -5,6 +5,7 @@
 // 触控：wx.onTouchStart/Move/End → 合成 click/mousedown/mouseup 派发给虚拟 DOM
 /* eslint-disable */
 const shim = require('./dom-shim.js');
+const { pickNote } = require('./textfit.js');
 
 // ids.js：index.html 扫出的 258 个元素 id，preload 用（必须在 buildTree 之前）
 let TM_IDS = [];
@@ -2087,8 +2088,15 @@ function paintEventSelf(ctx, w, h, b) {
     ctx.fillText(label || ('选项 ' + (i + 1)), pad + 14, y + 24);
     if (note) {
       ctx.fillStyle = 'rgba(200,212,228,0.75)';
-      ctx.font = '12px sans-serif';
-      ctx.fillText(note.slice(0, 26), pad + 14, y + 44);
+      // 按实测宽度缩字号（旧的 `note.slice(0, 26)` 会把「回复 300 生命（30%）」的尾巴砍掉，
+      // 且没有省略号 ⇒ 玩家读到半句报价）。见 src/textfit.js。
+      const availW = w - pad * 2 - 28;
+      const fit = pickNote(note, availW, (tt, sz) => {
+        ctx.font = sz + 'px sans-serif';
+        return ctx.measureText(tt).width;
+      });
+      ctx.font = fit.size + 'px sans-serif';
+      ctx.fillText(fit.text, pad + 14, y + 44);
     }
     _ovHitboxes.push({ dyn: keys[i] || ('.ev-opt#' + i), container: host, evIdx: idx, x: pad, y, w: w - pad * 2, h: bh });
     y += bh + 10;

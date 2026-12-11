@@ -28,6 +28,7 @@
 ═══ 并行占用表（多会话必读 · 见手册【多会话并行协议】）═══
 | 会话 | 认领事项 | 时间 | 涉及文件 |
 |---|---|---|---|
+| 自动@12-11 23:00 | [已收·全力·~30 分钟·三端已发] **路遇「回复 N% 生命」改现算**：底数 `maxHp` 全仓不显示（HUD 只报当前血）⇒ 玩家算不出「这一口回多少」。`View.healPctNote()` + `eventModel` 换算 + `openEvent` 传 `maxHp`；规则类与「生命 −N%」故意不换（底数会变/乘的是当前血）。`code-test` 1497→**1513**（12 个回血选项逐个现算 + `textfit.pickNote` 7 条），两刀+一刀变异各验红。**同轮打磨 P1**：小游戏路遇小字原 `note.slice(0, 26)` 定长截断无省略号，绝对数把最长句推到 31 字 ⇒ 新建 `src/textfit.js` 按宽度缩字号。加练**叙事**（遗物碎片×叠层：层数三处可见、12 条小传全覆盖、不重复 ⇒ 不需要新增）；变体 **3 收敛**（132 未完成 / 251 已收，结案 1 条旧尺度注释）。三端：APK 15.35MB `9a6c5f3c67`（同源 ✓）/ 小游戏 **0.5.27** UPLOAD_OK+PREVIEW_OK；网页版不部署（`publish/` 只作 APK 取料）| 23:3x | js/{view,main,engine}.js / tools/{code-test,sim}.js / wechat/wxgame/src/{main-entry,textfit(新),_gen-ver}.js / wechat/wxgame/{version.json,bundle.js} / publish/**（取料）/ index.html / version.json / dist / PROGRESS.md（**未碰** tools/{shot,ui-check}.html 他会话 20:3x 的 WIP、assets、android 源码、js/{data,render,story}.js）|
 | 自动@12-11 21:00 | [已收·谨慎·~9 分钟·零运行时改动、零部署] **加练 游戏性 焦点D**：一个 `maxHp` 兼任两职（回血分母 + 血条刻度）而两者要求相反 ⇒ F1 14 处「回复 X% 生命」的底数玩家端零显示且换塔被重置（带 300 血进钟塔「25%」实给 21、玩家算 75）／F2 hp>maxHp 后血条恒满状态词恒「还有余力」+ `main.js:2147` 注释「按本局峰值算」是假话／F3 基石「三成」与死亡页「只剩 N%」同底。另 **变体 6 增量**：三窗口不变，抓到「我认输，重来！」常驻按钮从未进元素登记（`grep 认输`=0）｜**第 2 段 变体 4 自检**（对象＝遗物叠加）：引擎侧单源干净（唯一读 `relicCount` 含 `true`→1 兜老档、唯一写 `addRelic`、盾封顶第 5 层正好 0.4 不破），但 **`tools/sim.js` 写侧仍是布尔** ⇒ sim 完全不模拟叠层，而他正在用 sim 拍数值收口 | 21:4x | PROGRESS.md / .workbuddy/memory（**未碰** js/{data,engine,main,story,render,view}.js、css/style.css、tools/{check,code-test,engine-test,sim,ui-check,shot}、wechat/**、assets、android、publish） |
 | 用户@12-11 19:36 | [已收·用户要求·~30 分钟·三端已发] **遗物可以叠加**（原话「遗物选了就换不了的设定改一下，可以叠加」）：`flags.relic_*` 从布尔改成**层数**（老档 `true` 当 1 层），单一出口 `relicCount` / `addRelic`，引擎实战 / 预估 / 图鉴边际 / sim 四处全读层数；祭坛 `altarChoices` 不再过滤拿过的可叠件（六件行李可重复拿，镜/心/钥/盘仍只一次）。加法口径：盾 −12%/层（封顶 −60%）、账本 −25%/层（封顶 −75%）、灯芯 2%/层、灯油 +2/级/层、十字架 +50%/层（×1.5→×2.0）、金币 +100%/层（×2→×3）——刻意不用连乘，玩家按「每层 N」心算的数才对。盾的 `takeMul` 撤掉换成 `takeStep/takeFloor`（一层定值乘第 2 层会算成 −22.6%）。卡面：祭坛卡「已 N 层 · 再拿一层」、遗物 chip 右下角 ×N（宽度不许涨：试过「图标旁跟 ×N」，320 宽 12 件时整行 2 行→3 行，顶栏挤下去）、商店「已 N 层」标签且能叠的货不再写「唯一」「再买不会更强」。小游戏 `paintAltarSelf` 手画层数药丸。闸门：engine-test（叠第 2 层/金币 ×3/盾 −24%/灯芯二次购买/祭坛池仍含已拥有）+ code-test（步长与封顶单源）+ ui-test（盾探针改读 relicCount）全绿，check/map-smoke/小游戏冒烟通过。两端：APK 15.3MB `b777a438b7`（同源 ✓）、小游戏 v0.5.21 UPLOAD_OK+PREVIEW_OK | 20:0x | js/{data,engine,main,view}.js / css/style.css / index.html / tools/{engine-test,code-test,sim,ui-check} / wechat/wxgame/{bundle,src/main-entry} / wechat/ci/{upload-game,preview,preview-qr} / publish/**（取料） / version.json（**未碰** js/render.js、js/story.js 他会话正在写的、assets、android 源码；`js/data.js` 里的怪物数值调线是他会话 19:5x 的，随文件一并提交） |
 | 自动@12-11 20:00 | [已收·谨慎·~6 分钟·零运行时改动、零部署] 加练叙事（百分比回血底数 `maxHp` 玩家端零显示 ⇒ 「回复 25%/7% 生命」算不出来，待办中）+ 变体3 收敛（纠 17:0x 假结案：`brokenSaveHint` 在 extra 表≠被画，退回开启；台账 82→83） | 20:0x | PROGRESS.md / .workbuddy/memory（**未碰** js/{data,engine,main,view,story}.js、css、tools/{sim,engine-test,ui-check}、wechat/**） |
@@ -8255,3 +8256,64 @@ APK 本轮修好；小游戏仍**零分享出口**（`shareAppMessage` 全目录
 
 **新增待办 1 条**
 - [ ] 小游戏零分享出口（`shareAppMessage` 全目录 0 次，榜面板画布手绘、没画挑战码）| 复现：小游戏里打完一局 → 找不到「发给朋友」| 影响：微信端社交面完全空着（H5/APK 都有）| 优先级：中（改法：`wx.onShareAppMessage` 带 `rival=` + 转 `share-card.png` 做分享图；注意 share-card 目前在 H5_ONLY 白名单里）
+
+## 12-11 23:0x 自动轮（**全力** · 实测 ~28 分钟 · 两段同轮 · 三端已发：APK `9a6c5f3c67` / 小游戏 0.5.27 · commit 见下）
+
+**判定**：`js/` 最新 mtime 22:14（46 分钟前）、tracked 源码零改动；他人未提交只有 `tools/shot.html`(20:34) / `tools/ui-check.html`(20:39) / `wechat/ci/preview-qr.png`（生成物）/ `applications.yaml`（12-08 静止），与我的目标零交集 ⇒ 全力。
+
+**主活（20:0x 起押两轮的 P1）：路遇「回复 N% 生命」改现算**
+
+- 症状：百分比底数是 `maxHp`（血条参考值），而 HUD **只报当前血**、全仓不显示 `maxHp` ⇒ 玩家在「花 10 金回 30%」这一刻算不出到手多少，只能赌。
+- 改法：`View.healPctNote(tip, maxHp)` 纯函数（12px 一处）+ `eventModel` 当场换算 + `main.openEvent` 传当前 `maxHp`
+  （`Engine.state()` 可能为空 ⇒ 保守回退原句，**不写 0**：0 比 % 更像谎）。
+- 两类**故意不换**（写进注释，别再被「统一口径」拉平）：
+  ①规则类（每上一层 / 每次击杀 / 每倒一位锁匠）——底数随成长一路涨，钉死一个数反而撒谎；
+  ②`生命 −N%`——engine 的 `hpPct` 乘的是**当前血**（`hasRelic` 那行 `s.hp * hpPct`），而当前血就在 HUD 上。
+- 闸门 `code-test` 1497 → **1506**：12 个回血选项逐个现算（`round(maxHp×pct)`）/ 换动词（「回 8%」）/ 四舍五入（159×0.4→64）/ 缺 maxHp 兜底 / `−N%` 与「每」原样 / 面板层也换 / `main.js` 必须传。**两刀变异各验红**（不传 maxHp、`abs=0`）。
+- 实拍：`shot.html?scene=event` 430 宽 ⇒「回复 7 生命（30%）」（该局 maxHp 23）；`eventdeep` 无回血选项，无换行、无越界。
+
+**打磨：文案与代码行为一致 + 界面可读性 发现 2 处 | 修 1 处 | 留待办 1 处**
+
+1. **P1（已修）小游戏那行小字是定长截断、无省略号**：`main-entry.js` 原 `ctx.fillText(note.slice(0, 26), …)`。
+   我的改法把最长那句推到 31 字（`还差 1 金 · 金币 −1，随他哼的歌回 20 生命（8%）`）⇒ 320 档必被砍尾，
+   玩家读到半句报价。改：新建 `wechat/wxgame/src/textfit.js`（纯函数 `pickNote(text, availW, measure)`：
+   12→10 按实测宽度缩字号，缩到最小仍放不下才收字并补「…」），`main-entry` 注入 `ctx.measureText`。
+   **数字那截永远不许被砍**（砍数字＝把报价变空话）。`code-test` +7（1513），变异（恒返回 12px）验红。
+2. **待办（中）**：`relics.ward.takeFloor` / `thrift` 的封顶（−60% / −75%）玩家端零交代，而祭坛池含 `thrift`
+   ⇒ 叠到第 4 层零收益、卡面仍写「再拿一层」。是否可达（一次跑里祭坛出现次数）本轮未测。
+
+**加练：叙事 焦点B（遗物碎片×可叠之后还站不站得住）** —— 结论「**已优化，不新增**」
+- 层数在玩家眼前**三处可见**（顶栏 chip `×N` / 悬停与点击念出「（已 N 层）」/ 拾取回执「再叠一层（共 N 层）」）⇒
+  desc 写「一层」的量是成立的，玩家按「每层 N」心算得到的就是引擎给的数（19:36 的加法口径没被破坏）。
+- 12 件遗物小传**全覆盖**（`story.js` 逐 id 各 1–2 条），且小传只对「拿过」的藏品出现 ⇒ 不提前剧透。
+- 叠层不会让碎片重复：地图上 `O`×1 / `X`×1 / `K`×1，同一件东西第二次只可能来自**祭坛**，而祭坛本来就没有小传
+  （小传绑的是地图上那个具体物件）⇒ 不需要给祭坛写第二句。
+- 顺手核三处「地标价目」抄件（`ember.from` 12 金 / `tactic.from` 16 金 / `scout.from` 10 金）与 `D.shop` 逐项一致，**没有漂移**。
+
+**变体：3 收敛（上次 15:0x，八轮前）** —— 台账 **132 条未完成 / 251 已收**（脚本现数），阻断 **0**、中 ~46、低 ~62。
+本轮只做减法与加法各半：新增 3 条（见下）、**改写 1 条**（20:0x 的「百分比回血底数」从「三处」改为「12 个事件选项 + 6 条规则类保留理由」），
+**结案 1 条**（12-11 20:0x 记的两处旧尺度注释「攻防 +2 / 生命 +200」：`engine.js:2077` 与 `tools/sim.js:625`
+都改成「数一律读 `D.vows.nameless.onLock`」，实测该表是 1/1/3 ⇒ 注释终于和代码同尺度，不再教人按旧刻度算）。无 scope creep。
+
+**收尾自审八项**
+①回归：`code-test` **1513** ✓ / `check` ✓ / `engine-test` ✓ / `smoke-game` 三屏 OK / `apk-sync-check` 同源 ✓ / 首屏与路遇实拍 4 张 ✓；`sim` 未跑（本轮零数值/引擎改动）。
+②边界：`healPctNote` 的 `maxHp` 为 `undefined`/`0`/负数一律原样返回；`pickNote` 的 `note` 空串/`null` 返回空串；
+`availW<=0` 或 `measure` 非函数时退回原句（不许因量具缺失就把字砍了）。
+③逻辑六问：无新增定时器/监听；`pickNote` 的 while 有界（每次减 1 字符）；`ctx.font` 在 measure 过程中被反复改、末尾显式设回 `fit.size`（不留脏状态）；
+`healPctNote` 用 `m.index` 拼回，不做全局替换（一句话里两处 % 只换第一处，与 effect 只有一条 `healPct` 一致）。
+④残留：临时量具在 `%TEMP%\tmev\`（仓库外）；两次 chrome --dump-dom 用的 `serve.js` 已 kill；`android` 三个目录按规程移进 `D:\lhui\_tm_apk_hold_backup`，`assets/` 下只有一套 `public`。
+⑤代码质量：换算只在 `view.js` 一处（`main.js` 只传数不改写）；`textfit.js` 单源（小游戏只此一处画「小字」，两条闸门守「不许回退定长截断」）。
+⑥上轮自动改动复核：22:00 轮的三条（灰字 / 折行判据 / 版本号单源）在包里，未被本轮触碰；`_gen-ver` 与 `version.json` 同值 0.5.27。
+⑦文案与代码一致：屏上从「回复 30% 生命」变「回复 7 生命（30%）」，而引擎真加的就是 `round(maxHp×0.3)`。
+⑧引导四问：无新增台词/角色，报价沿用路遇面板（说话的人就是事件里的那个人）。
+
+**新增待办 3 条**
+- [ ] `thrift`/`ward` 的封顶零交代且祭坛仍给「再拿一层」 | 复现：叠到第 4 层账本（−75% 封顶）再拿一次 | 影响：白拿一件（错值/体验）| 优先级：中（改法：卡面到顶写「已封顶」，或 `altarChoices` 过滤到顶件；先数一次跑里祭坛出现次数）
+- [ ] 小游戏路遇小字在最窄档（<320）仍会以「…」收尾，且尾部的「（N%）」是第一个被砍的 | 复现：320 宽 + 付不起时「还差 N 金 · 回复 X 生命（N%）」 | 影响：父进程括号丢失（体验）| 优先级：低（改法：短fallback 只保留「回复 X 生命」，或把 shortfall 前缀挪到第二行）
+- [ ] `healPctNote` 是渲染侧单点，`data.js` 里仍留着「%」原句 ⇒ 任何绕过 `eventModel` 直接读 `opt.tip` 的新入口都会退回旧口径 | 复现：新增一处直接插 `o.tip` | 影响：读数是谎复发 | 优先级：低（改法：`code-test` 加一条「不许在 `view.js`/`main.js` 之外直接读 `opt.tip`」的静态钉）
+
+**发布台账**
+- `sync-publish` → build **`9a6c5f3c67`**（assetV 未变，refs 24 / synced 23）；`publish-drift-check` 干净（源码与发布副本一致）。
+- APK：`build-apk-web` → `cap sync` → gradle（JDK21，`-Dorg.gradle.workers.max=1` 整串引号，28s）→ `dist/towermates-1.0.0.apk` **15.35MB**，`apk-sync-check` 同源 ✓。
+- 小游戏：**0.5.27** `UPLOAD_OK`（`__FULL__` 10.96MB）+ `PREVIEW_OK`（两轮：0.5.26 上传后发现小字截断，修正后升 0.5.27 重传 ⇒ 线上只有一版可提）。
+- 网页版按 12-11 15:3x 口径**不部署**（`publish/` 只作 APK 取料）。

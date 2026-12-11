@@ -2074,7 +2074,8 @@
         s.flags.finalHp = Math.round(s.hp);
         s.flags.finalMaxHp = Math.round(s.maxHp);
       }
-      // 无名之誓：每倒一位锁匠，塔把你的名字刻得更深（攻防 +2、生命 +200、回 25%）
+      // 无名之誓：每倒一位锁匠，塔把你的名字刻得更深——加多少全读 D.vows.nameless.onLock
+      // （2026-12-11 之后是 攻/防 +1、生命 +3、回 25%；旧注释写的 +2/+200 是 12-03 前的尺度）
       if (m.chapter && vow() === 'nameless') {
         const ol = D.vows.nameless.onLock;
         s.atk += ol.atk; s.def += ol.def;

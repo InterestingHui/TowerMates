@@ -3284,6 +3284,38 @@ ok(mainSrc.indexOf("searchParams.set('rival'") < 0, 'main.js 不许自己拼链�
     `_gen-ver.js 与 version.json 同值（bump 了 json 没重建 build，屏上那颗号就会落后）`);
 }
 
+// 路遇选项小字的宽度适配（2026-12-11 23:0x）
+// 旧写法 `note.slice(0, 26)` 定长截断、无省略号 ⇒ 「回复 20% 生命」改绝对数后最长那句
+// 「还差 1 金 · 金币 −1，随他哼的歌回 20 生命（8%）」31 字必被砍，玩家读到半句报价。
+{
+  const { pickNote, SIZES } = require('../wechat/wxgame/src/textfit.js');
+  const rfs3 = require('fs');
+  const p3 = require('path');
+  // 字宽表：CJK/全角 1em，其余 0.55em（与 canvas 的 12px 中文近似，够判这几条）
+  const measure = (t, size) => [...t].reduce((a, ch) => a + (/[\u4e00-\u9fff\u3000-\u303f\uff00-\uffef]/.test(ch) ? size : size * 0.55), 0);
+  const long = '还差 1 金 · 金币 −1，随他哼的歌回 20 生命（8%）';
+  // 390 宽可用 ≈318px：这句本来就放得下 ⇒ 不许缩字号（缩了只是变小，不是修）
+  const wide = pickNote(long, 326, measure);   // 390 宽：326
+  ok(wide.text === long && wide.size === SIZES[0], `放得下的长句不改字号（实得 ${wide.size}px）`);
+  // 320 宽可用 ≈248px：放不下 ⇒ 缩字号，而且「回多少」那截必须还在
+  const narrow = pickNote(long, 256, measure);   // 320 宽：256（pad 18）
+  ok(narrow.text === long && narrow.size < SIZES[0],
+    `窄屏长报价缩字号而不是砍字（实得 ${narrow.size}px /「${narrow.text}」）`);
+  ok(narrow.text.indexOf('（8%）') > 0, '缩字号后「回多少」那截必须在（砍数字＝把报价变空话）');
+  const short = '回复 300 生命（30%）';
+  ok(pickNote(short, 240, measure).size === SIZES[0] && pickNote(short, 240, measure).text === short,
+    '短句不改字号、不改字');
+  const tiny = pickNote(long, 220, measure);
+  ok(tiny.text.slice(-1) === '…' && tiny.size === SIZES[SIZES.length - 1],
+    `最小字号仍放不下才收字并补省略号（实得「${tiny.text}」）`);
+  ok(pickNote('', 300, measure).text === '' && pickNote(null, 300, measure).text === '',
+    '空 note 返回空串（不许画出 undefined）');
+  const ME2 = rfs3.readFileSync(p3.join(__dirname, '..', 'wechat', 'wxgame', 'src', 'main-entry.js'), 'utf8')
+    .replace(/\/\/[^\n]*/g, '');
+  ok(ME2.indexOf('.slice(0, 26)') < 0 && /pickNote\(note, availW/.test(ME2),
+    '小游戏画的那行小字走 pickNote，不再用定长截断');
+}
+
 // 动效契约（2026-11-25 加练 美术 焦点C）：21 个浮层与图鉴详情条都有进场，只有结算页两块是硬切。
 // 浏览器侧的 motion-check 逐元素量；这里补一条**不依赖 Chrome** 的源码契约，
 // 顺带把「循环动效必须被 prefers-reduced-motion 豁免」也静态钉住（那条探针要开浏览器，静态这条永远跑）。
