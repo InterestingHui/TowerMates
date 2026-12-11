@@ -99,19 +99,24 @@ const CHECK = [
       bits.push(allOff ? 1 : 0, shotOk ? 1 : 0, restoreOk ? 1 : 0);
     }
     // 2) 低血脉动：动效停掉，但红色信息必须还在
+    // 2026-12-11 19:4x：HUD 血条改成文字读数（`.hpbar/.hpghost { display:none }`），
+    // 低血的脉动与红色一起搬到 `.hptext`。探针原来只量 .hpbar ⇒ 默认模式下「动画不在」、
+    // 「红色不在」双红（量的是被隐藏的那层）。这里改成量正在显示的那层。
     {
       const wrap = d.createElement('div');
       wrap.className = 'hpwrap low';
-      const bar = d.createElement('div');
-      bar.className = 'hpbar';
-      wrap.appendChild(bar);
+      const txt = d.createElement('div');
+      txt.className = 'hptext';
+      txt.textContent = '12/40';
+      wrap.appendChild(txt);
       d.body.appendChild(wrap);
-      const a = an(bar);
-      const bg = w.getComputedStyle(bar).backgroundImage || '';
+      const a = an(txt);
+      const col = w.getComputedStyle(txt).color || '';
       const okA = reduce ? a === 'none' : a !== 'none';
-      const okRed = /a81f28|e2555f|rgb\(168, 31, 40\)|rgb\(226, 85, 95\)/i.test(bg);
-      rows.push((okA ? 'PASS|' : 'FAIL|') + '低血脉动 .hpbar|' + a);
-      rows.push((okRed ? 'PASS|' : 'FAIL|') + '低血仍是红的|' + bg.slice(0, 60));
+      // 低血的红从渐变搬到了文字色：#ff5a5a → rgb(255, 90, 90)
+      const okRed = /ff5a5a|rgb\(255, 90, 90\)/i.test(col);
+      rows.push((okA ? 'PASS|' : 'FAIL|') + '低血脉动 .hptext|' + a);
+      rows.push((okRed ? 'PASS|' : 'FAIL|') + '低血仍是红的|' + col.slice(0, 40));
       bits.push(okA ? 1 : 0, okRed ? 1 : 0);
       wrap.remove();
     }
