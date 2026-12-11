@@ -600,21 +600,20 @@ const PORTRAITS = {
   //      另一只手自然垂着——剪影干净，也解决了 AI 画两只手必畸形的问题；
   //   ③ **眼神没有落点**（第八版为了不瞪镜头改成「看灯」，结果看着像个发呆的人）。
   //      改成**看着你**，但用放松的眼皮与一点笑压住「瞪」——看人 ≠ 瞪人。
-  candle: 'a kindly old male craftsman in his early seventies, a lantern keeper, '
-    + 'a round warm face with full cheeks, a soft double chin and a gentle closed-mouth smile, '
-    + 'warm friendly brown eyes, eyelids relaxed, looking at the viewer with a soft calm gaze, '
-    + 'deep laugh lines beside the mouth, soft crow feet at the eye corners, '
-    + 'a broad calm forehead with gentle wrinkles, '
-    + 'thick bushy grey-white eyebrows, a short neat white beard, '
-    + 'warm healthy human skin with a natural colour, not grey, not ashen, not pale, '
-    + 'three-quarter view, head lifted a little, '
-    + 'hunched comfortable shoulders, '
-    + 'holding an old brass oil lantern by its ring handle in one hand at chest height, '
-    + 'the lantern clearly visible with a curved brass handle, a glass chimney and a small warm flame inside, '
-    + 'only one hand raised, the other arm relaxed down at his side, '
-    + 'soft warm light from the upper left falling on his face, the lantern light kept low and away from his chin, '
-    + 'a faint pale blue glow only along the edges of his sleeves, '
-    + 'threadbare work clothes, the wall behind him sinking into darkness',
+  // 2026-12-08 第十版（用户：「把老人都换成精灵」）：对白立绘整个换角色——
+  // 精灵＝第六位工匠散成的一点冷光，跟随主人公、给指点、没有战斗能力。
+  // 造型锚点：半身悬浮的冷蓝光灵——水滴形光体 + 亮白内核「脸位」+ 两粒静光瞳（保留一点表情读法）+
+  // 肩侧细小星点；冷青光从体内透出，不靠外部光源。**不是人形**：无手臂无衣袍，
+  // 与「守灯的老人」彻底切割。构图沿用 chest-up 档（对白槽 84–108px 读得清）。
+  candle: 'no humans, no person, no face on any body, solo, '
+    + 'a still life of a single floating ghost flame, an inanimate object like a wishing lantern flame, '
+    + 'a teardrop shaped body made of pale cold blue translucent light filling the frame, '
+    + 'a bright soft white glowing core at the centre of the flame, '
+    + 'two small calm light dots inside the core reading as gentle closed eyes, '
+    + 'soft cold cyan light radiating outward from within, '
+    + 'three tiny star-like light motes drifting around it, '
+    + 'thin wisps of light trailing upward from the tip, '
+    + 'gentle serene presence, not scary, dark background sinking to black at the edges',
   // 2026-11-26 重做（用户：「公主画得充分好看一点，要有白丝」）。
   // 上一版的问题：脸瘦、眼窝深、表情苦、年龄感 30+，而且长裙盖到脚——没有腿、没有丝袜。
   // 第二版（20261131）白丝和开衩对了，但脸还是 30+：法令纹、脸颊凹、两坨腮红、灰白辫子。
@@ -719,7 +718,24 @@ const PORTRAIT_FACE = new Set(['vera', 'weiluo', 'hero']);   // hero 2026-12-01�
 // 所以这一档把镜头段整段换掉，并在正/负两侧同时夹死（只说 waist-up 会被忽略：
 // `from head to below the knee` 已经成功过一次）。
 // 只登记薇洛：薇拉的 3/4 身是用户点名的（过膝白丝必须看得见），不能一起改。
-const PORTRAIT_BUST = new Set(['weiluo']);
+// 「非人物」立绘（2026-12-08 candle=精灵）：character illustration 语汇会把「一团光」
+// 强行画成人（hanban/anime/real 三档各试一 seed，全在人和光之间反复）。绕开的办法不是加负面，
+// 是**换风格头**——用「插画静物」的语言（同 minion 管线 candle still life 成功过的路数），
+// 不给模型任何 character 词汇可攀。
+const PORTRAIT_OBJECT = new Set(['candle']);
+const OBJECT_STYLE = 'fantasy game asset illustration, a magical object concept art, '
+  + 'clean soft rendering with subtle visible brushwork, low saturation palette, '
+  + 'strong inner glow, soft ambient light, dark desaturated teal atmospheric background, '
+  + 'centered composition, the object fills the frame, no text, no frame, no border';
+const OBJECT_NEG = ', 3D render, CGI, octane render, photograph, photorealistic, '
+  + 'thick oil paint, heavy impasto, muddy brushwork, '
+  + 'text, letters, watermark, signature, logo, ui, frame, border, '
+  + 'blurry, jpeg artifacts, oversaturated, cluttered, busy background, '
+  + 'a person, a human, a woman, a man, a girl, a boy, a face on a body, '
+  + 'human hands, human shoulders, human hair, armor, clothing, fabric, '
+  + 'holding the flame, person behind the flame, silhouette of a person, '
+  + 'two objects, multiple flames, crowd';
+const PORTRAIT_BUST = new Set(['weiluo', 'candle']);   // candle 2026-12-08：精灵也是胸像档——它就是一团光， chest-up 把光体撑满画面，84px 槽里读得清
 const BUST_SHOT = 'close-up bust portrait, head and shoulders only, framed from the top of the head '
   + 'to the base of the neck, the face fills the upper two thirds of the frame, ';
 const BUST_FACE = 'every feature drawn and readable: open eyes with visible irises and whites, '
@@ -736,25 +752,17 @@ const WAIST_SHOT = 'waist-up shot, framed from the top of the head down to the h
   + 'the head and face fill the upper half of the frame, ';
 
 // 单个角色的追加负面（正面的年龄/体态写法压不住的时候用）。
-// 老者这一条是 2026-12-01 用户报障「太瘦 + 脸上有奇怪的红润」的最小补齐：
-// 瘦要堵 gaunt/hollow/sunken，红要堵 blush/rosy/rouge——暖光一照，皮肤上的红就被读成腮红。
+// candle 2026-12-08 第十版重写（用户「老人都换成精灵」）：负面整组换成「不许画出人」——
+// 模型看到 character portrait 会往「捧着光球的人」画（20261224/25/26 三连实测），
+// 必须把 human body / armor / hands / holding 全堵死。
 const PT_NEG_EXTRA = {
-  candle: ', blush, rosy cheeks, pink cheeks, red cheeks, flushed face, rouge, rosy tint, '
-    + 'gaunt face, hollow cheeks, sunken cheeks, emaciated, skinny face, narrow face, sharp chin, '
-    + 'smooth youthful skin, young man, middle-aged man, youthful face, '
-    + 'plain flat face without wrinkles, smooth forehead, tight jawline, '
-    + 'bright background, detailed background wall, lit background, masonry in focus, '
-    // 第八版补的「不吓人」组：瞪眼、凹陷眼窝、下巴打光、尸斑、骷髅感、阴森
-    + 'staring eyes, wide open eyes, bulging eyes, unblinking stare, glassy eyes, pale dead eyes, '
-    + 'dark sunken eye sockets, black eye sockets, skull-like face, corpse, zombie, undead, '
-    + 'lit from below, underlit face, torch under the chin, horror, creepy, eerie, unsettling, '
-    + 'sinister grin, mottled skin, age spots on the forehead, liver spots, '
-    + 'hollow stare, deadpan expression, '
-    // 第九版：捧灯的姿势与「看傻」的眼神
-    + 'both hands cupped, cupped hands, holding a jar, holding a bottle, holding a glass jar, '
-    + 'perfume bottle, glass vial, no flame, unlit lamp, '
-    + 'looking down, looking away, gaze lowered, vacant gaze, blank expression, '
-    + 'deformed hands, fused fingers, six fingers, extra fingers, malformed hands',
+  candle: ', a human person holding the wisp, a person in armor, knight armor, plate armor, '
+    + 'human hands, cupped hands, holding anything, human body, human face above the light, '
+    + 'a woman behind the light, a man behind the light, long human hair, shoulders of a person, '
+    + 'clothing, fabric, cloak, hood, portrait of a person, '
+    + 'old man, old woman, elderly person, lantern, brass lamp, oil lamp, '
+    + 'worried expression, scary face, horror, creepy, eerie, unsettling, sinister grin, '
+    + 'deformed glow, muddy colors, busy detailed background wall in focus, masonry in focus',
 };
 
 function post(body) {
@@ -942,6 +950,13 @@ async function genPortrait(key, seed) {
   // 画风档位（--art=）：单独一套基座负面。
   // 注意不能沿用 NEG——NEG 里写着 illustration / painting / cartoon，对「插画/CG」档是自相矛盾的，
   // 会一边要求画风一边把它堵掉，最后只能出成不伦不类的照片。
+  if (PORTRAIT_OBJECT.has(key)) {
+    // 非人物立绘：专用风格头（见 PORTRAIT_OBJECT 注释），不吃 --art 的人物语汇
+    return run(
+      buildWorkflow(`${OBJECT_STYLE}, ${text}`, OBJECT_NEG + (PT_NEG_EXTRA[key] || ''), PORTRAIT_W, PORTRAIT_H, seed, 'tm_pt_' + key, 3.0),
+      'portrait_' + key, seed,
+    );
+  }
   if (ART && ART_STYLES[ART]) {
     // --art=semi 是女性档；男性角色自动落到 semiM，否则会被 beauty 语法画成女人
     const artKey = (ART === 'semi' && !PORTRAIT_FEMALE.has(key)) ? 'semiM' : ART;

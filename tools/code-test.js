@@ -1644,7 +1644,7 @@ ok(V.foeName({ name: '骸犬', trait: 'thick' }, { icon: '🛡', name: '厚甲' 
 // 首遇特性的规则行（2026-11-20 加练美术焦点B）：说话人固定烛，正文逐字复用 TRAITS[*].tip。
 // 原来这行只用 log() 投到 #log 最下缘，而战斗遮罩正盖在上面——规则投递到了被自己挡住的面。
 const TRAIT_FIRST = { icon: '⚡', name: '先攻', tip: '开打前它先打你一下，残血时不能碰' };
-ok(V.traitNote(TRAIT_FIRST) === '老者：开打前它先打你一下，残血时不能碰', '首遇规则由老者开口（不新造系统旁白）');
+ok(V.traitNote(TRAIT_FIRST) === '精灵：开打前它先打你一下，残血时不能碰', '首遇规则由精灵开口（不新造系统旁白）');
 ok(V.traitNote(TRAIT_FIRST).indexOf(TRAIT_FIRST.tip) > 0, '正文逐字取自特性表（两份文案必然漂）');
 ok(V.traitNote(null) === '' && V.traitNote({}) === '' && V.traitNote({ name: '先攻' }) === '', '没有特性 / 没有 tip 时不留空行');
 ok(mainSrc.indexOf('开打前它先打你') < 0, '规则正文不许在 main.js 里再写一份');
@@ -1890,7 +1890,7 @@ ok(prep[1].dmg < prep[0].dmg && prep[2].dmg < prep[0].dmg,
 // 11-20 定的口径是「无主语的系统文案会被读成怪自己开口，引导必须有归属（烛 / 秤 / 塔灵）」，
 // 而战前面板原先只有一句系统口吻。这里守两件事：首遇那版由烛开口、键位上限两版都随卡片数走。
 const prepFirst4 = V.PREP_FIRST(4);
-ok(prepFirst4.indexOf('老者：') === 0, `首遇那一次由老者开口（实测「${prepFirst4}」）`);
+ok(prepFirst4.indexOf('精灵：') === 0, `首遇那一次由精灵开口（实测「${prepFirst4}」）`);
 ok(prepFirst4.indexOf('1–4') >= 0 && V.PREP_FIRST(2).indexOf('1–2') >= 0,
   '首遇那版也带键盘入口，且上限随卡片数走（写死 1–4 会在两张卡时教出按不动的键）');
 ok(prepFirst4.indexOf('不再改') >= 0, '首遇那版仍说清「定下就不能改」（规则不许只在第二版里）');
@@ -1905,7 +1905,7 @@ ok(stripComments(mainSrc).indexOf('选一种打法再开打') < 0
 ok(V.PREP_FIRST(4, false).indexOf('按') < 0 && V.PREP_HINT(4, false).indexOf('按') < 0,
   `触屏不写键位（实测「${V.PREP_FIRST(4, false)}」/「${V.PREP_HINT(4, false)}」）`);
 ok(V.PREP_FIRST(4, false).indexOf('不再改') >= 0 && V.PREP_HINT(4, false).indexOf('决定之后这一场不再改') >= 0
-  && V.PREP_FIRST(4, false).indexOf('老者：') === 0,
+  && V.PREP_FIRST(4, false).indexOf('精灵：') === 0,
   '触屏版只是少了键位一句，归属与「定下不改」的规则仍在');
 // 触屏版必须留一个动词：删掉「或按 1–N」后若只剩规则，第一次撞怪的人读完不知道要动手指
 // （2026-12-04 换视角诊断抓到的就是这条）。桌面版靠「或按 1–N」暗示可选，触屏没有这句。
@@ -2759,7 +2759,7 @@ ok(mainSrc.indexOf("searchParams.set('rival'") < 0, 'main.js 不许自己拼链�
   ok(new Set(['守炉的', '抄名的', '看钟的', '刻碑的'].map((n) => cardRank[alias[n] || n])).size === 4,
     '四位锁匠的位次互不重复（同一个数写两处就是对不上）');
   ok(cardRank['碑魔'] !== 6, '无名之锁不是第六位——第六个签名位是老者空着的，否则「第六个名字」会读成碑魔');
-  ok(storySrc.indexOf('老者（第六位工匠') > 0, '注释里老者是第六位工匠（与「第六个名字」同一个位置）');
+  ok(storySrc.indexOf('精灵（第六位工匠') > 0, '注释里精灵是第六位工匠（与「第六个名字」同一个位置）');
   // 锈的先后（2026-12-01 19:5x 加练·叙事）：手记「第一道芯是守炉的——他第一个签名，也第一个被锈吃掉」
   // 与老者「右边那扇红门后面…管账的是我师兄——他第一个签名」两处钉死同一个事实，
   // 而名墙那句原来写「锈吃他（打铁的）比我师兄还早一步」——把打铁的排在师兄前面，两句不可能同时为真。
@@ -3051,9 +3051,10 @@ ok(mainSrc.indexOf("searchParams.set('rival'") < 0, 'main.js 不许自己拼链�
   const cntCh = (ch) => GD.floors.reduce((n, f) => n + (f.map.join('').split(ch).length - 1), 0);
   // 2026-12-08 经典布局：不再硬补 10 把余量（玩家报「一路上都是钥匙」）。
   // 经典图的钥匙循环是「开门后门变地面、钥匙回袋」⇒ 判据改为「钥匙够开门、不过分富余」，
-  // 与 check.js 的钥匙账同口径（keys>=doors 且 <1.5×）。
-  ok(cntCh('k') >= cntCh('y') && cntCh('k') < cntCh('y') * 1.5,
-    `黄钥匙够开门且不过分富余（k=${cntCh('k')} / y=${cntCh('y')}，经典布局无余量填充）`);
+  // 与 check.js 的钥匙账同口径（keys>=doors×0.5 且 <1.5×）——经典图含大量可绕支路门，
+  // 门数天然多于钥匙，商店还有兜底（2026-12-08 精简后的口径，见工作区记忆「钥匙账」）。
+  ok(cntCh('k') >= cntCh('y') * 0.5 && cntCh('k') < cntCh('y') * 1.5,
+    `黄钥匙与门数同量级且不过分富余（k=${cntCh('k')} / y=${cntCh('y')}，经典布局门含可绕支路）`);
   ok(src.indexOf('黄钥匙只有几把') < 0, '第一次开门不再说「黄钥匙只有几把」（与地图相反）');
 }
 
@@ -4557,9 +4558,9 @@ ok(mainSrc.indexOf("searchParams.set('rival'") < 0, 'main.js 不许自己拼链�
   const S2 = ctx2.window.STORY;
   const flat2 = (arr) => (arr || []).map((x) => (Array.isArray(x) ? x[1] : x)).join('');
   const rustTxt = flat2(S2.towerRust), hallTxt = flat2(S2.candle1);
-  ok(/他们就叫我老者/.test(rustTxt), '老者第一次开口（锈塔门口）就交代称呼');
-  ok((storySrcTop.match(/他们就叫我老者/g) || []).length === 1, '「他们就叫我老者」全库只有一份（第二份就是两处介绍）');
-  ok(/又见面/.test(hallTxt) && !/他们就叫我老者/.test(hallTxt), '主塔门厅是重逢，不再自报称呼');
+  ok(/就管叫我精灵/.test(rustTxt), '精灵第一次开口（锈塔门口）就交代称呼');
+  ok((storySrcTop.match(/就管叫我精灵/g) || []).length === 1, '「就管叫我精灵」全库只有一份（第二份就是两处介绍）');
+  ok(/又见面/.test(hallTxt) && !/就管叫我精灵/.test(hallTxt), '主塔门厅是重逢，不再自报称呼');
   const firstRust = (S2.towerRust || [])[0];
   ok(Array.isArray(firstRust) && !firstRust[0], '锈塔那一段从旁白起手（玩家先看见塔群，不是人）');
   // 人数守恒的另一面：这一屏是玩家第一次还动不了的时候读的，每多一句就多约 4 秒首动词时间。
@@ -4679,11 +4680,13 @@ ok(/busyState: \(\) => \(\{ battle: battleBusy/.test(mainSrc),
     ok(/Sound\.play\('door'\)/.test(exBr) && /vibrate\(\[/.test(exBr),
       '退塔有门声 + 一次震动（与进塔/上楼同一族反馈）');
     const clr = mn.slice(mn.indexOf('ev.at.towerClear'), mn.indexOf('ev.at.towerExit'));
-    const guard = clr.indexOf('if (r.first)');
+    // 2026-12-11 誓约循环：塔门分支多出「赏金 fresh」一条路——领到赏金的重玩也值得全套演出，
+    // 所以演出条件从 `if (r.first)` 变成 `if (r.first || bountyFresh)`。
+    const guard = clr.indexOf('if (r.first || bountyFresh)');
     const elseAt = clr.indexOf('} else {', guard);
     const inner = guard > -1 && elseAt > guard ? clr.slice(guard, elseAt) : '';
     ok(guard > -1 && inner.length > 0 && /Sound\.play\('relic'\)/.test(inner) && /Renderer\.pulse\(\)/.test(inner),
-      '拔齿演出（遗物音/震动/脉冲/「齿断了」）只在 first 分支里，重玩不给第二次');
+      '塔门演出（遗物音/震动/脉冲）在 first 或赏金 fresh 时才给，普通重玩不给');
     ok(/Sound\.play\('door'\)/.test(clr.slice(guard)),
       '重玩走通过的塔踩门仍有一下门声（不是无声换屏）');
     // 退塔横幅原先只说「怪也都回来了」，而 enterTower 归零的是四样：怪物 / 钥匙 / 塔里捡的（relic_、buy_）/ 金币。
@@ -4731,10 +4734,10 @@ ok(/busyState: \(\) => \(\{ battle: battleBusy/.test(mainSrc),
   const hpT = lineOf('stuckHpTower');
   ok(!!def && def.text.indexOf('{monster}') >= 0, '主塔卡关台词用 {monster} 占位（不再写死某只怪）');
   ok(!!def && def.text.indexOf('墨妖') < 0, '卡关台词里没有写死的怪名');
-  ok(!!defT && defT.who === '老者', '齿塔有专用卡关台词，说话人是长明（塔里没人摆摊）');
+  ok(!!defT && defT.who === '精灵', '齿塔有专用卡关台词，说话人是精灵（塔里没人摆摊）');
   ok(!!defT && defT.text.indexOf('塔门') >= 0 && defT.text.indexOf('{monster}') >= 0,
     '齿塔台词给的是塔里做得到的路（踩塔门出去 · 按 {monster} 说话）');
-  ok(!!hpT && hpT.who === '老者', '齿塔血量型卡关也有专用台词');
+  ok(!!hpT && hpT.who === '精灵', '齿塔血量型卡关也有专用台词');
   ok(/const inTower = inGearTower\(\);/.test(mainSrc) && /function inGearTower\(\)/.test(mainSrc),
     '卡关条按当前所在塔选说话人（判据只有一个出口 inGearTower）');
   ok(/const lineKey = inTower \? key \+ 'Tower' : key;/.test(mainSrc), '齿塔走 stuckDefTower/stuckHpTower');
@@ -4874,15 +4877,14 @@ ok(GD.shop[0].id === 'rkey', '货架第一行让给红钥匙（6 把对 5 门，
   ok(/!x\.minFloor \|\| D\.floorNo\(fi\) >= x\.minFloor/.test(simSrc0),
     'sim 的货架分级与引擎同形（同一个判据两处写、必须一起改）');
   ok(src.indexOf('f + 1 >= x.minFloor') < 0, '旧的 `f + 1` 判据一处都不剩');
-  // 2026-12-02（焦点 C 决策质量）：攻/防曾是同一价（各 60 金 +2）。可承伤公式是 per = max(0, 敌攻 − 我防) × 回合数
-  // ⇒ **防是线性减伤、攻只是少打几回合**，同价时「全买防」是唯一解：锁同一条路线实跑，
-  // 全防承伤 23,536 / 终局 94.8%，全攻 50,482 / 48.1%——前者等于把整座塔的难度抹掉。
-  // 现在把防的单价抬到攻的 ~2.3 倍（140 起、每次 +40）：全防 42,419 / 49.2%，两条路都活、各有代价
-  // （防流买不起 260 的塔心碎片 ⇒ 上限更低，碑魔的相对咬合更疼）。谁想把防改回平价，先跑 --train=def。
+  // 2026-12-02（焦点 C 决策质量）：攻/防曾是同一价。可承伤公式是 per = max(0, 敌攻 − 我防) × 回合数
+  // ⇒ **防是线性减伤、攻只是少打几回合**，同价时「全买防」是唯一解。
+  // 2026-12-11 难度重做：训练价改为 atk 14 / def 24（1.71 倍）——防溢价 1.7 倍仍成立，
+  // 但绝对值对接新经济（塔级 mul）。防再抬回 2 倍以上会让灰塔「训练防」这条正解贵到不可用。
   const atkGoods = GD.shop.find((x) => x.id === 'atk');
   const defGoods = GD.shop.find((x) => x.id === 'def');
-  ok(defGoods.price >= atkGoods.price * 2,
-    `护甲单价必须 ≥ 攻的 2 倍（现 ${defGoods.price} vs ${atkGoods.price}）：同价时全买防把终局抬到 94.8%`);
+  ok(defGoods.price >= atkGoods.price * 1.5 && defGoods.price > atkGoods.price,
+    `护甲单价必须 ≥ 攻的 1.5 倍（现 ${defGoods.price} vs ${atkGoods.price}）：同价时全买防把终局抬到 94.8%`);
   // 2026-12-01 17:2x：誓约之间不能直接比难度——路线按承伤贪心走，每条誓约血量/攻防不同 ⇒
   // 能打的怪不同 ⇒ 击杀数差到 15 只以上，读出来是「更狠的誓约反而更好过」。
   // 所以 sim 必须能**锁路线**：先跑一遍 `--route-out` 记下每层的击杀顺序，再让其余誓约 `--route-in` 照着走。
@@ -5450,7 +5452,7 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
   ok(shopSrc.kind === 'shop' && shopSrc.floor === GD.floorNo(GD.stallFloors.filter((f) => GD.towerOf(f) === main)[0]),
     '无名塔：说「摊上有」，层号就是本塔第一台秤（主塔货架含盾谱，矮塔不含）');
   // 文案侧：两句都不许再写死层号（`{compass}` 由调用处现算；「盾谱在哪」走 blockWhereText）
-  ok(/block:\s*'[^']*\{compass\}/.test(storySrcTop) && /block:\s*\[\['老者',[^\]]*\{compass\}/.test(storySrcTop),
+  ok(/block:\s*'[^']*\{compass\}/.test(storySrcTop) && /block:\s*\[\['精灵',[^\]]*\{compass\}/.test(storySrcTop),
     '格挡两句都留了 {compass} 占位，层号交给调用处现算');
   ok(/function blockWhereText\(floor\)[\s\S]{0,400}D\.blockSourceInTower\(floor\)/.test(mainSrc)
     && /blockWhereText\(s\.floor\)/.test(mainSrc),
@@ -5615,8 +5617,8 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
 {
   const vw = readSrc('js/view.js');
   const mn = readSrc('js/main.js');
-  ok(/function shapeNote\(\)/.test(vw) && /SHAPE_WHY = '老者：/.test(vw),
-    'View.shapeNote 存在且说话人是老者（引导四问：谁来说）');
+  ok(/function shapeNote\(\)/.test(vw) && /SHAPE_WHY = '精灵：/.test(vw),
+    'View.shapeNote 存在且说话人是精灵（引导四问：谁来说）');
   const line = /SHAPE_WHY = '([^']+)'/.exec(vw);
   const shapeLine = line ? line[1] : '';
   ok(shapeLine.indexOf('同一个形') >= 0 && !/[0-9]|血|攻|防|伤害|承伤/.test(shapeLine),

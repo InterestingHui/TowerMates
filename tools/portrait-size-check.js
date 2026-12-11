@@ -72,9 +72,9 @@ const MEASURE = `(()=>{const pt=document.querySelector('#dlgPortrait .pt');const
     await sleep(400);
 
     const CASES = [
-      ['老者', '一句。', false],
-      ['老者', '两句话。把话说长一点，让它折到第二行上去看看盒子的高度会不会跟着变。', false],
-      ['老者', '四句话。第一句写得长一些，让文字折行；第二句再长一点，逼出第三行；第三句接着写，直到盒子的高度明显撑开；最后一句收个尾，看立绘会不会跟着一起变大。', false],
+      ['精灵', '一句。', false],
+      ['精灵', '两句话。把话说长一点，让它折到第二行上去看看盒子的高度会不会跟着变。', false],
+      ['精灵', '四句话。第一句写得长一些，让文字折行；第二句再长一点，逼出第三行；第三句接着写，直到盒子的高度明显撑开；最后一句收个尾，看立绘会不会跟着一起变大。', false],
       ['薇洛', '一句。', false],
       ['薇洛', '四句话。第一句写得长一些，让文字折行；第二句再长一点，逼出第三行；第三句接着写，直到盒子的高度明显撑开；最后一句收个尾，看立绘会不会跟着一起变大。', false],
       ['薇洛', '一句。', true],
@@ -111,7 +111,7 @@ const MEASURE = `(()=>{const pt=document.querySelector('#dlgPortrait .pt');const
     console.log(bad ? '✗ ' + bad + ' 处问题' : '✓ 立绘尺寸稳定、无溢出');
     // --shot：留一张实拍，肉眼过一遍「人是不是真在框里」
     if (process.argv.includes('--shot')) {
-      await E(FAKE('老者', '碰之前先掂量，掂量不清就绕——第四层摊上有面镜子。照一眼，怪的血、攻、防，全写着。', false));
+      await E(FAKE('精灵', '碰之前先掂量，掂量不清就绕——第四层摊上有面镜子。照一眼，怪的血、攻、防，全写着。', false));
       await sleep(600);
       const r = await send('Page.captureScreenshot', { format: 'png' });
       const f = path.join(ROOT, 'tools/art-test', 'dialogue-portrait.png');

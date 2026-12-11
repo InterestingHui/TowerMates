@@ -50,11 +50,13 @@
     stuckfrac: base + '?dev=1#demo=4,3,3,424242,12,0,10',
     battleblock: base + '?dev=1#demo=11,11,4,424242,30,10,300',
     // 2026-11-30 05:xx：站位 (5,5) 在 46 层新图里本身就是怪格（咬齿），改站 (4,5) 朝右
-    prep: base + '?dev=1#demo=4,8,4,424242,12,3,60',
+    // 2026-12-11 难度重做后重锚：咬铁改小数值（12hp/4atk/5def），旧参数（atk12/def3/hp60）
+    // 的承伤只剩 1 点 = 1.7% < 5% 门槛，面板「小架不弹」。def 改 0：per 4 → dmg 4 = 6.7%。
+    prep: base + '?dev=1#demo=4,8,4,424242,12,0,60',
     // 战前面板的四张卡（第 5 层起）：三张打法 + 直接开打同屏。第 4 层只有三张（缠斗要 s.floor ≥ 4），
     // 所以 `prep` 那张截图从来拍不到缠斗卡——2026-11-25 焦点D 修的那处（副标题抄了战斗面板整块、
     // 带 emoji、重复卡名、「+40 血」用加号指向掉的血）在 57 张截图里一张都没露过脸。
-    prep4: base + '?dev=1#demo=4,8,8,424242,12,3,60',
+    prep4: base + '?dev=1#demo=4,5,6,424242,12,0,60',
     // 缠斗：第 5 层（map 下标 4）战前面板上的第三把打法。2026-11-30 05:xx 重锚：
     // 46 层重排后 (6,5) 不再是吸血鬼 'V'（旧 13 层世界的怪），这张卡在截图里"面板 缺"了三轮。
     // 新落点＝锈塔·第一枚齿（idx 4）的 咬齿 'z'(3,3)，站 (3,4) 朝上；血池下调到 900，
@@ -66,9 +68,15 @@
     // 2026-12-04：Boss 改走割点定位后第 5 层重排，(1,4) 现在是锈壳 '{'——solid 的回合数
     // 等于血量（54 回合 × 18 = 954 > 900 血池），撞上去弹的是「打不过」。改站 (8,6)
     // 朝右撞咬铁 'z'（承伤 154 / 血池 900 = 17%，三把打法都出得来）。
-    tanglebattle: base + '?dev=1#demo=12,4,5,424242,30,10,300',
+    // 2026-12-11 难度重做后重锚：缠斗要 s.floor ≥ 4，威胁读数要 s.floor ≥ 5——
+    // 场景必须站在 idx 4（锈塔第 5 层）：缠斗卡出得来、威胁读数不出现（节奏守门）。
+    // 目标怪 咬铁 z (9,8)，站 (8,8) 朝右。atk16/def2/hp30：out 11 → 2 回合 →
+    // 白打 2 = 6.7%，缠斗 deep 4 = 13%，三把卡都立得住。
+    tanglebattle: base + '?dev=1#demo=4,8,8,424242,16,2,30',
     // 架盾：第 4 层（idx 3）的 咬齿 'z'(5,5)，站 (4,5) 朝右（(5,4) 与 (5,6) 都是墙，只有左右两格可站）
-    guardbattle: base + '?dev=1#demo=3,3,1,424242,8,2,60',
+    // 2026-12-11 难度重做后重锚：围房 (3,1) 撞 (2,1) 铁屑虫。新数值 i=8hp/3atk/0def，
+    // 旧参数（atk8/def2/hp60）承伤 0 → 面板不弹。atk6/def0/hp50：out 6 → 2 回合 → dmg 3 = 6%。
+    guardbattle: base + '?dev=1#demo=3,3,1,424242,6,0,50',
     // 本层威胁读数：第 6 层起才有（信息类元素排在两把打法之后）。灰塔·炉底（idx 5）的 炉壳 'q'(1,3)，
     // 站 (2,3) 朝左——同层另有 3 只灰蛾，抹掉目标后「还剩 4 只」的读数才立得住
     threatbattle: base + '?dev=1#demo=9,10,2,424242,20,8,200',
@@ -117,7 +125,7 @@
     // 第 2–3 层散落物换位后的样子：固定种子，截图可复现（换位只挪 p/$，骨架不变）
     floor2: base + '?dev=1#demo=1,2,2,424242',
     floor3: base + '?dev=1#demo=2,2,2,424242',
-    // 2026-12-08 换人：第 1 层（碑文 ! / 教学老者 &）、第 4 层（商店 M / 红宝石 f）、第 5 层（Boss 锈齿）
+    // 2026-12-08 换人：第 1 层（碑文 ! / 教学精灵 &）、第 4 层（商店 M / 红宝石 f）、第 5 层（Boss 锈齿）
     floor1: base + '?dev=1#demo=0,2,2,424242',
     floor4: base + '?dev=1#demo=3,2,2,424242',
     bossrust: base + '?dev=1#demo=4,5,9,424242',
@@ -371,9 +379,12 @@
           // 左边 (7,5) 是墙，这一屏拍的一直是一张空棋盘（`prepOpts=` 空、`data-show=""`），
           // 而闸门只量截图体积（>8KB），所以「战前面板」这张图绿了好几轮、其实没有任何画面证据。
           // 现在方向、目标格、记忆键都从**脚下现算**，不再各抄一份坐标。
+          // 2026-12-11 难度重做：第 4 层 (idx3) 围房 (8,4)→? demo=4,8,4 实为第 5 层 (8,4)，
+          // 右邻 (9,4) 是咬铁 z（12hp/4atk/5def）。atk5/def3：out 2 → 2 回合 → per 1 → dmg 1
+          // = 血池 20 的 5%——擦线不稳。atk6/def2：out 4 → 3 回合 → per 2 → dmg 4 = 20% ✓
           await wait(200);
           const sP = E.state();
-          sP.atk = 5; sP.def = 3; sP.hp = 20; sP.maxHp = 20;
+          sP.atk = 6; sP.def = 2; sP.hp = 20; sP.maxHp = 20;
           sP.flags.hasBlock = true;
           // 造一条「上次对这只用过格挡」的记忆，截图上能看到面板脚下那行
           const above = E.tile(sP.x + 1, sP.y);
@@ -391,10 +402,12 @@
           // 否则 51 承伤过不了 5% 门槛（100），四张卡永远只剩一张。
           // 2026-12-03 12:5x：和 `prep` 同一种坏死——站位后来挪到 (2,7)，方向键仍是 ArrowLeft
           // (1,7) 是空地，于是这一屏也一直在拍空棋盘（`prep4=` 读数整行为空，且没人读它）。
-          // 现在站 (3,6)、(4,6) 是咬齿 'z'，朝右一步撞上。**四张卡的唯一画面证据到这里才成立。**
+          // 2026-12-11 难度重做后重锚：四张卡需要第 5 层（idx 4）。row6 '#f#...tt....#' 的
+          // (6,6)(7,6) 是锈鼠 t。站 (5,6) 朝右一步撞 (6,6)。锈鼠 4hp/2atk/first：
+          // atk5/def0 → 1 回合、白打 2 = 血池 20 的 10%，四张卡都立得住（def 3 会把 per 压到 0）。
           await wait(200);
           const sQ = E.state();
-          sQ.atk = 5; sQ.def = 3; sQ.hp = 20; sQ.maxHp = 20;
+          sQ.atk = 5; sQ.def = 0; sQ.hp = 20; sQ.maxHp = 20;
           sQ.flags.hasBlock = true;
           T.refreshHud();
           w.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'ArrowRight' }));
@@ -439,7 +452,7 @@
           // （2026-12-08 重锚：旧 demo 把人放在怪格 (3,4) 上，朝下撞到的是空地，撞不成）
           w.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'ArrowDown' }));
           await wait(420);
-          // 撞上去先弹的是老者那句「打不过，别硬闯」（对白层盖在卡关条上面）⇒ 必须先收起它，
+          // 撞上去先弹的是精灵那句「打不过，别硬闯」（对白层盖在卡关条上面）⇒ 必须先收起它，
           // 否则这张图拍到的是遮罩、卡关条在底下——上一版就是这么「拍到但看不见」的。
           const dlK = d.getElementById('dialogOverlay');
           for (let i = 0; i < 8 && dlK && dlK.classList.contains('show'); i++) {
@@ -454,7 +467,7 @@
             + ' raw=' + rawD);
         }
         if (scene === 'shapesame') {
-          // 形状语言第二声（2026-12-04）：首遇某个形时老者念的是**这一只**的规则（首遇特性），
+          // 形状语言第二声（2026-12-04）：首遇某个形时精灵念的是**这一只**的规则（首遇特性），
           // 同一个形第二次出现才补一句「这个形我念过一次了」。
           // 取景：第 4 层「锈塔·第一枚齿」有两只 `{` 锈壳（同形 idolShape、同为 solid），站 (1,7) 朝下撞 (1,8)。
           // 布景＝一只同形已经打过：traitSeen_solid 与 shapeSeen_idolShape 已置、shapeTaught 未置。
@@ -488,21 +501,19 @@
         }
         if (scene === 'tanglebattle') {
           // 缠斗：战前面板上的第三把打法。数值必须与引擎同源。
-          // 2026-12-08 照搬经典魔塔后重锚：目标怪 换到 灰塔末层（idx 12）的 炉爪 ';'(5,5)，
-          // 站 (4,5) 朝右。血攻给到能扛（';' atk9 / def10，ATK30 十几回合解决）。
+          // 2026-12-11 难度重做后重锚：回锈塔第 5 层（idx 4）——缠斗卡要 s.floor≥4，
+          // 威胁读数要 s.floor≥5，节奏守门要求这一屏只有缠斗、没有威胁。
+          // 目标怪 咬铁 z (9,8)（12hp/4atk/5def），站 (8,8) 朝右。
+          // atk16/def2：out 11 → 2 回合 → 白打 2 = 血池 30 的 6.7%，缠斗 4 = 13%。
           await wait(200);
           const sT = E.state();
-          // 血池压到白打的 10 倍：新图 ';' 白打只有 2 点，300 血时占 0.7% 过不了
-          // 「小架不弹面板」的 5% 门槛 ⇒ 三把打法一张都看不到（2026-12-08 假红的真因）。
-          // 防必须低于怪攻 9（原来 def10 让白打伤害 = 0 ⇒ 面板按设计不弹）。
-          // atk30/def3/hp60：';' 40 血 2 回合，白打承伤 12 = 血池 20%，三把卡全立得住。
-          sT.atk = 30; sT.def = 3; sT.hp = 60; sT.maxHp = 60;
+          sT.atk = 16; sT.def = 2; sT.hp = 30; sT.maxHp = 30;
           sT.flags.hasBlock = true;   // 这一战的三把打法都得在（格挡/架盾/缠斗）
           T.refreshHud();
           // 引擎读数先取（战斗结算会改血量/经验，读数要在开打前定下来）
-          const info = E.tangleInfo(';');
-          const plain = E.fightDamage(';', false, false).damage;
-          const deep = E.fightDamage(';', false, true).damage;
+          const info = E.tangleInfo('z');
+          const plain = E.fightDamage('z', false, false).damage;
+          const deep = E.fightDamage('z', false, true).damage;
           w.__battleSpeed = 30;
           w.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'ArrowRight' }));
           await wait(320);
@@ -521,10 +532,10 @@
           // 同层另有灰蛾/炉壳若干，抹掉目标后「还剩 N 只」的读数立得住。
           await wait(200);
           const sTh = E.state();
-          // 同上：新图 q 炉壳白打 1–2 点，200 血过不了 5% 门槛 ⇒ 面板不弹、威胁读数读不到。
-          // def 必须低于 q 的攻 5，否则白打被压到下限 1、架盾卡也算不出「此后 N 场」。
-          // atk20/def0/hp20：白打 5 = 血池 25%，面板与架盾卡都立得住。
-          sTh.atk = 20; sTh.def = 0; sTh.hp = 20; sTh.maxHp = 20;
+          // 同上：新图 q 炉壳 30hp/26atk/14def。atk20/def0 → 白打 104（5 回合），
+          // hp 必须压得住这一战又高于 104（否则 predict 判死、面板 refuse）。
+          // hp 160：白打 104 = 65%，面板与架盾卡都立得住；def 0 让白打不被压到下限。
+          sTh.atk = 20; sTh.def = 0; sTh.hp = 160; sTh.maxHp = 160;
           sTh.flags.hasBlock = true;
           T.refreshHud();
           w.__battleSpeed = 30;
@@ -550,9 +561,10 @@
           // 新取景 idx3 围房：i 铁屑虫 (2,1)，站 (3,1) 朝左撞。
           await wait(200);
           const sG = E.state();
-          // atk8/def2/hp60：i（16 血 atk5）白打 6 = 血池 10%，面板弹得出架盾卡；
-          // 血池太大（>120）就会被「小架不弹面板」滤掉。
-          sG.atk = 8; sG.def = 2; sG.hp = 60; sG.maxHp = 60;
+          // 2026-12-11 难度重做：i 铁屑虫新数值 8hp/3atk/0def。atk8/def2 → out 8 → 1 回合
+          // → 白打 0 → 面板不弹。atk6/def0/hp50：out 6 → 2 回合 → 白打 3 = 血池 6%，
+          // 架盾后 round(3×0.85)=3——mathOk 要的两数相等成立，比例字样也立得住。
+          sG.atk = 6; sG.def = 0; sG.hp = 50; sG.maxHp = 50;
           sG.flags.hasBlock = true;
           T.refreshHud();
           // 引擎读数要在开打前取（结算会改血量/经验）
@@ -700,7 +712,7 @@
         await wait(500);
         q2push('ERR=' + JSON.stringify((T.funnel ? T.funnel() : []).filter((x) => x.ev === 'err')));
       } else if (scene === 'ch2') {
-        // 秤房那屏（含旁白 → 老者三句）：验对白布局、立绘不重刷、CG 有没有出来
+        // 秤房那屏（含旁白 → 精灵三句）：验对白布局、立绘不重刷、CG 有没有出来
         await startRun();
         await wait(200);
         const _vc2 = d.querySelector('#vowCards .vow-card[data-vow="' + VOWPICK + '"]');
@@ -709,7 +721,7 @@
         if (w.Engine && w.Engine.state()) w.Engine.state().floor = 3;   // 秤房那一层，取景才取 market
         T.playStory('ch2');
         await wait(600);
-        // 前进到第 2 句（老者说话）——立绘与「名字行内」只有他出场时才能量到
+        // 前进到第 2 句（精灵说话）——立绘与「名字行内」只有他出场时才能量到
         d.getElementById('dialogOverlay').dispatchEvent(new MouseEvent('click', { bubbles: true }));
         await wait(1400);
         {

@@ -11,7 +11,7 @@ body{margin:0;background:#05070c;color:#8ef;font:12.5px/1.6 monospace}
 <iframe id="f"></iframe>
 <pre id="out">running…</pre>
 <script>
-// 第一层单行道 / 教学老者（2026-12-08 从薇洛换人）/ 画面内小对话（2026-11-30）
+// 第一层单行道 / 教学精灵（2026-12-08 老者→精灵）/ 画面内小对话（2026-11-30）
 // 断言三件事：
 //   ① 门厅只有一条道，且 (9,8) 的 `&` 是入口到上楼的唯一咽喉（2026-12-08 经典图重锚）；
 //   ② 撞上他 = 不移动 + 开 inmap 小对话（不是全屏 CG）；
@@ -116,7 +116,7 @@ const click = (d, sel) => {
     };
     rec('B 他是入口到上楼的唯一咽喉', !!up && reachUp(-1, -1) && !reachUp(9, 8),
       `上楼=${up} 直走可达=${reachUp(-1, -1)} 绕开他可达=${reachUp(9, 8)}`);
-    rec('C 道心站着教学老者', map[8][9] === '&', `(9,8)=${map[8][9]}`);
+    rec('C 道心站着教学精灵', map[8][9] === '&', `(9,8)=${map[8][9]}`);
     rec('D 身后一格是墙缝（让开判据的锚点）', map[7][9] === '#', `(9,7)=${map[7][9]}`);
     // 2026-12-01：判据从「必须是 .」放宽到「不是墙」——密度重做（af46ff5）后凹龛里可能先站着一只
     // 杂兵（p），她让开时直接覆盖（K 项验证），不影响通路；写死 '.' 只会被并行会话的摆怪规则反复顶红。
@@ -130,7 +130,7 @@ const click = (d, sel) => {
     rec('F 开出小对话框', dlg.classList.contains('show'), 'show=' + dlg.classList.contains('show'));
     rec('G 小对话不铺全屏背景（inmap）', dlg.classList.contains('inmap') && !dlg.classList.contains('scene-on'),
       'inmap=' + dlg.classList.contains('inmap') + ' scene-on=' + dlg.classList.contains('scene-on'));
-    rec('H 他开口了（老者）', (dlg.textContent || '').includes('老者'),
+    rec('H 他开口了（精灵）', (dlg.textContent || '').includes('精灵'),
       (d.getElementById('dlgWho').textContent || '旁白') + ' / ' + (dlg.textContent || '').replace(/\s+/g, ' ').slice(0, 24));
 
     if (stay) {

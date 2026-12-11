@@ -22,7 +22,7 @@ const PICK = {
   z: '20261205', e: '20261205',
   HERO: '20261222',   // 2026-12-01 重画：摘掉兜帽（用户报障「主人公图标是个斗篷」）
   SISTER: '20261232', // 2026-12-04 长公主进管线：她此前只有 Canvas 手绘，是棋盘上唯一没位图的人
-  ELDER: '20261248', // 2026-12-08 第 1 层教学 NPC 换成老者（原薇洛），同管线出图
+  ELDER: '20261223', // 2026-12-08 二次换人：教学 NPC 老者 → 精灵（冷蓝鬼火，文件名沿用 ELDER_*）
 };
 
 // 与 minion-vector.js 的 M 同序（这里只用来遍历字符，描述不重复维护）
@@ -30,7 +30,7 @@ const PICK = {
 const ONLY = (process.argv[3] || '').split(',').filter(Boolean);
 const ALL_CHARS = ['A', 'B', 'C', 'D', 'E', 'W', 'F', 'H', 'V', 'I', 'R',
   '1', '2', '3', '4', '5', '6', 'G', 't', 'i', 'z', 'e', 'q', 'w', 'g',
-  'HERO', 'SISTER', 'ELDER'];   // 主角/长公主/教学老者走同一条管线，只是不在怪表里
+  'HERO', 'SISTER', 'ELDER'];   // 主角/长公主/教学精灵走同一条管线，只是不在怪表里
 const CHARS = ONLY.length ? ONLY : ALL_CHARS;
 
 fs.mkdirSync(DST, { recursive: true });
@@ -112,7 +112,9 @@ print('\n'.join(report))
 `;
 
 const seedmap = JSON.stringify(PICK).replace(/["{}]/g, '');   // 只留 k:v,k:v —— 花括号夹在首尾会把最后一个 seed 带脏
-const out = execFileSync('python', ['-c', py, SRC_DIR, DST, SEED, CHARS.join(','), seedmap], { encoding: 'utf8' });
+// 解释器：CG_PYTHON 环境变量优先（系统默认 python 可能没 numpy——12-08 实测），回落 'python'
+const PY = process.env.CG_PYTHON || 'python';
+const out = execFileSync(PY, ['-c', py, SRC_DIR, DST, SEED, CHARS.join(','), seedmap], { encoding: 'utf8' });
 console.log(out.trim());
 const files = fs.readdirSync(DST).filter((f) => f.endsWith('.webp'));
 const bytes = files.reduce((s, f) => s + fs.statSync(path.join(DST, f)).size, 0);

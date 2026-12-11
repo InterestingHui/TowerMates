@@ -113,7 +113,7 @@
     if (window.requestIdleCallback) window.requestIdleCallback(warmMid, { timeout: 6000 });
     else setTimeout(warmMid, 3500);
     loadHeroBitmap();         // 主角同管线，未就绪时同样回退路径剪影
-    loadElderBitmap();        // 教学老者同管线（2026-12-08 换人）
+    loadElderBitmap();        // 教学精灵同管线（2026-12-08 换人，文件名沿用 ELDER_*）
     // 七张 Boss 图标一共 60KB 上下，一次拉完：它们出现在「玩家已经走到这一层」的时刻，
     // 那时候再发请求就是「Boss 先是个黑影、半秒后才变成铁门」（2026-12-04 换了位图之后的坑）。
     try { Object.keys(BOSS_ART).forEach((ch) => bossBmp(ch)); } catch (e) {}
@@ -1463,7 +1463,7 @@
     q: { c: '构', f: huskShape, idle: ['shudder', 'sink'] },   // 炉壳：塌炉膛带烟囱口
     w: { c: '构', f: pendulumShape, idle: ['swing'] },   // 摆锤：吊杆 + 偏一侧的锤
     g: { c: '亡', f: ravenShape, idle: ['tilt', 'hop'] },   // 停摆鸦：回头看的鸟
-    G: { c: '魂', f: candleShape, idle: ['flicker'] },   // 烛：烛台光焰（ghost 不画瞳）
+    G: { c: '魂', f: candleShape, idle: ['flicker'] },   // 精灵：悬浮冷光灵（ghost 不画瞳）
     // 2026-12-03 五种角色的新怪：同类共享轮廓、用族色区分。
     // 加防系（堆过它的攻就少挨）：分两形——**甲虫**是拱背的壳，**石像**（solid）是蹲坐的石头。
     // 2026-12-04 分开：钟壳（甲虫）与齿轮人（石像）在 9 层同屏，同形同族色而决策相反。
@@ -2062,23 +2062,38 @@
     eyes(c, 4, 6.4, -7.4, 0.85, L);
   }
 
-  function candleShape(c, s, L) {    // 烛（ghost，NPC）：细烛台 + 摇曳焰。不画瞳，光就是它的脸
-    c.fillRect(-2.2 * s, -1 * s, 4.4 * s, 12 * s);            // 烛身
-    c.fillRect(-6 * s, 9.5 * s, 12 * s, 2.6 * s);            // 托盘
-    if (minionRim) return;                                    // 焰是焦点层（底版复制会变双层火苗）
-    // 焰：双层光焰，随时间轻摆
-    const sway = Math.sin(simT / 260) * 1.6 * s;
-    c.fillStyle = L[1] + '0.55)';
+  function candleShape(c, s, L) {    // 精灵（ghost，NPC）：悬浮水滴光灵。不画瞳，光就是它的脸
+    // 2026-12-08 换精灵：不再是烛台——跟随玩家的冷光灵体，水滴轮廓 + 摇曳内核
+    if (minionRim) {
+      // 焦点层只画轮廓（底版复制会双层）
+      c.beginPath();
+      c.moveTo(0, -13 * s);
+      c.quadraticCurveTo(7 * s, -4 * s, 7.6 * s, 4 * s);
+      c.quadraticCurveTo(7.6 * s, 11 * s, 0, 11.6 * s);
+      c.quadraticCurveTo(-7.6 * s, 11 * s, -7.6 * s, 4 * s);
+      c.quadraticCurveTo(-7 * s, -4 * s, 0, -13 * s);
+      c.closePath(); c.fill();
+      return;
+    }
+    // 外晕：灵体的「身体」就是光
+    c.fillStyle = L[1] + '0.28)';
+    c.beginPath(); c.arc(0, 0, 11 * s, 0, Math.PI * 2); c.fill();
+    // 水滴形轮廓：半透明魂青
+    c.fillStyle = L[1] + '0.4)';
     c.beginPath();
-    c.moveTo(0, -3 * s);
-    c.quadraticCurveTo(-4.2 * s + sway, -8 * s, sway, -14 * s);
-    c.quadraticCurveTo(4.2 * s + sway, -8 * s, 0, -3 * s);
+    c.moveTo(0, -13 * s);
+    c.quadraticCurveTo(7 * s, -4 * s, 7.6 * s, 4 * s);
+    c.quadraticCurveTo(7.6 * s, 11 * s, 0, 11.6 * s);
+    c.quadraticCurveTo(-7.6 * s, 11 * s, -7.6 * s, 4 * s);
+    c.quadraticCurveTo(-7 * s, -4 * s, 0, -13 * s);
     c.closePath(); c.fill();
-    c.fillStyle = 'rgba(255,240,200,0.95)';
+    // 内核：亮白，随时间轻摆（与焰同一套摇曳语言，但更静、更冷）
+    const sway = Math.sin(simT / 300) * 1.1 * s;
+    c.fillStyle = 'rgba(240,252,255,0.95)';
     c.beginPath();
-    c.moveTo(0, -4 * s);
-    c.quadraticCurveTo(-2 * s + sway * 0.6, -7.5 * s, sway * 0.6, -11 * s);
-    c.quadraticCurveTo(2 * s + sway * 0.6, -7.5 * s, 0, -4 * s);
+    c.moveTo(sway, -5 * s);
+    c.quadraticCurveTo(-3.2 * s + sway, 0, sway, 5 * s);
+    c.quadraticCurveTo(3.2 * s + sway, 0, sway, -5 * s);
     c.closePath(); c.fill();
   }
 
@@ -2262,7 +2277,7 @@
   // 位图指纹（2026-12-01）：换成 bitmap 之后，`assets/minions/*.webp` 是**裸路径**——
   // 换一张主角图标，老玩家浏览器照用缓存里的旧图，等于没换。这个值由 tools/sync-publish.js
   // 按目录内容指纹重写，源码里是 'dev'（与 PT_V / ASSET_V 同一套路）。
-  const MIN_V = '9f6812bb';
+  const MIN_V = '1446db82';
   const MINION_BMP = {};
   // 只加载「这一档」的位图（2026-12-01 性能）：原来一次 new Image() 150 张（25 只 × 3 档 × 深浅），
   // 而 `pickMinionBmp` 只按当前档位取图；档位由 `bmpTier()` 按**设备像素**（TILE×dpr）算——
@@ -2755,9 +2770,11 @@
     HERO_BMP.sm = mk('assets/minions/HERO_32.webp');
   }
 
-  // 第 1 层教学 NPC 位图（2026-12-08 换人：薇洛 → 老者，用户口径「遇到打不过的怪，老者提示才合理」）。
-  // 走同一条管线：tools/minion-vector.js 出图（品红底）→ minion-bake-cel.js 抠图烘 128/64/32。
-  // 造型锚点：佝偻兜帽长袍 + 拄地长杖（唯一贯穿轮廓的竖线）+ 提灯的暖光（唯一的暖色块面）。
+  // 第 1 层教学 NPC 位图（2026-12-08 二次换人：老者 → 精灵，用户口径「老人都换成精灵」）。
+  // 精灵＝第六位工匠散成的一点冷光：跟着玩家走、给指点、没有战斗能力。
+  // 造型锚点：悬浮的冷光灵体——芯（亮白核）+ 两层青晕 + 三粒环身星点，**没有提灯、没有长袍**；
+  // 与勇者（暖金实身）和 Boss 红环形成三角区分。精灵位图沿用 ELDER_*.webp 文件名（换图不换名，
+  // 老玩家缓存友好），内容已由 minion 管线重烘。
   const ELDER_BMP = {};
   let elderBmpBooted = false;
   function loadElderBitmap() {
@@ -3037,20 +3054,21 @@
     ctx.stroke();
   }
 
-  // 第 1 层教学 NPC（2026-12-08 换人：老者，原薇洛）：棋盘上的剧情 NPC，不是怪。
-  // 与勇者必须 30px 下两两可分——勇者是露脸短发 + 斜挎短剑 + 金瞳、挺拔；
-  // 老者是**佝偻**的兜帽长袍 + 拄地长杖（唯一贯穿头顶的竖线）+ 手里一盏提灯（唯一的暖色块面）。
-  // 光是魂青而不是勇者的烛金：他的灯芯是暖的，人不是——幽灵不该发体温。
-  const ELDER_LIGHT = ['#bfe4ff', 'rgba(191,228,255,'];
+  // 第 1 层教学 NPC（2026-12-08 二次换人：精灵，原老者/薇洛）：棋盘上的剧情 NPC，不是怪。
+  // 精灵＝第六位工匠散成的一点冷光：跟着玩家、给指点、打不了怪（用户口径）。
+  // 与勇者必须 30px 下两两可分——勇者是暖金实身（露脸短发 + 短剑 + 金瞳、贴地走路）；
+  // 精灵是**悬浮的冷光灵体**：不贴地（接地影极淡）、没有提灯与长袍，
+  // 芯是亮白核、晕是魂青——全作唯一的「冷光非实体」，一眼读出「这不是活人也不会打」。
+  const ELDER_LIGHT = ['#bfe4ff', 'rgba(159,216,255,'];
   function drawElder(px, py, t) {
     const cx = px + TILE / 2;
     const cy = py + TILE / 2;
     const s = TILE / 48;
     const EL = ELDER_LIGHT;
-    const ink = '#0b0e16';
-    const bob = Math.sin(t / 620 + px * 0.05) * 0.7;
+    const bob = Math.sin(t / 620 + px * 0.05) * 1.4;   // 悬浮：上下浮动比走路小人更明显
 
-    groundShadow(px, py, TILE * 0.3, 0.4);
+    // 接地影：灵体不踩地，只留一小团很淡的冷雾示意位置（不像勇者那种实影）
+    groundShadow(px, py, TILE * 0.2, 0.18);
     // 友军环：整圈、魂青、慢呼吸——与 Boss 的红色威胁环是两套语言
     const p = 0.86 + Math.sin(t / 700) * 0.14;
     ctx.strokeStyle = 'rgba(159,216,255,' + (0.18 + p * 0.18).toFixed(2) + ')';
@@ -3058,18 +3076,18 @@
     ctx.beginPath();
     ctx.ellipse(cx, py + TILE * 0.84, TILE * 0.32 * p, TILE * 0.12 * p, 0, 0, Math.PI * 2);
     ctx.stroke();
-    // 身后一层很淡的冷光，把他从暗墙上剥出来；灯芯的暖光只落在灯那一小块
-    const hg = ctx.createRadialGradient(cx, py + TILE * 0.44, 1, cx, py + TILE * 0.44, TILE * 0.62);
-    hg.addColorStop(0, 'rgba(159,216,255,0.22)');
-    hg.addColorStop(0.55, 'rgba(159,216,255,0.08)');
+    // 身后一层很淡的冷光，把他从暗墙上剥出来
+    const hg = ctx.createRadialGradient(cx, cy + bob, 1, cx, cy + bob, TILE * 0.62);
+    hg.addColorStop(0, 'rgba(159,216,255,0.3)');
+    hg.addColorStop(0.55, 'rgba(159,216,255,0.1)');
     hg.addColorStop(1, 'rgba(159,216,255,0)');
     ctx.fillStyle = hg;
     ctx.fillRect(px - TILE * 0.12, py - TILE * 0.12, TILE * 1.24, TILE * 1.24);
 
-    // 位图优先（同小怪/主角管线）；未就绪时退回下面的手绘剪影
+    // 位图优先（同小怪/主角管线，ELDER_*.webp 文件名不变、内容已是精灵）；未就绪退回手绘
     const eImg = pickMinionBmp(ELDER_BMP, false);
     if (eImg) {
-      const eSize = TILE * 1.14;
+      const eSize = TILE * 1.02;
       ctx.save();
       ctx.imageSmoothingQuality = 'high';
       ctx.translate(cx, cy + bob);
@@ -3082,95 +3100,46 @@
     ctx.translate(cx, cy + bob);
     ctx.scale(s, s);
 
-    // 长袍：佝偻——肩线前倾，下摆拖地（负空间开衩与勇者的短披区分）
-    const robe = (g) => {
-      ctx.beginPath();
-      ctx.moveTo(-11 - g, 15);
-      ctx.quadraticCurveTo(-12 - g, 2, -9 - g, -5);
-      ctx.quadraticCurveTo(-7 - g, -11, -2 - g, -12);          // 前倾的兜帽顶
-      ctx.quadraticCurveTo(3 + g, -13, 6 + g, -8);             // 兜帽尖压向左前
-      ctx.quadraticCurveTo(10 + g, -3, 10.5 + g, 6);
-      ctx.lineTo(12 + g, 15);
-      ctx.lineTo(4.6 + g, 15);
-      ctx.lineTo(2.8 + g, 10.8);
-      ctx.lineTo(1.2 + g, 15);
-      ctx.lineTo(-3.4 - g, 15);
-      ctx.closePath();
-      ctx.fill();
-    };
-    // 拄地长杖：比他高、立在地上，唯一贯穿头顶的竖线
-    const staff = () => {
-      ctx.strokeStyle = EL[1] + '0.8)';
-      ctx.lineWidth = 3.2;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(-8.2, 15); ctx.lineTo(-7.0, -22);
-      ctx.stroke();
-      ctx.strokeStyle = ink;
-      ctx.lineWidth = 1.4;
-      ctx.beginPath();
-      ctx.moveTo(-8.2, 15); ctx.lineTo(-7.0, -22);
-      ctx.stroke();
-      // 杖头弯钩
-      ctx.strokeStyle = EL[1] + '0.85)';
-      ctx.lineWidth = 2.4;
-      ctx.beginPath();
-      ctx.moveTo(-7.0, -22); ctx.quadraticCurveTo(-6.2, -25.6, -2.6, -25.2);
-      ctx.stroke();
-    };
-    // 提灯：挂在体侧膝高，暖光是他唯一「活」的部位
-    const lantern = () => {
-      const lx = 8.6, ly = 2.5;
-      const flick = 0.82 + Math.sin(t / 260) * 0.18;
-      // 灯的光晕
-      const lg = ctx.createRadialGradient(lx, ly, 1, lx, ly, 12);
-      lg.addColorStop(0, 'rgba(255,210,125,' + (0.5 * flick).toFixed(2) + ')');
-      lg.addColorStop(1, 'rgba(255,210,125,0)');
-      ctx.fillStyle = lg;
-      ctx.fillRect(lx - 12, ly - 12, 24, 24);
-      // 吊杆（手 → 灯顶）
-      ctx.strokeStyle = ink;
-      ctx.lineWidth = 1.4;
-      ctx.beginPath();
-      ctx.moveTo(5.4, -4.5); ctx.lineTo(lx, ly - 6.5);
-      ctx.stroke();
-      // 灯体：方框 + 顶盖 + 内芯
-      ctx.fillStyle = ink;
-      ctx.fillRect(lx - 3.4, ly - 6.5, 6.8, 9.5);
-      ctx.strokeStyle = EL[1] + '0.9)';
-      ctx.lineWidth = 1.1;
-      ctx.strokeRect(lx - 3.4, ly - 6.5, 6.8, 9.5);
-      ctx.fillStyle = 'rgba(255,214,130,' + (0.92 * flick).toFixed(2) + ')';
-      ctx.fillRect(lx - 1.9, ly - 4.4, 3.8, 5.4);
-      ctx.fillStyle = 'rgba(255,240,200,' + (0.95 * flick).toFixed(2) + ')';
-      ctx.fillRect(lx - 0.8, ly - 2.8, 1.6, 2.4);
-    };
-
-    // ① 亮边底版（右上偏移 1.1）② 暗青褐本体（魂族：比墙深、不是纯黑）
-    const inkW = '#16202b';
-    ctx.fillStyle = EL[1] + '0.8)';
-    ctx.save(); ctx.translate(1.1, -1.1); robe(0); ctx.restore();
-    ctx.fillStyle = inkW;
-    robe(0);
-    // 兜帽内的暗：脸是一个洞，只留两粒很静的冷光瞳（比勇者的金瞳低、更暗）
-    ctx.fillStyle = '#04060b';
+    // 外晕：两层同心冷光（呼吸明暗），灵体的「身体」就是光本身
+    const glowR = 13 + Math.sin(t / 460) * 1.2;
+    let g2 = ctx.createRadialGradient(0, 0, 1, 0, 0, glowR);
+    g2.addColorStop(0, EL[1] + '0.5)');
+    g2.addColorStop(0.55, EL[1] + '0.16)');
+    g2.addColorStop(1, EL[1] + '0)');
+    ctx.fillStyle = g2;
+    ctx.beginPath(); ctx.arc(0, 0, glowR, 0, Math.PI * 2); ctx.fill();
+    // 灵体轮廓：水滴形（上尖下圆），半透明魂青——不是长袍（无直边、无下摆开衩）
+    ctx.fillStyle = EL[1] + '0.34)';
     ctx.beginPath();
-    ctx.ellipse(-1.2, -9.4, 3.1, 3.3, 0, 0, Math.PI * 2);
+    ctx.moveTo(0, -14);
+    ctx.quadraticCurveTo(8, -4, 8.6, 4);
+    ctx.quadraticCurveTo(8.6, 12, 0, 12.6);
+    ctx.quadraticCurveTo(-8.6, 12, -8.6, 4);
+    ctx.quadraticCurveTo(-8, -4, 0, -14);
+    ctx.closePath();
     ctx.fill();
-    ctx.fillStyle = EL[1] + '0.9)';
-    ctx.beginPath();
-    ctx.arc(-2.3, -9.6, 0.85, 0, Math.PI * 2);
-    ctx.arc(0.1, -9.6, 0.85, 0, Math.PI * 2);
-    ctx.fill();
-    // 长杖画在袍后、灯画在最前：灯是他 40px 上的识别色
-    staff();
-    lantern();
+    // 内芯：亮白核（他的「脸」就这一颗——不画五官，精灵没有脸）
+    const core = 0.72 + Math.sin(t / 300) * 0.14;
+    g2 = ctx.createRadialGradient(0, 2, 0.4, 0, 2, 5.4);
+    g2.addColorStop(0, 'rgba(240,252,255,' + core.toFixed(2) + ')');
+    g2.addColorStop(0.6, 'rgba(191,228,255,' + (core * 0.72).toFixed(2) + ')');
+    g2.addColorStop(1, EL[1] + '0)');
+    ctx.fillStyle = g2;
+    ctx.beginPath(); ctx.arc(0, 2, 5.4, 0, Math.PI * 2); ctx.fill();
+    // 环身三粒星点：绕体慢转，读出「这是活的、飘着的」
+    for (let i = 0; i < 3; i++) {
+      const a = t / 900 + (i * Math.PI * 2) / 3;
+      const rx = Math.cos(a) * 11.5;
+      const ry = Math.sin(a) * 4.5 + 1;
+      ctx.fillStyle = 'rgba(191,228,255,' + (0.5 + 0.3 * Math.sin(a * 2)).toFixed(2) + ')';
+      ctx.beginPath(); ctx.arc(rx, ry, 1.05, 0, Math.PI * 2); ctx.fill();
+    }
 
     ctx.restore();
 
     // 还没说过话时，头顶挂一颗「可以聊」的气泡（2026-12-01 用户报障「一开始没看到她的对话」）。
-    // 他在暗色的锈塔门厅里只是一根冷边的人影，40px 格子上「这是个人、而且能说话」读不出来；
-    // 这颗气泡替他把「这里有事」说掉。说过话之后气泡消失，只剩人影——他已经让开路了。
+    // 他在暗色的锈塔门厅里只是一点冷光，40px 格子上「这里有人、而且能说话」读不出来；
+    // 这颗气泡替他把「这里有事」说掉。说过话之后气泡消失，只剩冷光——他已经跟着你了。
     let talked = false;
     try {
       const st = window.Engine && window.Engine.state && window.Engine.state();
@@ -4153,7 +4122,7 @@
           // 2026-12-04 用户：「公主姐姐进去后为什么背景是亮的格子，跟其他空地格不一样」。
           // 那块暖灰石板是上一版为了「让凹龛的地面和墙分开」加的，实测读成了「她踩着一块亮砖」。
           // 凹龛本来就有三面墙的 AO 压暗，地面不需要再提亮——这一格现在就是普通地板。
-          // 2026-12-08 换人：格子上的教学 NPC 从薇洛换成老者（drawElder）。
+          // 2026-12-08 换人：格子上的教学 NPC 是精灵（drawElder，冷光灵体）。
           safeCell(ch, () => drawElder(px, py, simT));
         }
         else if (ch === 'T') {

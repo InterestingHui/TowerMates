@@ -85,7 +85,7 @@ async function drainDialog(d, n) {
 
   // ③ 图鉴大图：点亮角色 → 点卡 → 320px 位图 → ESC 关闭
   s.flags.codex = true;
-  ['老者', '薇拉', '掌柜', '抄名的'].forEach((x) => T.Meta.metChar(x));
+  ['精灵', '薇拉', '掌柜', '抄名的'].forEach((x) => T.Meta.metChar(x));
   T.openCodex();
   await wait(300);
   const card = d.querySelector('.cx-char[data-who="沈砚"]');

@@ -74,7 +74,12 @@ E.newGame(null, { tower: 'rust' });
 let s = E.state();
 
 // ---------- 1. 初始状态 ----------
-ok(s.hp === 1000 && s.atk === 10 && s.def === 10, '锈塔起始 1000/10/10（第一座塔永远是新手刻度）');
+// 2026-12-11 难度重做：旧世界夹具的锈塔 start 是 1000/10/10（那份快照没跟着新曲线重生成），
+// 断言改读 D.towers[0].start 本身——守的是「newGame 按 start 赋值」这条行为，不锚具体数字。
+const legacyStart = D.towers[0].start;
+ok(s.hp === legacyStart.hp && s.maxHp === legacyStart.maxHp
+  && s.atk === legacyStart.atk && s.def === legacyStart.def,
+  `锈塔起始按 start 赋值（${s.hp}/${s.maxHp}·攻${s.atk}防${s.def}）`);
 ok(s.keys.y === 1 && s.keys.r === 0, '初始 1 把黄钥匙、0 把红钥匙');
 
 // ---------- 2. 开门 ----------
@@ -175,8 +180,8 @@ ok(k1 === rk0 + rkItem.step, `红钥匙买后 ${rk0}→${k1}`);
   const defItem = D.shop.find((x) => x.id === 'def');
   const p1 = E.trainCost('def', 1);
   const p3 = E.trainCost('def', 3);
-  ok(defItem && defItem.def === 1 && defItem.price === 16 && defItem.step === 3,
-    '护甲标价 16 / 每次 +3（攻的 2 倍：同价时全买防会把终局抬过难度线）');
+  ok(defItem && defItem.def === 1 && defItem.price === 24 && defItem.step === 4,
+    '护甲标价 24 / 每次 +4（攻的 1.7 倍：防是线性减伤，单价必须高于攻）');
   ok(p1 === E.priceOf(defItem), `连买 1 次的合计价就是货架报价（实测 ${p1} / 货架 ${E.priceOf(defItem)}）`);
   ok(p3 === p1 * 3 + defItem.step * 3,
     `连买 3 次按每次 +${defItem.step} 累加（实测 ${p3}，期望 ${p1 * 3 + defItem.step * 3}）`);
@@ -1177,12 +1182,12 @@ ok(E.tile(5, 5) === 'K', '放下后石头仍在原地');
 ok(E.heartState() === 'left', '状态记为 left');
 
 // ---------- 10. 首见魔王先对白 ----------
-// 2026-12-04：魔王数值改成按「玩家到达该层时的属性」反推（480/99/22 → 750/138/25），
-// 下面这组属性是「打得过但不是白送」的一档。这条测试守的是**对白 → 挑战 → 真掉血**
-// 这条链路，不是某个具体的血量数字，所以血量从 hpBefore 读，不写死。
+// 2026-12-11 难度重做：魔王 220/138/73 对主塔入场 128/108（out 55 / 4 回合 / 每击 30）。
+// 这条测试守的是**对白 → 挑战 → 真掉血**这条链路，不是某个具体的血量数字，
+// 所以血量从 hpBefore 读，不写死；攻防取主塔入场同档（打得过但不是白送）。
 E.newGame(null, { tower: 'main' });
 s = E.state();
-s.floor = 5; s.x = 5; s.y = 6; s.hp = 6000; s.atk = 30; s.def = 0;
+s.floor = 5; s.x = 5; s.y = 6; s.hp = 600; s.atk = 130; s.def = 108;
 const hpBeforeBoss = s.hp;
 ev = E.fight(0, -1);
 ok(ev.type === 'story' && ev.story === 'bossJu', '首见魔王先触发对白');
@@ -1754,7 +1759,9 @@ ok(sawMerit, '第 3 章 40 次抽取里出现过过手之环');
 E.newGame(null, { tower: 'main' });
 s = E.state();
 s.flags.hasBlock = true;
-s.atk = 58; s.def = 0; s.hp = 1500; s.maxHp = 3000;
+// 2026-12-11 难度重做：碑魔 560/172/150。要「打得动」至少 atk>150；取 out≈50 的一档
+// （atk 200 → out 50 → 12 回合），血池 3000 保证白打/格挡都读得出数。
+s.atk = 200; s.def = 0; s.hp = 1500; s.maxHp = 3000;
 let FL = E.finalLedger();
 ok(FL && FL.key === 'U' && FL.name === '碑魔', '塔顶的账：认得碑魔（由 finalBoss 反查，不写死键名）');
 ok(FL.white === E.fightDamage('U', false).damage, '塔顶的账：白打与 fightDamage 同源');
@@ -1797,8 +1804,8 @@ FL = E.finalLedger();
 ok(FL.full === 33 && FL.toFull === 0, '塔顶的账：过手之环下门槛记成 33');
 s.flags.rings = [];
 // 破不了防：这时谈「掉多少血」是空话，账要说「先加攻」。
-// 碑魔 def 现在是 38（原来 52），所以攻击要压到 38 以下才算「破不了防」。
-s.atk = 30;
+// 碑魔 def 2026-12-11 重做为 150，攻击要压到 150 以下才算「破不了防」。
+s.atk = 130;
 const wallL = E.finalLedger();
 ok(wallL.wall === true && wallL.white === null, '塔顶的账：破不了防时标 wall，不编数字');
 // 数值全在引擎里：这一格纯粹是读，不能反过来改状态
@@ -3169,7 +3176,8 @@ ok(Array.isArray(E.load().flags.rings), 'rings 不是数组：归一成空列表
   // 否则上面 c5/c6 两条只是又比了一遍裸局（变异实测：把 takeMuls 里的 ring 分支删掉，这条会红）
   E.newGame(null, { tower: 'main' });
   const st7 = E.state();
-  st7.atk = 58; st7.def = 0; st7.hp = 5000;
+  // 2026-12-11 难度重做：碑魔 560/172/150。atk 200 → out 50，打得动才有得比。
+  st7.atk = 200; st7.def = 0; st7.hp = 5000;
   st7.flags.rings = ['ward2', 'bell']; st7.flags.killCount = 40;
   const uReal = E.predictReal('U'), uBase = E.predict('U');
   ok(uReal && uBase && uReal.damage < uBase.damage * 0.6,
@@ -3226,8 +3234,11 @@ ok(Array.isArray(E.load().flags.rings), 'rings 不是数组：归一成空列表
   });
   ok(driftReal.length === 0, `图鉴/徽记/速查卡的承伤 == 战前卡（逐只：${driftReal.join('、') || '无漂移'}）`);
   // `solid` / `magic` / `double` 三支必须各自真被比到，否则上面几条只验了普通怪
+  // 2026-12-11 难度重做：atk 60 已破不了主塔怪的防（香灰僧 def 23? atk 60 可以；
+  // 但 `_` 发条犬 def 66 / `]` 钟妖僧 def 26·主塔 57 / `^` 主塔 def 130 都要 out>0）。
+  // 取主塔入场 +1 档 atk 135 / def 100：大多数怪打得动，逐只相等才有意义。
   E.newGame(null, { tower: 'main' });
-  const s3 = E.state(); s3.atk = 60; s3.def = 30; s3.hp = 5000;
+  const s3 = E.state(); s3.atk = 135; s3.def = 100; s3.hp = 5000;
   const byTrait = (t) => Object.keys(D.monsters).filter((ch) => (D.monsters[ch].trait || '') === t && !D.monsters[ch].ghost);
   ['solid', 'magic', 'double'].forEach((t) => {
     const list = byTrait(t);

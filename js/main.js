@@ -6578,10 +6578,19 @@
     const pathRows = paths.map((id) => {
       const v = D.vows[id];
       const acc = v.accent || '#e8c46a';
+      // 誓约赏金（2026-12-11）：入的是哪座塔，就标那座塔的赏金（锈 ×1 / 灰 ×2 / 钟 ×4）。
+      // 老的 +v.reward 是「全塔通关」的结算奖励，两者并存——矮塔赏金让「重誓重走」当场有钱拿。
+      // 「已领」的组合标灰角标，玩家一眼看出哪条誓在这座塔还有钱拿。
+      const tw = pendingTower || (Engine.state() && D.towerOf(Engine.state().floor).id) || 'rust';
+      const bounty = D.vowBountyOf(tw, id);
+      const got = Meta.hasTowerVowBounty(tw, id);
+      const bountyTag = bounty > 0
+        ? (got ? `<i class="vp-bounty got">赏金已领</i>` : `<i class="vp-bounty">塔赏 +${bounty} ✦</i>`)
+        : '';
       return `<button class="vow-card vow-path" data-vow="${id}" style="--vy:${acc};--vy-soft:${acc}66;--vy-wash:${acc}1a">
         <span class="vp-glyph">${VowIcons.icon(id, 32, v.accent)}</span>
         <span class="vp-body"><span class="vp-name">${v.name}</span><span class="vp-desc">${v.desc}</span></span>
-        <span class="vp-side">${pips(v.diff || 1)}<b class="vp-reward">+${v.reward} ✦</b></span>
+        <span class="vp-side">${pips(v.diff || 1)}${bountyTag}<b class="vp-reward">+${v.reward} ✦</b></span>
       </button>`;
     }).join('');
 

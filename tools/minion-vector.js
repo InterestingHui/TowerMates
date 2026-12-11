@@ -94,12 +94,15 @@ const M = {
     + 'a deep wine red fur mantle over one shoulder, the long gown reaching the ground, both arms visible, '
     + 'one tall spear held upright beside her, the shaft a straight vertical line taller than her head, '
     + 'standing still and upright, facing the viewer'],
-  // 老者（2026-12-08）：第 1 层道心的教学 NPC（原薇洛，用户换人）。灯=他的脸，杖=他的竖线。
-  ELDER: ['灯', 'a hunched old man in a long hooded robe, the hood drooping forward hiding the face except two faint pale glimmers, '
-    + 'a straight wooden staff held upright beside him, the shaft a vertical line taller than his hunched back, '
-    + 'a square iron lantern held out in the other hand at knee height, a warm amber glow inside the lantern, '
-    + 'the robe reaching the ground with a ragged hem, no visible feet, a slight forward stoop, '
-    + 'standing still, facing the viewer'],
+  // 精灵（2026-12-08 二次换人：老者 → 精灵，用户口径「老人都换成精灵」）：
+  // 魂族冷光灵体——跟随玩家、给指点、没有战斗能力。轮廓三条锚：
+  // ① 悬浮的水滴形光灵（无腿、不落地，与勇者实身分开）；② 亮白内核（他的「脸」就这一颗）；
+  // ③ 环身冷青光晕与三粒星点（唯一的非实体角色）。文件名沿用 ELDER（换图不换名）。
+  ELDER: ['魂', 'a will-o-wisp, a floating flame of pale cold blue light, the whole body IS the light itself, '
+    + 'a soft rounded flame silhouette with a bright white core, semi transparent, '
+    + 'thin wisps of light trailing off the bottom, three tiny light motes drifting beside it, '
+    + 'hovering above the ground, not touching the ground, '
+    + 'it is a ball of light, not a person, not a creature, no body, no arms, no legs, no face, no eyes, no hood'],
 };
 
 // ---------- 第一轮 25 只里画偏的 8 只（2026-12-01 复盘）----------

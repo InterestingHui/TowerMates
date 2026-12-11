@@ -6,11 +6,11 @@
   // 立绘的缓存版本（2026-11-26）：CG 那边靠 backdrops.js 的 ASSET_V 刷缓存，
   // 但立绘的 img src 一直是裸路径 ⇒ 换一张 assets/portraits/*.webp，老玩家浏览器照用旧图。
   // 这个值由 tools/sync-publish.js 按 assets/portraits 目录内容指纹重写，源码里是 'dev'。
-  const PT_V = '8e88f90b';
+  const PT_V = '702c3f7f';
   // 2026-11-28 起角色用真名（长明/秦权/沈砚/裴炬/顾铎/宋铭）；旧名留作别名——
   // 老存档的 metChars 存的是旧名，读档迁移前还要靠它渲染一次。
   const KEY = {
-    老者: 'candle', 守灯人: 'candle', 长明: 'candle', 掌柜: 'scale', 秦权: 'scale', 抄名的: 'yan', 沈砚: 'yan', 守炉的: 'torch', 裴炬: 'torch', 看钟的: 'duo', 顾铎: 'duo', 刻碑的: 'heng', 宋铭: 'heng',
+    精灵: 'candle', 老者: 'candle', 守灯人: 'candle', 长明: 'candle', 掌柜: 'scale', 秦权: 'scale', 抄名的: 'yan', 沈砚: 'yan', 守炉的: 'torch', 裴炬: 'torch', 看钟的: 'duo', 顾铎: 'duo', 刻碑的: 'heng', 宋铭: 'heng',
     烛: 'candle', 秤: 'scale', 炎魔: 'torch', 魔王: 'mowang', 墨妖: 'yan', 钟妖: 'duo', 碑魔: 'heng',
     薇拉: 'vera', 勇者: 'hero', 薇洛: 'weiluo',
     锈齿: 'rustfang', 灰齿: 'ashfang', 钟齿: 'bellfang',
@@ -456,7 +456,7 @@
   // CG 立绘（2026-11-26）：assets/portraits/<id>.webp，768×960，四周已做 alpha 渐隐。
   // 文件名与 tools/cg-gen.js 的 PORTRAITS 键一致（yan/duo/heng），别再另起一套拼音缩写。
   const IMG = {
-    老者: 'candle', 守灯人: 'candle', 长明: 'candle', 掌柜: 'cheng', 秦权: 'cheng', 抄名的: 'yan', 沈砚: 'yan', 守炉的: 'yanmo', 裴炬: 'yanmo', 看钟的: 'duo', 顾铎: 'duo', 刻碑的: 'heng', 宋铭: 'heng',
+    精灵: 'candle', 老者: 'candle', 守灯人: 'candle', 长明: 'candle', 掌柜: 'cheng', 秦权: 'cheng', 抄名的: 'yan', 沈砚: 'yan', 守炉的: 'yanmo', 裴炬: 'yanmo', 看钟的: 'duo', 顾铎: 'duo', 刻碑的: 'heng', 宋铭: 'heng',
     烛: 'candle', 炎魔: 'yanmo', 魔王: 'mowang', 薇拉: 'vera', 薇洛: 'weiluo',
     秤: 'cheng', 墨妖: 'yan', 钟妖: 'duo', 碑魔: 'heng', 勇者: 'hero',
   };
