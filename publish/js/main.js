@@ -4555,7 +4555,10 @@
   }
   function openAltar() {
     const s = Engine.state();
-    const count = s.floor >= 4 ? 2 : 3;
+    // 三选一，处处三选一（2026-12-12）：原先按**层索引**给晚期堆只摆两张卡，
+    // 而图鉴 / 行李堆说明 / check.js 全写着「三选一」。祭坛从 1 处补到 5 处后，四处都只摆两张卡，
+    // 那句「三选一」对多数堆是假话；且两选一等于把「遗物能不能叠」交给硬币。
+    const count = 3;
     const choices = Engine.altarChoices(count);
     const m = View.altarModel({ floor: s.floor, choices, relics: D.relics, counts: altarCounts(), caps: altarCaps() });
     if (m.empty) {

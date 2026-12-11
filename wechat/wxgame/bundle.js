@@ -943,9 +943,10 @@
             chapter: 1,
             tip: "\u4ECE\u8FD9\u5C42\u8D77\u602A\u5F00\u59CB\u6210\u5BF9\u51FA\u73B0\uFF1A\u540C\u5F62\u7684\u4E24\u53EA\u7AD9\u5728\u4E00\u8D77\uFF0C\u6253\u6CD5\u5374\u4E0D\u540C\u2014\u2014\u5148\u770B\u53F3\u4E0A\u89D2\u7684\u65CF\u8272\uFF0C\u518D\u770B\u8840\u91CF\uFF0C\u6700\u540E\u624D\u51B3\u5B9A\u662F\u786C\u6253\u8FD8\u662F\u7ED5\u3002\u7ED5\u4E0D\u4E22\u4EBA\uFF0C\u5854\u8BB0\u7684\u662F\u4F60\u8D70\u5230\u54EA\uFF0C\u4E0D\u662F\u4F60\u6740\u4E86\u8C01\u3002",
             // 路遇 ? 补种（a 档，非割点位）
+            // 行李堆 X 补种（2026-12-12）：锈塔第 4 层，(7,1) 商人格后的壁龛——不在 n→u 主路上（离主路 36 步）。
             map: [
               "#############",
-              "#.i.#?M.#.i.#",
+              "#.i.#?MX#.i.#",
               "#.#.#...#.#.#",
               "#.#.##y##.#.#",
               "#.#i#izi#i#.#",
@@ -1074,6 +1075,7 @@
             chapter: 2,
             tip: "\u540C\u4E00\u79CD\u5F62\u51FA\u73B0\u4E24\u6B21\u65F6\uFF0C\u5148\u7B97\u6E05\u695A\u518D\u52A8\u624B\u3002\u56FE\u9274\u91CC\u90A3\u9762\u955C\u5B50\u7167\u5F97\u51FA\u6BCF\u53EA\u602A\u7684\u767D\u6253\u4F24\u5BB3\uFF1B\u955C\u5B50\u4E0A\u6CA1\u5199\u7684\uFF0C\u7528\u6218\u6597\u9762\u677F\u81EA\u5DF1\u7B97\u3002\u8FD9\u4E00\u5C42\u7684\u8DEF\u7ED5\u5F97\u8FDC\uFF0C\u7ED5\u8DEF\u65F6\u987A\u624B\u628A\u8DEF\u4E0A\u80FD\u6361\u7684\u90FD\u6361\u4E86\u518D\u56DE\u5934\u5F00\u6253\uFF0C\u8840\u548C\u91D1\u5E01\u5C31\u90FD\u591F\u4E86\u3002",
             // S 补种（本项目叙事物件）
+            // 行李堆 X 补种（2026-12-12）：灰塔第 5 层，(7,11) 底行死口袋（只有右侧一个出口）——不在 n→u 主路上。
             map: [
               "#############",
               "#k##l,#,f##k#",
@@ -1086,7 +1088,7 @@
               "#.######y##.#",
               "#.#plf#.q.#.#",
               "#.#plfr:#:#.#",
-              "#u#plf#.#.#p#",
+              "#u#plf#X#.#p#",
               "#############"
             ]
           },
@@ -1315,10 +1317,11 @@
             name: "\u56DE\u5ECA\xB7\u518D",
             chapter: 3,
             tip: "\u949F\u5996\u50E7\u65E0\u89C6\u9632\u5FA1\uFF0C\u52A0\u9632\u5BF9\u5B83\u6BEB\u65E0\u610F\u4E49\uFF0C\u53EA\u80FD\u9760\u52A0\u653B\u901F\u6740\uFF1B\u53CD\u8FC7\u6765\uFF0C\u77F3\u4FD1\u7684\u9632\u5FA1\u9AD8\u5230\u653B\u780D\u4E0D\u52A8\uFF0C\u53EA\u80FD\u5806\u9632\u786C\u625B\u3002\u4E24\u79CD\u602A\u7AD9\u5728\u540C\u4E00\u5C42\u65F6\uFF0C\u5148\u6253\u54EA\u4E2A\u3001\u540E\u6253\u54EA\u4E2A\uFF0C\u987A\u5E8F\u4E0D\u540C\u8840\u5DEE\u4E00\u622A\u3002\u56FE\u9274\u91CC\u90FD\u6709\u767D\u6253\u6570\u5B57\uFF0C\u8FDB\u95E8\u524D\u7167\u4E00\u773C\u518D\u649E\u3002",
+            // 行李堆 X 补种（2026-12-12）：钟塔第 8 层，(9,2) 右上角壁龛（上下都是墙/怪，只走左右）——不在 n→u 主路上。
             map: [
               "#############",
               "#u.......####",
-              "###.[#y#w.###",
+              "###.[#y#wX###",
               "##.[l#]#fw.##",
               "#..###y###..#",
               "#..y]y.y]y..#",
@@ -1705,12 +1708,13 @@
             name: "\u79E4\u623F\xB7\u518D",
             chapter: 4,
             tip: "\u7B2C\u4E00\u9053\u9501\u540E\u9762\u6709\u4E00\u672C\u76FE\u8C31\u7684\u540E\u534A\uFF1A\u683C\u6321\u7684\u627F\u4F24\u4F1A\u4ECE\u4E00\u534A\u538B\u5230\u56DB\u6210\uFF0C\u5378\u6389\u7684\u4F24\u8FD8\u4F1A\u5316\u6210\u7ECF\u9A8C\u3002\u5B66\u4F1A\u683C\u6321\u7684\u5C42\u6570\u8D8A\u591A\uFF0C\u8FD9\u672C\u540E\u534A\u8D8A\u503C\u94B1\u2014\u2014\u8DEF\u4E0A\u7701\u4E0B\u7684\u6BCF\u4E00\u6EF4\u8840\uFF0C\u90FD\u662F\u51B3\u6218\u524D\u7684\u5E95\u6C14\u3002\u51B3\u6218\u5728\u6700\u9876\u4E0A\uFF0C\u7891\u9B54\u6BD4\u524D\u9762\u56DB\u628A\u9501\u52A0\u8D77\u6765\u8FD8\u786C\u3002",
+            // 行李堆 X 补种（2026-12-12）：无名塔第 13 层，(11,4) 右列壁龛（上是石俑、下是黄门，只走左）——不在 n→u 主路上。
             map: [
               "#############",
               "#$*#l#k_o#PP#",
               "#*k#f#.k_#%P#",
               "#k-y.y-.k#.%#",
-              "#..#]#...#+.#",
+              "#..#]#...#+X#",
               "####r#####y##",
               "#..^.kkk.^.L#",
               "#.###########",
@@ -18327,7 +18331,7 @@
         }
         function openAltar() {
           const s = Engine2.state();
-          const count = s.floor >= 4 ? 2 : 3;
+          const count = 3;
           const choices = Engine2.altarChoices(count);
           const m = View.altarModel({ floor: s.floor, choices, relics: D.relics, counts: altarCounts(), caps: altarCaps() });
           if (m.empty) {

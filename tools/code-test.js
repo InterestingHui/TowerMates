@@ -2320,6 +2320,10 @@ ok(_spread.length >= 6,
 const a0 = V.altarModel({ floor: 0, choices: ['steel', 'thrift', 'vigor'], relics: GD.relics });
 ok(a0.desc === V.ALTAR_DESC_EARLY && !a0.empty && a0.cards.length === 3, '祭坛前四层用「八个人的行李」文案');
 ok(V.altarModel({ floor: 4, choices: ['steel'], relics: GD.relics }).desc === V.ALTAR_DESC_LATE, '第 5 层起换另一堆文案（与引擎同一条 floor>=4 分界）');
+// 选项数恒三选一（2026-12-12）：祭坛从 1 处补到 5 处后，四处落在索引 ≥4，
+// 原先 `floor >= 4 ? 2 : 3` 会让四处只摆两张卡，而图鉴 / 堆说明 / check 全写「三选一」。
+ok(!/floor\s*>=\s*4\s*\?\s*2\s*:\s*3/.test(mainSrc), '祭坛选项数不按层索引缩水（三选一处处成立）');
+ok(/function openAltar\(\)[\s\S]{0,600}?const count = 3;/.test(mainSrc), 'openAltar 摆三张卡（与「三选一」那句同源）');
 ok(V.altarModel({ floor: 2, choices: [], relics: GD.relics }).empty === true, '没有可拿的就标成空堆');
 ok(V.altarModel({ floor: 2, choices: ['steel', '不存在'], relics: GD.relics }).cards.length === 1, '不认识的遗物不摆卡片（数据脏了不该画出空卡）');
 ok(a0.cards[0].id === 'steel' && a0.cards[0].emoji === GD.relics.steel.emoji, '卡片字段取自遗物本身（图标换掉就跟着换）');

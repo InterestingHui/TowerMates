@@ -277,6 +277,21 @@ const tileSites = (ch) => D.floors
   .filter(Boolean);
 const siteKey = (s) => `${s.tower}${s.n}`;
 const altarSites = tileSites('X');
+// 遗物叠层的入口（2026-12-12）：12-11 定了「遗物可叠加」，可全图只补到 1 处 X 时玩家一局
+// 根本拿不到第二层——规则写进代码 ≠ 玩家能碰到。这里钉死「每塔至少 1 处、全图至少 5 处」，
+// 防再被「照搬经典图」时整批丢掉（经典图里没有 X，转换器不产这个砖）。
+{
+  const byTower = {};
+  altarSites.forEach((s) => { byTower[s.tower] = (byTower[s.tower] || 0) + 1; });
+  const towers = D.towers.map((t) => t.name);
+  const missing = towers.filter((t) => !byTower[t]);
+  if (missing.length) {
+    err(`行李堆分布不足：${missing.join('/')} 一处 X 都没有（每塔至少 1 处——遗物叠层要有入口）`);
+  }
+  if (altarSites.length < 5) {
+    err(`行李堆全部只有 ${altarSites.length} 处（至少要 5 处：三选一 ×5 次才可能撞上同一件，叠层规则才不是空话）`);
+  }
+}
 Object.keys(D.relics).forEach((id) => {
   const from = D.relics[id].from || '';
   const pile = from.match(/行李堆三选一（(.+?)，随机）/);
