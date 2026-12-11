@@ -28,6 +28,7 @@
 ═══ 并行占用表（多会话必读 · 见手册【多会话并行协议】）═══
 | 会话 | 认领事项 | 时间 | 涉及文件 |
 |---|---|---|---|
+| 自动@12-11 12:0x | [已收·谨慎·单段 ~40 分钟·零运行时改动、零部署·变体4 自检六面 + 加练社交] **六面审计**：阻断 1（旧世界存档仍过 `ver===5`，血 3244 读进 4 血怪的世界＝无伤通关，12-04 20:0x 第二次登记）/ 中 1（链式走路撞上「格挡救命」那场，战后整条链静默断掉）/ 低 1（`resumeAt` 死字段）/ 正结论 4 条（`battleBusy` 单闸门、`walkTimer` 成对、`covered()` 名单单源、clickMove 三入口都先 `stopWalk` 不会起两条循环）｜commit 见本轮日志 | 12:4x | PROGRESS.md / .workbuddy/memory（**未碰** `js/*`（全 clean）、`tools/*`（他会话 12:00:01 在改 `ui-test`/`sim`/`ui-check`）、`wechat/**`（`main-entry.js` / `version.json` 12:00:01 在改）、`android/**`、`publish/**`、`assets/**`） |
 | 自动@12-11 10:0x | [已收·全力·~70 分钟·三端已发] **连续寻路 + 中断行径 + 按住轮盘/选路教学**（用户三连要）：①`Engine.pathChain` 把普通怪当可通行（Boss/NPC/商店/碑文仍是墙），`Settings.chain` 默认开、设置里可关；`walkAlong({chain})` 遇怪记 `pendingChain` 后开打，`applyFightResult` 尾部续走，Boss 不续（章末要选）；②舞台右下 `#walkStop`「中断行径」＝ `syncWalkHud()` 按 `walkGoal||pendingChain` 显隐，小游戏用 `paintWalkStop` + `_walkBtn` 热区；③`touch.js` 鼠标也认「按住 → 圆盘」（鼠标不做快滑），小游戏 `__TM_ROUTE_HOLD_MS=380`；④`padDemo` 按脚下真分岔触发教练卡（第 1 层单线无岔→第 2 层侧厅 9 格），`Coach` 支持 `routes` 画红/青两条虚线。闸门：`tools/chain-probe.js` 17 条 ✓ / code-test 1444 ✓（唯一红＝经典图钥匙账，HEAD 就红）/ map-smoke ✓（顺手修他会话 data.js 两处：`'#n..yy8u#$}y.#'` 14 字长→`'#n.yy8u#$}y.#'`、钟牢入口四面堵→`'##`###..n####'`）。三端 build `8a1989f7b3`（web 线上 MATCH / APK 14.98MB 同源 / wxgame v0.5.3 UPLOAD_OK），commit `037e6cb`（注：同会话 10:53 的 `3c4936f` 已先把部分本轮文件扫进去了） | 10:0x | js/{engine,main,story,touch,data}.js / css/style.css / index.html / tools/{chain-probe,wxgame-bake}.js / wechat/wxgame/{bundle,ids,screens,build src main-entry} / publish/** / PROGRESS.md / .workbuddy/memory（**未碰** js/render.js 的 PIX 段与 view/portraits（他会话 12-08 起未提交的像素工作）、assets/*、android 源码、wechat/miniprogram） |
 | 用户@12-08 21:0x | [进行中·另一会话] **整个地图改成像素版**（用户拍板）：render.js 像素画基建（16×16 离屏 nearest 放大，pixHash 沿用旧 hash）正在铺地板/墙/门/楼梯/道具，尚在写未提交。**本会话（反馈5项）已核与其零冲突**：code-test 1445 ✓ / render-smoke 46×3 ✓ 在其半成品上通过；勿动 `js/render.js` 的 PIX 段与 `_gen-ver.js`（v0.4.3 待其收口提交） | 21:1x | js/render.js（PIX 基建）/ wechat/wxgame/src/_gen-ver.js |
 | 自动@12-05 00:0x | [已收·全力·单段 ~25 分钟] **七张 Boss 棋盘图标右上角的灰白楔形（7/7，玩家可见）**：旧 bake 用四角 floodfill 洋红抠黑底，PIL 的 thresh 是**相对种子像素**的固定容差，光柱把背景照亮成渐变后超容差就停手 ⇒ 被照亮的背景保持不透明，烘成 192 档就是一块灰白折角，还撑大包围盒把 Boss 挤小。改：链式容差 BFS（相邻像素差 ≤5）+ 连通域清理，抠底算术收进 `tools/boss-bake.py` 一份；`BOSS_V` `cc015253`→`c81c4729`，build `65d60841b7` 已上线并 live-check 核过；`code-test` 1445 ✓ / bundle 1048KB + smoke OK | 00:25 | assets/bosses（7 张）/ tools/boss-bake.js / tools/boss-bake.py（新）/ js/render.js（BOSS_V）/ index.html / version.json / publish/** / wechat/wxgame/bundle.js / PROGRESS.md（**未碰** `.workbuddy/applications.yaml`、`docs/DESIGN-LEVELS-2026-12-03.md`（他人未提交）/ css / js/{main,view,engine,data}/* |
@@ -7511,3 +7512,61 @@ H5 侧恒不执行的死路（浏览器里 `window.wx` 为 undefined），玩法
 - 验证：code-test 1445 ✓ / check ✓ / engine ✓ / render-smoke 46×3 ✓ / 实拍截图核过（红钥匙环形+柄+齿清晰、药水瓶形明确）。
 - 三端：publish build 6af0c99c50 已上线（live-check ✓）/ APK 重打 6af0c99c50 同源 ✓（15MB）/ wxgame bundle 重建+smoke+upload OK。
 - 附带：并行会话重出 intro1/tome CG 没拔 BATCH.date ⇒ 闸门红，顺手拔到 12-08 并重跑 cg-manifest（纯字面量）。
+
+═══ 2026-12-11 12:0x · 自动轮（谨慎 · 变体4 自检六面 + 加练社交 · 零运行时改动、零部署）═══
+- **判定（谨慎）**：`wechat/wxgame/src/main-entry.js`、`version.json`、`tools/ui-test.js` 的 mtime 都是 **12:00:01**
+  （开轮前 29 秒还在写）⇒ 他会话正在收小游戏与自测。`js/` 最新 10:58（62 分钟前）、tracked 源码零改动
+  ⇒ 按「有他人未提交改动」走**谨慎**：全程只读 `js/*`，写盘只有 PROGRESS / 工作日志 / 自动化记忆。
+- **变体4 自检**（距上次 12-05 03:0x 已 20 轮，远过 7 轮闸线 ⇒ 升级为代码与逻辑审计，六面逐面留结论）：
+  1. **状态机与流程死角**：新加的走路状态机（`walkGoal` / `pendingChain` / `resumeGoal`）三态互斥、出口齐——
+     `stopWalk` 是唯一清口，三处入口（chain / pathTo / pathThrough）都先 `stopWalk()`，不会起两条循环；
+     楼梯口确认遮罩已整块删除（踩上即换层）⇒ 12-04 20:0x 记的两条 P1（`ArrowUp` 被绑成「上楼」、
+     `openStairAsk` 缺 `stopWalk`）**随功能退场一起消解**，不是被修掉的。
+     **发现 1 处（中）**：链式走路撞上「只有格挡能活」那一场时，`closeDialog` 先跑 `cb`（`resolveBattle` 真开打、
+     `battleBusy=true`），再隔 80ms 调 `resumeChainIfAny` → 见 `battleBusy` 就 `stopWalk()` 把 `pendingChain` 清掉，
+     而战后 `applyFightResult` 已找不到它 ⇒ **这一场打完链就静默断了**（无提示、无「接着走」）。与「一路打过去」的承诺不符。
+  2. **时序与资源**：`battleBusy` 是唯一战斗闸门，`playBattleScene` 的同步装配段与演出链各有一处 catch 复位；
+     `walkTimer` 成对创建/清理；`wxwire` 的贴图 interval 15 次自清、canvas 复用同一个 `#wxBoard`（不叠画布）。
+     → 本面无新增问题。
+  3. **数据与存档**：**阻断 1 处**——`sanitizeSave` 仍只认 `p.ver !== 5`，而 12-03 22:00 把千级数值改成小数值
+     （开局 hp 10、首层怪 4–12）时**没换存档版本**：换尺度之前写下的档（hp 3244 / atk 159）照样过校验，
+     读进来就是「3244 血打 4 血怪」，一路无伤通关、界面数字全离谱。12-04 20:0x 记过一次（当时判「他会话的活」），
+     七天后仍未修 ⇒ **第二次登记，本轮起不许再推给别人**。判据不能「缺戳一律拒收」（戳是今天才有，
+     会把当前世界的正常档一起枪毙），要按数值尺度分档。
+  4. **条件与数值**：`RESUME_MS = 8000` 与屏幕上「8 秒内按接着走」逐字一致；`pathChain` 把普通怪当通行、
+     Boss/NPC/商店/碑文当墙，与注释同源；换层即停链（`s1.floor !== floor0` → 清目标）符合「章末要玩家自己决定」。
+     → 本面无新增问题。
+  5. **错误处理**：`loadRivals`/`loadBoard`/`Settings`/`Achievements`/`ads` 的 `JSON.parse` 全在 try 内且带空档兜底；
+     归档失败另有 `_broken` 隔离键。→ 本面无新增问题。
+  6. **代码结构**：`covered()` 与 `modalBlocksMove()` 同读 `FULL_OVERLAYS` 一份名单（不再各写一份）；
+     **发现 1 处（低）**：`let resumeAt` 只写不读（计时靠 `resumeHideT`），死字段。
+- **加练 社交（四向轮换：游戏性→美术→社交→叙事）**：社交面已经收成单线——好友榜只走子域画布、
+  主域名录只收贴码（12-04 23:0x 删掉那条死路后无回流），世界戳 `w` 只盖在**码**上。
+  **结论：不需要新增社交元素**；但同源的另一半没跟上：换数值世界这件事，榜已经分世界（只列不排），
+  **存档还在混**（见六面 3）——这是本轮真正的发现，也是社交线没能再往前走的原因（榜上老实、档里撒谎）。
+- **打磨（维度：手感 · 本轮触及的走路链路）**：发现 **1 处**（链在格挡战后静默断）/ 修 **0 处**（谨慎模式不改 `js/`）
+  / 留待办 **1 处**（P1，改法一行：`resumeChainIfAny` 遇 `battleBusy` 直接 return，把续走交回 `applyFightResult`）。
+
+**收尾自审八项**
+① 回归：`node tools/check.js` ✓（钥匙账 186/236、红 13/25、67 段叙事有主）；`code-test` 未跑（`tools/` 正被他会话改，
+   跑出来的红绿都不归本轮管）。零运行时改动 ⇒ 无回归面。
+② 边界：审计看的是「缺字段 / 空档 / 0 与极值」三侧——`p.ver` 缺省、`maps` 空数组、`pendingChain` 空目标
+   （`offerResume(null)` 会静默不摆按钮，但此时 `walkGoal` 必在，暂不可达）都已逐条心算。
+③ 逻辑六问：①条件取反——`!battleBusy && !dialog.show` 那组是「没开打才收链」，与注释同义 ✓
+   ②漏 return——`resolveBattle` 每条分支都有 return ✓ ③连点连按——`clickMove` 三入口先 `stopWalk` ✓
+   ④定时器叠加——`walkTimer` 单槽、`resumeHideT` 先清后设 ✓ ⑤共享引用——`resumeGoal` 用 `{x,y}` 拷贝而非引用 ✓
+   ⑥await 后对象销毁——全库无 await，异步只有 setTimeout 且回调内重取 `Engine.state()` ✓
+④ 残留：本轮起过的进程 0（只跑了一个 `node tools/check.js`，同步退出）；临时文件 0。
+⑤ 代码质量：审计里点出的「同一判据两处实现」已收敛（`covered`/`modalBlocksMove` 单源）；
+   新发现的死字段 `resumeAt` 与「链断」各记待办，不在只读轮里改。
+⑥ 上轮自动改动复核：12-05 00:0x 的 Boss 图标楔形修复（`BOSS_V c81c4729`）在 `render.js` 里仍是唯一实现，未被本轮影响。
+⑦ 文案与代码行为一致：唯一相关冲突是「8 秒」与 `RESUME_MS`——一致；但「一路打过去」的教学横幅（`Tips.banner('chain')`）
+   对格挡场不成立（链会断），文案没承诺到那么细，暂不算假话，随 P1 一起修。
+⑧ 引导四问：本轮零新增文字；chain 教学已由塔灵/精灵口吻的横幅承担，不另起角色。
+
+**薄弱层**：结构——「换刻度」这件事有两个消费者（榜 / 存档），榜修了、档没修；同类问题会在下一个刻度变更时重演。
+
+**待办**
+- [ ] **旧世界存档能读进新数值世界**（`ver` 恒为 5、无世界戳）| 复现：拿 12-03 22:00 之前写的档开局（hp 3244 / atk 159）→ 首层 4 血怪一路无伤 | 影响：坏档（数值崩坏 + 进度失真）| 优先级：**阻断**（第二次登记；改法：存档写 `wd:2`，读侧按数值尺度把旧档判死、走「存档损坏」那条已有提示但换一句老实话，**不许**只按缺戳一刀切）
+- [ ] 链式走路撞上「格挡救命」那一场后整条链静默断掉 | 复现：开连续寻路点远处 → 途中第一只 `pred.blockSave` 的怪 | 影响：体验（说好一路打过去，打完停下且无提示）| 优先级：中（改法：`resumeChainIfAny` 遇 `battleBusy` return，交给 `applyFightResult` 续）
+- [ ] `js/main.js` 的 `resumeAt` 写了从不读 | 复现：grep `resumeAt` | 影响：死代码（下一个人会以为有「停止时刻」语义）| 优先级：低
