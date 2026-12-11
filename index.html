@@ -197,6 +197,10 @@ setTimeout(function () { try { document.body.classList.remove('booting'); } catc
          同时仍落在屏幕右下、拇指够得着。只在自动行走期间出现；停下后原地变「接着走」，
          一直挂着直到你点了别处（12:4x 起不再 8 秒过期）。 -->
     <button id="walkStop" type="button" aria-label="中断行径"><span class="ws-x" aria-hidden="true">✕</span><span class="ws-t">中断行径</span><span class="ws-note" hidden></span></button>
+    <!-- 认输重来（2026-12-11 用户「增加『我认输，重来！』的按钮」）：
+         常驻底栏右下，和「中断行径」同一块安全区（底栏与棋盘上下分离，永远不盖格子）。
+         平时是低对比度的灰按钮——它是出口，不是诱导；点下去走二次确认，不会一按就丢进度。 -->
+    <button id="giveUp" type="button" aria-label="我认输，重来">我认输，重来！</button>
   </footer>
 </div>
 

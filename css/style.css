@@ -674,6 +674,36 @@ html.fx-low body.booting #btnContinue .ts-btn-label::before { animation: none; o
 /* ================= 底部 ================= */
 #bottom { display: flex; align-items: flex-end; gap: 10px; min-height: 92px; }
 
+/* 认输重来（2026-12-11 用户点名要的出口）：常驻底栏右下，和「中断行径」同一块安全区。
+   平时低对比度——它是出路不是诱导；按下才变红。真丢进度走二次确认，不会一按就没。 */
+#giveUp {
+  flex: none;
+  align-self: flex-end;
+  margin-bottom: 4px;
+  padding: 6px 10px;
+  border: 1px solid var(--line-regular);
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--dim);
+  font-size: var(--fs-tag);
+  font-family: inherit;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.2s, border-color 0.2s, background 0.2s;
+}
+#giveUp:hover, #giveUp:focus-visible {
+  border-color: rgba(226, 106, 106, 0.5);
+  background: linear-gradient(180deg, rgba(42, 20, 20, 0.9), rgba(22, 12, 12, 0.9));
+  color: #ffc4bd;
+}
+#giveUp:active { transform: scale(0.97); }
+/* 有浮层（选塔 / 立誓 / 设置 / 对白 / 确认框）时，认输按钮退到后面：
+   不给误触，也不和浮层抢注意力。:has 不支持的浏览器退化成原样，不会坏。 */
+body:has(.overlay.show) #giveUp { opacity: 0.22; pointer-events: none; }
+/* 320 档：底栏本来就窄，字缩一号但**不隐藏**（这是卡死玩家的唯一出路） */
+@media (max-width: 340px) { #giveUp { padding: 6px 8px; font-size: 10px; } }
+
 #log {
   flex: 1;
   height: 92px;

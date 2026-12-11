@@ -452,6 +452,16 @@ wx.onTouchEnd((ev) => {
       if (tmW && tmW.stopWalkNow && tmW.stopWalkNow()) { repaintScreens(); return; }
     } catch (e) { globalThis.__TM_ERR__ = String((e && e.stack) || e); }
   }
+  // 认输重来：命中就派发 H5 那颗 #giveUp 的 click，让 main.js 的监听器走同一条二次确认。
+  // 小游戏不另写一套重置逻辑——两条路分叉迟早只有一条被修。
+  if (_giveBtn.on && !anyOverlayShown()
+      && x >= _giveBtn.x && x <= _giveBtn.x + _giveBtn.w
+      && y >= _giveBtn.y && y <= _giveBtn.y + _giveBtn.h) {
+    try {
+      const gb = shim.document.getElementById('giveUp');
+      if (gb && gb.click) { gb.click(); repaintScreens(); return; }
+    } catch (e) { globalThis.__TM_ERR__ = String((e && e.stack) || e); }
+  }
   // 浮层屏（标题/选塔/立誓/其余 16 屏）优先
   if (routeOverlayTap(x, y)) return;
   if (feedBoard('pointerup', x, y) && feedBoard('click', x, y)) return;
@@ -1910,7 +1920,12 @@ function paintConfirmScreen(ctx, w, h) {
   ctx.strokeStyle = 'rgba(226,106,106,0.55)';
   _roundRect(ctx, x2 + 0.5, by + 0.5, bw2 - 1, 35, 10); ctx.stroke();
   ctx.fillStyle = '#ffb8b8';
-  ctx.fillText('确认重置', x2 + bw2 / 2, by + 23);
+  let okTxt = '确认重置';
+  try {
+    const okEl = shim.document.getElementById('resetConfirm');
+    if (okEl && String(okEl.textContent || '').trim()) okTxt = String(okEl.textContent).trim();
+  } catch (e) {}
+  ctx.fillText(okTxt, x2 + bw2 / 2, by + 23);
   _ovHitboxes.push({ id: 'resetConfirm', x: x2, y: by, w: bw2, h: 36 });
   ctx.textAlign = 'left';
 }
@@ -2595,6 +2610,7 @@ function paintGameFrame() {
   realCtx.setTransform(DPR, 0, 0, DPR, 0, 0);
   paintHud(realCtx, w, h);
   paintWalkStop(realCtx);
+  paintGiveUp(realCtx, _walkBtn.on);
 }
 
 // ---------- 中断行径（2026-12-11）----------
@@ -2629,6 +2645,37 @@ function paintWalkStop(ctx) {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText('✕ 中断行径', x + bw / 2, y + bh / 2 + 0.5);
+  ctx.restore();
+}
+
+// ---------- 认输重来（2026-12-11 用户「增加『我认输，重来！』的按钮」）----------
+// H5 那颗 #giveUp 是底栏常驻按钮；小游戏没有 DOM/CSS，同一条口径画在画布上。
+// 自动行走期间让位给「中断行径」——两颗按钮同一块位置，不同时出现。
+// 浮层开着不画：选塔/立誓/对白/确认框下面不该挂一颗能点的重置。
+const _giveBtn = { x: 0, y: 0, w: 0, h: 0, on: false };
+function paintGiveUp(ctx, walkOn) {
+  _giveBtn.on = false;
+  if (walkOn) return;
+  let blocked = false;
+  try { blocked = anyOverlayShown(); } catch (e) { blocked = false; }
+  if (blocked) return;
+  const bb = layoutBox();
+  const g2 = shim.gameScreen();
+  const bw = 92, bh = 28;
+  const x = bb.x + bb.w - 8 - bw;
+  const y = Math.max(bb.y + bb.h + 2, g2.h - FOOT_H + Math.round((FOOT_H - bh) / 2));
+  _giveBtn.x = x; _giveBtn.y = y; _giveBtn.w = bw; _giveBtn.h = bh; _giveBtn.on = true;
+  ctx.save();
+  ctx.fillStyle = 'rgba(24,24,28,0.9)';
+  _roundRect(ctx, x, y, bw, bh, bh / 2); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.14)';
+  ctx.lineWidth = 1;
+  _roundRect(ctx, x + 0.5, y + 0.5, bw - 1, bh - 1, bh / 2); ctx.stroke();
+  ctx.fillStyle = 'rgba(210,214,224,0.82)';
+  ctx.font = '11.5px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('我认输，重来！', x + bw / 2, y + bh / 2 + 0.5);
   ctx.restore();
 }
 

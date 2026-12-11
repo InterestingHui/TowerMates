@@ -6507,6 +6507,16 @@
       warn('已清空存档、成就、收藏与榜单', null, 'info');
     });
     $('cfgReset').addEventListener('click', () => askConfirm({ cb: doResetRun }));
+    // 认输重来（2026-12-11 用户点名）：底栏常驻出口。文案按「认输」的口吻走，
+    // 不用默认那套「重置这一局」——玩家是在认输，不是在改设置。
+    // 仍然走二次确认：这是丢进度的操作，一按就清等于把误触变成惩罚。
+    $('giveUp').addEventListener('click', () => askConfirm({
+      emoji: '\u2691',
+      title: '我认输，重来？',
+      text: '这一局从头再来：塔里的进度、金币、钥匙都清掉。<br>成就、余烬与誓约解锁会保留。',
+      ok: '认输，重来',
+      cb: doResetRun,
+    }));
     $('resetCancel').addEventListener('click', () => { el.resetConfirmOverlay.classList.remove('show'); confirmCb = null; });
     $('resetConfirm').addEventListener('click', () => {
       const cb = confirmCb;
