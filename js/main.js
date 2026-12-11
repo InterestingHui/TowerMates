@@ -24,6 +24,10 @@
   let endShown = false;
   let typing = null;
   let warnTimer = null;
+  // 顶部条是单槽：连杀三只时「+12 金」「升级」「塔记住了你」会互相顶掉，玩家只看到最后一句
+  // （2026-12-11 反馈审计）。320ms 内到达的第二条并进第一条，用 ` · ` 连接——不新增元素，
+  // 也不抢屏。（全屏元素预算 14/14 已满，见 denyCard 那段。）
+  let warnAt = 0, warnText = '';
   let battleBusy = false;
   let guideTimer = null;
   let quickStart = false; // ?play=1 直达：跳过开局教学卡，落地即可操作
@@ -1391,12 +1395,21 @@
   function warn(msg, ms, tone) {
     const p = el.warnPill;
     if (!p) return;
+    const now = performance.now();
+    // 同一条消息连点/双触发时 150ms 内不重播（不重置停留、不重放动画）。
+    // 不合并不同消息：提示条是 nowrap，并长了会被省略号截掉后半句，比顶掉更糟。
+    if (warnText === msg && now - warnAt < 150) return;
     renderRich(p, msg);
     p.classList.toggle('info', tone === 'info');
     p.classList.add('show');
+    warnAt = now;
+    warnText = msg;
     clearTimeout(warnTimer);
     const dur = ms ? hintMs(ms) : readMs(p.textContent);
-    warnTimer = setTimeout(() => p.classList.remove('show'), dur);
+    warnTimer = setTimeout(() => {
+      p.classList.remove('show');
+      warnText = '';
+    }, dur);
   }
 
   // ---------- 锁卡点下去的那一下（2026-12-03 09:0x） ----------
@@ -1418,6 +1431,42 @@
       if (denyEl) denyEl.classList.remove('deny');
       denyEl = null;
     }, 320);
+  }
+
+  // ---------- 禁用控件的统一回执（2026-12-11 反馈审计） ----------
+  // 以前这些按钮挂的是 `disabled`，而 `disabled` 不派发 click —— 玩家点一张灰卡，全场静默，
+  // 连「点了没反应」都算不上（`warn` 里备好的理由成了死代码）。现在模板只写
+  // `aria-disabled="true" data-deny="为什么 + 怎么办"`，回执由这一处统一给：
+  // 抖动（离手指最近）+ 顶部条（说得清）+ 日志（能回看），与选塔卡的 denyCard 同一套。
+  // 命中后**必须 return**，不许再落到购买/选择那条路上——灰卡点了仍然什么都不发生，只是不再沉默。
+  function denyHit(b) {
+    const why = (b && b.dataset && b.dataset.deny) || '';
+    denyCard(b);
+    Sound.play('lock');
+    if (why) { warn(why, 2600, 'info'); log(why, 'warn'); }
+  }
+
+  // ---------- 存档回执：右上角那颗点（2026-12-11 反馈审计） ----------
+  // 落盘成功此前全静默，只有失败才说话；玩家在关页面/切后台前没有任何确认——
+  // 「关了会不会丢」是那一刻最贵的不确定。点只亮 0.7s、节流 1.2s，不打断任何操作；
+  // 不加元素（`.brand::after` 早就画在标题旁），也不进任何面板。
+  let savedAt = 0, savedTold = false;
+  function saveDot() {
+    try {
+      const now = performance.now();
+      if (now - savedAt < 1200) return;
+      savedAt = now;
+      const b = document.body;
+      if (!b) return;
+      b.classList.remove('saved');
+      void b.offsetWidth;            // 强制回流：同一类再加回去才会重播
+      b.classList.add('saved');
+      setTimeout(() => b.classList.remove('saved'), 700);
+      if (!savedTold) {
+        savedTold = true;
+        log('进度会自动记下——右上角那颗点就是它。', 'good');
+      }
+    } catch (e) {}
   }
 
   // ---------- 触屏补 hover：只把话写在 `title` 上的格子，点一下念进提示条 ----------
@@ -2930,7 +2979,7 @@
       maxHp: heroHp, characters: CHARACTERS, floorNo: D.floorNo, towerOf: D.towerOf,
     });
     const charHtml = `<div class="cx-sec"><span>人 物</span><small>${model.metLine}</small></div>
-      <div class="cx-chars">${model.chars.map((c) => `<button class="cx-char${c.met ? '' : ' off'}" data-who="${c.who}" data-cap="${c.cap}"${c.met ? '' : ' disabled'}>
+      <div class="cx-chars">${model.chars.map((c) => `<button class="cx-char${c.met ? '' : ' off'}" data-who="${c.who}" data-cap="${c.cap}"${c.met ? '' : ` aria-disabled="true" data-deny="还没遇见${c.who}——往上走，会碰到的"`}>
           ${window.Portraits ? Portraits.render(c.who, 'calm') : ''}
           <b>${c.who}</b><i>${c.roleText}</i>${c.boss ? '<span class="cx-mark">Boss</span>' : ''}
         </button>`).join('')}</div>`;
@@ -2964,6 +3013,10 @@
       b.addEventListener('click', () => {
         openPortraitZoom(b.dataset.who, b.dataset.cap);
       });
+    });
+    // 未遇见的人（灰卡）也要有回执：点一下抖 + 一句「还没遇见 X——往上走，会碰到的」
+    $('codexList').querySelectorAll('.cx-char.off').forEach((b) => {
+      b.addEventListener('click', () => denyHit(b));
     });
     el.codexOverlay.classList.add('show');
   }
@@ -4346,7 +4399,7 @@
         <span class="si-emoji">${r.emoji}</span>
         <span class="si-name"><b>${r.name}${r.tags.map((t) => `<small class="si-tag${t.cls ? ' ' + t.cls : ''}">${t.text}</small>`).join('')}</b><small class="si-tip"></small></span>
         <span class="si-price">${r.price}<small class="si-gap">${r.gap ? `还差 ${r.gap}` : ''}</small></span>
-        <button class="si-buy" data-id="${r.id}" ${r.disabled ? 'disabled' : ''}>${r.label}</button>
+        <button class="si-buy${r.disabled ? ' off' : ''}" data-id="${r.id}"${r.disabled ? ` aria-disabled="true" data-deny="${r.deny || '这件现在买不了'}"` : ''}>${r.label}</button>
       `;
       // 提示里的 **重点** 走 rich 渲染：直接拼 innerHTML 会把星号原样显示出来
       renderRich(row.querySelector('.si-tip'), r.tip);
@@ -4376,6 +4429,8 @@
     }
     list.querySelectorAll('.si-buy').forEach((b) => {
       b.addEventListener('click', () => {
+        // 灰卡（买不起 / 已拥有 / 誓约禁挡）：走统一回执就结束，不许落到 Engine.buy 那条路
+        if (b.dataset.deny) { denyHit(b); return; }
         const before = Engine.state();
         const res = Engine.buy(b.dataset.id);
         if (res.type === 'buy') {
@@ -4483,7 +4538,7 @@
     tw.floors.forEach((fi) => {
       if (fi > max) return;
       const here = fi === s.floor;
-      rows.push(`<button class="gate-row ${here ? 'here' : ''}" data-f="${fi}" ${here ? 'disabled' : ''}>
+      rows.push(`<button class="gate-row ${here ? 'here' : ''}" data-f="${fi}"${here ? ' aria-disabled="true" data-deny="你就站在这层——别处才用得上跳过去"' : ''}>
         <b>${D.floorNo(fi)}</b><span>${D.floors[fi].name}</span><small>${here ? '你在这里' : '跳过去'}</small>
       </button>`);
     });
@@ -4492,7 +4547,10 @@
     }
     el.gateList.innerHTML = rows.join('');
     el.gateList.querySelectorAll('.gate-row').forEach((b) => {
-      b.addEventListener('click', () => doJump(Number(b.dataset.f)));
+      b.addEventListener('click', () => {
+        if (b.dataset.deny) { denyHit(b); return; }
+        doJump(Number(b.dataset.f));
+      });
     });
     el.gateOverlay.classList.add('show');
   }
@@ -4520,11 +4578,14 @@
     el.evEmoji.textContent = m.emoji;
     el.evName.textContent = m.name;
     el.evText.textContent = m.text;
-    el.evOpts.innerHTML = m.opts.map((o) => `<button class="ev-opt" data-i="${o.i}" ${o.disabled ? 'disabled' : ''}>
+    el.evOpts.innerHTML = m.opts.map((o) => `<button class="ev-opt${o.disabled ? ' off' : ''}" data-i="${o.i}"${o.disabled ? ` aria-disabled="true" data-deny="${o.deny || '这个选项现在选不了'}"` : ''}>
         <b>${o.label}</b><small>${o.note}</small>
       </button>`).join('');
     el.evOpts.querySelectorAll('.ev-opt').forEach((b) => {
-      b.addEventListener('click', () => chooseEvent(Number(b.dataset.i)));
+      b.addEventListener('click', () => {
+        if (b.dataset.deny) { denyHit(b); return; }
+        chooseEvent(Number(b.dataset.i));
+      });
     });
     el.eventOverlay.classList.add('show');
   }
@@ -4848,7 +4909,7 @@
           ? `<div class="mem-lamps"><span>✦ ${Meta.ember} · 层灯 ${Meta.lamps}/${LAMP_MAX}</span>`
             + (lampFull
               ? '<span>十三盏都亮了——余烬留着，塔记得。</span>'
-              : `<button class="lamp-btn" data-lamp="1" ${Meta.ember < LAMP_COST ? 'disabled' : ''}>点亮一盏（${LAMP_COST} ✦）</button>`)
+              : `<button class="lamp-btn" data-lamp="1"${Meta.ember < LAMP_COST ? ` aria-disabled="true" data-deny="余烬不够：还差 ${LAMP_COST - Meta.ember} ✦——通关一次能带回来"` : ''}>点亮一盏（${LAMP_COST} ✦）</button>`)
             + '</div>'
           : '';
         renderMemory(memView, lampRow);
@@ -4856,6 +4917,10 @@
       paint();
       memWrap.onclick = (e) => {
         if (!e.target || !e.target.dataset || !e.target.dataset.lamp) return;
+        // 余烬不够：现在按钮不再是 `disabled`（那不派发 click，底下那句 warn 根本到不了），
+        // 走统一回执——抖一下 + 说清还差多少（2026-12-11 反馈审计）
+        const lb = e.target.closest('[data-lamp]');
+        if (lb && lb.dataset.deny) { denyHit(lb); return; }
         const r = Meta.lightLamp(LAMP_COST);
         if (r !== 'ok') { warn(r === 'full' ? '十三盏灯都亮了' : `余烬不够，还差 ${LAMP_COST - Meta.ember} ✦`); return; }
         Sound.play('relic');
@@ -5200,6 +5265,22 @@
     if (x) x.textContent = walking ? '✕' : '▶';
     if (t) t.textContent = walking ? '中断行径' : '接着走';
     b.setAttribute('aria-label', walking ? '中断行径' : '接着走');
+    // 连续寻路的「还剩几场」：路线账（chainTag）只在按下去那一现，之后打完一场回到棋盘，
+    // 链自己在续走，玩家却看不到还剩多少——会以为「它怎么自己在动」，或者干脆手动打断
+    // （2026-12-11 反馈审计）。挂在同一颗按钮的尾巴上，不新增浮层；逐场递减 3→2→1→收起。
+    const note = b.querySelector('.ws-note');
+    if (note) {
+      const goal = pendingChain || (walking ? walkGoal : null);
+      let txt = '';
+      if (goal && typeof Engine.pathChain === 'function') {
+        // pathChain 返回的是**步子数组**（`[[dx,dy],…]`），不是 {path} 对象——
+        // 与 `chainTagOf` 同一个口径（`const p = Engine.pathChain(x,y)`）。
+        const p = Engine.pathChain(goal.x, goal.y);
+        if (p && p.length) txt = chainTag(p, true) || '';
+      }
+      note.textContent = txt;
+      note.hidden = !txt;
+    }
   }
   function stopWalk() {
     if (walkTimer) { clearTimeout(walkTimer); walkTimer = null; }
@@ -5240,7 +5321,7 @@
   // 按「现在的攻防」估每一场要掉多少血（含守誓之盾/誓约/锁环，与战前卡同一个 `predictReal`），
   // 同时把这一路的金币与经验加起来——「为了钥匙先打三只值不值」要有两头才谈得上取舍。
   // 打不过哪只就停在哪只——不编「打穿全程」的假账。数值是**约**：打完成长会变，实际只会更省。
-  function chainTag(path) {
+  function chainTag(path, brief) {
     const s = Engine.state();
     if (!s || !path) return null;
     let px = s.x, py = s.y;
@@ -5261,6 +5342,9 @@
       dmg += p.damage;
     }
     if (!fights) return null;
+    // 短版（行走徽章用）：只有「还剩几场 / 掉多少血」——金币经验那是按下去时的决策账，
+    // 一直挂在屏幕上的小字里放不下，也会把「还剩几场」这个当下最要紧的数挤没。
+    if (brief) return dmg <= 0 ? `剩 ${fights} 场 · 不掉血` : `剩 ${fights} 场 · −${Math.round(dmg)} 血`;
     const take = `+${gold}💰 +${exp}✨`;
     // 一刀一个（承伤 0）就别写「−0 血」：读起来像坏了
     if (dmg <= 0) return `${fights} 场 · 不掉血 · ${take}`;
@@ -6886,8 +6970,11 @@
       b.addEventListener('click', () => {
         const t = D.towers.find((x) => x.id === b.dataset.id);
         if (b.dataset.st === 'locked') {
+          const msg = t ? towerLockMsg(t) : '这座塔还没开';
+          Sound.play('lock');
           denyCard(b);
-          warn(t ? towerLockMsg(t) : '这座塔还没开');
+          warn(msg);
+          log(msg, 'warn');
           return;
         }
         // 新局选塔：塔群先让位，接着为这座塔立誓；真正踏进去要等誓约选定。
@@ -7384,9 +7471,15 @@
     // 首屏是「开始游戏」一件事：把游戏内 HUD 藏起来，别让 5 个数值和底栏日志
     // 在玩家还没进塔时就露在遮罩后面（开局信息预算第 1 条）
     document.body.classList.add('at-start');
+    // 首屏就绪（2026-12-11 反馈审计）：index.html 的 <body> 带着 booting 进来，标题页先画、
+    // 监听后挂——这段窗口里按钮「看得见、点不动」。走到这里监听已挂齐，摘掉它，
+    // 按钮从 pending 态（呼吸点 + 降透明）恢复成可点。（8s 兜底在 index.html 的内联脚本里。）
+    document.body.classList.remove('booting');
     renderRelicRow(null);
     buildFloorDots();
     bindInput();
+    // 落盘回执：引擎每次真的写进 localStorage 都会喊一声（Node 侧无 window，静默跳过）
+    window.addEventListener('tm:saved', saveDot);
     refreshStartBadges();
     mountAdDemo(); // ?adsdemo=1 才有动作；正常玩家身上是空操作
 

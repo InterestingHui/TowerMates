@@ -393,12 +393,17 @@
     if (!isFiniteNum(p.exp) || p.exp < 0) p.exp = 0;
     if (!isFiniteNum(p.level)) p.level = 1;
     if (!isFiniteNum(p.steps)) p.steps = 0;
-    if (!isFiniteNum(p.maxHp) || p.maxHp <= 0) p.maxHp = Math.max(p.hp, 1000);
     p.floor = Math.min(D.floors.length - 1, Math.max(0, Math.floor(p.floor)));
     p.steps = Math.max(0, Math.floor(p.steps));
     p.level = Math.max(1, Math.floor(p.level));
     p.hp = Math.round(p.hp);
-    p.maxHp = Math.max(p.hp, Math.round(p.maxHp));
+    // 2026-12-11 取消血量上限（血可无限叠加）之后的**血条参考值**口径：
+    // maxHp 只是「这局最厚到过哪儿」的参考读数，百分比回血/锁环/血条宽度都以它为底。
+    // 读档时**绝不能**把 maxHp 抬到当前 hp（旧写法 Math.max(p.hp, ...)）：那等于让血自己
+    // 抬高回血的底 → 存档往返一次放大一轮 → 指数滚雪球（fuzz 20276954 把这些滚到 52 亿，
+    // 实测 12000 步内 hp/maxHp 双双破 2e9，难度基准全废）。这里只做「保底 + 取整」。
+    if (!isFiniteNum(p.maxHp) || p.maxHp <= 0) p.maxHp = 1000;
+    p.maxHp = Math.max(1, Math.round(p.maxHp));
     if (!p.flags || typeof p.flags !== 'object') p.flags = {};
     const f = p.flags;
     if (!Array.isArray(f.rings)) f.rings = [];
@@ -574,6 +579,7 @@
     try {
       localStorage.setItem(SAVE_KEY, raw);
       storageErr = null;
+      notifySaved();
       return true;
     } catch (e) {
       // 一次自救：坏档备查副本是纯留档，先删它腾地方再写一次
@@ -581,12 +587,23 @@
         localStorage.removeItem(SAVE_KEY + '_broken');
         localStorage.setItem(SAVE_KEY, raw);
         storageErr = null;
+        notifySaved();
         return true;
       } catch (e2) {
         markStorageFail(e2);
         return false;
       }
     }
+  }
+
+  // 落盘成功的一记回执（2026-12-11 反馈审计）：引擎不认 DOM，只喊一声，顶栏那颗小点由 UI 接。
+  // Node 侧（sim / check / map-smoke）没有 window —— try 兜住，不影响存档本身。
+  function notifySaved() {
+    try {
+      if (typeof window !== 'undefined' && window.dispatchEvent && typeof CustomEvent === 'function') {
+        window.dispatchEvent(new CustomEvent('tm:saved'));
+      }
+    } catch (e) {}
   }
   // 磁盘上那份档的写者（读不出来／没有标记 → 空串＝无主）
   function writerOf(raw) {

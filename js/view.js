@@ -486,6 +486,9 @@
     }
     // 有几件「差钱的一次性货」——有才在货架下方挂一行刷钱指引
     let needGold = 0;
+    // 本层还剩几只可刷：`deny` 文案要现算（「还差 110 金 · 本层还剩 3 只怪可刷」），
+    // 与货架下那行 farmLine 同一个源，不许各算一次。
+    const farmLeft = typeof fx.floorsLeft === 'function' ? fx.floorsLeft() : 0;
     const rows = rowsIn.map((item) => {      const owned = !!fx.owned(item);
       // 铁壁 / 苦行 / 无名三条誓约不能格挡：盾谱置灰，别让人白花钱
       const forbidden = !!(item.block && fx.forbidsBlock());
@@ -505,6 +508,16 @@
       } else if (item.def && stuck && stuck.key === 'stuckHp') {
         tip = `防御 +${item.def} · **买几个能少掉不少血**`;
       }
+      // 为什么点不动 —— 2026-12-11 反馈审计：`disabled` 的按钮不派发 click，玩家点一张灰卡
+      // 全场静默（连「点了没反应」都算不上）。改由 `data-deny` 带一句话，点一下就抖 + 顶部说清。
+      // 文案必须现算，与价格列/副标题同源：差额、可刷怪数都不许再抄第二份。
+      const deny = owned
+        ? `${item.name || '这件'}已经买过了——再买不会更强`
+        : forbidden
+          ? '这条誓约不能格挡，买了也用不上'
+          : !afford
+            ? `还差 ${gap} 金${farmLeft ? ` · 本层还剩 ${farmLeft} 只怪可刷` : ''}`
+            : '';
       return {
         id: item.id,
         emoji: item.emoji || '',
@@ -516,6 +529,7 @@
         gap,
         owned,
         forbidden,
+        deny,
         disabled: owned || forbidden || !afford,
         label: owned ? '已拥有' : forbidden ? '不适用' : '购买',
         tip,
@@ -1465,6 +1479,8 @@
           label: opt.label,
           note: why ? (tip ? `${why} · ${tip}` : why) : tip,
           why,
+          // 点不动的理由即回执：与卡面 note 前半句同一个串（2026-12-11 反馈审计）
+          deny: why,
           disabled: !!why,
         };
       }),
