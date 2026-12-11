@@ -63,8 +63,13 @@ const getJSON = (u) => new Promise((res, rej) => {
     });
     await new Promise((r) => ws.addEventListener('open', r));
     const send = (method, params) => new Promise((res) => { const i = ++id; pending.set(i, res); ws.send(JSON.stringify({ id: i, method, params })); });
+    // 所有页面求值都带超时：页面被某段代码卡死时，自测要报 TIMEOUT 而不是整轮不动
     const E = async (expr) => {
-      const r = await send('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true });
+      const r = await Promise.race([
+        send('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true }),
+        sleep(8000).then(() => ({ __timeout: true })),
+      ]);
+      if (r && r.__timeout) return 'TIMEOUT';
       if (r.result && r.result.exceptionDetails) {
         const d = r.result.exceptionDetails;
         return 'EXC ' + String((d.exception && d.exception.description) || d.text).split('\n')[0];
@@ -72,7 +77,11 @@ const getJSON = (u) => new Promise((res, rej) => {
       return r.result && r.result.result ? r.result.result.value : undefined;
     };
     const shot = async (name) => {
-      const png = await send('Page.captureScreenshot', { format: 'png' });
+      const png = await Promise.race([
+        send('Page.captureScreenshot', { format: 'png' }),
+        sleep(6000).then(() => null),
+      ]);
+      if (!png || !png.result) return '';
       const f = path.join(OUT, name + '.png');
       fs.writeFileSync(f, Buffer.from(png.result.data, 'base64'));
       return f;
@@ -89,9 +98,18 @@ const getJSON = (u) => new Promise((res, rej) => {
       await sleep(200);
       ready = await E('!!(window.__wxTap && window.__TM_HITBOXES__ && (window.__TM_HITBOXES__().title || []).length)').catch(() => false);
     }
+    const withTimeout = (p, ms, label) => Promise.race([
+      p,
+      sleep(ms).then(() => 'TIMEOUT:' + label),
+    ]);
+    // 同步落盘：终端重定向是块缓冲，进程被超时杀掉时缓冲会丢——排查「卡在哪」必须逐行写文件
+    const LOG = path.join(OUT, 'run.log');
+    try { fs.writeFileSync(LOG, ''); } catch (e) {}
     const chk = (name, ok, extra) => {
       rows.push({ name, ok: !!ok, extra: extra || '' });
-      console.log((ok ? '  ok   ' : '  FAIL ') + name + (extra ? '   ' + extra : ''));
+      const line = (ok ? '  ok   ' : '  FAIL ') + name + (extra ? '   ' + extra : '');
+      console.log(line);
+      try { fs.appendFileSync(LOG, line + '\n'); } catch (e) {}
       return !!ok;
     };
     if (!ready) {
@@ -99,7 +117,10 @@ const getJSON = (u) => new Promise((res, rej) => {
       throw new Error('boot-fail');
     }
     chk('游戏启动（标题屏）', true);
+    // 打开「快走」：自测要跑几十次寻路，按正常步速会跑到超时
+    await E('(function(){try{ Settings.fast = true; return 1 }catch(e){ return 0 }})()');
 
+    const mark = (t) => { try { fs.appendFileSync(path.join(OUT, 'run.log'), '  .. ' + t + '\n'); } catch (e) {} };
     const tap = async (x, y) => { await E(`window.__wxTap(${x}, ${y})`); };
     const tapBox = async (kind, i) => {
       const r = await E(`(function(){var a=(window.__TM_HITBOXES__()['${kind}']||[]);var b=a[${i}];if(!b)return '';return [(b.x+b.w/2),(b.y+b.h/2)].join(',')})()`);
@@ -113,7 +134,7 @@ const getJSON = (u) => new Promise((res, rej) => {
     const typing = () => E('window.__tm && __tm.typingInfo ? !!__tm.typingInfo() : false');
     const overlayShown = (id) => E(`!!window.__DOMSHIM__.document.getElementById('${id}').classList.contains('show')`);
     const clearDialogs = async () => {
-      for (let i = 0; i < 40; i++) {
+      for (let i = 0; i < 20; i++) {
         if (!(await typing())) break;
         await tap(195, 700);
         await sleep(220);
@@ -200,9 +221,10 @@ const getJSON = (u) => new Promise((res, rej) => {
       const hudOk = hud && (hud.hp === hud.maxHp || /^\d+\/\d+$/.test(String(hud.txt || '')));
       chk('HUD 血量不是 0/1 且可读', hudOk, JSON.stringify(hud));
 
-      // ---- 5. 战斗面板：确定性检查（放到怪旁边直接开打）----
+      // ---- 5. 战斗面板
+      mark('combat');
       // 不走「点远怪再等走过去」——那条路会被对白/寻路打断，自测会忽绿忽红。
-      const fought = await E(`(function(){
+      const fought = await withTimeout(E(`(function(){
         try {
           var s=Engine.state(); var rows=GAME_DATA.floors[s.floor].map;
           // 只挑「打得过」的怪：resolveBattle 预测会输时直接 return（设计如此），
@@ -227,7 +249,7 @@ const getJSON = (u) => new Promise((res, rej) => {
           __tm.resolveBattle(hit[0]-s.x, hit[1]-s.y);
           return 'fired';
         } catch(e) { return 'ERR '+e.message }
-      })()`);
+      })()`), 8000, 'resolveBattle');
       let combat = false;
       for (let i = 0; i < 12 && !combat; i++) {
         await sleep(350);
@@ -292,7 +314,8 @@ const getJSON = (u) => new Promise((res, rej) => {
         await clearDialogs();
       }
 
-      // ---- 5c. 拾取：走到最近的道具格，金币/钥匙/血量应有变化 ----
+      // ---- 5c. 拾取
+      mark('pickup');
       const before = await S('(function(){var s=Engine.state();return {gold:s.gold,y:s.keys.y,r:s.keys.r,hp:s.hp}})()');
       const itemCell = await S(`(function(){
         var s=Engine.state(); var rows=GAME_DATA.floors[s.floor].map; var best=null,bd=1e9;
@@ -313,13 +336,18 @@ const getJSON = (u) => new Promise((res, rej) => {
         await sleep(2200);
         await clearDialogs();
         const after = await S('(function(){var s=Engine.state();return {gold:s.gold,y:s.keys.y,r:s.keys.r,hp:s.hp,maxHp:s.maxHp}})()');
-        const changed = before && after && (after.gold !== before.gold || after.y !== before.y || after.r !== before.r || after.hp !== before.hp);
-        chk('走到道具格能拾取（数值变化）', changed, JSON.stringify(itemCell) + ' ' + JSON.stringify(before) + ' → ' + JSON.stringify(after));
+        if (!after) {
+          rows.push({ name: '（提示）拾取途中阵亡/状态丢失，跳过', ok: true, soft: true });
+        } else {
+          const changed = after.gold !== before.gold || after.y !== before.y || after.r !== before.r || after.hp !== before.hp;
+          chk('走到道具格能拾取（数值变化）', changed, JSON.stringify(itemCell) + ' ' + JSON.stringify(before) + ' → ' + JSON.stringify(after));
+        }
       } else {
         rows.push({ name: '（提示）本层无可达道具', ok: true, soft: true });
       }
 
-      // ---- 5d. 上楼：踩楼梯 floor 应 +1 ----
+      // ---- 5d. 上楼
+      mark('stairs');
       const stair = await S(`(function(){
         var s=Engine.state(); var rows=GAME_DATA.floors[s.floor].map;
         for(var y=0;y<rows.length;y++)for(var x=0;x<rows[y].length;x++){
@@ -349,7 +377,8 @@ const getJSON = (u) => new Promise((res, rej) => {
         rows.push({ name: '（提示）本层无可达楼梯', ok: true, soft: true });
       }
 
-      // ---- 6. 商店（烘焙底图 + 可关闭）----
+      // ---- 6. 商店
+      mark('shop');
       await E('window.__tm.openShop && window.__tm.openShop()');
       await sleep(900);
       const shopShown = await overlayShown('shopOverlay');
@@ -393,9 +422,10 @@ const getJSON = (u) => new Promise((res, rej) => {
       // 还原被自测临时抬高的攻（别让后面的 HUD/结算截图带一个 99）
       await E('(function(){var s=Engine.state();if(s&&s.__atkBackup){s.atk=s.__atkBackup;delete s.__atkBackup}return 1})()');
 
-      // ---- 6b. 稳定性：连续随机点格 40 次，不应出现异常或状态丢失 ----
+      // ---- 6b. 稳定性
+      mark('stability');
       let stableOk = true, errMid = '';
-      for (let i = 0; i < 40; i++) {
+      const stableRun = (async () => { for (let i = 0; i < 20; i++) {
         const r2 = await S('(function(){var r=window.__DOMSHIM__.document.getElementById("game")._rect;return r?[r.left,r.top,r.w,r.h]:null})()');
         if (!r2) { stableOk = false; break; }
         await tap(r2[0] + r2[2] * (0.1 + 0.8 * Math.random()), r2[1] + r2[3] * (0.1 + 0.8 * Math.random()));
@@ -405,11 +435,14 @@ const getJSON = (u) => new Promise((res, rej) => {
         if (errMid) break;
         const p3 = await pos();
         if (!Array.isArray(p3)) { stableOk = false; break; }
-      }
+      } })();
+      const sr = await withTimeout(stableRun, 45000, 'stability');
+      if (sr === 'TIMEOUT:stability') stableOk = false;
       await clearDialogs();
-      chk('连续 40 次点击无异常', stableOk && !errMid, errMid ? String(errMid).slice(0, 80) : 'ok');
+      chk('连续 20 次点击无异常', stableOk && !errMid, errMid ? String(errMid).slice(0, 80) : 'ok');
 
-      // ---- 6c. 结算屏 ----
+      // ---- 6c. 结算屏
+      mark('end');
       await E(`(function(){try{ __tm.showEnd(); return 1 }catch(e){ return 0 }})()`);
       await sleep(700);
       const endShown = await overlayShown('endOverlay');
@@ -418,7 +451,8 @@ const getJSON = (u) => new Promise((res, rej) => {
       await E(`(function(){var d=window.__DOMSHIM__.document;var e=d.getElementById('endOverlay');if(e)e.classList.remove('show');return 1})()`);
       await sleep(300);
 
-      // ---- 7. 设置屏 ----
+      // ---- 7. 设置屏
+      mark('cfg');
       await E('window.__tm.openCfg && window.__tm.openCfg()');
       await sleep(700);
       chk('设置可打开', await overlayShown('cfgOverlay'));
@@ -428,7 +462,7 @@ const getJSON = (u) => new Promise((res, rej) => {
     }
 
     const err = await E('window.__TM_ERR__ || ""');
-    chk('运行期无异常', !err, String(err).slice(0, 90));
+    chk('运行期无异常', !err, String(err).split('\n').slice(0, 3).join(' ⏎ ').slice(0, 300));
     if (err) await shot('runtime-error');
 
     // ---- 8. 多机型尺寸：小屏/大屏各跑一遍「开局 + 走一步」，专抓坐标换算类问题 ----

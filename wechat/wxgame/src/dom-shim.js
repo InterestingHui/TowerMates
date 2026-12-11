@@ -97,7 +97,16 @@
       this._dirty = true;
     }
     appendChild(c) { c.parentNode = this; this.children.push(c); this._dirty = true; return c; }
-    removeChild(c) { const i = this.children.indexOf(c); if (i >= 0) this.children.splice(i, 1); c.parentNode = null; this._dirty = true; return c; }
+    // c 可能是 undefined（游戏用 `while (firstChild) removeChild(firstChild)` 之外的写法，
+    // 或先插后删时节点已不在 children 里）。真浏览器对 null 会抛 TypeError，
+    // 但小游戏里这一抛会打断后面的 HUD 刷新（2026-12-11 实测：日志区清空失败带崩整条链）。
+    removeChild(c) {
+      if (!c || typeof c !== 'object') return c;
+      const i = this.children.indexOf(c);
+      if (i >= 0) { this.children.splice(i, 1); c.parentNode = null; }
+      this._dirty = true;
+      return c;
+    }
     remove() { if (this.parentNode) this.parentNode.removeChild(this); }
     insertBefore(c, ref) { c.parentNode = this; const i = this.children.indexOf(ref); if (i < 0) this.children.push(c); else this.children.splice(i, 0, c); this._dirty = true; return c; }
     contains(c) { let p = c; while (p) { if (p === this) return true; p = p.parentNode; } return false; }

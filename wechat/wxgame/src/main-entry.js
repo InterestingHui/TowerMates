@@ -922,40 +922,87 @@ function paintVowSelfPick() {
 
 
 
-// 自带走位：点格子后按 Engine.pathTo 的最短路逐格 act，直到走完或被对白/战斗拦住。
-// 不用 main.js 的 walkAlong —— 它的停止条件里挂了 el.dialogOverlay 等 DOM 状态，
-// 在小游戏里这些状态可能残留，会出现「只走一步」。
-const USE_WX_WALK = false;   // 自带走位器开关（默认关：交给 main.js 的 walkAlong，实测更稳）
+// 自带走位：点格子后按 Engine.pathTo 的最短路逐格 act，直到走完。
+// 为什么不用 main.js 的 walkAlong：它的停止条件直接读 DOM（el.dialogOverlay.show / shopOpen /
+// el.codexOverlay.show），这些 class 在小游戏里会残留 ⇒ 真机表现「点一下只走一步」。
+// 这里只认引擎状态，不读任何 DOM。
 let _walkTimer = null, _walkQueue = null, _walkGoal = null;
+const USE_WX_WALK = true;
+
+// Engine.pathTo 返回的是 [{dx,dy}...] 数组（不是 {path}）；pathToNear 返回 {path,x,y}
+function wxPathTo(cx, cy) {
+  const eng = g.Engine;
+  if (!eng) return null;
+  let p = null;
+  try { p = eng.pathTo ? eng.pathTo(cx, cy) : null; } catch (e) { globalThis.__TM_ERR__ = String((e && e.stack) || e); }
+  if (Array.isArray(p) && p.length) return { path: p, x: cx, y: cy };
+  if (p && p.path && p.path.length) return { path: p.path, x: p.x, y: p.y };
+  // 走不进去（墙/怪/锁门）⇒ 走到它旁边（和 APK 手感一致）
+  try {
+    const n = eng.pathTo && eng.pathToNear ? eng.pathToNear(cx, cy) : null;
+    if (n && n.path && n.path.length) return { path: n.path, x: n.x, y: n.y };
+    if (Array.isArray(n) && n.length) return { path: n, x: cx, y: cy };
+  } catch (e) {}
+  return null;
+}
+
 function stopWalkWx(clearGoal) {
   if (_walkTimer) { clearInterval(_walkTimer); _walkTimer = null; }
   _walkQueue = null;
   if (clearGoal) _walkGoal = null;
 }
+
 function startWalkWx(cx, cy) {
   stopWalkWx(true);
-  let r = null;
-  try { r = (g.Engine && g.Engine.pathTo) ? g.Engine.pathTo(cx, cy) : null; } catch (e) { r = null; globalThis.__TM_ERR__ = String((e && e.stack) || e); }
-  // 点到的格子走不进去（墙/怪格/锁门）：退一步「走到它旁边」，和 APK 的手感一致
-  if ((!r || !r.path || !r.path.length) && g.Engine && g.Engine.pathToNear) {
-    try { const n = g.Engine.pathToNear(cx, cy); if (n && n.path && n.path.length) { r = n; cx = n.x; cy = n.y; } } catch (e) {}
-  }
-  if (!r || !r.path || !r.path.length) return false;
+  const r = wxPathTo(cx, cy);
+  if (!r) return false;
   _walkQueue = r.path.slice();
-  _walkGoal = { x: cx, y: cy };
+  // 目标是怪：走到旁边后再补一步「撞上去」，交给游戏的战斗入口
+  let isMon = false;
+  try { const ch = g.Engine.tile(cx, cy); isMon = !!(GAME_DATA.monsters && GAME_DATA.monsters[ch]); } catch (e) {}
+  _walkGoal = { x: r.x, y: r.y, mon: isMon ? { x: cx, y: cy } : null };
+  // 跟随游戏的「快走」设置（自测会打开它，否则一次长距离寻路要十几秒）
+  let stepMs = 105;
+  try { const st2 = g.Settings || (shim.window && shim.window.Settings); if (st2 && st2.fast) stepMs = 32; } catch (e) {}
   _walkTimer = setInterval(() => {
-    const s0 = g.Engine && g.Engine.state ? g.Engine.state() : null;
-    if (!s0 || s0.over || s0.won || !_walkQueue || !_walkQueue.length) { stopWalkWx(false); return; }
-    // 对白/战斗/商店一开就停：跟玩家读字优先（保留 _walkGoal，读完自动续走）
-    if (anyOverlayShown() || (g.__tm && __tm.typingInfo && __tm.typingInfo())) { stopWalkWx(false); return; }
+    const eng = g.Engine;
+    const s0 = eng && eng.state ? eng.state() : null;
+    const tm = (shim.window && shim.window.__tm) || g.__tm;
+    // 队列走完：如果目标是怪，补最后一步开战
+    if (!_walkQueue || !_walkQueue.length) {
+      if (_walkGoal && _walkGoal.mon) {
+        const mx = _walkGoal.mon.x - s0.x, my = _walkGoal.mon.y - s0.y;
+        _walkGoal.mon = null;
+        if (Math.abs(mx) + Math.abs(my) === 1) {
+          try { if (tm && tm.act) tm.act(mx, my); } catch (e) {}
+        }
+      }
+      stopWalkWx(false);
+      return;
+    }
+    if (!s0 || s0.over || s0.won) { stopWalkWx(false); return; }
+    // 对白 / 战斗 / 商店一开就停（保留目标，读完自动续走）
+    const talking = !!(tm && tm.typingInfo && tm.typingInfo());
+    if (talking || _battleOpen()) { stopWalkWx(false); return; }
     const d = _walkQueue.shift();
     const px = s0.x, py = s0.y;
-    try { const tmX = (shim.window && shim.window.__tm) || g.__tm; if (!tmX || !tmX.act) { stopWalkWx(true); return; } tmX.act(d[0], d[1]); } catch (e) { stopWalkWx(true); return; }
-    const s1 = g.Engine.state();
-    if (!s1 || (s1.x === px && s1.y === py)) { stopWalkWx(); }   // 撞墙/NPC：放弃剩路
-    else if (anyOverlayShown() || (__tm.typingInfo && __tm.typingInfo())) { stopWalkWx(false); }
-  }, 105);
+    try { if (!tm || !tm.act) { stopWalkWx(true); return; } tm.act(d[0], d[1]); }
+    catch (e) { globalThis.__TM_ERR__ = String((e && e.stack) || e); stopWalkWx(true); return; }
+    const s1 = eng.state ? eng.state() : null;
+    if (!s1 || (s1.x === px && s1.y === py)) { stopWalkWx(true); return; }   // 撞墙/被挡：放弃剩路
+    if (s1.over || s1.won || _battleOpen()) { stopWalkWx(false); return; }
+  }, stepMs);
   return true;
+}
+
+// 战斗面板是否开着：只看元素 class，但**不参与走路的持续判定**（只在开战时停一下）
+function _battleOpen() {
+  try {
+    const d = (shim && shim.document) || document;
+    const e = d && d.getElementById ? d.getElementById('battleScene') : null;
+    const pr = d && d.getElementById ? d.getElementById('prepOverlay') : null;
+    return !!((e && e.classList && e.classList.contains('show')) || (pr && pr.classList && pr.classList.contains('show')));
+  } catch (err) { return false; }
 }
 
 // 开局兜底：先走游戏自己的 chooseVow；若 250ms 后仍没有存档（真机上 flashVow/vibrate
@@ -1272,7 +1319,7 @@ let _bakedCur = null;
 // 版本号由 build.js 的 define 注入（require JSON 在小游戏打包里没生效过，别再走那条路）
 // 版本号直接写字面量：试过 require JSON / define 注入，前者在插件管线里不生效、
 // 后者被 esbuild 当成 '' 干掉。这个值要和 upload-game.js 的 version 手动对齐。
-const WX_VER = '0.5.5';
+const WX_VER = '0.5.6';
 globalThis.__TM_VER_MARK__ = 'TMVERMARK-' + WX_VER;
 let SCREENS = {};
 let SCENE_MAP = {};
@@ -2256,9 +2303,12 @@ function paintWalkStop(ctx) {
   } catch (e) { on = false; }
   if (!on) return;
   const bb = layoutBox();
+  const g2 = shim.gameScreen();
   const bw = 96, bh = 30;
+  // 12:4x 与 H5 同步：从棋盘右下挪到底栏（棋盘与底栏是上下两块，压不到格子），
+  // 底栏高 FOOT_H，按钮在底栏里垂直居中、右边贴 8px。
   const x = bb.x + bb.w - 8 - bw;
-  const y = bb.y + bb.h - 8 - bh;
+  const y = Math.max(bb.y + bb.h + 2, g2.h - FOOT_H + Math.round((FOOT_H - bh) / 2));
   _walkBtn.x = x; _walkBtn.y = y; _walkBtn.w = bw; _walkBtn.h = bh; _walkBtn.on = true;
   ctx.save();
   ctx.fillStyle = 'rgba(40,20,22,0.94)';

@@ -13,8 +13,8 @@ const project = new ci.Project({
   try {
     const result = await ci.preview({
       project,
-      version: '0.5.5',
-      desc: '修「对白层残留导致点格不走」：点击当下自愈',
+      version: '0.5.6',
+      desc: '走位器改为自驱动（只读引擎状态，不再被残留浮层打断）',
       // ignoreUploadUnusedFiles:false —— 默认会把「代码没直接引用」的图片全裁掉
       // （CG/小人位图是运行时按字符串拼路径加载的，CI 分析不出来，裁掉就整包没图）
       setting: { es6: true, minify: true, ignoreUploadUnusedFiles: false },
