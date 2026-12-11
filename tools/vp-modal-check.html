@@ -75,8 +75,10 @@ function measurePanel(frame, sel) {
     // 2026-12-11 难度重做后重锚：改用 shot.html 里已验证的 tanglebattle 取景——
     // idx4 锈王厅 (8,8) 朝右撞咬铁 z(9,8)。围房 (1,1)/(3,1) 的撞击在此探针环境里
     // keydown 不生效（原因未明，同款 dispatch 在 shot.html 上下文有效），不赌。
-    // atk16/def2/hp30（探针稍后设置）：out 11 → 2 回合 → 白打 2 = 血池 6.7%。
-    f.src = '/index.html?dev=1#demo=4,8,8,424242,16,2,30';
+    // 2026-12-12 04:0x 重锚：12-11 数值重做后 atk16 打新世界的怪承伤不够（面板弹不出卡 ⇒
+    // 四视口一起「无按钮」）。取 shot.html 里已验绿的 tanglebattle 同款 30/16/30。
+    // atk30/def16/hp30：咬铁 z out = 14 → 2 回合 → 白打约 2-3 = 血池 6.7%-10%，三把卡都立得住。
+    f.src = '/index.html?dev=1#demo=4,8,8,424242,30,16,30';
     document.getElementById('host').appendChild(f);
     await wait(1400);
     // 等游戏真的可操作（startOverlay 收掉、demo 落点完成）再动属性/发按键——
@@ -122,8 +124,12 @@ function measurePanel(frame, sel) {
           // 先量首屏内的卡，再把面板滚到底量最后一张。
           const inView = pm.btns.every((b) => b.top >= -1 && b.bottom <= c.h + 1 && b.h >= 30);
           if (inView) {
+            // 2026-12-12 04:0x：失败时把「面板开没开 / 有几张卡 / 开关状态」一起打出来。
+            // 旧文案只有「无按钮」，同一个词同时代表「面板没弹」「面板弹了但一张卡都没有」
+            // 「拿了面板但撞的是一只打不过的怪」——这轮排查靠手工重现才分清，量具自己该说清。
             check(tag + ' 每个打法按钮都完整可点', pm.btns.length >= 2,
-              pm.btns.map((b) => b.id + ':' + b.top + '–' + b.bottom + ':' + b.h).join(' ') || '无按钮');
+              pm.btns.map((b) => b.id + ':' + b.top + '–' + b.bottom + ':' + b.h).join(' ')
+              || ('无按钮（prepShown=' + prepShown + ' 卡数=' + pm.btns.length + ' prepPanel=' + w.__prepPanel + '）'));
           } else {
             const pan = f.contentDocument.querySelector('#prepOverlay .prep-panel');
             pan.scrollTop = pan.scrollHeight;
@@ -131,7 +137,8 @@ function measurePanel(frame, sel) {
             const last = pm.btns[pm.btns.length - 1];
             const lr = last ? f.contentDocument.querySelector('#prepOverlay .prep-opt:last-child').getBoundingClientRect() : null;
             check(tag + ' 每个打法按钮都完整可点', pm.btns.length >= 2 && !!lr && lr.top >= -1 && lr.bottom <= c.h + 1 && last.h >= 30,
-              '滚到底 last ' + (lr ? Math.round(lr.top) + '–' + Math.round(lr.bottom) + ' / ' + c.h : '无'));
+              '滚到底 last ' + (lr ? Math.round(lr.top) + '–' + Math.round(lr.bottom) + ' / ' + c.h : '无')
+              + ' 卡数=' + pm.btns.length + ' prepShown=' + prepShown);
             pan.scrollTop = 0;
           }
           // 卡面右列是「−承伤 / 剩多少」，窄屏上最先坏的不是掉出视口，而是字被裁

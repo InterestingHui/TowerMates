@@ -260,8 +260,11 @@ const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'tm-ui-'));
   // 写死数的病根 12-01 16:xx 已经犯过一次：黄钥匙下架后主塔摊只剩 8 件，这条假红了两天。
   // 齿塔那条仍单断 3 件（旧秤只卖三样是设计，不是「今天货单恰好这么长」）。
   // 2026-12-11 难度重做：矮塔货架加窥探之镜（第 2 层就买得到镜子）⇒ 齿塔 4 件。
+  // 2026-12-12 04:0x：12-11「每台秤一张货单」落地后，矮塔第一摊回到 3 件（rust:2 / ash:6 / bell:2，
+  // 见 D.stallGoods）——写死的 4 是 12-09 前那版货架，成了第二个真相。改成下界判：
+  // data 里最短的一摊就是 3 件，少于 3 才叫货单被裁（「每摊都有货单」由 check.js 管）。
   ok(out.shopChain.every((r) => r.dialog && r.shop && r.stockN > 0 && r.rowsAll === r.stockN
-    && (!r.main || r.stockN >= 5) && (r.main || r.stockN === 4)),
+    && (!r.main || r.stockN >= 5) && (r.main || r.stockN >= 3)),
     '每座塔的第一副摊子都有首会对白，之后面板打开且货架按塔给够（' +
     (out.shopChain || []).map((r) => r.tower + ':' + r.rows + '→' + r.rowsAll + '/' + r.stockN).join(' / ') + '）');
   ok(out.shopChain.filter((r) => r.main).every((r) => r.folded === true && r.rows < r.rowsAll),

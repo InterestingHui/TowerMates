@@ -971,7 +971,7 @@ async function run() {
     // 且 < 15（打得过）✓。血池必须小——新图前期怪承伤只有 1-6，血池大了过不了 5% 门槛。
     // 2026-12-11 难度重做：还要滤掉「白打 0」的怪（i 铁屑虫 1 回合秒、per 0）——
     // 承伤 0 的仗弹不出三把卡（实测 picks 只剩 none/block/guard，tangle 缺）。
-    sh.atk = 8; sh.def = 2; sh.hp = 15; sh.maxHp = 15;
+    sh.atk = 26; sh.def = 18; sh.hp = 20; sh.maxHp = 20;
     var bp = null;
     for (var by = 1; by < 13 && !bp; by++) {
       for (var bx = 1; bx < 13 && !bp; bx++) {
@@ -1062,9 +1062,10 @@ async function run() {
       st.flags.hasBlock = true;
       if (withRelic) st.flags.relic_tactic = true;
       st.floor = 4;
-      // 同上：自动战备的门槛是「承伤 ≥ 上限 8%」。2026-12-08 新图前期怪承伤 1-6，
-      // 血池压到 15（8% = 1.2）：i 铁屑虫承伤 6 ≥ 1.2 达标，t 锈鼠 1 不够会被跳过。
-      st.atk = 8; st.def = 2; st.hp = 15; st.maxHp = 15;
+      // 同上：自动战备的门槛是「承伤 ≥ 上限 8%」。2026-12-12 04:0x 跟着 12-11 数值重做重锚：
+      // 旧 8/2/15 打新世界的锈塔怪承伤溢出 15（全被「打不过」滤成 no-foe，三场一起 fail），
+      // 改用与本文件 bsHint 段、shot.html 各场景同款的 26/18/20（8% = 1.6）。
+      st.atk = 26; st.def = 18; st.hp = 20; st.maxHp = 20;
       w.__tm.setAutoPrep(on);
       w.__tm.refreshHud();
       var fa = null;
@@ -1509,9 +1510,11 @@ async function run() {
     var LOCKCORE = w.GAME_DATA.floors.length - 1;
     sS.floor = LOCKCORE;
     out.shard.left = E.floorMonsterCount();
+    // 2026-12-12 04:0x：12-11「每台秤一张货单」之后，末行不再是锁芯碎片（无名塔货单 6 件），
+    // 取末行量到的是别的货（红钥匙那类）。按 data-id 找那一行，别赌排序。
     var pullShardRow = function () {
-      var rows = d.querySelectorAll('#shopList .shop-item');
-      return rows.length ? rows[rows.length - 1] : null;
+      var b = d.querySelector('#shopList .si-buy[data-id="heartshard"]');
+      return b ? b.closest('.shop-item') : null;
     };
     var rowTxt = function (row) { return row ? row.textContent.replace(/\s+/g, ' ').trim() : ''; };
     var farmTxt = function () {

@@ -36,7 +36,7 @@
     shopmap: base + '?dev=1#demo=3,8,5',
     battle: base + '?dev=1#demo=0,3,1',
     // 2026-12-04：站位重定。原 (9,2) 上方是空地，这个场景只拍出一张站着的棋盘（读数 `HIDDEN`）。
-    battletwice: base + '?dev=1#demo=4,8,4',
+    battletwice: base + '?dev=1#demo=4,8,4,424242,30,16,60',
     // 同形第二只（2026-12-04 06:xx）：形状语言那第二声「形我念过一次了」的端到端证据。
     // 第 4 层「锈塔·第一枚齿」有两只 `{` 锈壳（同形 idolShape、同为 solid），站 (1,7) 朝下撞 (1,8)。
     // 2026-12-04：Boss 改走割点定位后第 5 层重排，(1,8) 不再是锈壳 '{'（现在是咬铁 'z'）。
@@ -52,11 +52,11 @@
     // 2026-11-30 05:xx：站位 (5,5) 在 46 层新图里本身就是怪格（咬齿），改站 (4,5) 朝右
     // 2026-12-11 难度重做后重锚：咬铁改小数值（12hp/4atk/5def），旧参数（atk12/def3/hp60）
     // 的承伤只剩 1 点 = 1.7% < 5% 门槛，面板「小架不弹」。def 改 0：per 4 → dmg 4 = 6.7%。
-    prep: base + '?dev=1#demo=4,8,4,424242,12,0,60',
+    prep: base + '?dev=1#demo=4,8,4,424242,24,12,20',
     // 战前面板的四张卡（第 5 层起）：三张打法 + 直接开打同屏。第 4 层只有三张（缠斗要 s.floor ≥ 4），
     // 所以 `prep` 那张截图从来拍不到缠斗卡——2026-11-25 焦点D 修的那处（副标题抄了战斗面板整块、
     // 带 emoji、重复卡名、「+40 血」用加号指向掉的血）在 57 张截图里一张都没露过脸。
-    prep4: base + '?dev=1#demo=4,5,6,424242,12,0,60',
+    prep4: base + '?dev=1#demo=4,5,6,424242,24,18,30',
     // 缠斗：第 5 层（map 下标 4）战前面板上的第三把打法。2026-11-30 05:xx 重锚：
     // 46 层重排后 (6,5) 不再是吸血鬼 'V'（旧 13 层世界的怪），这张卡在截图里"面板 缺"了三轮。
     // 新落点＝锈塔·第一枚齿（idx 4）的 咬齿 'z'(3,3)，站 (3,4) 朝上；血池下调到 900，
@@ -72,14 +72,14 @@
     // 场景必须站在 idx 4（锈塔第 5 层）：缠斗卡出得来、威胁读数不出现（节奏守门）。
     // 目标怪 咬铁 z (9,8)，站 (8,8) 朝右。atk16/def2/hp30：out 11 → 2 回合 →
     // 白打 2 = 6.7%，缠斗 deep 4 = 13%，三把卡都立得住。
-    tanglebattle: base + '?dev=1#demo=4,8,8,424242,16,2,30',
+    tanglebattle: base + '?dev=1#demo=4,8,8,424242,30,16,30',
     // 架盾：第 4 层（idx 3）的 咬齿 'z'(5,5)，站 (4,5) 朝右（(5,4) 与 (5,6) 都是墙，只有左右两格可站）
     // 2026-12-11 难度重做后重锚：围房 (3,1) 撞 (2,1) 铁屑虫。新数值 i=8hp/3atk/0def，
     // 旧参数（atk8/def2/hp60）承伤 0 → 面板不弹。atk6/def0/hp50：out 6 → 2 回合 → dmg 3 = 6%。
-    guardbattle: base + '?dev=1#demo=3,3,1,424242,6,0,50',
+    guardbattle: base + '?dev=1#demo=3,3,1,424242,22,13,30',
     // 本层威胁读数：第 6 层起才有（信息类元素排在两把打法之后）。灰塔·炉底（idx 5）的 炉壳 'q'(1,3)，
     // 站 (2,3) 朝左——同层另有 3 只灰蛾，抹掉目标后「还剩 4 只」的读数才立得住
-    threatbattle: base + '?dev=1#demo=9,10,2,424242,20,8,200',
+    threatbattle: base + '?dev=1#demo=9,10,2,424242,42,2,200',
     // 主塔的秦权摊（2026-11-30 自检）：`#demo=2` 是 13 层旧世界的「主塔第 3 层」，
     // 46 层重排后第 2 层是**锈塔第 3 层** ⇒ 这张「主塔摊」取景其实一直开着齿塔的旧秤，
     // regress 的「主塔 vs 齿塔」两档比较也因此在比两个齿塔（`note` 两边都是 SHOWN，常红）。
@@ -387,7 +387,7 @@
           // = 血池 20 的 5%——擦线不稳。atk6/def2：out 4 → 3 回合 → per 2 → dmg 4 = 20% ✓
           await wait(200);
           const sP = E.state();
-          sP.atk = 6; sP.def = 2; sP.hp = 20; sP.maxHp = 20;
+          sP.atk = 17; sP.def = 13; sP.hp = 20; sP.maxHp = 20;
           sP.flags.hasBlock = true;
           // 造一条「上次对这只用过格挡」的记忆，截图上能看到面板脚下那行
           const above = E.tile(sP.x + 1, sP.y);
@@ -410,7 +410,7 @@
           // atk5/def0 → 1 回合、白打 2 = 血池 20 的 10%，四张卡都立得住（def 3 会把 per 压到 0）。
           await wait(200);
           const sQ = E.state();
-          sQ.atk = 5; sQ.def = 0; sQ.hp = 20; sQ.maxHp = 20;
+          sQ.atk = 22; sQ.def = 18; sQ.hp = 30; sQ.maxHp = 30;
           sQ.flags.hasBlock = true;
           T.refreshHud();
           w.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'ArrowRight' }));
@@ -440,7 +440,7 @@
           // 首层新局血攻太低：撞上去会被「打不过，别硬闯」直接劝退（本轮在 shapesame 上踩过）
           // 2026-12-11 难度重做后重锚：idx4 第 5 层 (8,4) 朝右撞咬铁 z(9,4)（12hp/5def/atk4）。
           // atk12/def0/hp60：out 7 → 2 回合 → 白打 4 = 血池 6.7%，面板弹、格挡剩 2 的卡立得住。
-          sB.atk = 12; sB.def = 0; sB.hp = 60; sB.maxHp = 60;
+          sB.atk = 28; sB.def = 16; sB.hp = 60; sB.maxHp = 60;
           T.refreshHud();
           w.__battleSpeed = 30;
           w.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'ArrowRight' }));
@@ -517,7 +517,7 @@
           // atk16/def2：out 11 → 2 回合 → 白打 2 = 血池 30 的 6.7%，缠斗 4 = 13%。
           await wait(200);
           const sT = E.state();
-          sT.atk = 16; sT.def = 2; sT.hp = 30; sT.maxHp = 30;
+          sT.atk = 28; sT.def = 16; sT.hp = 30; sT.maxHp = 30;
           sT.flags.hasBlock = true;   // 这一战的三把打法都得在（格挡/架盾/缠斗）
           T.refreshHud();
           // 引擎读数先取（战斗结算会改血量/经验，读数要在开打前定下来）
@@ -545,7 +545,7 @@
           // 同上：新图 q 炉壳 30hp/26atk/14def。atk20/def0 → 白打 104（5 回合），
           // hp 必须压得住这一战又高于 104（否则 predict 判死、面板 refuse）。
           // hp 160：白打 104 = 65%，面板与架盾卡都立得住；def 0 让白打不被压到下限。
-          sTh.atk = 20; sTh.def = 0; sTh.hp = 160; sTh.maxHp = 160;
+          sTh.atk = 40; sTh.def = 0; sTh.hp = 160; sTh.maxHp = 160;
           sTh.flags.hasBlock = true;
           T.refreshHud();
           w.__battleSpeed = 30;
@@ -574,7 +574,7 @@
           // 2026-12-11 难度重做：i 铁屑虫新数值 8hp/3atk/0def。atk8/def2 → out 8 → 1 回合
           // → 白打 0 → 面板不弹。atk6/def0/hp50：out 6 → 2 回合 → 白打 3 = 血池 6%，
           // 架盾后 round(3×0.85)=3——mathOk 要的两数相等成立，比例字样也立得住。
-          sG.atk = 6; sG.def = 0; sG.hp = 50; sG.maxHp = 50;
+          sG.atk = 17; sG.def = 13; sG.hp = 50; sG.maxHp = 50;
           sG.flags.hasBlock = true;
           T.refreshHud();
           // 引擎读数要在开打前取（结算会改血量/经验）
