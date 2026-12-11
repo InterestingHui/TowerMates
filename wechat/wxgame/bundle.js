@@ -9673,6 +9673,15 @@
             ctx.fillStyle = "rgba(0,0,0,0.055)";
             ctx.fillRect(px, py, TILE, TILE);
           }
+          ctx.fillStyle = "rgba(255,255,255,0.055)";
+          ctx.fillRect(px, py, TILE, 1);
+          ctx.fillRect(px, py, 1, TILE);
+          ctx.fillStyle = "rgba(0,0,0,0.30)";
+          ctx.fillRect(px, py + TILE - 1, TILE, 1);
+          ctx.fillRect(px + TILE - 1, py, 1, TILE);
+          ctx.fillStyle = "rgba(0,0,0,0.16)";
+          ctx.fillRect(px + 1, py + TILE - 2, TILE - 2, 1);
+          ctx.fillRect(px + TILE - 2, py + 1, 1, TILE - 2);
           ctx.fillStyle = "rgba(255,255,255,0.095)";
           ctx.fillRect(px, py, TILE, Math.max(1.5, TILE * 0.05));
           const seams = mat === "iron" || mat === "cut" ? [0.4] : [0.34, 0.67];

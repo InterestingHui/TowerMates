@@ -217,11 +217,13 @@ const getJSON = (u) => new Promise((res, rej) => { http.get(u, (r) => { let b = 
         const shownNow = (await snapshot()).shown;
         if (shownNow.indexOf(which) >= 0) {
           // 关按钮坐标优先用**烘焙矩形**（页面里的热区可能为空/过期），退回页内热区
-          let target = null;
-          const baked = (BAKE[which] && BAKE[which].rects) || [];
-          const br = baked.find((r) => /Close$/i.test(String(r.id)));
-          if (br) target = [br.id, br.x + br.w / 2, br.y + br.h / 2];
-          if (!target) target = (hbs || []).find((h) => /close|back|leave/i.test(String(h[0]))) || null;
+          // 先用**页面现场算出来的热区**（自绘屏的坐标只有它准），再退回烘焙矩形
+          let target = (hbs || []).find((h) => /close|back|leave/i.test(String(h[0]))) || null;
+          if (!target) {
+            const baked = (BAKE[which] && BAKE[which].rects) || [];
+            const br = baked.find((r) => /Close$/i.test(String(r.id)));
+            if (br) target = [br.id, br.x + br.w / 2, br.y + br.h / 2];
+          }
           if (!target && (hbs || []).length) target = hbs[0];
           if (target) { await tap(target[1], target[2]); await sleep(450); }
           const still = (await snapshot()).shown;

@@ -312,6 +312,11 @@ function routeOverlayTap(x, y) {
   //    浮层开着时绝不能把点击透给棋盘——否则点商店会顺手走一步。
   paintOverlays();
   if (_bakedCur === cur) {
+    // 自绘屏（祭坛/设置）：热区来自它们自己的排版，先走通用路由，别落到烘焙底图那条
+    if (cur === 'altarOverlay' || cur === 'cfgOverlay' || cur === 'eventOverlay' || cur === 'portraitOverlay') {
+      paintOverlays();
+      if (routeGenericOverlay(x, y, cur)) return true;
+    }
     // 进烘焙屏先重建一次热区：有些屏（设置/图鉴）不是走 paintBakedGeneric 画的，
     // 只在那里登记会让它们「没有热区」⇒ 玩家点关闭没反应。
     try { _collectBakedHitboxes(bakeOf(cur)); } catch (e) {}
@@ -835,6 +840,12 @@ function paintOverlays() {
     ctx.fillStyle = 'rgba(4,6,10,0.88)'; ctx.fillRect(0, 0, cw, chh);
     try { paintVowScreen(ctx, w, h); _towerHitboxes = []; }
     catch (e) { __TM_ERR__ = String((e && e.stack) || e); try { paintVowFallback(ctx, w, h); _towerHitboxes = []; } catch (e2) {} }
+  } else if (cur === 'altarOverlay' || cur === 'cfgOverlay' || cur === 'eventOverlay') {
+    // 自绘屏：热区来自自己的排版，**进 paintOverlays 就画**，不依赖烘焙分支是否命中
+    _towerHitboxes = []; _vowHitboxes = [];
+    if (cur === 'altarOverlay') paintAltarSelf(ctx, w, h, bakeOf(cur) || {});
+    else if (cur === 'eventOverlay') paintEventSelf(ctx, w, h, bakeOf(cur) || {});
+    else paintCfgSelf(ctx, w, h, bakeOf(cur) || {});
   } else if (cur === 'boardOverlay') {
     _towerHitboxes = []; _vowHitboxes = [];
     paintBoardScreen(ctx, w, h);
@@ -843,7 +854,12 @@ function paintOverlays() {
     const b = bakeOf(cur);
     _bakedCur = cur;
     ctx.fillStyle = '#05070b'; ctx.fillRect(0, 0, w, h);
-    if (cur === 'cfgOverlay') {
+    // 所有烘焙屏进画之前先登记一次可点热区（之前只在「点了一下」之后才登记，
+    // 于是「能不能点」在第一次触摸前永远是空的）
+    try { _collectBakedHitboxes(b); } catch (e) {}
+    if (cur === 'altarOverlay') {
+      paintAltarSelf(ctx, w, h, b);
+    } else if (cur === 'cfgOverlay') {
       // 设置页内容比一屏高（H5 里排到 1800px）⇒ 用自绘紧凑列表，别套那张截不全的底图
       paintCfgSelf(ctx, w, h, b);
     } else if (cur === 'shopOverlay') {
@@ -1352,7 +1368,7 @@ let _bakedCur = null;
 // 版本号由 build.js 的 define 注入（require JSON 在小游戏打包里没生效过，别再走那条路）
 // 版本号直接写字面量：试过 require JSON / define 注入，前者在插件管线里不生效、
 // 后者被 esbuild 当成 '' 干掉。这个值要和 upload-game.js 的 version 手动对齐。
-const WX_VER = '0.5.15';
+const WX_VER = '0.5.16';
 globalThis.__TM_VER_MARK__ = 'TMVERMARK-' + WX_VER;
 let SCREENS = {};
 let SCENE_MAP = {};
@@ -1944,6 +1960,128 @@ function drawLiveText(ctx, b, ids, color, align) {
 
 // 点底图上的控件＝点真实 DOM 元素（热区来自 bake 的矩形，坐标即真机坐标）
 
+
+
+// 事件屏：选项是按 class 动态生成的（.ev-opt，无 id）⇒ 小游戏里点不了、也退不出去（真机就是卡死）。
+// 这里自绘标题/正文/选项，热区指到对应动态节点。
+function paintEventSelf(ctx, w, h, b) {
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.fillStyle = 'rgba(6,8,12,0.94)';
+  ctx.fillRect(0, 0, w, h);
+  _ovHitboxes = [];
+
+  const emoji = String(elemText(_ov('evEmoji'), '') || '').trim();
+  const name = String(elemText(_ov('evName'), '') || '').trim();
+  const text = String(deepText(_ov('evText')) || '').trim();
+
+  const pad = 18;
+  let y = 96;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = '#ffe6b8';
+  ctx.font = '600 16px sans-serif';
+  ctx.fillText((emoji ? emoji + ' ' : '') + name, pad, y); y += 26;
+
+  ctx.fillStyle = 'rgba(214,224,236,0.86)';
+  ctx.font = '13px sans-serif';
+  let line = '';
+  for (const ch of text) {
+    if (ctx.measureText(line + ch).width > w - pad * 2) { ctx.fillText(line, pad, y); line = ch; y += 19; }
+    else line += ch;
+    if (y > 330) break;
+  }
+  if (line && y <= 330) { ctx.fillText(line, pad, y); y += 19; }
+  y += 14;
+
+  const host = _ov('evOpts');
+  const html = String((host && (host._innerHTML || host.innerHTML)) || '');
+  const blocks = html.split(/<button/i).slice(1);
+  const keys = host && host._dynChildren ? Array.from(host._dynChildren.keys()) : [];
+  blocks.forEach((raw, i) => {
+    const label = (raw.match(/<b[^>]*>([^<]*)/) || [, ''])[1].trim();
+    const note = (raw.match(/<small[^>]*>([^<]*)/) || [, ''])[1].trim();
+    const idx = Number((raw.match(/data-i="(\d+)"/) || [, i])[1]);
+    const bh = note ? 58 : 44;
+    if (y + bh > h - 24) return;
+    ctx.fillStyle = 'rgba(255,255,255,0.06)';
+    _roundRect(ctx, pad, y, w - pad * 2, bh, 10); ctx.fill();
+    ctx.strokeStyle = 'rgba(232,196,106,0.34)';
+    _roundRect(ctx, pad + 0.5, y + 0.5, w - pad * 2 - 1, bh - 1, 10); ctx.stroke();
+    ctx.fillStyle = '#e9eef6';
+    ctx.font = '600 14px sans-serif';
+    ctx.fillText(label || ('选项 ' + (i + 1)), pad + 14, y + 24);
+    if (note) {
+      ctx.fillStyle = 'rgba(200,212,228,0.75)';
+      ctx.font = '12px sans-serif';
+      ctx.fillText(note.slice(0, 26), pad + 14, y + 44);
+    }
+    _ovHitboxes.push({ dyn: keys[i] || ('.ev-opt#' + i), container: host, evIdx: idx, x: pad, y, w: w - pad * 2, h: bh });
+    y += bh + 10;
+  });
+}
+
+// 祭坛：卡片是按 class 动态生成的（.altar-card，无 id），烘焙底图里没有它们的位置，
+// 于是小游戏里「三选一」根本点不了。这里自己排三张卡，并把热区指到对应的动态节点。
+function paintAltarSelf(ctx, w, h, b) {
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.fillStyle = 'rgba(6,8,12,0.94)';
+  ctx.fillRect(0, 0, w, h);
+  _ovHitboxes = [];
+
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = '#e8c46a';
+  ctx.font = '700 17px sans-serif';
+  ctx.fillText('祭 坛', w / 2, 52);
+  ctx.fillStyle = 'rgba(200,210,225,0.65)';
+  ctx.font = '12px sans-serif';
+  ctx.fillText('只能带走一件', w / 2, 74);
+
+  const host = _ov('altarCards');
+  const keys = host && host._dynChildren ? Array.from(host._dynChildren.keys()) : [];
+  const n = Math.min(3, keys.length || 0);
+  const pad = 16;
+  const top = 96;
+  const gap = 10;
+  const bottom = 70;
+  const ch = Math.floor((h - top - bottom - gap * (n - 1)) / Math.max(1, n));
+
+  for (let i = 0; i < n; i++) {
+    // 卡的文案在**父容器的 innerHTML** 里（动态节点只带了 class/dataset，没有内容）
+    const html = String((host && (host._innerHTML || host.innerHTML)) || '');
+    const blocks = html.split(/<button/i).slice(1);
+    const raw = String(blocks[i] || '');
+    const emoji = (raw.match(/ac-emoji[^>]*>([^<]*)/) || [, ''])[1].trim();
+    const name = (raw.match(/ac-name[^>]*>([^<]*)/) || [, ''])[1].trim() || ('选项 ' + (i + 1));
+    const desc = (raw.match(/ac-desc[^>]*>([^<]*)/) || [, ''])[1].trim();
+    const y = top + i * (ch + gap);
+
+    ctx.fillStyle = 'rgba(255,255,255,0.05)';
+    _roundRect(ctx, pad, y, w - pad * 2, ch, 12); ctx.fill();
+    ctx.strokeStyle = 'rgba(232,196,106,0.30)';
+    _roundRect(ctx, pad + 0.5, y + 0.5, w - pad * 2 - 1, ch - 1, 12); ctx.stroke();
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#ffe6b8';
+    ctx.font = '600 15px sans-serif';
+    ctx.fillText((emoji ? emoji + ' ' : '') + name, pad + 14, y + 26);
+
+    // 说明按真实字宽换行（最多 3 行）
+    ctx.fillStyle = 'rgba(210,220,232,0.82)';
+    ctx.font = '12px sans-serif';
+    let line = '', ly = y + 46;
+    for (const ch2 of desc) {
+      if (ctx.measureText(line + ch2).width > w - pad * 2 - 28) { ctx.fillText(line, pad + 14, ly); line = ch2; ly += 16; if (ly > y + ch - 8) break; }
+      else line += ch2;
+    }
+    if (line && ly <= y + ch - 8) ctx.fillText(line, pad + 14, ly);
+
+    const cardId = (raw.match(/data-id="([^"]*)"/) || [, ''])[1];
+    _ovHitboxes.push({ dyn: keys[i], container: host, id2: cardId, x: pad, y, w: w - pad * 2, h: ch });
+  }
+  ctx.textAlign = 'left';
+}
+
 // 设置页：烘焙底图只有一屏高，而 H5 的内容排到 1800px（下半部分「清除存档/擦除」根本够不到）。
 // 这里不套底图，改画一列紧凑行：每行 = 标签 + 当前值，点一行就派发它自己的 click。
 function paintCfgSelf(ctx, w, h, b) {
@@ -2219,9 +2357,18 @@ function _collectBakedHitboxes(b) {
 }
 
 function routeGenericOverlay(x, y, cur) {
+  // 立绘大图：任意点击关闭（与 H5 一致）。以前先匹配热区，点到图片本身就没反应 ⇒ 关不掉。
+  if (cur === 'portraitOverlay') {
+    const el = _ov('portraitOverlay');
+    if (el) { try { el.dispatch('click', { target: el, preventDefault() {}, stopPropagation() {} }); } catch (e) {} }
+    return true;
+  }
   for (const hb of _ovHitboxes) {
     if (x < hb.x || x > hb.x + hb.w || y < hb.y || y > hb.y + hb.h) continue;
     if (hb.dyn) {
+      const tm = (shim.window && shim.window.__tm) || g.__tm;
+      if (hb.id2 && tm && tm.chooseAltar) { tm.chooseAltar(hb.id2); return true; }
+      if (hb.evIdx != null && tm && tm.chooseEvent) { tm.chooseEvent(hb.evIdx); return true; }
       const dyn = hb.container && hb.container._dynChildren;
       const el = dyn ? dyn.get(hb.dyn) : null;
       if (el) { el.dispatch('click', { target: el, preventDefault() {}, stopPropagation() {} }); return true; }
@@ -2659,7 +2806,21 @@ setTimeout(() => {
 globalThis.__TM_HITBOXES__ = () => ({
   title: _titleHitboxes, tower: _towerHitboxes, vow: _vowHitboxes,
   // 通用浮层的按钮热区：自测/fuzz 要能像玩家一样「去点那个按钮」，而不是调 API
-  ov: (_ovHitboxes || []).map((h) => ({ id: h.id || '', dyn: h.dynId || '', x: h.x, y: h.y, w: h.w, h: h.h, label: h.label || '' })),
+  // 现场算：当前烘焙屏里「绑了 click 的元素」就是可点目标（别依赖上一帧的缓存，
+  // 缓存会被 paintOverlays 开头的清空逻辑冲掉，导致「能不能点」永远读到 0）
+  ov: (() => {
+    try {
+      if ((_ovHitboxes || []).length) return _ovHitboxes.map((h) => ({ id: h.id || h.dyn || '', x: h.x, y: h.y, w: h.w, h: h.h, label: h.label || '' }));
+      const cur = currentOverlay();
+      const bb = cur && bakeOf(cur);
+      if (bb && bb.rects) {
+        const sy = _ovScrollOf(cur, bb);
+        return bb.rects.filter((r) => r.id && _elClickable(_ov(r.id)))
+          .map((r) => ({ id: r.id, x: r.x, y: r.y - sy, w: r.w, h: r.h, label: r.text || '' }));
+      }
+    } catch (e) {}
+    return (_ovHitboxes || []).map((h) => ({ id: h.id || '', dyn: h.dynId || '', x: h.x, y: h.y, w: h.w, h: h.h, label: h.label || '' }));
+  })(),
 });
 globalThis.__TM_BOARD__ = () => boardRect();
 globalThis.__TM_RESOLVE__ = (p) => shim.resolveAsset(p);
