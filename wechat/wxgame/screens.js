@@ -873,7 +873,7 @@ module.exports = {
   {
    "k": "btn",
    "id": "heartTake",
-   "t": "💗 带走 生命上限 +300 塔里从此没有心跳",
+   "t": "💗 带走 生命 +3 塔里从此没有心跳",
    "cls": "choice-card take"
   },
   {

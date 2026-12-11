@@ -127,9 +127,9 @@ function startTower(t) {
   s.floor = t.floors[0];
   s.atk = t.start.atk + b.atk;
   s.def = t.start.def + b.def;
-  // 与 engine.enterTower 同一条（2026-12-08）：开局带 start 的 2 点微伤
-  s.maxHp = t.start.maxHp + b.maxHp;
-  s.hp = Math.max(1, s.maxHp - (t.start.maxHp - t.start.hp));
+  // 与 engine.enterTower 同一条（2026-12-11 取消生命上限）：血随身带走，起始血只作下限
+  s.hp = Math.max(1, s.hp || 0, t.start.hp) + b.maxHp;
+  s.maxHp = Math.max(1, t.start.maxHp + b.maxHp);
   s.gold = 0; s.exp = 0; s.level = 1;
   s.keys = { y: t.main ? 1 : 0, r: 0 };
   s.flags.hasBlock = false;
@@ -212,10 +212,10 @@ function applyEff(eff) {
   if (eff.gold) s.gold = Math.max(0, s.gold + eff.gold);
   if (eff.atk) s.atk = Math.max(1, s.atk + eff.atk);
   if (eff.def) s.def = Math.max(0, s.def + eff.def);
-  if (eff.maxHp) { s.maxHp = Math.max(1, s.maxHp + eff.maxHp); s.hp = Math.min(s.hp, s.maxHp); }
-  if (eff.healPct) s.hp = Math.min(s.maxHp, s.hp + Math.round(s.maxHp * eff.healPct));
-  if (eff.hpPct) s.hp = Math.max(1, Math.min(s.maxHp, s.hp + Math.round(s.maxHp * eff.hpPct)));
-  if (eff.hp) s.hp = Math.max(1, Math.min(s.maxHp, s.hp + eff.hp));
+  if (eff.maxHp) s.hp = Math.max(1, s.hp + eff.maxHp);
+  if (eff.healPct) s.hp += Math.round((s.maxHp || s.hp) * eff.healPct);
+  if (eff.hpPct) s.hp = Math.max(1, s.hp + Math.round(s.hp * eff.hpPct));
+  if (eff.hp) s.hp = Math.max(1, s.hp + eff.hp);
   if (eff.keys) Object.keys(eff.keys).forEach((k) => { s.keys[k] = (s.keys[k] || 0) + eff.keys[k]; });
 }
 
@@ -223,7 +223,7 @@ function applyItem(ch) {
   if (ch === '$') { s.gold += Math.round(5 * ((D.towerOf(s.floor) || {}).mul || 1)); return; }
   const it = D.items[ch];
   if (!it) return;
-  if (it.type === 'hp') { s.hp = Math.min(s.maxHp, s.hp + healAt(ch)); }
+  if (it.type === 'hp') { s.hp += healAt(ch); }
   if (it.type === 'atk') s.atk += it.value;
   if (it.type === 'def') s.def += it.value;
   if (it.type === 'both') { s.atk += it.value; s.def += it.value; }
@@ -300,7 +300,7 @@ function healAtShop() {
     const price = priceOf(pick);
     if (s.gold < price) break;
     s.gold -= price;
-    s.hp = Math.min(s.maxHp, s.hp + healValue(pick));
+    s.hp += healValue(pick);
     log.push(pick.name);
     if (log.length > 60) break;
   }
@@ -614,14 +614,15 @@ function floorLoop(fi) {
     const g0 = Math.round(m.gold * goldMulT);
     s.gold += VOW === 'greed' ? Math.round(g0 * D.vows.greed.goldMul) : g0;
     s.flags.killCount = (s.flags.killCount || 0) + 1;
-    // 无名之誓：每倒一位锁匠，攻防 +2 / 上限 +200 / 回 25%
+    // 无名之誓：每倒一位锁匠，攻防 +2 / 生命 +200 / 回 25%（2026-12-11 取消上限）
     if (m.chapter && VOW === 'nameless') {
       const ol = D.vows.nameless.onLock;
-      s.atk += ol.atk; s.def += ol.def; s.maxHp += ol.maxHp;
-      s.hp = Math.min(s.maxHp, s.hp + Math.round(s.maxHp * ol.healPct));
+      s.atk += ol.atk; s.def += ol.def;
+      s.hp += ol.maxHp;
+      s.hp += Math.round(s.maxHp * ol.healPct);
     }
     if (hasRelic('ember') && !m.boss) {
-      const heal = Math.min(Math.max(4, Math.floor(s.maxHp * 0.02)), Math.max(0, s.maxHp - s.hp));
+      const heal = Math.max(4, Math.floor(s.maxHp * 0.02));
       s.hp += heal;
     }
     s.maps[s.floor][t.y][t.x] = '.';
@@ -684,9 +685,9 @@ function climb() {
       if (r === 'fake-win') { console.log('\n✗ 假通关（未击败最终 Boss）'); process.exitCode = 1; return; }
       if (r === false) { console.log(`\n✗ 卡住（${t.name} 第 ${i + 1} 层）`); return; }
       if (r === 'win') { console.log('\n✓ 通关成功'); report(); return; }
-      if (VOW === 'mercy') s.hp = Math.min(s.maxHp, s.hp + Math.round(s.maxHp * D.vows.mercy.healPct));
+      if (VOW === 'mercy') s.hp += Math.round(s.maxHp * D.vows.mercy.healPct);
       const ringPct = (hasRing('lamp') ? 0.05 : 0) + (hasRing('stair') ? 0.04 : 0);
-      if (ringPct > 0) s.hp = Math.min(s.maxHp, s.hp + Math.round(s.maxHp * ringPct));
+      if (ringPct > 0) s.hp += Math.round(s.maxHp * ringPct);
       if (i + 1 >= t.floors.length) break;
       const next = s.maps[t.floors[i + 1]];
       outer: for (let y = 0; y < ROWS; y++) {

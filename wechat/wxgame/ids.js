@@ -80,6 +80,7 @@ module.exports = [
   "towerBanner",
   "towerList",
   "towerMarks",
+  "towerBounty",
   "towerHint",
   "portraitOverlay",
   "ptZoom",

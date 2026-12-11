@@ -2850,13 +2850,14 @@
   function openMonsterProbe(m, tx, ty) {
     const s = Engine.state();
     if (!s) return;
-    const maxHp = s.maxHp || Math.max(s.hp, 1000);
+    // 2026-12-11 血无上限：面板的「危险度」以当前血为尺（maxHp 已退化成血条参考值）
+    const heroHp = Math.max(1, s.hp);
     const ch = Engine.tile(tx, ty);
     // 承伤走 `predictReal`（含锁环/战意），与图鉴、战前卡同一个数；
     // `predict`（基础）只留给工具与模拟，不上屏。
     const pred = Engine.predictReal(ch);
     // 承伤这一格的判据与图鉴同源（快照卡此前自己写了一份 1/4 阈值，破防的写法还与图鉴不一致）
-    const loss = View.lossModel({ pred, maxHp, needAtk: m.def + 1 - s.atk });
+    const loss = View.lossModel({ pred, maxHp: heroHp, needAtk: m.def + 1 - s.atk });
     const lossCls = loss.cls;
     // 三种状态同一视觉权重：数字 / 破防 / 未照面都要显眼，别让「打不动」比「−50」看着轻
     // 显示走 `loss.text`（已过 `hpInt`）；`loss.amount` 是真身，只给阈值用——
@@ -2922,11 +2923,11 @@
   function openCodex() {
     const s = Engine.state();
     if (!s || !s.flags.codex) return;
-    const maxHp = s.maxHp || Math.max(s.hp, 1000);
+    const heroHp = Math.max(1, s.hp);
     const model = View.codexModel({
       monsters: D.monsters, floors: D.floors, traits: D.TRAITS,
       met: Meta.hasMet, predict: Engine.predictReal, margin: Engine.margin,
-      maxHp, characters: CHARACTERS, floorNo: D.floorNo, towerOf: D.towerOf,
+      maxHp: heroHp, characters: CHARACTERS, floorNo: D.floorNo, towerOf: D.towerOf,
     });
     const charHtml = `<div class="cx-sec"><span>人 物</span><small>${model.metLine}</small></div>
       <div class="cx-chars">${model.chars.map((c) => `<button class="cx-char${c.met ? '' : ' off'}" data-who="${c.who}" data-cap="${c.cap}"${c.met ? '' : ' disabled'}>
@@ -2972,7 +2973,7 @@
     const s = Engine.state();
     const m = info.monster;
     const pred = info.pred;
-    const heroMax = s.maxHp || Math.max(s.hp, 1000);
+    const heroMax = Math.max(1, s.hp);   // 演出血条的分母＝开战时的血（2026-12-11 取消上限）
     const foeMax = m.hp;
     let heroHp = s.hp;
     let foeHp = foeMax;
@@ -3276,7 +3277,7 @@
   function applyFightResult(res, tx, ty) {
     const s2 = Engine.state();
     const isBoss = !!res.boss;
-    const heavy = res.damage >= (s2.maxHp || Math.max(s2.hp, 1000)) * 0.15;
+    const heavy = res.damage >= Math.max(1, s2.hp) * 0.15;
     impactFX(isBoss ? 3 : heavy ? 2 : res.damage > 0 ? 1 : 0, tx, ty);
     Sound.play(isBoss || heavy ? 'hitBig' : 'hit');
     shakeHp();
@@ -4177,7 +4178,7 @@
     // 面板在正式流程里一场都不弹，所以「每场做一次决定」的负担没有了。
     // 注意与旧的 `__prepAuto`（面板内自动点哪张卡）分开：一个是「要不要这屏」，一个是「这屏选哪个」——
     // 合用一个变量会让「弹面板并自动选直接打」这种探针组合做不到（prepFallback 就靠它）。
-    const opts = prepOptions({ m, pred, dmgBase, dmgBlock, dmgGuard, dmgTangle, s, heroMax: s.maxHp || s.hp });
+    const opts = prepOptions({ m, pred, dmgBase, dmgBlock, dmgGuard, dmgTangle, s, heroMax: Math.max(1, s.hp) });
     if (opts.length > 1 && window.__prepPanel === true) {
       battleBusy = true;   // 面板开着时不许再触发另一场战斗
       // 2026-11-24 22:3x 自检补的兜底：装配面板是纯 DOM 活，却夹在「battleBusy 已置真」
@@ -4202,7 +4203,7 @@
       return;
     }
     if (Settings.autoPrep && s.flags && s.flags.relic_tactic) {
-      const pick = View.autoPickTactic(opts, { blockSave: !!pred.blockSave, boss: !!m.boss, maxHp: s.maxHp || s.hp });
+      const pick = View.autoPickTactic(opts, { blockSave: !!pred.blockSave, boss: !!m.boss, maxHp: Math.max(1, s.hp) });
       if (pick === 'block') { launch({ block: true }); return; }
       if (pick === 'guard') { launch({ block: 'all' }); return; }
     }

@@ -955,7 +955,7 @@ function stopWalkWx(clearGoal) {
 function startWalkWx(cx, cy) {
   stopWalkWx(true);
   const r = wxPathTo(cx, cy);
-  if (!r) return false;
+  if (!r) { _walkGoal = null; return false; }
   _walkQueue = r.path.slice();
   // 目标是怪：走到旁边后再补一步「撞上去」，交给游戏的战斗入口
   let isMon = false;
@@ -977,10 +977,10 @@ function startWalkWx(cx, cy) {
           try { if (tm && tm.act) tm.act(mx, my); } catch (e) {}
         }
       }
-      stopWalkWx(false);
+      stopWalkWx(true);   // 队列空了：目标已达成，别留着让 tick 反复重算
       return;
     }
-    if (!s0 || s0.over || s0.won) { stopWalkWx(false); return; }
+    if (!s0 || s0.over || s0.won) { stopWalkWx(true); return; }
     // 对白 / 战斗 / 商店一开就停（保留目标，读完自动续走）
     const talking = !!(tm && tm.typingInfo && tm.typingInfo());
     if (talking || _battleOpen()) { stopWalkWx(false); return; }
@@ -2196,7 +2196,8 @@ function paintHud(ctx, w, h) {
     ctx.textAlign = 'center';
     ctx.fillStyle = '#fff';
     ctx.font = '9.5px sans-serif';
-    ctx.fillText(cur + '/' + max, hp.x + hp.w / 2, hp.y + hp.h / 2 + 0.5);
+    // 2026-12-11 取消生命上限：H5 的 #hpText 现在只报当前血量（没有分母），这里照抄
+    ctx.fillText(String(cur), hp.x + hp.w / 2, hp.y + hp.h / 2 + 0.5);
   }
 
   // 四个数值 + 两把钥匙：都按拍下来的矩形居中补
@@ -2378,8 +2379,9 @@ function startFrameLoop() {
       // 对白读完后接着走完剩下的路（点一次 = 走到，不要玩家一格一格戳）
       if (_walkGoal && !_walkTimer && gameState && !anyOverlayShown() && !(g.__tm && __tm.typingInfo && __tm.typingInfo())) {
         const s0 = g.Engine && g.Engine.state ? g.Engine.state() : null;
-        if (s0 && (s0.x !== _walkGoal.x || s0.y !== _walkGoal.y)) { startWalkWx(_walkGoal.x, _walkGoal.y); }
-        else { _walkGoal = null; }
+        if (!s0) { _walkGoal = null; }
+        else if (s0.x === _walkGoal.x && s0.y === _walkGoal.y) { _walkGoal = null; }   // 到了就别再算
+        else if (!startWalkWx(_walkGoal.x, _walkGoal.y)) { _walkGoal = null; }         // 算不出路也别每帧重试
       }
 
       // 对白层自愈：残留 show 会让 walkAlong 第一步就停（真机「点了不走/只走一步」的元凶之一）。

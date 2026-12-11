@@ -13,8 +13,8 @@ const project = new ci.Project({
   try {
     const result = await ci.upload({
       project,
-      version: '0.5.8',
-      desc: '取消血量上限：血可无限叠加，药水随时能喝，换塔血随身带走',
+      version: '0.5.9',
+      desc: '窥视之镜的数值徽记不再遮住怪物：去掉黑底牌、数字收到格子右下角',
       // ignoreUploadUnusedFiles:false —— 默认会把「代码没直接引用」的图片全裁掉
       // （CG/小人位图是运行时按字符串拼路径加载的，CI 分析不出来，裁掉就整包没图）
       setting: { es6: true, minify: true, ignoreUploadUnusedFiles: false },

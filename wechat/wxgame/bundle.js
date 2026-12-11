@@ -10146,22 +10146,18 @@
           }
         }
         function drawBadge(px, py, text, color) {
-          const fs = Math.max(9, Math.floor(TILE * 0.2));
+          const fs = Math.max(8, Math.min(13, Math.round(TILE * 0.3)));
           ctx.font = `700 ${fs}px "Microsoft YaHei",sans-serif`;
-          const w = ctx.measureText(text).width + 6;
-          const h = fs + 5;
-          ctx.fillStyle = "rgba(6,8,13,0.84)";
-          roundRect(px + TILE - w - 2, py + 2, w, h, 4);
-          ctx.fill();
-          ctx.strokeStyle = color;
-          ctx.globalAlpha = 0.5;
-          ctx.lineWidth = 1;
-          ctx.stroke();
-          ctx.globalAlpha = 1;
+          ctx.textAlign = "right";
+          ctx.textBaseline = "bottom";
+          const tx = px + TILE - 1.5;
+          const ty = py + TILE - 1.5;
+          ctx.lineJoin = "round";
+          ctx.lineWidth = Math.max(2, Math.round(fs * 0.26));
+          ctx.strokeStyle = "rgba(4,6,10,0.92)";
+          ctx.strokeText(text, tx, ty);
           ctx.fillStyle = color;
-          ctx.textAlign = "center";
-          ctx.textBaseline = "middle";
-          ctx.fillText(text, px + TILE - w / 2 - 2, py + 2 + h / 2 + 0.5);
+          ctx.fillText(text, tx, ty);
         }
         const MINION_INK = "#0a0d14";
         const MINION_BODY_BOARD = ["#1a2030", "#0d1220", "#06090e"];
@@ -11137,9 +11133,12 @@
         function bodyPaint() {
           return minionBody || MINION_INK;
         }
-        const HP_TIERS = [12, 64, 200];
-        const TIER_GROW = [0.86, 1, 1.1, 1.2];
-        const TIER_GLOW = [0.05, 0.14, 0.24, 0.34];
+        const HP_TIERS = [8, 40, 120];
+        const TIER_GROW = [1, 1.04, 1.1, 1.18];
+        const TIER_GLOW = [0.14, 0.18, 0.24, 0.32];
+        const TIER_RIM = [0.9, 1.2, 1.7, 2.4];
+        const TIER_RIM_A = [0.82, 0.92, 1, 1];
+        const TIER_BACK = [0, 0.08, 0.18, 0.3];
         function hpTier(hp) {
           let i = 0;
           while (i < HP_TIERS.length && hp > HP_TIERS[i]) i++;
@@ -11147,9 +11146,10 @@
         }
         const THREAT_WALL_L = ["#c8d2e0", "rgba(200,210,224,"];
         let curWall = false;
+        let curTier = 2;
         let threatNow = null;
         function computeThreats(state) {
-          const out = /* @__PURE__ */ new Set();
+          const out = /* @__PURE__ */ new Map();
           try {
             if (!window.Engine || !state || !state.maps) return out;
             const map = state.maps[state.floor];
@@ -11161,8 +11161,9 @@
                 const ch = row[x];
                 const m = D.monsters[ch];
                 if (!m || m.ghost) continue;
+                const mm = D.monAt && D.monAt(ch, state.floor) || m;
                 const pred = window.Engine.predictReal(ch);
-                if (pred && pred.damage == null) out.add(y * COLS + x);
+                out.set(y * COLS + x, { t: hpTier(mm.hp), w: !!(pred && pred.damage == null) });
               }
             }
           } catch (err) {
@@ -11181,7 +11182,7 @@
           const breathe = 1 + Math.sin(t / 560 + py * 0.09) * 0.02;
           const P = minionPose(ch, px, py, t);
           const dx = P.dx, dy = P.dy, rot = P.rot, kx = P.kx, ky = P.ky, dim = P.dim;
-          const tier = hpTier(m.hp);
+          const tier = curTier;
           groundShadow(px, py, TILE * 0.3 * (1 - Math.abs(dy) / TILE * 1.4), curWall ? 0.46 : 0.4);
           const GL = curWall ? THREAT_WALL_L : L;
           const ga = curWall ? 0.1 : TIER_GLOW[tier];
@@ -11193,23 +11194,36 @@
           ctx.beginPath();
           ctx.arc(cx, py + TILE * 0.6, TILE * gr, 0, Math.PI * 2);
           ctx.fill();
+          const backA = curWall ? 0 : TIER_BACK[tier];
+          if (backA > 0) {
+            const br = TILE * (0.4 + tier * 0.05);
+            const bg = ctx.createRadialGradient(cx, cy, 1, cx, cy, br);
+            bg.addColorStop(0, L[1] + backA + ")");
+            bg.addColorStop(0.62, L[1] + (backA * 0.45).toFixed(2) + ")");
+            bg.addColorStop(1, "rgba(0,0,0,0)");
+            ctx.fillStyle = bg;
+            ctx.beginPath();
+            ctx.arc(cx, cy, br, 0, Math.PI * 2);
+            ctx.fill();
+          }
           ctx.save();
           ctx.translate(cx + dx, cy + bob + dy);
           if (rot) ctx.rotate(rot);
           const GROW = 1.24 * TIER_GROW[tier];
           ctx.scale(s * breathe * GROW * kx, s * breathe * GROW * ky);
-          ctx.globalAlpha = (m.ghost ? 0.92 : 1) * dim;
+          ctx.globalAlpha = (m.ghost ? 0.92 : 1) * dim * (curWall ? 0.82 : 1);
           if (!art.noRim) {
             const RL = curWall ? THREAT_WALL_L : L;
+            const rimA = curWall ? 0.55 : TIER_RIM_A[tier];
             const rimSoft = ctx.createLinearGradient(0, -17, 0, 12);
-            rimSoft.addColorStop(0, RL[1] + "0.14)");
-            rimSoft.addColorStop(1, RL[1] + "0.03)");
+            rimSoft.addColorStop(0, RL[1] + (0.14 * rimA).toFixed(2) + ")");
+            rimSoft.addColorStop(1, RL[1] + (0.03 * rimA).toFixed(2) + ")");
             const rimHard = ctx.createLinearGradient(0, -17, 0, 12);
-            rimHard.addColorStop(0, RL[1] + "0.92)");
-            rimHard.addColorStop(0.55, RL[1] + "0.4)");
-            rimHard.addColorStop(1, RL[1] + "0.1)");
+            rimHard.addColorStop(0, RL[1] + (0.92 * rimA).toFixed(2) + ")");
+            rimHard.addColorStop(0.55, RL[1] + (0.4 * rimA).toFixed(2) + ")");
+            rimHard.addColorStop(1, RL[1] + (0.1 * rimA).toFixed(2) + ")");
             const kk = s * breathe * GROW;
-            const rimPx = Math.min(3.4, Math.max(1.1, TILE * 0.035));
+            const rimPx = Math.min(5.6, Math.max(0.8, TILE * 0.035 * TIER_RIM[tier]));
             const oH = rimPx / kk, oS = oH * 1.9;
             minionBody = null;
             minionRim = true;
@@ -11256,7 +11270,7 @@
           const cy = py + TILE / 2;
           const bob = Math.sin(t / 420 + px * 0.11) * TILE * 0.035;
           const P = minionPose(ch, px, py, t);
-          const tier = hpTier(m.hp);
+          const tier = curTier;
           groundShadow(px, py, TILE * 0.3 * (1 - Math.abs(P.dy) / TILE * 1.4), curWall ? 0.46 : 0.4);
           const GL = curWall ? THREAT_WALL_L : L;
           const ga = curWall ? 0.1 : TIER_GLOW[tier];
@@ -11268,12 +11282,24 @@
           ctx.beginPath();
           ctx.arc(cx, py + TILE * 0.6, TILE * gr, 0, Math.PI * 2);
           ctx.fill();
+          const backA = curWall ? 0 : TIER_BACK[tier];
+          if (backA > 0) {
+            const br = TILE * (0.4 + tier * 0.05);
+            const bg = ctx.createRadialGradient(cx, cy, 1, cx, cy, br);
+            bg.addColorStop(0, L[1] + backA + ")");
+            bg.addColorStop(0.62, L[1] + (backA * 0.45).toFixed(2) + ")");
+            bg.addColorStop(1, "rgba(0,0,0,0)");
+            ctx.fillStyle = bg;
+            ctx.beginPath();
+            ctx.arc(cx, cy, br, 0, Math.PI * 2);
+            ctx.fill();
+          }
           const size = TILE * 0.92 * TIER_GROW[tier];
           ctx.save();
           ctx.translate(cx + P.dx, cy + bob + P.dy);
           if (P.rot) ctx.rotate(P.rot);
           ctx.scale(P.kx, P.ky);
-          ctx.globalAlpha = (m.ghost ? 0.92 : 1) * P.dim;
+          ctx.globalAlpha = (m.ghost ? 0.92 : 1) * P.dim * (curWall ? 0.82 : 1);
           ctx.imageSmoothingQuality = "high";
           ctx.drawImage(img, -size / 2, -size / 2, size, size);
           ctx.restore();
@@ -12443,7 +12469,7 @@
         }
         function drawBadges(state) {
           if (!state.flags || !state.flags.codex || !window.Engine) return;
-          const maxHp = state.maxHp || Math.max(state.hp, 1e3);
+          const heroHp = Math.max(1, state.hp);
           for (let y = 0; y < ROWS; y++) {
             for (let x = 0; x < COLS; x++) {
               const ch = state.maps[state.floor][y][x];
@@ -12456,7 +12482,7 @@
                 drawBadge(x * TILE, y * TILE, "\u653B +" + gap, "#ff6b6b");
                 continue;
               }
-              const color = pred.damage === 0 ? "#6fe3a0" : pred.damage >= maxHp * 0.25 ? "#ff6b6b" : "#ffd27d";
+              const color = pred.damage === 0 ? "#6fe3a0" : pred.damage >= heroHp * 0.25 ? "#ff6b6b" : "#ffd27d";
               drawBadge(x * TILE, y * TILE, pred.damage === 0 ? "\u65E0\u4F24" : "-" + pred.damage, color);
             }
           }
@@ -12943,9 +12969,12 @@
                   ctx.fillRect(bx - TILE * 0.19, yTop + TILE * (0.24 + ln * 0.105), lw, Math.max(1, TILE * 0.036));
                 }
               } else if (D.monsters[ch]) {
-                curWall = !!(threatNow && threatNow.has(y * COLS + x));
+                const info = threatNow && threatNow.get(y * COLS + x);
+                curWall = !!(info && info.w);
+                curTier = info ? info.t : 2;
                 safeCell(ch, () => drawMonster(ch, px, py, simT));
                 curWall = false;
+                curTier = 2;
               } else if (D.items[ch] || ch === "$") safeCell(ch, () => drawItem(ch, px, py, simT));
             }
           }
@@ -16364,10 +16393,10 @@
         function openMonsterProbe(m, tx, ty) {
           const s = Engine2.state();
           if (!s) return;
-          const maxHp = s.maxHp || Math.max(s.hp, 1e3);
+          const heroHp = Math.max(1, s.hp);
           const ch = Engine2.tile(tx, ty);
           const pred = Engine2.predictReal(ch);
-          const loss = View.lossModel({ pred, maxHp, needAtk: m.def + 1 - s.atk });
+          const loss = View.lossModel({ pred, maxHp: heroHp, needAtk: m.def + 1 - s.atk });
           const lossCls = loss.cls;
           const lossHtml = loss.kind === "dmg" ? `<b>${loss.text}</b> \u751F\u547D` : loss.kind === "nopen" ? `<b>${loss.text}</b>` : loss.text;
           const bossTag = m.boss && m.title ? `<i class="cx-tag boss">${m.title}</i>` : "";
@@ -16422,7 +16451,7 @@
         function openCodex() {
           const s = Engine2.state();
           if (!s || !s.flags.codex) return;
-          const maxHp = s.maxHp || Math.max(s.hp, 1e3);
+          const heroHp = Math.max(1, s.hp);
           const model = View.codexModel({
             monsters: D.monsters,
             floors: D.floors,
@@ -16430,7 +16459,7 @@
             met: Meta.hasMet,
             predict: Engine2.predictReal,
             margin: Engine2.margin,
-            maxHp,
+            maxHp: heroHp,
             characters: CHARACTERS,
             floorNo: D.floorNo,
             towerOf: D.towerOf
@@ -16466,7 +16495,7 @@
           const s = Engine2.state();
           const m = info.monster;
           const pred = info.pred;
-          const heroMax = s.maxHp || Math.max(s.hp, 1e3);
+          const heroMax = Math.max(1, s.hp);
           const foeMax = m.hp;
           let heroHp = s.hp;
           let foeHp = foeMax;
@@ -16693,7 +16722,7 @@
         function applyFightResult(res, tx, ty) {
           const s2 = Engine2.state();
           const isBoss = !!res.boss;
-          const heavy = res.damage >= (s2.maxHp || Math.max(s2.hp, 1e3)) * 0.15;
+          const heavy = res.damage >= Math.max(1, s2.hp) * 0.15;
           impactFX(isBoss ? 3 : heavy ? 2 : res.damage > 0 ? 1 : 0, tx, ty);
           Sound.play(isBoss || heavy ? "hitBig" : "hit");
           shakeHp();
@@ -17465,7 +17494,7 @@
               abandonBattle(e);
             }
           };
-          const opts = prepOptions({ m, pred, dmgBase, dmgBlock, dmgGuard, dmgTangle, s, heroMax: s.maxHp || s.hp });
+          const opts = prepOptions({ m, pred, dmgBase, dmgBlock, dmgGuard, dmgTangle, s, heroMax: Math.max(1, s.hp) });
           if (opts.length > 1 && window.__prepPanel === true) {
             battleBusy = true;
             try {
@@ -17489,7 +17518,7 @@
             return;
           }
           if (Settings.autoPrep && s.flags && s.flags.relic_tactic) {
-            const pick = View.autoPickTactic(opts, { blockSave: !!pred.blockSave, boss: !!m.boss, maxHp: s.maxHp || s.hp });
+            const pick = View.autoPickTactic(opts, { blockSave: !!pred.blockSave, boss: !!m.boss, maxHp: Math.max(1, s.hp) });
             if (pick === "block") {
               launch({ block: true });
               return;

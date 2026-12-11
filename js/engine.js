@@ -233,11 +233,12 @@
     const t = towerById(id);
     const b = markBonus();
     s.floor = t.floors[0];
-    // 2026-12-08 用户：「一登场就满血，出门却必经血包又喝不了」。开局带该塔的 start.hp
-    // （= 上限 −2 的微伤）：进门第一瓶血真的喝得掉，血包不是摆设。印记只加上限，
-    // 血量按新上限同步留 2 点伤，四塔同一条规则。
-    s.maxHp = t.start.maxHp + b.maxHp;
-    s.hp = Math.max(1, s.maxHp - (t.start.maxHp - t.start.hp));
+    // 2026-12-11 用户：「取消血量上限的设定，血可以无限叠加」。
+    // 换塔不再满血重来——血随身带走（塔起始血只作下限）。
+    // maxHp 仍是「血条参考值」，**不随 hp 抬高**：百分比回血（上楼/锁环/锁匠）以它为底，
+    // 若让它跟着血涨就成了正反馈（实测能把终局血推到 4000+，难度基准全废）。
+    s.hp = Math.max(1, s.hp || 0, t.start.hp) + b.maxHp;
+    s.maxHp = Math.max(1, t.start.maxHp + b.maxHp);
     s.atk = t.start.atk + b.atk;
     s.def = t.start.def + b.def;
     s.gold = 0; s.exp = 0; s.level = 1;
@@ -247,7 +248,7 @@
     s.flags.towerMax[id] = t.floors[0];
     s.flags.hasBlock = false;
     s.flags.rings = [];
-    // 血线按塔记账（2026-12-02 12:2x）：换塔就是满血重来（上一行 s.hp = t.start.maxHp），
+    // 血线记账（2026-12-11 起血可跨塔带走）：上一座塔的读数仍作废——死亡页说的是「这一座塔从哪层开始血不够」
     // 留着上一座塔的读数会让死亡页说「血从锈塔第 4 层起就不够用了」——而那一刻血是满的。清空。
     s.flags.hpT = [];
     // 每座塔自己的一份账：遗物、商店涨价记录、格挡/祭坛/路遇的按层标记都不跨塔。
@@ -1133,7 +1134,8 @@
     const firstVisit = !(s.flags[healedKey]);
     if (firstVisit) s.flags[healedKey] = true;
     const gain = (pct) => {
-      const v = Math.min(Math.round((s.maxHp || s.hp) * pct), Math.max(0, s.maxHp - s.hp));
+      // 2026-12-11 取消上限：上楼回血也照满额给，不再有「剩余空间」这回事
+      const v = Math.round((s.maxHp || s.hp) * pct);
       s.hp += v; heal += v;
     };
     if (dir > 0 && firstVisit && vow() === 'mercy') gain(D.vows.mercy.healPct);
@@ -1370,15 +1372,9 @@
     if (it.type === 'hp') {
       // 干粮之环（ration）：药水回复量 +30%，地图上的和商店买的同口径
       const heal = potionHeal(it.value);
-      // 药水只回血，不抬上限（2026-12-04 用户口径：满血还能喝出上限，上限就没有意义了）。
-      // 满血时不消耗这瓶药——留在原地，等真有伤口再回来拿。
-      const room = Math.max(0, s.maxHp - s.hp);
-      if (room <= 0) {
-        return { type: 'pickup', msg: `生命已满，${it.name}留在原处`, short: '生命已满', good: false, keep: true };
-      }
-      const real = Math.min(heal, room);
-      s.hp += real;
-      return { type: 'pickup', msg: `拾取${it.name}，生命 +${real}`, short: `+${real}❤`, good: true };
+      // 2026-12-11 取消生命上限（用户口径）：药水随时能喝、喝了就叠上去，不再有「已满留原地」。
+      s.hp += heal;
+      return { type: 'pickup', msg: `拾取${it.name}，生命 +${heal}`, short: `+${heal}❤`, good: true };
     }
     if (it.type === 'atk') { s.atk += it.value; return { type: 'pickup', msg: `拾取${it.name}，攻击 +${it.value}`, short: `+${it.value}🗡️`, good: true }; }
     if (it.type === 'def') { s.def += it.value; return { type: 'pickup', msg: `拾取${it.name}，防御 +${it.value}`, short: `+${it.value}🛡`, good: true }; }
@@ -1627,9 +1623,9 @@
       const b = markBonus();
       s.atk = t.start.atk + b.atk;
       s.def = t.start.def + b.def;
-      // 与 enterTower 同一条（2026-12-08）：开局带 start 的 2 点微伤，血包进门就喝得掉
-      s.maxHp = t.start.maxHp + b.maxHp;
-      s.hp = Math.max(1, s.maxHp - (t.start.maxHp - t.start.hp));
+      // 与 enterTower 同一条（2026-12-11）：血无上限、随身带走；maxHp 不跟随 hp
+      s.hp = Math.max(1, s.hp || 0, t.start.hp) + b.maxHp;
+      s.maxHp = Math.max(1, t.start.maxHp + b.maxHp);
       s.gold = 0; s.exp = 0; s.level = 1;
       s.keys = { y: t.main ? 1 : 0, r: 0 };
       s.flags.hasBlock = false;
@@ -1753,13 +1749,12 @@
     if (eff.gold) s.gold = Math.max(0, s.gold + eff.gold);
     if (eff.atk) s.atk = Math.max(1, s.atk + eff.atk);
     if (eff.def) s.def = Math.max(0, s.def + eff.def);
-    if (eff.maxHp) {
-      s.maxHp = Math.max(1, s.maxHp + eff.maxHp);
-      s.hp = Math.min(s.hp, s.maxHp);
-    }
-    if (eff.healPct) s.hp = Math.min(s.maxHp, s.hp + Math.round(s.maxHp * eff.healPct));
-    if (eff.hpPct) s.hp = Math.max(1, Math.min(s.maxHp, s.hp + Math.round(s.maxHp * eff.hpPct)));
-    if (eff.hp) s.hp = Math.max(1, Math.min(s.maxHp, s.hp + eff.hp));
+    // 2026-12-11 取消生命上限：eff.maxHp 现在是「生命 ±N」的直加直减（不再是天花板），
+    // 所有回血都不截断——血想叠到多少就多少。maxHp 只当血条参考值（本局最厚）。
+    if (eff.maxHp) s.hp = Math.max(1, s.hp + eff.maxHp);
+    if (eff.healPct) s.hp += Math.round((s.maxHp || s.hp) * eff.healPct);
+    if (eff.hpPct) s.hp = Math.max(1, s.hp + Math.round(s.hp * eff.hpPct));
+    if (eff.hp) s.hp = Math.max(1, s.hp + eff.hp);
     if (eff.keys) Object.keys(eff.keys).forEach((k) => { s.keys[k] = (s.keys[k] || 0) + eff.keys[k]; });
     // 路遇里「刻个名字 / 放回去」这类选择，留下的是通关时的余烬，不是结算分
     if (eff.ember) s.flags.eventEmber = (s.flags.eventEmber || 0) + eff.ember;
@@ -1828,7 +1823,7 @@
     s.hp += 3 + bonus;
     if (tile(s.x, s.y) === 'K') setTile(s.x, s.y, '.');
     save();
-    return { type: 'heart', choice: 'taken', name: '塔心石', msg: `你带走了塔心石 · 生命上限 +${3 + bonus}` };
+    return { type: 'heart', choice: 'taken', name: '塔心石', msg: `你带走了塔心石 · 生命 +${3 + bonus}` };
   }
 
   function heartLeave() {
@@ -2026,23 +2021,24 @@
         s.flags.finalHp = Math.round(s.hp);
         s.flags.finalMaxHp = Math.round(s.maxHp);
       }
-      // 无名之誓：每倒一位锁匠，塔把你的名字刻得更深（攻防 +2、上限 +200、回 25%）
+      // 无名之誓：每倒一位锁匠，塔把你的名字刻得更深（攻防 +2、生命 +200、回 25%）
       if (m.chapter && vow() === 'nameless') {
         const ol = D.vows.nameless.onLock;
         s.atk += ol.atk; s.def += ol.def;
-        s.maxHp += ol.maxHp;
-        const h = Math.min(Math.round(s.maxHp * ol.healPct), Math.max(0, s.maxHp - s.hp));
+        // 2026-12-11 取消上限：原来的「上限 +200」直接变成「生命 +200」
+        s.hp += ol.maxHp;
+        const h = Math.round(s.maxHp * ol.healPct);
         s.hp += h; heal += h;
       }
     }
 
     if (!m.boss) {
       if (hasRelic('ember')) {
-        const h = Math.min(Math.max(4, Math.floor((s.maxHp || s.hp) * 0.02)), Math.max(0, s.maxHp - s.hp));
+        const h = Math.max(4, Math.floor((s.maxHp || s.hp) * 0.02));
         s.hp += h; heal += h;
       }
       if (hasRing('cinder')) {
-        const h = Math.min(Math.max(2, Math.floor((s.maxHp || s.hp) * 0.007)), Math.max(0, s.maxHp - s.hp));
+        const h = Math.max(2, Math.floor((s.maxHp || s.hp) * 0.007));
         s.hp += h; heal += h;
       }
     }
@@ -2280,8 +2276,7 @@
     if (item.relic && hasRelic(item.relic)) return { type: 'refuse', msg: '这件东西已经在你身上了' };
     if (item.block && s.flags.hasBlock) return { type: 'refuse', msg: '你已经学过格挡了' };
     if (item.heartShard && s.flags.heartShard) return { type: 'refuse', msg: '塔心碎片一枚就够——它认主' };
-    // 满血不卖药：先扣钱再「回复 0」是坑人，也让「上限」这件事变得含糊
-    if (item.hp && s.hp >= s.maxHp) return { type: 'refuse', msg: '你身上没有伤口，先把金币留着' };
+    // 2026-12-11 取消生命上限：药水随时能买，买了就叠上去（不再「满血不卖」）
     const price = priceOf(item);
     if (s.gold < price) return { type: 'refuse', msg: '金币不够' };
     s.gold -= price;
@@ -2289,8 +2284,8 @@
     if (item.key) s.keys[item.key]++;
     if (item.hp) {
       const heal = potionHeal(item.hp);
-      // 药水只回血，不抬上限（与地图拾取同一条规则）
-      healed = Math.min(heal, Math.max(0, s.maxHp - s.hp));
+      // 药水只回血（无上限后满额给，不截断）
+      healed = heal;
       s.hp += healed;
     }
     if (item.atk) s.atk += item.atk;

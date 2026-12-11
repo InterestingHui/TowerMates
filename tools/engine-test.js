@@ -203,11 +203,12 @@ ok(potRes2.type === 'buy' && s.gold === 100 - sp0 - (sp0 + shopPot.step), `第�
 s.gold = 0;
 const potRes3 = E.buy('potion');
 ok(potRes3.type === 'refuse' && s.gold === 0, '钱不够时拒绝购买且金币不变');
-// 满血买药：现在拒绝，且绝不再抬上限（2026-12-04 用户口径：上限只由升级/心石/锁环给）
+// 2026-12-11 取消生命上限：满血也能买，买了直接叠上去
 s.hp = s.maxHp; s.gold = 999;
-const maxBeforePot = s.maxHp;
+const hpBeforePot = s.hp;
 const potFull = E.buy('potion');
-ok(potFull.type === 'refuse' && s.maxHp === maxBeforePot && s.gold === 999, '满血买药被拒绝，生命上限不变');
+ok(potFull.type === 'buy' && potFull.healed > 0 && s.hp === hpBeforePot + potFull.healed,
+  '满血也能买药，生命直接叠加（无上限）');
 // 金币来源全表有限：本局金币只来自击杀/拾取/事件/锁环，没有无中生有的循环
 ok(E.shopStock().every((it) => !it.sell), '商店没有回收/卖出接口（不能靠买卖套利）');
 
@@ -501,9 +502,10 @@ s.floor = 2; s.x = 5; s.y = 6; s.flags['boss_seen_N'] = true;
 E.beginFloor();
 const nmMax = s.maxHp;
 const rNm = E.fight(0, -1);
-ok(rNm.type === 'fight' && s.maxHp === nmMax + 3, '无名之誓：锁匠倒下后生命上限 +3');
+// 2026-12-11 取消生命上限：onLock 的 +3 现在直接进血，maxHp 不动
+ok(s.maxHp === nmMax, '无名之誓：锁匠倒下后上限不变（血无上限）');
 ok(s.atk === 401 && s.def === 301, '无名之誓：同一刻攻防各 +1');
-ok(rNm.heal === Math.round((nmMax + 3) * 0.25), '无名之誓：同一刻回复 25% 生命');
+ok(rNm.heal === Math.round(nmMax * 0.25), '无名之誓：同一刻回复 25% 生命（按参考血量）');
 
 // ---------- 9j. 路遇：按进度分池 / 深层事件 / 钥匙门槛 ----------
 // 2026-12-01：分档从「绝对层号」改成「进度比」（floor / 最后一层），所以这里的取样点
@@ -579,10 +581,10 @@ s.floor = 1; s.x = 1; s.y = 1;
 let evGold = s.gold, evHp = s.hp, evMax = s.maxHp;
 E.resolveEvent('jug', 0);
 ok(s.gold === evGold + 11, '「漏水的陶罐」摸罐底：金币 +11');
-ok(s.hp === Math.max(1, Math.min(evMax, evHp + Math.round(evMax * -0.05))), '「漏水的陶罐」摸罐底：生命 −5%');
+ok(s.hp === Math.max(1, evHp + Math.round(evHp * -0.05)), '「漏水的陶罐」摸罐底：生命 −5%');
 evHp = s.hp;
 E.resolveEvent('jug', 1);
-ok(s.hp === Math.min(evMax, evHp + Math.round(evMax * 0.2)), '「漏水的陶罐」喝一口：回复 20% 生命');
+ok(s.hp === evHp + Math.round(evMax * 0.2), '「漏水的陶罐」喝一口：回复 20% 生命（不截断）');
 
 E.newGame(null, { tower: 'main' }); s = E.state();
 s.floor = 1; s.x = 1; s.y = 1;
@@ -752,10 +754,10 @@ s = E.state();
 evD = standFor(evPos);
 step(evD[0], evD[1]);
 s.gold = 500;
-const atkA2 = s.atk, maxA2 = s.maxHp;
+const atkA2 = s.atk, hpA2 = s.hp;
 const eRes = E.resolveEvent('smith', 0);
 ok(eRes.type === 'event' && typeof eRes.msg === 'string', '选择后返回结果文案');
-ok(s.atk === atkA2 + 1 && s.maxHp === maxA2 - 1, '铁匠磨刃：攻击 +1、上限 −1');
+ok(s.atk === atkA2 + 1 && s.hp === hpA2 - 1, '铁匠磨刃：攻击 +1、生命 −1');
 ok(E.tile(evPos.x, evPos.y) === '.', '路遇点用掉后清空');
 ok(D.events.find((e) => e.id === 'broker').options[0].effect.atk === 2, '深层事件「赌命的商人」存在');
 
@@ -1671,7 +1673,7 @@ if (mTarget) ok(E.pathsTo(mTarget.x, mTarget.y) === null, '怪物目标返回 nu
   E.applyEffect({ hp: -100 });
   ok(st1.hp === 1 && !st1.over, '事件扣血：钳到 1，不会致死');
   E.applyEffect({ maxHp: -5000 });
-  ok(st1.maxHp === 1 && st1.hp <= st1.maxHp, '事件扣上限：钳到 1，hp 不超上限');
+  ok(st1.hp === 1, '事件减生命：钳到 1，不会致死');
 }
 
 // ---------- 成就：一口空气（一件遗物都不拿走到结局） ----------

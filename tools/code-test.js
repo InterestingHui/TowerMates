@@ -4692,6 +4692,15 @@ ok(/busyState: \(\) => \(\{ battle: battleBusy/.test(mainSrc),
       '塔门演出（遗物音/震动/脉冲）在 first 或赏金 fresh 时才给，普通重玩不给');
     ok(/Sound\.play\('door'\)/.test(clr.slice(guard)),
       '重玩走通过的塔踩门仍有一下门声（不是无声换屏）');
+    // 赏金已领明细行（2026-12-11）：塔群面板要有一条「哪座塔哪条誓领过多少」的账。
+    // 三处契约：Meta 有 towerVowBountyList 出口；openTower 往 #towerBounty 填 chips；
+    // CSS 的 .tower-bounty[hidden] 兜底（空清单不占位）。
+    ok(/towerVowBountyList\(\)/.test(mn),
+      'Meta.towerVowBountyList 出口在（面板明细行的数据源）');
+    ok(/towerBounty\.hidden = !bountyRows\.length/.test(mn) && /tb-head/.test(mn) && /tb-row/.test(mn),
+      'openTower 往 #towerBounty 填明细（空清单整块隐藏，不占位）');
+    ok(/id="towerBounty"/.test(htmlSrc) && /\.tower-bounty\[hidden\]/.test(cssSrc),
+      '#towerBounty 标记在 index.html，CSS 有 hidden 兜底');
     // 退塔横幅原先只说「怪也都回来了」，而 enterTower 归零的是四样：怪物 / 钥匙 / 塔里捡的（relic_、buy_）/ 金币。
     ok(/怪、钥匙、塔里捡的和金币都归位/.test(mn),
       '退塔横幅把四样账都说清（怪 / 钥匙 / 塔里捡的 / 金币——与 enterTower 的归零范围同一份清单）');
@@ -5109,7 +5118,7 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
   const olHeal = Number((ol[0].match(/healPct:\s*([0-9.]+)/) || [])[1]);
   ok(olAtk > 0 && olHp > 0 && olHeal > 0, `无名的 onLock 三个数都在（${olAtk}/${olHp}/${olHeal}）`);
   // 字与数同源：说明里写的百分比/加值必须是 data 里那两个数算出来的
-  ok(nam.includes(`+${olAtk}、生命上限 +${olHp}，并回复 ${Math.round(olHeal * 100)}%`),
+  ok(nam.includes(`+${olAtk}、生命 +${olHp}，并回复 ${Math.round(olHeal * 100)}%`),
     `无名誓约卡说明与 onLock 同源（说明「${(nam.match(/desc:\s*'([^']*)'/) || [])[1] || '?'}」）`);
   ok(gre.includes(`击杀金币 +${Math.round((goldMul - 1) * 100)}%`), '贪婪誓约卡说明与 goldMul 同源');
   ok(grd.includes(`承伤 −${Math.round((1 - takeMul) * 100)}%`), '铁壁誓约卡说明与 takeMul 同源');

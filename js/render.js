@@ -921,23 +921,27 @@
     }
   }
 
+  // 数值徽记（2026-12-11 修：用户「买了窥视之镜之后很多怪物看不到图标了，直接消失不见，
+  // 尤其是那些无伤的怪物」）。
+  // 旧版给每个数字垫一块不透明黑牌，牌面按 48px 格写的（w=文字+6、h=9+5=14）——
+  // 棋盘 2026-11-30 改成 13×13 / 9×15 之后格子只有 30px 上下，那块牌变成**近半格**，
+  // 怪物的头身正好在牌后面 ⇒ 视觉上「怪没了，只剩一个标签」，「无伤」两字绿牌最扎眼。
+  // 现在不铺底牌，字收到格子**右下角**、随格宽缩到 0.24 格，先用暗色描边压一圈再填色：
+  // 数字读得清，怪物的轮廓、亮边和眼睛都还在（远看仍是「一只怪 + 一个数」）。
   function drawBadge(px, py, text, color) {
-    const fs = Math.max(9, Math.floor(TILE * 0.2));
+    const fs = Math.max(8, Math.min(13, Math.round(TILE * 0.3)));
     ctx.font = `700 ${fs}px "Microsoft YaHei",sans-serif`;
-    const w = ctx.measureText(text).width + 6;
-    const h = fs + 5;
-    ctx.fillStyle = 'rgba(6,8,13,0.84)';
-    roundRect(px + TILE - w - 2, py + 2, w, h, 4);
-    ctx.fill();
-    ctx.strokeStyle = color;
-    ctx.globalAlpha = 0.5;
-    ctx.lineWidth = 1;
-    ctx.stroke();
-    ctx.globalAlpha = 1;
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'bottom';
+    const tx = px + TILE - 1.5;
+    const ty = py + TILE - 1.5;
+    // 描边：暗地板与近黑剪影上都靠这一圈把字托出来（不靠底色遮住怪物）
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = Math.max(2, Math.round(fs * 0.26));
+    ctx.strokeStyle = 'rgba(4,6,10,0.92)';
+    ctx.strokeText(text, tx, ty);
     ctx.fillStyle = color;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(text, px + TILE - w / 2 - 2, py + 2 + h / 2 + 0.5);
+    ctx.fillText(text, tx, ty);
   }
 
   // ---------- 小怪剪影库 v2（美术管线介入，2026-11-17）----------
@@ -1879,9 +1883,21 @@
   //   ② **石肤**：只有「你的攻破不了它的防」这一条相对判据——out ≤ 0 时描边换冷灰白、
   //      底光熄灭。这是唯一「撞上去必亏」的绝对死路，值得单独一个信号；其余档位一律不标，
   //      免得上层一升级满屏变红，那等于没标。
-  const HP_TIERS = [12, 64, 200];   // ≤12 / ≤64 / ≤200 / 更大
-  const TIER_GROW = [0.86, 1.00, 1.10, 1.20];
-  const TIER_GLOW = [0.05, 0.14, 0.24, 0.34];
+  // 体量档按**当层实际血**分（同一种怪在不同塔有 TOWER_TUNING，要用 monAt 后的值）。
+  // 阈值取的是全塔 40 只怪的血量分布（2~260）——8 / 40 / 120 三刀切出四档，
+  // 每一刀都落在明显空档里，所以同一层的怪通常跨 2~3 档，一眼就有层次。
+  //
+  // 原则：**只强化强的，不弱化弱的**。弱怪就是原来的样子（玩家熟悉的那套观感），
+  // 硬茬靠「更大、边更厚更亮、背后点一盏灯」从画面里顶出来。
+  // 试过把杂鱼压暗/半透明——读成「幽灵/可穿过」，还和玩家残影的语言打架，撤了。
+  const HP_TIERS = [8, 40, 120];
+  const TIER_GROW = [1.00, 1.05, 1.12, 1.22];
+  const TIER_GLOW = [0.14, 0.19, 0.26, 0.34];              // 脚下那盏灯
+  const TIER_RIM = [0.90, 1.30, 1.90, 2.60];               // 亮边粗细：黑得发亮也是「重」的读法
+  const TIER_RIM_A = [0.82, 0.92, 1.00, 1.00];             // 亮边亮度
+  const TIER_BACK = [0, 0.08, 0.20, 0.46];                 // 背后那团光：扫视最先抓到的东西
+  const TIER_SHADOW = [0.26, 0.29, 0.34, 0.40];            // 接地影的半径：越重压得越开
+  const TIER_SHADOW_A = [0.34, 0.40, 0.47, 0.56];          // 接地影的浓度
   function hpTier(hp) {
     let i = 0;
     while (i < HP_TIERS.length && hp > HP_TIERS[i]) i++;
@@ -1889,15 +1905,16 @@
   }
   // 打不动的冷灰：铁灰不是「另一种族色」，是「这里没有活物在呼吸」的读法
   const THREAT_WALL_L = ['#c8d2e0', 'rgba(200,210,224,'];
-  // 当前正在画的这只怪的危险度（'' = 图鉴/预览档，按基准画）。
+  // 当前正在画的这只怪的危险度（默认 = 图鉴/预览档，按中档画）。
   // 由实体层逐格设置，drawMinion / drawMinionBmp 读取；别在别处依赖它。
   let curWall = false;      // 这一只现在破不了防
-  let threatNow = null;     // 当前层的「打不动」表（键 = y*COLS+x），与窥探徽记共用一次遍历
+  let curTier = 2;          // 它的体量档（0..4）
+  let threatNow = null;     // 当前层的表（键 = y*COLS+x → {t,w}），与窥探徽记共用一次遍历
 
-  // 当前层的「打不动」表。只判 out ≤ 0（与 predictBase 同一条判据），不算承伤——
-  // 承伤是玩家的账，图标不该替他算。
+  // 当前层的表。体量档取 monAt 后的血（同一种怪在不同塔数值不同）；「打不动」只判
+  // out ≤ 0（与 predictBase 同一条判据），不算承伤——承伤是玩家的账，图标不该替他算。
   function computeThreats(state) {
-    const out = new Set();
+    const out = new Map();
     try {
       if (!window.Engine || !state || !state.maps) return out;
       const map = state.maps[state.floor];
@@ -1909,8 +1926,9 @@
           const ch = row[x];
           const m = D.monsters[ch];
           if (!m || m.ghost) continue;
+          const mm = (D.monAt && D.monAt(ch, state.floor)) || m;
           const pred = window.Engine.predictReal(ch);
-          if (pred && pred.damage == null) out.add(y * COLS + x);
+          out.set(y * COLS + x, { t: hpTier(mm.hp), w: !!(pred && pred.damage == null) });
         }
       }
     } catch (err) {
@@ -1936,8 +1954,8 @@
     const dx = P.dx, dy = P.dy, rot = P.rot, kx = P.kx, ky = P.ky, dim = P.dim;
 
     // 起跳/下沉时影子跟着收放，不然「跳起来的怪脚下还压着一团不动的大黑影」
-    const tier = hpTier(m.hp);
-    groundShadow(px, py, TILE * 0.3 * (1 - Math.abs(dy) / TILE * 1.4), curWall ? 0.46 : 0.4);
+    const tier = curTier;
+    groundShadow(px, py, TILE * TIER_SHADOW[tier] * (1 - Math.abs(dy) / TILE * 1.4), curWall ? 0.5 : TIER_SHADOW_A[tier]);
     // 族色底光（沿用旧 kindColor 语义：同族同色，威胁类型一眼分）
     // 2026-11-30 压到 0.16：0.24 时每只脚下都是一盏灯，缩略档的剪影被光晕吃掉。
     // 2026-12-11 分成体量档：小的几乎不亮（杂鱼退进地板），血厚的烧成一团——档位差就是亮度差。
@@ -1951,6 +1969,20 @@
     ctx.beginPath();
     ctx.arc(cx, py + TILE * 0.6, TILE * gr, 0, Math.PI * 2);
     ctx.fill();
+    // 背后那团光（2026-12-11）：档位越高、这团越大越亮。扫视棋盘时先抓住的就是它——
+    // 「亮着的那个不大好惹」，不需要任何说明。打不动的怪不点灯（它不该显得「有戏」）。
+    const backA = curWall ? 0 : TIER_BACK[tier];
+    if (backA > 0) {
+      const br = TILE * (0.40 + tier * 0.05);
+      const bg = ctx.createRadialGradient(cx, cy, 1, cx, cy, br);
+      bg.addColorStop(0, L[1] + backA + ')');
+      bg.addColorStop(0.62, L[1] + (backA * 0.45).toFixed(2) + ')');
+      bg.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = bg;
+      ctx.beginPath();
+      ctx.arc(cx, cy, br, 0, Math.PI * 2);
+      ctx.fill();
+    }
     // 2026-12-04 用户第二次报「怪物外面有一圈」：删掉深色变体的脚环。
     // 它原本是「这只更靠后」的读数，但玩家读到的是「这只被选中了/有护盾」。
     // 深色变体仍有自己的压暗族色，靠颜色分就够了，不再在脚下画圈。
@@ -1966,25 +1998,27 @@
     // 2026-12-11：再叠一层体量档（0.86 / 1.00 / 1.10 / 1.20）——「大个子＝血厚」是不要教学的读法。
     const GROW = 1.24 * TIER_GROW[tier];
     ctx.scale(s * breathe * GROW * kx, s * breathe * GROW * ky);
-    ctx.globalAlpha = (m.ghost ? 0.92 : 1) * dim;
+    ctx.globalAlpha = (m.ghost ? 0.92 : 1) * dim * (curWall ? 0.82 : 1);
     // ① 亮边底版（2026-11-30 由单层改双层）：外圈宽而淡、内圈亮。
     //    单层硬边 rim 在缩略档读起来像塑料描边；两层才有「光从右上打过来、越往外越散」的衰减。
     //    两层渐变都是上头满亮、脚下只剩一线 —— 下缘不该和头顶一样亮，那是探照灯不是光。
     if (!art.noRim) {
-      // 2026-12-11：打不动的怪整条边换成冷灰白，读作「这不是活物」；其余档位保持族色
+      // 2026-12-11：打不动的怪整条边换成冷灰白，读作「这不是活物」；其余按体量档给亮度，
+      // 杂鱼的边几乎不发光（退进地板），血厚的满亮——「黑得发亮」就是「重」。
       const RL = curWall ? THREAT_WALL_L : L;
+      const rimA = curWall ? 0.55 : TIER_RIM_A[tier];
       const rimSoft = ctx.createLinearGradient(0, -17, 0, 12);
-      rimSoft.addColorStop(0, RL[1] + '0.14)');
-      rimSoft.addColorStop(1, RL[1] + '0.03)');
+      rimSoft.addColorStop(0, RL[1] + (0.14 * rimA).toFixed(2) + ')');
+      rimSoft.addColorStop(1, RL[1] + (0.03 * rimA).toFixed(2) + ')');
       const rimHard = ctx.createLinearGradient(0, -17, 0, 12);
-      rimHard.addColorStop(0, RL[1] + '0.92)');
-      rimHard.addColorStop(0.55, RL[1] + '0.4)');
-      rimHard.addColorStop(1, RL[1] + '0.1)');
+      rimHard.addColorStop(0, RL[1] + (0.92 * rimA).toFixed(2) + ')');
+      rimHard.addColorStop(0.55, RL[1] + (0.4 * rimA).toFixed(2) + ')');
+      rimHard.addColorStop(1, RL[1] + (0.1 * rimA).toFixed(2) + ')');
       // 亮边宽度按**屏幕像素**给（2026-11-30）：原来给的是造型单位常量，于是 400px 的图标上
       // 2.1 单位 = 17px，比僵尸前伸的手臂（3.4 单位厚）还宽 —— rim 直接铺满整条手臂，
       // 读成"抱着一块发光的板"。改成 1.1~3.4 屏幕像素后，任何尺寸下光晕都薄于最细的部件。
       const kk = s * breathe * GROW;
-      const rimPx = Math.min(3.4, Math.max(1.1, TILE * 0.035));
+      const rimPx = Math.min(5.6, Math.max(0.8, TILE * 0.035 * TIER_RIM[tier]));
       const oH = rimPx / kk, oS = oH * 1.9;
       minionBody = null;
       minionRim = true;                    // 这一遍只画轮廓：不复制瞳 / 灯芯 / 火焰 / 裂纹
@@ -2038,8 +2072,8 @@
     const bob = Math.sin(t / 420 + px * 0.11) * TILE * 0.035;
     const P = minionPose(ch, px, py, t);
 
-    const tier = hpTier(m.hp);
-    groundShadow(px, py, TILE * 0.3 * (1 - Math.abs(P.dy) / TILE * 1.4), curWall ? 0.46 : 0.4);
+    const tier = curTier;
+    groundShadow(px, py, TILE * TIER_SHADOW[tier] * (1 - Math.abs(P.dy) / TILE * 1.4), curWall ? 0.5 : TIER_SHADOW_A[tier]);
     const GL = curWall ? THREAT_WALL_L : L;
     const ga = curWall ? 0.10 : TIER_GLOW[tier];
     const gr = 0.34 + tier * 0.08;
@@ -2050,6 +2084,20 @@
     ctx.beginPath();
     ctx.arc(cx, py + TILE * 0.6, TILE * gr, 0, Math.PI * 2);
     ctx.fill();
+    // 背后那团光（2026-12-11）：档位越高、这团越大越亮。扫视棋盘时先抓住的就是它——
+    // 「亮着的那个不大好惹」，不需要任何说明。打不动的怪不点灯（它不该显得「有戏」）。
+    const backA = curWall ? 0 : TIER_BACK[tier];
+    if (backA > 0) {
+      const br = TILE * (0.40 + tier * 0.05);
+      const bg = ctx.createRadialGradient(cx, cy, 1, cx, cy, br);
+      bg.addColorStop(0, L[1] + backA + ')');
+      bg.addColorStop(0.62, L[1] + (backA * 0.45).toFixed(2) + ')');
+      bg.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = bg;
+      ctx.beginPath();
+      ctx.arc(cx, cy, br, 0, Math.PI * 2);
+      ctx.fill();
+    }
     // 深色变体不再画脚环（见 drawMinion 同一段注释）
 
     // 烘焙时四周留了 7% 呼吸位，所以画满 0.92 格时怪物本体约占 0.79 格 ——
@@ -2060,7 +2108,7 @@
     ctx.translate(cx + P.dx, cy + bob + P.dy);
     if (P.rot) ctx.rotate(P.rot);
     ctx.scale(P.kx, P.ky);
-    ctx.globalAlpha = (m.ghost ? 0.92 : 1) * P.dim;
+    ctx.globalAlpha = (m.ghost ? 0.92 : 1) * P.dim * (curWall ? 0.82 : 1);
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(img, -size / 2, -size / 2, size, size);
     ctx.restore();
@@ -3357,7 +3405,8 @@
 
   function drawBadges(state) {
     if (!state.flags || !state.flags.codex || !window.Engine) return;
-    const maxHp = state.maxHp || Math.max(state.hp, 1000);
+    // 2026-12-11 血无上限：徽记的红/黄按「这一击占当前血多少」判，不按血条参考值
+    const heroHp = Math.max(1, state.hp);
     for (let y = 0; y < ROWS; y++) {
       for (let x = 0; x < COLS; x++) {
         const ch = state.maps[state.floor][y][x];
@@ -3373,7 +3422,7 @@
           drawBadge(x * TILE, y * TILE, '攻 +' + gap, '#ff6b6b');
           continue;
         }
-        const color = pred.damage === 0 ? '#6fe3a0' : pred.damage >= maxHp * 0.25 ? '#ff6b6b' : '#ffd27d';
+        const color = pred.damage === 0 ? '#6fe3a0' : pred.damage >= heroHp * 0.25 ? '#ff6b6b' : '#ffd27d';
         drawBadge(x * TILE, y * TILE, pred.damage === 0 ? '无伤' : '-' + pred.damage, color);
       }
     }
@@ -3943,9 +3992,12 @@
             ctx.fillRect(bx - TILE * 0.19, yTop + TILE * (0.24 + ln * 0.105), lw, Math.max(1, TILE * 0.036));
           }
         } else if (D.monsters[ch]) {
-          curWall = !!(threatNow && threatNow.has(y * COLS + x));
+          const info = threatNow && threatNow.get(y * COLS + x);
+          curWall = !!(info && info.w);
+          curTier = info ? info.t : 2;
           safeCell(ch, () => drawMonster(ch, px, py, simT));
           curWall = false;
+          curTier = 2;
         }
         else if (D.items[ch] || ch === '$') safeCell(ch, () => drawItem(ch, px, py, simT));
       }
@@ -4247,9 +4299,14 @@
     const light = m.boss
       ? (BOSS_LIGHT[ch] || BOSS_LIGHT.Z)[1]
       : (pal[(MINION_ART[ch] || {}).c] || pal['构'])[1];
+    // 图鉴/速查卡是「识别」用途，不跟当层比强弱：一律按基准档画（curTier 0），
+    // 否则棋盘上被放大成「硬茬」的那只，在图鉴里也顶着同一副大身板，反而认不出来。
     const okPaint = paintInto(cv, size, (ss) => {
       iconBackdrop(ss, light);
+      const pt = curTier, pw = curWall;
+      curTier = 0; curWall = false;
       drawMonster(ch, 0, 0, simT);
+      curTier = pt; curWall = pw;
     }, show);
     // 位图是懒加载的：图标只画一次，位图没解码完就**永久**停在矢量造型
     // （图鉴里的怪与棋盘上的怪两种长相——2026-12-04 量出来的冷/热两态差就是这个）。
@@ -4261,7 +4318,13 @@
         const again = () => {
           if (!cv.isConnected) return;
           if (!pickMinionBmp(rec, m.deep)) return;
-          paintInto(cv, size, (ss) => { iconBackdrop(ss, light); drawMonster(ch, 0, 0, simT); }, show);
+          paintInto(cv, size, (ss) => {
+            iconBackdrop(ss, light);
+            const pt = curTier, pw = curWall;
+            curTier = 0; curWall = false;
+            drawMonster(ch, 0, 0, simT);
+            curTier = pt; curWall = pw;
+          }, show);
         };
         Object.keys(rec).forEach((k) => {
           const im = rec[k];
