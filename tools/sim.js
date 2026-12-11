@@ -237,27 +237,46 @@ function applyItem(ch) {
   if (it.type === 'gold') { const g = Math.round(it.value * ((D.towerOf(s.floor) || {}).mul || 1)); s.gold += g; console.log(`  ◈ ${it.name} → 金币 +${g}`); }
   if (it.type === 'block') { s.flags.hasBlock = true; console.log(`  ◈ ${it.name} → 学会格挡`); }
   if (it.type === 'relic' && USE_RELIC) {
-    s.flags['relic_' + it.relic] = true;
+    takeRelic(it.relic);
     if (it.relic === 'edge') s.atk += 2;
-    if (it.relic === 'steel') { s.atk += 1; s.def += 1; }
     console.log(`  ◈ 遗物 ${it.name}（${D.relics[it.relic].desc}）`);
   }
 }
 
-// 祭坛：模拟"最稳的两手"——第 3 层拿铁腕，第 5 层拿灯油
+// 祭坛：三选一。**不许再手写替身**——2026-12-12 02:0x 发现旧版写死「攻/防 +3」「升级额外 +80 生命」，
+// 与 data 的钢腕 +1/+1、灯油 +2/级 是**两套尺**，且完全不模拟叠层与封顶。后果实证：同一份 sim，
+// 替身给的那 +3/+3 能把「卡在灰塔第 8 层」变成「通关」⇒ 11-24 之后所有基于 sim 的难度读数都偏乐观过一次。
+// 现在：候选池与引擎 `altarChoices` 同一条（D.altarPool + 非叠层已拿 + 叠满出局），
+// 效果一律走 data 字段（钢腕立刻结算，其余读侧按 relicCount 现算），选法＝固定优先级（可复现）。
+const ALTAR_ORDER = ['steel', 'vigor', 'cross', 'ember', 'thrift', 'coin'];
+function relicFull(id) {
+  const max = D.relicLayerMax(id) || 0;
+  return max > 0 && relicCount(id) >= max;
+}
+function altarPoolNow() {
+  return D.altarPool.filter((id) => {
+    const r = D.relics[id] || {};
+    return (!hasRelic(id) || r.stack) && !relicFull(id);
+  });
+}
+// 拿一层（与引擎 pickRelic 同一条）：唯一写口子，层数 +1；钢腕是全作唯一「拿到即结算」的（+1 攻 +1 防）
+function takeRelic(id) {
+  s.flags['relic_' + id] = relicCount(id) + 1;
+  if (id === 'steel') { s.atk += 1; s.def += 1; }
+}
+// 祭坛取一件：按 ALTAR_ORDER 先拿「最能直接减承伤」的（攻防 → 续航 → 对亡灵 → 余烬 → 便宜 → 钱）。
+// 池空＝六件都叠满，正是引擎那句「行李里已经空了」。
 function altar(fi) {
   const key = 'altar_f' + fi;
   if (!USE_RELIC || s.flags[key]) return;
   s.flags[key] = true;
-  if (fi < 4) {
-    s.flags.relic_steel = true;
-    s.atk += 3;
-    s.def += 3;
-    console.log('  ◈ 祭坛：鸦的铁腕（攻 +3 / 防 +3）');
-  } else {
-    s.flags.relic_vigor = true;
-    console.log('  ◈ 祭坛：岩的灯油（升级额外 +80 生命）');
-  }
+  const pool = altarPoolNow();
+  if (!pool.length) { console.log('  ◈ 祭坛：行李里已经空了'); return; }
+  const id = ALTAR_ORDER.filter((x) => pool.indexOf(x) >= 0)[0] || pool[0];
+  takeRelic(id);
+  const n = relicCount(id);
+  const r = D.relics[id];
+  console.log(`  ◈ 祭坛：${r.name}${n > 1 ? `（第 ${n} 层）` : ''}（${r.desc}）`);
 }
 // 商店：可重复商品每次购买后涨价 item.step（与引擎 priceOf 同口径）
 function priceOf(item) {
@@ -620,10 +639,11 @@ function floorLoop(fi) {
     const towerMul = (D.towerOf(fi) || {}).expMul || 1;
     const expBase = t.tangled ? m.exp * TANGLE_EXP : m.exp;
     s.exp += Math.round(expBase * (VOW === 'ascetic' ? D.vows.ascetic.expMul : 1) * towerMul);
-    // 金币按塔 mul 缩放（与引擎 fight 同口径），再叠贪婪之誓
+    // 金币按塔 mul 缩放（与引擎 fight 同口径），再叠贪婪之誓与幸运金币（×2、×3…，同一条乘区）
     const goldMulT = (D.towerOf(fi) || {}).mul || 1;
+    const coinMul = 1 + relicCount('coin');
     const g0 = Math.round(m.gold * goldMulT);
-    s.gold += VOW === 'greed' ? Math.round(g0 * D.vows.greed.goldMul) : g0;
+    s.gold += Math.round(g0 * (VOW === 'greed' ? D.vows.greed.goldMul : 1) * coinMul);
     s.flags.killCount = (s.flags.killCount || 0) + 1;
     // 无名之誓：每倒一位锁匠，攻/防 +1、生命 +3、回 25%——数一律读 D.vows.nameless.onLock（旧注释 +2/+200 已作废）
     if (m.chapter && VOW === 'nameless') {

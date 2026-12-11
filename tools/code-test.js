@@ -5059,6 +5059,21 @@ ok(GD.shop[0].id === 'rkey', '货架第一行让给红钥匙（6 把对 5 门，
     '锁路线时按基准顺序挑目标（不再「先打最轻的」，否则又是两盘棋）');
   ok(/--route-in 找不到路线文件/.test(simSrc0),
     '`--route-in` 文件缺失时直接非零退出（不许静默跑成贪心，否则对比读数是假的）');
+  // 2026-12-12 02:0x（量具收口）：sim 的祭坛曾经是**手写替身**——`fi < 4` 给「攻/防 +3」、其余给
+  // 「升级额外 +80 生命」，与 data 的钢腕 +1/+1、灯油 +2/级 是两套尺，且完全不模拟叠层与封顶。
+  // 实证：同一份地图换一份替身，读数从「卡在灰塔第 8 层」翻成「通关」⇒ 11-24 之后所有基于 sim 的
+  // 难度读数都被这份替身偏乐观过一次（补 4 处行李堆那轮尤其明显）。四条钉把「替身」钉死。
+  ok(/const ALTAR_ORDER = \['steel', 'vigor', 'cross', 'ember', 'thrift', 'coin'\]/.test(simSrc0)
+    && /D\.altarPool\.filter/.test(simSrc0),
+    'sim 祭坛候选池读 D.altarPool（与引擎 altarChoices 同一条，不再手写「先铁腕再灯油」）');
+  ok(/function relicFull\(id\)[\s\S]{0,200}?D\.relicLayerMax\(id\)/.test(simSrc0),
+    'sim 祭坛按 D.relicLayerMax 排除叠满的（账本第 4 层不该再摆上来）');
+  ok(/s\.flags\['relic_' \+ id\] = relicCount\(id\) \+ 1/.test(simSrc0)
+    && /if \(id === 'steel'\) \{ s\.atk \+= 1; s\.def \+= 1; \}/.test(simSrc0)
+    && !/atk \+= 3/.test(simSrc0),
+    'sim 的遗物只走 takeRelic 一个写口子，钢腕 +1/+1（旧替身的 +3/+3 一处都不许留）');
+  ok(/1 \+ relicCount\('coin'\)/.test(simSrc0),
+    'sim 击杀金币吃幸运金币乘区（与 engine 的 `goldMul` 同一条；漏了就等于金币那件进祭坛是白拿）');
   // 2026-11-30：三处文案说「今天走进来的人都是同一座塔」，而 `startDaily` 传的第一参是**誓约 id**
   // （`startGame(vow, opts)`），`opts.tower` 为空 ⇒ 走塔群面板、塔由玩家自己选。
   // 同一天的同一套是「拾取换位 + 路遇 + 锁环 + Boss 台词 + 誓约」，不是同一座塔。
