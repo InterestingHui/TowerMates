@@ -60,9 +60,10 @@ function invariants(s, seed, step, where) {
   if (!fin(s.keys.y) || !fin(s.keys.r)) return bad(`${tag}钥匙不是有限数`, seed, step);
   if (s.hp <= 0 && !s.over && !s.won) return bad(`${tag}活着但 hp=${s.hp}`, seed, step);
   // 2026-12-11 用户口径「取消血量上限，血可无限叠加」：hp 超过 maxHp 是**设计**（maxHp 只是
-  // 血条参考值，百分比回血以它为底），旧不变量「hp ≤ maxHp」作废。换成守「maxHp 不被血抬」：
-  // 血涨只走 hp 本身（pickup/shop/floor-heal 直加 s.hp），maxHp 只随印记/升级/遗物走。
-  if (s.hp > s.maxHp && s.hp > s.maxHp * 2) return bad(`${tag}hp ${s.hp} 远超血条参考 ${s.maxHp}（>2×，正反馈征兆）`, seed, step);
+  // 血条参考值，百分比回血以它为底），旧不变量「hp ≤ maxHp」作废。也**不**能用「hp ≤ maxHp×N」
+  // 这种相对上界——叠多少血本来就合法（实测 fuzz 里 hp 2× 参考值很平常）。
+  // 真正会退化的那个病是「maxHp 被 hp 抬高」（读档归一化一遍就放大一轮 → 指数滚雪球），
+  // 它现在由下面存档往返那一条把 maxHp 纳入快照比对来守（见 save/load 分支）。
   if (s.gold < 0) return bad(`${tag}金币为负 ${s.gold}`, seed, step);
   if (s.keys.y < 0 || s.keys.r < 0) return bad(`${tag}钥匙为负 ${s.keys.y}/${s.keys.r}`, seed, step);
   if (s.atk < 1 || s.def < 0) return bad(`${tag}攻防异常 ${s.atk}/${s.def}`, seed, step);
@@ -153,14 +154,16 @@ function run(seed) {
         if (ch) { const c = E.ringChoices(ch); if (c && c.length) E.pickRing(pick(c)); }
       } else if (roll < 0.97) {
         // 存档往返：写盘 → 读回 → 关键字段必须一字不差
-        const snap = { hp: s.hp, atk: s.atk, def: s.def, gold: s.gold, level: s.level, exp: s.exp,
+        const snap = { hp: s.hp, maxHp: s.maxHp, atk: s.atk, def: s.def, gold: s.gold, level: s.level, exp: s.exp,
           floor: s.floor, x: s.x, y: s.y, keys: { y: s.keys.y, r: s.keys.r } };
         const wrote = E.save();
         if (!wrote) bad('save() 返回 false（写盘失败）', seed, step);
         if (!E.hasSave()) bad('刚存完 hasSave() 却是 false', seed, step);
         E.load();
         const t = E.state();
-        for (const k of ['hp', 'atk', 'def', 'gold', 'level', 'exp', 'floor', 'x', 'y']) {
+        // maxHp 必须在快照里：2026-12-11 取消血量上限后，读档归一化曾把 maxHp 抬到 hp，
+        // 等于「存档往返一次放大一轮百分比回血的底」——fuzz 12000 步把 hp/maxHp 双双滚到 2e9+。
+        for (const k of ['hp', 'maxHp', 'atk', 'def', 'gold', 'level', 'exp', 'floor', 'x', 'y']) {
           if (t[k] !== snap[k]) bad(`读档后 ${k} 变了：${snap[k]} → ${t[k]}`, seed, step);
         }
         if (t.keys.y !== snap.keys.y || t.keys.r !== snap.keys.r) bad('读档后钥匙变了', seed, step);
