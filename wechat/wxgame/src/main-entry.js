@@ -171,7 +171,7 @@ globalThis.__TM_UI_STATE__ = () => ({
   cur: _curOverlay, tap: _lastTap, miss: _tapMiss,
   tower: (_towerHitboxes || []).length, vow: (_vowHitboxes || []).length,
   towerIds: (_towerHitboxes || []).map((b) => b.id).join(','),
-  forceVow: _forceVow, err: globalThis.__TM_ERR__ ? String(globalThis.__TM_ERR__).split('\n')[0] : '',
+  forceVow: _forceVow, goal: _walkGoal ? (_walkGoal.x + ',' + _walkGoal.y) : '', walking: !!_walkTimer, err: globalThis.__TM_ERR__ ? String(globalThis.__TM_ERR__).split('\n')[0] : '',
 });
 
 function routeOverlayTap(x, y) {
@@ -342,6 +342,18 @@ function feedBoard(type, x, y) {
   if (!inGame() || anyOverlayShown()) return false;
   const r = boardRect();
   if (x < r.left || x > r.left + r.w || y < r.top || y > r.top + r.h) return false;
+  // 点格走路走我们自己的走位器：坐标 → 格子，然后整段走完。
+  if (type === 'click') {
+    try {
+      const cols = 13, rows = 13;   // 棋盘恒为 13×13（见 render.js）
+      const cx = Math.floor((x - r.left) / (r.w / cols));
+      const cy = Math.floor((y - r.top) / (r.h / rows));
+      const s0 = g.Engine && g.Engine.state ? g.Engine.state() : null;
+      if (USE_WX_WALK && s0 && !(cx === s0.x && cy === s0.y)) {
+        if (startWalkWx(cx, cy)) return true;
+      }
+    } catch (e) { globalThis.__TM_ERR__ = String((e && e.stack) || e); }
+  }
   boardEvent(type, x, y);
   return true;
 }
@@ -883,6 +895,43 @@ function paintVowSelfPick() {
 }
 
 
+
+// 自带走位：点格子后按 Engine.pathTo 的最短路逐格 act，直到走完或被对白/战斗拦住。
+// 不用 main.js 的 walkAlong —— 它的停止条件里挂了 el.dialogOverlay 等 DOM 状态，
+// 在小游戏里这些状态可能残留，会出现「只走一步」。
+const USE_WX_WALK = false;   // 自带走位器开关（默认关：交给 main.js 的 walkAlong，实测更稳）
+let _walkTimer = null, _walkQueue = null, _walkGoal = null;
+function stopWalkWx(clearGoal) {
+  if (_walkTimer) { clearInterval(_walkTimer); _walkTimer = null; }
+  _walkQueue = null;
+  if (clearGoal) _walkGoal = null;
+}
+function startWalkWx(cx, cy) {
+  stopWalkWx(true);
+  let r = null;
+  try { r = (g.Engine && g.Engine.pathTo) ? g.Engine.pathTo(cx, cy) : null; } catch (e) { r = null; globalThis.__TM_ERR__ = String((e && e.stack) || e); }
+  // 点到的格子走不进去（墙/怪格/锁门）：退一步「走到它旁边」，和 APK 的手感一致
+  if ((!r || !r.path || !r.path.length) && g.Engine && g.Engine.pathToNear) {
+    try { const n = g.Engine.pathToNear(cx, cy); if (n && n.path && n.path.length) { r = n; cx = n.x; cy = n.y; } } catch (e) {}
+  }
+  if (!r || !r.path || !r.path.length) return false;
+  _walkQueue = r.path.slice();
+  _walkGoal = { x: cx, y: cy };
+  _walkTimer = setInterval(() => {
+    const s0 = g.Engine && g.Engine.state ? g.Engine.state() : null;
+    if (!s0 || s0.over || s0.won || !_walkQueue || !_walkQueue.length) { stopWalkWx(false); return; }
+    // 对白/战斗/商店一开就停：跟玩家读字优先（保留 _walkGoal，读完自动续走）
+    if (anyOverlayShown() || (g.__tm && __tm.typingInfo && __tm.typingInfo())) { stopWalkWx(false); return; }
+    const d = _walkQueue.shift();
+    const px = s0.x, py = s0.y;
+    try { const tmX = (shim.window && shim.window.__tm) || g.__tm; if (!tmX || !tmX.act) { stopWalkWx(true); return; } tmX.act(d[0], d[1]); } catch (e) { stopWalkWx(true); return; }
+    const s1 = g.Engine.state();
+    if (!s1 || (s1.x === px && s1.y === py)) { stopWalkWx(); }   // 撞墙/NPC：放弃剩路
+    else if (anyOverlayShown() || (__tm.typingInfo && __tm.typingInfo())) { stopWalkWx(false); }
+  }, 105);
+  return true;
+}
+
 // 开局兜底：先走游戏自己的 chooseVow；若 250ms 后仍没有存档（真机上 flashVow/vibrate
 // 之类的副作用会抛，把 startGame 挡在前面），就直接调引擎 newGame + 进层，
 // 绕开所有 DOM 副作用。这是「必须能进去」的最后一道保险。
@@ -893,16 +942,18 @@ function startRunDirect(vowId, towerId) {
     const tm = (shim.window && shim.window.__tm) || g.__tm;
     if (tm && tm.chooseVow) tm.chooseVow(vowId);
   } catch (e) { globalThis.__TM_ERR__ = String((e && e.stack) || e); }
-  setTimeout(() => {
+  // 立刻检查：chooseVow 若在真机上前面的副作用里抛错，state 仍为空 ⇒ 马上接管，
+  // 不再等 250ms（那 250ms 就是玩家看到的「卡了一下、画面没动」）。
+  const eng0 = g.Engine || (shim.window && shim.window.Engine);
+  if (eng0 && !eng0.state()) {
     try {
-      const eng = g.Engine || (shim.window && shim.window.Engine);
-      if (eng && !eng.state()) {
-        eng.newGame(vowId, { tower: id, carry: true });
-        const tm2 = (shim.window && shim.window.__tm) || g.__tm;
-        if (tm2 && tm2.enterFloor) tm2.enterFloor(true);
-      }
+      eng0.newGame(vowId, { tower: id, carry: true });
+      const tm2 = (shim.window && shim.window.__tm) || g.__tm;
+      if (tm2 && tm2.enterFloor) tm2.enterFloor(true);
+      if (tm2 && tm2.redraw) tm2.redraw();
     } catch (e) { globalThis.__TM_ERR__ = String((e && e.stack) || e); }
-  }, 250);
+  }
+  _forceVow = false;
 }
 function towIdOf(id) { return id || _lastTowerId || 'rust'; }
 
@@ -1195,7 +1246,7 @@ let _bakedCur = null;
 // 版本号由 build.js 的 define 注入（require JSON 在小游戏打包里没生效过，别再走那条路）
 // 版本号直接写字面量：试过 require JSON / define 注入，前者在插件管线里不生效、
 // 后者被 esbuild 当成 '' 干掉。这个值要和 upload-game.js 的 version 手动对齐。
-const WX_VER = '0.5.1';
+const WX_VER = '0.5.2';
 globalThis.__TM_VER_MARK__ = 'TMVERMARK-' + WX_VER;
 let SCREENS = {};
 let SCENE_MAP = {};
@@ -2104,6 +2155,8 @@ function paintErrorBadge(ctx, w) {
 }
 
 globalThis.__TM_PAINT__ = () => paintGameFrame();
+globalThis.__TM_WALK__ = (x, y) => startWalkWx(x, y);
+globalThis.__TM_WALKSTATE__ = () => ({ goal: _walkGoal, walking: !!_walkTimer, left: _walkQueue ? _walkQueue.length : 0 });
 function paintGameFrame() {
   const g2 = shim.gameScreen();
   const w = g2.w, h = g2.h;
@@ -2180,6 +2233,13 @@ function startFrameLoop() {
         }
       }
 
+      // 对白读完后接着走完剩下的路（点一次 = 走到，不要玩家一格一格戳）
+      if (_walkGoal && !_walkTimer && gameState && !anyOverlayShown() && !(g.__tm && __tm.typingInfo && __tm.typingInfo())) {
+        const s0 = g.Engine && g.Engine.state ? g.Engine.state() : null;
+        if (s0 && (s0.x !== _walkGoal.x || s0.y !== _walkGoal.y)) { startWalkWx(_walkGoal.x, _walkGoal.y); }
+        else { _walkGoal = null; }
+      }
+
       // 自绘选卡优先于一切（它出现就意味着「正常路径已经断了」）
       if (_forceVow) {
         paintVowSelfPick();
@@ -2214,7 +2274,7 @@ function startFrameLoop() {
       realCtx.fillStyle = 'rgba(154,165,184,0.55)';
       realCtx.font = '9px sans-serif';
       realCtx.fillText('cur=' + (_curOverlay || '-') + ' tap=' + (_lastTap || '-') +
-        ' s=' + shim.gameScreen().w + 'x' + shim.gameScreen().h + ' cv=' + canvas.width + 'x' + canvas.height, 6, shim.gameScreen().h - 6);
+        ' s=' + shim.gameScreen().w + 'x' + shim.gameScreen().h + ' w=' + (_walkGoal ? (_walkGoal.x + ',' + _walkGoal.y) : '-') + (_walkTimer ? '*' : ''), 6, shim.gameScreen().h - 6);
     } catch (e) {}
 
     // 错误条与状态无关：标题/浮层阶段也要看得见（否则真机卡住时只能靠猜）
