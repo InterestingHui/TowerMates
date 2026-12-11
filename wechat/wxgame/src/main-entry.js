@@ -1258,7 +1258,7 @@ let _bakedCur = null;
 // 版本号由 build.js 的 define 注入（require JSON 在小游戏打包里没生效过，别再走那条路）
 // 版本号直接写字面量：试过 require JSON / define 注入，前者在插件管线里不生效、
 // 后者被 esbuild 当成 '' 干掉。这个值要和 upload-game.js 的 version 手动对齐。
-const WX_VER = '0.5.3';
+const WX_VER = '0.5.4';
 globalThis.__TM_VER_MARK__ = 'TMVERMARK-' + WX_VER;
 let SCREENS = {};
 let SCENE_MAP = {};
@@ -1961,6 +1961,12 @@ function paintBakedGeneric(ctx, w, h, id, b) {
   if (!drawBaked(ctx, b, w, h)) return false;
   const textIds = new Set(b.textIds || []);
   ctx.textBaseline = 'middle';
+  // 兜一层「内容区」裁剪：结算这类动态内容比底图长，正文会压到底部按钮、甚至溢出面板。
+  // 底部 104px 留给按钮行，顶部 26px 留给标题条。
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(6, 26, w - 12, Math.max(40, h - 130));
+  ctx.clip();
   for (const r of b.rects || []) {
     if (!r.id || !textIds.has(r.id)) continue;
     const t = String(elemText(_ov(r.id), '')).trim();
@@ -1972,10 +1978,35 @@ function paintBakedGeneric(ctx, w, h, id, b) {
     const narrow = r.w < 46;
     ctx.textAlign = right ? 'right' : (narrow ? 'center' : 'left');
     const tx = right ? r.x + r.w : (narrow ? r.x + r.w / 2 : r.x);
-    const maxChars = Math.max(4, Math.floor(r.w / (fs * 0.62)));
-    ctx.fillText(t.length > maxChars ? t.slice(0, maxChars - 1) + '…' : t, tx, r.y + r.h / 2);
+    // 按真实字宽换行：中文一个字≈fs 宽，旧公式按 0.62*fs 估，长句会横向冲出面板
+    // （结算屏「你把王冠和绣帕带回灰港镇…」整行被切到屏幕外就是这个）。
+    // 裁到这块文本自己的矩形：结算屏正文比面板高，不裁会压到底部按钮上
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(r.x - 2, r.y - 2, r.w + 4, r.h + 4);
+    ctx.clip();
+    const lines = [];
+    let cur = '';
+    for (const ch of t) {
+      const test = cur + ch;
+      if (ctx.measureText(test).width > r.w && cur) { lines.push(cur); cur = ch; }
+      else cur = test;
+      if (lines.length >= 6) break;
+    }
+    if (cur) lines.push(cur);
+    const lh = Math.max(fs + 3, Math.round(r.h / Math.max(1, lines.length)));
+    const startY = r.y + Math.min(r.h / 2, lh / 2);
+    for (let i = 0; i < lines.length && i < 6; i++) {
+      if (i === 5 && (lines.length > 5 || cur)) {
+        ctx.fillText(lines[i].slice(0, Math.max(2, lines[i].length - 1)) + '…', tx, startY + i * lh);
+        break;
+      }
+      ctx.fillText(lines[i], tx, startY + i * lh);
+    }
+    ctx.restore();
   }
   ctx.textAlign = 'left';
+  ctx.restore();
   return true;
 }
 

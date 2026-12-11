@@ -241,9 +241,9 @@
           Z: {
             name: "\u9B54\u738B",
             emoji: "\u{1F409}",
-            hp: 190,
-            atk: 84,
-            def: 62,
+            hp: 220,
+            atk: 138,
+            def: 73,
             gold: 24,
             exp: 18,
             boss: true,
@@ -704,7 +704,7 @@
           P.push(`\u5C71\u810A\u4E0A\u5E76\u6392${titles(towers.length)}\u5EA7\u5854\uFF1A${towers.map((t) => `${t.name} ${t.floors.length} \u5C42`).join(" \u2192 ")}\u3002\u8D70\u901A\u524D\u4E00\u5EA7\u5854\uFF0C\u4E0B\u4E00\u5EA7\u7684\u95E8\u624D\u8BA4\u4F60\u3002${gear.length ? `${titles(gear.length)}\u5EA7\u77EE\u5854\u91CC\u6CA1\u6709\u5546\u4EBA\uFF0C\u53EA\u6709\u4ED6\u7559\u4E0B\u7684\u4E00\u53F0\u65E7\u79E4\uFF08${gear.filter((t) => stallOf(t).length).map((t) => `${t.name}\u7B2C ${stallOf(t).join("\u3001")} \u5C42`).join("\uFF1B")}\uFF09\uFF0C\u53EA\u5356\u836F\u6C34\u3001\u529B\u91CF\u8BAD\u7EC3\u3001\u62A4\u7532\u5F3A\u5316\u3002` : ""}\u8FDB\u4E0B\u4E00\u5EA7\u5854\u65F6\u653B\u9632\u8840\u4E0E\u91D1\u5E01\u4ECE\u5934\u7B97\uFF0C\u53EA\u6709\u5854\u95E8\u7559\u4E0B\u7684\u5370\u8BB0\u5E26\u5F97\u8FC7\u53BB\u3002`);
           P.push(`${main.name} ${main.floors.length} \u5C42\uFF0C${titles(locks.length)}\u9053\u9501\u5728\u7B2C ${locks.join("\u3001")} \u5C42\uFF1B\u5168\u5F00\u540E\uFF0C\u6700\u540E\u90A3\u9053\u9501\u540E\u9762\u7684\u7A84\u68AF\u901A\u5411\u9690\u85CF\u5C42\u300C${coreName || "\u9501\u82AF"}\u300D\u3002` + (deepAt >= 0 ? `\u7B2C ${floorNo(deepAt)} \u5C42\u8D77\u7684\u602A\u662F\u540C\u65CF\u7684\u6DF1\u8272\u53D8\u4F53\u2014\u2014\u5A01\u80C1\u7C7B\u578B\u4E0D\u53D8\uFF0C\u53EA\u662F\u66F4\u786C\u3002` : "") + `\u5546\u4EBA\u5728\u7B2C ${stallOf(main).join("\u3001")} \u5C42\u3002`);
           P.push(`\u6BCF\u5C42\u6709\u4E00\u6B21\u683C\u6321\uFF08\u6234\u67D0\u679A\u9501\u73AF\u53EF\u4EE5\u4E24\u6B21\uFF09\uFF1A\u6321\u8FD9\u4E00\u573A\uFF0C\u627F\u4F24\u538B\u5230 ${b1 != null ? b1 + "%" : "\u4E00\u534A\u591A\u4E00\u70B9"}${b2 != null ? `\uFF1B\u8BFB\u5230\u540E\u534A\u90E8\u76FE\u8C31\u518D\u538B\u5230 ${b2}%` : ""}\u3002${sp != null ? `\u4E5F\u53EF\u4EE5\u628A\u76FE\u67B6\u5F00\uFF0C\u62A4\u4F4F\u8FD9\u4E00\u5C42\u5269\u4E0B\u7684\u6BCF\u4E00\u573A\uFF08\u5404 \u2212${100 - sp}%\uFF09\uFF0C\u672C\u5C42\u53EA\u5269\u4E00\u53EA\u602A\u65F6\u5B83\u4E0D\u5212\u7B97\u3002` : ""}\u683C\u6321\u8981\u5728\u4E3B\u5854\u7684\u79E4\u4E0A\u4E70\u300C\u534A\u90E8\u76FE\u8C31\u300D\uFF0C\u6216\u8005\u8DDF\u8DEF\u4E0A\u7684\u72EC\u81C2\u8001\u5175\u8BA8\u6559\uFF08\u77EE\u5854\u7684\u79E4\u53EA\u5356\u836F\u3001\u653B\u3001\u9632\uFF0C\u6CA1\u6709\u76FE\u8C31\uFF09\u3002\u79E4\u4E0A\u8FD8\u6709\u300C\u6218\u5907\u7F57\u76D8\u300D\uFF1A\u4E70\u4E0B\u540E\u649E\u602A\u524D\u4F1A\u5148\u6446\u51FA\u4E09\u79CD\u6253\u6CD5\u4E0E\u5404\u81EA\u7684\u627F\u4F24\uFF0C\u753B\u9762\u4E0A\u90A3\u9897\u5F00\u5173\u80FD\u968F\u65F6\u5173\u6389\u5B83\u3002`);
-          P.push("\u5F00\u5C40\u7ACB\u4E00\u6761\u8A93\u7EA6\u6539\u53D8\u6574\u5C40\u89C4\u5219\u2014\u2014\u8D8A\u96BE\u8D70\u7684\u8A93\u7EA6\uFF0C\u901A\u5173\u7559\u4E0B\u7684\u4F59\u70EC\u8D8A\u591A\u3002\u6BCF\u9053\u9501\u5012\u4E0B\u90FD\u80FD\u4ECE\u4E09\u679A\u9501\u73AF\u91CC\u6311\u4E00\u679A\uFF0C\u9501\u73AF\u6539\u5199\u7684\u662F\u6574\u5C40\u89C4\u5219\u3002\u8D70\u5230\u9501\u82AF\uFF0C\u5854\u5FC3\u77F3\u5468\u56F4\u4F1A\u4EAE\u8D77\u4F60\u5E26\u4E0B\u6765\u7684\u9501\u73AF\u3002");
+          P.push("\u5F00\u5C40\u7ACB\u4E00\u6761\u8A93\u7EA6\u6539\u53D8\u6574\u5C40\u89C4\u5219\u2014\u2014\u8D8A\u96BE\u8D70\u7684\u8A93\u7EA6\uFF0C\u901A\u5173\u7559\u4E0B\u7684\u4F59\u70EC\u8D8A\u591A\u3002\u77EE\u5854\u8D70\u901A\u65F6\uFF0C\u7ACB\u7684\u90A3\u6761\u8A93\u5F53\u573A\u53D1\u4E00\u7B14\u5854\u8D4F\uFF08\u8D8A\u91CD\u7684\u8A93\u3001\u8D8A\u9AD8\u7684\u5854\uFF0C\u8D4F\u5F97\u8D8A\u591A\uFF1B\u6BCF\u5854\u6BCF\u8A93\u53EA\u8D4F\u4E00\u6B21\uFF09\u3002\u6253\u4E0D\u52A8\u4E0B\u4E00\u5EA7\u5854\u65F6\uFF0C\u56DE\u77EE\u5854\u7ACB\u6761\u66F4\u91CD\u7684\u8A93\uFF0C\u8D4F\u91D1\u591F\u628A\u8D26\u8865\u4E0A\u3002\u6BCF\u9053\u9501\u5012\u4E0B\u90FD\u80FD\u4ECE\u4E09\u679A\u9501\u73AF\u91CC\u6311\u4E00\u679A\uFF0C\u9501\u73AF\u6539\u5199\u7684\u662F\u6574\u5C40\u89C4\u5219\u3002\u8D70\u5230\u9501\u82AF\uFF0C\u5854\u5FC3\u77F3\u5468\u56F4\u4F1A\u4EAE\u8D77\u4F60\u5E26\u4E0B\u6765\u7684\u9501\u73AF\u3002");
           return P.join("\n\n");
         }
         const levelExp = [5, 12, 22, 35, 52, 72, 96, 124, 156, 192, 232, 276, 324, 376, 432, 492, 556, 624];
@@ -1771,6 +1771,15 @@
             accent: "rgba(185,164,255,0.20)"
           }
         ];
+        const VOW_BOUNTY = {
+          base: { none: 2, dmg10: 6, dmg20: 12 },
+          towerMul: { rust: 1, ash: 2, bell: 4 }
+        };
+        const vowBountyOf = (towerId, vowId) => {
+          const base = VOW_BOUNTY.base[vowId] || 0;
+          const mul = VOW_BOUNTY.towerMul[towerId] || 1;
+          return base * mul;
+        };
         const vows = {
           none: {
             name: "\u4E0D\u7ACB\u8A93",
@@ -2241,7 +2250,7 @@
           r.from = r.no ? `${floorLabel(r.no)}\u644A \xB7 ${item.price} \u91D1` : "\u638C\u67DC\u7684\u644A";
         });
         const trail = { gap: 0.3, lifeMs: 500, max: 8, alpha: 0.9, falloff: 0.7 };
-        return { LEGEND, PALETTE, kindColor, TRAITS, monsters, monAt, items, relics, altarPool, rings, ringPools, levelExp, growth, floors, chapters, towers, towerOf, floorNo, progressNo, depthText, floorLabel, howtoText, vows, events, shop, npcs, npcOn, trail, stallFloors, bookFloors, stallInTower, blockSourceInTower };
+        return { LEGEND, PALETTE, kindColor, TRAITS, monsters, monAt, items, relics, altarPool, rings, ringPools, levelExp, growth, floors, chapters, towers, towerOf, floorNo, progressNo, depthText, floorLabel, howtoText, vows, vowBountyOf, events, shop, npcs, npcOn, trail, stallFloors, bookFloors, stallInTower, blockSourceInTower };
       })();
     }
   });
@@ -14471,6 +14480,22 @@
               save();
               return true;
             },
+            // 誓约赏金（2026-12-11 誓约循环）：「每座塔 × 每条誓」首次走通各发一次。
+            // 目的：灰塔卡住时，玩家有第二条正解——回锈塔立更重的誓（利刃/重压），
+            // 拿那笔更高的赏金，回来把防/攻补上。难度不再只靠「死了再来」一条腿。
+            // 键形如 'rust:dmg10'；全通关约（主塔结局）仍走 firstVowWin / reward 那条老账。
+            towerVowBounty(towerId, vowId) {
+              const key = towerId + ":" + vowId;
+              const tab = mem.towerVowWin = mem.towerVowWin || {};
+              if (tab[key]) return false;
+              tab[key] = true;
+              save();
+              return true;
+            },
+            hasTowerVowBounty(towerId, vowId) {
+              const tab = mem.towerVowWin || {};
+              return !!tab[towerId + ":" + vowId];
+            },
             lightLamp(cost) {
               if (mem.lamps >= LAMP_MAX) return "full";
               if ((data.ember || 0) < cost) return "poor";
@@ -19043,13 +19068,17 @@
             if (r) {
               Meta.markTowerEver(r.tower.id);
               Achievements.evaluate("tower", Engine2.state(), notifyAchievement);
+              const vowId = (Engine2.state().flags || {}).vow || "none";
+              const bounty = D.vowBountyOf(r.tower.id, vowId);
+              const bountyFresh = bounty > 0 && Meta.towerVowBounty(r.tower.id, vowId);
+              if (bountyFresh) Meta.add(bounty);
               const line = (S2[r.tower.clear] || []).join("");
-              openTower(`<b>${r.tower.name} \xB7 \u8D70\u901A\u4E86</b><br>${line}<br>` + (r.first ? `\u83B7\u5F97\u300C${r.mark.emoji} ${r.mark.name}\u300D \xB7 \u653B +${r.mark.atk} / \u9632 +${r.mark.def} / \u4E0A\u9650 +${r.mark.maxHp}\uFF0C\u5E26\u8FDB\u4E0B\u4E00\u5EA7\u5854` : `\u8FD9\u5EA7\u5854\u4F60\u5DF2\u7ECF\u8D70\u901A\u8FC7\u2014\u2014\u300C${r.mark.emoji} ${r.mark.name}\u300D\u8FD8\u5E26\u7740\u3002`), { newMark: r.first });
-              if (r.first) {
+              openTower(`<b>${r.tower.name} \xB7 \u8D70\u901A\u4E86</b><br>${line}<br>` + (r.first ? `\u83B7\u5F97\u300C${r.mark.emoji} ${r.mark.name}\u300D \xB7 \u653B +${r.mark.atk} / \u9632 +${r.mark.def} / \u4E0A\u9650 +${r.mark.maxHp}\uFF0C\u5E26\u8FDB\u4E0B\u4E00\u5EA7\u5854` : `\u8FD9\u5EA7\u5854\u4F60\u5DF2\u7ECF\u8D70\u901A\u8FC7\u2014\u2014\u300C${r.mark.emoji} ${r.mark.name}\u300D\u8FD8\u5E26\u7740\u3002`) + (bountyFresh ? `<br><span style="color:var(--gold)">\u300C${(D.vows[vowId] || D.vows.none).name}\u300D\u7684\u8D4F\u91D1 +${bounty} \u2726\u2014\u2014\u6362\u4E00\u6761\u66F4\u91CD\u7684\u8A93\u518D\u8D70\u4E00\u904D\uFF0C\u8D4F\u91D1\u7FFB\u500D\u3002</span>` : ""), { newMark: r.first });
+              if (r.first || bountyFresh) {
                 Sound.play("relic");
                 vibrate([10, 30, 10, 30]);
                 Renderer.pulse();
-                log(`\u5854\u95E8\u5F00\u4E86\uFF1A${r.tower.name} \u8D70\u901A\u4E86\u3002`, "gold");
+                log(bountyFresh ? `\u5854\u95E8\u5F00\u4E86\uFF1A${r.tower.name} \u8D70\u901A\u4E86 \xB7\u300C${(D.vows[vowId] || D.vows.none).name}\u300D\u8D4F\u91D1 +${bounty} \u2726` : `\u5854\u95E8\u5F00\u4E86\uFF1A${r.tower.name} \u8D70\u901A\u4E86\u3002`, "gold");
               } else {
                 Sound.play("door");
                 log(`\u300C${r.tower.name}\u300D\u7684\u5854\u95E8\u5F00\u7740\u2014\u2014\u4F60\u5DF2\u7ECF\u8D70\u901A\u8FC7\u8FD9\u5EA7\u5854\u3002`);
@@ -20057,10 +20086,14 @@
           const pathRows = paths.map((id) => {
             const v = D.vows[id];
             const acc = v.accent || "#e8c46a";
+            const tw = pendingTower || Engine2.state() && D.towerOf(Engine2.state().floor).id || "rust";
+            const bounty = D.vowBountyOf(tw, id);
+            const got = Meta.hasTowerVowBounty(tw, id);
+            const bountyTag = bounty > 0 ? got ? `<i class="vp-bounty got">\u8D4F\u91D1\u5DF2\u9886</i>` : `<i class="vp-bounty">\u5854\u8D4F +${bounty} \u2726</i>` : "";
             return `<button class="vow-card vow-path" data-vow="${id}" style="--vy:${acc};--vy-soft:${acc}66;--vy-wash:${acc}1a">
         <span class="vp-glyph">${VowIcons.icon(id, 32, v.accent)}</span>
         <span class="vp-body"><span class="vp-name">${v.name}</span><span class="vp-desc">${v.desc}</span></span>
-        <span class="vp-side">${pips(v.diff || 1)}<b class="vp-reward">+${v.reward} \u2726</b></span>
+        <span class="vp-side">${pips(v.diff || 1)}${bountyTag}<b class="vp-reward">+${v.reward} \u2726</b></span>
       </button>`;
           }).join("");
           const firstRun = isFirstRun();
@@ -20103,7 +20136,8 @@
         const towerLockMsg = (t) => {
           if (t.main) return "\u4E09\u5EA7\u77EE\u5854\u8FD8\u6CA1\u8D70\u901A\uFF0C\u4E3B\u5854\u7684\u95E8\u4E0D\u8BA4\u4F60";
           const prev = prevTower(t);
-          return prev ? `\u5148\u8D70\u901A\u300C${prev.name}\u300D` : "\u8FD9\u5EA7\u5854\u8FD8\u6CA1\u5F00";
+          if (prev) return `\u5148\u8D70\u901A\u300C${prev.name}\u300D\u2014\u2014\u6253\u4E0D\u52A8\u5C31\u56DE${prev.name}\u7ACB\u66F4\u91CD\u7684\u8A93\uFF08\u5229\u5203/\u91CD\u538B\uFF09\uFF0C\u8D4F\u91D1 \u2726 \u591F\u628A\u8D26\u8865\u4E0A`;
+          return "\u8FD9\u5EA7\u5854\u8FD8\u6CA1\u5F00";
         };
         const towerLockTag = (t) => {
           if (t.main) return "\u4E09\u5854\u672A\u901A";

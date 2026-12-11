@@ -147,12 +147,25 @@ const getJSON = (u) => new Promise((res, rej) => {
     chk('点远处一次连续走（≥2 格）', dist >= 2, `${JSON.stringify(a)} → ${JSON.stringify(b)} dist=${dist}`);
 
     // ---- 3. 连续第二段 ----
+    // 第二段：**动态挑一个走得到、且不近的目标格**，别再写死坐标（写死会点在墙/自己脚下，假红）
     const c = await pos();
-    await tap(320, 360);
-    await sleep(1500);
-    await clearDialogs();
+    const far = await S(`(function(){
+      var s=Engine.state(); var rows=GAME_DATA.floors[s.floor].map; var best=null,bd=0;
+      for(var y=0;y<rows.length;y++)for(var x=0;x<rows[y].length;x++){
+        var p=null; try{ p=Engine.pathTo(x,y); }catch(e){}
+        var n = p ? (p.path?p.path.length:(p.length||0)) : 0;
+        if(n>bd){ bd=n; best=[x,y] }
+      }
+      return best;
+    })()`);
+    if (far) {
+      const fxy = await S(`(function(){var r=window.__DOMSHIM__.document.getElementById('game')._rect;return [r.left+((${far[0]}+0.5)*r.w/13), r.top+((${far[1]}+0.5)*r.h/13)]})()`);
+      if (fxy) { await tap(fxy[0], fxy[1]); }
+      await sleep(1800);
+      await clearDialogs();
+    }
     const d = await pos();
-    chk('第二段走位', JSON.stringify(c) !== JSON.stringify(d), `${JSON.stringify(c)} → ${JSON.stringify(d)}`);
+    chk('第二段走位（挑最远可达格）', JSON.stringify(c) !== JSON.stringify(d), `${JSON.stringify(c)} → ${JSON.stringify(d)}`);
 
     if (!QUICK) {
       // ---- 4. HUD 数值与引擎一致 ----
@@ -210,6 +223,7 @@ const getJSON = (u) => new Promise((res, rej) => {
             var nx=hit[0]+d[0], ny=hit[1]+d[1]; var ch=Engine.tile(nx,ny);
             if(ch && ch!=='#' && !GAME_DATA.monsters[ch] && ch!=='!'){ s.x=nx; s.y=ny; placed=true; } });
           if(!placed) return 'nospot';
+          if (!s.__atkBackup) { s.__atkBackup = s.atk; }
           s.atk = Math.max(s.atk, 99);   // 只影响这一次自测的「打得过」判定
           __tm.resolveBattle(hit[0]-s.x, hit[1]-s.y); return 'retry';
         }catch(e){return 'ERR '+e.message}})()`);
@@ -257,15 +271,131 @@ const getJSON = (u) => new Promise((res, rej) => {
         await clearDialogs();
       }
 
+      // ---- 5c. 拾取：走到最近的道具格，金币/钥匙/血量应有变化 ----
+      const before = await S('(function(){var s=Engine.state();return {gold:s.gold,y:s.keys.y,r:s.keys.r,hp:s.hp}})()');
+      const itemCell = await S(`(function(){
+        var s=Engine.state(); var rows=GAME_DATA.floors[s.floor].map; var best=null,bd=1e9;
+        for(var y=0;y<rows.length;y++)for(var x=0;x<rows[y].length;x++){
+          var ch=rows[y][x];
+          if('$*+kp'.indexOf(ch)<0) continue;
+          var p=null; try{ p=Engine.pathTo(x,y); }catch(e){}
+          var n = p ? (p.path?p.path.length:(p.length||0)) : 0;
+          if(!n) continue;
+          var dd=n; if(dd<bd){bd=dd;best=[x,y,ch]}
+        }
+        return best;
+      })()`);
+      if (itemCell) {
+        const ixy = await S(`(function(){var r=window.__DOMSHIM__.document.getElementById('game')._rect;return [r.left+((${itemCell[0]}+0.5)*r.w/13), r.top+((${itemCell[1]}+0.5)*r.h/13)]})()`);
+        await clearDialogs();
+        if (ixy) { await tap(ixy[0], ixy[1]); }
+        await sleep(2200);
+        await clearDialogs();
+        const after = await S('(function(){var s=Engine.state();return {gold:s.gold,y:s.keys.y,r:s.keys.r,hp:s.hp,maxHp:s.maxHp}})()');
+        const changed = before && after && (after.gold !== before.gold || after.y !== before.y || after.r !== before.r || after.hp !== before.hp);
+        chk('走到道具格能拾取（数值变化）', changed, JSON.stringify(itemCell) + ' ' + JSON.stringify(before) + ' → ' + JSON.stringify(after));
+      } else {
+        rows.push({ name: '（提示）本层无可达道具', ok: true, soft: true });
+      }
+
+      // ---- 5d. 上楼：踩楼梯 floor 应 +1 ----
+      const stair = await S(`(function(){
+        var s=Engine.state(); var rows=GAME_DATA.floors[s.floor].map;
+        for(var y=0;y<rows.length;y++)for(var x=0;x<rows[y].length;x++){
+          if(rows[y][x]!=='u' && rows[y][x]!=='n') continue;
+          var p=null; try{ p=Engine.pathTo(x,y); }catch(e){}
+          var n = p ? (p.path?p.path.length:(p.length||0)) : 0;
+          if(n) return [x,y,Engine.state().floor];
+        }
+        return null;
+      })()`);
+      if (stair) {
+        let fl = stair[2];
+        for (let attempt = 0; attempt < 3 && fl <= stair[2]; attempt++) {
+          const sxy = await S(`(function(){var r=window.__DOMSHIM__.document.getElementById('game')._rect;return [r.left+((${stair[0]}+0.5)*r.w/13), r.top+((${stair[1]}+0.5)*r.h/13)]})()`);
+          await clearDialogs();
+          if (sxy) { await tap(sxy[0], sxy[1]); }
+          // 边翻对白边等楼层变化
+          for (let i = 0; i < 10; i++) {
+            await sleep(400);
+            if (await typing()) { await tap(195, 700); continue; }
+            fl = await S('(function(){return Engine.state().floor})()');
+            if (fl > stair[2]) break;
+          }
+        }
+        chk('踩楼梯能上一层', fl > stair[2], `floor ${stair[2]} → ${fl}`);
+      } else {
+        rows.push({ name: '（提示）本层无可达楼梯', ok: true, soft: true });
+      }
+
       // ---- 6. 商店（烘焙底图 + 可关闭）----
       await E('window.__tm.openShop && window.__tm.openShop()');
       await sleep(900);
       const shopShown = await overlayShown('shopOverlay');
       chk('商店可打开', shopShown);
       if (shopShown) { await shot('shop'); }
+      if (shopShown) {
+        let bought = '';
+        for (let attempt = 0; attempt < 3; attempt++) {
+          bought = await E(`(function(){
+            try {
+              var s = Engine.state();
+              s.gold = 999;                      // 只影响本次自测：保证买得起
+              var d = window.__DOMSHIM__.document;
+              var host = d.getElementById('shopList');
+              var btns = host ? host.querySelectorAll('.si-buy') : [];
+              var btn = null;
+              for (var i = ${attempt}; i < btns.length; i++) {
+                if (!btns[i].disabled) { btn = btns[i]; break; }
+              }
+              if (!btn) return 'no-enabled-btn n=' + btns.length;
+              var before = Engine.state().gold;
+              btn.click();
+              var after = Engine.state().gold;
+              return 'clicked ' + before + '->' + after;
+            } catch (e) { return 'ERR ' + e.message }
+          })()`);
+          await sleep(600);
+          const ok = /clicked (\d+)->(\d+)/.test(String(bought || '')) && Number(String(bought).split('->')[1]) < Number(String(bought).split('->')[0].replace(/\D+/g, '')) ;
+          if (ok) break;
+        }
+        const m = /clicked (\d+)->(\d+)/.exec(String(bought || ''));
+        const spent = !!m && Number(m[2]) < Number(m[1]);
+        const after2 = await S('(function(){var s=Engine.state();return {gold:s.gold, atk:s.atk, def:s.def, maxHp:s.maxHp}})()');
+        chk('商店能买（真扣钱）', spent, `${bought} · ${JSON.stringify(after2)}`);
+      }
+
       const closed = await E(`(function(){var b=window.__DOMSHIM__.document.getElementById('shopClose');if(b)b.click();return 1})()`);
       await sleep(600);
       chk('商店可关闭', !(await overlayShown('shopOverlay')));
+
+      // 还原被自测临时抬高的攻（别让后面的 HUD/结算截图带一个 99）
+      await E('(function(){var s=Engine.state();if(s&&s.__atkBackup){s.atk=s.__atkBackup;delete s.__atkBackup}return 1})()');
+
+      // ---- 6b. 稳定性：连续随机点格 40 次，不应出现异常或状态丢失 ----
+      let stableOk = true, errMid = '';
+      for (let i = 0; i < 40; i++) {
+        const r2 = await S('(function(){var r=window.__DOMSHIM__.document.getElementById("game")._rect;return r?[r.left,r.top,r.w,r.h]:null})()');
+        if (!r2) { stableOk = false; break; }
+        await tap(r2[0] + r2[2] * (0.1 + 0.8 * Math.random()), r2[1] + r2[3] * (0.1 + 0.8 * Math.random()));
+        await sleep(140);
+        if (await typing()) { await tap(195, 700); await sleep(120); }
+        errMid = await E('window.__TM_ERR__ || ""');
+        if (errMid) break;
+        const p3 = await pos();
+        if (!Array.isArray(p3)) { stableOk = false; break; }
+      }
+      await clearDialogs();
+      chk('连续 40 次点击无异常', stableOk && !errMid, errMid ? String(errMid).slice(0, 80) : 'ok');
+
+      // ---- 6c. 结算屏 ----
+      await E(`(function(){try{ __tm.showEnd(); return 1 }catch(e){ return 0 }})()`);
+      await sleep(700);
+      const endShown = await overlayShown('endOverlay');
+      chk('结算屏可打开', endShown);
+      if (endShown) { await shot('screen-end'); }
+      await E(`(function(){var d=window.__DOMSHIM__.document;var e=d.getElementById('endOverlay');if(e)e.classList.remove('show');return 1})()`);
+      await sleep(300);
 
       // ---- 7. 设置屏 ----
       await E('window.__tm.openCfg && window.__tm.openCfg()');
@@ -306,6 +436,7 @@ const getJSON = (u) => new Promise((res, rej) => {
       await send('Emulation.setDeviceMetricsOverride', { width: 388, height: 837, deviceScaleFactor: 2, mobile: true });
     }
 
+    await shot('screen-final');
     const bad = rows.filter((r) => !r.ok && !r.soft);
     await shot(bad.length ? 'fail-final' : 'pass-final');
     console.log('');
