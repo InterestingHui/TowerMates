@@ -28,6 +28,7 @@
 ═══ 并行占用表（多会话必读 · 见手册【多会话并行协议】）═══
 | 会话 | 认领事项 | 时间 | 涉及文件 |
 |---|---|---|---|
+| 自动@12-11 20:00 | [已收·谨慎·~6 分钟·零运行时改动、零部署] 加练叙事（百分比回血底数 `maxHp` 玩家端零显示 ⇒ 「回复 25%/7% 生命」算不出来，待办中）+ 变体3 收敛（纠 17:0x 假结案：`brokenSaveHint` 在 extra 表≠被画，退回开启；台账 82→83） | 20:0x | PROGRESS.md / .workbuddy/memory（**未碰** js/{data,engine,main,view,story}.js、css、tools/{sim,engine-test,ui-check}、wechat/**） |
 | 用户@12-11 15:55 | [已收·用户报障·~25 分钟·三端已发] **窥视之镜的数值徽记把怪物遮没了**（原话「买了窥视之镜之后会有很多怪物看不到图标了，直接消失不见了，尤其是那些无伤的怪物」）：`drawBadge` 自 11-08 起给每个数字垫一块不透明黑牌（w=文字+6 / h=fs+5=14），当时格宽 48px；11-30 棋盘改 13×13 / 9×15 后格宽只剩 30px ⇒ 那块牌≈**半格**，怪物的头身正好在牌后面，绿色「无伤」两字最扎眼。改：去掉底牌，字收到**格子右下角**（盖住的是脚下的接地阴影，不是脸），字号 `clamp(round(TILE×0.3), 8, 13)` 随格宽走、暗色 `strokeText` 描边压底再填色；420/320 两档 + 灰塔 8 层（石像）实拍：怪物轮廓/亮边/眼睛全在，-28/-36/无伤 均读得清。`node --check` ✓ / `check.js` 全绿 ✓ / 小游戏冒烟 ✓。两端：APK 15.3MB build `c9e15dabc8`（`apk-sync-check` 同源 ✓）、小游戏 v0.5.9 UPLOAD_OK + PREVIEW_OK（`strokeText` 已进 bundle）。注：`publish/` 本次仅为 APK 取料而 sync（未部署网页）；`js/render.js` 里他会话的 threat 缓存改动不是我的、我也没提交它 | 16:1x | js/render.js（drawBadge）/ publish/**（取料）/ wechat/wxgame/bundle.js / wechat/ci/{upload-game,preview}.js / dist/towermates-1.0.0.apk / PROGRESS.md（**未碰** js/{data,engine,main,story}.js 他会话正在写的、assets、android 源码） |
 | 自动@12-11 12:5x | [已收·全力·~30 分钟·三端已发] **连续寻路收尾三件（用户「全做」）**：①账目补收益 `+N💰 +N✨`（打不过只报第几场）；②「接着走」**不过期**，只在 `act` 自己动手/换层/死亡时清；③`#walkStop` 从棋盘右下挪进 `#bottom` 底栏（flex 尾项），实拍 `btn top=799` vs 棋盘底 788 ⇒ **零相交**，小游戏 `paintWalkStop` 同步到 `g2.h-FOOT_H`。`chain-probe` 24→**30 条** ✓；code-test 1453 ✓（他会话已把 `#walkStop.show` 登记进展开块名单，别删）。三端 build `ec459f93ac`（web 线上 MATCH / APK 同源 / wxgame UPLOAD_OK+PREVIEW_OK），commit `2a0f1f9` | 12:5x | js/{main,render}.js / css/style.css / index.html / tools/chain-probe.js / wechat/wxgame/{bundle,src/main-entry} / publish/{js,css,index,version} / PROGRESS.md / .workbuddy/memory（**未碰** js/{data,story,engine,view}.js 他会话正在改的部分、assets、android 源码） |
 | 自动@12-11 12:0x | [已收·全力·~25 分钟·三端已发] **连续寻路补三件（用户「可以全做」）**：①目标格上的账 `chainTag()`（几场 / 约掉多少血 / 第几场打不过，`render.js` 小药丸，随预览收）；②中断后 8 秒同颗按钮变「接着走」（`resumeGoal`，`walkAlong/enterFloor/showDeath` 清）；③第三课 `pad1`：圆盘只亮一个方向时点明「这一格只有一条路」。`chain-probe` 17→**24 条** ✓；code-test 1445 ✓ / engine-test ✓ / map-smoke ✓ / render-smoke ✓。三端 build `01cbb74d53`（web 线上 MATCH / APK 14.98MB 同源 / wxgame v0.5.5 UPLOAD_OK+PREVIEW_OK），commit `ced681f` | 12:1x | js/{main,render,story,touch}.js / css/style.css / index.html / tools/chain-probe.js / wechat/wxgame/{bundle,game.json,_gen-ver} / publish/{js,css,index,version} / PROGRESS.md / .workbuddy/memory（**未碰** js/data.js（他会话 12:04 前仍在改）、assets、android 源码） |
@@ -2784,6 +2785,17 @@
 ---
 
 - [x] **锁环名字自带叙事，但和图鉴一样无处可读（2026-11-28 02:1x 发现 → 23:38 加练·叙事收口）**：遗物那族已有 `STORY.relicNote`，锁环仍是带典故的名字 + 一行纯数值。本轮补 `STORY.ringNote` **40 条**（不是当时估的「十六枚」——`D.rings` 现为 40 枚，按实际逐枚写），`main.js` 加 `ringNoteOf(id)`（不做兜底句：缺句就少一行，好过显示模板），`showColDetail` 改成两族同一条 `.cd-lore`。闸门：code-test 6 项（40 枚全有句 / 无野键 / ≤64 字 / **开头四字唯一** = 防「环上…」模板句 / 不照抄 desc）+ ui-test 1 项（点已获得锁环卡，详情条真有那句）。
+
+- [ ] **百分比回血的「生命」是个玩家看不见的底数（2026-12-11 20:0x 加练·叙事发现 · 中）**：
+  12-11 取消生命上限后，`maxHp` 降级成「血条参考值」，而按比例回血仍全读它——慈悲之誓「每上一层回复 7% 生命」（`engine.js:1166`）、
+  无名之誓「回复 25% 生命」（`engine.js:2068`）、灯芯 2%/层（`engine.js:2077`，但有 ≥4 的底）。而 **`maxHp` 全仓零显示**：
+  HUD 只写 `hpText = ${hp}`（`main.js:2149`/`:2202` 注释明说「HUD 只报当前血量」），`js/view.js` 里也没有任何一处吐 `maxHp`。
+  ⇒ 玩家眼前只有「血 200」，卡上说回 25%，他算的是 50，实际给的是 `0.25 × maxHp`（参考血 60 时 = 15）。
+  ｜复现：立无名誓、把血叠到远高于参考血量后倒一位锁匠 ｜ 影响：错值/公理①（自己算不出来）——这是「读数是谎」的第三形态
+  （前两类：价格 12-04、步长与层号 12-11）｜优先级：中。**改法三条，需与数值收口一起拍板**：
+  ①卡面写绝对数（按该塔起始参考血现算，像 `shopStep` 那样零抄件）；②HUD 血条长按/点开露出「参考血量」；
+  ③引擎改按当前 hp 算——**别选这条**，12-11 已实测正反馈能把终局血推爆（`PROGRESS` 19:3x ④）。
+  另一条同源但更小：`engine.js:2063` 注释还写着「攻防 +2、生命 +200」（旧尺度抄件），实现是 `ol.atk/def=1`、`ol.maxHp=3`。
 
 ## 二、待决策区
 
@@ -7714,6 +7726,7 @@ H5 侧恒不执行的死路（浏览器里 `window.wx` 为 undefined），玩法
 
 **待办**
 - [ ] 小游戏首屏不画 `brokenSaveHint`（含「旧数值版本」那句）| 复现：小游戏里带 12-03 前旧档 → 主按钮直接变「开始游戏」，无任何解释 | 影响：进度像是凭空消失 | 优先级：中（改法：`paintTitle` 在按钮下加一行，读 `#brokenSaveHint` 的 `textContent`，`hidden` 跳过，320 折行沿用现有 `wrapText`）
+  - **2026-12-11 20:0x 复核：仍开，且 17:0x 那句「列进 extra 表 ⇒ 可结案」是假结案**——`main-entry.js:15` 的 extra 表只保证 shim 里 `$('brokenSaveHint')` 不返回 null（元素存在），`paintTitle`（同文件 :608）从头到尾没读过它；`grep -n brokenSaveHint wechat/wxgame/src/main-entry.js` 只命中 13/15 两行注释与表项。缺的仍是「画一行字」这件事本身。
 
 ═══ 2026-12-11 13:1x · 自动轮（谨慎 · 加练游戏性（数值诊断）· 零运行时改动、零部署 · ~20 分钟）═══
 - **模式（谨慎）**：`tools/shot.html` 13:07:38 还在写、`tools/{sim,ui-test,trail-check,wxgame-selftest}.js|html`、`wechat/wxgame/src/{main-entry,dom-shim}.js` 都是他会话未提交改动，
@@ -7981,3 +7994,39 @@ H5 侧恒不执行的死路（浏览器里 `window.wx` 为 undefined），玩法
   新纪律：**动 `D.shop` 的任何 `step/atk/def/hp` 字段，当轮就要查叙事里有没有写死的同族数字**（`shopStep` 已把它
   变成零抄件，改价改步长不会再骗人）。下一变体顺位：3 收敛（15:0x）。
 - 闸门未跑（只读，且上段刚跑过 1477/check/engine-test 全绿），进程零残留（只跑 `grep`/`sed`）。
+
+## 12-11 20:0x 自动轮（**谨慎** · 实测约 6 分钟 · 单段 · 零运行时改动、零部署 · 加练 叙事 + 变体 3 收敛）
+
+- 判定：开轮 20:00，`js/data.js` **19:59:59**（开轮前 35 秒还在写）/ `main.js` 19:56 / `engine.js` 19:53 / `view.js` 19:48 /
+  `story.js` 19:43 / `css/style.css` + `tools/{sim,engine-test,ui-check}.js` + `wechat/wxgame/bundle.js` 全在 `M` 列
+  ⇒ 他会话正在做**数值尺度与难度收口**（19:3x 那条「终局血 4292、基准 58.4% 失效」的后续）。**谨慎**：`js/`、`css/`、`tools/`、`wechat/` 一行没碰。
+- **加练 叙事（四向 美术→社交→叙事）主活：百分比回血的「生命」是个玩家看不见的底数。**
+  取消生命上限之后，`maxHp` 只剩「血条参考值」，但按比例回血三处仍全读它：慈悲之誓 7%（`engine.js:1166`）/
+  无名之誓 25%（`engine.js:2068`）/ 灯芯 2%·层（`:2077`，有 ≥4 的底）。而 **`maxHp` 全仓零显示**——
+  HUD 只写 `${hp}`（`main.js:2149`/`:2202` 的注释就是「HUD 只报当前血量」），`js/view.js` 里没有任何一处吐 `maxHp`
+  ⇒ 玩家眼前只有「血 200」，卡上说「回复 25% 生命」，他算出 50，实际给的是 `0.25 × 参考血 60 = 15`。
+  这是「读数是谎」的第三形态（价格 12-04、步长与层号 12-11），正踩公理①（自己能算出来）。改法三条已写进待办，
+  **要改引擎口径的话必须跟数值收口一起拍板**（按当前 hp 算会正反馈，19:3x 实测推到 4200+）。
+- **正向结论（也记账）**：①七条誓约的 `desc` 与数据字段逐条对得上（利刃 1.1/+10%、重压 1.2/+20%、慈悲 0.07/7%、
+  苦行 1.4·0.75/+40%·−25%、铁壁 0.88/−12%、贪婪 1.5/+50%、无名 1/1/3/25%）——12-11 改「生命 ±N」时卡面跟上了；
+  ②全仓 51 处「上限」逐条看过，**玩家可见文本零残留**（剩下的全是注释、内部闸门术语、每日广告闸、渲染点上限这类）；
+  ③`code-test:5133` 已经钉着「无名卡面说明与 onLock 同源」，这条不是零闸门。
+- **变体 3 收敛（上次 15:0x，隔 5 轮）——本轮只做减法 + 纠一条假结案**：台账 `- [ ]` **82 条**（优先级标签：中 45 / 低 62 / 阻断 0）。
+  **纠偏**：17:0x 结的「小游戏首屏不画 `brokenSaveHint` 可结案」是**假结案**——`main-entry.js:15` 的 extra 表只保证 shim 里
+  `$('brokenSaveHint')` 不为 null（元素存在），`paintTitle`（同文件 :608）从头到尾没读过它，
+  `grep -n brokenSaveHint wechat/wxgame/src/main-entry.js` 只命中 13/15 两行 ⇒ 缺的仍是「画一行字」，待办**退回开启**并写明缘由。
+  新增 1 条（百分比回血底数），净额 82→83。
+- **打磨**（维度＝文案与代码行为一致）：发现 **2 类 3 处**（彼此同源：25% / 7% / 灯芯 2% 的底数不可见；注释里「攻防 +2、生命 +200」是旧尺度抄件）
+  ／修 **0**（`js/`、`wechat/` 都在他手上）／留待办 **2**。
+- **收尾自审八项**：①回归：零运行时改动；`check` 只读跑在他半成品上 **✓**（地图/货架/光暗/闸门自检全过），
+  `code-test`/`sim`/`engine-test` 本身就在他 `M` 列里，读数不作判据故未跑。②边界：`(s.maxHp || s.hp)` 这种兜底在 `maxHp=0` 时
+  会退化成「按当前血」，不会 NaN（已核两处）；`healPct` 若给 0 则不回血，`Math.round` 保留整数口径。③逻辑六问：
+  无代码改动；「同一阈值多处硬编码」这一问正是本轮发现——百分比口径三处各读一次 `maxHp`，**同源不算第二份实现**，但底数不露给玩家＝第三形态。
+  ④残留：只跑 `grep`/`sed`/`node tools/check.js`，零临时脚本、零端口、零进程（他开着的 serve 一律没动）。
+  ⑤代码质量：记两条注释抄件（`engine.js:2063` / `sim.js:621` 仍写「攻防 +2、生命 +200」，实现是 +1/+1/+3）。
+  ⑥上轮自动改动复核：19:0x 的两端（APK `b85217acc9` / wxgame 0.5.17）仍成立；19:3x 用户改那批的
+  **小游戏上传两次失败（TLS）+ push 待补推**属他会话的账，我不代推（不是我的提交）。⑦文案与代码一致＝本轮主活。⑧引导四问：
+  本轮不新增角色/台词，发现的是「卡面数字说不清」，归属早就在（誓约卡、精灵）。
+- 薄弱层：**读数的底数没露出来**（交付面一致性之后第二面：数字本身对了，但玩家缺一个能除的数）。
+- 下轮：**全力**（树干净且他会话收工时）首项＝小游戏首屏补 `brokenSaveHint` 一行（改法在待办里，含 320 折行）；
+  次项＝百分比回血卡面改绝对数（等数值收口拍板）；加练 **游戏性**（四向 叙事→游戏性）；变体最久＝**4 自检**（17:0x）/ **6 节奏**（16:0x）。
