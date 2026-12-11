@@ -167,6 +167,27 @@ const getJSON = (u) => new Promise((res, rej) => {
     const d = await pos();
     chk('第二段走位（挑最远可达格）', JSON.stringify(c) !== JSON.stringify(d), `${JSON.stringify(c)} → ${JSON.stringify(d)}`);
 
+    // ---- 3b. 对白层残留 show 时，点格子仍要能走（真机「点了不走」的根因回归）----
+    const e0 = await pos();
+    await E(`(function(){var d=window.__DOMSHIM__.document.getElementById('dialogOverlay');d.classList.add('show');return 1})()`);
+    const dst = await S(`(function(){
+      var s=Engine.state(), rows=GAME_DATA.floors[s.floor].map, best=null, bd=0;
+      for(var y=0;y<rows.length;y++)for(var x=0;x<rows[y].length;x++){
+        var p=null; try{ p=Engine.pathTo(x,y); }catch(e){}
+        var n = p ? (p.path?p.path.length:(p.length||0)) : 0;
+        if(n>bd){ bd=n; best=[x,y] }
+      }
+      return best;
+    })()`);
+    if (dst) {
+      const dxy = await S(`(function(){var r=window.__DOMSHIM__.document.getElementById('game')._rect;return [r.left+((${dst[0]}+0.5)*r.w/13), r.top+((${dst[1]}+0.5)*r.h/13)]})()`);
+      if (dxy) { await tap(dxy[0], dxy[1]); }
+      await sleep(1700);
+      await clearDialogs();
+    }
+    const e1 = await pos();
+    chk('对白层残留时点格仍能走（自愈）', JSON.stringify(e0) !== JSON.stringify(e1), `${JSON.stringify(e0)} → ${JSON.stringify(e1)}`);
+
     if (!QUICK) {
       // ---- 4. HUD 数值与引擎一致 ----
       const hud = await S(`(function(){

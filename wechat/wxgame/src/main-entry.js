@@ -168,6 +168,7 @@ function touchListCs(tl) { return (tl || []).map((t) => ({ clientX: t.clientX ??
 let _lastTap = '';
 let _curOverlay = '';
 let _tapMiss = 0;
+let _dlgIdleAt = 0;   // 对白层「挂着 show 但没内容」的起始时刻
 // 探针：把 UI 内部状态暴露出来（真机排查时同一条信息也画在左下角）
 globalThis.__TM_UI_STATE__ = () => ({
   cur: _curOverlay, tap: _lastTap, miss: _tapMiss,
@@ -378,6 +379,19 @@ wx.onTouchEnd((ev) => {
   const t = (ev.changedTouches && ev.changedTouches[0]) || (ev.touches && ev.touches[0]);
   if (!t) return;
   const x = t.clientX ?? t.x, y = t.clientY ?? t.y;
+  // 点下去的这一刻就自愈：对白层残留 show 但没内容 ⇒ 先摘掉，这一下点击直接落到棋盘上，
+  // 玩家不用「点一次没反应、再点一次才走」。
+  try {
+    if (overlayShown('dialogOverlay')) {
+      const typingNow = !!(g.__tm && __tm.typingInfo && __tm.typingInfo());
+      if (!typingNow) {
+        const de = _ov('dialogOverlay');
+        if (de && de.classList) de.classList.remove('show');
+        _dlgIdleAt = 0;
+      }
+    }
+  } catch (e) {}
+
   // 自绘选卡：没有浮层但要选誓约（真机 openVow 抛错时的兜底路径）
   if (_forceVow) {
     const list = _selfVowPick || [];
@@ -1258,7 +1272,7 @@ let _bakedCur = null;
 // 版本号由 build.js 的 define 注入（require JSON 在小游戏打包里没生效过，别再走那条路）
 // 版本号直接写字面量：试过 require JSON / define 注入，前者在插件管线里不生效、
 // 后者被 esbuild 当成 '' 干掉。这个值要和 upload-game.js 的 version 手动对齐。
-const WX_VER = '0.5.4';
+const WX_VER = '0.5.5';
 globalThis.__TM_VER_MARK__ = 'TMVERMARK-' + WX_VER;
 let SCREENS = {};
 let SCENE_MAP = {};
@@ -2317,6 +2331,22 @@ function startFrameLoop() {
         if (s0 && (s0.x !== _walkGoal.x || s0.y !== _walkGoal.y)) { startWalkWx(_walkGoal.x, _walkGoal.y); }
         else { _walkGoal = null; }
       }
+
+      // 对白层自愈：残留 show 会让 walkAlong 第一步就停（真机「点了不走/只走一步」的元凶之一）。
+      // 判定：show 挂着但 typing 为空，持续 400ms ⇒ 摘掉。
+      try {
+        if (overlayShown('dialogOverlay')) {
+          const typingNow = !!(g.__tm && __tm.typingInfo && __tm.typingInfo());
+          if (!typingNow) {
+            if (!_dlgIdleAt) _dlgIdleAt = nowMs;
+            else if (nowMs - _dlgIdleAt > 400) {
+              const de = _ov('dialogOverlay');
+              if (de && de.classList) { de.classList.remove('show'); }
+              _dlgIdleAt = 0;
+            }
+          } else { _dlgIdleAt = 0; }
+        } else { _dlgIdleAt = 0; }
+      } catch (e) {}
 
       // 自绘选卡优先于一切（它出现就意味着「正常路径已经断了」）
       if (_forceVow) {
