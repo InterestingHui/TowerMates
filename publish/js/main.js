@@ -4396,9 +4396,17 @@
       fx: {
         price: (item) => Engine.priceOf(item),
         listPrice: (item) => Engine.priceOf(item, { noDeal: true }),
-        owned: (item) => !!((item.codex && s.flags.codex) || (item.relic && Engine.hasRelic(item.relic))
+        owned: (item) => !!((item.codex && s.flags.codex)
+          // 能叠的遗物买过也照样上架（再买＝再叠一层），只有不可叠的才算「已拥有」
+          || (item.relic && Engine.hasRelic(item.relic) && !D.relics[item.relic].stack)
           || (item.block && s.flags.hasBlock) || (item.heartShard && s.flags.heartShard)),
-        relicDesc: (id) => D.relics[id].desc,
+        isStack: (item) => !!(item.relic && D.relics[item.relic] && D.relics[item.relic].stack),
+        relicCount: (id) => Engine.relicCount(id),
+        relicDesc: (id) => {
+          const n = Engine.relicCount(id);
+          const d = D.relics[id].desc;
+          return n > 1 ? `${d}（已 ${n} 层）` : d;
+        },
         // 药水回复量有干粮之环 ×1.3：货架上的数字必须走引擎同一个出口
         potionHeal: (n) => Engine.potionHeal(n),
         forbidsBlock: () => false,   // 2026-11-26 起没有禁挡誓约；商店的置灰分支保留给后续规则扩

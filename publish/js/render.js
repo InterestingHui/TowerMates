@@ -893,6 +893,8 @@
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.globalAlpha = 0.85;
+    // 门角那把小钥匙是**门**的纹样，不是地上的钥匙：红门仍用 🗝️（换 🔑 会读成黄门）。
+    // 地上的红钥匙走 drawKey（见 drawItem），两处不相干，别一起改。
     ctx.fillText(ch === 'y' ? '🔑' : '🗝️', px + TILE * 0.5, py + TILE * 0.78);
     ctx.globalAlpha = 1;
   }
@@ -914,6 +916,49 @@
     ctx.fillText(up ? '▲' : '▼', px + TILE * 0.5, py + TILE * 0.2);
   }
 
+  // 钥匙（2026-12-11 用户「红钥匙在地图上的图标还是没变」）。
+  // 病根：渲染层对 'L' 硬编码了 `🗝️`，而 data.js 在 12-08 早把 emoji 改成了 🔑
+  // —— **数据改了、渲染没跟上**，地图上那把一直是黑铜色旧钥匙；emoji 本身也染不成红。
+  // 现在两把钥匙都画矢量（与宝石 / 盾谱同一套思路：颜色和形状自己会说话）：
+  // 同一个造型、只差配色，玩家一眼读出「同一种东西的两个颜色」。
+  function drawKey(px, py, bob, red) {
+    const hi = red ? '#ffc2c2' : '#ffe9b8';
+    const mid = red ? '#e04b4b' : '#e8c46a';
+    const lo = red ? '#5e1010' : '#6a4a08';
+    const L = TILE * 0.33;
+    ctx.save();
+    ctx.translate(px + TILE * 0.5, py + TILE * 0.5 + bob);
+    // -38°：环落左上、齿朝右下，读起来像真钥匙；-45° 会让齿竖成一根旗杆
+    ctx.rotate(-Math.PI * 0.21);
+    ctx.lineCap = 'round';
+    // 杆：暗底压一圈，再压一道亮面，30px 格上仍有实体感
+    ctx.strokeStyle = lo;
+    ctx.lineWidth = TILE * 0.085;
+    ctx.beginPath(); ctx.moveTo(-L * 0.28, 0); ctx.lineTo(L * 0.62, 0); ctx.stroke();
+    ctx.strokeStyle = mid;
+    ctx.lineWidth = TILE * 0.052;
+    ctx.beginPath(); ctx.moveTo(-L * 0.26, -TILE * 0.009); ctx.lineTo(L * 0.59, -TILE * 0.009); ctx.stroke();
+    // 钥匙环（比杆粗一档：一眼先看到"环"，确认这是钥匙而不是钉子）
+    ctx.strokeStyle = lo;
+    ctx.lineWidth = TILE * 0.078;
+    ctx.beginPath(); ctx.arc(-L * 0.44, 0, TILE * 0.118, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = mid;
+    ctx.lineWidth = TILE * 0.05;
+    ctx.beginPath(); ctx.arc(-L * 0.44, 0, TILE * 0.118, 0, Math.PI * 2); ctx.stroke();
+    // 左上受光：只勾一段弧，不整圈发亮（整圈会读成「一个环」，不是钥匙）
+    ctx.strokeStyle = hi;
+    ctx.lineWidth = TILE * 0.022;
+    ctx.beginPath(); ctx.arc(-L * 0.44, 0, TILE * 0.118, Math.PI * 1.10, Math.PI * 1.92); ctx.stroke();
+    // 齿：两条，长短错开；都从杆心往外长，旋转后不会压到邻格
+    ctx.strokeStyle = lo;
+    ctx.lineWidth = TILE * 0.052;
+    ctx.beginPath();
+    ctx.moveTo(L * 0.36, 0); ctx.lineTo(L * 0.36, TILE * 0.13);
+    ctx.moveTo(L * 0.58, 0); ctx.lineTo(L * 0.58, TILE * 0.16);
+    ctx.stroke();
+    ctx.restore();
+  }
+
   function drawItem(ch, px, py, t) {
     const it = D.items[ch];
     const bob = Math.sin(t / 520 + px * 0.07 + py * 0.05) * TILE * 0.035;
@@ -927,6 +972,12 @@
     if (ch === 'l') { drawGem(px, py, bob, t, '#cfe6ff', '#3a6fd8', '#102a6e', 'rgba(80,140,255,0.20)'); return; }
     if (ch === 'j') { drawBook(px, py, bob, false); return; }
     if (ch === 'v') { drawBook(px, py, bob, true); return; }
+    // 两把钥匙：同一个造型，金黄 / 玫红。雾也跟着换色，暗地板上先被看见再被认出。
+    if (ch === 'k' || ch === 'L') {
+      itemHaze(px, py, ch === 'L' ? 'rgba(255,70,70,0.22)' : 'rgba(255,214,120,0.15)');
+      drawKey(px, py, bob, ch === 'L');
+      return;
+    }
     const isRelic = it && it.type === 'relic';
     if (it && it.type === 'hp') itemHaze(px, py, 'rgba(111,227,160,0.15)');
     else if (it && (it.type === 'atk' || it.type === 'both')) itemHaze(px, py, 'rgba(255,120,110,0.14)');
@@ -935,7 +986,9 @@
     else if (ch === '$' || (it && it.type === 'gold')) itemHaze(px, py, 'rgba(255,200,90,0.14)');
     else if (isRelic) itemHaze(px, py, 'rgba(255,210,120,0.16)');
     else if (it && it.type === 'story') itemHaze(px, py, 'rgba(220,210,180,0.12)');
-    drawEmoji(ch === '$' ? '💰' : ch === 'k' ? '🔑' : ch === 'L' ? '🗝️' : it ? it.emoji : '❓', px, py + bob, isRelic ? 0.62 : 0.58);
+    // 钥匙在上面已经走矢量分支（drawKey），这里不再兜 emoji —— 那段 '🗝️' 正是
+    // 「红钥匙一直是黑钥匙」的病根，别再写回来。
+    drawEmoji(ch === '$' ? '💰' : it ? it.emoji : '❓', px, py + bob, isRelic ? 0.62 : 0.58);
     if (isRelic) {
       // 遗物：外圈金环，一眼可辨
       ctx.strokeStyle = 'rgba(255,225,150,0.5)';
@@ -1908,37 +1961,51 @@
   //   ② **石肤**：只有「你的攻破不了它的防」这一条相对判据——out ≤ 0 时描边换冷灰白、
   //      底光熄灭。这是唯一「撞上去必亏」的绝对死路，值得单独一个信号；其余档位一律不标，
   //      免得上层一升级满屏变红，那等于没标。
-  // 体量档按**当层实际血**分（同一种怪在不同塔有 TOWER_TUNING，要用 monAt 后的值）。
-  // 阈值取的是全塔怪的血量分布——8 / 40 / 120 三刀切出四档，
-  // 每一刀都落在明显空档里，所以同一层的怪通常跨 2~3 档，一眼就有层次。
-  // （12-11 数值重做后实际分布 4~630，四档 10/16/11/10 只；顶档在晚期层会饱和——
-  //   44 层 260/420/560 三只同档，见待办「第 4 档该不该再切一刀」。这段数字别再手抄，量具在 code-test。）
+  // 体量档（2026-12-11 二次改，用户：「一个瘦哥布林，一个胖哥布林不就好了……后面很难看得出来相对强弱差距」）。
+  // 两条都是上一版做错的：
+  //   ① 分档用**绝对血量阈值**（8/40/120）——第 1 层全是 2~8 血，整层挤在最低档；
+  //      后期大半怪都在 40~120 里，又挤在中间档。两头都没有对比，等于没分。
+  //   ② 档位只做**等比缩放**——同一只怪放大 5%，形状没变，读不出「这只更能打」。
   //
-  // 原则：**只强化强的，不弱化弱的**。弱怪就是原来的样子（玩家熟悉的那套观感），
-  // 硬茬靠「更大、边更厚更亮、背后点一盏灯」从画面里顶出来。
-  // 试过把杂鱼压暗/半透明——读成「幽灵/可穿过」，还和玩家残影的语言打架，撤了。
-  const HP_TIERS = [8, 40, 120];
-  const TIER_GROW = [1.00, 1.05, 1.12, 1.22];
-  const TIER_GLOW = [0.14, 0.19, 0.26, 0.34];              // 脚下那盏灯
-  const TIER_RIM = [0.90, 1.30, 1.90, 2.60];               // 亮边粗细：黑得发亮也是「重」的读法
-  const TIER_RIM_A = [0.82, 0.92, 1.00, 1.00];             // 亮边亮度
-  const TIER_BACK = [0, 0.08, 0.20, 0.46];                 // 背后那团光：扫视最先抓到的东西
-  const TIER_SHADOW = [0.26, 0.29, 0.34, 0.40];            // 接地影的半径：越重压得越开
-  const TIER_SHADOW_A = [0.34, 0.40, 0.47, 0.56];          // 接地影的浓度
-  function hpTier(hp) {
-    let i = 0;
-    while (i < HP_TIERS.length && hp > HP_TIERS[i]) i++;
-    return i;
+  // 现在：**按当层怪的原始血量做三分位**（同一层里最弱的 1/3 瘦、中间正常、最强的 1/3 壮），
+  // 尺寸改成**非等比**——瘦档窄而高、壮档宽而矮（字面意义上的「瘦哥布林 / 胖哥布林」）。
+  // 分位表取 `D.floors[floor].map`（初始地图）而不是 `state.maps`：否则打死一只、剩下的
+  // 名次前移，玩家会看见怪当场变胖变瘦。
+  //
+  // 为什么这不是隐藏系数：档位 = 「按血量在本层排第几」，玩家照镜子把每只的血一比就能验证。
+  // 原则仍是**只强化强的、不弱化弱的**（弱怪不压暗、不半透明——试过，读成幽灵，撤了）。
+  const TIER_KX = [0.74, 1.00, 1.30];     // 宽：瘦 → 标准 → 壮
+  const TIER_KY = [1.18, 1.00, 0.86];     // 高：瘦高个 ↔ 矮壮个
+  const TIER_GROW = [0.93, 1.00, 1.11];   // 总体：瘦档略小、壮档略大，和胖瘦同向叠加
+  const TIER_GLOW = [0.12, 0.18, 0.30];   // 脚下那盏灯
+  const TIER_RIM = [0.85, 1.30, 2.10];    // 亮边粗细：黑得发亮也是「重」的读法
+  const TIER_RIM_A = [0.80, 0.95, 1.00];  // 亮边亮度
+  const TIER_BACK = [0, 0.10, 0.34];      // 背后那团光：扫视最先抓到的东西
+  const TIER_SHADOW = [0.26, 0.31, 0.38]; // 接地影的半径：越重压得越开
+  const TIER_SHADOW_A = [0.34, 0.43, 0.55]; // 接地影的浓度
+  // 按 hp 值的三分位切档。同一种怪在同一层 hp 相同 ⇒ 必然同档（不会一只胖一只瘦）。
+  // 唯一值只有一种时没法排，退回中档（不假装分得出强弱）。
+  function tierCuts(hps) {
+    const uniq = Array.from(new Set(hps)).sort((a, b) => a - b);
+    if (uniq.length < 2) return null;
+    return [
+      uniq[Math.floor((uniq.length - 1) / 3)],
+      uniq[Math.floor((uniq.length - 1) * 2 / 3)],
+    ];
+  }
+  function tierOfHp(hp, cuts) {
+    if (!cuts) return 1;
+    return hp <= cuts[0] ? 0 : hp <= cuts[1] ? 1 : 2;
   }
   // 打不动的冷灰：铁灰不是「另一种族色」，是「这里没有活物在呼吸」的读法
   const THREAT_WALL_L = ['#c8d2e0', 'rgba(200,210,224,'];
   // 当前正在画的这只怪的危险度（默认 = 图鉴/预览档，按中档画）。
   // 由实体层逐格设置，drawMinion / drawMinionBmp 读取；别在别处依赖它。
   let curWall = false;      // 这一只现在破不了防
-  let curTier = 0;          // 它的体量档（0..3；缺表时按基准档画，绝不给怪凭空放大）
+  let curTier = 1;          // 它的体量档（0 瘦 / 1 标准 / 2 壮；缺表时按标准画）
   let threatNow = null;     // 当前层的表（键 = y*COLS+x → {t,w}），与窥探徽记共用一次遍历
 
-  // 当前层的表。体量档取 monAt 后的血（同一种怪在不同塔数值不同）；「打不动」只判
+  // 当前层的表。体量档按**初始地图**的本层血量三分位（见上方注释）；「打不动」只判
   // out ≤ 0（与 predictBase 同一条判据），不算承伤——承伤是玩家的账，图标不该替他算。
   let threatKey = '';
   function computeThreats(state) {
@@ -1953,6 +2020,21 @@
       if (key === threatKey && threatNow) return threatNow;
       const map = state.maps[state.floor];
       if (!map) return out;
+      // 分位表取初始地图：state.maps 会随击杀变空，拿它算会让剩下的怪当场改档
+      const orig = (D.floors[state.floor] && D.floors[state.floor].map) || map;
+      const hps = [];
+      for (let y = 0; y < ROWS; y++) {
+        const row = orig[y];
+        if (!row) continue;
+        for (let x = 0; x < COLS; x++) {
+          const ch = row[x];
+          const mo = D.monsters[ch];
+          if (!mo || mo.ghost) continue;
+          const om = (D.monAt && D.monAt(ch, state.floor)) || mo;
+          hps.push(om.hp);
+        }
+      }
+      const cuts = tierCuts(hps);
       for (let y = 0; y < ROWS; y++) {
         const row = map[y];
         if (!row) continue;
@@ -1962,7 +2044,7 @@
           if (!m || m.ghost) continue;
           const mm = (D.monAt && D.monAt(ch, state.floor)) || m;
           const pred = window.Engine.predictReal(ch);
-          out.set(y * COLS + x, { t: hpTier(mm.hp), w: !!(pred && pred.damage == null) });
+          out.set(y * COLS + x, { t: tierOfHp(mm.hp, cuts), w: !!(pred && pred.damage == null) });
         }
       }
       threatKey = key;
@@ -2032,7 +2114,8 @@
     // 形状关系（minion-check 的 IoU 口径不变）。
     // 2026-12-11：再叠一层体量档（0.86 / 1.00 / 1.10 / 1.20）——「大个子＝血厚」是不要教学的读法。
     const GROW = 1.24 * TIER_GROW[tier];
-    ctx.scale(s * breathe * GROW * kx, s * breathe * GROW * ky);
+    // 体型：瘦档窄而高、壮档宽而矮（面积基本守恒，读的是「胖瘦」不是「大小」）
+    ctx.scale(s * breathe * GROW * kx * TIER_KX[tier], s * breathe * GROW * ky * TIER_KY[tier]);
     ctx.globalAlpha = (m.ghost ? 0.92 : 1) * dim * (curWall ? 0.82 : 1);
     // ① 亮边底版（2026-11-30 由单层改双层）：外圈宽而淡、内圈亮。
     //    单层硬边 rim 在缩略档读起来像塑料描边；两层才有「光从右上打过来、越往外越散」的衰减。
@@ -2142,7 +2225,7 @@
     ctx.save();
     ctx.translate(cx + P.dx, cy + bob + P.dy);
     if (P.rot) ctx.rotate(P.rot);
-    ctx.scale(P.kx, P.ky);
+    ctx.scale(P.kx * TIER_KX[tier], P.ky * TIER_KY[tier]);
     ctx.globalAlpha = (m.ghost ? 0.92 : 1) * P.dim * (curWall ? 0.82 : 1);
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(img, -size / 2, -size / 2, size, size);
@@ -3452,9 +3535,13 @@
         const pred = window.Engine.predictReal(ch);
         if (!pred) continue;
         if (pred.damage == null) {
-          // 破不了防：窥探之镜也必须说话——显示「还差几点攻击」，别让格子空着
+          // 破不了防：窥探之镜也必须说话——显示「还差几点攻击」，别让格子空着。
+          // 写法必须是「差 N 攻」而不是「攻 +N」（2026-12-11 用户指着锈齿问「攻+6 是什么意思，
+          // 不是该显示掉多少血吗」）：同一块棋盘上捡宝石的飘字就是「攻+1 防+1」，同一个
+          // `攻+N` 长在怪物身上会被读成「打它我能涨 6 攻」。破不了防时也没有「掉多少血」
+          // 可报——每一击都是 0，回合数无穷，它是死局（速查卡里那句话才说全：差 N 攻才能破防）。
           const gap = m.def + 1 - state.atk;
-          drawBadge(x * TILE, y * TILE, '攻 +' + gap, '#ff6b6b');
+          drawBadge(x * TILE, y * TILE, '差' + gap + '攻', '#ff6b6b');
           continue;
         }
         const color = pred.damage === 0 ? '#6fe3a0' : pred.damage >= heroHp * 0.25 ? '#ff6b6b' : '#ffd27d';
@@ -4029,10 +4116,10 @@
         } else if (D.monsters[ch]) {
           const info = threatNow && threatNow.get(y * COLS + x);
           curWall = !!(info && info.w);
-          curTier = info ? info.t : 0;
+          curTier = info ? info.t : 1;
           safeCell(ch, () => drawMonster(ch, px, py, simT));
           curWall = false;
-          curTier = 0;
+          curTier = 1;
         }
         else if (D.items[ch] || ch === '$') safeCell(ch, () => drawItem(ch, px, py, simT));
       }
@@ -4339,7 +4426,7 @@
     const okPaint = paintInto(cv, size, (ss) => {
       iconBackdrop(ss, light);
       const pt = curTier, pw = curWall;
-      curTier = 0; curWall = false;
+      curTier = 1; curWall = false;
       drawMonster(ch, 0, 0, simT);
       curTier = pt; curWall = pw;
     }, show);
@@ -4356,7 +4443,7 @@
           paintInto(cv, size, (ss) => {
             iconBackdrop(ss, light);
             const pt = curTier, pw = curWall;
-            curTier = 0; curWall = false;
+            curTier = 1; curWall = false;
             drawMonster(ch, 0, 0, simT);
             curTier = pt; curWall = pw;
           }, show);

@@ -14,7 +14,7 @@ const project = new ci.Project({
     const result = await ci.upload({
       project,
       version: '0.5.19',
-      desc: '撞秤直接开摊，不再播掌柜首会（上第3层弹商店老板的问题）',
+      desc: '体量档改为层内三分位 + 非等比体型（瘦高个/矮壮个）',
       // ignoreUploadUnusedFiles:false —— 默认会把「代码没直接引用」的图片全裁掉
       // （CG/小人位图是运行时按字符串拼路径加载的，CI 分析不出来，裁掉就整包没图）
       setting: { es6: true, minify: true, ignoreUploadUnusedFiles: false },

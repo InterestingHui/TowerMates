@@ -318,7 +318,7 @@ html.fx-low body.booting #btnContinue .ts-btn-label::before { animation: none; o
 .chip .ico { font-size: var(--fs-tag); opacity: 0.8; }
 .chip b { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
 .chip small { color: var(--muted); font-size: var(--fs-tag); margin-left: 1px; font-variant-numeric: tabular-nums; }
-.chip.hp { flex-direction: column; gap: 2px; padding: 3px 4px; }
+.chip.hp { flex-direction: row; align-items: center; gap: 3px; padding: 3px 5px; }
 .chip.hp b { display: none; }
 
 /* 钥匙 / 遗物 / 锁环 / 徽记四组混排：允许整行换行（满了以后把「徽记组」整体推到第二行），
@@ -367,6 +367,20 @@ html.fx-low body.booting #btnContinue .ts-btn-label::before { animation: none; o
   0% { transform: scale(0.55); box-shadow: 0 0 0 rgba(232, 196, 106, 0); }
   55% { transform: scale(1.18); box-shadow: 0 0 18px rgba(232, 196, 106, 0.6); }
   100% { transform: scale(1); box-shadow: 0 0 10px rgba(232, 196, 106, 0.14); }
+}
+/* 遗物层数角标（2026-12-11 遗物可叠）：chip 只有 20px，第二行字放不下，
+   层数就压在右下角那颗小圆牌上。数字 8px 是 20px 格里还能读清的下限；
+   底色要实（棋盘顶栏半透明会让 8px 白字糊成一团）。 */
+.relic { position: relative; }
+.relic-n {
+  position: absolute; right: -3px; bottom: -3px;
+  min-width: 11px; padding: 0 2px;
+  font-size: 8px; font-weight: 800; line-height: 11px; height: 11px;
+  text-align: center; font-style: normal;
+  color: var(--gold2);
+  background: rgba(18, 14, 9, 0.94);
+  border: 1px solid rgba(185, 143, 53, 0.55);
+  border-radius: 6px;
 }
 
 /* 版本戳（2026-11-29）：玩家报「怎么没更新」时，先让他看一眼这一行——
@@ -2374,38 +2388,37 @@ html.fx-low .bd-shot { animation: sceneIn var(--scene-in) ease-out both; }
 .end-stats small { font-size: var(--fs-tag); color: var(--muted); letter-spacing: 0.2px; }
 
 /* ================= 血条 ================= */
+/* 2026-12-11 用户「现在不是可以无限叠加了吗」：血没有上限，就不该有**槽**——
+   槽这个形状本身在说「还剩多少 / 最多多少」。改成只报当前血量：一个暖红数字，
+   掉血反馈交给数字抖动（.shake）与受击红闪，不再有一条永远填不满的横条。 */
 .hpwrap {
   position: relative;
-  width: 100%;
-  height: 13px;
-  background: rgba(0, 0, 0, 0.48);
-  border-radius: 7px;
-  overflow: hidden;
-  border: 1px solid var(--line-regular);
-}
-.hpbar {
-  height: 100%;
-  width: 100%;
-  background: linear-gradient(90deg, #d94f4f, #ff9b9b);
-  border-radius: 7px;
-  transition: width 0.38s cubic-bezier(0.22, 1, 0.36, 1), background 0.4s;
-}
-.hpwrap.low .hpbar { background: linear-gradient(90deg, #a81f28, #e2555f); animation: hpPulse 1.1s infinite; }
-@keyframes hpPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
-.hptext {
-  position: absolute;
-  inset: 0;
-  display: flex;
+  width: auto;
+  height: auto;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  overflow: visible;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
+  min-width: 20px;
+}
+.hpbar, .hpghost { display: none; }
+.hpwrap.low .hptext { color: #ff5a5a; animation: hpPulse 1.1s infinite; }
+@keyframes hpPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+.hptext {
+  position: static;
+  inset: auto;
+  display: block;
   font-size: var(--fs-tag);
   font-weight: 700;
-  color: #fff;
+  color: #ff9b9b;
   letter-spacing: -0.2px;
-  overflow: hidden;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
   line-height: 1;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 .hpwrap.shake { animation: hpShake 0.34s ease-out; }
 @keyframes hpShake {
@@ -2618,6 +2631,16 @@ body.at-start #bottom { visibility: hidden; }
 .altar-card .ac-emoji { font-size: 28px; filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.6)); }
 .altar-card .ac-name { font-size: var(--fs-aux); font-weight: 700; color: var(--gold); letter-spacing: 0.5px; }
 .altar-card .ac-desc { font-size: var(--fs-tag); line-height: 1.6; color: var(--muted); }
+/* 已有层数（2026-12-11 遗物可叠）：同一张堆能拿第二次，卡面必须说清「这是第几层」，
+   否则三选一读起来和三件新货没有分别。 */
+.altar-card .ac-have {
+  align-self: flex-start;
+  font-size: var(--fs-tag); font-weight: 700;
+  color: var(--gold2);
+  padding: 1px 7px; border-radius: 999px;
+  background: rgba(185, 143, 53, 0.16);
+  border: 1px solid rgba(185, 143, 53, 0.45);
+}
 /* 拿起：被选中的卡片向上提起并收光，没选中的两张沉暗退后，然后再整体收面板 */
 .altar-card.picking {
   transform: translateY(-14px) scale(1.08);
@@ -3025,7 +3048,7 @@ body.at-start #bottom { visibility: hidden; }
      信息一条不丢——红血条仍是红的、高亮圈仍亮着、光圈仍有一层底色，只是不再"动"。
      一次性进场（popIn（--pop-in / --pop-in-ceremony）/ fadeIn / 战斗伤害飘字）保留：那是在交代"刚才发生了什么"，
      不是持续干扰；砍掉它反而会让结算、升级这些节点变成无声跳变。 */
-  .g-ico, .coach-spot, .dlg-cue, .pt-aura, .pt-img, .pt-svg, .hpwrap.low .hpbar { animation: none; }
+  .g-ico, .coach-spot, .dlg-cue, .pt-aura, .pt-img, .pt-svg, .hpwrap.low .hpbar, .hpwrap.low .hptext { animation: none; }
   /* 锁卡那一下抖动：位移正是减动效要拿掉的东西，但不能连回执一起拿掉（否则又变回「点了没反应」）——
      换成 0.32 秒的红边（类由 JS 定时摘，和抖动同寿）。
      选择器多一个 `html`：这段媒体查询写在 `.tw-card.deny` 基础规则**之前**（塔群那一节在更后面），
@@ -3041,7 +3064,7 @@ body.at-start #bottom { visibility: hidden; }
 }
 /* 同上：游戏内开关那一份（名单与上面媒体查询逐项相同，code-test 现算比对）。 */
 html.fx-low .g-ico, html.fx-low .coach-spot, html.fx-low .dlg-cue, html.fx-low .pt-aura,
-html.fx-low .pt-img, html.fx-low .pt-svg, html.fx-low .hpwrap.low .hpbar { animation: none; }
+html.fx-low .pt-img, html.fx-low .pt-svg, html.fx-low .hpwrap.low .hpbar, html.fx-low .hpwrap.low .hptext { animation: none; }
 html.fx-low .tw-card.deny { animation: none; border-color: rgba(226, 106, 106, 0.72); }
 html.fx-low .end-sign.write > span, html.fx-low .end-sign.write > span::after { animation: none; }
 
