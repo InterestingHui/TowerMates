@@ -46,6 +46,7 @@ function run(title, args, opts) {
   if (!up.ok) { run('上传（重试）', ['wechat/ci/upload-game.js'], { tail: 2 }); }
   let pv = run('生成预览码', ['wechat/ci/preview.js'], { tail: 2 });
   if (!pv.ok) { pv = run('生成预览码（重试）', ['wechat/ci/preview.js'], { tail: 2 }); }
+  if (!pv.ok) { console.error('\n[ship] 预览码生成失败（网络/接口），包已上传但没码；稍后单独跑 preview.js'); process.exit(1); }
 
   const ver = (() => { try { return JSON.parse(fs.readFileSync(path.join(ROOT, 'wechat/wxgame/version.json'), 'utf8')).v; } catch (e) { return '?'; } })();
   console.log(`\n[ship] 完成 · 版本 ${ver} · 预览码 ${path.join('wechat/ci/preview-qr.png')}`);

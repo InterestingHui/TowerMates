@@ -16,6 +16,10 @@ const http = require('http');
 const { spawn } = require('child_process');
 
 const ROOT = path.resolve(__dirname, '..');
+// 2026-12-11：--only=cfgOverlay —— 只重拍指定那几屏（改了一屏的表单行时用）。
+// 其余屏的底图与坐标原样保留（下面读旧表时会 merge 回去），不会连带把 20 多屏全换掉。
+const ONLY = (process.argv.find((a) => a.indexOf('--only=') === 0) || '').slice(7)
+  .split(',').map((s) => s.trim()).filter(Boolean);
 const PKG = path.join(ROOT, 'wechat/wxgame');
 const OUT = path.join(PKG, 'pkg/ui2');
 
@@ -31,14 +35,15 @@ const SCREENS = [
   { id: 'boardOverlay', open: '__tm.openBoard()' },
   { id: 'shopOverlay', open: '__tm.openShop()', needsRun: true, hide: ['shopList', 'shopDeal', 'shopFarm', 'shopAdSlot', 'shopGold', 'shopTitle'] },
   { id: 'gateOverlay', open: '__tm.openGate && __tm.openGate()', needsRun: true },
-  { id: 'codexOverlay', open: '__tm.openCodex()', needsRun: true, hide: ['codexList'] },
+  // 图鉴要 s.flags.codex 才画（否则 openCodex 直接 return，拍出来是空框）
+  { id: 'codexOverlay', open: '(function(){var s=Engine.state();if(s)s.flags.codex=true;__tm.openCodex()})()', needsRun: true },
   { id: 'eventOverlay', open: '__tm.openEvent(GAME_DATA.events[0].id)', needsRun: true },
   { id: 'heartOverlay', open: '__tm.openHeart && __tm.openHeart()', needsRun: true },
   { id: 'portraitOverlay', open: '__tm.openPortraitZoom && __tm.openPortraitZoom("老者", "小满")', needsRun: true },
   { id: 'endOverlay', open: '__tm.showEnd && __tm.showEnd()', needsRun: true },
-  { id: 'altarOverlay', open: '', needsRun: true },
+  { id: 'altarOverlay', open: '__tm.openAltar()', needsRun: true },
   { id: 'echoOverlay', open: '', needsRun: true },
-  { id: 'tabOverlay', open: '', needsRun: true },
+  { id: 'tabOverlay', open: "__tm.openTabPanel('takeover', { name: '另一页' }, function() {})", needsRun: true },
   { id: 'battleScene', open: '', needsRun: true },
   { id: 'prepOverlay', open: '', needsRun: true },
 ];
@@ -143,6 +148,7 @@ const getJSON = (u) => new Promise((res, rej) => {
     let bake = {};
     try { bake = require(path.join(PKG, 'screen-bake.js')) || {}; } catch (e) { bake = {}; }
     for (const sc of SCREENS) {
+      if (ONLY.length && ONLY.indexOf(sc.id) < 0) continue;
       if (bake[sc.id] && bake[sc.id].live && !sc.forceReshoot) {
         console.log('  = 保留真跑版', sc.id);
         continue;

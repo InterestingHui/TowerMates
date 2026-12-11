@@ -40,8 +40,10 @@ gameElem.style.height = sysInfo.screenHeight + 'px';
 // WXBridge（js/wxbridge.js）读的是 window.wx；shim 的 window 是假对象，得把真 wx 挂上去，
 // 否则「结算上报 + 请子域画榜」两条都会静默降级成空实现。
 try { shim.window.wx = wx; } catch (e) {}
-// 小游戏里不要「按住选路圆盘」（js/touch.js 看到这个标记就不 attach）
-try { shim.window.__TM_NO_ROUTE_PAD = true; } catch (e) {}
+// 按住选路圆盘（js/touch.js）：2026-12-11 起小游戏也接这套手势——用户要求「按住出轮盘」在新手引导里出现，
+// 两个版本得是同一件事。真机手指按得比鼠标久，按住时限从 220ms 放宽到 380ms，
+// 否则「点一下没走、反而冒出个盘」的老毛病会回来。
+try { shim.window.__TM_ROUTE_HOLD_MS = 380; } catch (e) {}
 
 shim.preload(TM_IDS);
 shim.buildTree();
@@ -103,7 +105,7 @@ g.matchMedia = shim.window.matchMedia;
 // 不等它完成：真下载完之前请求的 CG 会失败一次，但剧情是进塔后才看，正常来得及。
 try {
   if (wx && typeof wx.loadSubpackage === 'function') {
-    ['ui', 'ui2', 'ui3', 'ui4', 'cg1', 'cg2'].forEach((name) => wx.loadSubpackage({ name, fail() {} }));
+    ['ui', 'ui2', 'cg1', 'cg2'].forEach((name) => wx.loadSubpackage({ name, fail() {} }));
   }
 } catch (e) {}
 
@@ -390,6 +392,16 @@ wx.onTouchEnd((ev) => {
       return;
     }
     return;
+  }
+  // 中断行径（2026-12-11）：按钮是 paintWalkStop 画的，热区就是它自己的矩形。
+  // 只在这一帧真画着（_walkBtn.on＝正在自动行走）时接管，且不能被浮层抢——浮层开着时按钮不画。
+  if (_walkBtn.on && !anyOverlayShown()
+      && x >= _walkBtn.x && x <= _walkBtn.x + _walkBtn.w
+      && y >= _walkBtn.y && y <= _walkBtn.y + _walkBtn.h) {
+    const tmW = (shim.window && shim.window.__tm) || g.__tm;
+    try {
+      if (tmW && tmW.stopWalkNow && tmW.stopWalkNow()) { repaintScreens(); return; }
+    } catch (e) { globalThis.__TM_ERR__ = String((e && e.stack) || e); }
   }
   // 浮层屏（标题/选塔/立誓/其余 16 屏）优先
   if (routeOverlayTap(x, y)) return;
@@ -1246,7 +1258,7 @@ let _bakedCur = null;
 // 版本号由 build.js 的 define 注入（require JSON 在小游戏打包里没生效过，别再走那条路）
 // 版本号直接写字面量：试过 require JSON / define 注入，前者在插件管线里不生效、
 // 后者被 esbuild 当成 '' 干掉。这个值要和 upload-game.js 的 version 手动对齐。
-const WX_VER = '0.5.2';
+const WX_VER = '0.5.3';
 globalThis.__TM_VER_MARK__ = 'TMVERMARK-' + WX_VER;
 let SCREENS = {};
 let SCENE_MAP = {};
@@ -2182,6 +2194,39 @@ function paintGameFrame() {
 
   realCtx.setTransform(DPR, 0, 0, DPR, 0, 0);
   paintHud(realCtx, w, h);
+  paintWalkStop(realCtx);
+}
+
+// ---------- 中断行径（2026-12-11）----------
+// H5 那颗按钮是 #walkStop（DOM + CSS），小游戏没有 DOM/CSS：同一件事画在画布上。
+// 位置照 H5 的口径——舞台上（棋盘外）右下角；棋盘在中区居中，竖屏时下方通常留得下一行。
+// 只在自动行走期间出现（走完 / 被打断 / 打不过就自己收掉），所以它不是常驻按钮。
+const _walkBtn = { x: 0, y: 0, w: 0, h: 0, on: false };
+function paintWalkStop(ctx) {
+  _walkBtn.on = false;
+  let on = false;
+  try {
+    const tm = (shim.window && shim.window.__tm) || g.__tm;
+    on = !!(tm && tm.walking && tm.walking());
+  } catch (e) { on = false; }
+  if (!on) return;
+  const bb = layoutBox();
+  const bw = 96, bh = 30;
+  const x = bb.x + bb.w - 8 - bw;
+  const y = bb.y + bb.h - 8 - bh;
+  _walkBtn.x = x; _walkBtn.y = y; _walkBtn.w = bw; _walkBtn.h = bh; _walkBtn.on = true;
+  ctx.save();
+  ctx.fillStyle = 'rgba(40,20,22,0.94)';
+  _roundRect(ctx, x, y, bw, bh, bh / 2); ctx.fill();
+  ctx.strokeStyle = 'rgba(226,106,106,0.55)';
+  ctx.lineWidth = 1;
+  _roundRect(ctx, x + 0.5, y + 0.5, bw - 1, bh - 1, bh / 2); ctx.stroke();
+  ctx.fillStyle = '#f0c0c0';
+  ctx.font = '12px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('✕ 中断行径', x + bw / 2, y + bh / 2 + 0.5);
+  ctx.restore();
 }
 
 // 开局后的合成循环。标题/选塔/立誓阶段完全不碰主画布（那几屏自己会画）。
@@ -2201,7 +2246,9 @@ function startFrameLoop() {
   const cap = typeof globalThis.__TM_FRAME_CAP__ === 'number' ? globalThis.__TM_FRAME_CAP__ : Infinity;
   let frames = 0;
   let n = 0;
+  let _frameEma = 8;   // 绘制耗时指数平均（ms）
   const tick = () => {
+    const _t0 = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
     try {
       const cur = currentOverlay();
       // 自愈：塔门/立誓屏在真机上偶发被主流程摘掉（openVow 之前先移除塔门，若随后抛错
@@ -2285,6 +2332,12 @@ function startFrameLoop() {
       }
     } catch (e) {}
     n++;
+    // 自适应：画一帧的真实开销超过 12ms（低端机常见）就隔帧重绘，保住 30fps 的手感；
+    // 开销小的机器 ema 会掉回来，自动恢复每帧。
+    try {
+      const dt = ((typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now()) - _t0;
+      _frameEma = _frameEma * 0.85 + dt * 0.15;
+    } catch (e) {}
     if (++frames >= cap) return;
     // 用 setTimeout 而不是 rAF：部分机型切后台再回来 rAF 会停摆，棋盘就冻住了
     setTimeout(tick, 16);

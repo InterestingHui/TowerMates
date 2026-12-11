@@ -128,19 +128,72 @@
         };
         const monsters = {
           // ================================================================
-          // 小怪生态（2026-12-03 重做）
+          // 四塔数值（2026-12-11 难度重做）
           //
-          // 设计律（见 docs/DESIGN-LEVELS-2026-12-03.md）：每座塔五种**角色**，让「加攻 / 加防 / 加血 / 绕开」
-          // 在每一层都有取舍。角色用引擎已有的四种特性实现：
-          //   猎犬  血少攻高防低       → 加攻：一回合解决（攻击的临界）
-          //   甲虫  血多攻低防高       → 加防：堆过它的攻就零伤（防御的临界）
-          //   拳手  血厚攻高 double    → 加血或绕开（血量是资源）
-          //   法师  magic 无视防御     → 只能加攻速杀（防御无效）
-          //   石像  solid 坚固         → 防堆过攻 = 白送（防御的另一种价值）
-          // 数值按「玩家到达那层时的攻防」设计（攻防和原则）：同一座塔内五种的攻防和分别落在
-          // 玩家攻防和的 ±15%，保证两种加点都有对象。
-          // 旧世界的 A~V 六只保留（engine-test 旧世界快照、图鉴、影子勇者都引用），数值不动。
+          // 旧表的问题（sim 实测：全程总承伤 46、终局 100% 满血、碑魔打人 0 点）：
+          // 全图宝石/经验/物价一套数，玩家攻防指数跑赢怪线性 → 三层之后零伤无敌。
+          // 新口径：**每座塔自带一条完整曲线**——玩家入场强度、宝石与训练预算、
+          // 怪的攻防与血都按「该塔入口 → 出口」配，塔与塔之间靠印记（+1~+3）衔接。
+          // 设计律不变：hp = 回合数 × 每击伤害；防过玩家攻 = 零伤；小整数、可心算。
+          //
+          // 各塔预算（全拾取口径，sim 复核）：
+          //   锈塔  入场 1/1/10   → 出场 ≈35/24/25（宝石 +20/+20、训练 +9、Lv5）
+          //   灰塔  入场 32/22/30 → 出场 ≈79/62/55（宝石 +34/+34、训练 +6、Lv6-7）
+          //   钟塔  入场 75/58/58 → 出场 ≈130/112/95（宝石 +50/+50、训练 +5、Lv9）
+          //   主塔  入场 128/108/100 → 出场 ≈200/178/200（宝石 +70/+70、训练 +4、Lv11）
+          // 跨塔复用的同族怪（` ^ ] _）按塔缩放，见文件末尾 TOWER_TUNING / applyTowerStats。
           // ================================================================
+          // ---- 锈塔（1–5 层）｜教学：每一场都能心算 ----
+          // 锈鼠 = 猎犬兼偷袭者（first）：第 1 层教「先攻」。hp4 = 2 回合 × 每击 2。
+          t: { name: "\u9508\u9F20", emoji: "\u{1F400}", hp: 4, atk: 2, def: 0, gold: 1, exp: 1, kind: "\u517D", trait: "first" },
+          // 铁屑虫 = 猎犬：攻高防低，加攻到 4 一回合解决。
+          i: { name: "\u94C1\u5C51\u866B", emoji: "\u{1F41B}", hp: 8, atk: 3, def: 0, gold: 2, exp: 1, kind: "\u5F02" },
+          // 咬铁 = 甲虫：防 5 是第一堵墙——攻不到 6 打不动；防到 4 就零伤。
+          z: { name: "\u54AC\u94C1", emoji: "\u2699\uFE0F", hp: 12, atk: 4, def: 5, gold: 2, exp: 2, kind: "\u6784" },
+          // 锈壳 = 石像（solid）：回合数就是代价，血 6 = 磨 6 回合。
+          "{": { name: "\u9508\u58F3", emoji: "\u{1F980}", hp: 6, atk: 3, def: 6, gold: 2, exp: 2, kind: "\u6784", trait: "solid" },
+          // 锈牙 = 拳手（double）：只在灰塔后段出现（11–13 层，玩家 ≈55/45）。
+          // 血 70 = 2 回合 × 35；连击每击 ≈12，硬打亏半管血，能绕就绕。
+          "}": { name: "\u9508\u7259", emoji: "\u{1F9B7}", hp: 70, atk: 52, def: 10, gold: 4, exp: 3, kind: "\u517D", trait: "double" },
+          // ---- 灰塔（6–13 层）｜第一座「要算账」的塔：def 墙与法师首次出现 ----
+          // 灰蛾 = 猎犬兼偷袭者：入场期每只 ≈4 伤。
+          e: { name: "\u7070\u86FE", emoji: "\u{1FAB0}", hp: 10, atk: 26, def: 2, gold: 2, exp: 2, kind: "\u5F02", trait: "first" },
+          // 炉壳 = 甲虫：防 14，攻 30 以下打它就是磨；防堆过 26 零伤。
+          q: { name: "\u7089\u58F3", emoji: "\u{1FAA8}", hp: 30, atk: 26, def: 14, gold: 2, exp: 2, kind: "\u6784" },
+          // 灰烬僧 = 法师（magic）：无视防御，每击固定 12——只能速杀。
+          ",": { name: "\u7070\u70EC\u50E7", emoji: "\u{1F9D9}", hp: 55, atk: 12, def: 8, gold: 3, exp: 3, kind: "\u4EA1", trait: "magic" },
+          // 灰壳 = 石像（solid）：时间成本，血 12 = 12 回合。
+          ":": { name: "\u7070\u58F3", emoji: "\u{1FAB9}", hp: 12, atk: 12, def: 12, gold: 2, exp: 2, kind: "\u6784", trait: "solid" },
+          // 炉爪 = 拳手（double）：末段两层的重怪，每场 ≈28 伤，绕是正解。
+          ";": { name: "\u7089\u722A", emoji: "\u{1F525}", hp: 110, atk: 60, def: 16, gold: 5, exp: 3, kind: "\u5F02", trait: "double" },
+          // ---- 钟塔（14–26 层）｜玩家 ≈75/58 → 130/112：规划塔 ----
+          // 摆锤 = 猎犬：血 70 = 2 回合，每击 ≈12。
+          w: { name: "\u6446\u9524", emoji: "\u2696\uFE0F", hp: 70, atk: 70, def: 12, gold: 3, exp: 4, kind: "\u6784" },
+          // 停摆鸦 = 偷袭者（first）：一回合定输赢，残血别碰。
+          g: { name: "\u505C\u6446\u9E26", emoji: "\u{1F426}", hp: 60, atk: 66, def: 4, gold: 3, exp: 4, kind: "\u4EA1", trait: "first" },
+          // 钟壳 = 甲虫：防 30，零伤线在防 50。
+          "[": { name: "\u949F\u58F3", emoji: "\u{1F514}", hp: 90, atk: 50, def: 30, gold: 4, exp: 4, kind: "\u6784" },
+          // 钟妖僧 = 法师（bell 基准值；主塔另有缩放，见 applyTowerStats）。
+          "]": { name: "\u949F\u5996\u50E7", emoji: "\u{1F570}\uFE0F", hp: 130, atk: 20, def: 26, gold: 5, exp: 5, kind: "\u4EA1", trait: "magic" },
+          // 齿轮人 = 石像（solid）：血 10 = 磨 10 回合，防 60 高到没意义——它考的是「值不值这点经验」。
+          "^": { name: "\u9F7F\u8F6E\u4EBA", emoji: "\u{1F529}", hp: 10, atk: 48, def: 60, gold: 4, exp: 4, kind: "\u6784", trait: "solid" },
+          // 发条犬 = 拳手（double）：血 250 = 4 回合 × 62，连击每击 ≈20——硬打亏两成血，末段两层才出现。
+          "_": { name: "\u53D1\u6761\u72AC", emoji: "\u{1F415}\u200D\u{1F9BA}", hp: 250, atk: 80, def: 36, gold: 6, exp: 5, kind: "\u6784", trait: "double" },
+          // 铁蜂 = 猎犬（bell 基准值；主塔另有缩放）。
+          "`": { name: "\u94C1\u8702", emoji: "\u{1F41D}", hp: 40, atk: 64, def: 0, gold: 3, exp: 3, kind: "\u5F02", trait: "first" },
+          // ---- 无名塔（27–46 层）｜玩家 ≈128/108 → 200/178：终局塔 ----
+          // 同族四只在主塔的缩放值收在 applyTowerStats（钟塔/主塔一份表两套数）；
+          // 这里写的是钟塔基准，图鉴在主塔打开时看到的就是缩放后的数。
+          // 石俑 = 石像（solid）：血 12、防 110——纯时间成本。
+          "%": { name: "\u77F3\u4FD1", emoji: "\u{1F5FF}", hp: 7, atk: 8, def: 16, gold: 4, exp: 3, kind: "\u6784", trait: "solid", deep: true },
+          // 刻痕兽 = 甲虫（血极厚）：5 回合 × 52，每击 ≈10。
+          "+": { name: "\u523B\u75D5\u517D", emoji: "\u{1FAB5}", hp: 260, atk: 118, def: 70, gold: 6, exp: 6, kind: "\u517D", deep: true },
+          // 香灰僧 = 法师：每击固定 16、4 击 ≈64，血 220 要磨 5 回合——速杀或绕开。
+          "-": { name: "\u9999\u7070\u50E7", emoji: "\u{1F4FF}", hp: 220, atk: 3, def: 23, gold: 6, exp: 5, kind: "\u4EA1", trait: "magic", deep: true },
+          // 碑犬 = 拳手（double）：当前地图未落砖，数值留档（roster 兜底用）。
+          "=": { name: "\u7891\u72AC", emoji: "\u{1F43A}", hp: 132, atk: 29, def: 40, gold: 6, exp: 5, kind: "\u517D", trait: "double", deep: true },
+          // 锁鼠 = 偷袭者（first）：一回合 ≈19 伤，残血清场前先看它。
+          "*": { name: "\u9501\u9F20", emoji: "\u{1F400}", hp: 20, atk: 11, def: 3, gold: 3, exp: 3, kind: "\u517D", trait: "first", deep: true },
           A: { name: "\u8759\u8760", emoji: "\u{1F987}", hp: 2, atk: 2, def: 0, gold: 1, exp: 1, kind: "\u517D", trait: "first" },
           B: { name: "\u53F2\u83B1\u59C6", emoji: "\u{1F9A0}", hp: 4, atk: 2, def: 0, gold: 1, exp: 1, kind: "\u5F02" },
           C: { name: "\u9AB7\u9AC5\u5175", emoji: "\u{1F480}", hp: 6, atk: 4, def: 1, gold: 1, exp: 1, kind: "\u4EA1" },
@@ -158,64 +211,15 @@
           4: { name: "\u7070\u70EC\u796D\u53F8", emoji: "\u{1F9D9}", hp: 51, atk: 22, def: 31, gold: 6, exp: 5, kind: "\u4EA1", trait: "first", deep: true },
           5: { name: "\u9508\u738B", emoji: "\u{1F451}", hp: 116, atk: 26, def: 34, gold: 6, exp: 5, kind: "\u517D", trait: "double", deep: true },
           6: { name: "\u5B88\u540D\u4EBA", emoji: "\u{1F5FF}", hp: 10, atk: 24, def: 63, gold: 6, exp: 5, kind: "\u6784", trait: "solid", deep: true },
-          // ---- 锈塔（1–5 层）｜玩家到达：攻 10→54 / 防 10→41 ----
-          // 锈鼠 = 猎犬兼偷袭者（first）：第 1 层教「先攻」。
-          t: { name: "\u9508\u9F20", emoji: "\u{1F400}", hp: 4, atk: 2, def: 0, gold: 1, exp: 1, kind: "\u517D", trait: "first" },
-          // 铁屑虫 = 猎犬：攻高防低，加攻一回合解决。
-          i: { name: "\u94C1\u5C51\u866B", emoji: "\u{1F41B}", hp: 16, atk: 5, def: 0, gold: 2, exp: 2, kind: "\u5F02" },
-          // 咬铁 = 甲虫：血多攻低防高，堆防到 60 以上就零伤。
-          z: { name: "\u54AC\u94C1", emoji: "\u2699\uFE0F", hp: 40, atk: 6, def: 1, gold: 2, exp: 2, kind: "\u6784" },
-          // 锈壳 = 石像（solid）：血极少但每回合只掉 1 点，防堆过 58 就白送。
-          "{": { name: "\u9508\u58F3", emoji: "\u{1F980}", hp: 8, atk: 3, def: 7, gold: 2, exp: 2, kind: "\u6784", trait: "solid" },
-          // 锈牙 = 拳手（double）：血厚攻高，硬打亏，第 4–5 层才出现。
-          "}": { name: "\u9508\u7259", emoji: "\u{1F9B7}", hp: 40, atk: 11, def: 10, gold: 3, exp: 3, kind: "\u517D", trait: "double" },
-          // ---- 灰塔（6–13 层）｜玩家到达：攻 25→73 / 防 20→41 ----
-          // 灰蛾 = 猎犬兼偷袭者。
-          e: { name: "\u7070\u86FE", emoji: "\u{1FAB0}", hp: 6, atk: 3, def: 0, gold: 1, exp: 1, kind: "\u5F02", trait: "first" },
-          // 炉壳 = 甲虫。
-          q: { name: "\u7089\u58F3", emoji: "\u{1FAA8}", hp: 16, atk: 5, def: 0, gold: 2, exp: 2, kind: "\u6784" },
-          // 灰烬僧 = 法师（magic）：无视防御，只能加攻。
-          ",": { name: "\u7070\u70EC\u50E7", emoji: "\u{1F9D9}", hp: 20, atk: 1, def: 2, gold: 2, exp: 2, kind: "\u4EA1", trait: "magic" },
-          // 灰壳 = 石像（solid）。
-          ":": { name: "\u7070\u58F3", emoji: "\u{1FAB9}", hp: 7, atk: 2, def: 6, gold: 2, exp: 2, kind: "\u6784", trait: "solid" },
-          // 炉爪 = 拳手（double）。
-          ";": { name: "\u7089\u722A", emoji: "\u{1F525}", hp: 40, atk: 9, def: 10, gold: 3, exp: 3, kind: "\u5F02", trait: "double" },
-          // ---- 钟塔（14–26 层）｜玩家到达：攻 31→107 / 防 26→58 ----
-          // 摆锤 = 猎犬。
-          w: { name: "\u6446\u9524", emoji: "\u2696\uFE0F", hp: 10, atk: 6, def: 0, gold: 2, exp: 2, kind: "\u6784" },
-          // 停摆鸦 = 偷袭者（first）。
-          g: { name: "\u505C\u6446\u9E26", emoji: "\u{1F426}", hp: 18, atk: 6, def: 0, gold: 2, exp: 2, kind: "\u4EA1", trait: "first" },
-          // 钟壳 = 甲虫。
-          "[": { name: "\u949F\u58F3", emoji: "\u{1F514}", hp: 20, atk: 8, def: 3, gold: 3, exp: 2, kind: "\u6784" },
-          // 钟妖僧 = 法师。
-          "]": { name: "\u949F\u5996\u50E7", emoji: "\u{1F570}\uFE0F", hp: 33, atk: 2, def: 14, gold: 4, exp: 4, kind: "\u4EA1", trait: "magic" },
-          // 齿轮人 = 石像（solid）。
-          "^": { name: "\u9F7F\u8F6E\u4EBA", emoji: "\u{1F529}", hp: 7, atk: 6, def: 15, gold: 3, exp: 3, kind: "\u6784", trait: "solid" },
-          // 发条犬 = 拳手（double）。
-          "_": { name: "\u53D1\u6761\u72AC", emoji: "\u{1F415}\u200D\u{1F9BA}", hp: 60, atk: 15, def: 19, gold: 5, exp: 4, kind: "\u6784", trait: "double" },
-          // ---- 无名塔（27–46 层）｜玩家到达：攻 41→150 / 防 35→72 ----
-          // 旧八只（I/R/1~6）继续用，补六种让「加攻/加防/加血」在后段仍有取舍。
-          // 铁蜂 = 猎犬。
-          "`": { name: "\u94C1\u8702", emoji: "\u{1F41D}", hp: 14, atk: 8, def: 0, gold: 2, exp: 2, kind: "\u5F02", deep: true },
-          // 石俑 = 石像（solid）。
-          "%": { name: "\u77F3\u4FD1", emoji: "\u{1F5FF}", hp: 7, atk: 8, def: 16, gold: 4, exp: 3, kind: "\u6784", trait: "solid", deep: true },
-          // 刻痕兽 = 甲虫（血极厚，防高）。
-          "+": { name: "\u523B\u75D5\u517D", emoji: "\u{1FAB5}", hp: 64, atk: 17, def: 20, gold: 5, exp: 5, kind: "\u517D", deep: true },
-          // 香灰僧 = 法师。
-          "-": { name: "\u9999\u7070\u50E7", emoji: "\u{1F4FF}", hp: 54, atk: 3, def: 23, gold: 6, exp: 5, kind: "\u4EA1", trait: "magic", deep: true },
-          // 碑犬 = 拳手（double）。
-          "=": { name: "\u7891\u72AC", emoji: "\u{1F43A}", hp: 132, atk: 29, def: 40, gold: 6, exp: 5, kind: "\u517D", trait: "double", deep: true },
-          // 锁鼠 = 偷袭者（first）。
-          "*": { name: "\u9501\u9F20", emoji: "\u{1F400}", hp: 20, atk: 11, def: 3, gold: 3, exp: 3, kind: "\u517D", trait: "first", deep: true },
           // ---- 章节 Boss：每位守一道锁，也守着上楼的唯一一条路 ----
           // 命名（2026-11-28）：name 是塔给的「活计名」（锁上的称呼，战斗面板/图鉴尾部用它），
           // title 开头补真名——玩家在开打前就知道锁里是谁，打完他才会用自己的名字说话。
           N: {
             name: "\u58A8\u5996",
             emoji: "\u{1F4D6}",
-            hp: 40,
-            atk: 15,
-            def: 10,
+            hp: 130,
+            atk: 62,
+            def: 46,
             gold: 18,
             exp: 14,
             boss: true,
@@ -237,9 +241,9 @@
           Z: {
             name: "\u9B54\u738B",
             emoji: "\u{1F409}",
-            hp: 44,
-            atk: 19,
-            def: 18,
+            hp: 190,
+            atk: 84,
+            def: 62,
             gold: 24,
             exp: 18,
             boss: true,
@@ -259,9 +263,9 @@
           Y: {
             name: "\u949F\u5996",
             emoji: "\u{1F514}",
-            hp: 48,
-            atk: 25,
-            def: 32,
+            hp: 330,
+            atk: 122,
+            def: 96,
             gold: 30,
             exp: 22,
             boss: true,
@@ -281,9 +285,9 @@
           U: {
             name: "\u7891\u9B54",
             emoji: "\u{1FAB6}",
-            hp: 170,
-            atk: 42,
-            def: 48,
+            hp: 560,
+            atk: 172,
+            def: 150,
             gold: 40,
             exp: 28,
             boss: true,
@@ -303,13 +307,16 @@
           },
           // ---- 三道门：主塔外围三座矮塔的守门兽（2026-11-28 多塔结构） ----
           // 它们不是工匠，是那三座矮塔的门。打倒一个，主塔的锁就松一分。
-          // 数值只服务各自那座 3 层小塔（塔内独立成长，不带进下一座塔）。
+          // 数值只服务各自那座矮塔（塔内独立成长，不带进下一座塔）。
+          // 2026-12-11：守门兽 = 出塔前的最后一道账。锈齿考「血换钥匙的取舍」，
+          // 灰齿防 48 是全塔第一堵硬墙（裸誓 ≈0 伤过关不可能，逼训练取舍），
+          // 钟齿 280/112/88 考「钟塔末段攻防和有没有凑到 200」。
           7: {
             name: "\u9508\u9F7F",
             emoji: "\u2699\uFE0F",
-            hp: 36,
-            atk: 14,
-            def: 14,
+            hp: 60,
+            atk: 26,
+            def: 16,
             gold: 20,
             exp: 14,
             boss: true,
@@ -330,9 +337,9 @@
           8: {
             name: "\u7070\u9F7F",
             emoji: "\u{1F573}\uFE0F",
-            hp: 36,
-            atk: 13,
-            def: 18,
+            hp: 64,
+            atk: 45,
+            def: 37,
             gold: 24,
             exp: 18,
             boss: true,
@@ -353,9 +360,9 @@
           9: {
             name: "\u949F\u9F7F",
             emoji: "\u23F1\uFE0F",
-            hp: 36,
-            atk: 19,
-            def: 32,
+            hp: 280,
+            atk: 112,
+            def: 88,
             gold: 28,
             exp: 22,
             boss: true,
@@ -395,8 +402,11 @@
           // 没有这两颗，「先加攻还是先加防」从来不是一个问题——力量宝石两头都加，等于没得选。
           // 红宝石只在「踩到某只怪的临界」时值得拿；蓝宝石只在「堆过某只怪的攻」时值得拿。
           // 这是每层都能做的决定：先吃哪颗、留哪颗。
-          f: { name: "\u7EA2\u5B9D\u77F3", emoji: "\u{1F534}", type: "atk", value: 2 },
-          l: { name: "\u84DD\u5B9D\u77F3", emoji: "\u{1F535}", type: "def", value: 2 },
+          // 2026-12-11 难度重做：宝石固定 +1（原 +2）。全图宝石总量没变，
+          // 收缩的是**玩家成长的斜率**——旧表玩家比怪跑得快，三层后无敌；
+          // 新表怪按各塔曲线配，+1/+2 的取舍恢复「踩临界」的意义（+2 档留给 m/c 两块双加砖）。
+          f: { name: "\u7EA2\u5B9D\u77F3", emoji: "\u{1F534}", type: "atk", value: 1 },
+          l: { name: "\u84DD\u5B9D\u77F3", emoji: "\u{1F535}", type: "def", value: 1 },
           k: { name: "\u9EC4\u94A5\u5319", emoji: "\u{1F511}", type: "key", key: "y" },
           L: { name: "\u7EA2\u94A5\u5319", emoji: "\u{1F511}", type: "key", key: "r" },
           // 2026-12-08 用户「🗝️ 是黑色的」：emoji 无红钥匙，改 🔑 靠 UI 红色区分（地图像素 sprite 已重画大红）
@@ -534,15 +544,18 @@
             // 5 层。2026-11-29 四塔重排：锈塔从 3 层扩到 5 层，教学从「三拍」拉成「五拍」——
             // 1 层先捡再打、2 层看血、3 层钥匙开主路、4 层花钱、5 层见门。
             // 层数按 5 / 8 / 13 / 20 递增，越往上越深：这是玩家能感觉到的「塔在长」。
+            // mul = 本塔经济乘区（2026-12-11）：物价、药水回复、金币袋全按它缩放——
+            // 引擎 priceOf / potionHeal / pickup 三处读它，sim 同读。
             floors: [0, 1, 2, 3, 4],
             boss: "7",
             scene: "gate",
+            mul: 1,
             // 2026-12-08 用户：「一登场就满血，出门却必经血包、又肯定喝不了——很奇怪」。
             // 开局带 2 点微伤：血包不再是摆设，第一瓶红药（+4）真的喝得掉一半；
             // 塔内换塔仍是整血重来（那是「新的一座塔」的仪式感，不是出门第一步）。
-            start: { hp: 8, maxHp: 10, atk: 1, def: 1 },
-            // 新手塔的经验按 ×4.5 结算：不是给数值开后门，是让「每 2~3 只怪升一级」的节奏
-            // 在 5 层里走完（塔内独立成长，这个乘区不出这座塔）。
+            start: { hp: 10, maxHp: 12, atk: 1, def: 1 },
+            // 新手塔的经验按 ×2.5 结算：让「每 2~3 只怪升一级」的节奏在 5 层里走完
+            // （塔内独立成长，这个乘区不出这座塔）。
             expMul: 2.5,
             enter: "towerRust",
             clear: "clearRust",
@@ -569,7 +582,10 @@
             floors: [5, 6, 7, 8, 9, 10, 11, 12],
             boss: "8",
             scene: "namewall",
-            start: { hp: 14, maxHp: 16, atk: 3, def: 2 },
+            mul: 3,
+            // 2026-12-11 难度重做：灰塔是第一座「要算账」的塔。入场 32/22/30（锈塔出口 30/20/28
+            // + 锈印 2/2/2），怪带 def 墙与法师，裸誓到这里会真实卡住——卡住就回锈塔立更重的誓。
+            start: { hp: 30, maxHp: 32, atk: 32, def: 22 },
             expMul: 1.5,
             enter: "towerAsh",
             clear: "clearAsh",
@@ -596,7 +612,9 @@
             floors: [13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25],
             boss: "9",
             scene: "bell",
-            start: { hp: 38, maxHp: 40, atk: 8, def: 6 },
+            mul: 8,
+            // 2026-12-11 难度重做：钟塔入场 75/58/58（灰塔出口 ≈73/56/54 + 灰印），出塔要 ≈130。
+            start: { hp: 58, maxHp: 60, atk: 75, def: 58 },
             expMul: 1,
             enter: "towerBell",
             clear: "clearBell",
@@ -616,12 +634,27 @@
             floors: [26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45],
             boss: "U",
             scene: "gate",
-            // 2026-12-08 照搬经典魔塔后重配：主塔接经典 MT8-23 的硬段（守门怪 hp60-132），
-            // 入场强度按经典该段比例放大（≈ 入场 ATK15/DEF12/HP80）。同样带 2 点微伤。
-            start: { hp: 78, maxHp: 80, atk: 15, def: 12 }
+            mul: 14,
+            // 2026-12-11 难度重做：主塔入场 128/108/100（钟塔出口 ≈126/106/98 + 钟印 2/2/2），
+            // 接经典 MT8-23 的硬段；` ^ ] _ 四只钟塔同族怪在本塔走 TOWER_TUNING 缩放值。
+            start: { hp: 100, maxHp: 102, atk: 128, def: 108 }
           }
         ];
         const towerOf = (floor) => towers.find((t) => t.floors.indexOf(floor) >= 0) || towers[towers.length - 1];
+        const TOWER_TUNING = {
+          "`": { main: { hp: 120, atk: 120, def: 0 } },
+          "^": { main: { hp: 30, atk: 90, def: 130 } },
+          "]": { main: { hp: 390, atk: 38, def: 57 } },
+          "_": { main: { hp: 630, atk: 122, def: 66 } }
+        };
+        function monAt(ch, floor) {
+          const m = monsters[ch];
+          if (!m) return m;
+          const t = TOWER_TUNING[ch];
+          if (!t) return m;
+          const towerId = floor != null ? towerOf(floor).id : "bell";
+          return (t[towerId] || t.bell || m) && Object.assign({}, m, t[towerId] || t.bell || {});
+        }
         const floorNo = (floor) => {
           const t = towerOf(floor);
           return floor - t.floors[0] + 1;
@@ -943,6 +976,8 @@
           },
           {
             // 经典 MT13 布局（照搬成型魔塔，数值重配；怪映射 yellowKnight→e blueGuard→: swordsman→q redGuard→, redKnight→, soldier→; ghostSkeleton→}）
+            // 2026-12-11 难度重做补缺：MT13 底行与楼梯之间靠 y 门连接，照搬后 8 的左边缺一扇门——
+            // 原版这里靠「事件自动门」开启（本项目没有），补一扇 y 让 Boss 真正堵在唯一上楼路上。
             name: "\u738B\u5EA7\u524D",
             chapter: 2,
             tip: "\u7070\u9F7F\u5B88\u7740\u8FD9\u4E00\u5854\u7684\u51FA\u53E3\u3002\u5B83\u7684\u9632\u6BD4\u9508\u738B\u66F4\u9AD8\uFF0C\u9760\u653B\u780D\u4E0D\u52A8\u65F6\u8BD5\u8BD5\u52A0\u9632\u2014\u2014\u9632\u5FA1\u5BF9\u67D0\u4E9B\u602A\u7684\u6536\u76CA\u662F\u5BF9\u653B\u7684\u4E24\u500D\uFF0C\u8D26\u8981\u4E24\u5C42\u4E24\u5C42\u5730\u7B97\u3002",
@@ -961,7 +996,7 @@
               "#.#####.#.#l#",
               "#.e.#...;.#l#",
               "###.#P#####.#",
-              "#n..y8u#$}y.#",
+              "#n.yy8u#$}y.#",
               "#############"
             ]
           },
@@ -1010,6 +1045,9 @@
           },
           {
             // 经典 MT17 布局（照搬成型魔塔，数值重配；怪映射 darkKnight→w ghostSkeleton→` slimeMan→[）
+            // 2026-12-11 连通性修复：原 n 在 (6,8)，四邻三墙一地（(7,8)），而 (7,9) 是墙——
+            // 入口与蛇形走廊 / u 完全不连通（经典原图靠第二组楼梯进出，折楼梯后断路）。
+            // n 挪到 (8,8)：向下经摆锤 w 进蛇形走廊。
             name: "\u949F\u7262",
             chapter: 3,
             tip: "\u505C\u6446\u7684\u949F\uFF0C\u505C\u7740\u7684\u79D2\u9488\u3002",
@@ -1022,7 +1060,7 @@
               "##.#.#w...w##",
               "##.#w..###.##",
               "##.#####w.w##",
-              "##`###n#.####",
+              "##`###..n####",
               "##w`.[.#w..w#",
               "###########.#",
               "#u.[.......w#",
@@ -2127,8 +2165,13 @@
           { id: "rkey", name: "\u7EA2\u94A5\u5319", emoji: "\u{1F511}", price: 5, step: 1, key: "r" },
           // 🗝️ 黑钥匙→🔑（UI 红色区分）
           { id: "potion", name: "\u7EA2\u836F\u6C34", emoji: "\u{1F9EA}", price: 3, step: 1, hp: 3 },
-          { id: "atk", name: "\u529B\u91CF\u8BAD\u7EC3", emoji: "\u{1F5E1}\uFE0F", price: 8, step: 2, atk: 1 },
-          { id: "def", name: "\u62A4\u7532\u5F3A\u5316", emoji: "\u{1F6E1}\uFE0F", price: 16, step: 3, def: 1 },
+          // 2026-12-11 难度重做：训练价 = 每座塔的第一道经济题。
+          // 旧价 8/16 走完全塔还能剩几十金——训练白送，攻防只靠宝石。
+          // 新价按塔入场强度定：锈塔第 1 只就能买到（教「钱 → 数值」这条兑换），
+          // 灰塔起价格跳到宝石的 4 倍上下——「打这层的怪攒钱，还是绕开省血」从灰塔开始是道真选择题。
+          // 区域物价 areaMul（×1.0/1.22/1.48/1.75）照旧叠乘，主塔训练自然落到 170/340 上下。
+          { id: "atk", name: "\u529B\u91CF\u8BAD\u7EC3", emoji: "\u{1F5E1}\uFE0F", price: 14, step: 3, atk: 1 },
+          { id: "def", name: "\u62A4\u7532\u5F3A\u5316", emoji: "\u{1F6E1}\uFE0F", price: 24, step: 4, def: 1 },
           { id: "blockbook", name: "\u534A\u90E8\u76FE\u8C31", emoji: "\u{1F4D6}", price: 15, block: true, once: true },
           // 战备罗盘（2026-11-28）：撞怪不再每场弹面板，战前决策收成「右侧一个开关」。
           // 这件货就是开关的钥匙——16 金，第 3 层起上架（第一个货摊就摆出来，让玩家看见这条路）。
@@ -2198,7 +2241,7 @@
           r.from = r.no ? `${floorLabel(r.no)}\u644A \xB7 ${item.price} \u91D1` : "\u638C\u67DC\u7684\u644A";
         });
         const trail = { gap: 0.3, lifeMs: 500, max: 8, alpha: 0.9, falloff: 0.7 };
-        return { LEGEND, PALETTE, kindColor, TRAITS, monsters, items, relics, altarPool, rings, ringPools, levelExp, growth, floors, chapters, towers, towerOf, floorNo, progressNo, depthText, floorLabel, howtoText, vows, events, shop, npcs, npcOn, trail, stallFloors, bookFloors, stallInTower, blockSourceInTower };
+        return { LEGEND, PALETTE, kindColor, TRAITS, monsters, monAt, items, relics, altarPool, rings, ringPools, levelExp, growth, floors, chapters, towers, towerOf, floorNo, progressNo, depthText, floorLabel, howtoText, vows, events, shop, npcs, npcOn, trail, stallFloors, bookFloors, stallInTower, blockSourceInTower };
       })();
     }
   });
@@ -3077,6 +3120,9 @@
           opening: [["\u7CBE\u7075", "\u522B\u6025\u7740\u5F80\u4E0A\u51B2\u2014\u2014\u8FD9\u4E00\u5C42\u7684\u602A\u548C\u836F\uFF0C\u90FD\u662F\u4E3A\u4E0B\u4E00\u5C42\u51C6\u5907\u7684\u3002", "calm"]],
           // 2026-12-03 复核：原句「我会替你自动寻路过去」——「我」是精灵，可寻路是玩家自己点的，精灵没替他走。
           walk: [["\u7CBE\u7075", "\u70B9\u4F60\u60F3\u53BB\u7684\u683C\u5B50\uFF0C\u4EBA\u4F1A**\u81EA\u5DF1\u7ED5\u8DEF\u8D70\u8FC7\u53BB**\u3002", "calm"]],
+          // 连续寻路（2026-12-11）：第一次「路线上有怪」时播。走底部提示条不走对白——
+          // 全屏对白会在寻路启动的同一瞬间把脚步停住（与 walk 同一条教训）。
+          chain: [["\u7CBE\u7075", "\u8DEF\u4E0A\u6321\u7740\u7684\u602A\uFF0C\u4F1A**\u4E00\u53EA\u4E00\u53EA\u6253\u8FC7\u53BB**\u3002\u4E0D\u60F3\u6253\u5B8C\uFF0C\u6309\u53F3\u4E0B\u89D2\u7684**\u4E2D\u65AD\u884C\u5F84**\u3002", "calm"]],
           fight: [["\u7CBE\u7075", "\u649E\u4E0A\u602A\u7269\u5C31\u5F00\u6218\u3002**\u6253\u4E0D\u8FC7\u4F1A\u88AB\u62E6\u4F4F**\u2014\u2014\u5148\u53BB\u53D8\u5F3A\uFF0C\u522B\u786C\u95EF\u3002", "calm"]],
           block: [["\u7CBE\u7075", "**\u683C\u6321**\u6BCF\u5C42\u4E00\u6B21\uFF0C\u6321\u7684\u662F**\u90A3\u4E00\u6574\u573A**\uFF1A\u627F\u4F24 \u221245%\u3002{compass}", "calm"]],
           // 这一条只在 `pred.blockSave`（＝这一场用格挡真能活）时播，而 blockSave 的判据里已经含
@@ -3095,7 +3141,9 @@
           opening: {
             title: "\u600E \u4E48 \u8D70",
             okText: "\u77E5\u9053\u4E86\uFF0C\u5F00\u59CB\u8D70",
-            text: "\u70B9\u51FB\uFF08\u6216\u6309\u4F4F\u62D6\u5230\uFF09**\u5708\u8D77\u6765\u7684\u683C\u5B50**\uFF0C\u4EBA\u7269\u4F1A**\u81EA\u5DF1\u7ED5\u8DEF\u8D70\u8FC7\u53BB**\uFF1B\u649E\u4E0A\u602A\u7269\u5C31\u5F00\u6218\u3002",
+            // 2026-12-11：轮盘要进开场引导（用户要求），但第 1 层是单线走廊、没有岔口可选——
+            // 所以这里只交代「按住会浮出圆盘」，具体「两条路差在哪」由 pad 那张卡在真分岔处讲。
+            text: "\u70B9\u51FB**\u5708\u8D77\u6765\u7684\u683C\u5B50**\uFF0C\u4EBA\u4F1A**\u81EA\u5DF1\u8D70\u8FC7\u53BB**\uFF1B\u8DEF\u4E0A\u6321\u7740\u602A\u5C31\u4E00\u53EA\u53EA\u6253\u8FC7\u53BB\u3002**\u6309\u4F4F\u90A3\u683C\u4E0D\u653E\u518D\u62D6**\uFF0C\u4F1A\u6D6E\u51FA\u65B9\u5411\u5706\u76D8\u2014\u2014\u8DEF\u6709\u4E24\u6761\u65F6\uFF0C\u4F60\u80FD\u6311\u8D70\u54EA\u6761\u3002",
             // 高亮角色脚下正前方一块可走的地面
             spot: (s) => {
               const f = s.maps[s.floor];
@@ -7893,7 +7941,7 @@
           return v;
         }
         function predictBase(ch, tangle) {
-          const m = D.monsters[ch];
+          const m = D.monAt(ch, s.floor);
           if (!m || m.ghost) return null;
           const tr = m.trait || "";
           const edge = traitEdge(tr, s.atk, s.def, m.def);
@@ -7930,7 +7978,7 @@
           return Object.assign({}, p, { win: false, reason: p.reason || "\u751F\u547D\u4E0D\u8DB3\uFF0C\u8FD9\u573A\u6218\u6597\u4F1A\u8981\u4F60\u7684\u547D" });
         }
         function margin(ch) {
-          const m = D.monsters[ch];
+          const m = D.monAt(ch, s.floor);
           if (!m || m.ghost || !s) return null;
           const tr = m.trait || "";
           const cross = hasRelic("cross") && m.kind === "\u4EA1";
@@ -7958,7 +8006,7 @@
         function predictReal(ch) {
           const p = predictBase(ch, false);
           if (!p || p.damage === null) return p;
-          const dmg = takeMuls(p.damage, D.monsters[ch], 1);
+          const dmg = takeMuls(p.damage, D.monAt(ch, s.floor), 1);
           const alive = s ? s.hp > dmg : p.win;
           return Object.assign({}, p, {
             damage: dmg,
@@ -7982,8 +8030,9 @@
         }
         function pickup(ch) {
           if (ch === "$") {
-            s.gold += 5;
-            return { type: "pickup", msg: "\u62FE\u53D6\u91D1\u5E01 \xD75", short: "+5\u{1F4B0}", good: true };
+            const g = Math.round(5 * ((D.towerOf(s.floor) || {}).mul || 1));
+            s.gold += g;
+            return { type: "pickup", msg: `\u62FE\u53D6\u91D1\u5E01 \xD7${g}`, short: `+${g}\u{1F4B0}`, good: true };
           }
           const it = D.items[ch];
           if (!it) return null;
@@ -7992,8 +8041,9 @@
             return { type: "story", story: it.story, msg: "\u62FE\u53D6\u4E86\u4E00\u672C\u6CDB\u9EC4\u7684\u624B\u8BB0", good: true };
           }
           if (it.type === "gold") {
-            s.gold += it.value;
-            return { type: "pickup", msg: `\u62FE\u53D6${it.name}\uFF0C\u91D1\u5E01 +${it.value}`, short: `+${it.value}\u{1F4B0}`, good: true, story: it.story || null };
+            const g = Math.round(it.value * ((D.towerOf(s.floor) || {}).mul || 1));
+            s.gold += g;
+            return { type: "pickup", msg: `\u62FE\u53D6${it.name}\uFF0C\u91D1\u5E01 +${g}`, short: `+${g}\u{1F4B0}`, good: true, story: it.story || null };
           }
           if (it.type === "relic") {
             s.flags["relic_" + it.relic] = true;
@@ -8512,7 +8562,7 @@
           const nx = s.x + dx;
           const ny = s.y + dy;
           const ch = tile(nx, ny);
-          const m = D.monsters[ch];
+          const m = D.monAt(ch, s.floor);
           if (!m || m.ghost) return { type: "idle" };
           const p = predict(ch);
           const canB = canBlock();
@@ -8556,6 +8606,8 @@
           const goldMul = (vow() === "greed" ? D.vows.greed.goldMul : 1) * (hasRelic("coin") ? 2 : 1) * (hasRing("ledger2") ? 1.15 : 1);
           const goldGain = Math.round(m.gold * goldMul);
           s.gold += goldGain;
+          const towerGoldMul = (D.towerOf(s.floor) || {}).mul || 1;
+          s.gold += Math.round(m.gold * (towerGoldMul - 1));
           let riposte = 0;
           if (blocked && blockRiposte()) {
             riposte = Math.max(1, Math.round((p.damage - dmg) * 0.3));
@@ -8676,9 +8728,8 @@
           const skipDeal = !!(opts && opts.noDeal);
           const step = hasRing("chain") && (item.id === "atk" || item.id === "def") ? 0 : item.step || 0;
           let price = item.price + (s.flags["buy_" + item.id] || 0) * step;
-          const tierNo = D.floorNo(s.floor) || 1;
-          const areaMul = tierNo <= 5 ? 1 : tierNo <= 13 ? 1.22 : tierNo <= 26 ? 1.48 : 1.75;
-          if (areaMul !== 1 && !item.once) price = Math.round(price * areaMul);
+          const mul = (D.towerOf(s.floor) || {}).mul || 1;
+          if (mul !== 1 && !item.once) price = Math.round(price * mul);
           if (!skipDeal && !item.once && dealOf() === item.id) price = Math.max(1, Math.round(price * DEAL_FACTOR));
           if (hasRelic("thrift")) price = Math.max(1, Math.round(price * 0.75));
           if (hasRing("thrift2")) price = Math.max(1, Math.round(price * 0.75));
@@ -8708,7 +8759,8 @@
         }
         function potionHeal(base) {
           const v = Number(base) || 0;
-          return hasRing("ration") ? Math.round(v * 1.3) : v;
+          const mul = (D.towerOf(s.floor) || {}).mul || 1;
+          return Math.round(v * mul * (hasRing("ration") ? 1.3 : 1));
         }
         function battleMargin() {
           if (!s) return null;
@@ -8942,6 +8994,52 @@
           }
           return null;
         }
+        function pathChain(tx, ty) {
+          if (!s || s.over || s.won) return null;
+          if (tx < 0 || ty < 0 || tx >= MW || ty >= MH) return null;
+          if (tx === s.x && ty === s.y) return [];
+          const targetCh = tile(tx, ty);
+          if (targetCh === "#" || targetCh === "!" || targetCh === "&") return null;
+          if ((targetCh === "y" || targetCh === "r") && s.keys[targetCh] <= 0) return null;
+          const canStep = (x, y, isTarget) => {
+            const ch = tile(x, y);
+            if (ch === "#" || ch === "!" || ch === "M" || ch === "&") return false;
+            if (ch === "y" || ch === "r") return s.keys[ch] > 0;
+            if (ch === "u" || ch === "n") return !!isTarget;
+            const m = D.monsters[ch];
+            if (m && !m.ghost && m.boss) return false;
+            return true;
+          };
+          const prev = /* @__PURE__ */ new Map();
+          prev.set(s.x + "," + s.y, null);
+          const q = [[s.x, s.y]];
+          while (q.length) {
+            const [x, y] = q.shift();
+            for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+              const nx = x + dx;
+              const ny = y + dy;
+              const key = nx + "," + ny;
+              if (prev.has(key)) continue;
+              if (nx < 0 || ny < 0 || nx >= MW || ny >= MH) continue;
+              const isTarget = nx === tx && ny === ty;
+              if (!canStep(nx, ny, isTarget)) continue;
+              prev.set(key, [x, y]);
+              q.push([nx, ny]);
+              if (isTarget) {
+                const path = [];
+                let cur = [nx, ny];
+                while (!(cur[0] === s.x && cur[1] === s.y)) {
+                  const p = prev.get(cur.join(","));
+                  if (!p) return null;
+                  path.push([cur[0] - p[0], cur[1] - p[1]]);
+                  cur = p;
+                }
+                return path.reverse();
+              }
+            }
+          }
+          return null;
+        }
         function pathToNear(tx, ty) {
           if (!s || s.over || s.won) return null;
           const visited = /* @__PURE__ */ new Map();
@@ -9136,6 +9234,7 @@
           altarChoices,
           pickRelic,
           pathTo,
+          pathChain,
           pathThrough,
           pathToNear,
           pathsTo,
@@ -13991,7 +14090,7 @@
         const BATTLE_SPEED_NAME = { slow: "\u6162", normal: "\u6807\u51C6", fast: "\u5FEB" };
         const CFG_TIPS = "\u8BBE\u7F6E\u5B58\u4E0D\u4E0B\uFF1A\u8FD9\u53F0\u8BBE\u5907\u4E0D\u8BA9\u5199\u5B58\u50A8\uFF0C\u5237\u65B0\u4F1A\u56DE\u5230\u4E0A\u6B21\u7684\u6837\u5B50\u3002";
         const Settings = (() => {
-          let data = { fx: "full", sfx: true, music: true, vib: true, fast: false, critters: true, hintSpeed: "normal", battleSpeed: "normal", fullRounds: false, autoPrep: true };
+          let data = { fx: "full", sfx: true, music: true, vib: true, fast: false, critters: true, hintSpeed: "normal", battleSpeed: "normal", fullRounds: false, autoPrep: true, chain: true };
           let cfgBad = "";
           let cur = null;
           try {
@@ -14082,6 +14181,17 @@
               data.autoPrep = data.autoPrep === false;
               save();
               return data.autoPrep !== false;
+            },
+            // 连续寻路（2026-12-11 用户要）：点一个远处的格子，路上挡着的怪一只一只打过去。
+            // 默认开——不开的时候，寻路只绕怪（pathTo），玩家想知道「这条路要打几场」得自己数。
+            // 关掉＝回到旧行为（绕不过去就只打到第一只前面停），开关在设置里，随时能改。
+            get chain() {
+              return data.chain !== false;
+            },
+            toggleChain() {
+              data.chain = data.chain === false;
+              save();
+              return data.chain !== false;
             },
             toggleFullRounds() {
               data.fullRounds = !(data.fullRounds === true);
@@ -15311,6 +15421,14 @@
             const sx = cx + Math.cos(ang) * T * 0.66;
             const sy = cy + Math.sin(ang) * T * 0.66;
             svg.innerHTML += `<line class="coach-line" x1="${sx}" y1="${sy}" x2="${nearX}" y2="${nearY}"></line>`;
+            if (typeof def.routes === "function") {
+              const routes = def.routes(s) || [];
+              for (const r of routes) {
+                if (!r || !r.cells || r.cells.length < 2) continue;
+                const pts = r.cells.map(([x, y]) => `${ox + x * T + T / 2},${oy + y * T + T / 2}`).join(" ");
+                svg.innerHTML += `<polyline class="coach-route" points="${pts}" style="stroke:${r.color || "#9fd8ff"}"></polyline>`;
+              }
+            }
           }
           function close() {
             active = false;
@@ -15350,6 +15468,98 @@
             }
           };
         })();
+        const PAD_FIGHT_COLOR = "#ff9d9d";
+        const PAD_SAFE_COLOR = "#9fd8ff";
+        const PAD_DIRS = ["up", "down", "left", "right"];
+        function routeScan(cells) {
+          let mon = null;
+          let pick = null;
+          for (let i = 1; i < (cells || []).length; i++) {
+            const ch = Engine2.tile(cells[i][0], cells[i][1]);
+            const m = D.monsters[ch];
+            if (m && !m.ghost) {
+              if (!mon) mon = { ch, m };
+              continue;
+            }
+            if (!pick && D.items[ch]) pick = D.items[ch];
+          }
+          return { mon, pick };
+        }
+        function padDemo(s) {
+          const rows = s.maps[s.floor] || [];
+          const cands = [];
+          for (let y = 0; y < rows.length; y++) {
+            for (let x = 0; x < (rows[y] || []).length; x++) {
+              const d = Math.abs(x - s.x) + Math.abs(y - s.y);
+              if (d < 2 || d > 7) continue;
+              const ch = Engine2.tile(x, y);
+              if (ch === "#" || ch === "!" || ch === "&" || D.monsters[ch]) continue;
+              cands.push([d, x, y]);
+            }
+          }
+          cands.sort((a, b) => a[0] - b[0]);
+          for (const [, x, y] of cands.slice(0, 30)) {
+            const routes = Engine2.pathsTo(x, y);
+            if (!routes) continue;
+            const list = [];
+            for (const d of PAD_DIRS) {
+              if (!routes[d] || !routes[d].cells || routes[d].cells.length < 3) continue;
+              const sc = routeScan(routes[d].cells);
+              if (!sc.mon && !sc.pick) continue;
+              list.push({ dir: d, cells: routes[d].cells, mon: sc.mon, pick: sc.pick });
+            }
+            if (list.length < 2) continue;
+            let best = null;
+            for (let i = 0; i < list.length; i++) {
+              for (let j = i + 1; j < list.length; j++) {
+                const a = list[i], b = list[j];
+                let score = 0;
+                if (!!a.mon !== !!b.mon) score += 3;
+                else if (a.mon && b.mon && a.mon.m.name !== b.mon.m.name) score += 2;
+                if (a.pick && b.pick && a.pick.name !== b.pick.name) score += 2;
+                else if (!!a.pick !== !!b.pick) score += 1;
+                if (score && (!best || score > best.score)) best = { score, a, b };
+              }
+            }
+            if (best) return { tx: x, ty: y, a: best.a, b: best.b };
+          }
+          return null;
+        }
+        function padCoachDef(demo) {
+          const fight = demo.a.mon ? demo.a : demo.b;
+          const safe = fight === demo.a ? demo.b : demo.a;
+          const pickWord = (r) => r.pick ? `\u5148\u6361\u3010${r.pick.name}\u3011` : "\u7A7A\u624B\u8FC7\u53BB";
+          let first;
+          if (fight.mon) {
+            const pred = Engine2.predictReal(fight.mon.ch);
+            const dmg = pred && pred.damage != null ? View.hpInt(pred.damage) : "?";
+            first = `**\u7EA2**\u90A3\u6761\u5148\u649E\u3010${fight.mon.m.name}\u3011\u2014\u2014\u6253\u4E00\u573A\uFF0C\u6389 **${dmg}** \u8840\uFF0C\u5F97 ${fight.mon.m.gold} \u91D1`;
+          } else {
+            first = `**\u7EA2**\u90A3\u6761${pickWord(fight)}`;
+          }
+          const second = safe.mon ? `**\u9752**\u90A3\u6761\u5148\u649E\u3010${safe.mon.m.name}\u3011` : `**\u9752**\u90A3\u6761${pickWord(safe)}`;
+          return {
+            title: "\u540C \u4E00 \u683C \xB7 \u4E24 \u6761 \u8DEF",
+            okText: "\u6309\u4F4F\u8BD5\u8BD5",
+            text: `\u5230\u5708\u8D77\u6765\u90A3\u683C\uFF0C\u4E24\u6761\u8DEF\u4E00\u6837\u957F\uFF1A${first}\uFF1B${second}\u3002**\u6309\u4F4F\u90A3\u683C\u4E0D\u653E**\uFF0C\u7B49\u5706\u76D8\u4EAE\u8D77\u6765\u5F80\u4E00\u8FB9\u62D6\u2014\u2014\u677E\u624B\u5C31\u8D70\u90A3\u6761\u3002`,
+            spot: () => ({ x: demo.tx, y: demo.ty }),
+            routes: () => [{ cells: fight.cells, color: PAD_FIGHT_COLOR }, { cells: safe.cells, color: PAD_SAFE_COLOR }]
+          };
+        }
+        let padProbeAt = 0;
+        function maybeArmPadCoach() {
+          if (Tips.seen("pad") || Coach.active) return;
+          if (battleBusy || shopOpen || covered()) return;
+          const s = Engine2.state();
+          if (!s || s.over || s.won) return;
+          const now = performance.now();
+          if (now - padProbeAt < 800) return;
+          padProbeAt = now;
+          const demo = padDemo(s);
+          if (!demo) return;
+          Tips.mark("pad");
+          Coach.show("pad", padCoachDef(demo));
+        }
         function warn(msg, ms, tone) {
           const p = el.warnPill;
           if (!p) return;
@@ -16073,6 +16283,8 @@
             node._last = v;
           });
           if (pct <= 25 && s.hp > 0) Tips.show("low");
+          maybeArmPadCoach();
+          syncWalkHud();
         }
         let lastPct = 100;
         function shakeHp() {
@@ -16217,6 +16429,8 @@
           $("dlgPortrait").innerHTML = "";
           lastPortraitKey = "";
           if (cb) cb();
+          if (walkGoal) setTimeout(resumeWalkIfAny, 80);
+          else if (pendingChain) setTimeout(resumeChainIfAny, 80);
         }
         function encodeChallenge(sum) {
           return window.Challenge.encode(Object.assign({}, sum, { name: Meta.name }));
@@ -16872,6 +17086,12 @@
           Achievements.evaluate("kill", s2, notifyAchievement);
           refreshHud();
           if (s2.over && s2.hp <= 0) showDeath(res.monster, res.damage);
+          if (pendingChain) {
+            if (isBoss) {
+              pendingChain = null;
+              syncWalkHud();
+            } else setTimeout(resumeChainIfAny, 140);
+          }
         }
         let deathShown = false;
         function renderNextVow(first) {
@@ -18406,14 +18626,39 @@
         }
         let walkTimer = null;
         let walkGoal = null;
+        let pendingChain = null;
+        function syncWalkHud() {
+          const b = $("walkStop");
+          if (!b) return;
+          const on = !!(walkGoal || pendingChain);
+          b.classList.toggle("show", on);
+          b.setAttribute("aria-hidden", on ? "false" : "true");
+        }
         function stopWalk() {
           if (walkTimer) {
             clearTimeout(walkTimer);
             walkTimer = null;
           }
           walkGoal = null;
+          pendingChain = null;
           Renderer.setTarget(null);
           if (typeof Renderer.setRoutePreview === "function") Renderer.setRoutePreview(null);
+          syncWalkHud();
+        }
+        function resumeChainIfAny() {
+          const g = pendingChain;
+          if (!g) return;
+          pendingChain = null;
+          const s = Engine2.state();
+          if (!s || s.over || s.won || battleBusy || covered()) {
+            stopWalk();
+            return;
+          }
+          if (s.x === g.x && s.y === g.y) {
+            stopWalk();
+            return;
+          }
+          clickMove(g.x, g.y);
         }
         function resumeWalkIfAny() {
           const g = walkGoal;
@@ -18424,13 +18669,16 @@
           if (s.x === g.x && s.y === g.y) return;
           clickMove(g.x, g.y);
         }
-        function walkAlong(path, tx, ty, through, cells) {
+        function walkAlong(path, tx, ty, through, cells, opts) {
           if (!path || !path.length) return;
+          const chain = !!(opts && opts.chain);
           Renderer.setTarget(tx, ty);
           walkGoal = { x: tx, y: ty };
+          if (!chain) pendingChain = null;
           if (cells && cells.length && typeof Renderer.setRoutePreview === "function") {
             Renderer.setRoutePreview({ pad: false, cells: [{ pts: cells.slice(), start: performance.now() }], hotIdx: 0 });
           }
+          syncWalkHud();
           let i = 0;
           const step = () => {
             walkTimer = null;
@@ -18439,15 +18687,26 @@
               return;
             }
             const [dx, dy] = path[i++];
-            if (through) {
-              const s02 = Engine2.state();
-              const ch = Engine2.tile(s02.x + dx, s02.y + dy);
-              const m = D.monsters[ch];
-              if (m && !m.ghost) {
+            const sPre = Engine2.state();
+            const chPre = sPre ? Engine2.tile(sPre.x + dx, sPre.y + dy) : null;
+            const mPre = D.monsters[chPre];
+            if (mPre && !mPre.ghost && (through || chain)) {
+              if (walkTimer) {
+                clearTimeout(walkTimer);
+                walkTimer = null;
+              }
+              if (!chain) {
                 stopWalk();
                 resolveBattle(dx, dy);
                 return;
               }
+              pendingChain = { x: tx, y: ty };
+              syncWalkHud();
+              resolveBattle(dx, dy);
+              if (!battleBusy && !el.dialogOverlay.classList.contains("show") && !el.bossIntroOverlay.classList.contains("show")) {
+                stopWalk();
+              }
+              return;
             }
             const s0 = Engine2.state();
             const floor0 = s0 ? s0.floor : -1;
@@ -18457,7 +18716,12 @@
             const s1 = Engine2.state();
             if (!s1 || s1.over || s1.won || battleBusy || el.dialogOverlay.classList.contains("show") || shopOpen || el.codexOverlay.classList.contains("show") || s1.floor !== floor0 || s1.x === px0 && s1.y === py0) {
               const npcBlock = s1 && el.dialogOverlay.classList.contains("show") && !battleBusy;
-              if (!npcBlock) walkGoal = null;
+              if (npcBlock && chain) pendingChain = { x: tx, y: ty };
+              if (!npcBlock) {
+                walkGoal = null;
+                pendingChain = null;
+                syncWalkHud();
+              }
               if (walkTimer) {
                 clearTimeout(walkTimer);
                 walkTimer = null;
@@ -18588,6 +18852,25 @@
             }
             warn("\u8D70\u4E0D\u8FC7\u53BB");
             return;
+          }
+          if (Settings.chain) {
+            const chainPath = Engine2.pathChain(cx, cy);
+            if (chainPath && chainPath.length) {
+              const cells = [[s.x, s.y]];
+              let px = s.x, py = s.y;
+              let fights = 0;
+              for (const [dx2, dy2] of chainPath) {
+                px += dx2;
+                py += dy2;
+                cells.push([px, py]);
+                const mc = D.monsters[Engine2.tile(px, py)];
+                if (mc && !mc.ghost) fights++;
+              }
+              stopWalk();
+              walkAlong(chainPath, cx, cy, false, cells, { chain: true });
+              if (fights && Tips.mark("chain")) Tips.banner("chain");
+              return;
+            }
           }
           const path = Engine2.pathTo(cx, cy);
           if (path) {
@@ -19219,6 +19502,16 @@
             if (x < 0 || y < 0 || x >= cols || y >= rows) return;
             clickMove(x, y);
           });
+          const walkStopBtn = $("walkStop");
+          if (walkStopBtn) {
+            walkStopBtn.addEventListener("click", (e) => {
+              e.stopPropagation();
+              if (!walkGoal && !pendingChain) return;
+              Sound.play("lock");
+              stopWalk();
+              warn("\u505C\u4E0B\u4E86\u2014\u2014\u5269\u4E0B\u7684\u8DEF\u6CA1\u8D70\u3002", null, "info");
+            });
+          }
           let probeTimer = 0;
           const probeDown = (e) => {
             const s = Engine2.state();
@@ -19509,6 +19802,11 @@
             Settings.toggleFast();
             refreshCfg();
           });
+          $("cfgChain").addEventListener("click", () => {
+            const on = Settings.toggleChain();
+            refreshCfg();
+            warn(on ? "\u8FDE\u7EED\u5BFB\u8DEF\uFF1A**\u4E00\u8DEF\u6253\u8FC7\u53BB**\u2014\u2014\u70B9\u5230\u8FDC\u5904\uFF0C\u8DEF\u4E0A\u6321\u7740\u7684\u602A\u4F1A\u4E00\u53EA\u53EA\u6253\u6389\u3002" : "\u8FDE\u7EED\u5BFB\u8DEF\uFF1A**\u7ED5\u5F00\u602A**\u8D70\uFF0C\u53EA\u6709\u7ED5\u4E0D\u8FC7\u53BB\u65F6\u624D\u6253\u6321\u8DEF\u7684\u90A3\u4E00\u53EA\u3002", null, "info");
+          });
           const storyBtn = $("cfgStory");
           if (storyBtn) storyBtn.addEventListener("click", () => {
             closeCfg();
@@ -19675,6 +19973,8 @@
           $("cfgCrittersVal").className = Settings.critters ? "" : "off";
           $("cfgFastVal").textContent = Settings.fast ? "\u5F00\uFF08\u6F14\u51FA \xD70.42 \xB7 \u8D70\u8DEF \xD70.65\uFF09" : "\u5173";
           $("cfgFastVal").className = Settings.fast ? "" : "off";
+          $("cfgChainVal").textContent = Settings.chain ? "\u5F00\uFF08\u4E00\u8DEF\u6253\u8FC7\u53BB\uFF09" : "\u5173\uFF08\u7ED5\u5F00\u602A\uFF09";
+          $("cfgChainVal").className = Settings.chain ? "" : "off";
           $("cfgBattleSpeedVal").textContent = BATTLE_SPEED_NAME[Settings.battleSpeed];
           $("cfgFullRoundsVal").textContent = Settings.fullRounds ? "\u5F00\uFF08\u6BCF\u5200\u771F\u5B9E\u4F24\u5BB3\uFF09" : "\u5173";
           $("cfgFullRoundsVal").className = Settings.fullRounds ? "" : "off";
@@ -20378,6 +20678,7 @@
           openBoard,
           openCfg,
           closeCfg,
+          openTabPanel,
           showFloorCard,
           showEndingChoice,
           completeEnding,
@@ -20410,6 +20711,31 @@
           emberOf,
           refreshHud,
           refreshStartBadges,
+          // 连续寻路（2026-12-11）：小游戏的「中断行径」按钮是 canvas 画的，要能读走位状态、
+          // 点下去要能停——两个出口都在这里，别在 main-entry 里再造一份判据。
+          walking: () => !!(walkGoal || pendingChain),
+          // 手势层（js/touch.js）判「有没有全屏遮罩」的唯一出口：小游戏的 DOM shim 里
+          // querySelector('.overlay.show') 恒真（返回空壳），不能让它自己判。
+          gestureBlocked: () => covered(),
+          stopWalkNow: () => {
+            if (walkGoal || pendingChain) {
+              stopWalk();
+              warn("\u505C\u4E0B\u4E86\u2014\u2014\u5269\u4E0B\u7684\u8DEF\u6CA1\u8D70\u3002", null, "info");
+              return true;
+            }
+            return false;
+          },
+          chainOn: () => Settings.chain,
+          setChain: (on) => {
+            if (Settings.chain !== !!on) Settings.toggleChain();
+            refreshCfg();
+            return Settings.chain;
+          },
+          // 选路教学（量具用）：给一个「脚下这一格有没有分岔」的直读入口，别让探针去猜
+          padDemo: () => {
+            const st = Engine2.state();
+            return st ? padDemo(st) : null;
+          },
           // 战前面板（headless 探针用）：open 判断面板在不在，pick 等同玩家点卡（none/block/guard/tangle）
           // 移动闸门的四个「按住不放」的旗子：无头探针点不动人时，先看是谁挡住了
           // （否则只能看到 reached=false，得靠猜）。act() 的第一道门就是这四个 + modalBlocksMove()。
@@ -21186,7 +21512,7 @@
     "js/touch.js"(exports, module) {
       (function() {
         const THRESHOLD = 26;
-        const HOLD_MS = 220;
+        const HOLD_MS = typeof window !== "undefined" && +window.__TM_ROUTE_HOLD_MS || 220;
         const STEP_GAP = 105;
         const HOT_DEAD = 12;
         const DIR_NAMES = ["up", "down", "left", "right"];
@@ -21220,6 +21546,9 @@
           let lastStep = 0;
           let suppressClick = false;
           function covered() {
+            if (typeof window !== "undefined" && window.__tm && typeof window.__tm.gestureBlocked === "function") {
+              return !!window.__tm.gestureBlocked();
+            }
             return !!document.querySelector(".overlay.show");
           }
           function renderer() {
@@ -21272,7 +21601,8 @@
             return true;
           }
           canvas.addEventListener("pointerdown", (e) => {
-            if (e.pointerType === "mouse" || covered()) return;
+            if (e.button != null && e.button !== 0) return;
+            if (covered()) return;
             if (press) return;
             const rect = canvas.getBoundingClientRect();
             const R = renderer();
@@ -21289,7 +21619,8 @@
               tx,
               ty,
               t: performance.now(),
-              steps: 0
+              steps: 0,
+              mouse: e.pointerType === "mouse"
             };
             pad = { x: e.clientX - rect.left, y: e.clientY - rect.top };
             mode = "press";
@@ -21314,6 +21645,7 @@
               }
               return;
             }
+            if (press.mouse) return;
             if (mode === "swipe") {
               const d2 = direction(dx, dy);
               if (!d2) return;

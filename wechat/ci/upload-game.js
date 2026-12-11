@@ -13,8 +13,8 @@ const project = new ci.Project({
   try {
     const result = await ci.upload({
       project,
-      version: '0.5.2',
-      desc: '不立誓即刻开局（去掉 250ms 停顿）+ 诊断行带走位状态',
+      version: '0.5.3',
+      desc: '图鉴/祭坛/标签页用真内容底图 + 低端机自适应隔帧',
       // ignoreUploadUnusedFiles:false —— 默认会把「代码没直接引用」的图片全裁掉
       // （CG/小人位图是运行时按字符串拼路径加载的，CI 分析不出来，裁掉就整包没图）
       setting: { es6: true, minify: true, ignoreUploadUnusedFiles: false },

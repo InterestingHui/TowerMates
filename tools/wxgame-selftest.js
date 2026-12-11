@@ -242,11 +242,18 @@ const getJSON = (u) => new Promise((res, rej) => {
         const p0 = await pos();
         const cxy2 = await S(`(function(){var r=window.__DOMSHIM__.document.getElementById('game')._rect||{left:13,top:294.5,w:364,h:364};return [r.left+((${softMon[0]}+0.5)*r.w/13), r.top+((${softMon[1]}+0.5)*r.h/13)]})()`);
         if (cxy2) { await tap(cxy2[0], cxy2[1]); }
-        await sleep(2000);
+        await sleep(1600);
         const p2 = await pos();
-        const moved = JSON.stringify(p0) !== JSON.stringify(p2);
-        rows.push({ name: '（提示）点怪后角色有反应', ok: moved, soft: true, extra: moved ? '移动/开战' : '没动，可能被挡或对白拦住' });
-        console.log((moved ? '  ok   ' : '  warn ') + '（提示）点怪后角色有反应' + (moved ? '' : '   没动，可能被挡或对白拦住'));
+        const reacted = await E(`(function(){
+          var d=window.__DOMSHIM__.document;
+          var combat = d.getElementById('prepOverlay').classList.contains('show')||d.getElementById('battleScene').classList.contains('show');
+          var talking = !!__tm.typingInfo();
+          return !!(combat||talking);
+        })()`);
+        const moved = JSON.stringify(p0) !== JSON.stringify(p2) || reacted;
+        // 贴着怪点下去「原地开打」时位置不会变，所以不能只看位移
+        rows.push({ name: '（提示）点怪有反应（移动/开战/对白）', ok: moved, soft: true, extra: moved ? '有反应' : '没反应' });
+        console.log((moved ? '  ok   ' : '  warn ') + '（提示）点怪有反应（移动/开战/对白）' + (moved ? '' : '   没反应'));
         await clearDialogs();
       }
 

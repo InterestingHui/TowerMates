@@ -136,6 +136,9 @@ const TARGETS = {
       } catch (e) { return 'ERR ' + e.message; }
     })()`);
 
+    // --prep=1：打开战前面板开关（正式流程默认不弹，见 main.js 的 __prepPanel）
+    if (arg('prep', '') === '1') { await E('window.__prepPanel = true'); }
+
     // --open=gateOverlay：有些屏要特定道具/状态才弹，开局直接点开它来拍
     const OPEN = arg('open', '');
     if (OPEN === 'gateOverlay') {

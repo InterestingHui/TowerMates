@@ -61,7 +61,7 @@
   // 设置写盘失败要说的话（与存档那条同一个口径：提示条 nowrap，92vw ≈ 27 汉字，《设置存不下…》够短）
   const CFG_TIPS = '设置存不下：这台设备不让写存储，刷新会回到上次的样子。';
   const Settings = (() => {
-    let data = { fx: 'full', sfx: true, music: true, vib: true, fast: false, critters: true, hintSpeed: 'normal', battleSpeed: 'normal', fullRounds: false, autoPrep: true };
+    let data = { fx: 'full', sfx: true, music: true, vib: true, fast: false, critters: true, hintSpeed: 'normal', battleSpeed: 'normal', fullRounds: false, autoPrep: true, chain: true };
     // 2026-12-01 自检（错误处理面 · 旧键坏了会把现行设置打回出厂）：原先两条键挤在同一个 try 里、
     // 且 v1（`towermates_cfg`，只用来迁移）排在 v2 前面解析——v1 一旦是坏 JSON 就抛在 `cur` 那行之前，
     // 现行 v2 明明完好也被无视，data 停在默认，紧接着下面那句初始化 `save(true)` 把**默认值写回 v2**
@@ -118,6 +118,11 @@
       // 关掉＝白打。未持有神器时这个值不起作用（开关本身也不出现，见 syncAutoPrep）。
       get autoPrep() { return data.autoPrep !== false; },
       toggleAutoPrep() { data.autoPrep = data.autoPrep === false; save(); return data.autoPrep !== false; },
+      // 连续寻路（2026-12-11 用户要）：点一个远处的格子，路上挡着的怪一只一只打过去。
+      // 默认开——不开的时候，寻路只绕怪（pathTo），玩家想知道「这条路要打几场」得自己数。
+      // 关掉＝回到旧行为（绕不过去就只打到第一只前面停），开关在设置里，随时能改。
+      get chain() { return data.chain !== false; },
+      toggleChain() { data.chain = data.chain === false; save(); return data.chain !== false; },
       toggleFullRounds() { data.fullRounds = !(data.fullRounds === true); save(); return data.fullRounds === true; },
       cycleBattleSpeed() {
         const order = ['slow', 'normal', 'fast'];
@@ -194,7 +199,7 @@
           return;
         }
         const raw = (S.hints && S.hints[key]) ||
-          (S.tips && S.tips[key] ? [['老者', S.tips[key], 'calm']] : null);
+          (S.tips && S.tips[key] ? [['精灵', S.tips[key], 'calm']] : null);
         if (!raw) return;
         // 占位替换与 banner 同一条规则（`{where}` / `{compass}` / `{stall}`）：一句话只说一份，
         // 层号与来路由调用处现算，别在文案里抄第二份（2026-12-03 07:2x）。
@@ -212,7 +217,7 @@
           text = String(opts.text);
         } else {
           const lines = (S.hints && S.hints[key]) ||
-            (S.tips && S.tips[key] ? [['老者', S.tips[key], 'calm']] : null);
+            (S.tips && S.tips[key] ? [['精灵', S.tips[key], 'calm']] : null);
           if (!lines) return;
           text = Array.isArray(lines[0]) ? lines[0][1] : lines[0];
         }
@@ -270,9 +275,9 @@
     // 2026-11-28 改名：老档的 metChars 存的是旧名（烛 / 秤 / 炎魔 / 墨妖 / 钟妖 / 碑魔），
     // 直接比真名会让图鉴进度凭空清零——读档时就地迁移，并去重。
     // 2026-12-01：三只守门的轮原名「锈齿/灰齿/钟齿」（锁上的齿那套说法退役），老档同样要迁。
-    const CHAR_ALIAS = { 烛: '老者', 长明: '老者', 守灯人: '老者', 秤: '掌柜', 秦权: '掌柜', 炎魔: '守炉的', 裴炬: '守炉的', 墨妖: '抄名的', 沈砚: '抄名的', 钟妖: '看钟的', 顾铎: '看钟的', 碑魔: '刻碑的', 宋铭: '刻碑的', 锈门: '锈齿', 灰门: '灰齿', 钟门: '钟齿', 锈轮: '锈齿', 灰轮: '灰齿', 钟轮: '钟齿' };
+    const CHAR_ALIAS = { 烛: '精灵', 长明: '精灵', 守灯人: '精灵', 老者: '精灵', 秤: '掌柜', 秦权: '掌柜', 炎魔: '守炉的', 裴炬: '守炉的', 墨妖: '抄名的', 沈砚: '抄名的', 钟妖: '看钟的', 顾铎: '看钟的', 碑魔: '刻碑的', 宋铭: '刻碑的', 锈门: '锈齿', 灰门: '灰齿', 钟门: '钟齿', 锈轮: '锈齿', 灰轮: '灰齿', 钟轮: '钟齿' };
     mem.metChars = mem.metChars.map((n) => CHAR_ALIAS[n] || n).filter((n, i, a) => a.indexOf(n) === i);
-    if (!mem.metChars.length) mem.metChars.push('老者');
+    if (!mem.metChars.length) mem.metChars.push('精灵');
     // 塔群：曾经踩过塔门的塔（跨局）。新局先选塔时按它判「哪些塔的门认你」——
     // 平时只增不减，清档才整份归零；**重置游戏会把它收回到「本局真正走通的塔」**（见 retainTowersEver）。
     // 老档补空数组，首次开新局仍是从锈塔走起。
@@ -1194,6 +1199,16 @@
       const sx = cx + Math.cos(ang) * T * 0.66;
       const sy = cy + Math.sin(ang) * T * 0.66;
       svg.innerHTML += `<line class="coach-line" x1="${sx}" y1="${sy}" x2="${nearX}" y2="${nearY}"></line>`;
+      // 两条候选路线（选路教学用）：虚线画出「一样长的两条路」，颜色与说明卡上的「红 / 青」对得上。
+      // 只在 def.routes 存在时画——其它教练卡不受影响。
+      if (typeof def.routes === 'function') {
+        const routes = def.routes(s) || [];
+        for (const r of routes) {
+          if (!r || !r.cells || r.cells.length < 2) continue;
+          const pts = r.cells.map(([x, y]) => `${ox + x * T + T / 2},${oy + y * T + T / 2}`).join(' ');
+          svg.innerHTML += `<polyline class="coach-route" points="${pts}" style="stroke:${r.color || '#9fd8ff'}"></polyline>`;
+        }
+      }
     }
     function close() {
       active = false;
@@ -1230,6 +1245,114 @@
       get active() { return active; },
     };
   })();
+
+  // ---------- 选路教学（2026-12-11 用户要：「轮盘要有，还要在开场引导里讲清两条路的区别」）----------
+  // 为什么按「局面」触发而不是按层号：第一层是**单线走廊**——三只锈鼠堵在唯一通道上，四个方向里
+  // 只有一个能走，轮盘在那儿只会亮一个扇面，教不会「选哪条」。第一次真的出现「同一格、两条一样长的路」
+  // 是第 2 层「双厅」（那层的层名注就是「两只耳朵都通，先走哪边」）。所以判据是脚下这一格有没有分岔，
+  // 而不是玩家走到第几层——地图换了、种子换了，这条教学仍然落在真有得选的地方。
+  const PAD_FIGHT_COLOR = '#ff9d9d';   // 红：撞怪那条
+  const PAD_SAFE_COLOR = '#9fd8ff';    // 青：另一条
+  const PAD_DIRS = ['up', 'down', 'left', 'right'];
+
+  // 一条路线上「第一只怪 / 第一件东西」——选路时要比较的就是这两样
+  function routeScan(cells) {
+    let mon = null;
+    let pick = null;
+    for (let i = 1; i < (cells || []).length; i++) {
+      const ch = Engine.tile(cells[i][0], cells[i][1]);
+      const m = D.monsters[ch];
+      if (m && !m.ghost) { if (!mon) mon = { ch, m }; continue; }
+      if (!pick && D.items[ch]) pick = D.items[ch];
+    }
+    return { mon, pick };
+  }
+
+  // 找一处值得讲的分岔：两条等长的路，一条有怪、另一条有东西（或撞的怪不同）。
+  // 只在脚边 2–7 步内找——太远读不出「这两条是去同一个地方」。
+  function padDemo(s) {
+    const rows = s.maps[s.floor] || [];
+    const cands = [];
+    for (let y = 0; y < rows.length; y++) {
+      for (let x = 0; x < (rows[y] || []).length; x++) {
+        const d = Math.abs(x - s.x) + Math.abs(y - s.y);
+        if (d < 2 || d > 7) continue;
+        const ch = Engine.tile(x, y);
+        if (ch === '#' || ch === '!' || ch === '&' || D.monsters[ch]) continue;
+        cands.push([d, x, y]);
+      }
+    }
+    cands.sort((a, b) => a[0] - b[0]);
+    for (const [, x, y] of cands.slice(0, 30)) {
+      const routes = Engine.pathsTo(x, y);
+      if (!routes) continue;
+      const list = [];
+      for (const d of PAD_DIRS) {
+        if (!routes[d] || !routes[d].cells || routes[d].cells.length < 3) continue;
+        const sc = routeScan(routes[d].cells);
+        if (!sc.mon && !sc.pick) continue; // 空跑的一条路不值得画
+        list.push({ dir: d, cells: routes[d].cells, mon: sc.mon, pick: sc.pick });
+      }
+      if (list.length < 2) continue;
+      let best = null;
+      for (let i = 0; i < list.length; i++) {
+        for (let j = i + 1; j < list.length; j++) {
+          const a = list[i], b = list[j];
+          let score = 0;
+          if (!!a.mon !== !!b.mon) score += 3;                 // 一条打、一条不打：最好讲的题
+          else if (a.mon && b.mon && a.mon.m.name !== b.mon.m.name) score += 2;
+          if (a.pick && b.pick && a.pick.name !== b.pick.name) score += 2;
+          else if (!!a.pick !== !!b.pick) score += 1;
+          if (score && (!best || score > best.score)) best = { score, a, b };
+        }
+      }
+      if (best) return { tx: x, ty: y, a: best.a, b: best.b };
+    }
+    return null;
+  }
+
+  // 把一处分岔翻成一张卡：两条路各会遇上什么、代价是什么，全部现算（与预估同一把尺子）
+  function padCoachDef(demo) {
+    const fight = demo.a.mon ? demo.a : demo.b;
+    const safe = fight === demo.a ? demo.b : demo.a;
+    const pickWord = (r) => (r.pick ? `先捡【${r.pick.name}】` : '空手过去');
+    let first;
+    if (fight.mon) {
+      const pred = Engine.predictReal(fight.mon.ch);
+      const dmg = pred && pred.damage != null ? View.hpInt(pred.damage) : '?';
+      first = `**红**那条先撞【${fight.mon.m.name}】——打一场，掉 **${dmg}** 血，得 ${fight.mon.m.gold} 金`;
+    } else {
+      first = `**红**那条${pickWord(fight)}`;
+    }
+    const second = safe.mon ? `**青**那条先撞【${safe.mon.m.name}】` : `**青**那条${pickWord(safe)}`;
+    return {
+      title: '同 一 格 · 两 条 路',
+      okText: '按住试试',
+      text: `到圈起来那格，两条路一样长：${first}；${second}。`
+        + '**按住那格不放**，等圆盘亮起来往一边拖——松手就走那条。',
+      spot: () => ({ x: demo.tx, y: demo.ty }),
+      routes: () => [{ cells: fight.cells, color: PAD_FIGHT_COLOR }, { cells: safe.cells, color: PAD_SAFE_COLOR }],
+    };
+  }
+
+  // 每走一步问一次「脚下这一格够不够格当第一课」。一次只教一遍（Tips 的 seen 库），
+  // 800ms 节流：refreshHud 在开面板、换层时也会被叫，别每次都去铺 BFS。
+  let padProbeAt = 0;
+  function maybeArmPadCoach() {
+    if (Tips.seen('pad') || Coach.active) return;
+    // 判据只看「屏幕上有没有东西挡着」（covered 的名单），不看 typing 会话对象——
+    // 与 act / walkAlong 同一条：浮层收了但 typing 还挂着时，别让教学永远排不上。
+    if (battleBusy || shopOpen || covered()) return;
+    const s = Engine.state();
+    if (!s || s.over || s.won) return;
+    const now = performance.now();
+    if (now - padProbeAt < 800) return;
+    padProbeAt = now;
+    const demo = padDemo(s);
+    if (!demo) return;
+    Tips.mark('pad');
+    Coach.show('pad', padCoachDef(demo));
+  }
 
   // ---------- 顶部提示（纯操作反馈；长句给足阅读时间） ----------
   // 两种语气共用一块浮层：`'warn'`（默认，红条＝出错 / 不许做）与 `'info'`（金边冷底＝
@@ -1881,7 +2004,7 @@
     // 前半句在那儿没人接，后半句也走不通（矮塔零商店、金币无出口）。
     // 换成长明，说三件在塔里真做得到的事：往下走清没打的怪、退到门厅踩塔门出去、看清战前记忆。
     const inTower = !D.towerOf(s.floor).main;
-    const speaker = inTower ? '老者' : '掌柜';
+    const speaker = inTower ? '精灵' : '掌柜';
     const lineKey = inTower ? key + 'Tower' : key;
     // 还没学格挡时，把「学格挡」作为第三个解法一起给出——尤其血量型卡关。
     // 2026-11-24：第一层不再提格挡（用户要求）——那时玩家连盾谱都没见过，
@@ -1901,7 +2024,7 @@
       if (blockTip && Tips.mark('stuckblock')) {
         // 落点现算（`blockWhereText`）：这句原来写死「第 2 层有半部盾谱，或去第 4 层找掌柜买」，
         // 而锈塔那台旧秤并不卖盾谱——玩家照字面走到第 4 层会发现白跑一趟。
-        say([['老者', `这一战有点疼。你**还没学格挡**——${blockWhereText(s.floor)}。学会后每层能挡一次。`, 'calm']]);
+        say([['精灵', `这一战有点疼。你**还没学格挡**——${blockWhereText(s.floor)}。学会后每层能挡一次。`, 'calm']]);
       } else sayHint(lineKey, vars);
     }
   }
@@ -2166,6 +2289,10 @@
     });
 
     if (pct <= 25 && s.hp > 0) Tips.show('low');
+    // 走了一步就问一次「脚下这一格有没有两条路可选」（选路教学，只教一次，见 maybeArmPadCoach）
+    maybeArmPadCoach();
+    // 「中断行径」的显隐跟着走位状态走：开新局 / 换层 / 被拦下都要收掉
+    syncWalkHud();
   }
 
   let lastPct = 100;
@@ -2266,7 +2393,7 @@
     const isThink = line.mood === 'think';
     // 旧名（长明/秦权/裴炬/沈砚/顾铎/宋铭，以及 2026-12-04 撤掉的「锈门/灰门/钟门」）
     // 一律留作别名——老存档的 metChars 里还是旧字符串。
-    const wcls = (line.who === '老者' || line.who === '守灯人' || line.who === '长明') ? 'ghost'
+    const wcls = (line.who === '精灵' || line.who === '老者' || line.who === '守灯人' || line.who === '长明') ? 'ghost'
       : line.who === '薇拉' ? 'vera'
         : line.who === '魔王' || line.who === '守炉的' || line.who === '裴炬' ? 'boss'
           : line.who === '墨妖' || line.who === '抄名的' || line.who === '沈砚' ? 'yan'
@@ -2275,7 +2402,7 @@
                 : line.who === '薇洛' ? 'sister'
                   : line.who === '掌柜' || line.who === '秦权' ? 'merchant' : '';
     // 名字不再单独占一行（2026-12-04 用户两次报障「两个字单独一行」）：
-    // 改成正文开头的「老者：」，读起来是「谁在说」，而不是一行悬空的标签。
+    // 改成正文开头的「精灵：」，读起来是「谁在说」，而不是一行悬空的标签。
     // #dlgWho 保留给屏幕阅读器/旧探针，视觉上用 CSS 隐掉。
     $('dlgWho').textContent = line.who;
     $('dlgWho').className = 'dlg-who ' + wcls;
@@ -2355,6 +2482,10 @@
     $('dlgPortrait').innerHTML = '';
     lastPortraitKey = '';
     if (cb) cb();
+    // 对白挡下来的行程：读完了接着走（点击寻路 / 连续寻路都算——玩家点的是「去那儿」，
+    // 中途被一段话拦住不代表改主意；真不想走，点右下「中断行径」或按方向键）。
+    if (walkGoal) setTimeout(resumeWalkIfAny, 80);
+    else if (pendingChain) setTimeout(resumeChainIfAny, 80);
   }
 
   // ---------- 挑战码 / 塔友名录 ----------
@@ -2858,7 +2989,7 @@
       Engine.save();
       log(`【${bTrait.name}】${bTrait.tip}`, 'warn');
     }
-    // 形状语言：一只都没念过时，老者只念这一只的规则；等**同一个形**第二次出现，他来一句
+    // 形状语言：一只都没念过时，精灵只念这一只的规则；等**同一个形**第二次出现，他来一句
     // 「这次不念了，形已经说了」。形状取 `Renderer.__minionArt()[ch].f` 的函数名——那正是
     // 画面上画出来的那个形状（新砖无位图，玩家看到的就是它；有位图的老砖也照这张表判，
     // 「形」在全塔只有一个口径）。只教一次，之后彻底安静。
@@ -3181,6 +3312,12 @@
     refreshHud();
     // 战后死亡结算：誓约乘区可能让真实承伤超出预判（引擎已把血钳到 0、置 over）
     if (s2.over && s2.hp <= 0) showDeath(res.monster, res.damage);
+    // 连续寻路（2026-12-11）：这一只打完了，从人现在站的格接着走剩下的路。
+    // 打 Boss 不接——章末回响 / 锁环三选一是玩家的决定，链不许替他按过去。
+    if (pendingChain) {
+      if (isBoss) { pendingChain = null; syncWalkHud(); }
+      else setTimeout(resumeChainIfAny, 140);
+    }
   }
 
   // ---------- 死亡：塔收下了这一局 ----------
@@ -3903,14 +4040,14 @@
           log(`打不过${m.name}——塔里的旧秤在第 ${stallFloorInTower(s.floor)} 层，这一层也还有没清完的怪。`, 'warn');
         } else {
           if (Tips.mark('toostrong')) sayHint('tooStrongBoss', { n: shop });
-          else warn(`老者：打不过，**回第 ${shop} 层找掌柜**`);
+          else warn(`精灵：打不过，**回第 ${shop} 层找掌柜**`);
           log(`打不过${m.name}——塔里还有没清完的怪，或者回第 ${shop} 层找掌柜。`, 'warn');
         }
       } else {
         const shop2 = nearestShopFloor(s.floor);
         if (Tips.mark('toostrong')) sayHint('tooStrong', { n: shop2 });
         // 系统提示也带上引导者归属：无主语的「打不过」会被读成怪自己开口（2026-11-20 用户反馈）
-        else warn(pred.reason === '攻击力不足，无法破防' ? '老者：**攻击力不足，无法破防**' : '老者：这一战会要你的命，**先变强吧**');
+        else warn(pred.reason === '攻击力不足，无法破防' ? '精灵：**攻击力不足，无法破防**' : '精灵：这一战会要你的命，**先变强吧**');
         log(`打不过${m.name}：${pred.reason}`, 'warn');
       }
       // 破不了防时给出可操作的数字：还差几点攻击、去哪儿补
@@ -3981,7 +4118,7 @@
             // 单一口径——面板怎么摆、引擎怎么结算、账本怎么记，三处不许各算各的
             logBattlePick(s, res.pick);
             applyFightResult(res, tx, ty);
-          } else { warn('老者：' + (res.msg || '战斗中断')); refreshHud(); }
+          } else { warn('精灵：' + (res.msg || '战斗中断')); refreshHud(); }
         });
       } catch (e) {
         abandonBattle(e);
@@ -4983,12 +5120,37 @@
   // 对白读完、路让开了，从当前格重新寻路续走这个目标——玩家不必再点一次（2026-12-08 用户报障
   // 「路中间有 NPC 就断路」）。任何手动输入（按键/再点击/拖动）都会 stopWalk 清掉它。
   let walkGoal = null;
+  // 连续寻路（2026-12-11）：路上一只怪打完，从当前格重算到同一目标的剩余路，接着走。
+  // 记的是**目标**不是剩余的步子——怪死了格子变空、钥匙被花了门就开了，原路径会过期。
+  let pendingChain = null;
+  // 屏幕右下的「中断行径」：只在自动行走（点击寻路 / 连续寻路）期间出现。
+  function syncWalkHud() {
+    const b = $('walkStop');
+    if (!b) return;
+    const on = !!(walkGoal || pendingChain);
+    b.classList.toggle('show', on);
+    b.setAttribute('aria-hidden', on ? 'false' : 'true');
+  }
   function stopWalk() {
     if (walkTimer) { clearTimeout(walkTimer); walkTimer = null; }
     walkGoal = null;
+    pendingChain = null;
     Renderer.setTarget(null);
     // 路线预览一并收起（touch.js 的 clearPreview 同口径）
     if (typeof Renderer.setRoutePreview === 'function') Renderer.setRoutePreview(null);
+    syncWalkHud();
+  }
+  // 战斗结算后回到这里：还活着、目标没变，就按当前局面重算剩下的路（见 applyFightResult 尾部）。
+  function resumeChainIfAny() {
+    const g = pendingChain;
+    if (!g) return;
+    pendingChain = null;
+    const s = Engine.state();
+    // 打完这一只之后可能还有东西要读（升级演出不算，章末回响/抉择/死亡都算）：有遮罩就不硬续，
+    // 玩家自己点一下更清楚——链只在「一路平推」时存在。
+    if (!s || s.over || s.won || battleBusy || covered()) { stopWalk(); return; }
+    if (s.x === g.x && s.y === g.y) { stopWalk(); return; }
+    clickMove(g.x, g.y);
   }
   // NPC 对白收尾回调：路已让开，从人现在站的格子重算到原目标的最短路接着走。
   function resumeWalkIfAny() {
@@ -5000,31 +5162,45 @@
     if (s.x === g.x && s.y === g.y) return; // 已经到了
     clickMove(g.x, g.y);
   }
-  function walkAlong(path, tx, ty, through, cells) {
+  function walkAlong(path, tx, ty, through, cells, opts) {
     if (!path || !path.length) return;
+    const chain = !!(opts && opts.chain);
     Renderer.setTarget(tx, ty);
     walkGoal = { x: tx, y: ty };
+    if (!chain) pendingChain = null;
     // 点击寻路的路线预览（2026-12-08 用户报「移动漂移不按路径走」）：把完整格子序列交给
     // 渲染层逐帧画点串——玩家点下去立刻看得见「会经过哪些格」，走到即灭。选路圆盘（touch.js）
     // 用的同一通道，pad:false＝只画点串不画圆盘。cells 缺省（键盘/拖动入口）不画。
     if (cells && cells.length && typeof Renderer.setRoutePreview === 'function') {
       Renderer.setRoutePreview({ pad: false, cells: [{ pts: cells.slice(), start: performance.now() }], hotIdx: 0 });
     }
+    syncWalkHud();
     let i = 0;
     const step = () => {
       walkTimer = null;
       if (i >= path.length) { stopWalk(); return; }
       const [dx, dy] = path[i++];
-      if (through) {
-        // 走到跟前 / 沿路撞上怪物：统一交给战斗入口（打不过时与直接撞怪给同样的提示）
-        const s0 = Engine.state();
-        const ch = Engine.tile(s0.x + dx, s0.y + dy);
-        const m = D.monsters[ch];
-        if (m && !m.ghost) {
+      // 走到跟前 / 沿路撞上怪物：交战斗入口。
+      // 连续寻路（chain）时**不取消目标**：记下目标就停，打完这一只由 resumeChainIfAny 续走。
+      const sPre = Engine.state();
+      const chPre = sPre ? Engine.tile(sPre.x + dx, sPre.y + dy) : null;
+      const mPre = D.monsters[chPre];
+      if (mPre && !mPre.ghost && (through || chain)) {
+        if (walkTimer) { clearTimeout(walkTimer); walkTimer = null; }
+        if (!chain) {
           stopWalk();
           resolveBattle(dx, dy);
           return;
         }
+        pendingChain = { x: tx, y: ty };
+        syncWalkHud();
+        resolveBattle(dx, dy);
+        // 没开打（打不过停在卡关条 / 弹了「格挡救命」对白）：对白会自己接回战斗，留着待续；
+        // 其余情况这一段行程就算断了——目标清掉，别让「中断行径」挂在屏幕上。
+        if (!battleBusy && !el.dialogOverlay.classList.contains('show') && !el.bossIntroOverlay.classList.contains('show')) {
+          stopWalk();
+        }
+        return;
       }
       const s0 = Engine.state();
       const floor0 = s0 ? s0.floor : -1;
@@ -5040,7 +5216,9 @@
           (s1.x === px0 && s1.y === py0)) {
         // 人没动 + 没弹对白 + 没进战斗 = 真被挡死（如 NPC 已让路又被别的挡住）：放弃目标
         const npcBlock = s1 && el.dialogOverlay.classList.contains('show') && !battleBusy;
-        if (!npcBlock) walkGoal = null;
+        // 对白把人拦下时，连续寻路要记住「还要去那儿」：读完 closeDialog 会接着走（见那边的 resume）。
+        if (npcBlock && chain) pendingChain = { x: tx, y: ty };
+        if (!npcBlock) { walkGoal = null; pendingChain = null; syncWalkHud(); }
         if (walkTimer) { clearTimeout(walkTimer); walkTimer = null; }
         if (!npcBlock) Renderer.setTarget(null);
         return;
@@ -5177,6 +5355,27 @@
       warn('走不过去');
       return;
     }
+    // 连续寻路（2026-12-11 用户要）：「可前往的点，路径途中如果有怪物，就一路挨个打过去」。
+    // 开着＝几何最短路（把普通怪当可通行，遇怪就开打）优先于「绕开怪」；关掉＝老行为。
+    // 两条路取最短路的那条，所以开着时永远不会比绕路更远。
+    if (Settings.chain) {
+      const chainPath = Engine.pathChain(cx, cy);
+      if (chainPath && chainPath.length) {
+        const cells = [[s.x, s.y]];
+        let px = s.x, py = s.y;
+        let fights = 0;
+        for (const [dx, dy] of chainPath) {
+          px += dx; py += dy; cells.push([px, py]);
+          const mc = D.monsters[Engine.tile(px, py)];
+          if (mc && !mc.ghost) fights++;
+        }
+        stopWalk();
+        walkAlong(chainPath, cx, cy, false, cells, { chain: true });
+        // 教学走底部提示条（与 walk 同一条）：全屏对白会在寻路启动的同一瞬间把脚步停住。
+        if (fights && Tips.mark('chain')) Tips.banner('chain');
+        return;
+      }
+    }
     const path = Engine.pathTo(cx, cy);
     if (path) {
       stopWalk();
@@ -5308,10 +5507,10 @@
     if (at('main', 14) && !s.flags.drySupply) {
       s.flags.drySupply = true;
       // 「最后一台秤在哪儿」必须现算（G-14 ⑮）：这一层自己也有一台秤（主塔内 14），
-      // 而原句写死「最近的秤在下面两层」——老者站在秤边上把人往楼下指。
+      // 而原句写死「最近的秤在下面两层」——精灵跟着人、站在秤边上把人往楼下指。
       const st = stallFloorInTower(s.floor);
       seq.push([S.drySupply[0],
-        ['老者', View.drySupplyStallLine(st ? pos - st : null), 'tired'],
+        ['精灵', View.drySupplyStallLine(st ? pos - st : null), 'tired'],
         S.drySupply[1]]);
     }
     // 主塔门厅：长明的「又见面了。这回你站在主塔里头，脚底下就是那把锁」本来就是为这一屏写的。
@@ -5326,8 +5525,8 @@
       // 碑魔在下一层（主塔第 19 层），这句话必须在那之前说；旧锚点在第 12 层（灰塔），听众还没见过碑魔。
       if (!s.flags.noRelicTip && Engine.ownedRelics().length === 0) {
         s.flags.noRelicTip = true;
-        warn('**老者**：一件遗物都没拿，你也走到这儿了。碑魔不给第二次机会——把它当最后一战打。');
-        log('老者：这条路走得通，我只见过一次。', 'good');
+        warn('**精灵**：一件遗物都没拿，你也走到这儿了。碑魔不给第二次机会——把它当最后一战打。');
+        log('精灵：这条路走得通，我只见过一次。', 'good');
       }
     }
     if (seq.length) {
@@ -5589,8 +5788,8 @@
         const SHOP_INTRO_BY_TOWER = { rust: 'merchant', ash: 'merchant2', bell: 'merchant3', main: 'merchant4' };
         const intro = SHOP_INTRO_BY_TOWER[D.towerOf(s.floor).id];
         // 2026-12-08 用户要求「让引路人提醒去拿镜子」：全图第一次撞到秤、且还没买镜子时，
-        // 老者隔摊托一句（inmap 小对话，只放一次）。排在塔首会之前——锈塔第 2 层玩家的顺序是
-        // 先听老者这句提醒，再接掌柜首会；两段都是一次性，之后撞秤直接开摊。
+        // 精灵隔摊托一句（inmap 小对话，只放一次）。排在塔首会之前——锈塔第 2 层玩家的顺序是
+        // 先听精灵这句提醒，再接掌柜首会；两段都是一次性，之后撞秤直接开摊。
         if (!s.flags.mirrorNudged && !s.flags.codex) {
           s.flags.mirrorNudged = true;
           Engine.save();
@@ -5616,7 +5815,7 @@
         break;
       }
       case 'npc': {
-        // 第 1 层的教学人（2026-12-08 起是老者，原薇洛；data.js npcs[0].name 是唯一真源）：
+        // 第 1 层的教学人（2026-12-08 起是精灵；data.js npcs[0].name 是唯一真源）：
         // 第一次撞上他 = 整段教学；说完他把 `&` 从道心让开（npcStepAside 直接离场，返回 to=null）。
         // 之后在原地再撞到（该格已清空不会再触发；这分支主要防旧档边界），只留一句他自己的口气。
         const npc = D.npcOn ? D.npcOn(s.floor) : null;
@@ -5833,6 +6032,19 @@
       if (x < 0 || y < 0 || x >= cols || y >= rows) return;
       clickMove(x, y);
     });
+
+    // 中断行径（2026-12-11）：把「正在走的那条指令」停掉。战斗已经开打的那一场不会被打断——
+    // 它只是不再接着走下一只（pendingChain 清掉，applyFightResult 里的续走判据就失效了）。
+    const walkStopBtn = $('walkStop');
+    if (walkStopBtn) {
+      walkStopBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (!walkGoal && !pendingChain) return;
+        Sound.play('lock');
+        stopWalk();
+        warn('停下了——剩下的路没走。', null, 'info');
+      });
+    }
 
     // ---------- 怪物速查：长按（触屏）/ 右键（鼠标）怪物格子，弹一张小卡 ----------
     // 拖动选路回退后，「了解这只怪」一直没有入口；速查卡补上——只读信息，不改变玩法
@@ -6088,6 +6300,15 @@
     $('cfgVib').addEventListener('click', () => { Settings.toggleVib(); refreshCfg(); vibrate(12); });
     $('cfgCritters').addEventListener('click', () => { Settings.toggleCritters(); refreshCfg(); });
     $('cfgFast').addEventListener('click', () => { Settings.toggleFast(); refreshCfg(); });
+    // 连续寻路：改完立刻生效（下一点就走新口径），当前这一段行程不打断——玩家要是正被一路打过去，
+    // 先去点「中断行径」比在这里翻开关顺手。
+    $('cfgChain').addEventListener('click', () => {
+      const on = Settings.toggleChain();
+      refreshCfg();
+      warn(on
+        ? '连续寻路：**一路打过去**——点到远处，路上挡着的怪会一只只打掉。'
+        : '连续寻路：**绕开怪**走，只有绕不过去时才打挡路的那一只。', null, 'info');
+    });
     const storyBtn = $('cfgStory');
     if (storyBtn) storyBtn.addEventListener('click', () => { closeCfg(); playStory('intro'); });
     $('cfgBattleSpeed').addEventListener('click', () => { Settings.cycleBattleSpeed(); refreshCfg(); });
@@ -6236,6 +6457,8 @@
     $('cfgCrittersVal').className = Settings.critters ? '' : 'off';
     $('cfgFastVal').textContent = Settings.fast ? '开（演出 ×0.42 · 走路 ×0.65）' : '关';
     $('cfgFastVal').className = Settings.fast ? '' : 'off';
+    $('cfgChainVal').textContent = Settings.chain ? '开（一路打过去）' : '关（绕开怪）';
+    $('cfgChainVal').className = Settings.chain ? '' : 'off';
     $('cfgBattleSpeedVal').textContent = BATTLE_SPEED_NAME[Settings.battleSpeed];
     $('cfgFullRoundsVal').textContent = Settings.fullRounds ? '开（每刀真实伤害）' : '关';
     $('cfgFullRoundsVal').className = Settings.fullRounds ? '' : 'off';
@@ -7144,7 +7367,7 @@
     // 重画一帧（探针用）：无头虚拟时间下 rAF 会停，位图加载完不会自动补帧
     redraw: () => { const st = Engine.state(); if (st) Renderer.drawSafe(st); },
     typingInfo: () => (typing ? { key: typing.key, idx: typing.idx, floor: typing.floor, inmap: typing.inmap, bid: typing.sceneBid, lines: typing.lines.length } : null),
-    playStory, showEnd, openShop, openCodex, openBoard, openCfg, closeCfg,
+    playStory, showEnd, openShop, openCodex, openBoard, openCfg, closeCfg, openTabPanel,
     showFloorCard, showEndingChoice, completeEnding, setChoiceFocus, openHeart, chooseHeart, setHeartFocus, openVow, chooseVow, openEvent, chooseEvent, openGate, jumpTo: (i) => doJump(i), Meta,
     // 塔群（headless 探针用）：openTower 传 {fresh:true} 即新局选塔页，
     // pickTower 等同玩家点卡片（新局模式会顺手打开那座塔的立誓页）。
@@ -7155,6 +7378,17 @@
     },
     showBossIntro, closeBossIntro, openPortraitZoom, enterFloor,
     resolveBattle, act, clickMove, emberOf, refreshHud, refreshStartBadges,
+    // 连续寻路（2026-12-11）：小游戏的「中断行径」按钮是 canvas 画的，要能读走位状态、
+    // 点下去要能停——两个出口都在这里，别在 main-entry 里再造一份判据。
+    walking: () => !!(walkGoal || pendingChain),
+    // 手势层（js/touch.js）判「有没有全屏遮罩」的唯一出口：小游戏的 DOM shim 里
+    // querySelector('.overlay.show') 恒真（返回空壳），不能让它自己判。
+    gestureBlocked: () => covered(),
+    stopWalkNow: () => { if (walkGoal || pendingChain) { stopWalk(); warn('停下了——剩下的路没走。', null, 'info'); return true; } return false; },
+    chainOn: () => Settings.chain,
+    setChain: (on) => { if (Settings.chain !== !!on) Settings.toggleChain(); refreshCfg(); return Settings.chain; },
+    // 选路教学（量具用）：给一个「脚下这一格有没有分岔」的直读入口，别让探针去猜
+    padDemo: () => { const st = Engine.state(); return st ? padDemo(st) : null; },
     // 战前面板（headless 探针用）：open 判断面板在不在，pick 等同玩家点卡（none/block/guard/tangle）
     // 移动闸门的四个「按住不放」的旗子：无头探针点不动人时，先看是谁挡住了
     // （否则只能看到 reached=false，得靠猜）。act() 的第一道门就是这四个 + modalBlocksMove()。
