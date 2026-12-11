@@ -1534,14 +1534,17 @@ async function run() {
     out.shard.poorNoRawMark = out.shard.poorTxt.indexOf('**') < 0;
     // 整张货架都不许漏裸星号（不只碎片那行）
     out.shard.anyRawMark = d.getElementById('shopList').textContent.indexOf('**') >= 0;
-    out.shard.poorDisabled = rA ? !!rA.querySelector('.si-buy[disabled]') : null;
+    // 2026-12-11 反馈审计：灰卡从 `disabled` 改成 `aria-disabled`（`disabled` 不派发 click，
+    // 点了全场静默）。判据认「不可用态」而不是某一种写法——两种都算置灰。
+    var OFF = '.si-buy[disabled], .si-buy[aria-disabled="true"]';
+    out.shard.poorDisabled = rA ? !!rA.querySelector(OFF) : null;
     // B. 钱够：买完扣钱、变已拥有
     sS.gold = 300;
     w.__tm.refreshHud();
     w.__tm.openShop();
     await new Promise(function (r) { setTimeout(r, 120); });
     var rB = pullShardRow();
-    out.shard.richEnabled = rB ? !rB.querySelector('.si-buy[disabled]') : null;
+    out.shard.richEnabled = rB ? !rB.querySelector(OFF) : null;
     var bB = rB && rB.querySelector('.si-buy');
     if (bB) bB.click();
     await new Promise(function (r) { setTimeout(r, 200); });
@@ -1550,7 +1553,7 @@ async function run() {
     out.shard.goldAfter = sS2.gold;
     var rB2 = pullShardRow();
     out.shard.ownedTxt = rowTxt(rB2).slice(0, 40);
-    out.shard.ownedDisabled = rB2 ? !!rB2.querySelector('.si-buy[disabled]') : null;
+    out.shard.ownedDisabled = rB2 ? !!rB2.querySelector(OFF) : null;
     d.getElementById('shopClose').click();
     await new Promise(function (r) { setTimeout(r, 120); });
     // C. 本层清空 → 指路回下层

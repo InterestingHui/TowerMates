@@ -300,7 +300,10 @@ function measurePanel(frame, sel) {
         // 付不起的那一条：旧版把整句 tip 换成「还差 N 金」，等于在最该看清取舍的一刻把账藏了
         w.__tm.openEvent('herbalist');
         await wait(220);
-        const dis = Array.from(d.querySelectorAll('#eventOverlay .ev-opt')).filter((b) => b.disabled)[0];
+        // 2026-12-11：不可用态改由 aria-disabled 表达（disabled 不派发 click，回执全靠它）。
+        // 判据认语义，不认某一种写法。
+        const isOff = (b) => b.disabled || b.getAttribute('aria-disabled') === 'true';
+        const dis = Array.from(d.querySelectorAll('#eventOverlay .ev-opt')).filter(isOff)[0];
         const dsm = dis ? dis.querySelector('small').textContent : '';
         check(tag + ' 付不起时仍写着它给什么', !!dis && dsm.indexOf('还差') >= 0 && dsm.indexOf(' · ') > 0 && dsm.length > dsm.indexOf('还差') + 5,
           dis ? dsm : '没有禁用选项（场景失效）');
@@ -317,7 +320,7 @@ function measurePanel(frame, sel) {
           w.__tm.openEvent('vent');
           await wait(240);
           const vopts = Array.from(d.querySelectorAll('#eventOverlay .ev-opt'));
-          const vdis = vopts.filter((b) => b.disabled)[0];
+          const vdis = vopts.filter(isOff)[0];
           const vsm = vdis ? vdis.querySelector('small') : null;
           const vtxt = vsm ? vsm.textContent : '';
           check(tag + ' 格挡付不起时仍写着它给什么',
