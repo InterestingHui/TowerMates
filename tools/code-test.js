@@ -549,10 +549,9 @@ ok(tie.rows[2].time === '1分40秒', '用时 100 秒渲染成 1分40秒');
   // 摊货三件的 no ＝「第一台够格的摊」：minFloor 判的是**塔内层号**，拿进度号比会把钟塔/无名塔的摊错判
   const stalls = RD.floors.map((f, i) => (f.map.some((row) => row.includes('M')) ? i : -1)).filter((i) => i >= 0);
   const shopBad = (RD.shop || []).filter((x) => x.relic).filter((x) => {
-    const i = stalls.find((k) => RD.floorNo(k) >= (x.minFloor || 1));
-    return i == null || RD.relics[x.relic].no !== i + 1;
+    const i = stalls.find((k) => (RD.stallGoods[RD.stallKeyOf(k)] || []).indexOf(x.id) >= 0);
   });
-  ok(shopBad.length === 0, `摊货的 no ＝第一台够格的摊（不符：${shopBad.map((x) => x.id).join('、') || '无'}）`);
+  ok(shopBad.length === 0, `摊货的 no ＝第一台货单里写着它的摊（不符：${shopBad.map((x) => x.id).join('、') || '无'}）`);
   ok(RD.relics.scout.no >= 1 && RD.relics.scout.from.indexOf('层摊 · 10 金') >= 0,
     '无名之镜的来路写到层（此前只有「掌柜的货摊 · 100 金」——攒够钱不知道往哪层走）');
   // 近的先说：全未见时按 no 升序，前三必须都在第一台摊上（不再是钟塔第 8 层那种二十层开外）
@@ -4778,13 +4777,13 @@ ok(/busyState: \(\) => \(\{ battle: battleBusy/.test(mainSrc),
 {
   // 2026-12-03 07:2x：选择规则整条搬进 data（`D.stallInTower`），main.js 只留「下标→塔内层号」转接。
   // 判据跟着改：转接必须在，且不许再自己 filter 一遍 stallFloors（那就是第二份实现）。
-  ok(/function stallFloorInTower\(floor\)[\s\S]{0,400}?D\.stallInTower\(floor\)[\s\S]{0,120}?D\.floorNo\(f\)/.test(mainSrc)
+  ok(/function stallFloorInTower\(floor, need\)[\s\S]{0,600}?D\.stallInTower\(floor, need\)[\s\S]{0,160}?D\.floorNo\(f\)/.test(mainSrc)
     && !/D\.stallFloors\.filter/.test(stripComments(mainSrc)),
     '齿塔「回哪儿补」的秤按塔内层号现算（转接 D.stallInTower → D.floorNo，main.js 不再自己挑秤）');
   ok(!/旧秤在第 2 层/.test(mainSrc) && !/第 2 层那台旧秤/.test(mainSrc),
     'main.js 不再写死「旧秤在第 2 层」');
   ok(!/第 2 层旧秤|第 2 层那台/.test(storySrcTop), 'story.js 的卡关台词不再写死层号');
-  ok(/\{stall\}/.test(storySrcTop) && /stall: stallFloorInTower\(s\.floor\)/.test(mainSrc),
+  ok(/\{stall\}/.test(storySrcTop) && /stall: stallFloorInTower\(s\.floor, defBreak \? 'atk' : 'def'\)/.test(mainSrc),
     '卡关台词用 {stall} 占位，由 showStuck 现算');
   // 尺子自身要有牙：现点一遍地图，四座塔的秤首落点不能是同一个层号（否则这条风险不成立）
   const stalls = GD.towers.map((t) => {
@@ -4837,8 +4836,8 @@ ok(/function renderShop\(\) \{[\s\S]{0,400}?if \(!s\) return;/.test(mainSrc),
   ok(!!GD.shop.find((x) => x.id === 'rkey'), '货价表里有红钥匙（rkey）——上面那句「秤上有」才有落点');
   const engSrc = require('fs').readFileSync(require('path').join(__dirname, '..', 'js', 'engine.js'), 'utf8');
   // 2026-12-08：矮塔货架加 codex（用户要求镜子第 2 层就买得到）——红钥匙仍不在矮塔卖，「只在主塔提示」不变。
-  ok(/TOWER_SHOP_IDS = \['potion', 'atk', 'def', 'codex'\]/.test(engSrc),
-    '齿塔货架是 potion/atk/def/codex（镜子矮塔有、红钥匙仍不在 ⇒「只在主塔提示」这条判断仍有依据）');
+  ok(/TOWER_SHOP_IDS = \['potion', 'atk', 'def', 'codex', 'blockbook', 'tactic', 'ember', 'bigpotion', 'holywater'\]/.test(engSrc),
+    '矮塔白名单含药水/训练/盾谱/罗盘/灯芯/镜/蓝药水/圣水（红钥匙与塔心碎片仍不在 ⇒「只在主塔提示」这条判断仍有依据）');
 }
 
 // 死货下架（2026-12-01 16:xx 加练 游戏性焦点C）：黄钥匙 34 把对 17 道门（2 倍富余，外加「刻痕之环」
@@ -4889,11 +4888,11 @@ ok(GD.shop[0].id === 'rkey', '货架第一行让给红钥匙（6 把对 5 门，
   ok(gearShops.every((g) => g.floorNo >= 2), '旧秤不在门厅（新局前 3 分钟的预算不动）');
   const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'js', 'engine.js'), 'utf8');
   // 2026-12-08：货架名单改四样（镜子矮塔上架，用户要求）。
-  ok(/TOWER_SHOP_IDS = \['potion', 'atk', 'def', 'codex'\]/.test(src), '塔内旧秤的货架是四样：药水 / 力量训练 / 护甲强化 / 窥探之镜');
-  ok(/if \(t && !t\.main\) return list\.filter/.test(src), 'shopStock 按塔收紧货架（主塔照旧全货架）');
-  // 2026-11-30：minFloor 的判据曾写成 `f + 1`（地图下标）。单塔时代它等于层号，四塔后等于总进度号（1..46）
-  // ⇒ 主塔任何一层都 ≥27，四档货在塔内第 4 层一次全开，后 16 层货架一模一样。
-  // 现在两处（引擎 + sim）都按**塔内层号**判，且必须是同一个函数出口——所以这条钉的是「同形」。
+  ok(/TOWER_SHOP_IDS = \['potion', 'atk', 'def', 'codex', 'blockbook', 'tactic', 'ember', 'bigpotion', 'holywater'\]/.test(src),
+    '矮塔白名单：药水/训练/盾谱/罗盘/灯芯/镜/蓝药水/圣水（红钥匙、塔心碎片不上矮塔）');
+  ok(/const ids = D\.stallGoods && D\.stallGoods\[D\.stallKeyOf\(f\)\]/.test(src)
+    && /t\.main \|\| TOWER_SHOP_IDS\.indexOf\(x\.id\) >= 0/.test(src),
+    'shopStock 先查每台秤的货单（stallGoods），再用矮塔白名单过滤');
   ok(/!x\.minFloor \|\| D\.floorNo\(f\) >= x\.minFloor/.test(src),
     '引擎货架分级按塔内层号判（不是地图下标 f+1）');
   const simSrc0 = require('fs').readFileSync(require('path').join(__dirname, 'sim.js'), 'utf8');
@@ -4977,7 +4976,7 @@ ok(!/\$\{(?:s\.floor|floor0) \+ 1\} 层/.test(mainSrc),
 // 齿塔里撞 Boss 打不过，提示条不许指「回第 N 层找秦权」——秦权没进塔，那条路在塔内没有落点。
 // 2026-11-29 12:xx：塔里有了旧秤（`M` 砖），所以提示条改成指那台秤；
 // 2026-12-01：层号不许再写死（M 逐塔不同），改由 stallFloorInTower 现算塔内层号。
-ok(/if \(inTower\) \{[\s\S]{0,140}?旧秤在第 \$\{stallFloorInTower\(s\.floor\)\} 层/.test(mainSrc),
+ok(/if \(inTower\) \{[\s\S]{0,200}?旧秤在第 \$\{stallFloorInTower\(s\.floor, 'atk'\)\} 层/.test(mainSrc),
   '齿塔里撞 Boss 打不过，提示条指塔里的旧秤（层号现算），不指主塔的秦权');
 ok(/log\(inTower[\s\S]{0,120}?旧秤能换/.test(mainSrc),
   '破不了防时塔内给的是塔里做得到的事（旧秤换攻 / 清怪 / 捡药）');
@@ -5501,8 +5500,8 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
   ok(rust.kind === 'brick' && rust.floor === GD.floorNo(book), '锈塔：说「地上有一本」，层号与 j 砖一致');
   const ash = GD.towers.filter((t) => t.name === '灰塔')[0];
   const bell = GD.towers.filter((t) => t.name === '钟塔')[0];
-  ok(GD.blockSourceInTower(ash.floors[0]).kind === 'none' && GD.blockSourceInTower(bell.floors[0]).kind === 'none',
-    '灰塔 / 钟塔：没有盾谱（不是「第 2 层有」——那两座塔连 j 砖都没有）');
+  ok(GD.blockSourceInTower(ash.floors[0]).kind === 'shop' && GD.blockSourceInTower(bell.floors[0]).kind === 'shop',
+    '灰塔 / 钟塔：盾谱在旧秤上（2026-12-11 起按货单判，不再拿「塔里没有 j 砖」当没有盾谱）');
   const main = GD.towers.filter((t) => t.main)[0];
   const shopSrc = GD.blockSourceInTower(main.floors[0]);
   ok(shopSrc.kind === 'shop' && shopSrc.floor === GD.floorNo(GD.stallFloors.filter((f) => GD.towerOf(f) === main)[0]),

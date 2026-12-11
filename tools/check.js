@@ -643,42 +643,76 @@ if (Object.keys(lookDefs).length === D.towers.length) {
   console.log('✓ 四座塔的光暗配方齐备：' + D.towers.map((t) => `${t.name} ${lookDefs[t.id][0]}→${lookDefs[t.id][1]}`).join(' / '));
 }
 
-// ---------- 货架分级：秤走一步，货跟一步 ----------
-// 2026-11-30 踩过：判据原写 `f + 1`（地图下标）。单塔时代 f+1 等于层号，四塔后它等于**总进度号**（1..46）
-// ⇒ 主塔任何一层都 ≥27，四档货（罗盘/蓝药/圣水/塔心碎片）在塔内第 4 层一次全开，后 16 层货架一模一样，
-// 「秤走一步、货跟一步」在主塔上一条都没生效。判据改成塔内层号后，用这条闸门钉住三件事：
-// ①每台秤的货架只增不减（走进下一台秤不会发现货少了）②货架真的在长（否则分级又是空转）
-// ③每件带 minFloor 的货都够得着（最后一台秤的塔内层号必须 ≥ 它的 minFloor，否则是件死货）。
-const GEAR_IDS = ['potion', 'atk', 'def', 'codex'];
-const stockAt = (fi) => {
+// ---------- 货架：每台秤摆什么（2026-12-11 重写）----------
+// 旧判据（「秤走一步、货跟一步」）只量**件数**：每台秤的货不许比上一台少、且主塔的件数不能全一样。
+// 它一条都没量到「四台秤摆的是同一批货」——矮塔白名单四样在塔内第 2 层就全上齐，
+// 锈塔 2/3/4/5 层的件数一模一样，其实是同一批货（用户报障的正是这个）。
+// 现在货单在 data 的 `stallGoods` 里显式给出（键「塔 id:塔内层号」），这条闸门改量五件事：
+//   ①每台秤都有货单、货单非空（新加摊忘写表 ⇒ 回退成全量货架，一模一样的秤会复活）；
+//   ②同一座塔里不许两台秤的货单完全相同（用户要的「不同商店不同内容」就是这条）；
+//   ③货单里写错的 id / 被 minFloor 与矮塔白名单筛掉的货要报红（静默失货比缺货更坏）；
+//   ④商店里的每一件货至少在某一台秤上架（否则图鉴把它算进分母、玩家永远买不到）；
+//   ⑤盾谱与罗盘必须同摊（面板提示「这台秤上就有半部盾谱 / 战备罗盘」是照着同摊写的）。
+const GEAR_IDS = ['potion', 'atk', 'def', 'codex', 'blockbook', 'tactic', 'ember', 'bigpotion', 'holywater'];
+const stallSig = (fi) => {
   const t = D.towerOf(fi);
   const list = D.shop.filter((x) => !x.minFloor || D.floorNo(fi) >= x.minFloor);
-  return t.main ? list : list.filter((x) => GEAR_IDS.indexOf(x.id) >= 0);
+  return list.filter((x) => !t || t.main || GEAR_IDS.indexOf(x.id) >= 0);
+};
+const stockAt = (fi) => {
+  const ids = D.stallGoods[D.stallKeyOf(fi)];
+  const ok = stallSig(fi);
+  if (!ids) return ok;
+  return ids.map((id) => D.shop.find((x) => x.id === id)).filter((x) => x && ok.indexOf(x) >= 0);
 };
 const stallFloors = (t) => t.floors.filter((fi) => D.floors[fi].map.join('').indexOf('M') >= 0);
+const stallList = [];
 D.towers.forEach((t) => {
   const stalls = stallFloors(t);
   if (!stalls.length) { err(`塔「${t.name}」一台秤都没有（玩家在这座塔里没有花钱的口）`); return; }
-  const lastNo = D.floorNo(stalls[stalls.length - 1]);
-  // 齿塔的旧秤是**白名单**（药水/训练/强化 + 2026-12-08 特批的镜子），不进分级——minFloor 四档货本来就不许在齿塔出现。
-  if (t.main) {
-    D.shop.forEach((x) => {
-      if (!x.minFloor) return;
-      if (x.minFloor > lastNo) err(`「${x.name}」minFloor=${x.minFloor} 超过「${t.name}」最后一台秤（塔内第 ${lastNo} 层）——这件货在这座塔里买不到`);
-    });
-  }
-  let prev = -1;
-  const sizes = [];
   stalls.forEach((fi) => {
-    const n = stockAt(fi).length;
-    sizes.push(`${D.floorNo(fi)}层:${n}`);
-    if (n < prev) err(`「${t.name}」塔内第 ${D.floorNo(fi)} 层的货架比上一层还少（${prev}→${n}）——货不许撤下架`);
-    prev = n;
+    const key = D.stallKeyOf(fi);
+    const ids = D.stallGoods[key];
+    if (!ids) { err(`「${t.name}」塔内第 ${D.floorNo(fi)} 层的摊没有写进货单表（stallGoods.${key}）——它会退回全量货架`); return; }
+    if (!ids.length) err(`货单 stallGoods.${key} 是空的`);
+    ids.forEach((id) => {
+      stallList.push(id);
+      const item = D.shop.find((x) => x.id === id);
+      if (!item) { err(`货单 stallGoods.${key} 写了不存在的货 id：${id}`); return; }
+      if (item.minFloor && D.floorNo(fi) < item.minFloor) {
+        err(`「${item.name}」minFloor=${item.minFloor}，却被摆到「${t.name}」塔内第 ${D.floorNo(fi)} 层的货单上——上不了架`);
+      }
+      if (!t.main && GEAR_IDS.indexOf(id) < 0) {
+        err(`矮塔货架不许出现「${item.name}」（${t.name} 第 ${D.floorNo(fi)} 层）——白名单 ${GEAR_IDS.join('/')}`);
+      }
+    });
   });
-  if (t.main && stalls.length > 1 && new Set(sizes.map((s) => s.split(':')[1])).size === 1) {
-    err(`「${t.name}」${stalls.length} 台秤的货架一模一样（${sizes.join(' / ')}）——分级没生效`);
+  const sigs = stalls.map((fi) => stockAt(fi).map((x) => x.id).join(','));
+  sigs.forEach((s, i) => {
+    const j = sigs.indexOf(s);
+    if (j < i) err(`「${t.name}」塔内第 ${D.floorNo(stalls[i])} 层的货架与第 ${D.floorNo(stalls[j])} 层完全相同（${s || '空'}）——不同摊要有不同内容`);
+  });
+  console.log(`✓ 「${t.name}」货架 ${stalls.map((fi, i) => `${D.floorNo(fi)}层:${sigs[i] ? sigs[i].split(',').length : 0}`).join(' / ')}`);
+});
+// 每件货至少上过一次架：图鉴的「来路」按摊现算，没上过架的货就是永远买不到的死货。
+D.shop.forEach((x) => {
+  if (stallList.indexOf(x.id) < 0) err(`「${x.name}」不在任何一台秤的货单上——买不到的死货`);
+});
+// 盾谱与罗盘同摊：面板买完的提示是「这台秤上就有半部盾谱 / 战备罗盘」，
+// 两者分摊时那句话当场变成假话（本项目的老坑：闸门读错对象比没有更坏）。
+Object.keys(D.stallGoods).forEach((k) => {
+  if (D.stallGoods[k].indexOf('tactic') >= 0 && D.stallGoods[k].indexOf('blockbook') < 0) {
+    err(`货单 ${k} 摆了战备罗盘却没摆半部盾谱——「这台秤上就有盾谱」的提示会变成假话`);
   }
-  console.log(`✓ 「${t.name}」货架 ${sizes.join(' / ')}`);
+});
+// stallGoods 的键必须真的对应一台摊（写错层号会静默不生效，玩家以为那里有摊）。
+Object.keys(D.stallGoods).forEach((k) => {
+  const hit = D.floors.some((f, i) => D.stallKeyOf(i) === k && f.map.join('').indexOf('M') >= 0);
+  if (!hit) err(`货单 stallGoods.${k} 对应的层上没有摊（键写错了）`);
+});
+// 招牌句：每台秤一句，或者不写（不写就只显示让价行）——写了却对不上摊同样是静默失效。
+Object.keys(D.stallSign || {}).forEach((k) => {
+  if (!D.stallGoods[k]) err(`招牌 stallSign.${k} 没有对应的货单`);
 });
 
 console.log(bad === 0 ? '✓ 闸门自检通过' : `✗ 共 ${bad} 个问题`);

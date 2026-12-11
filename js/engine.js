@@ -397,6 +397,11 @@
     p.steps = Math.max(0, Math.floor(p.steps));
     p.level = Math.max(1, Math.floor(p.level));
     p.hp = Math.round(p.hp);
+    // 0 血＝死（2026-12-11 用户：「0 血还能战斗，这个逻辑和设计是不对的」）。
+    // 小数血（连击 ×1.7 的年代留下的 0.4）在这一行被 Math.round 抹成 0，而 over 还是 false ——
+    // 读档后人物站得住、走得动、能捡东西，只有撞「有伤害的怪」才被拒绝，等于半具尸体在塔里走。
+    // 血是最硬的一条生死线：hp 见底就补上 over，主循环会把折戟页补回来（main.js continueGame 那条）。
+    if (p.hp <= 0) { p.hp = 0; p.over = true; }
     // 2026-12-11 取消血量上限（血可无限叠加）之后的**血条参考值**口径：
     // maxHp 只是「这局最厚到过哪儿」的参考读数，百分比回血/锁环/血条宽度都以它为底。
     // 读档时**绝不能**把 maxHp 抬到当前 hp（旧写法 Math.max(p.hp, ...)）：那等于让血自己
@@ -1239,7 +1244,13 @@
     // 开局三路的难度乘区（利刃 +10% / 重压 +20%）：只加怪物伤害，同样写进基础承伤
     const vd = D.vows[vow()];
     if (vd && vd.dmgMul && vd.dmgMul !== 1) v = Math.max(1, Math.round(v * vd.dmgMul));
-    return v;
+    // 承伤一律落成整数（2026-12-11 用户报「0 血还能战斗」）：
+    // 连击的 ×1.7 会算出 20.4 这种小数，`hp -= 20.4` 就把血留在 0.4 —— 状态里还活着，
+    // HUD 走 Math.round 显示成 0，玩家看到「0 血」却还能继续打零伤的怪；存档时
+    // `Math.round(0.4)` 更把它变成真正的 0，读档后一具 0 血的尸体满塔走。
+    // 设计公理本来就只许整数（血要能心算），所以在这里一次性收口：
+    // 盾/誓约/难度三个乘区算完再取整，别的口径（战前卡、图鉴、缠斗账）都读它，数字只会更干净。
+    return Math.max(0, Math.round(v));
   }
 
   // 持久的「我这边还有什么在减伤」：净芯之环 ×0.94 / 钟之环（对 Boss）×0.85 / 战意（只对碑魔）。
@@ -1956,6 +1967,10 @@
 
   function fight(dx, dy, opt) {
     if (!s || s.over || s.won) return { type: 'idle' };
+    // 血见底就是死人，不许再出手（2026-12-11 用户报「0 血还能战斗」）。
+    // 正常局里这条走不到（致命的一战在下面 `allowed` 就被拦成「会要你的命」），它是兜底：
+    // 老档 / 手改 / 以后新加的回血路径把 hp 留在 0 时，这里给出拒绝而不是再打一场。
+    if (s.hp <= 0) return { type: 'refuse', msg: '生命见底，这一局已经结束' };
     const nx = s.x + dx;
     const ny = s.y + dy;
     const ch = tile(nx, ny);
@@ -2218,22 +2233,33 @@
     return { grade, pct: Math.round(pct * 100), label };
   }
 
-  // 这一层的货摊摆什么：minFloor 是上架层——秤走一步，货跟一步。
-  // 2026-11-30 修：判据此前是 `f + 1`（f 是**地图下标**）。单塔时代 f+1 等于层号，四塔后它等于
-  // **总进度号**（1..46）⇒ 主塔任何一层都 ≥27，四档货在塔内第 4 层一次全开，后 16 层货架一模一样。
-  // 现在按**塔内层号**判（四座塔各自从 1 数）：塔内第 4/7/12 三台秤各上一档。
-  // 矮塔里的旧秤卖四样（2026-12-08 用户要求镜子在第 2 层就买得到）：药水、力量训练、护甲强化、窥探之镜。
-  // 理由不是「懒得摆」——矮塔每座都从头算，盾谱/罗盘/塔心碎片那类「买下即永久」的货
-  // 与「进塔清零」是两套账；而这三样是当场兑现的（血 / 攻 / 防），正好是卡住时最缺的那点。
-  // 镜子是第四样特批：它不加数值、买下即永久生效（图鉴 flag 与塔位无关），且是「自己算出来」
-  // 这条设计公理的第一件工具——老者第 1 层指路后，最近的取货点就是全图第一台秤（锈塔第 2 层双厅）。
-  const TOWER_SHOP_IDS = ['potion', 'atk', 'def', 'codex'];
+  // 这一层的货摊摆什么。
+  // 2026-12-11：「每台秤一张货单」搬进 data（`D.stallGoods`，键是「塔 id:塔内层号」）——
+  // 用户报「第 2、3 层的商店类似」，根因是这条函数只会「白名单 + minFloor 一刀切」，
+  // 矮塔四样货在塔内第 2 层就全上齐，锈塔四台秤摆的完全是同一批。现在按摊查表。
+  // 表里的 id 仍要过两道网：minFloor（塔内层号）与矮塔白名单——
+  // 表写错（比如在矮塔写 heartshard）时宁可少一件，也不能让死货上架。
+  // 兜底层（表里没有这台秤）沿用旧规则：以后加摊忘写表，摊子还在、货按老样子给。
+  const TOWER_SHOP_IDS = ['potion', 'atk', 'def', 'codex', 'blockbook', 'tactic', 'ember', 'bigpotion', 'holywater'];
   function shopStock(floor) {
     const f = floor === undefined ? (s ? s.floor : 0) : floor;
-    const list = D.shop.filter((x) => !x.minFloor || D.floorNo(f) >= x.minFloor);
     const t = D.towerOf(f);
-    if (t && !t.main) return list.filter((x) => TOWER_SHOP_IDS.indexOf(x.id) >= 0);
-    return list;
+    const allow = (x) => (!x.minFloor || D.floorNo(f) >= x.minFloor)
+      && (!t || t.main || TOWER_SHOP_IDS.indexOf(x.id) >= 0);
+    const ids = D.stallGoods && D.stallGoods[D.stallKeyOf(f)];
+    if (ids) {
+      return ids
+        .map((id) => D.shop.find((x) => x.id === id))
+        .filter((x) => x && allow(x));
+    }
+    return D.shop.filter(allow);
+  }
+
+  // 这台秤的招牌句（面板「让价」那一行没有让价时显示它）——
+  // 招牌也归 data 一份：摊的性格写在一处，别让面板自己编。
+  function stallSign(floor) {
+    const f = floor === undefined ? (s ? s.floor : 0) : floor;
+    return (D.stallSign && D.stallSign[D.stallKeyOf(f)]) || '';
   }
 
   // 本层还剩几只怪（商店的「还差多少金、还能刷几只」提示用；幽灵 NPC 不算）
@@ -2701,7 +2727,7 @@
       const ch = tile(s.x + dx, s.y + dy);
       return D.monsters[ch] ? predict(ch) : null;
     },
-    tryMove, fight, stairGo, lastTactic, canBlock, canGuard, blockLimit, blockLeft, blockUsedAt, grantBlock, blockSpreadAt, blockSpreadActive, blockSpreadScale, BLOCK_SPREAD, BLOCK_BASE, BLOCK_BASE2, buy, priceOf, trainCost, shopStock, dealOf, openShopAt, floorMonsterCount, floorPickupCount, floorThreat, battleMargin, potionHeal, finish, altarChoices, pickRelic, pathTo, pathChain, pathThrough, pathToNear, pathsTo,
+    tryMove, fight, stairGo, lastTactic, canBlock, canGuard, blockLimit, blockLeft, blockUsedAt, grantBlock, blockSpreadAt, blockSpreadActive, blockSpreadScale, BLOCK_SPREAD, BLOCK_BASE, BLOCK_BASE2, buy, priceOf, trainCost, shopStock, stallSign, dealOf, openShopAt, floorMonsterCount, floorPickupCount, floorThreat, battleMargin, potionHeal, finish, altarChoices, pickRelic, pathTo, pathChain, pathThrough, pathToNear, pathsTo,
     nextLevelExp, margin, predictReal, keyName, summary, accrueActive, ACTIVE_CAP, hasRelic, relicCount, ownedRelics, beginFloor, restoreFloor, npcStepAside, revealCore, heartState, heartTake, heartLeave, vow, pickEvent, eventPool, eventTier, eventCost, eventShortfall, resolveEvent, applyEffect, jumpTo, visitedMax, gateForth, sealPlan,
     enterTower, canEnterTower, towerClear, towerExit, marks, markBonus, towerById, nextFloorOf, prevFloorOf, devJump,
     rings, hasRing, ringBlockScale, zealScale, zealNext, zealNeed, finalLedger, cleanEmber, fightDamage, tangleInfo, bossLine, settleChapter, ringChoices, pendingRing, pickRing,

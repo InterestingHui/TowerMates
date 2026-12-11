@@ -214,7 +214,7 @@ window.GAME_DATA = (function () {
       // **2026-12-11 19:5x**：60/26/16 → 45/22/14。玩家打完第 5 层小怪约剩 23 血（血池 52），
       // 原值要 7 回合 × 8 伤 = 56 ⇒ 必死；现值 5 回合 × 4 伤 = 20，剩 3 血出门——
       // 章末仍是最紧的一笔账，但「血换钥匙的取舍」有了可算的答案。
-      name: '锈齿', emoji: '⚙️', hp: 45, atk: 22, def: 14, gold: 20, exp: 14, boss: true, kind: '构',
+      name: '锈齿', emoji: '⚙️', hp: 40, atk: 21, def: 14, gold: 20, exp: 14, boss: true, kind: '构',
       tower: 'rust', title: '锈塔 · 第一座 · 啮合', epithet: '啮合', story: 'bossRust', after: 'afterRust',
       defeat: '锈齿散成一地铁锈。门框空着，风穿过去。',
       midLines: [
@@ -259,7 +259,10 @@ window.GAME_DATA = (function () {
 
   const items = {
     p: { name: '红药水', emoji: '🧪', type: 'hp', value: 3 },
-    P: { name: '蓝药水', emoji: '💧', type: 'hp', value: 6 },
+    // 蓝药水（2026-12-11 用户：「水滴如果是加更多的血的话，那就改成大血瓶的图标吧」）：
+    // 💧 在棋盘/货架上读成「一滴水」，不像药也看不出更大；换成带塞子的瓶。
+    // 地图像素那瓶走 render.js 的 drawPotion（矢量瓶），这里管货架、拾取提示这类文字位。
+    P: { name: '蓝药水', emoji: '🍾', type: 'hp', value: 6 },
     h: { name: '圣水', emoji: '🍶', type: 'hp', value: 10 },
     s: { name: '铁剑', emoji: '🗡️', type: 'atk', value: 1 },
     d: { name: '铁盾', emoji: '🛡️', type: 'def', value: 1 },
@@ -483,7 +486,7 @@ window.GAME_DATA = (function () {
       floors: [5, 6, 7, 8, 9, 10, 11, 12], boss: '8', scene: 'namewall', mul: 3,
       // 2026-12-11 难度重做：灰塔是第一座「要算账」的塔。入场 32/22/30（锈塔出口 30/20/28
       // + 锈印 2/2/2），怪带 def 墙与法师，裸誓到这里会真实卡住——卡住就回锈塔立更重的誓。
-      start: { hp: 30, maxHp: 32, atk: 32, def: 22 },
+      start: { hp: 70, maxHp: 72, atk: 32, def: 22 },
       expMul: 1.5,
       enter: 'towerAsh', clear: 'clearAsh',
       mark: { id: 'ash', name: '灰印', emoji: '🕳️', atk: 2, def: 2, maxHp: 4, desc: '下一座塔起始：攻 +2 / 防 +2 / 生命 +4' },
@@ -499,7 +502,7 @@ window.GAME_DATA = (function () {
       // 封死一条入口的小屋——每层一道「怎么走才不亏」的题。
       floors: [13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25], boss: '9', scene: 'bell', mul: 8,
       // 2026-12-11 难度重做：钟塔入场 75/58/58（灰塔出口 ≈73/56/54 + 灰印），出塔要 ≈130。
-      start: { hp: 58, maxHp: 60, atk: 75, def: 58 },
+      start: { hp: 80, maxHp: 82, atk: 75, def: 58 },
       expMul: 1,
       enter: 'towerBell', clear: 'clearBell',
       mark: { id: 'bell', name: '钟印', emoji: '⏱️', atk: 3, def: 3, maxHp: 10, desc: '下一座塔起始：攻 +3 / 防 +3 / 生命 +10' },
@@ -533,22 +536,39 @@ window.GAME_DATA = (function () {
   // ---------- 塔内层段（2026-12-11 19:5x 用户报「拿完第二层道具，后面好几层连带第一层都无伤」） ----------
   // 病根：玩家 def 每层涨 3–4（宝石 + 升级），而同一只怪的 atk 是**一辈子一个值**——
   // 锈鼠 atk 2，玩家 def 到 2 就永远免疫。全图实测 84% 的战斗零伤（42 层里 39 层超标）。
-  // 处置：同字符在**塔内不同层段**取不同数值（整数，不带小数倍率、不带隐藏系数）——
-  // 图鉴/战前面板/连击预估读的都是 monAt → 玩家看到的永远是那一层的真值，仍可心算。
-  // 表形：{ 塔id: { 字符: [[塔内层号上限, {hp?,atk?,def?}], ...] } }，按层号从上往下取第一个命中段。
-  const FLOOR_TUNING = {
-    rust: {
-      // 起手 1/1/22（原 10 血太薄：挨 4 次就死 ⇒ 怪 atk 只能压到 2 ⇒ 一升防就永久无敌）
-      // 段值按 sim 实测的**逐层玩家 def**推：层1 1→4 / 层2 4→8 / 层3 8→11 / 层4 11→15 / 层5 15→19，
-      // 怪 atk 一律压在「该层玩家 def + 2~4」，深一层抬一档。同名字在深处更狠是塔养出来的，
-      // 图鉴/战前面板按层号显示真值（^ 在钟塔 48 攻、主塔 90 攻，同一套先例）。
-      t: [[1, { hp: 5, atk: 5 }], [2, { hp: 10, atk: 11 }], [3, { hp: 12, atk: 13 }],
-        [4, { hp: 16, atk: 17 }], [5, { hp: 20, atk: 20 }]],
-      i: [[1, { hp: 9, atk: 6, def: 1 }], [2, { hp: 14, atk: 12, def: 2 }], [3, { hp: 18, atk: 14, def: 3 }],
-        [4, { hp: 22, atk: 18, def: 4 }], [5, { hp: 26, atk: 21, def: 5 }]],
-      z: [[3, { hp: 20, atk: 15, def: 5 }], [4, { hp: 26, atk: 19, def: 6 }], [5, { hp: 32, atk: 22, def: 7 }]],
-    },
-  };
+  //
+  // 处置：**按层给一个「玩家 def 基准」，怪 atk 设下限 = 基准 + 2**。
+  // 为什么是下限而不是逐怪定值：
+  //   · 一只怪一辈子一个 atk，但它会在 5–20 层里反复出现；逐层给每只怪定值要写 200 多个数，
+  //     且每次动玩家成长就得全表重标（实测自动生成会把跨塔复用怪写成 atk 235 这种荒谬值）。
+  //   · 下限只做一件事——「不许比玩家当层的防御还软」。原本就够狠的怪（锈牙 52、钟齿 112）不动，
+  //     该软的怪（锈鼠 2、灰蛾 26）自动抬到「每击至少 2 伤」。玩家看到的永远是那一层的真值。
+  // 基准由 sim 实测标定（该层结束时玩家的 def），改玩家成长/道具后重跑 sim 重标这张表。
+  // 排除两类：magic（僧——玩家 def 视作 0，抬它只会变酷刑）、boss（章末单独调，见各自注释）。
+  const FLOOR_DEF_REF = [
+    4, 8, 11, 14, 19,          // 锈塔 1–5
+    23, 25, 28, 30, 31, 31, 34, 35,   // 灰塔 6–13
+    63, 63, 65, 70, 70, 76, 79, 82, 84, 88, 89, 91, 96,   // 钟塔 14–26
+    118, 120, 120, 123, 123, 124, 129, 129, 134, 136,    // 无名塔 27–36
+    140, 141, 142, 142, 144, 146, 146, 149, 153, 155,    // 无名塔 37–46
+  ];
+  const FLOOR_ATK_GAP = 1;   // 每击至少 1 伤：够读出「这一场有代价」，不至于把每层变成血税
+  // 前两层是教学期：玩家 atk 在这两层里从 2 涨到 12，任何「按层末 atk 定的血量」都会
+  // 让起手第一只怪变成 10 回合的墙（实测锈鼠 21 血 / 攻 2 → 逐层卡死）。所以这两层：
+  //   · atk 用固定小下限 4（不是 def+2）
+  //   · 不设血量下限（让 1 回合秒杀照旧，教学期本就该轻松）
+  const FLOOR_TEACHING = 1;   // 只有第 1 层豁免（第 2 层起就该有伤）
+  // 第二条「零伤」的来源是**一刀秒**：普通怪「最后一击之前不挨打」⇒ 回合数 1 ⇒ hits 0 ⇒ 零伤。
+  // 玩家 atk 涨到远超怪血时整层都是秒杀。所以血量也给一条下限：保证 2 回合（挨 1 下）。
+  // 表同样是 sim 实测标定的「该层结束时玩家 atk」。
+  const FLOOR_ATK_REF = [
+    7, 12, 17, 21, 26,          // 锈塔 1–5
+    33, 36, 41, 45, 49, 52, 56, 59,   // 灰塔 6–13
+    82, 82, 85, 92, 92, 100, 112, 115, 120, 125, 129, 133, 139,   // 钟塔 14–26
+    142, 147, 147, 153, 156, 158, 168, 168, 176, 182,    // 无名塔 27–36
+    186, 191, 193, 193, 196, 198, 198, 202, 207, 210,    // 无名塔 37–46
+  ];
+  const FLOOR_MIN_ROUNDS = 2;   // 血量下限：至少 2 回合（挨 1 下）——再多会变成磨
   // 「这一层看到的这只怪」的数值：floor 传 0 基层索引；不确定时传当前层。
   // 没有 tuning 的怪（绝大多数）直接返回表值——返回的是 monsters[ch] 本体，调用方零改动。
   function monAt(ch, floor) {
@@ -561,11 +581,32 @@ window.GAME_DATA = (function () {
       const patch = t[id] || t.bell;
       if (patch) v = Object.assign({}, m, patch);
     }
-    const ft = floor != null ? FLOOR_TUNING[towerOf(floor).id] : null;
-    if (ft && ft[ch]) {
-      const no = floorNo(floor);
-      const seg = ft[ch].find((s) => no <= s[0]);
-      if (seg) v = Object.assign({}, v, seg[1]);
+    // 排除三类（都不是「比防御」的怪）：
+    //   · magic（僧）：玩家 def 视作 0，抬高 atk 只会变酷刑；
+    //   · solid（石像/灰壳）：回合数恒等于它的 hp、每回合只掉 1 点——它考的是**你的攻**
+    //     （打不动就白搭），不是你的防；给它抬 atk 会变成「12 回合 ×3 血」的处刑（实测灰塔 7 层一场 44 伤，直接卡死）；
+    //   · boss：章末单独调（见各 Boss 的注释）。
+    if (floor != null && !m.boss && (m.trait || '') !== 'magic' && (m.trait || '') !== 'solid') {
+      const ref = FLOOR_DEF_REF[floor];
+      // **只在锈塔生效（2026-12-11 19:5x 第一刀）**：抬高 atk 会改变「这一场打不打得过」的判定，
+      // 而路线规划（sim.bfs / 玩家寻路）把「打不过的怪」当墙 ⇒ 灰塔末层实测被新的硬怪封死
+      // （红门又没红钥匙，绕无可绕）。锈塔是教学塔、路线是单行道，抬了不影响连通性；
+      // 灰塔/钟塔/无名塔要抬就得连「钥匙与绕路」一起重排，那是独立一轮的活，不能混在这刀里。
+      const inRust = floor < 5;
+      const floorAtk = inRust && floor < FLOOR_TEACHING ? 4 : (inRust && ref != null ? ref + FLOOR_ATK_GAP : null);
+      if (floorAtk != null && v.atk < floorAtk) v = Object.assign({}, v, { atk: floorAtk });
+      // 血也一起补：光抬 atk 没用——玩家一刀秒的怪「最后一击前不挨打」，回合数 1 ⇒ hits 0 ⇒ 仍零伤。
+      // 只补到 2 回合（挨 1 下），再多就把整层变成血税（实测 3 回合会让灰塔血池撑不住）。
+      if (inRust && floor >= FLOOR_TEACHING) {
+        const refA = FLOOR_ATK_REF[floor];
+        const out = refA != null ? refA - v.def : 0;
+        if (out > 0) {
+          // 下限之外再叠一点「原本的血厚」：同层两只怪若被同一个下限拉到同值，
+          // 玩家就看不出谁强谁弱（code-test 的「每层能切出两档」正是守这个）。
+          const minHp = out * FLOOR_MIN_ROUNDS + Math.min(4, Math.floor(m.hp / 4));
+          if (v.hp < minHp) v = Object.assign({}, v, { hp: minHp });
+        }
+      }
     }
     return v;
   }
@@ -641,7 +682,7 @@ window.GAME_DATA = (function () {
       + '撞上怪物即战斗，打不过会被拦住。钥匙开对应的门。');
     P.push(`山脊上并排${titles(towers.length)}座塔：${towers.map((t) => `${t.name} ${t.floors.length} 层`).join(' → ')}。`
       + '走通前一座塔，下一座的门才认你。'
-      + `${gear.length ? `${titles(gear.length)}座矮塔里没有商人，只有他留下的一台旧秤（${gear.filter((t) => stallOf(t).length).map((t) => `${t.name}第 ${stallOf(t).join('、')} 层`).join('；')}），只卖药水、力量训练、护甲强化。` : ''}`
+      + `${gear.length ? `${titles(gear.length)}座矮塔里没有商人，只有他留下的一台旧秤（${gear.filter((t) => stallOf(t).length).map((t) => `${t.name}第 ${stallOf(t).join('、')} 层`).join('；')}），一台跟一台的货不一样，走到哪台看哪台的价目；药水与训练哪台都有。` : ''}`
       + '进下一座塔时攻防血与金币从头算，只有塔门留下的印记带得过去。');
     P.push(`${main.name} ${main.floors.length} 层，${titles(locks.length)}道锁在第 ${locks.join('、')} 层；`
       + `全开后，最后那道锁后面的窄梯通向隐藏层「${coreName || '锁芯'}」。`
@@ -650,7 +691,7 @@ window.GAME_DATA = (function () {
     P.push(`每层有一次格挡（戴某枚锁环可以两次）：挡这一场，承伤压到 ${b1 != null ? b1 + '%' : '一半多一点'}`
       + `${b2 != null ? `；读到后半部盾谱再压到 ${b2}%` : ''}。`
       + `${sp != null ? `也可以把盾架开，护住这一层剩下的每一场（各 −${100 - sp}%），本层只剩一只怪时它不划算。` : ''}`
-      + '格挡要在主塔的秤上买「半部盾谱」，或者跟路上的独臂老兵讨教（矮塔的秤只卖药、攻、防，没有盾谱）。'
+      + '格挡要在秤上买「半部盾谱」（矮塔的旧秤上也有——哪台摆着得自己看价目），或者跟路上的独臂老兵讨教。'
       + '秤上还有「战备罗盘」：买下后撞怪前会先摆出三种打法与各自的承伤，画面上那颗开关能随时关掉它。');
     P.push('开局立一条誓约改变整局规则——越难走的誓约，通关留下的余烬越多。'
       + '矮塔走通时，立的那条誓当场发一笔塔赏（越重的誓、越高的塔，赏得越多；每塔每誓只赏一次）。'
@@ -730,12 +771,12 @@ window.GAME_DATA = (function () {
         '#ik.#...#.i.#',
         '#kz.##y##.#.#',
         '##y##kz.#k#i#',
-        '#...###.#.#i#',
-        '#t#.iii.#.#i#',
+        '#...###.#h#i#',
+        '#t#.iii.#..i#',
         '#t#####...#.#',
         '#.....##y##.#',
         '#####i#i.i#.#',
-        '##....#fi.#.#',
+        '##h...#fi.#.#',
         '#n.####lP.#u#',
         '#############',
       ],
@@ -770,7 +811,7 @@ window.GAME_DATA = (function () {
       // 重复商人 1 处改金币袋（经典两商人卖不同货，本作单一货架）
       map: [
         '#############',
-        '#k#p#Pi..ikk#',
+        '#k#p#PiP.ikk#',
         '#.#f#i....ik#',
         '#i#.#i.##y###',
         '#.yi#di#.ziM#',
@@ -939,11 +980,11 @@ window.GAME_DATA = (function () {
         '#.#####.#.#.#',
         '#.#..:..#.#.#',
         '#P#r###.#.#.#',
-        '#e#..;#:#f#.#',
+        '#e#.P;#:#f#.#',
         '#,#.}y#,#f#.#',
         '#e#;yM#:#f#l#',
         '#.#####.#.#l#',
-        '#.e.#...;.#l#',
+        '#.e.#.P.;.#l#',
         '###.#P#####.#',
         '#n.yy8u#$}y.#',
         '#############',
@@ -1976,10 +2017,81 @@ window.GAME_DATA = (function () {
     // 「仍可在秤那里买到」，但只挂了 codex 没挂 relic，于是图鉴第 11 格永远是 ○（分母算它、途径不存在）。
     // 现在买它就是「拿到无名之镜」这一件遗物：图鉴可达、顶栏有 chip，数值仍只有情报一项。
     { id: 'codex', name: '窥探之镜', emoji: '🔮', price: 10, codex: true, relic: 'scout', once: true },
-    { id: 'bigpotion', name: '蓝药水', emoji: '💧', price: 7, step: 1, hp: 6, minFloor: 7 },
+    { id: 'bigpotion', name: '蓝药水', emoji: '🍾', price: 7, step: 1, hp: 6, minFloor: 7 },
     { id: 'holywater', name: '圣水', emoji: '🍶', price: 15, step: 2, hp: 10, minFloor: 11 },
     { id: 'heartshard', name: '塔心碎片', emoji: '🩷', price: 26, heartShard: true, once: true, minFloor: 12 },
   ];
+
+  // ---------- 每台秤摆什么（2026-12-11）----------
+  // 用户报：「第二层和第三层的商店功能类似，这样设定就很无聊，不同商店该有不同的内容。」
+  // 旧实现只有「矮塔白名单 + minFloor 一刀切」：四样货在塔内第 2 层就全上齐，
+  // 于是锈塔 2/3/4/5 四台秤一模一样（闸门只量件数，量不出「四台摆的是同一批货」）。
+  // 现在按「塔 id:塔内层号」给每台秤一张显式货单——摊是有性格的，玩家踩上去才知道今天有什么。
+  // 三条硬规矩（tools/check.js 逐条量，不靠自觉）：
+  //   ①同塔内每台秤的货单不许完全相同（内容要变，不是件数要变）；
+  //   ②货单里的货必须够得着（过 minFloor、矮塔过 TOWER_SHOP_IDS 白名单）——写错就是静默失货；
+  //   ③一次性 / 能力类货（盾谱·罗盘·灯芯·镜·碎片）至少在一台秤上架，否则是「买不到的死货」。
+  // 药水与训练（potion/atk/def）仍摊摊都有：它们是「钱 → 数值」的地基，玩家不该为了补一口血跑图。
+  // 顺序＝面板上的行序：药水永远第一行（最先要找的那一件）。
+  const stallGoods = {
+    // 锈塔（教学塔，5 层）：2 层换攻与情报 → 3 层学守 → 4 层打 → 5 层 Boss 前最后一次整备
+    'rust:2': ['potion', 'atk', 'codex'],
+    'rust:3': ['potion', 'def', 'blockbook', 'tactic'],
+    'rust:4': ['potion', 'atk', 'ember'],
+    'rust:5': ['potion', 'atk', 'def'],
+    // 灰塔（8 层）：进门先给血与攻，7 层是「带药」的摊，8 层 Boss 前补防与盾谱
+    'ash:6': ['potion', 'atk', 'def'],
+    'ash:7': ['potion', 'bigpotion', 'ember'],
+    'ash:8': ['potion', 'atk', 'def', 'blockbook'],
+    // 钟塔（13 层）：2 层基础、7 层成套（盾谱 + 罗盘）、9 层情报、10 层灯、11 层圣水、13 层 Boss 前碎片
+    'bell:2': ['potion', 'atk', 'def'],
+    'bell:7': ['potion', 'bigpotion', 'blockbook', 'tactic'],
+    'bell:9': ['potion', 'atk', 'codex'],
+    'bell:10': ['potion', 'def', 'ember'],
+    'bell:11': ['potion', 'holywater', 'atk'],
+    'bell:13': ['potion', 'def', 'holywater'],
+    // 无名塔（20 层，主塔）：红钥匙摊摊都有（红门兜底，缺一把就是死路），其余按层给性格
+    'main:3': ['potion', 'atk', 'def', 'blockbook', 'tactic', 'rkey'],
+    'main:4': ['potion', 'atk', 'codex', 'rkey'],
+    'main:10': ['potion', 'bigpotion', 'atk', 'rkey'],
+    'main:11': ['potion', 'holywater', 'def', 'rkey'],
+    'main:15': ['potion', 'atk', 'heartshard', 'rkey'],
+    'main:18': ['potion', 'def', 'holywater', 'ember', 'rkey'],
+    'main:19': ['potion', 'atk', 'def', 'holywater', 'rkey'],
+    'main:20': ['potion', 'atk', 'def', 'holywater', 'heartshard', 'rkey'],
+  };
+
+  // 每台秤的招牌句（2026-12-11）：货不一样，话也得不一样——
+  // 玩家进第二台秤时，第一眼要认出「这台不是刚走的那台」。没有让价时显示在让价那一行。
+  const stallSign = {
+    'rust:2': '旧秤擦得发亮，三张价目都是新墨。',
+    'rust:3': '秤底下压着一块盾牌拓片。',
+    'rust:4': '秤边搁着半盏没点完的灯。',
+    'rust:5': '守炉的把最后一锅汤温在秤边。',
+    'ash:6': '灰渣里翻出来的一台秤，还认得金币。',
+    'ash:7': '秤上盖着一块湿布，底下是药瓶。',
+    'ash:8': '秤被灰糊了半边，价钱却清楚。',
+    'bell:2': '一台跟着钟摆晃的秤。',
+    'bell:7': '秤盘里垫着半卷盾谱。',
+    'bell:9': '镜面朝下扣在秤上。',
+    'bell:10': '秤钩上挂着一只旧灯芯。',
+    'bell:11': '秤边摆着三个空圣水瓶。',
+    'bell:13': '钟停了，秤还在走。',
+    'main:3': '秤是冷的，价目是新的。',
+    'main:4': '镜子和红钥匙摆在同一边。',
+    'main:10': '秤盘里积着蓝药水的印子。',
+    'main:11': '圣水的潮气从秤缝里冒出来。',
+    'main:15': '秤上压着一小块会跳的石头。',
+    'main:18': '秤边堆着烧剩的灯芯。',
+    'main:19': '锁芯后面搬出来的一台秤。',
+    'main:20': '塔顶的秤，最后一次称你的钱。',
+  };
+
+  // 摊的键：「塔 id:塔内层号」。引擎 / 面板 / 闸门都用这一处拼法，别各自拼字符串。
+  const stallKeyOf = (fi) => {
+    const t = towerOf(fi);
+    return t ? t.id + ':' + floorNo(fi) : '';
+  };
 
   // ---------- 图鉴「来路」现算（2026-12-01 14:5x）----------
   // 铁律 G-14 ⑮：指路的那一句必须现算。九条遗物来路原先写死的是**进度号**，而那一行同时写着
@@ -2014,12 +2126,16 @@ window.GAME_DATA = (function () {
   // 「这一层要去哪台秤」：本塔内、当前层及以下最近的那台；下面一台都没有就用本塔第一台。
   // 2026-12-03 07:2x：这条选择规则原先在 main.js 的 stallFloorInTower 里、而「哪层有秤」在这里
   // ——同一件事两份实现正是这轮要收的东西，所以整条搬进来，main.js 只留一个转接。
-  const stallInTower = (floor) => {
+  // need（可选）：只认**货单里有这件货**的摊——2026-12-11 起各摊货不同，
+  // 「本塔最近的秤在第 3 层」这句话在「那台秤不卖护甲」时就是假话（卡关指引用它）。
+  // 「最近」仍是「当前层及以下最近的；下面没有就往上找第一台」。
+  const stallInTower = (floor, need) => {
     // 入口取整：`towerOf` 用 indexOf，非整数找不到塔会兜底成最后一座（主塔）——
     // 与 03:27 `floorLabel` 那条同族，别让一个 3.7 变成「无名塔第 4 层」。
     const fi = Math.floor(Number(floor));
     if (!isFinite(fi) || fi < 0 || fi >= floors.length) return -1;
-    const inT = stallFloors.filter((f) => towerOf(f) === towerOf(fi));
+    const inT = stallFloors.filter((f) => towerOf(f) === towerOf(fi)
+      && (!need || (stallGoods[stallKeyOf(f)] || []).indexOf(need) >= 0));
     const below = inT.filter((f) => f <= fi);
     return below.length ? below[below.length - 1] : (inT.length ? inT[0] : -1);
   };
@@ -2031,8 +2147,10 @@ window.GAME_DATA = (function () {
     const t = towerOf(fi);
     const brick = bookFloors.filter((f) => towerOf(f) === t);
     if (brick.length) return { kind: 'brick', floor: floorNo(brick[0]) };
-    // 矮塔的旧秤只挂三件（engine 的 TOWER_SHOP_IDS），盾谱根本不上架 ⇒ 判据读塔的 main 标记。
-    if (t.main) { const s = stallInTower(fi); return { kind: 'shop', floor: s < 0 ? 0 : floorNo(s) }; }
+    // 2026-12-11：盾谱 2026-12-08 起就上了矮塔货架，且各摊货单不同 ⇒ 判据改成
+    // 「本塔有没有一台秤的货单里写着 blockbook」，不再读 main 标记（那个标记已经答不对了）。
+    const s = stallInTower(fi, 'blockbook');
+    if (s >= 0) return { kind: 'shop', floor: floorNo(s) };
     return { kind: 'none', floor: 0 };
   };
   Object.keys(relics).forEach((id) => {
@@ -2052,7 +2170,7 @@ window.GAME_DATA = (function () {
     // 攒够了却不知道往哪层走（地图上的遗物都写着「钟塔 · 第 8 层」，只有这三件没有）。
     const item = shop.find((x) => x.relic === id);
     if (!item) return;
-    const i = stallFloors.find((f) => floorNo(f) >= (item.minFloor || 1));
+    const i = stallFloors.find((f) => (stallGoods[stallKeyOf(f)] || []).indexOf(item.id) >= 0);
     r.no = i == null ? 0 : i + 1;
     // 措辞压到 11 字（与旧句「掌柜的货摊 · 100 金」同长）：图鉴首屏在 320×480 上只剩 4px 余量，
     // 多一个字就让「跳转签」掉出视口（实测 +8px 直接红）。「<塔> 第 N 层摊」也正是薇洛那句话的说法
@@ -2066,5 +2184,5 @@ window.GAME_DATA = (function () {
   // 量具量的永远是线上真正生效的那组数，不会出现「改了 data 量具还在量旧常数」。
   const trail = { gap: 0.3, lifeMs: 500, max: 8, alpha: 0.9, falloff: 0.7 };
 
-  return { LEGEND, PALETTE, kindColor, TRAITS, monsters, monAt, items, relics, altarPool, rings, ringPools, levelExp, growth, floors, chapters, towers, towerOf, floorNo, progressNo, depthText, floorLabel, howtoText, vows, vowBountyOf, events, shop, npcs, npcOn, trail, stallFloors, bookFloors, stallInTower, blockSourceInTower };
+  return { LEGEND, PALETTE, kindColor, TRAITS, monsters, monAt, items, relics, altarPool, rings, ringPools, levelExp, growth, floors, chapters, towers, towerOf, floorNo, progressNo, depthText, floorLabel, howtoText, vows, vowBountyOf, events, shop, stallGoods, stallSign, stallKeyOf, npcs, npcOn, trail, stallFloors, bookFloors, stallInTower, blockSourceInTower };
 })();

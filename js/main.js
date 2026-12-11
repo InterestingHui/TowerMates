@@ -2097,7 +2097,7 @@
     const vars = { need, atk: s.atk, gap, atkStep, dmg: View.hpInt(pred.damage || 0), hp: View.hpInt(s.hp),
       monster: m.name,
       // 矮塔台词里的「回第几层的旧秤」——写死「第 2 层」会把玩家指到一层空屋（见 stallFloorInTower）
-      stall: stallFloorInTower(s.floor),
+      stall: stallFloorInTower(s.floor, defBreak ? 'atk' : 'def'),
       defNow: s.def, defGap, defCost, per: pred.per || 0, rounds: pred.rounds || 0 };
     const key = defBreak ? 'stuckDef' : 'stuckHp';
     // 矮塔里没有秦权的摊子：照原话说「我这摊上买训练」「先清怪攒钱」——
@@ -3370,7 +3370,11 @@
     if (res.levelUps > 0) {
       Sound.play('level');
       Renderer.ring(s2.x, s2.y, 'rgba(255,224,138,0.9)', TN() * 2.6, 560);
-      Renderer.addFloat('LEVEL UP', s2.x * TN() + TN() / 2, s2.y * TN() - 8, '#ffe08a', true);
+      // 2026-12-11 用户：「升级之后的 +属性 提示停留得再久一点，太快消失没爽感、也不知道加了什么」。
+      // 旧做法只有一枚「LEVEL UP」飘字（1.25 秒）＋顶部日志一行（马上被下一条顶掉）。
+      // 现在换成一张停 3.2 秒的升级卡：等级 + 三项增量都在上面，读得完、看得见。
+      // 「LEVEL UP」飘字保留但缩短为同卡的重音（同屏出现，卡负责读，字负责爽）。
+      Renderer.addFloat('LEVEL UP', s2.x * TN() + TN() / 2, s2.y * TN() - 8, '#ffe08a', true, 1900);
       const g = D.growth || { atk: 1, def: 1, defEvery: 2, maxHp: 2 };
       let dg = 0;
       for (let lv = s2.level - res.levelUps + 1; lv <= s2.level; lv++) {
@@ -3378,6 +3382,12 @@
       }
       // 灯油可叠：与 engine.levelUp 同一条（+2/层），日志里的数不许各写一份
       const gain = g.maxHp + 2 * Engine.relicCount('vigor');
+      // 卡片与日志同源：三项增量都从 g / dg 现算，卡上写的必须等于真到手的
+      const rows = [];
+      if (g.atk * res.levelUps > 0) rows.push({ label: '攻击', value: g.atk * res.levelUps, color: '#ffcfc4' });
+      if (g.def * dg > 0) rows.push({ label: '防御', value: g.def * dg, color: '#c9e8ff' });
+      if (gain * res.levelUps > 0) rows.push({ label: '生命', value: gain * res.levelUps, color: '#a9f0c4' });
+      Renderer.levelUpFx(s2.x, s2.y, { lv: s2.level, rows });
       log(`升级！Lv.${s2.level}　攻击+${g.atk * res.levelUps}　防御+${g.def * dg}　生命+${gain * res.levelUps}`, 'gold');
     }
     if (res.boss) {
@@ -4157,7 +4167,7 @@
       if (m.boss) {
         const shop = nearestShopFloor(s.floor);
         if (inTower) {
-          log(`打不过${m.name}——塔里的旧秤在第 ${stallFloorInTower(s.floor)} 层，这一层也还有没清完的怪。`, 'warn');
+          log(`打不过${m.name}——塔里的旧秤在第 ${stallFloorInTower(s.floor, 'atk')} 层，这一层也还有没清完的怪。`, 'warn');
         } else {
           if (Tips.mark('toostrong')) sayHint('tooStrongBoss', { n: shop });
           else warn(`精灵：打不过，**回第 ${shop} 层找掌柜**`);
@@ -4173,7 +4183,7 @@
       // 破不了防时给出可操作的数字：还差几点攻击、去哪儿补
       if (pred.reason === '攻击力不足，无法破防') {
         log(inTower
-          ? `破防要攻击 ≥ ${m.def + 1}（当前 ${s.atk}，还差 ${m.def + 1 - s.atk}）：第 ${stallFloorInTower(s.floor)} 层那台旧秤能换 +${shopStep('atk', 1)} 攻；钱不够就先清没打的怪、捡全药水。`
+          ? `破防要攻击 ≥ ${m.def + 1}（当前 ${s.atk}，还差 ${m.def + 1 - s.atk}）：第 ${stallFloorInTower(s.floor, 'atk')} 层那台旧秤能换 +${shopStep('atk', 1)} 攻；钱不够就先清没打的怪、捡全药水。`
           : `破防要攻击 ≥ ${m.def + 1}（当前 ${s.atk}，还差 ${m.def + 1 - s.atk}）：去这一层/第 ${nearestShopFloor(s.floor)} 层的货摊买力量训练，或先拿遗物。`, 'warn');
       }
       // 关键：把「差多少 + 去哪儿补」钉在顶栏，别让提示一闪而过、看着像卡死
@@ -4316,10 +4326,12 @@
   // 2026-12-01：四处文案写死「第 2 层」——那是「每座矮塔的秤都在第 2 层」这个假设，
   // 而地图上的 `M` 逐塔不同（锈塔第 4 / 灰塔第 2·4·7 / 钟塔第 7），玩家被指去的是一层空屋。
   // 判据：本塔内、当前层及以下最近的那台秤；下面一台都没有就用本塔第一台（往上走也得给落点）。
-  function stallFloorInTower(floor) {
+  function stallFloorInTower(floor, need) {
     // 「本塔哪台秤最近」的选择规则与「哪层有秤」同样只在 `D` 里一份（`stallInTower` / `stallFloors`），
     // 这里只做「楼层下标 → 塔内层号」的转接。
-    const f = D.stallInTower(floor);
+    // need：要买的那件货（2026-12-11「各摊货不同」之后必需）——不传就是「最近的那台，不管卖什么」，
+    // 传给卡关条时传的是玩家真要去买的那件（攻 / 防 / 罗盘），否则会把「第 4 层摊上有护甲」指成假话。
+    const f = D.stallInTower(floor, need);
     return f == null || f < 0 ? 0 : D.floorNo(f);
   }
   // HUD 🛡 那一格该说什么（2026-12-04 02:xx）：title 与「点一下念出来」共用这一处，
@@ -4330,7 +4342,7 @@
     if (left <= 0) return '本层格挡已用完（进下一层恢复）';
     const pct = Math.round(Engine.ringBlockScale() * 100);
     const stall = !brief && D.towerOf(s.floor).main
-      ? `：有战备罗盘（第 ${stallFloorInTower(s.floor)} 层摊上卖）时撞怪会自动用` : '';
+      ? `：有战备罗盘（第 ${stallFloorInTower(s.floor, 'tactic')} 层摊上卖）时撞怪会自动用` : '';
     return `本层还剩 ${left} 次格挡${stall}，承伤降到 ${pct}%${s.flags.hasBlock2 ? ' · 卸伤三成化为经验' : ''}`;
   }
   // 货价只从 `D.shop` 一处取（涨价阶梯在 engine，这里只说标价，别抄第二个数字）
@@ -4351,7 +4363,7 @@
   // 「罗盘在哪」：罗盘是主塔摊货（minFloor 3），矮塔里没有 ⇒ 在那儿说「省着用」比指一台不卖它的秤好。
   function blockCompassText(floor) {
     if (!D.towerOf(floor).main) return '这座塔里没有罗盘，也没有第二本盾谱——省着用';
-    return `想让它自动开，摊上有**战备罗盘**（第 ${stallFloorInTower(floor)} 层，${shopPriceOf('tactic')} 金）；后半部盾谱在锁芯那层`;
+    return `想让它自动开，摊上有**战备罗盘**（第 ${stallFloorInTower(floor, 'tactic')} 层，${shopPriceOf('tactic')} 金）；后半部盾谱在锁芯那层`;
   }
   function openShop() {
     shopOpen = true;
@@ -4388,10 +4400,14 @@
     // 所以这条自上线起一次都没触发过。改成**这座塔的第一台秤**（按地图里的 M 砖现算，四座塔通用）。
     const stallTower = D.towerOf(s.floor);
     const firstStall = D.stallFloors.find((f) => D.towerOf(f) === stallTower);
-    const foldFirst = s.floor === firstStall && !s.flags.shopExpanded;
+    const stock = Engine.shopStock();
+    // 折叠是为「长货单」准备的（首屏 ≤5 行）——2026-12-11 起每台秤只摆 3–6 件，
+    // 第一台秤上再折一次会把镜子这类关键货藏进「更多货」，等于把教学入口关上。
+    // 判据改成「件数超过首屏预算才折」，而不是「是不是第一台秤」。
+    const foldFirst = s.floor === firstStall && !s.flags.shopExpanded && stock.length > 5;
     const m = View.shopModel({
       s,
-      stock: Engine.shopStock(),
+      stock,
       dealId: Engine.dealOf(),
       stuck: stuckInfo,
       atkItem: D.shop.find((x) => x.id === 'atk'),
@@ -4423,11 +4439,17 @@
     const dealEl = $('shopDeal');
     if (dealEl) {
       // 让价这句在矮塔里要换主语：旧秤不会「松口」，它只是压着一张旧价目
-      dealEl.innerHTML = m.deal
+      // 招牌（2026-12-11）：各摊货单不同，玩家走进第二台秤得能一眼认出「这台不是刚走的那台」。
+      // 招牌句与让价并排（让价几乎每台都有，只在没有让价时才露招牌＝招牌形同不存在）——
+      // 招牌在前、斜体暗色，让价接在后面。两者都没有时这一行整个收起（:empty 规则）。
+      const sign = Engine.stallSign();
+      const signHtml = sign ? `<span class="shop-sign">${sign}</span> ` : '';
+      const dealHtml = m.deal
         ? (inGearTower()
           ? `旧秤上压着半张价目：<b>${m.deal.name}</b> <s>${m.deal.was}</s> → <b>${m.deal.now}</b>`
           : `掌柜今天松了口：<b>${m.deal.name}</b> <s>${m.deal.was}</s> → <b>${m.deal.now}</b>`)
         : '';
+      dealEl.innerHTML = signHtml + dealHtml;
     }
     const list = $('shopList');
     list.innerHTML = '';
@@ -4483,9 +4505,12 @@
           if (res.item.block) {
             Renderer.ring(before.x, before.y, 'rgba(159,216,255,0.9)', TN() * 2.4, 600);
             Tips.show('block', { compass: blockCompassText(before.floor) });
-            // 「第 4 层掌柜那里有战备罗盘」→ 买盾谱这件事**只可能发生在摊上**，
-            // 而罗盘与盾谱是同一份货架 ⇒ 说「这台秤上」永远成立，也不怕摊子搬层。
-            warn(`**格挡已学会**：每层一次。这台秤上就有**战备罗盘**（${shopPriceOf('tactic')} 金）——买了撞怪就自动挡。`, null, 'info');
+            // 2026-12-11 起各摊货不同：罗盘与盾谱不一定同摊（灰塔 8 层只卖盾谱），
+            // 原来那句「这台秤上就有罗盘」在那里会变成假话 ⇒ 改成现算本摊有没有罗盘。
+            const hasTacticHere = Engine.shopStock().some((x) => x.id === 'tactic');
+            warn(hasTacticHere
+              ? `**格挡已学会**：每层一次。这台秤上就有**战备罗盘**（${shopPriceOf('tactic')} 金）——买了撞怪就自动挡。`
+              : `**格挡已学会**：每层一次。别的摊上摆着**战备罗盘**（${shopPriceOf('tactic')} 金）——买了撞怪就自动挡。`, null, 'info');
           }
           if (res.item.heartShard) {
             Renderer.ring(before.x, before.y, 'rgba(255,180,200,0.9)', TN() * 2.6, 620);
@@ -5759,7 +5784,7 @@
       s.flags.drySupply = true;
       // 「最后一台秤在哪儿」必须现算（G-14 ⑮）：这一层自己也有一台秤（主塔内 14），
       // 而原句写死「最近的秤在下面两层」——精灵跟着人、站在秤边上把人往楼下指。
-      const st = stallFloorInTower(s.floor);
+      const st = stallFloorInTower(s.floor);   // 这一句只说「最后一台秤在哪」，不挑货
       seq.push([S.drySupply[0],
         ['精灵', View.drySupplyStallLine(st ? pos - st : null), 'tired'],
         S.drySupply[1]]);
@@ -5983,11 +6008,11 @@
         } else if (/红宝石/.test(msgP)) {
           Sound.play('gem');
           gemBurst(['#ff8f8f', '#d83a3a', '#ffb3b3']);
-          Renderer.addFloat(ev.short || '攻+', atP[0], atP[1], '#ff8f8f');
+          Renderer.addFloat(ev.short || '攻+', atP[0], atP[1], '#ff8f8f', false, 2000);
         } else if (/蓝宝石/.test(msgP)) {
           Sound.play('gem');
           gemBurst(['#9fd8ff', '#3a6fd8', '#cfe6ff']);
-          Renderer.addFloat(ev.short || '防+', atP[0], atP[1], '#9fd8ff');
+          Renderer.addFloat(ev.short || '防+', atP[0], atP[1], '#9fd8ff', false, 2000);
         } else if (/宝石/.test(msgP)) {
           Sound.play('gem');
           gemBurst(['#ffe08a', '#9fd8ff', '#ffb3e0']);
@@ -5995,7 +6020,7 @@
         } else if (/生命 \+/.test(msgP)) {
           Sound.play('heal');
           gemBurst(['#6fe3a0', '#b8ffd9']);
-          Renderer.addFloat(ev.short || '+❤', atP[0], atP[1], '#6fe3a0');
+          Renderer.addFloat(ev.short || '+❤', atP[0], atP[1], '#6fe3a0', false, 2000);
         } else if (/钥匙/.test(msgP)) {
           Sound.play('pick');
           gemBurst(['#ffd27d', '#c9a23a']);

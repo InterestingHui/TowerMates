@@ -397,7 +397,10 @@
         };
         const items = {
           p: { name: "\u7EA2\u836F\u6C34", emoji: "\u{1F9EA}", type: "hp", value: 3 },
-          P: { name: "\u84DD\u836F\u6C34", emoji: "\u{1F4A7}", type: "hp", value: 6 },
+          // 蓝药水（2026-12-11 用户：「水滴如果是加更多的血的话，那就改成大血瓶的图标吧」）：
+          // 💧 在棋盘/货架上读成「一滴水」，不像药也看不出更大；换成带塞子的瓶。
+          // 地图像素那瓶走 render.js 的 drawPotion（矢量瓶），这里管货架、拾取提示这类文字位。
+          P: { name: "\u84DD\u836F\u6C34", emoji: "\u{1F37E}", type: "hp", value: 6 },
           h: { name: "\u5723\u6C34", emoji: "\u{1F376}", type: "hp", value: 10 },
           s: { name: "\u94C1\u5251", emoji: "\u{1F5E1}\uFE0F", type: "atk", value: 1 },
           d: { name: "\u94C1\u76FE", emoji: "\u{1F6E1}\uFE0F", type: "def", value: 1 },
@@ -603,7 +606,7 @@
             mul: 3,
             // 2026-12-11 难度重做：灰塔是第一座「要算账」的塔。入场 32/22/30（锈塔出口 30/20/28
             // + 锈印 2/2/2），怪带 def 墙与法师，裸誓到这里会真实卡住——卡住就回锈塔立更重的誓。
-            start: { hp: 50, maxHp: 52, atk: 32, def: 22 },
+            start: { hp: 70, maxHp: 72, atk: 32, def: 22 },
             expMul: 1.5,
             enter: "towerAsh",
             clear: "clearAsh",
@@ -846,9 +849,9 @@
           const b1 = pct(o.block), b2 = pct(o.block2), sp = pct(o.spread);
           const P = [];
           P.push("\u70B9\u8FDC\u5904\u81EA\u52A8\u5BFB\u8DEF\uFF0C\u89E6\u5C4F\u4E0A\u5728\u5730\u56FE\u4E0A\u6ED1\u4E00\u4E0B\u8D70\u4E00\u683C\u3001\u8FDE\u7EED\u6ED1\u52A8\u8FDE\u8D70\uFF08\u7535\u8111\u4E0A\u4E5F\u80FD\u7528 WASD\uFF09\u3002\u649E\u4E0A\u602A\u7269\u5373\u6218\u6597\uFF0C\u6253\u4E0D\u8FC7\u4F1A\u88AB\u62E6\u4F4F\u3002\u94A5\u5319\u5F00\u5BF9\u5E94\u7684\u95E8\u3002");
-          P.push(`\u5C71\u810A\u4E0A\u5E76\u6392${titles(towers.length)}\u5EA7\u5854\uFF1A${towers.map((t) => `${t.name} ${t.floors.length} \u5C42`).join(" \u2192 ")}\u3002\u8D70\u901A\u524D\u4E00\u5EA7\u5854\uFF0C\u4E0B\u4E00\u5EA7\u7684\u95E8\u624D\u8BA4\u4F60\u3002${gear.length ? `${titles(gear.length)}\u5EA7\u77EE\u5854\u91CC\u6CA1\u6709\u5546\u4EBA\uFF0C\u53EA\u6709\u4ED6\u7559\u4E0B\u7684\u4E00\u53F0\u65E7\u79E4\uFF08${gear.filter((t) => stallOf(t).length).map((t) => `${t.name}\u7B2C ${stallOf(t).join("\u3001")} \u5C42`).join("\uFF1B")}\uFF09\uFF0C\u53EA\u5356\u836F\u6C34\u3001\u529B\u91CF\u8BAD\u7EC3\u3001\u62A4\u7532\u5F3A\u5316\u3002` : ""}\u8FDB\u4E0B\u4E00\u5EA7\u5854\u65F6\u653B\u9632\u8840\u4E0E\u91D1\u5E01\u4ECE\u5934\u7B97\uFF0C\u53EA\u6709\u5854\u95E8\u7559\u4E0B\u7684\u5370\u8BB0\u5E26\u5F97\u8FC7\u53BB\u3002`);
+          P.push(`\u5C71\u810A\u4E0A\u5E76\u6392${titles(towers.length)}\u5EA7\u5854\uFF1A${towers.map((t) => `${t.name} ${t.floors.length} \u5C42`).join(" \u2192 ")}\u3002\u8D70\u901A\u524D\u4E00\u5EA7\u5854\uFF0C\u4E0B\u4E00\u5EA7\u7684\u95E8\u624D\u8BA4\u4F60\u3002${gear.length ? `${titles(gear.length)}\u5EA7\u77EE\u5854\u91CC\u6CA1\u6709\u5546\u4EBA\uFF0C\u53EA\u6709\u4ED6\u7559\u4E0B\u7684\u4E00\u53F0\u65E7\u79E4\uFF08${gear.filter((t) => stallOf(t).length).map((t) => `${t.name}\u7B2C ${stallOf(t).join("\u3001")} \u5C42`).join("\uFF1B")}\uFF09\uFF0C\u4E00\u53F0\u8DDF\u4E00\u53F0\u7684\u8D27\u4E0D\u4E00\u6837\uFF0C\u8D70\u5230\u54EA\u53F0\u770B\u54EA\u53F0\u7684\u4EF7\u76EE\uFF1B\u836F\u6C34\u4E0E\u8BAD\u7EC3\u54EA\u53F0\u90FD\u6709\u3002` : ""}\u8FDB\u4E0B\u4E00\u5EA7\u5854\u65F6\u653B\u9632\u8840\u4E0E\u91D1\u5E01\u4ECE\u5934\u7B97\uFF0C\u53EA\u6709\u5854\u95E8\u7559\u4E0B\u7684\u5370\u8BB0\u5E26\u5F97\u8FC7\u53BB\u3002`);
           P.push(`${main.name} ${main.floors.length} \u5C42\uFF0C${titles(locks.length)}\u9053\u9501\u5728\u7B2C ${locks.join("\u3001")} \u5C42\uFF1B\u5168\u5F00\u540E\uFF0C\u6700\u540E\u90A3\u9053\u9501\u540E\u9762\u7684\u7A84\u68AF\u901A\u5411\u9690\u85CF\u5C42\u300C${coreName || "\u9501\u82AF"}\u300D\u3002` + (deepAt >= 0 ? `\u7B2C ${floorNo(deepAt)} \u5C42\u8D77\u7684\u602A\u662F\u540C\u65CF\u7684\u6DF1\u8272\u53D8\u4F53\u2014\u2014\u5A01\u80C1\u7C7B\u578B\u4E0D\u53D8\uFF0C\u53EA\u662F\u66F4\u786C\u3002` : "") + `\u5546\u4EBA\u5728\u7B2C ${stallOf(main).join("\u3001")} \u5C42\u3002`);
-          P.push(`\u6BCF\u5C42\u6709\u4E00\u6B21\u683C\u6321\uFF08\u6234\u67D0\u679A\u9501\u73AF\u53EF\u4EE5\u4E24\u6B21\uFF09\uFF1A\u6321\u8FD9\u4E00\u573A\uFF0C\u627F\u4F24\u538B\u5230 ${b1 != null ? b1 + "%" : "\u4E00\u534A\u591A\u4E00\u70B9"}${b2 != null ? `\uFF1B\u8BFB\u5230\u540E\u534A\u90E8\u76FE\u8C31\u518D\u538B\u5230 ${b2}%` : ""}\u3002${sp != null ? `\u4E5F\u53EF\u4EE5\u628A\u76FE\u67B6\u5F00\uFF0C\u62A4\u4F4F\u8FD9\u4E00\u5C42\u5269\u4E0B\u7684\u6BCF\u4E00\u573A\uFF08\u5404 \u2212${100 - sp}%\uFF09\uFF0C\u672C\u5C42\u53EA\u5269\u4E00\u53EA\u602A\u65F6\u5B83\u4E0D\u5212\u7B97\u3002` : ""}\u683C\u6321\u8981\u5728\u4E3B\u5854\u7684\u79E4\u4E0A\u4E70\u300C\u534A\u90E8\u76FE\u8C31\u300D\uFF0C\u6216\u8005\u8DDF\u8DEF\u4E0A\u7684\u72EC\u81C2\u8001\u5175\u8BA8\u6559\uFF08\u77EE\u5854\u7684\u79E4\u53EA\u5356\u836F\u3001\u653B\u3001\u9632\uFF0C\u6CA1\u6709\u76FE\u8C31\uFF09\u3002\u79E4\u4E0A\u8FD8\u6709\u300C\u6218\u5907\u7F57\u76D8\u300D\uFF1A\u4E70\u4E0B\u540E\u649E\u602A\u524D\u4F1A\u5148\u6446\u51FA\u4E09\u79CD\u6253\u6CD5\u4E0E\u5404\u81EA\u7684\u627F\u4F24\uFF0C\u753B\u9762\u4E0A\u90A3\u9897\u5F00\u5173\u80FD\u968F\u65F6\u5173\u6389\u5B83\u3002`);
+          P.push(`\u6BCF\u5C42\u6709\u4E00\u6B21\u683C\u6321\uFF08\u6234\u67D0\u679A\u9501\u73AF\u53EF\u4EE5\u4E24\u6B21\uFF09\uFF1A\u6321\u8FD9\u4E00\u573A\uFF0C\u627F\u4F24\u538B\u5230 ${b1 != null ? b1 + "%" : "\u4E00\u534A\u591A\u4E00\u70B9"}${b2 != null ? `\uFF1B\u8BFB\u5230\u540E\u534A\u90E8\u76FE\u8C31\u518D\u538B\u5230 ${b2}%` : ""}\u3002${sp != null ? `\u4E5F\u53EF\u4EE5\u628A\u76FE\u67B6\u5F00\uFF0C\u62A4\u4F4F\u8FD9\u4E00\u5C42\u5269\u4E0B\u7684\u6BCF\u4E00\u573A\uFF08\u5404 \u2212${100 - sp}%\uFF09\uFF0C\u672C\u5C42\u53EA\u5269\u4E00\u53EA\u602A\u65F6\u5B83\u4E0D\u5212\u7B97\u3002` : ""}\u683C\u6321\u8981\u5728\u79E4\u4E0A\u4E70\u300C\u534A\u90E8\u76FE\u8C31\u300D\uFF08\u77EE\u5854\u7684\u65E7\u79E4\u4E0A\u4E5F\u6709\u2014\u2014\u54EA\u53F0\u6446\u7740\u5F97\u81EA\u5DF1\u770B\u4EF7\u76EE\uFF09\uFF0C\u6216\u8005\u8DDF\u8DEF\u4E0A\u7684\u72EC\u81C2\u8001\u5175\u8BA8\u6559\u3002\u79E4\u4E0A\u8FD8\u6709\u300C\u6218\u5907\u7F57\u76D8\u300D\uFF1A\u4E70\u4E0B\u540E\u649E\u602A\u524D\u4F1A\u5148\u6446\u51FA\u4E09\u79CD\u6253\u6CD5\u4E0E\u5404\u81EA\u7684\u627F\u4F24\uFF0C\u753B\u9762\u4E0A\u90A3\u9897\u5F00\u5173\u80FD\u968F\u65F6\u5173\u6389\u5B83\u3002`);
           P.push("\u5F00\u5C40\u7ACB\u4E00\u6761\u8A93\u7EA6\u6539\u53D8\u6574\u5C40\u89C4\u5219\u2014\u2014\u8D8A\u96BE\u8D70\u7684\u8A93\u7EA6\uFF0C\u901A\u5173\u7559\u4E0B\u7684\u4F59\u70EC\u8D8A\u591A\u3002\u77EE\u5854\u8D70\u901A\u65F6\uFF0C\u7ACB\u7684\u90A3\u6761\u8A93\u5F53\u573A\u53D1\u4E00\u7B14\u5854\u8D4F\uFF08\u8D8A\u91CD\u7684\u8A93\u3001\u8D8A\u9AD8\u7684\u5854\uFF0C\u8D4F\u5F97\u8D8A\u591A\uFF1B\u6BCF\u5854\u6BCF\u8A93\u53EA\u8D4F\u4E00\u6B21\uFF09\u3002\u6253\u4E0D\u52A8\u4E0B\u4E00\u5EA7\u5854\u65F6\uFF0C\u56DE\u77EE\u5854\u7ACB\u6761\u66F4\u91CD\u7684\u8A93\uFF0C\u8D4F\u91D1\u591F\u628A\u8D26\u8865\u4E0A\u3002\u6BCF\u9053\u9501\u5012\u4E0B\u90FD\u80FD\u4ECE\u4E09\u679A\u9501\u73AF\u91CC\u6311\u4E00\u679A\uFF0C\u9501\u73AF\u6539\u5199\u7684\u662F\u6574\u5C40\u89C4\u5219\u3002\u8D70\u5230\u9501\u82AF\uFF0C\u5854\u5FC3\u77F3\u5468\u56F4\u4F1A\u4EAE\u8D77\u4F60\u5E26\u4E0B\u6765\u7684\u9501\u73AF\u3002");
           return P.join("\n\n");
         }
@@ -914,12 +917,12 @@
               "#ik.#...#.i.#",
               "#kz.##y##.#.#",
               "##y##kz.#k#i#",
-              "#...###.#.#i#",
-              "#t#.iii.#.#i#",
+              "#...###.#h#i#",
+              "#t#.iii.#..i#",
               "#t#####...#.#",
               "#.....##y##.#",
               "#####i#i.i#.#",
-              "##....#fi.#.#",
+              "##h...#fi.#.#",
               "#n.####lP.#u#",
               "#############"
             ]
@@ -957,14 +960,14 @@
             // 重复商人 1 处改金币袋（经典两商人卖不同货，本作单一货架）
             map: [
               "#############",
-              "#k#p#Pi.Pikk#",
+              "#k#p#PiP.ikk#",
               "#.#f#i....ik#",
               "#i#.#i.##y###",
               "#.yi#di#.ziM#",
               "#i#.####...i#",
               "#f#...tt....#",
               "#l##i####...#",
-              "#.P#i#.P.zz.#",
+              "#.P#i#...zz.#",
               "####t#y#y#y##",
               "#..#.#t#ly7##",
               "#n.t...#k#u##",
@@ -1135,11 +1138,11 @@
               "#.#####.#.#.#",
               "#.#..:..#.#.#",
               "#P#r###.#.#.#",
-              "#e#..;#:#f#.#",
+              "#e#.P;#:#f#.#",
               "#,#.}y#,#f#.#",
               "#e#;yM#:#f#l#",
               "#.#####.#.#l#",
-              "#.e.#...;.#l#",
+              "#.e.#.P.;.#l#",
               "###.#P#####.#",
               "#n.yy8u#$}y.#",
               "#############"
@@ -2336,10 +2339,64 @@
           // 「仍可在秤那里买到」，但只挂了 codex 没挂 relic，于是图鉴第 11 格永远是 ○（分母算它、途径不存在）。
           // 现在买它就是「拿到无名之镜」这一件遗物：图鉴可达、顶栏有 chip，数值仍只有情报一项。
           { id: "codex", name: "\u7AA5\u63A2\u4E4B\u955C", emoji: "\u{1F52E}", price: 10, codex: true, relic: "scout", once: true },
-          { id: "bigpotion", name: "\u84DD\u836F\u6C34", emoji: "\u{1F4A7}", price: 7, step: 1, hp: 6, minFloor: 7 },
+          { id: "bigpotion", name: "\u84DD\u836F\u6C34", emoji: "\u{1F37E}", price: 7, step: 1, hp: 6, minFloor: 7 },
           { id: "holywater", name: "\u5723\u6C34", emoji: "\u{1F376}", price: 15, step: 2, hp: 10, minFloor: 11 },
           { id: "heartshard", name: "\u5854\u5FC3\u788E\u7247", emoji: "\u{1FA77}", price: 26, heartShard: true, once: true, minFloor: 12 }
         ];
+        const stallGoods = {
+          // 锈塔（教学塔，5 层）：2 层换攻与情报 → 3 层学守 → 4 层打 → 5 层 Boss 前最后一次整备
+          "rust:2": ["potion", "atk", "codex"],
+          "rust:3": ["potion", "def", "blockbook", "tactic"],
+          "rust:4": ["potion", "atk", "ember"],
+          "rust:5": ["potion", "atk", "def"],
+          // 灰塔（8 层）：进门先给血与攻，7 层是「带药」的摊，8 层 Boss 前补防与盾谱
+          "ash:6": ["potion", "atk", "def"],
+          "ash:7": ["potion", "bigpotion", "ember"],
+          "ash:8": ["potion", "atk", "def", "blockbook"],
+          // 钟塔（13 层）：2 层基础、7 层成套（盾谱 + 罗盘）、9 层情报、10 层灯、11 层圣水、13 层 Boss 前碎片
+          "bell:2": ["potion", "atk", "def"],
+          "bell:7": ["potion", "bigpotion", "blockbook", "tactic"],
+          "bell:9": ["potion", "atk", "codex"],
+          "bell:10": ["potion", "def", "ember"],
+          "bell:11": ["potion", "holywater", "atk"],
+          "bell:13": ["potion", "def", "holywater"],
+          // 无名塔（20 层，主塔）：红钥匙摊摊都有（红门兜底，缺一把就是死路），其余按层给性格
+          "main:3": ["potion", "atk", "def", "blockbook", "tactic", "rkey"],
+          "main:4": ["potion", "atk", "codex", "rkey"],
+          "main:10": ["potion", "bigpotion", "atk", "rkey"],
+          "main:11": ["potion", "holywater", "def", "rkey"],
+          "main:15": ["potion", "atk", "heartshard", "rkey"],
+          "main:18": ["potion", "def", "holywater", "ember", "rkey"],
+          "main:19": ["potion", "atk", "def", "holywater", "rkey"],
+          "main:20": ["potion", "atk", "def", "holywater", "heartshard", "rkey"]
+        };
+        const stallSign = {
+          "rust:2": "\u65E7\u79E4\u64E6\u5F97\u53D1\u4EAE\uFF0C\u4E09\u5F20\u4EF7\u76EE\u90FD\u662F\u65B0\u58A8\u3002",
+          "rust:3": "\u79E4\u5E95\u4E0B\u538B\u7740\u4E00\u5757\u76FE\u724C\u62D3\u7247\u3002",
+          "rust:4": "\u79E4\u8FB9\u6401\u7740\u534A\u76CF\u6CA1\u70B9\u5B8C\u7684\u706F\u3002",
+          "rust:5": "\u5B88\u7089\u7684\u628A\u6700\u540E\u4E00\u9505\u6C64\u6E29\u5728\u79E4\u8FB9\u3002",
+          "ash:6": "\u7070\u6E23\u91CC\u7FFB\u51FA\u6765\u7684\u4E00\u53F0\u79E4\uFF0C\u8FD8\u8BA4\u5F97\u91D1\u5E01\u3002",
+          "ash:7": "\u79E4\u4E0A\u76D6\u7740\u4E00\u5757\u6E7F\u5E03\uFF0C\u5E95\u4E0B\u662F\u836F\u74F6\u3002",
+          "ash:8": "\u79E4\u88AB\u7070\u7CCA\u4E86\u534A\u8FB9\uFF0C\u4EF7\u94B1\u5374\u6E05\u695A\u3002",
+          "bell:2": "\u4E00\u53F0\u8DDF\u7740\u949F\u6446\u6643\u7684\u79E4\u3002",
+          "bell:7": "\u79E4\u76D8\u91CC\u57AB\u7740\u534A\u5377\u76FE\u8C31\u3002",
+          "bell:9": "\u955C\u9762\u671D\u4E0B\u6263\u5728\u79E4\u4E0A\u3002",
+          "bell:10": "\u79E4\u94A9\u4E0A\u6302\u7740\u4E00\u53EA\u65E7\u706F\u82AF\u3002",
+          "bell:11": "\u79E4\u8FB9\u6446\u7740\u4E09\u4E2A\u7A7A\u5723\u6C34\u74F6\u3002",
+          "bell:13": "\u949F\u505C\u4E86\uFF0C\u79E4\u8FD8\u5728\u8D70\u3002",
+          "main:3": "\u79E4\u662F\u51B7\u7684\uFF0C\u4EF7\u76EE\u662F\u65B0\u7684\u3002",
+          "main:4": "\u955C\u5B50\u548C\u7EA2\u94A5\u5319\u6446\u5728\u540C\u4E00\u8FB9\u3002",
+          "main:10": "\u79E4\u76D8\u91CC\u79EF\u7740\u84DD\u836F\u6C34\u7684\u5370\u5B50\u3002",
+          "main:11": "\u5723\u6C34\u7684\u6F6E\u6C14\u4ECE\u79E4\u7F1D\u91CC\u5192\u51FA\u6765\u3002",
+          "main:15": "\u79E4\u4E0A\u538B\u7740\u4E00\u5C0F\u5757\u4F1A\u8DF3\u7684\u77F3\u5934\u3002",
+          "main:18": "\u79E4\u8FB9\u5806\u7740\u70E7\u5269\u7684\u706F\u82AF\u3002",
+          "main:19": "\u9501\u82AF\u540E\u9762\u642C\u51FA\u6765\u7684\u4E00\u53F0\u79E4\u3002",
+          "main:20": "\u5854\u9876\u7684\u79E4\uFF0C\u6700\u540E\u4E00\u6B21\u79F0\u4F60\u7684\u94B1\u3002"
+        };
+        const stallKeyOf = (fi) => {
+          const t = towerOf(fi);
+          return t ? t.id + ":" + floorNo(fi) : "";
+        };
         const floorWith = (ch) => floors.findIndex((f) => f.map.some((row) => row.includes(ch)));
         const siteOf = (ch, tail) => {
           const i = floorWith(ch);
@@ -2362,10 +2419,10 @@
         };
         const stallFloors = floors.map((f, i) => f.map.some((row) => row.includes("M")) ? i : -1).filter((i) => i >= 0);
         const bookFloors = floors.map((f, i) => f.map.some((row) => row.includes("j")) ? i : -1).filter((i) => i >= 0);
-        const stallInTower = (floor) => {
+        const stallInTower = (floor, need) => {
           const fi = Math.floor(Number(floor));
           if (!isFinite(fi) || fi < 0 || fi >= floors.length) return -1;
-          const inT = stallFloors.filter((f) => towerOf(f) === towerOf(fi));
+          const inT = stallFloors.filter((f) => towerOf(f) === towerOf(fi) && (!need || (stallGoods[stallKeyOf(f)] || []).indexOf(need) >= 0));
           const below = inT.filter((f) => f <= fi);
           return below.length ? below[below.length - 1] : inT.length ? inT[0] : -1;
         };
@@ -2375,10 +2432,8 @@
           const t = towerOf(fi);
           const brick = bookFloors.filter((f) => towerOf(f) === t);
           if (brick.length) return { kind: "brick", floor: floorNo(brick[0]) };
-          if (t.main) {
-            const s = stallInTower(fi);
-            return { kind: "shop", floor: s < 0 ? 0 : floorNo(s) };
-          }
+          const s = stallInTower(fi, "blockbook");
+          if (s >= 0) return { kind: "shop", floor: floorNo(s) };
           return { kind: "none", floor: 0 };
         };
         Object.keys(relics).forEach((id) => {
@@ -2390,12 +2445,12 @@
           }
           const item = shop.find((x) => x.relic === id);
           if (!item) return;
-          const i = stallFloors.find((f) => floorNo(f) >= (item.minFloor || 1));
+          const i = stallFloors.find((f) => (stallGoods[stallKeyOf(f)] || []).indexOf(item.id) >= 0);
           r.no = i == null ? 0 : i + 1;
           r.from = r.no ? `${floorLabel(r.no)}\u644A \xB7 ${item.price} \u91D1` : "\u638C\u67DC\u7684\u644A";
         });
         const trail = { gap: 0.3, lifeMs: 500, max: 8, alpha: 0.9, falloff: 0.7 };
-        return { LEGEND, PALETTE, kindColor, TRAITS, monsters, monAt, items, relics, altarPool, rings, ringPools, levelExp, growth, floors, chapters, towers, towerOf, floorNo, progressNo, depthText, floorLabel, howtoText, vows, vowBountyOf, events, shop, npcs, npcOn, trail, stallFloors, bookFloors, stallInTower, blockSourceInTower };
+        return { LEGEND, PALETTE, kindColor, TRAITS, monsters, monAt, items, relics, altarPool, rings, ringPools, levelExp, growth, floors, chapters, towers, towerOf, floorNo, progressNo, depthText, floorLabel, howtoText, vows, vowBountyOf, events, shop, stallGoods, stallSign, stallKeyOf, npcs, npcOn, trail, stallFloors, bookFloors, stallInTower, blockSourceInTower };
       })();
     }
   });
@@ -2695,7 +2750,9 @@
           // 2026-12-03 复核：矮塔的旧秤只卖药/攻/防，镜子在主塔（engine TOWER_SHOP_IDS）。原文「货就这些：钥匙、
           // 力量训练、护甲强化，还有一面窥探之镜」把主塔的货说成了这台摊的货。改成只说这台摊真有的。
           // 2026-12-08：镜子 2026-12-08 起也上矮塔货架（TOWER_SHOP_IDS 加 codex，用户要求第 2 层就买得到）。
-          ["\u638C\u67DC", "\u77EE\u5854\u91CC\u6211\u8FD9\u79E4\u6302\u56DB\u6837\uFF1A\u836F\u6C34\u3001\u529B\u91CF\u8BAD\u7EC3\u3001\u62A4\u7532\u5F3A\u5316\uFF0C\u8FD8\u6709\u4E00\u9762\u7AA5\u63A2\u4E4B\u955C\u3002\u522B\u7684\u5728\u4E3B\u5854\u2014\u2014\u90A3\u513F\u79E4\u591A\uFF0C\u8D27\u4E5F\u5168\u3002", "calm"],
+          // 2026-12-11：各摊货单不同（data.stallGoods）⇒ 「挂四样」这句成了假话。
+          // 改说规矩本身：一台跟一台的货不一样，药水与训练不变——这也是玩家该学会的读摊方式。
+          ["\u638C\u67DC", "\u77EE\u5854\u91CC\u6211\u7559\u4E0B\u7684\u79E4\u4E0D\u6B62\u4E00\u53F0\uFF0C\u4E00\u53F0\u8DDF\u4E00\u53F0\u7684\u8D27\u4E0D\u4E00\u6837\uFF1A\u8D70\u5230\u54EA\u53F0\uFF0C\u5C31\u770B\u90A3\u53F0\u7684\u4EF7\u76EE\u3002\u836F\u6C34\u4E0E\u8BAD\u7EC3\u54EA\u53F0\u90FD\u6709\u3002", "calm"],
           ["\u638C\u67DC", "\u94B1\u5728\u8FD9\u513F\u6CA1\u7528\u3002\u6D3B\u7740\u51FA\u53BB\uFF0C\u624D\u6709\u7528\u3002", "warm"]
         ],
         // ---------- 商人首会：只保留第一副摊（merchant） ----------
@@ -7378,6 +7435,10 @@
           p.steps = Math.max(0, Math.floor(p.steps));
           p.level = Math.max(1, Math.floor(p.level));
           p.hp = Math.round(p.hp);
+          if (p.hp <= 0) {
+            p.hp = 0;
+            p.over = true;
+          }
           if (!isFiniteNum(p.maxHp) || p.maxHp <= 0) p.maxHp = 1e3;
           p.maxHp = Math.max(1, Math.round(p.maxHp));
           if (!p.flags || typeof p.flags !== "object") p.flags = {};
@@ -8129,7 +8190,7 @@
           if (vow() === "guard") v = Math.max(1, Math.round(v * D.vows.guard.takeMul));
           const vd = D.vows[vow()];
           if (vd && vd.dmgMul && vd.dmgMul !== 1) v = Math.max(1, Math.round(v * vd.dmgMul));
-          return v;
+          return Math.max(0, Math.round(v));
         }
         const RING_WARD2_MUL = 0.94;
         const RING_BELL_MUL = 0.85;
@@ -8755,6 +8816,7 @@
         }
         function fight(dx, dy, opt) {
           if (!s || s.over || s.won) return { type: "idle" };
+          if (s.hp <= 0) return { type: "refuse", msg: "\u751F\u547D\u89C1\u5E95\uFF0C\u8FD9\u4E00\u5C40\u5DF2\u7ECF\u7ED3\u675F" };
           const nx = s.x + dx;
           const ny = s.y + dy;
           const ch = tile(nx, ny);
@@ -8970,13 +9032,20 @@
           const label = { S: "\u6BEB\u53D1\u65E0\u4F24", A: "\u4ECE\u5BB9", B: "\u9669\u80DC", C: "\u4E00\u7EBF" }[grade];
           return { grade, pct: Math.round(pct * 100), label };
         }
-        const TOWER_SHOP_IDS = ["potion", "atk", "def", "codex"];
+        const TOWER_SHOP_IDS = ["potion", "atk", "def", "codex", "blockbook", "tactic", "ember", "bigpotion", "holywater"];
         function shopStock(floor) {
           const f = floor === void 0 ? s ? s.floor : 0 : floor;
-          const list = D.shop.filter((x) => !x.minFloor || D.floorNo(f) >= x.minFloor);
           const t = D.towerOf(f);
-          if (t && !t.main) return list.filter((x) => TOWER_SHOP_IDS.indexOf(x.id) >= 0);
-          return list;
+          const allow = (x) => (!x.minFloor || D.floorNo(f) >= x.minFloor) && (!t || t.main || TOWER_SHOP_IDS.indexOf(x.id) >= 0);
+          const ids = D.stallGoods && D.stallGoods[D.stallKeyOf(f)];
+          if (ids) {
+            return ids.map((id) => D.shop.find((x) => x.id === id)).filter((x) => x && allow(x));
+          }
+          return D.shop.filter(allow);
+        }
+        function stallSign(floor) {
+          const f = floor === void 0 ? s ? s.floor : 0 : floor;
+          return D.stallSign && D.stallSign[D.stallKeyOf(f)] || "";
         }
         function floorMonsterCount(floor) {
           if (!s) return 0;
@@ -9424,6 +9493,7 @@
           priceOf,
           trainCost,
           shopStock,
+          stallSign,
           dealOf,
           openShopAt,
           floorMonsterCount,
@@ -9517,6 +9587,7 @@
         const particles = [];
         const flashes = [];
         const rings = [];
+        const levelCards = [];
         let shakeUntil = 0, shakeMag = 6, shakeDur = 200;
         let fadeUntil = 0, fadeDur = 260;
         let pulseStart = -9999;
@@ -9628,9 +9699,15 @@
         function pulse() {
           pulseStart = performance.now();
         }
-        function addFloat(text, x, y, color, big) {
-          floats.push({ text, x: x + (Math.random() * 10 - 5), y, color, start: simT, dur: big ? 1250 : 900, big: !!big });
+        function addFloat(text, x, y, color, big, life) {
+          const dur = Number(life) > 0 ? Number(life) : big ? 1250 : 900;
+          floats.push({ text, x: x + (Math.random() * 10 - 5), y, color, start: simT, dur, big: !!big });
           if (floats.length > 14) floats.shift();
+        }
+        function levelUpFx(tx, ty, info) {
+          if (!info) return;
+          levelCards.push({ tx, ty, info, start: simT, dur: 3800 });
+          if (levelCards.length > 3) levelCards.shift();
         }
         function flashTile(tx, ty, color, dur) {
           flashes.push({ tx, ty, start: simT, dur: dur || 130, color: color || "#ffffff" });
@@ -10374,6 +10451,10 @@
           else if (ch === "$" || it && it.type === "gold") itemHaze(px, py, "rgba(255,200,90,0.14)");
           else if (isRelic) itemHaze(px, py, "rgba(255,210,120,0.16)");
           else if (it && it.type === "story") itemHaze(px, py, "rgba(220,210,180,0.12)");
+          if (ch === "P") {
+            drawPotion(px, py, bob);
+            return;
+          }
           drawEmoji(ch === "$" ? "\u{1F4B0}" : it ? it.emoji : "\u2753", px, py + bob, isRelic ? 0.62 : 0.58);
           if (isRelic) {
             ctx.strokeStyle = "rgba(255,225,150,0.5)";
@@ -12471,6 +12552,58 @@
             p.y += p.vy * lastDt / 1e3;
           }
           for (let i = floats.length - 1; i >= 0; i--) if (simT - floats[i].start > floats[i].dur) floats.splice(i, 1);
+          for (let i = levelCards.length - 1; i >= 0; i--) if (simT - levelCards[i].start > levelCards[i].dur) levelCards.splice(i, 1);
+        }
+        function drawLevelCards() {
+          for (const c of levelCards) {
+            const p = (simT - c.start) / c.dur;
+            if (p < 0 || p >= 1) continue;
+            const rows = c.info && c.info.rows || [];
+            const W = Math.min(COLS * TILE - 16, 186);
+            const padY = 9;
+            const titleH = 20;
+            const lineH = 16;
+            const H = padY * 2 + titleH + rows.length * lineH;
+            const cx = Math.min(Math.max(W / 2 + 6, c.tx * TILE + TILE / 2), COLS * TILE - W / 2 - 6);
+            let top = c.ty * TILE - H - 6;
+            if (top < 4) top = c.ty * TILE + TILE + 6;
+            if (top + H > ROWS * TILE - 2) top = Math.max(4, ROWS * TILE - H - 2);
+            const x = cx - W / 2;
+            const a = p < 0.04 ? p / 0.04 : p > 0.82 ? 1 - (p - 0.82) / 0.18 : 1;
+            const pop = p < 0.04 ? 0.92 + 0.08 * (p / 0.04) : 1;
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, Math.min(1, a));
+            ctx.translate(cx, top + H / 2);
+            ctx.scale(pop, pop);
+            ctx.translate(-cx, -(top + H / 2));
+            ctx.fillStyle = "rgba(16,12,8,0.96)";
+            roundRect(x, top, W, H, 8);
+            ctx.fill();
+            ctx.strokeStyle = "rgba(255,224,138,0.95)";
+            ctx.lineWidth = 2;
+            glow("rgba(255,214,110,0.55)", 10);
+            roundRect(x + 1, top + 1, W - 2, H - 2, 8);
+            ctx.stroke();
+            noGlow();
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillStyle = "#ffe08a";
+            ctx.font = '700 14px "Microsoft YaHei",sans-serif';
+            const lv = c.info && c.info.lv != null ? c.info.lv : "";
+            ctx.fillText(`\u5347\u7EA7 \xB7 Lv.${lv}`, cx, top + padY + titleH / 2);
+            ctx.strokeStyle = "rgba(255,224,138,0.28)";
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(x + 16, top + padY + titleH - 1);
+            ctx.lineTo(x + W - 16, top + padY + titleH - 1);
+            ctx.stroke();
+            ctx.font = '700 13px "Microsoft YaHei",sans-serif';
+            rows.forEach((r, i) => {
+              ctx.fillStyle = r.color || "#f0e6d2";
+              ctx.fillText(`${r.label} +${r.value}`, cx, top + padY + titleH + i * lineH + lineH / 2);
+            });
+            ctx.restore();
+          }
         }
         function drawFx() {
           for (const r of rings) {
@@ -12515,6 +12648,7 @@
           }
           ctx.globalAlpha = 1;
           noGlow();
+          drawLevelCards();
         }
         let targetMarker = null;
         function setTarget(tx, ty) {
@@ -12963,6 +13097,75 @@
             ctx.closePath();
             ctx.fill();
           }
+          ctx.restore();
+        }
+        function drawPotion(px, py, bob) {
+          const cx = px + TILE * 0.5;
+          const cy = py + TILE * 0.5 + bob;
+          const W = TILE * 0.245;
+          const nw = TILE * 0.058;
+          const top = cy - TILE * 0.255;
+          const shoulder = cy - TILE * 0.09;
+          const bot = cy + TILE * 0.3;
+          const glass = () => {
+            ctx.beginPath();
+            ctx.moveTo(cx - nw, top);
+            ctx.lineTo(cx - nw, shoulder);
+            ctx.quadraticCurveTo(cx - W, shoulder + TILE * 0.03, cx - W * 0.93, cy + TILE * 0.06);
+            ctx.quadraticCurveTo(cx - W * 0.84, bot, cx, bot);
+            ctx.quadraticCurveTo(cx + W * 0.84, bot, cx + W * 0.93, cy + TILE * 0.06);
+            ctx.quadraticCurveTo(cx + W, shoulder + TILE * 0.03, cx + nw, shoulder);
+            ctx.lineTo(cx + nw, top);
+            ctx.closePath();
+          };
+          ctx.save();
+          glass();
+          const bg = ctx.createLinearGradient(cx - W, top, cx + W * 0.5, bot);
+          bg.addColorStop(0, "rgba(150,205,255,0.5)");
+          bg.addColorStop(0.52, "rgba(52,110,178,0.52)");
+          bg.addColorStop(1, "rgba(12,32,58,0.72)");
+          ctx.fillStyle = bg;
+          ctx.fill();
+          ctx.save();
+          glass();
+          ctx.clip();
+          const lv = cy - TILE * 5e-3;
+          const lg = ctx.createLinearGradient(cx, lv, cx, bot);
+          lg.addColorStop(0, "#7fc4ff");
+          lg.addColorStop(1, "#1b4c86");
+          ctx.fillStyle = lg;
+          ctx.fillRect(cx - W, lv, W * 2, bot - lv + 2);
+          ctx.fillStyle = "rgba(210,240,255,0.45)";
+          ctx.fillRect(cx - W, lv, W * 2, Math.max(0.8, TILE * 0.012));
+          ctx.strokeStyle = "rgba(255,255,255,0.4)";
+          ctx.lineWidth = Math.max(1, TILE * 0.03);
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.moveTo(cx - W * 0.52, cy - TILE * 0.05);
+          ctx.lineTo(cx - W * 0.44, cy + TILE * 0.1);
+          ctx.stroke();
+          ctx.restore();
+          const ink = "rgba(8,12,20,0.68)";
+          const rimW = nw * 2.6, rimH = TILE * 0.045;
+          roundRect(cx - rimW / 2, top - TILE * 0.02, rimW, rimH, TILE * 0.014);
+          ctx.fillStyle = "rgba(196,228,255,0.72)";
+          ctx.fill();
+          ctx.strokeStyle = ink;
+          ctx.lineWidth = Math.max(0.8, TILE * 0.018);
+          ctx.stroke();
+          const ckW = nw * 3.1, ckH = TILE * 0.082;
+          roundRect(cx - ckW / 2, top - TILE * 0.102, ckW, ckH, TILE * 0.016);
+          ctx.fillStyle = "#9c6a26";
+          ctx.fill();
+          ctx.strokeStyle = ink;
+          ctx.stroke();
+          ctx.fillStyle = "rgba(255,226,168,0.42)";
+          roundRect(cx - ckW * 0.32, top - TILE * 0.094, ckW * 0.5, TILE * 0.026, TILE * 0.01);
+          ctx.fill();
+          glass();
+          ctx.strokeStyle = ink;
+          ctx.lineWidth = Math.max(1, TILE * 0.026);
+          ctx.stroke();
           ctx.restore();
         }
         function itemHaze(px, py, color) {
@@ -13582,6 +13785,7 @@
           paintIcon,
           paintHeroIcon,
           addFloat,
+          levelUpFx,
           shake,
           fade,
           freeze,
@@ -16093,7 +16297,7 @@
             hp: View.hpInt(s.hp),
             monster: m.name,
             // 矮塔台词里的「回第几层的旧秤」——写死「第 2 层」会把玩家指到一层空屋（见 stallFloorInTower）
-            stall: stallFloorInTower(s.floor),
+            stall: stallFloorInTower(s.floor, defBreak ? "atk" : "def"),
             defNow: s.def,
             defGap,
             defCost,
@@ -17067,13 +17271,18 @@
           if (res.levelUps > 0) {
             Sound.play("level");
             Renderer.ring(s2.x, s2.y, "rgba(255,224,138,0.9)", TN() * 2.6, 560);
-            Renderer.addFloat("LEVEL UP", s2.x * TN() + TN() / 2, s2.y * TN() - 8, "#ffe08a", true);
+            Renderer.addFloat("LEVEL UP", s2.x * TN() + TN() / 2, s2.y * TN() - 8, "#ffe08a", true, 1900);
             const g = D.growth || { atk: 1, def: 1, defEvery: 2, maxHp: 2 };
             let dg = 0;
             for (let lv = s2.level - res.levelUps + 1; lv <= s2.level; lv++) {
               if (!g.defEvery || lv % g.defEvery === 0) dg++;
             }
             const gain = g.maxHp + 2 * Engine2.relicCount("vigor");
+            const rows = [];
+            if (g.atk * res.levelUps > 0) rows.push({ label: "\u653B\u51FB", value: g.atk * res.levelUps, color: "#ffcfc4" });
+            if (g.def * dg > 0) rows.push({ label: "\u9632\u5FA1", value: g.def * dg, color: "#c9e8ff" });
+            if (gain * res.levelUps > 0) rows.push({ label: "\u751F\u547D", value: gain * res.levelUps, color: "#a9f0c4" });
+            Renderer.levelUpFx(s2.x, s2.y, { lv: s2.level, rows });
             log(`\u5347\u7EA7\uFF01Lv.${s2.level}\u3000\u653B\u51FB+${g.atk * res.levelUps}\u3000\u9632\u5FA1+${g.def * dg}\u3000\u751F\u547D+${gain * res.levelUps}`, "gold");
           }
           if (res.boss) {
@@ -17753,7 +17962,7 @@
             if (m.boss) {
               const shop = nearestShopFloor(s.floor);
               if (inTower) {
-                log(`\u6253\u4E0D\u8FC7${m.name}\u2014\u2014\u5854\u91CC\u7684\u65E7\u79E4\u5728\u7B2C ${stallFloorInTower(s.floor)} \u5C42\uFF0C\u8FD9\u4E00\u5C42\u4E5F\u8FD8\u6709\u6CA1\u6E05\u5B8C\u7684\u602A\u3002`, "warn");
+                log(`\u6253\u4E0D\u8FC7${m.name}\u2014\u2014\u5854\u91CC\u7684\u65E7\u79E4\u5728\u7B2C ${stallFloorInTower(s.floor, "atk")} \u5C42\uFF0C\u8FD9\u4E00\u5C42\u4E5F\u8FD8\u6709\u6CA1\u6E05\u5B8C\u7684\u602A\u3002`, "warn");
               } else {
                 if (Tips.mark("toostrong")) sayHint("tooStrongBoss", { n: shop });
                 else warn(`\u7CBE\u7075\uFF1A\u6253\u4E0D\u8FC7\uFF0C**\u56DE\u7B2C ${shop} \u5C42\u627E\u638C\u67DC**`);
@@ -17766,7 +17975,7 @@
               log(`\u6253\u4E0D\u8FC7${m.name}\uFF1A${pred.reason}`, "warn");
             }
             if (pred.reason === "\u653B\u51FB\u529B\u4E0D\u8DB3\uFF0C\u65E0\u6CD5\u7834\u9632") {
-              log(inTower ? `\u7834\u9632\u8981\u653B\u51FB \u2265 ${m.def + 1}\uFF08\u5F53\u524D ${s.atk}\uFF0C\u8FD8\u5DEE ${m.def + 1 - s.atk}\uFF09\uFF1A\u7B2C ${stallFloorInTower(s.floor)} \u5C42\u90A3\u53F0\u65E7\u79E4\u80FD\u6362 +${shopStep("atk", 1)} \u653B\uFF1B\u94B1\u4E0D\u591F\u5C31\u5148\u6E05\u6CA1\u6253\u7684\u602A\u3001\u6361\u5168\u836F\u6C34\u3002` : `\u7834\u9632\u8981\u653B\u51FB \u2265 ${m.def + 1}\uFF08\u5F53\u524D ${s.atk}\uFF0C\u8FD8\u5DEE ${m.def + 1 - s.atk}\uFF09\uFF1A\u53BB\u8FD9\u4E00\u5C42/\u7B2C ${nearestShopFloor(s.floor)} \u5C42\u7684\u8D27\u644A\u4E70\u529B\u91CF\u8BAD\u7EC3\uFF0C\u6216\u5148\u62FF\u9057\u7269\u3002`, "warn");
+              log(inTower ? `\u7834\u9632\u8981\u653B\u51FB \u2265 ${m.def + 1}\uFF08\u5F53\u524D ${s.atk}\uFF0C\u8FD8\u5DEE ${m.def + 1 - s.atk}\uFF09\uFF1A\u7B2C ${stallFloorInTower(s.floor, "atk")} \u5C42\u90A3\u53F0\u65E7\u79E4\u80FD\u6362 +${shopStep("atk", 1)} \u653B\uFF1B\u94B1\u4E0D\u591F\u5C31\u5148\u6E05\u6CA1\u6253\u7684\u602A\u3001\u6361\u5168\u836F\u6C34\u3002` : `\u7834\u9632\u8981\u653B\u51FB \u2265 ${m.def + 1}\uFF08\u5F53\u524D ${s.atk}\uFF0C\u8FD8\u5DEE ${m.def + 1 - s.atk}\uFF09\uFF1A\u53BB\u8FD9\u4E00\u5C42/\u7B2C ${nearestShopFloor(s.floor)} \u5C42\u7684\u8D27\u644A\u4E70\u529B\u91CF\u8BAD\u7EC3\uFF0C\u6216\u5148\u62FF\u9057\u7269\u3002`, "warn");
             }
             showStuck(m, pred, s);
             return;
@@ -17876,15 +18085,15 @@
           const st = Engine2.state();
           return !!st && !D.towerOf(st.floor).main;
         }
-        function stallFloorInTower(floor) {
-          const f = D.stallInTower(floor);
+        function stallFloorInTower(floor, need) {
+          const f = D.stallInTower(floor, need);
           return f == null || f < 0 ? 0 : D.floorNo(f);
         }
         function blockSay(s, brief) {
           const left = Engine2.blockLeft();
           if (left <= 0) return "\u672C\u5C42\u683C\u6321\u5DF2\u7528\u5B8C\uFF08\u8FDB\u4E0B\u4E00\u5C42\u6062\u590D\uFF09";
           const pct = Math.round(Engine2.ringBlockScale() * 100);
-          const stall = !brief && D.towerOf(s.floor).main ? `\uFF1A\u6709\u6218\u5907\u7F57\u76D8\uFF08\u7B2C ${stallFloorInTower(s.floor)} \u5C42\u644A\u4E0A\u5356\uFF09\u65F6\u649E\u602A\u4F1A\u81EA\u52A8\u7528` : "";
+          const stall = !brief && D.towerOf(s.floor).main ? `\uFF1A\u6709\u6218\u5907\u7F57\u76D8\uFF08\u7B2C ${stallFloorInTower(s.floor, "tactic")} \u5C42\u644A\u4E0A\u5356\uFF09\u65F6\u649E\u602A\u4F1A\u81EA\u52A8\u7528` : "";
           return `\u672C\u5C42\u8FD8\u5269 ${left} \u6B21\u683C\u6321${stall}\uFF0C\u627F\u4F24\u964D\u5230 ${pct}%${s.flags.hasBlock2 ? " \xB7 \u5378\u4F24\u4E09\u6210\u5316\u4E3A\u7ECF\u9A8C" : ""}`;
         }
         const shopPriceOf = (id) => {
@@ -17903,7 +18112,7 @@
         }
         function blockCompassText(floor) {
           if (!D.towerOf(floor).main) return "\u8FD9\u5EA7\u5854\u91CC\u6CA1\u6709\u7F57\u76D8\uFF0C\u4E5F\u6CA1\u6709\u7B2C\u4E8C\u672C\u76FE\u8C31\u2014\u2014\u7701\u7740\u7528";
-          return `\u60F3\u8BA9\u5B83\u81EA\u52A8\u5F00\uFF0C\u644A\u4E0A\u6709**\u6218\u5907\u7F57\u76D8**\uFF08\u7B2C ${stallFloorInTower(floor)} \u5C42\uFF0C${shopPriceOf("tactic")} \u91D1\uFF09\uFF1B\u540E\u534A\u90E8\u76FE\u8C31\u5728\u9501\u82AF\u90A3\u5C42`;
+          return `\u60F3\u8BA9\u5B83\u81EA\u52A8\u5F00\uFF0C\u644A\u4E0A\u6709**\u6218\u5907\u7F57\u76D8**\uFF08\u7B2C ${stallFloorInTower(floor, "tactic")} \u5C42\uFF0C${shopPriceOf("tactic")} \u91D1\uFF09\uFF1B\u540E\u534A\u90E8\u76FE\u8C31\u5728\u9501\u82AF\u90A3\u5C42`;
         }
         function openShop() {
           shopOpen = true;
@@ -17927,10 +18136,11 @@
           $("shopGold").textContent = s.gold;
           const stallTower = D.towerOf(s.floor);
           const firstStall = D.stallFloors.find((f) => D.towerOf(f) === stallTower);
-          const foldFirst = s.floor === firstStall && !s.flags.shopExpanded;
+          const stock = Engine2.shopStock();
+          const foldFirst = s.floor === firstStall && !s.flags.shopExpanded && stock.length > 5;
           const m = View.shopModel({
             s,
-            stock: Engine2.shopStock(),
+            stock,
             dealId: Engine2.dealOf(),
             stuck: stuckInfo,
             atkItem: D.shop.find((x) => x.id === "atk"),
@@ -17959,7 +18169,10 @@
           });
           const dealEl = $("shopDeal");
           if (dealEl) {
-            dealEl.innerHTML = m.deal ? inGearTower() ? `\u65E7\u79E4\u4E0A\u538B\u7740\u534A\u5F20\u4EF7\u76EE\uFF1A<b>${m.deal.name}</b> <s>${m.deal.was}</s> \u2192 <b>${m.deal.now}</b>` : `\u638C\u67DC\u4ECA\u5929\u677E\u4E86\u53E3\uFF1A<b>${m.deal.name}</b> <s>${m.deal.was}</s> \u2192 <b>${m.deal.now}</b>` : "";
+            const sign = Engine2.stallSign();
+            const signHtml = sign ? `<span class="shop-sign">${sign}</span> ` : "";
+            const dealHtml = m.deal ? inGearTower() ? `\u65E7\u79E4\u4E0A\u538B\u7740\u534A\u5F20\u4EF7\u76EE\uFF1A<b>${m.deal.name}</b> <s>${m.deal.was}</s> \u2192 <b>${m.deal.now}</b>` : `\u638C\u67DC\u4ECA\u5929\u677E\u4E86\u53E3\uFF1A<b>${m.deal.name}</b> <s>${m.deal.was}</s> \u2192 <b>${m.deal.now}</b>` : "";
+            dealEl.innerHTML = signHtml + dealHtml;
           }
           const list = $("shopList");
           list.innerHTML = "";
@@ -18014,7 +18227,8 @@
                 if (res.item.block) {
                   Renderer.ring(before.x, before.y, "rgba(159,216,255,0.9)", TN() * 2.4, 600);
                   Tips.show("block", { compass: blockCompassText(before.floor) });
-                  warn(`**\u683C\u6321\u5DF2\u5B66\u4F1A**\uFF1A\u6BCF\u5C42\u4E00\u6B21\u3002\u8FD9\u53F0\u79E4\u4E0A\u5C31\u6709**\u6218\u5907\u7F57\u76D8**\uFF08${shopPriceOf("tactic")} \u91D1\uFF09\u2014\u2014\u4E70\u4E86\u649E\u602A\u5C31\u81EA\u52A8\u6321\u3002`, null, "info");
+                  const hasTacticHere = Engine2.shopStock().some((x) => x.id === "tactic");
+                  warn(hasTacticHere ? `**\u683C\u6321\u5DF2\u5B66\u4F1A**\uFF1A\u6BCF\u5C42\u4E00\u6B21\u3002\u8FD9\u53F0\u79E4\u4E0A\u5C31\u6709**\u6218\u5907\u7F57\u76D8**\uFF08${shopPriceOf("tactic")} \u91D1\uFF09\u2014\u2014\u4E70\u4E86\u649E\u602A\u5C31\u81EA\u52A8\u6321\u3002` : `**\u683C\u6321\u5DF2\u5B66\u4F1A**\uFF1A\u6BCF\u5C42\u4E00\u6B21\u3002\u522B\u7684\u644A\u4E0A\u6446\u7740**\u6218\u5907\u7F57\u76D8**\uFF08${shopPriceOf("tactic")} \u91D1\uFF09\u2014\u2014\u4E70\u4E86\u649E\u602A\u5C31\u81EA\u52A8\u6321\u3002`, null, "info");
                 }
                 if (res.item.heartShard) {
                   Renderer.ring(before.x, before.y, "rgba(255,180,200,0.9)", TN() * 2.6, 620);
@@ -19323,11 +19537,11 @@
               } else if (/红宝石/.test(msgP)) {
                 Sound.play("gem");
                 gemBurst(["#ff8f8f", "#d83a3a", "#ffb3b3"]);
-                Renderer.addFloat(ev.short || "\u653B+", atP[0], atP[1], "#ff8f8f");
+                Renderer.addFloat(ev.short || "\u653B+", atP[0], atP[1], "#ff8f8f", false, 2e3);
               } else if (/蓝宝石/.test(msgP)) {
                 Sound.play("gem");
                 gemBurst(["#9fd8ff", "#3a6fd8", "#cfe6ff"]);
-                Renderer.addFloat(ev.short || "\u9632+", atP[0], atP[1], "#9fd8ff");
+                Renderer.addFloat(ev.short || "\u9632+", atP[0], atP[1], "#9fd8ff", false, 2e3);
               } else if (/宝石/.test(msgP)) {
                 Sound.play("gem");
                 gemBurst(["#ffe08a", "#9fd8ff", "#ffb3e0"]);
@@ -19335,7 +19549,7 @@
               } else if (/生命 \+/.test(msgP)) {
                 Sound.play("heal");
                 gemBurst(["#6fe3a0", "#b8ffd9"]);
-                Renderer.addFloat(ev.short || "+\u2764", atP[0], atP[1], "#6fe3a0");
+                Renderer.addFloat(ev.short || "+\u2764", atP[0], atP[1], "#6fe3a0", false, 2e3);
               } else if (/钥匙/.test(msgP)) {
                 Sound.play("pick");
                 gemBurst(["#ffd27d", "#c9a23a"]);
@@ -19875,6 +20089,13 @@
             warn("\u5DF2\u6E05\u7A7A\u5B58\u6863\u3001\u6210\u5C31\u3001\u6536\u85CF\u4E0E\u699C\u5355", null, "info");
           });
           $("cfgReset").addEventListener("click", () => askConfirm({ cb: doResetRun }));
+          $("giveUp").addEventListener("click", () => askConfirm({
+            emoji: "\u2691",
+            title: "\u6211\u8BA4\u8F93\uFF0C\u91CD\u6765\uFF1F",
+            text: "\u8FD9\u4E00\u5C40\u4ECE\u5934\u518D\u6765\uFF1A\u5854\u91CC\u7684\u8FDB\u5EA6\u3001\u91D1\u5E01\u3001\u94A5\u5319\u90FD\u6E05\u6389\u3002<br>\u6210\u5C31\u3001\u4F59\u70EC\u4E0E\u8A93\u7EA6\u89E3\u9501\u4F1A\u4FDD\u7559\u3002",
+            ok: "\u8BA4\u8F93\uFF0C\u91CD\u6765",
+            cb: doResetRun
+          }));
           $("resetCancel").addEventListener("click", () => {
             el.resetConfirmOverlay.classList.remove("show");
             confirmCb = null;

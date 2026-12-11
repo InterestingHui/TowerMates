@@ -16,6 +16,11 @@
   const particles = [];
   const flashes = [];
   const rings = [];
+  // 升级卡（2026-12-11）：「LEVEL UP」飘字 1.25 秒就没了，长了什么只在顶部日志里滚一行——
+  // 玩家看见「升级」却不知道自己长了什么，爽感和信息全漏在动画尾端。
+  // 改成一张停得住的卡：等级 + 三项增量，3.2 秒（含入场与淡出），走 canvas 画，
+  // HTML 与微信小游戏同一套代码，不必两边各写一份弹窗。
+  const levelCards = [];
   let shakeUntil = 0, shakeMag = 6, shakeDur = 200;
   let fadeUntil = 0, fadeDur = 260;
   let pulseStart = -9999;
@@ -146,9 +151,20 @@
   function fade(ms) { fadeDur = ms || 260; fadeUntil = performance.now() + fadeDur; }
   function pulse() { pulseStart = performance.now(); }
 
-  function addFloat(text, x, y, color, big) {
-    floats.push({ text, x: x + (Math.random() * 10 - 5), y, color, start: simT, dur: big ? 1250 : 900, big: !!big });
+  function addFloat(text, x, y, color, big, life) {
+    // life 缺省沿用老节奏（大 1.25s / 普通 0.9s）；属性类飘字传更长的寿命，
+    // 理由与升级卡同一条：玩家得有时间把「长了什么」读完，而不是眨眼就错过。
+    const dur = Number(life) > 0 ? Number(life) : (big ? 1250 : 900);
+    floats.push({ text, x: x + (Math.random() * 10 - 5), y, color, start: simT, dur, big: !!big });
     if (floats.length > 14) floats.shift();
+  }
+
+  // 升级卡：info = { lv, rows: [{ label, value, color }] }
+  // 一次连升多级时 rows 给的是累计增量（由调用方算好，卡不自己算账）。
+  function levelUpFx(tx, ty, info) {
+    if (!info) return;
+    levelCards.push({ tx, ty, info, start: simT, dur: 3800 });
+    if (levelCards.length > 3) levelCards.shift();
   }
   function flashTile(tx, ty, color, dur) {
     flashes.push({ tx, ty, start: simT, dur: dur || 130, color: color || '#ffffff' });
@@ -988,6 +1004,8 @@
     else if (it && it.type === 'story') itemHaze(px, py, 'rgba(220,210,180,0.12)');
     // 钥匙在上面已经走矢量分支（drawKey），这里不再兜 emoji —— 那段 '🗝️' 正是
     // 「红钥匙一直是黑钥匙」的病根，别再写回来。
+    // 蓝药水（P）走矢量大血瓶，别再退回 emoji：💧 在棋盘上读成「一滴水」。
+    if (ch === 'P') { drawPotion(px, py, bob); return; }
     drawEmoji(ch === '$' ? '💰' : it ? it.emoji : '❓', px, py + bob, isRelic ? 0.62 : 0.58);
     if (isRelic) {
       // 遗物：外圈金环，一眼可辨
@@ -3227,6 +3245,66 @@
       p.y += p.vy * lastDt / 1000;
     }
     for (let i = floats.length - 1; i >= 0; i--) if (simT - floats[i].start > floats[i].dur) floats.splice(i, 1);
+    for (let i = levelCards.length - 1; i >= 0; i--) if (simT - levelCards[i].start > levelCards[i].dur) levelCards.splice(i, 1);
+  }
+
+  // 升级卡绘制：不随格缩放的固定字号（手机上 TILE≈33，按格缩放会掉到 7px 看不清）。
+  // 位置优先角色上方，上方不够就落到脚下；左右 clamp 在画布内。
+  function drawLevelCards() {
+    for (const c of levelCards) {
+      const p = (simT - c.start) / c.dur;
+      if (p < 0 || p >= 1) continue;
+      const rows = (c.info && c.info.rows) || [];
+      const W = Math.min(COLS * TILE - 16, 186);
+      const padY = 9;
+      const titleH = 20;
+      const lineH = 16;
+      const H = padY * 2 + titleH + rows.length * lineH;
+      const cx = Math.min(Math.max(W / 2 + 6, c.tx * TILE + TILE / 2), COLS * TILE - W / 2 - 6);
+      let top = c.ty * TILE - H - 6;
+      if (top < 4) top = c.ty * TILE + TILE + 6;
+      if (top + H > ROWS * TILE - 2) top = Math.max(4, ROWS * TILE - H - 2);
+      const x = cx - W / 2;
+      // 入场 6% 轻微放大，末 22% 淡出——整卡停留 ≈ 2.3 秒，够读完再消失
+      // 停留 ≈3 秒（3800ms 的 4%–82%），淡出 0.7 秒：读完三行还留在屏上，不是「闪一下」
+      const a = p < 0.04 ? p / 0.04 : p > 0.82 ? 1 - (p - 0.82) / 0.18 : 1;
+      const pop = p < 0.04 ? 0.92 + 0.08 * (p / 0.04) : 1;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, Math.min(1, a));
+      ctx.translate(cx, top + H / 2);
+      ctx.scale(pop, pop);
+      ctx.translate(-cx, -(top + H / 2));
+      // 底要够实、边要够亮：这张卡是「升了这一级我变强了什么」的唯一一处，
+      // 0.9 级的深棕底在暗塔里读不出层次，改成近实底 + 金色发光边。
+      ctx.fillStyle = 'rgba(16,12,8,0.96)';
+      roundRect(x, top, W, H, 8);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,224,138,0.95)';
+      ctx.lineWidth = 2;
+      glow('rgba(255,214,110,0.55)', 10);
+      roundRect(x + 1, top + 1, W - 2, H - 2, 8);
+      ctx.stroke();
+      noGlow();
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#ffe08a';
+      ctx.font = '700 14px "Microsoft YaHei",sans-serif';
+      const lv = c.info && c.info.lv != null ? c.info.lv : '';
+      ctx.fillText(`升级 · Lv.${lv}`, cx, top + padY + titleH / 2);
+      // 标题下的细金线：把「升级」和三行增量分开，扫一眼就知道下面三行是这次涨的数
+      ctx.strokeStyle = 'rgba(255,224,138,0.28)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(x + 16, top + padY + titleH - 1);
+      ctx.lineTo(x + W - 16, top + padY + titleH - 1);
+      ctx.stroke();
+      ctx.font = '700 13px "Microsoft YaHei",sans-serif';
+      rows.forEach((r, i) => {
+        ctx.fillStyle = r.color || '#f0e6d2';
+        ctx.fillText(`${r.label} +${r.value}`, cx, top + padY + titleH + i * lineH + lineH / 2);
+      });
+      ctx.restore();
+    }
   }
 
   function drawFx() {
@@ -3275,6 +3353,8 @@
     }
     ctx.globalAlpha = 1;
     noGlow();
+    // 升级卡画在飘字之上：飘字会飘走，卡要停住（见 levelUpFx 的来由）
+    drawLevelCards();
   }
 
   // 自动寻路目标标记
@@ -3790,6 +3870,93 @@
       ctx.closePath();
       ctx.fill();
     }
+    ctx.restore();
+  }
+
+  // 大血瓶（2026-12-11 用户：「水滴如果是加更多的血的话，那就改成大血瓶的图标吧」）。
+  // 蓝药水回 6、红药水回 3，可棋盘上那瓶一直是 💧——30px 下读成「一滴水」，
+  // 既看不出是药，更看不出「比红药水多一倍」。改画一只带塞子的圆肚玻璃瓶：
+  // 深玻璃壳 + 蓝液面 + 一道竖高光，跟钥匙/宝石同一套思路（形状与颜色自己会说话）。
+  // 体量按格算（约 0.43 格宽、0.6 格高），比旁边 0.58 倍的 emoji 大一圈——
+  // 「加更多的血」这件事，靠大小就能读出来，不必再认字。
+  function drawPotion(px, py, bob) {
+    const cx = px + TILE * 0.5;
+    const cy = py + TILE * 0.5 + bob;
+    const W = TILE * 0.245;           // 瓶肚半宽（占格 49%，比旁边 0.58 倍的试管 emoji 还大一圈）
+    const nw = TILE * 0.058;          // 瓶颈半宽（细颈才像瓶，粗颈会读成杯子）
+    const top = cy - TILE * 0.255;    // 瓶颈顶（塞子从这儿往上）
+    const shoulder = cy - TILE * 0.09;
+    const bot = cy + TILE * 0.30;
+    // 玻璃轮廓：瓶颈两直线 + 四段二次曲线捏出的圆肚
+    const glass = () => {
+      ctx.beginPath();
+      ctx.moveTo(cx - nw, top);
+      ctx.lineTo(cx - nw, shoulder);
+      ctx.quadraticCurveTo(cx - W, shoulder + TILE * 0.03, cx - W * 0.93, cy + TILE * 0.06);
+      ctx.quadraticCurveTo(cx - W * 0.84, bot, cx, bot);
+      ctx.quadraticCurveTo(cx + W * 0.84, bot, cx + W * 0.93, cy + TILE * 0.06);
+      ctx.quadraticCurveTo(cx + W, shoulder + TILE * 0.03, cx + nw, shoulder);
+      ctx.lineTo(cx + nw, top);
+      ctx.closePath();
+    };
+    ctx.save();
+    // 玻璃壳：上浅下深——暗底上先浮出一只「亮瓶」，而不是一块蓝
+    glass();
+    const bg = ctx.createLinearGradient(cx - W, top, cx + W * 0.5, bot);
+    bg.addColorStop(0, 'rgba(150,205,255,0.5)');
+    bg.addColorStop(0.52, 'rgba(52,110,178,0.52)');
+    bg.addColorStop(1, 'rgba(12,32,58,0.72)');
+    ctx.fillStyle = bg;
+    ctx.fill();
+
+    // 药液：clip 在瓶身里，液面落在下半 —— 读成「装了东西的瓶」，不是空玻璃
+    ctx.save();
+    glass();
+    ctx.clip();
+    const lv = cy - TILE * 0.005;
+    const lg = ctx.createLinearGradient(cx, lv, cx, bot);
+    lg.addColorStop(0, '#7fc4ff');
+    lg.addColorStop(1, '#1b4c86');
+    ctx.fillStyle = lg;
+    ctx.fillRect(cx - W, lv, W * 2, bot - lv + 2);
+    // 液面亮线（细一档：宽了会读成「一杯水」的水位线）
+    ctx.fillStyle = 'rgba(210,240,255,0.45)';
+    ctx.fillRect(cx - W, lv, W * 2, Math.max(0.8, TILE * 0.012));
+    // 一道竖高光：玻璃才有厚度，不然是一块蓝色贴纸
+    ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+    ctx.lineWidth = Math.max(1, TILE * 0.03);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(cx - W * 0.52, cy - TILE * 0.05);
+    ctx.lineTo(cx - W * 0.44, cy + TILE * 0.10);
+    ctx.stroke();
+    ctx.restore();
+
+    // 瓶口圈 + 木塞（塞子就是「这是瓶子」的那句话）
+    const ink = 'rgba(8,12,20,0.68)';
+    const rimW = nw * 2.6, rimH = TILE * 0.045;
+    roundRect(cx - rimW / 2, top - TILE * 0.02, rimW, rimH, TILE * 0.014);
+    ctx.fillStyle = 'rgba(196,228,255,0.72)';
+    ctx.fill();
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = Math.max(0.8, TILE * 0.018);
+    ctx.stroke();
+    // 木塞：比瓶颈宽一圈（塞子是「这是瓶子」那句话里最响的一笔）
+    const ckW = nw * 3.1, ckH = TILE * 0.082;
+    roundRect(cx - ckW / 2, top - TILE * 0.102, ckW, ckH, TILE * 0.016);
+    ctx.fillStyle = '#9c6a26';
+    ctx.fill();
+    ctx.strokeStyle = ink;
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255,226,168,0.42)';
+    roundRect(cx - ckW * 0.32, top - TILE * 0.094, ckW * 0.5, TILE * 0.026, TILE * 0.01);
+    ctx.fill();
+
+    // 外轮廓压一道暗线：暗底上才立得住，也不糊进地板
+    glass();
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = Math.max(1, TILE * 0.026);
+    ctx.stroke();
     ctx.restore();
   }
 
@@ -4474,7 +4641,7 @@
   window.Renderer = {
     onScare(fn) { scareCb = typeof fn === 'function' ? fn : null; },
     init, layout, ensureLayout, draw, drawSafe, snapshot, paintIcon, paintHeroIcon,
-    addFloat, shake, fade, freeze, pulse, flashTile, ring, ringPx, burst, relicBeamFx,
+    addFloat, levelUpFx, shake, fade, freeze, pulse, flashTile, ring, ringPx, burst, relicBeamFx,
     setAmbient, setTarget, setRoutePreview,
     // 量具用（2026-12-11）：换层后画面上还留着上一层路线点串那一类 bug，
     // 只有渲染层自己知道「现在有没有东西在画」——给探针一个直读入口，别去猜像素。

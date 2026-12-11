@@ -51,6 +51,7 @@ module.exports = [
   "bottom",
   "log",
   "walkStop",
+  "giveUp",
   "startOverlay",
   "startArt",
   "endingBadges",

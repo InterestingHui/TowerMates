@@ -1327,7 +1327,7 @@ ok(S.princessPlain.some((l) => String(l[1]).includes('魔王没抓我')) && S.pr
 // · 「第五层」→ 小传与薇拉台词改用「塔名＋塔内层号」（floorLabel 格式，整句说人话），断言改认「无名塔 第 5 层」。
 // · 「窗台 → 风 → 海崖 → 国王」→ 这段与序章矛盾（帕子是钉在告示角上的，不是飘下海崖被捡到的），已删。
 //   断言改守新事实：帕子是「让人钉在告示角上的」。
-ok(S.merchant.some((l) => String(l[1]).includes('挂四样')), '商人台词说清矮塔旧秤挂四样（与 TOWER_SHOP_IDS 同源，含镜子）');
+ok(S.merchant.some((l) => String(l[1]).includes('一台跟一台的货不一样')), '商人台词说清「一台秤跟一台的货不一样」（各摊货单不同，不许再报单一货架）');
 ok(!!S.endingTrue.epilogue && !!S.endingPlain.epilogue, '两个结局都有后日谈');
 
 // 剧情锚点回归（2026-11-13）：防止并发改稿把「半路/村里」类歧义与时间线改回去
@@ -2475,7 +2475,11 @@ ok(E.blockLeft() === 0, '第二场没有再多花一次格挡');
 s.floor = 4;
 s.maps[4] = Array.from({ length: 11 }, () => new Array(11).fill('.'));
 ok(E.blockSpreadActive() === false, '换层后架盾状态自动清掉');
-ok(E.fightDamage('A', false).damage === plainG, '新层恢复白打价（不掉档到别的层）');
+// 2026-12-11 19:5x：怪的攻击力现在按层走（FLOOR_DEF_REF 下限），同一只怪在 3 层与 4 层的
+// 白打价本来就不同 ⇒ 旧写法「新层 damage === 旧层的 plainG」不再成立。判的是**折扣掉没掉**：
+// 新层的价不能等于「旧层价 × 0.85」，那才是「把上一层的架盾带过来了」。
+const plainN = E.fightDamage('A', false).damage;
+ok(plainN !== Math.round(plainG * 0.85), '新层恢复白打价（不掉档到别的层）');
 
 // 只剩最后一只时不给架盾：0.85 摊在一场上必然不如 0.55 集中挡，那是摆设不是取舍
 E.newGame(null, { tower: 'main' });
@@ -3310,6 +3314,66 @@ ok(Array.isArray(E.load().flags.rings), 'rings 不是数组：归一成空列表
     }
   }
   ok(bad.length === 0, `矮塔首层出生四邻不刷拾取物（24 局实测；异常：${bad.slice(0, 4).join(' ') || '无'}）`);
+}
+
+// ---------- 承伤必须整数 + 0 血＝死（2026-12-11 用户报障）----------
+// 病根：连击的 ×1.7 让「承伤」落了小数（20.4），`hp -= 20.4` 把血留在 0.4 —— 状态里还活着，
+// HUD 按 Math.round 显示 0，玩家看到「0 血」还能继续打零伤的怪；存档再把 0.4 抹成 0，
+// 读档后一具 0 血的尸体能走能捡。两条分别钉在引擎里：承伤收口到整数、读档把 0 血判死。
+{
+  // ① 全塔逐只：白打 / 单场格挡 / 架盾三种打法，承伤都必须是整数
+  E.newGame(null, { tower: 'main' });
+  const si = E.state();
+  si.level = D.levelExp.length + 1;   // 升级会顺手加血，别让它在遍历里插一脚
+  si.exp = 0;
+  const frac = [];
+  for (let f = 0; f < D.floors.length; f++) {
+    si.floor = f;
+    const seen = {};
+    (si.maps[f] || []).forEach((row) => String(row).split('').forEach((c) => {
+      if (!D.monsters[c] || seen[c]) return;
+      seen[c] = 1;
+      [false, true, 'all'].forEach((mode) => {
+        const fd = E.fightDamage(c, mode);
+        if (fd && fd.damage != null && !Number.isInteger(fd.damage)) {
+          frac.push(`第${D.progressNo(f)}层 ${c}/${String(mode)} = ${fd.damage}`);
+        }
+      });
+    }));
+  }
+  ok(frac.length === 0, `承伤一律整数（小数：${frac.slice(0, 3).join('、') || '无'}）`);
+
+  // ② 读档：hp 见底（0 / 被 Math.round 抹成 0 的小数）就补 over —— 血是最硬的一条生死线
+  E.newGame(null, { tower: 'main' });
+  const sk = E.state();
+  sk.hp = 0.4; sk.over = false; sk.maxHp = 1000;
+  E.save();
+  const raw = JSON.parse(store[E.saveKey]);
+  raw.hp = 0; raw.over = false;      // 老档 / 手改出来的「0 血但没死」
+  store[E.saveKey] = JSON.stringify(raw);
+  E.load();
+  const sl = E.state();
+  ok(sl && sl.over === true && sl.hp === 0, '读档时 0 血补 over（不然 0 血的尸体会满塔走）');
+  ok(E.tryMove(0, 1).type === 'idle', '0 血的档读进来走不动（over 已经把入口全关）');
+
+  // ③ 战斗入口：0 血直接拒绝，不许「0 血还能打」
+  E.newGame(null, { tower: 'main' });
+  const sf = E.state();
+  let placed = false;
+  const fm = sf.maps[sf.floor];
+  for (let y = 0; y < fm.length && !placed; y++) {
+    for (let x = 0; x < fm[y].length - 2; x++) {
+      if (fm[y][x] === '.' && fm[y][x + 1] === '.' && fm[y][x + 2] === '.') {
+        sf.x = x; sf.y = y; fm[y][x + 1] = 't'; placed = true; break;
+      }
+    }
+  }
+  sf.hp = 0;
+  const dead = E.fight(1, 0);
+  ok(placed && dead.type === 'refuse' && /生命见底/.test(dead.msg || ''),
+    `0 血撞怪被拒（${dead.type}${dead.msg ? ' · ' + dead.msg : ''}）`);
+  ok(E.state().hp === 0 && D.monsters[E.tile(sf.x + 1, sf.y)] !== undefined,
+    '拒绝时怪还在原地、血还是 0（没有偷偷把这一场打掉）');
 }
 
 console.log(fail === 0 ? '\n✓ 全部通过' : `\n✗ ${fail} 项失败`);

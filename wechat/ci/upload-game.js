@@ -13,8 +13,8 @@ const project = new ci.Project({
   try {
     const result = await ci.upload({
       project,
-      version: '0.5.22',
-      desc: '锈塔第3层加侧门+两瓶圣水：必打10→7、出门42→62；路线账入 early-route',
+      version: '0.5.23',
+      desc: '每台秤的货单各自不同（锈塔2层与3层不再雷同），升级后停3秒列出攻/防/生命增量',
       // ignoreUploadUnusedFiles:false —— 默认会把「代码没直接引用」的图片全裁掉
       // （CG/小人位图是运行时按字符串拼路径加载的，CI 分析不出来，裁掉就整包没图）
       setting: { es6: true, minify: true, ignoreUploadUnusedFiles: false },

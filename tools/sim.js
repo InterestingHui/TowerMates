@@ -191,6 +191,9 @@ function predict(ch) {
   if (damage > 0 && hasRing('bell') && m.boss) damage = Math.round(damage * 0.92);
   // 誓约乘区写进基础承伤（与引擎 predictBase 同源），生死判定与面板读的是同一个数
   damage = applyVow(damage);
+  // 承伤一律整数：引擎 applyTakeMuls 末尾已取整（2026-12-11「0 血还能战斗」那刀），
+  // sim 若留着连击 1.7 的小数，跑出来的 HP 就与引擎不是同一条数轴（旧读数里 120.8 那种）。
+  damage = Math.max(0, Math.round(damage));
   const real = damage;
   // 战意：只影响「真实承伤」与生死判定，不进 predict 的 damage——
   // 否则格挡触发阈值（按原始承伤判）会被它压低，反而少挡一次，得不偿失
@@ -270,15 +273,17 @@ function priceOf(item) {
   }
   return price;
 }
-// 这一层的货摊摆什么（与引擎 shopStock 同口径）：minFloor 是**塔内层号**的上架层
-// （2026-11-30 同步引擎：此前两处都写 `f + 1`，那是单塔时代的层号，四塔后等于总进度号）
-// 矮塔货架与引擎 TOWER_SHOP_IDS 同一份名单（2026-12-08 加 codex：镜子在第 2 层就买得到）。
-const TOWER_SHOP_IDS = ['potion', 'atk', 'def', 'codex'];
+// 这一层的货摊摆什么（与引擎 shopStock 同口径）：按「塔 id:塔内层号」查 data 的摊位货单，
+// 再过 minFloor（塔内层号）与矮塔白名单。表里没有这台秤时才回退旧规则（全量 + 阶梯）。
+// 2026-12-11：与引擎同形——两处都读 `D.stallGoods` / `D.stallKeyOf`，不许各写一份货单。
+const TOWER_SHOP_IDS = ['potion', 'atk', 'def', 'codex', 'blockbook', 'tactic', 'ember', 'bigpotion', 'holywater'];
 function shopStock(fi) {
-  const list = D.shop.filter((x) => !x.minFloor || D.floorNo(fi) >= x.minFloor);
   const t = D.towerOf(fi);
-  if (t && !t.main) return list.filter((x) => TOWER_SHOP_IDS.indexOf(x.id) >= 0);
-  return list;
+  const allow = (x) => (!x.minFloor || D.floorNo(fi) >= x.minFloor)
+    && (!t || t.main || TOWER_SHOP_IDS.indexOf(x.id) >= 0);
+  const ids = D.stallGoods && D.stallGoods[D.stallKeyOf(fi)];
+  if (ids) return ids.map((id) => D.shop.find((x) => x.id === id)).filter((x) => x && allow(x));
+  return D.shop.filter(allow);
 }
 // 补药：优先大瓶（单价回血更划算），阶梯价计入
 function healAt(ch) {
