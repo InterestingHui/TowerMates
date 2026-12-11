@@ -2332,12 +2332,41 @@
     }
   }
 
+  // 踩裂的地面（2026-12-11）：只给最重的档（血 > 120）。地板被压出几道放射状的浅痕，
+  // 读作「这东西很沉」——比再堆一圈光更像这个世界里会发生的事，也不会和会发光的道具混淆。
+  // 用固定的角度表而不是随机：截图/回归可复现，同一格每帧一个样。
+  const CRACK_A = [0.42, 1.28, 2.24, 3.05, 4.02, 5.19];
+  function drawGroundCrack(px, py, t) {
+    const cx = px + TILE / 2;
+    const cy = py + TILE * 0.74;
+    ctx.save();
+    ctx.lineCap = 'round';
+    for (let k = 0; k < CRACK_A.length; k++) {
+      const a = CRACK_A[k];
+      const near = TILE * 0.20;
+      const far = TILE * (k % 2 ? 0.40 : 0.33);
+      const wob = Math.sin(a * 3.1) * TILE * 0.03;
+      ctx.strokeStyle = 'rgba(206,192,168,' + (k % 2 ? 0.13 : 0.19) + ')';
+      ctx.lineWidth = Math.max(1, TILE * 0.026);
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(a) * near, cy + Math.sin(a) * near * 0.45);
+      ctx.quadraticCurveTo(
+        cx + Math.cos(a) * (near + far) * 0.5, cy + Math.sin(a) * (near + far) * 0.45 + wob,
+        cx + Math.cos(a) * far, cy + Math.sin(a) * far * 0.45
+      );
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   function drawMonster(ch, px, py, t) {
     const m = D.monsters[ch];
     if (m.boss) { drawBossFigure(m, ch, px, py, t); return; }
     // v2 小怪剪影：库里有造型的走剪影（与 Boss 同一画风语言），
     // 没收录的（测试注入的临时怪）保留 emoji 兜底，不让渲染炸裂。
     if (MINION_ART[ch]) {
+      // 最重那一档先把地板踩出裂纹（画在怪底下，压不住本体）
+      if (curTier >= 3 && !curWall) drawGroundCrack(px, py, t);
       // 优先位图（扁平矢量资产）；没加载完或加载失败就回落到路径剪影，绝不出现空格
       if (!drawMinionBmp(ch, m, px, py, t)) drawMinion(ch, m, px, py, t);
       return;
