@@ -393,12 +393,17 @@
     if (!isFiniteNum(p.exp) || p.exp < 0) p.exp = 0;
     if (!isFiniteNum(p.level)) p.level = 1;
     if (!isFiniteNum(p.steps)) p.steps = 0;
-    if (!isFiniteNum(p.maxHp) || p.maxHp <= 0) p.maxHp = Math.max(p.hp, 1000);
     p.floor = Math.min(D.floors.length - 1, Math.max(0, Math.floor(p.floor)));
     p.steps = Math.max(0, Math.floor(p.steps));
     p.level = Math.max(1, Math.floor(p.level));
     p.hp = Math.round(p.hp);
-    p.maxHp = Math.max(p.hp, Math.round(p.maxHp));
+    // 2026-12-11 取消血量上限（血可无限叠加）之后的**血条参考值**口径：
+    // maxHp 只是「这局最厚到过哪儿」的参考读数，百分比回血/锁环/血条宽度都以它为底。
+    // 读档时**绝不能**把 maxHp 抬到当前 hp（旧写法 Math.max(p.hp, ...)）：那等于让血自己
+    // 抬高回血的底 → 存档往返一次放大一轮 → 指数滚雪球（fuzz 20276954 把这些滚到 52 亿，
+    // 实测 12000 步内 hp/maxHp 双双破 2e9，难度基准全废）。这里只做「保底 + 取整」。
+    if (!isFiniteNum(p.maxHp) || p.maxHp <= 0) p.maxHp = 1000;
+    p.maxHp = Math.max(1, Math.round(p.maxHp));
     if (!p.flags || typeof p.flags !== 'object') p.flags = {};
     const f = p.flags;
     if (!Array.isArray(f.rings)) f.rings = [];
