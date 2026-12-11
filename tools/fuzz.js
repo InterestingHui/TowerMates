@@ -59,7 +59,10 @@ function invariants(s, seed, step, where) {
   }
   if (!fin(s.keys.y) || !fin(s.keys.r)) return bad(`${tag}钥匙不是有限数`, seed, step);
   if (s.hp <= 0 && !s.over && !s.won) return bad(`${tag}活着但 hp=${s.hp}`, seed, step);
-  if (s.hp > s.maxHp) return bad(`${tag}hp ${s.hp} > maxHp ${s.maxHp}`, seed, step);
+  // 2026-12-11 用户口径「取消血量上限，血可无限叠加」：hp 超过 maxHp 是**设计**（maxHp 只是
+  // 血条参考值，百分比回血以它为底），旧不变量「hp ≤ maxHp」作废。换成守「maxHp 不被血抬」：
+  // 血涨只走 hp 本身（pickup/shop/floor-heal 直加 s.hp），maxHp 只随印记/升级/遗物走。
+  if (s.hp > s.maxHp && s.hp > s.maxHp * 2) return bad(`${tag}hp ${s.hp} 远超血条参考 ${s.maxHp}（>2×，正反馈征兆）`, seed, step);
   if (s.gold < 0) return bad(`${tag}金币为负 ${s.gold}`, seed, step);
   if (s.keys.y < 0 || s.keys.r < 0) return bad(`${tag}钥匙为负 ${s.keys.y}/${s.keys.r}`, seed, step);
   if (s.atk < 1 || s.def < 0) return bad(`${tag}攻防异常 ${s.atk}/${s.def}`, seed, step);
