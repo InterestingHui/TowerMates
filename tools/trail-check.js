@@ -131,12 +131,14 @@ function getJSON(u) {
       return v;
     })()`;
 
-    // 连走四步
+    // 连走四步。步间隔 120ms（≈触屏连走的节奏）：4×120=480ms < 残影寿命 500ms——
+    // 拍照那一刻四个落脚点全都活着。旧间隔 170ms 时第四步拍前已 680ms，前两点过期，
+    // 窗口里只剩 1 个点（差分 20 < 45，2026-12-11 假红）。
     for (let i = 0; i < 4; i++) {
       await E('__tm.act(1,0)');
-      await sleep(170);
+      await sleep(120);
     }
-    await sleep(100);
+    await sleep(60);
     await E('window.__bandTrail = ' + BAND());
     if (SHOT) {
       // 取景把「残影 + 主角」一起框进来：只框残影会看不出他相对环境有多亮

@@ -578,29 +578,35 @@ async function run() {
     // 残血那一场（只有格挡能活）的战前面板（2026-11-24 加练游戏性焦点A）：
     // 这一档里引擎开打时会强制替玩家挡下，所以「直接开打」写着「撑不住」却没有对应后果、
     // 「缠斗」的多挨一轮与经验也拿不到（结算里格挡优先）。两张卡撤掉，只留真能走的格挡/架盾。
-    // 这里在第 4 层造出真实一场（架盾卡要 floor ≥ 3），面板不许自动跳过（__prepAuto=false），
+    // 这里造出真实一场（架盾卡要 floor ≥ 3），面板不许自动跳过（__prepAuto=false），
     // 逐张读卡 id，再点「格挡」走完结算——玩家手上的操作必须与卡上承诺的后果一致。
     out.prepSave = {};
     (function () { w.__prepPanel = true; w.__prepAuto = false; })();
     E.newGame(null, { tower: 'main' });
     var sp = E.state();
     sp.flags.hasBlock = true;
-    sp.floor = 3;
-    sp.atk = 8; sp.def = 0;   // 小数值：够破锈塔秤房的怪，且会被它打疼
+    // 2026-12-11 难度重做后重锚：idx3 围房的两只咬铁 z 四邻全是怪/门/宝石，没有 '.' 站位，
+    // 探针永远找不到目标。挪到 idx4 锈王厅——z(9,4) 站 (8,4)、z(9,8) 站 (8,8)，咬铁
+    // 12hp/5def/atk4：atk8 → out 3 → 4 回合 → 白打 12 / 格挡 7（挡完剩 4 > 0，救得住）。
+    sp.floor = 4;
+    sp.atk = 8; sp.def = 0;   // 小数值：够破锈王厅的怪，且会被它打疼
     var psp = null;
     for (var qy = 1; qy < 13 && !psp; qy++) {
       for (var qx = 1; qx < 13 && !psp; qx++) {
-        var chS = sp.maps[3][qy][qx];
+        var chS = sp.maps[4][qy][qx];
         var moS = w.GAME_DATA.monsters[chS];
         if (!moS || moS.ghost || moS.boss) continue;
         [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (o) {
           if (psp) return;
           var ax = qx + o[0], ay = qy + o[1];
           if (ax < 1 || ax > 12 || ay < 1 || ay > 12) return;
-          if (sp.maps[3][ay][ax] !== '.') return;
+          if (sp.maps[4][ay][ax] !== '.') return;
           var wD = E.fightDamage(chS, false), bD = E.fightDamage(chS, true);
           if (!wD || wD.damage === null || !bD || bD.damage === null) return;
-          if (!(bD.damage < wD.damage)) return;
+          // 2026-12-11 难度重做：锈鼠 t 白打 2 / 格挡 1——挡完 1 = 血 hp(white−1)=1，
+          // 「挡完仍活」不成立，blockSave=false，面板被引擎拦下（2026-12-11 假红真因）。
+          // 只挑「格挡省得够多」的怪：挡完要比血少（bD < wD − 1 ⇒ hp−1 > bD）。
+          if (!(bD.damage < wD.damage - 1)) return;
           psp = { x: qx, y: qy, hx: ax, hy: ay, white: wD.damage, block: bD.damage };
         });
       }
@@ -751,9 +757,9 @@ async function run() {
     // 而本段读的是 maps[0]。层号不跟着改的话，点出去的坐标与脚下的地图不是同一张，
     // clickMove 只会「走过去」——面板永远不开，量具静默失效（本轮实测 battleAbort 三条 0 次）。
     sr.floor = 0;
-    // 2026-12-08 照搬经典后按新图重配：锈塔首层 t 锈鼠 hp4 / i 铁屑虫 hp16 def0。
-    // atk3（def0）打 i 是 6 回合 > 5 刀那档；承伤 5×6=30 血池 9999 毫无压力。
-    sr.atk = 3; sr.hp = 9999; sr.maxHp = 9999;
+    // 2026-12-11 难度重做后重配：锈塔首层 t 锈鼠 4hp / i 铁屑虫 8hp def0。
+    // atk1（def0）打 i 是 8 回合 > 5 刀那档（atk3 只有 3 回合）；承伤 7×3=21，血池 9999 无压力。
+    sr.atk = 1; sr.hp = 9999; sr.maxHp = 9999;
     var rp = null;
     for (var ry = 1; ry < 10 && !rp; ry++) {
       for (var rx = 1; rx < 10 && !rp; rx++) {
@@ -963,6 +969,8 @@ async function run() {
     // 2026-12-08 照搬经典后按新图强度重配：idx4 的怪 hp4-40，承伤要落在 [5%血池, 缠斗线]
     // 区间面板才弹三把。atk8/def2/hp15：第一只 t（hp4,atk2）1 回合承伤 max(1,0)=1 ≥ 5%×15=0.75 ✓
     // 且 < 15（打得过）✓。血池必须小——新图前期怪承伤只有 1-6，血池大了过不了 5% 门槛。
+    // 2026-12-11 难度重做：还要滤掉「白打 0」的怪（i 铁屑虫 1 回合秒、per 0）——
+    // 承伤 0 的仗弹不出三把卡（实测 picks 只剩 none/block/guard，tangle 缺）。
     sh.atk = 8; sh.def = 2; sh.hp = 15; sh.maxHp = 15;
     var bp = null;
     for (var by = 1; by < 13 && !bp; by++) {
@@ -972,6 +980,9 @@ async function run() {
         if (!moB0 || moB0.ghost || moB0.boss) continue;
         var fd0 = w.Engine.fightDamage(chB0, false, false);
         if (!fd0 || fd0.damage == null || fd0.damage >= sh.hp) continue;   // 打不过，换一只
+        if (fd0.damage <= 0) continue;                                     // 白打 0：缠斗也拿不到 extra
+        var ti0 = w.Engine.tangleInfo(chB0);
+        if (!ti0 || ti0.extra <= 0 || ti0.damage >= sh.hp) continue;       // 缠斗卡要立得住
         bp = { x: bx, y: by, hx: 0, hy: 0 };
         [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (o) {
           if (bp.hx) return;
@@ -1196,9 +1207,10 @@ async function run() {
     }
     // 2026-12-08 照搬经典后：墨妖（N）现落在无名塔第 5 层（索引 30），「按内容找层」继续成立。
     sb.floor = yaoFloor;
-    // 新图 N 墨妖 hp40/atk15/def10：攻 15 → 每刀 5 → 8 回合，血条才会经过 66%/33% 的
-    // 「战中一句」触发点（90 支一刀秒，横幅一次都不亮，探针假红）。血池 600 稳赢。
-    sb.atk = 15; sb.def = 10; sb.hp = 600; sb.maxHp = 600;
+    // 2026-12-11 难度重做后重配：墨妖 N 130hp/62atk/46def。攻 60 → out 14 → 10 回合，
+    // 血条会经过 66%/33% 的「战中一句」触发点（一刀秒横幅一次都不亮，探针假红）。
+    // def 10 → 每击 52 → 白打 468 < 血池 600，稳赢。
+    sb.atk = 60; sb.def = 10; sb.hp = 600; sb.maxHp = 600;
     var bp = null;
     for (var by = 1; by < 13 && !bp; by++) {
       for (var bx = 1; bx < 13 && !bp; bx++) {

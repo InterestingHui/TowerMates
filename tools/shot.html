@@ -36,7 +36,7 @@
     shopmap: base + '?dev=1#demo=3,8,5',
     battle: base + '?dev=1#demo=0,3,1',
     // 2026-12-04：站位重定。原 (9,2) 上方是空地，这个场景只拍出一张站着的棋盘（读数 `HIDDEN`）。
-    battletwice: base + '?dev=1#demo=4,7,1',
+    battletwice: base + '?dev=1#demo=4,8,4',
     // 同形第二只（2026-12-04 06:xx）：形状语言那第二声「形我念过一次了」的端到端证据。
     // 第 4 层「锈塔·第一枚齿」有两只 `{` 锈壳（同形 idolShape、同为 solid），站 (1,7) 朝下撞 (1,8)。
     // 2026-12-04：Boss 改走割点定位后第 5 层重排，(1,8) 不再是锈壳 '{'（现在是咬铁 'z'）。
@@ -47,7 +47,7 @@
     // 站 (2,6) 朝左撞上去会被引擎拒绝 ⇒ 卡关条钉住「这一战预计掉 N 血」。
     // 这一屏此前**从没被拍过带小数的版本**：连击的承伤是 `16 × 107.1 = 1713.6000000000001`，
     // 裸插值上屏就是十八位小数（08:0x 修了图鉴那一列，这条路径漏了）。
-    stuckfrac: base + '?dev=1#demo=4,3,3,424242,12,0,10',
+    stuckfrac: base + '?dev=1#demo=10,10,3,424242,12,0,10',
     battleblock: base + '?dev=1#demo=11,11,4,424242,30,10,300',
     // 2026-11-30 05:xx：站位 (5,5) 在 46 层新图里本身就是怪格（咬齿），改站 (4,5) 朝右
     // 2026-12-11 难度重做后重锚：咬铁改小数值（12hp/4atk/5def），旧参数（atk12/def3/hp60）
@@ -134,9 +134,11 @@
     // 塔顶的账：同层顶栏「💀 决战」那一格（只截图、不推调试文本，否则 #err 会盖住顶栏）
     // 2026-11-30 自检：这三个场景原先落在 `#demo=9,…`（＝灰塔·灰廊）——46 层重排后决战牌
     // 在灰塔亮着、在主塔三章反而没有。取景跟着判据一起挪到名墙。
-    final: base + '?dev=1#demo=42,2,2,424242',
+    // 2026-12-11 难度重做：碑魔 def 150，主塔入场 atk 128 破不了防 ⇒ 白打 null、账对不上。
+    // demo 补三段 atk200/def0/hp1400：out 50 → 12 回合，白打有数、账能逐位对上。
+    final: base + '?dev=1#demo=42,2,2,424242,200,0,1400',
     // 顶栏徽记满载：决战三章五格同时在场（盾/罗盘/明镜/战意/决战），量顶栏会不会挤爆
-    hudmax: base + '?dev=1#demo=42,2,2,424242',
+    hudmax: base + '?dev=1#demo=42,2,2,424242,200,0,1400',
     // 战备罗盘（2026-12-03 11:4x 自检）：这颗开关是「撞怪自动打法」的唯一入口，上线起零截图零断言，
     // 11:2x 删方向键时它的 click 处理被整段卷走也没人发现。这里真点一次，读 aria-pressed 与状态字。
     autoprep: base + '?dev=1#demo=42,2,2,424242',
@@ -321,7 +323,8 @@
           sz.flags.rings = ['merit'];
           sz.flags.killCount = 12;
           // 塔顶的账要用真实攻防才有意义（默认 demo 属性破不了碑魔的防，只会拍出 wall 态）
-          sz.atk = 120; sz.def = 60; sz.hp = 1400; sz.maxHp = 1400;
+          // 2026-12-11 难度重做：碑魔 def 150 —— atk 120 破不了防，账拍出来是 wall 态 ⇒ atk 200。
+          sz.atk = 200; sz.def = 60; sz.hp = 1400; sz.maxHp = 1400;
           T.refreshHud();
           await wait(150);
           const zp = d.getElementById('zealPip');
@@ -435,10 +438,12 @@
           sB.flags.hasBlock = true;
           sB.flags.rings = ['twice'];
           // 首层新局血攻太低：撞上去会被「打不过，别硬闯」直接劝退（本轮在 shapesame 上踩过）
-          sB.atk = 12; sB.def = 0; sB.hp = 100; sB.maxHp = 100;
+          // 2026-12-11 难度重做后重锚：idx4 第 5 层 (8,4) 朝右撞咬铁 z(9,4)（12hp/5def/atk4）。
+          // atk12/def0/hp60：out 7 → 2 回合 → 白打 4 = 血池 6.7%，面板弹、格挡剩 2 的卡立得住。
+          sB.atk = 12; sB.def = 0; sB.hp = 60; sB.maxHp = 60;
           T.refreshHud();
           w.__battleSpeed = 30;
-          w.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'ArrowDown' }));
+          w.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'ArrowRight' }));
           await wait(420);
           q2push('prepBlockTwice=' + prepText('block') + ' left=' + E.blockLeft());
           await pickPrep('none');
@@ -448,10 +453,13 @@
           const sK = E.state();
           sK.atk = 12; sK.def = 0; sK.hp = 10; sK.maxHp = 10;
           T.refreshHud();
-          // 下边 (3,4) 是锈牙 'i'（double）：这一撞会被引擎拒绝，卡关条随即钉住「掉 N 血」
-          // （2026-12-08 重锚：旧 demo 把人放在怪格 (3,4) 上，朝下撞到的是空地，撞不成）
-          w.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'ArrowDown' }));
+          // 2026-12-11 难度重做后重锚：灰塔十字牢（idx10）(10,3) 朝上撞锈牙 '}'(10,2)
+          //（70hp/52atk/10def double）——连击承伤 88.4/击，白打三千多点，卡关条钉住小数取整。
+          // 旧取景第 5 层 (3,4) 现在是铁屑虫 i（1 回合秒，白打 0 → 引擎不拒 → 卡关条 HIDDEN）。
+          const preX = sK.x, preY = sK.y, tileUp = E.tile(preX, preY - 1);
+          w.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'ArrowUp' }));
           await wait(420);
+          const postX = E.state().x, postY = E.state().y;
           // 撞上去先弹的是精灵那句「打不过，别硬闯」（对白层盖在卡关条上面）⇒ 必须先收起它，
           // 否则这张图拍到的是遮罩、卡关条在底下——上一版就是这么「拍到但看不见」的。
           const dlK = d.getElementById('dialogOverlay');
@@ -461,10 +469,12 @@
           }
           await wait(200);
           const stEl = d.getElementById('stuckText');
+          const barEl = d.getElementById('stuckBar');
           const rawD = (E.predict('}') || {}).damage;
-          q2push('stuckBar=' + (stEl ? (stEl.hidden ? 'HIDDEN' : 'shown') : 'MISS')
+          q2push('stuckBar=' + (barEl ? (barEl.hidden ? 'HIDDEN' : 'shown') : 'MISS')
             + ' text=' + (stEl ? String(stEl.textContent).replace(/\s+/g, ' ').trim() : '')
-            + ' raw=' + rawD);
+            + ' raw=' + rawD
+            + ' | pre=' + preX + ',' + preY + ' tileUp=' + tileUp + ' post=' + postX + ',' + postY);
         }
         if (scene === 'shapesame') {
           // 形状语言第二声（2026-12-04）：首遇某个形时精灵念的是**这一只**的规则（首遇特性），

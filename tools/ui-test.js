@@ -250,8 +250,9 @@ const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'tm-ui-'));
   // 2026-12-02 04:2x：上界从写死的 9/3 改成 `rowsAll === stockN`（引擎这一层的货单长度）。
   // 写死数的病根 12-01 16:xx 已经犯过一次：黄钥匙下架后主塔摊只剩 8 件，这条假红了两天。
   // 齿塔那条仍单断 3 件（旧秤只卖三样是设计，不是「今天货单恰好这么长」）。
+  // 2026-12-11 难度重做：矮塔货架加窥探之镜（第 2 层就买得到镜子）⇒ 齿塔 4 件。
   ok(out.shopChain.every((r) => r.dialog && r.shop && r.stockN > 0 && r.rowsAll === r.stockN
-    && (!r.main || r.stockN >= 5) && (r.main || r.stockN === 3)),
+    && (!r.main || r.stockN >= 5) && (r.main || r.stockN === 4)),
     '每座塔的第一副摊子都有首会对白，之后面板打开且货架按塔给够（' +
     (out.shopChain || []).map((r) => r.tower + ':' + r.rows + '→' + r.rowsAll + '/' + r.stockN).join(' / ') + '）');
   ok(out.shopChain.filter((r) => r.main).every((r) => r.folded === true && r.rows < r.rowsAll),

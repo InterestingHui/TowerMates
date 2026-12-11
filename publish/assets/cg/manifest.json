@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-08",
+  "generatedAt": "2026-12-11",
   "generatedBy": "node tools/cg-manifest.js（本文件为派生文件，勿手改；改提示词/参数请改 tools/cg-gen.js 后重跑）",
   "pipeline": "local ComfyUI 0.42.0 @ 127.0.0.1:8188 (D:/personal-video-pipline/pipeline, venv-comfy, RTX 5090 D)",
   "model": "flux-2-klein-9b-Q4_K_M.gguf",
@@ -154,9 +154,9 @@
       "scene": "intro1",
       "prompt": "interior of a grand royal palace hall at night, high vaulted ceiling, low camera angle looking up, rows of white marble columns with gilded capitals, tall arched windows open to a dark blue night sky, a long crimson carpet down the centre, warm golden light from iron chandeliers, royal banners with a golden crest hanging between the columns, the great stained glass ceiling above the hall shattered, shards of coloured glass falling, a huge horned demon in black armour diving down through the broken ceiling, airborne, his feet off the ground, black smoke and embers swirling beneath him, a torn black cape streaming upward, a closed iron helm with no face opening, no visible face, no mouth, no teeth, his back is bare armour plating with nothing attached, absolutely no wings, no feathered wings, no bat wings, no cape spread into wings, horns and armour rimmed with cold light, his gauntleted arm extended downward into the empty air below him, the fist open and empty, a clear gap of empty air between his hand and everyone else, no contact of any kind, below him the princess recoils backward on the carpet, both feet on the floor, her body arching back, head turned up, one forearm raised across her face, the other arm thrown out behind her for balance, fingers open and relaxed, one small shoe slipped off onto the crimson carpet below her, her face contorted with terror, mouth open in a scream, eyes wide with panic, brows drawn up, she wears a deep midnight-blue princess gown with silver embroidery and puffed short sleeves, a low neckline edged with white lace, a fitted bodice laced tight over a large bust, a voluptuous hourglass figure, a grown woman in her late twenties, a short fur trimmed royal cloak thrown back over one shoulder, white thigh-high stockings with a band of bare thigh above them, a small white embroidered handkerchief knotted around her left wrist, long pale honey blonde hair half braided falling loose, around and below them the palace court recoils in terror, royal guards stumbling backward, one guard dropping his spear and shielding his face with his forearm, another thrown off balance against a column, courtiers fleeing toward the side doors, every face turned up in fear, hands raised, mouths open, warm palace light on the demon and the princess, the fleeing crowd falling into shadow, not dancing",
       "size": "860x1800",
-      "bytes": 141836,
-      "sha1": "4c401de70b",
-      "mtime": "2026-12-08"
+      "bytes": 44696,
+      "sha1": "9d028975f4",
+      "mtime": "2026-12-11"
     },
     {
       "file": "assets/cg/intro2.webp",
@@ -334,11 +334,11 @@
     {
       "file": "assets/portraits/candle.webp",
       "id": "candle",
-      "prompt": "a kindly old male craftsman in his early seventies, a lantern keeper, a round warm face with full cheeks, a soft double chin and a gentle closed-mouth smile, warm friendly brown eyes, eyelids relaxed, looking at the viewer with a soft calm gaze, deep laugh lines beside the mouth, soft crow feet at the eye corners, a broad calm forehead with gentle wrinkles, thick bushy grey-white eyebrows, a short neat white beard, warm healthy human skin with a natural colour, not grey, not ashen, not pale, three-quarter view, head lifted a little, hunched comfortable shoulders, holding an old brass oil lantern by its ring handle in one hand at chest height, the lantern clearly visible with a curved brass handle, a glass chimney and a small warm flame inside, only one hand raised, the other arm relaxed down at his side, soft warm light from the upper left falling on his face, the lantern light kept low and away from his chin, a faint pale blue glow only along the edges of his sleeves, threadbare work clothes, the wall behind him sinking into darkness",
+      "prompt": "no humans, no person, no face on any body, solo, a still life of a single floating ghost flame, an inanimate object like a wishing lantern flame, a teardrop shaped body made of pale cold blue translucent light filling the frame, a bright soft white glowing core at the centre of the flame, two small calm light dots inside the core reading as gentle closed eyes, soft cold cyan light radiating outward from within, three tiny star-like light motes drifting around it, thin wisps of light trailing upward from the tip, gentle serene presence, not scary, dark background sinking to black at the edges",
       "size": "768x960",
-      "bytes": 94182,
-      "sha1": "bc79b13cca",
-      "mtime": "2026-12-03"
+      "bytes": 20056,
+      "sha1": "1b73c4bada",
+      "mtime": "2026-12-08"
     },
     {
       "file": "assets/portraits/cheng.webp",

@@ -161,7 +161,7 @@ function applyVow(d) {
 }
 
 function predict(ch) {
-  const m = D.monsters[ch];
+  const m = D.monAt(ch, s.floor);
   if (!m || m.ghost) return { win: false, damage: Infinity, rounds: Infinity };
   const tr = m.trait || '';
   const eDef = tr === 'solid' ? s.atk - 1 : m.def;
@@ -220,15 +220,15 @@ function applyEff(eff) {
 }
 
 function applyItem(ch) {
-  if (ch === '$') { s.gold += 50; return; }
+  if (ch === '$') { s.gold += Math.round(5 * ((D.towerOf(s.floor) || {}).mul || 1)); return; }
   const it = D.items[ch];
   if (!it) return;
-  if (it.type === 'hp') { s.hp = Math.min(s.maxHp, s.hp + it.value); }
+  if (it.type === 'hp') { s.hp = Math.min(s.maxHp, s.hp + healAt(ch)); }
   if (it.type === 'atk') s.atk += it.value;
   if (it.type === 'def') s.def += it.value;
   if (it.type === 'both') { s.atk += it.value; s.def += it.value; }
   if (it.type === 'key') s.keys[it.key]++;
-  if (it.type === 'gold') { s.gold += it.value; console.log(`  ◈ ${it.name} → 金币 +${it.value}`); }
+  if (it.type === 'gold') { const g = Math.round(it.value * ((D.towerOf(s.floor) || {}).mul || 1)); s.gold += g; console.log(`  ◈ ${it.name} → 金币 +${g}`); }
   if (it.type === 'block') { s.flags.hasBlock = true; console.log(`  ◈ ${it.name} → 学会格挡`); }
   if (it.type === 'relic' && USE_RELIC) {
     s.flags['relic_' + it.relic] = true;
@@ -257,6 +257,9 @@ function altar(fi) {
 function priceOf(item) {
   const step = item.step || 0;
   let price = item.price + (s.flags['buy_' + item.id] || 0) * step;
+  // 塔级物价乘区（2026-12-11 与引擎 priceOf 同源）：rust ×1 / ash ×3 / bell ×8 / main ×14
+  const mul = (D.towerOf(s.floor) || {}).mul || 1;
+  if (mul !== 1 && !item.once) price = Math.round(price * mul);
   if (USE_RELIC && s.flags.relic_thrift) price = Math.max(1, Math.round(price * 0.75));
   // 苦行：秤上训练（攻/防）打折——读 data 单源，与引擎 priceOf 同一判据
   if (VOW === 'ascetic' && (item.id === 'atk' || item.id === 'def')) {
@@ -275,6 +278,16 @@ function shopStock(fi) {
   return list;
 }
 // 补药：优先大瓶（单价回血更划算），阶梯价计入
+function healAt(ch) {
+  const it = D.items[ch];
+  const mul = (D.towerOf(s.floor) || {}).mul || 1;
+  return Math.round(it.value * mul * (hasRing && hasRing('ration') ? 1.3 : 1));
+}
+// 商店药的回复量（含塔 mul，不含干粮环——商店买的不吃干粮环，与引擎 potionHeal 口径不同处）
+function healValue(item) {
+  const mul = (D.towerOf(s.floor) || {}).mul || 1;
+  return Math.round(item.hp * mul);
+}
 function healAtShop() {
   let log = [];
   for (;;) {
@@ -283,11 +296,11 @@ function healAtShop() {
     const big = stock.find((x) => x.id === 'holywater' || x.id === 'bigpotion');
     const small = stock.find((x) => x.id === 'potion');
     // 大瓶每金回血更多才买大瓶，且必须买得起第一瓶
-    const pick = big && s.gold >= priceOf(big) && priceOf(big) / big.hp < priceOf(small) / small.hp ? big : small;
+    const pick = big && s.gold >= priceOf(big) && priceOf(big) / healValue(big) < priceOf(small) / healValue(small) ? big : small;
     const price = priceOf(pick);
     if (s.gold < price) break;
     s.gold -= price;
-    s.hp = Math.min(s.maxHp, s.hp + pick.hp);
+    s.hp = Math.min(s.maxHp, s.hp + healValue(pick));
     log.push(pick.name);
     if (log.length > 60) break;
   }
@@ -549,7 +562,7 @@ function floorLoop(fi) {
       targets.sort((a, b) => a.damage - b.damage);
       t = targets[0];
     }
-    const m = D.monsters[t.ch];
+    const m = D.monAt(t.ch, s.floor);
     const isBoss = !!m.boss;
     // 格挡：Boss 层留给 Boss；普通层已把「本层最疼的怪」排到最前，够疼就挡
     let take = t.damage;
@@ -596,7 +609,10 @@ function floorLoop(fi) {
     const towerMul = (D.towerOf(fi) || {}).expMul || 1;
     const expBase = t.tangled ? m.exp * TANGLE_EXP : m.exp;
     s.exp += Math.round(expBase * (VOW === 'ascetic' ? D.vows.ascetic.expMul : 1) * towerMul);
-    s.gold += VOW === 'greed' ? Math.round(m.gold * D.vows.greed.goldMul) : m.gold;
+    // 金币按塔 mul 缩放（与引擎 fight 同口径），再叠贪婪之誓
+    const goldMulT = (D.towerOf(fi) || {}).mul || 1;
+    const g0 = Math.round(m.gold * goldMulT);
+    s.gold += VOW === 'greed' ? Math.round(g0 * D.vows.greed.goldMul) : g0;
     s.flags.killCount = (s.flags.killCount || 0) + 1;
     // 无名之誓：每倒一位锁匠，攻防 +2 / 上限 +200 / 回 25%
     if (m.chapter && VOW === 'nameless') {

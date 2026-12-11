@@ -60,14 +60,30 @@ function measurePanel(frame, sel) {
 }
 
 (async () => {
+  // 新手提示全部标记已读（与 shot.html 同一份清单）：不预置的话首次撞怪会弹教学对白，
+  // 方向键被「翻页」吃掉，战前面板永远弹不出来（2026-12-11 四视口「无按钮」假红真因）。
+  try {
+    localStorage.setItem('towermates_tips_v2', JSON.stringify({
+      walk: 1, fight: 1, block: 1, blocksave: 1, low: 1, relic: 1, goal: 1, echo: 1, ring: 1, tooStrong: 1, opening: 1, finalLedger: 1
+    }));
+  } catch (e) {}
   for (const c of CASES) {
     const f = document.createElement('iframe');
     f.style.cssText = 'width:' + c.w + 'px;height:' + c.h + 'px;border:0;display:block';
     // 2026-11-30 05:xx：46 层重排后 (5,5) 在锈塔·秤房里就是怪格（咬齿），站在怪身上按方向键
     // 什么也不会发生 ⇒ 四个视口的「战前面板」一起变成「无按钮」。改站 (4,5) 朝右撞它。
-    f.src = '/index.html?dev=1#demo=3,8,5';
+    // 2026-12-11 难度重做后重锚：改用 shot.html 里已验证的 tanglebattle 取景——
+    // idx4 锈王厅 (8,8) 朝右撞咬铁 z(9,8)。围房 (1,1)/(3,1) 的撞击在此探针环境里
+    // keydown 不生效（原因未明，同款 dispatch 在 shot.html 上下文有效），不赌。
+    // atk16/def2/hp30（探针稍后设置）：out 11 → 2 回合 → 白打 2 = 血池 6.7%。
+    f.src = '/index.html?dev=1#demo=4,8,8,424242,16,2,30';
     document.getElementById('host').appendChild(f);
     await wait(1400);
+    // 等游戏真的可操作（startOverlay 收掉、demo 落点完成）再动属性/发按键——
+    // headless 虚拟时间下 1400ms 偶尔不够 boot，dispatch 会被 startOverlay 闸门吞掉。
+    await waitFor(() => {
+      try { const w0 = f.contentWindow; return w0.Engine && w0.Engine.state() && !w0.document.getElementById('startOverlay').classList.contains('show'); } catch (e) { return false; }
+    }, 4000);
     const w = f.contentWindow;
     const d = f.contentDocument;
     try {
@@ -79,14 +95,18 @@ function measurePanel(frame, sel) {
       // 要量的是那一屏；战斗面板只剩回显（量整块是否溢出即可）。
       {
         const s = w.Engine.state();
-        s.atk = 5; s.def = 3; s.hp = 20; s.maxHp = 20;
+        // 2026-12-11 难度重做：demo 已带 16/2/30（out 11 → 白打 2 = 6.7%），别再覆盖——
+        // 旧的 5/3/20 会把攻压到咬铁 def5 之下，撞上去直接「打不过」，prep 永远不弹。
         s.flags.hasBlock = true; s.flags.rings = ['twice'];
         w.__tm.refreshHud();
         // 2026-11-27 起战前面板改成「探针/截图专用」：正式流程一场都不弹（__prepPanel 控制的是
         // 「要不要这一屏」，__prepAuto 控制的是「这屏自动选哪张」）。这里要量的是那一屏，
         // 必须先把开关打开，否则量到的是「无按钮」的空面板（四个视口各红一条）。
         w.__prepPanel = true; w.__prepAuto = false; w.__battleSpeed = 30;
-        w.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'ArrowRight' }));
+        // 不赌 keydown（外壳 dispatch 的按键在本页 iframe 上被吞，原因未明——
+        // 同款 dispatch 在 shot.html 自身上下文有效）。直接走暴露给探针的
+        // __tm.act：与 keydown handler 末尾调的是同一个函数，链路更短、无闸门。
+        w.__tm.act(1, 0);
         await wait(400);
         const pm = measurePanel(f, '#prepOverlay .prep-panel');
         const prepShown = d.getElementById('prepOverlay').classList.contains('show');
@@ -96,8 +116,24 @@ function measurePanel(frame, sel) {
         } else {
           const tag = c.tag + ' 战前面板';
           check(tag + ' 整块在视口内', pm.r.top >= -1 && pm.r.bottom <= c.h + 1, pm.r.top + '–' + pm.r.bottom + ' / ' + c.h);
-          check(tag + ' 每个打法按钮都完整可点', pm.btns.length >= 2 && pm.btns.every((b) => b.top >= -1 && b.bottom <= c.h + 1 && b.h >= 30),
-            pm.btns.map((b) => b.id + ':' + b.top + '–' + b.bottom + ':' + b.h).join(' ') || '无按钮');
+          // 「完整可点」= 卡高 ≥30 且**能滚到**（面板 overflow:auto 是设计的一部分）——
+          // 2026-12-11 难度重做后 四把打法（twice 环 + hasBlock）在 320 高的极矮横屏
+          // 天然超出一屏（345 > 321），旧断言「全部塞进首屏」口径过时；与路遇面板同款：
+          // 先量首屏内的卡，再把面板滚到底量最后一张。
+          const inView = pm.btns.every((b) => b.top >= -1 && b.bottom <= c.h + 1 && b.h >= 30);
+          if (inView) {
+            check(tag + ' 每个打法按钮都完整可点', pm.btns.length >= 2,
+              pm.btns.map((b) => b.id + ':' + b.top + '–' + b.bottom + ':' + b.h).join(' ') || '无按钮');
+          } else {
+            const pan = f.contentDocument.querySelector('#prepOverlay .prep-panel');
+            pan.scrollTop = pan.scrollHeight;
+            await wait(80);
+            const last = pm.btns[pm.btns.length - 1];
+            const lr = last ? f.contentDocument.querySelector('#prepOverlay .prep-opt:last-child').getBoundingClientRect() : null;
+            check(tag + ' 每个打法按钮都完整可点', pm.btns.length >= 2 && !!lr && lr.top >= -1 && lr.bottom <= c.h + 1 && last.h >= 30,
+              '滚到底 last ' + (lr ? Math.round(lr.top) + '–' + Math.round(lr.bottom) + ' / ' + c.h : '无'));
+            pan.scrollTop = 0;
+          }
           // 卡面右列是「−承伤 / 剩多少」，窄屏上最先坏的不是掉出视口，而是字被裁
           check(tag + ' 打法读数整句可见', pm.btns.every((b) => !b.clip),
             pm.btns.map((b) => b.id + (b.clip ? ':裁切' : ':' + b.w + 'px')).join(' ') || '无按钮');

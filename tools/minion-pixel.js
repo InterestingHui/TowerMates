@@ -83,14 +83,13 @@ const M = {
     + 'two glowing eyes in the stone face, cracks, not alive'],
   ':': ['构', 'a sitting stone idol, a square head on square shoulders, a narrow waist, a wide stone base, '
     + 'two glowing eyes in the stone face, cracks, not alive'],
-  '^': ['构', 'a sitting stone idol, a square head on square shoulders, a narrow waist, a wide stone base, '
-    + 'two glowing eyes in the stone face, cracks, not alive'],
+  '^': ['构', 'a clockwork robot built from one large exposed gear wheel as its whole torso, square head sitting directly on the gear, four stubby metal legs, a winding key on its back, glowing slit eyes, no cloak no robe no cloth'],
   '%': ['构', 'a sitting stone idol, a square head on square shoulders, a narrow waist, a wide stone base, '
     + 'two glowing eyes in the stone face, cracks, not alive'],
   ',': ['亡', 'a thin monk figure in a floor-length hooded robe, wide sleeves joined at the front, '
     + 'a ragged hem, standing still, face hidden in the hood'],
-  ']': ['亡', 'a thin monk figure in a floor-length hooded robe, wide sleeves joined at the front, '
-    + 'a ragged hem, standing still, face hidden in the hood'],
+  ']': ['亡', 'a hooded monk carrying a huge bronze temple bell on its back, bent forward under the weight, '
+    + 'the bell twice as wide as the body, one hand holding the bell rope, tattered robe hem, face hidden'],
   '-': ['亡', 'a thin monk figure in a floor-length hooded robe, wide sleeves joined at the front, '
     + 'a ragged hem, standing still, face hidden in the hood'],
   '}': ['兽', 'a hulking four-legged beast, massive front shoulders, low head, thick claws, short bristled tail'],

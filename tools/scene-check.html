@@ -123,7 +123,9 @@ const ACTS = ['王座厅', '悬赏告示', '破屋桌面', '塔门'];
       const shotN = s.querySelector('.bd-shot');
       const op = (n) => (n ? Number(w.getComputedStyle(n).opacity) : -1);
       s.classList.add('bd-wait');
-      rec('等图时压暗矢量底图', op(svgN) === 0, `opacity=${op(svgN)}`);
+      // 2026-12-04 e382e05：等待期不再全黑——矢量兜底层压到 0.42（「这间屋子还没点灯」），
+      // 只藏 .bd-shot。探针的旧口径（svg=0）跟着 CSS 走。
+      rec('等图时压暗矢量兜底层（0.42）', Math.abs(op(svgN) - 0.42) < 0.02, `opacity=${op(svgN)}`);
       rec('等图时压暗 CG 层', !shotN || op(shotN) === 0, `opacity=${op(shotN)}`);
       s.classList.remove('bd-wait');
       // 用 animationName 判「回来了」而不是 opacity：headless 的虚拟时间不推进 CSS 动画，

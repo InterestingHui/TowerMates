@@ -2102,13 +2102,15 @@ html.fx-low .bd-shot { animation: sceneIn var(--scene-in) ease-out both; }
   border: 1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.05); color: inherit; }
 .dev-floor:active { transform: scale(0.96); }
 .dev-floor.now { border-color: var(--gold, #e8c46a); color: var(--gold, #e8c46a); background: rgba(232,196,106,0.12); }
-.cfg-list { display: flex; flex-direction: column; gap: 6px; }
+.cfg-list { display: flex; flex-direction: column; gap: 5px; }
 .cfg-row {
   display: flex; justify-content: space-between; align-items: center;
-  /* 39 而不是 42：14 行一共让出 28px，最后一行离面板底边有余量——
-     面板入场 popIn 从 scale(.975) 起手时，末行不会被自己的容器裁成半截（触控探针会量到 27px）。 */
-  min-height: 39px;
-  padding: 8px 11px;
+  /* 38 而不是 42：16 行 × 38 + 15 × 5px 缝 = 683px，390 视口的 92dvh(776) 装得下——
+     最后一行「检查更新」整行落在首屏，触控探针量得到完整命中区。
+     2026-12-11：39→38 顺带把「行不许 flex 收缩」钉死（flex column 在面板触顶时会压扁末行）。 */
+  min-height: 38px;
+  flex-shrink: 0;
+  padding: 7px 11px;
   border: 1px solid var(--line);
   border-radius: 10px;
   background: rgba(255, 255, 255, 0.028);

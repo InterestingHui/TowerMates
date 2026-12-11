@@ -553,7 +553,8 @@ const LORA = (() => {
 // 照 art-pipeline.md 敲 `node tools/cg-gen.js corridor --art=anime` 得到的仍是油画 STYLE，别以为没生效。
 const BATCH = {
   // 2026-11-30：新增薇洛立绘；日期跟盘上资产走，否则 code-test 的「BATCH 跟得上资产」会红。
-  date: '2026-12-08',
+  // 2026-12-11：齿轮人 ^ / 钟妖僧 ] 位图重出（撞形修复）→ 资产日期推进到今天。
+  date: '2026-12-11',
   art: 'anime',                                  // 立绘走 ART_STYLES.anime（cfg 3.0）
   lora: 'klein9b_anime_v3_refined.safetensors:0.9', // 全批都挂（场景/立绘同一条工作流）
   // 2026-11-29：上一版这里还写着「STYLE（油画厚涂）」，而 11-28 起场景实际走 ANIME_SCENE
