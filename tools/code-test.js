@@ -5074,6 +5074,12 @@ ok(GD.shop[0].id === 'rkey', '货架第一行让给红钥匙（6 把对 5 门，
     'sim 的遗物只走 takeRelic 一个写口子，钢腕 +1/+1（旧替身的 +3/+3 一处都不许留）');
   ok(/1 \+ relicCount\('coin'\)/.test(simSrc0),
     'sim 击杀金币吃幸运金币乘区（与 engine 的 `goldMul` 同一条；漏了就等于金币那件进祭坛是白拿）');
+  // 2026-12-12 02:0x（同一轮第 2 段）：固定优先级只量得到一条线，量不出「三选一是不是真选择」。
+  // 加 `--altar=<id>` 后六种拿法都能单独跑（实测全清策略下 ember 3019% > cross 2770% > steel 2526%）。
+  ok(/--altar=/.test(simSrc0) && /ALTAR_PICK !== 'auto'/.test(simSrc0),
+    'sim 认 `--altar=<id>`（不钉死拿法，就只能量「最稳那条线」，另五件是白给还是有用永远不知道）');
+  ok(/pool\.indexOf\(want\) >= 0 \? want : null/.test(simSrc0),
+    '`--altar=` 指定的那件不在池里（叠满/该塔还没到手）时退回固定优先级，不许静默取空');
   // 2026-11-30：三处文案说「今天走进来的人都是同一座塔」，而 `startDaily` 传的第一参是**誓约 id**
   // （`startGame(vow, opts)`），`opts.tower` 为空 ⇒ 走塔群面板、塔由玩家自己选。
   // 同一天的同一套是「拾取换位 + 路遇 + 锁环 + Boss 台词 + 誓约」，不是同一座塔。

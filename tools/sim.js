@@ -249,6 +249,10 @@ function applyItem(ch) {
 // 现在：候选池与引擎 `altarChoices` 同一条（D.altarPool + 非叠层已拿 + 叠满出局），
 // 效果一律走 data 字段（钢腕立刻结算，其余读侧按 relicCount 现算），选法＝固定优先级（可复现）。
 const ALTAR_ORDER = ['steel', 'vigor', 'cross', 'ember', 'thrift', 'coin'];
+// `--altar=<id>`：把「要拿哪件」钉死，用来量同一条路线下不同拿法的差别（默认 auto＝按上面优先级）。
+// 为什么需要它：固定优先级只能回答「最稳的那条线能不能过」；玩家是真会拿灯油/账本的，
+// 若只量一条线，就永远不知道另外五件是不是白给（祭坛「三选一」到底是不是真选择）。
+const ALTAR_PICK = (process.argv.find((a) => a.startsWith('--altar=')) || '--altar=auto').slice(8);
 function relicFull(id) {
   const max = D.relicLayerMax(id) || 0;
   return max > 0 && relicCount(id) >= max;
@@ -272,7 +276,10 @@ function altar(fi) {
   s.flags[key] = true;
   const pool = altarPoolNow();
   if (!pool.length) { console.log('  ◈ 祭坛：行李里已经空了'); return; }
-  const id = ALTAR_ORDER.filter((x) => pool.indexOf(x) >= 0)[0] || pool[0];
+  // 口味优先（`--altar=vigor`）；池里没有（已叠满/该塔还没拿到）就退回固定优先级
+  const want = ALTAR_PICK !== 'auto' ? ALTAR_PICK : '';
+  const id = (want && pool.indexOf(want) >= 0 ? want : null)
+    || ALTAR_ORDER.filter((x) => pool.indexOf(x) >= 0)[0] || pool[0];
   takeRelic(id);
   const n = relicCount(id);
   const r = D.relics[id];
