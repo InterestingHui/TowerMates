@@ -347,7 +347,7 @@
     else if (mat === 'soot') { face = '#332e3f'; edge = '#100e14'; deep = '#3f3949'; }
     else if (mat === 'cut') { face = '#465364'; edge = '#161b23'; deep = '#526277'; }
 
-    // 1) 整格铺石面。不画格缝 —— 相邻墙在画面上连成一整面（这是「不像门」的关键）
+    // 1) 整格铺石面
     ctx.fillStyle = deep;
     ctx.fillRect(px, py, TILE, TILE);
     ctx.fillStyle = face;
@@ -360,6 +360,19 @@
       ctx.fillStyle = 'rgba(0,0,0,0.055)';
       ctx.fillRect(px, py, TILE, TILE);
     }
+
+    // 1.5) 格边界（2026-12-11 二次改：用户「不能整面连片，这样不行」）。
+    // 一格仍是一块砖：顶/左 1px 受光、底/右 1px 沉暗，四边都**极细**——
+    // 读得出「这是一格」，但缝不是黑的、也不在格中央，所以不会回到「两扇并排门」的老毛病。
+    ctx.fillStyle = 'rgba(255,255,255,0.055)';
+    ctx.fillRect(px, py, TILE, 1);
+    ctx.fillRect(px, py, 1, TILE);
+    ctx.fillStyle = 'rgba(0,0,0,0.30)';
+    ctx.fillRect(px, py + TILE - 1, TILE, 1);
+    ctx.fillRect(px + TILE - 1, py, 1, TILE);
+    ctx.fillStyle = 'rgba(0,0,0,0.16)';
+    ctx.fillRect(px + 1, py + TILE - 2, TILE - 2, 1);
+    ctx.fillRect(px + TILE - 2, py + 1, 1, TILE - 2);
 
     // 2) 顶沿受光：光从上方来，每一层砖的上沿比下沿亮
     ctx.fillStyle = 'rgba(255,255,255,0.095)';
