@@ -13,8 +13,8 @@ const project = new ci.Project({
   try {
     const result = await ci.preview({
       project,
-      version: '0.5.20',
-      desc: '遗物可以叠加：祭坛同件再拿一层，顶栏显示层数（盾−12%/层、灯芯2%/层…）',
+      version: '0.5.22',
+      desc: '锈塔第3层加侧门+两瓶圣水：必打10→7、出门42→62；路线账入 early-route',
       // ignoreUploadUnusedFiles:false —— 默认会把「代码没直接引用」的图片全裁掉
       // （CG/小人位图是运行时按字符串拼路径加载的，CI 分析不出来，裁掉就整包没图）
       setting: { es6: true, minify: true, ignoreUploadUnusedFiles: false },
