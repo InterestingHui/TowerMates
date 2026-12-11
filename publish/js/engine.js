@@ -154,6 +154,7 @@
       activeMs: 0,
       snap: null,
       floorEnter: null,
+      wd: WD,           // 数值世界（见旧档守卫 oldWorldSave）：换尺度必须换它，否则旧档能混进来
       w: TAB_ID,        // 这一档由本页写（另一页拿到它会停写并提示）
       savedAt: 0,
     };
@@ -339,9 +340,27 @@
     return true;
   }
 
+  // ---------- 数值世界戳（2026-12-11）----------
+  // 12-03 22:00 把千级数值重做成小数值（开局 hp 10、首层怪血 4–12），**但存档版本号一直是 5**：
+  // 换尺度之前写下的档（hp 3244 / atk 159）照样过 `ver !== 5` 这道唯一的版本闸，读进来就是
+  // 「3244 血去打 4 血怪」——一路无伤通关、界面数字全离谱。榜那条路早就按世界戳分档了
+  // （`challenge.WORLD = 2`），存档这条同源的路一直没人管。
+  // 判据不能「缺戳一律拒收」：戳是今天才有的，今天之前写的**正常**档也没有它（会把它们一起枪毙）。
+  // 所以分两问：①明确盖了别的世界戳 → 旧档；②没有戳 → 看**数值尺度**（本世界 46 层实测上限
+  // Lv.19 / 上限 102+18×3 ≈ 160，旧世界第 1 层就 1000 起，400 是 2.4 倍余量）。
+  const WD = 2;
+  const OLD_WORLD_HP = 400;
+  function oldWorldSave(p) {
+    if (!p || typeof p !== 'object') return false;
+    if (isFiniteNum(p.wd)) return p.wd !== WD;
+    return isFiniteNum(p.maxHp) && p.maxHp >= OLD_WORLD_HP;
+  }
+
   function sanitizeSave(p) {
     if (!p || typeof p !== 'object') return null;
     if (p.ver !== 5) return null;
+    if (oldWorldSave(p)) return null;
+    p.wd = WD;
     // 地图版次（2026-12-01）：11×11 → 11×15、13/22 层 → 46 层两次重画之后，老档逐层尺寸都对不上，
     // 从前是**整份拒收**——老玩家回来发现进度没了，首页还写「存档损坏」（档没坏，是这张图换了）。
     // 现在按层数分两路：层数不同＝版次不同，救回来；层数相同却尺寸不符＝真坏档，仍拒收。
@@ -488,6 +507,10 @@
   // 上次 load 是不是「有档但读不出来」——UI 用它区分「没有存档」与「存档坏了」
   let lastBroken = false;
   const brokenSave = () => lastBroken;
+  // 上次 load 是不是「旧数值世界那一档」：档没坏，是这一版接不下去（换尺度没换存档版本，
+  // 2026-12-11 补的守卫）。首页要说的是另一句话，不能跟「存档损坏」共用一句。
+  let lastOldWorld = false;
+  const oldWorldSaveFlag = () => lastOldWorld;
   // 上次 load 是不是「地图换版、档被救回来」——UI 用它说明「你被放回本层入口」，
   // 否则玩家看见杀过的怪又活了会当成死档。**只是读档信号，不落盘**（load 里 delete 掉）。
   let lastMapReset = false;
@@ -497,8 +520,19 @@
     try {
       const raw = localStorage.getItem(SAVE_KEY);
       if (!raw) return false;
-      return !sanitizeSave(JSON.parse(raw));
+      const p = JSON.parse(raw);
+      if (oldWorldSave(p)) return false;   // 旧世界那份走 oldWorldOnDisk 的另一句话
+      return !sanitizeSave(p);
     } catch (e) { return true; }
+  }
+  // 磁盘上那份档是旧数值世界写的（没被隔离过也算）：首页据此说「这一版接不下去」
+  function oldWorldOnDisk() {
+    try {
+      const k = SAVE_KEY;
+      const raw = localStorage.getItem(k) || localStorage.getItem(k + '_oldworld');
+      if (!raw) return false;
+      return oldWorldSave(JSON.parse(raw));
+    } catch (e) { return false; }
   }
 
   // ---------- 存档：save() 立即落盘；移动用 saveSoon() 节流 ----------
@@ -608,6 +642,7 @@
 
   function load(key) {
     lastBroken = false;
+    lastOldWorld = false;
     lastMapReset = false;
     const k = key || SAVE_KEY;
     let raw = null;
@@ -617,10 +652,13 @@
     try { parsed = JSON.parse(raw); } catch (e) { parsed = null; }
     const clean = sanitizeSave(parsed);
     if (!clean) {
-      lastBroken = true;
+      // 两种「读不进去」要说两句话：旧数值世界的档不是坏档（档好好的，是这一版接不上），
+      // 只说「存档损坏」会让玩家以为是自己把档弄坏了、还以为是这游戏的锅。
+      lastOldWorld = oldWorldSave(parsed);
+      lastBroken = !lastOldWorld;
       // 隔离而不是删除：主键清掉（首页不再给「继续游戏」），原档留一份备查
       try {
-        localStorage.setItem(k + '_broken', raw);
+        localStorage.setItem(k + (lastOldWorld ? '_oldworld' : '_broken'), raw);
         localStorage.removeItem(k);
       } catch (e) {}
       return null;
@@ -2607,7 +2645,7 @@
   }
 
   window.Engine = {
-    setHooks, newGame, load, reset, hasSave, savedDaily, brokenSave, brokenSaveOnDisk, mapReset, save, storageError: () => storageErr, setStorageFailHook: (fn) => { storageFailCb = fn || null; }, state, tile, predict, predictOpt, shuffleFloor1, shufflePickups, nextRand,
+    setHooks, newGame, load, reset, hasSave, savedDaily, brokenSave, brokenSaveOnDisk, mapReset, oldWorldSave: oldWorldSaveFlag, oldWorldOnDisk, save, storageError: () => storageErr, setStorageFailHook: (fn) => { storageFailCb = fn || null; }, state, tile, predict, predictOpt, shuffleFloor1, shufflePickups, nextRand,
     tabId, claim, noteStorageWrite, foreignOwnerFresh, saveConflict: () => saveConflict, setConflictHook: (fn) => { conflictCb = fn || null; }, saveKey: SAVE_KEY,
     predictAt(dx, dy) {
       if (!s) return null;

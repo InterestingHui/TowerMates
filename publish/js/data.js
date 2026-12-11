@@ -168,7 +168,7 @@ window.GAME_DATA = (function () {
       ],
     },
     Z: {
-      name: '魔王', emoji: '🐉', hp: 190, atk: 84, def: 62, gold: 24, exp: 18, boss: true, kind: '锁',
+      name: '魔王', emoji: '🐉', hp: 220, atk: 138, def: 73, gold: 24, exp: 18, boss: true, kind: '锁',
       title: '守炉的 · 第一位工匠 · 炉心之锁', story: 'bossJu', after: 'afterJu', chapter: 2,
       defeat: '魔王散成六盏灯，一层一层落了下去。',
       midLines: [
@@ -606,6 +606,8 @@ window.GAME_DATA = (function () {
       + '格挡要在主塔的秤上买「半部盾谱」，或者跟路上的独臂老兵讨教（矮塔的秤只卖药、攻、防，没有盾谱）。'
       + '秤上还有「战备罗盘」：买下后撞怪前会先摆出三种打法与各自的承伤，画面上那颗开关能随时关掉它。');
     P.push('开局立一条誓约改变整局规则——越难走的誓约，通关留下的余烬越多。'
+      + '矮塔走通时，立的那条誓当场发一笔塔赏（越重的誓、越高的塔，赏得越多；每塔每誓只赏一次）。'
+      + '打不动下一座塔时，回矮塔立条更重的誓，赏金够把账补上。'
       + '每道锁倒下都能从三枚锁环里挑一枚，锁环改写的是整局规则。'
       + '走到锁芯，塔心石周围会亮起你带下来的锁环。');
     return P.join('\n\n');
@@ -1611,6 +1613,20 @@ window.GAME_DATA = (function () {
     },
   ];
 
+  // 誓约赏金表（2026-12-11 誓约循环）：矮塔走通时按「当前誓约 × 塔位」发一次 ✦。
+  // 每塔倍率 mul（锈 1 / 灰 2 / 钟 4），基础额 = 誓约难度（none 2 / 利刃 6 / 重压 12）。
+  // 锈塔重压 = 12 ✦ ≈ 半条助力誓的价——「回锈塔立更重的誓」第一次有真实的钱味。
+  // 数值写在这里（data 单源），引擎 towerClear 结算、立誓页展示都读它。
+  const VOW_BOUNTY = {
+    base: { none: 2, dmg10: 6, dmg20: 12 },
+    towerMul: { rust: 1, ash: 2, bell: 4 },
+  };
+  const vowBountyOf = (towerId, vowId) => {
+    const base = (VOW_BOUNTY.base[vowId] || 0);
+    const mul = VOW_BOUNTY.towerMul[towerId] || 1;
+    return base * mul;
+  };
+
   // 开局三路 + 五条助力（2026-11-26 用户定稿）：
   // ① 开局三路免费、难度递增、通关额外 ✦ 也递增——越难走，塔记得越深。
   // ② 另外五条是「用 ✦ 买下的助力」，永久可选；它们让路好走，所以**不再额外给 ✦**
@@ -2003,5 +2019,5 @@ window.GAME_DATA = (function () {
   // 量具量的永远是线上真正生效的那组数，不会出现「改了 data 量具还在量旧常数」。
   const trail = { gap: 0.3, lifeMs: 500, max: 8, alpha: 0.9, falloff: 0.7 };
 
-  return { LEGEND, PALETTE, kindColor, TRAITS, monsters, monAt, items, relics, altarPool, rings, ringPools, levelExp, growth, floors, chapters, towers, towerOf, floorNo, progressNo, depthText, floorLabel, howtoText, vows, events, shop, npcs, npcOn, trail, stallFloors, bookFloors, stallInTower, blockSourceInTower };
+  return { LEGEND, PALETTE, kindColor, TRAITS, monsters, monAt, items, relics, altarPool, rings, ringPools, levelExp, growth, floors, chapters, towers, towerOf, floorNo, progressNo, depthText, floorLabel, howtoText, vows, vowBountyOf, events, shop, npcs, npcOn, trail, stallFloors, bookFloors, stallInTower, blockSourceInTower };
 })();

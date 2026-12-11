@@ -7618,3 +7618,51 @@ H5 侧恒不执行的死路（浏览器里 `window.wx` 为 undefined），玩法
 **待办**
 - [ ] **微信小游戏精灵还是老者**（立绘 `pkg/ui/candle.png` + 棋子 `assets/minions/ELDER_*.png` 都是 12-08 21:45 旧图）| 复现：小游戏里走到第 1 层看精灵 | 影响：玩家可见——文案说「一点冷光 / 很淡的人影」，画上是白发提灯老人 | 优先级：中（修法：对 `candle.webp` + `ELDER_*.webp` 6 张跑 `tools/wxgame-img-convert.js` → `build.js` 重打 → 冒烟 → 上传；可顺手补「H5 比小游戏新的资产清单」打印）
 - [ ] H5 `portraits.js` 的 `BODY.candle` 矢量兜底仍是「兜帽、佝偻、提灯」老者 | 复现：断网/图 404 时 `.pt-img.is-fail` 露 SVG | 影响：低（只在位图加载失败时可见，但那一瞬角色形体会跳）| 优先级：低（改法：`candle` 的 shape 换成水滴光灵，与 `candle.webp` 同形；`rimLayers` 照旧）｜**12-11 12:5x 他人已删**（`2a0f1f9` 续走不过期改口径时一并清掉，grep 已空）
+
+═══ 2026-12-11 12:5x · 自动轮（全力 · 用户「全做」覆盖谨慎 · 存档/链断/三端发布/叙事+收敛 · 用时 ~30 分钟）═══
+- **模式**：开轮时 `wechat/wxgame/src/*`、`tools/*` 仍是 12:00–12:5x 那一会话的未提交改动 ⇒ 本应谨慎；
+  用户明确「全做」⇒ 按指定清单执行，只写与他零交集的文件（`js/engine.js` 存档守卫、`js/main.js` 两条续走/文案、
+  `tools/code-test.js` 新钉、两端打包），全程未碰 `wechat/wxgame/src/`。
+- **① 阻断·存档世界戳**（12-04 第二次登记，本轮结案）：`js/engine.js` 加 `WD = 2` + `oldWorldSave(p)`
+  ——有戳认戳（`wd !== 2` 即旧），无戳看尺度（`maxHp >= 400`；本世界 46 层实测上限 ≈160，2.4 倍余量）。
+  写侧每次 `save()` 盖 `wd: 2`；读侧旧档隔离到 `_oldworld` 键（原档留一份，不删）；新增 `oldWorldOnDisk()`。
+  首页**两句话分说**：旧数值版本 → 「上次那一局是旧数值版本存的（那时候的血以千计），这一版接不下去……」
+  与「存档损坏」不再共用一句（不替玩家背错锅）。`tools/code-test.js` 补 3 条钉：缺戳正常档照收、
+  `maxHp 3244` 判旧、`wd:1` 判旧。
+- **② 中·链式走路断链**：`resumeChainIfAny` 遇 `battleBusy` 直接 `return`（链留着，交回 `applyFightResult` 续）；
+  「战斗中断」那条分支改成收链（`pendingChain = null; syncWalkHud()`），否则「中断行径」永远挂着。
+  `code-test` 补 2 条钉。
+- **③ 三端发布（同源核对）**：web `ec459f93ac`（`live-check` ✓ 画布/标题/无脚本错误/自更新链三层 ✓）；
+  APK `dist/towermates-1.0.0.apk` 15M，包内 `assets/public` 与 web 产物 **354 文件逐字节零差异**，
+  `apk-sync-check` ✓；小游戏 `0.5.6` 已上传（`__FULL__` 13.27MB，`UPLOAD_OK`）。
+  Gradle 首两次 `AAPT2 daemon startup failed`（Windows CRT/并发 worker）⇒ 改 `--no-daemon -Dorg.gradle.workers.max=1` 通过。
+- **加练·叙事（四向：游戏性→美术→社交→**叙事**）**：40 枚锁环典故 `ringNote` 与 `data.js` 的环数**逐一对齐、零缺**；
+  碎片之间形成了悬念链——`鸦`（铁腕）/`川`（断剑、账本）/`岩`（灯油）三个名字互证「名册的前几行」，
+  第七位勇者的钱袋与锁芯「心跳的石头」各自独立成钩，读到第二章还能回头认出第一章的名字。
+  **发现 1 处口径边界**：`eighthSword` 旁白里「剑断在无名塔 第 5 层」看着像违反 12-03「不报层号」，
+  实测那两条 `engine-test` 钉是**故意留的**（信息源锚定掌柜、拾取时玩家还没见过薇拉）——「不报层号」只约束
+  **旁白替玩家数脚下那层**，不约束掌柜转述。**结论：已优化（0 改，口径写清）**，不再把它当残留删。
+- **变体3 收敛（距 11-2x 最久）**：台账 4 条结案（存档阻断 / 链断 / `resumeAt` 死字段已被他人清掉 / APK 停在旧图标）；
+  2 条「注释与现状不符」把**替换句备在台账里**，注明「纯注释、不单独发版，随下一轮改 `js/` 带上」；
+  新登记 1 条（见待办）。
+- **打磨（手感 + 文案）**：发现 2 处 → 修 2 处（链断、首页两句话分说）；留 1 处（小游戏首屏灰字，见待办）。
+
+**收尾自审八项**
+① 回归：`code-test` 1459 项 ✓、`engine-test` 全部通过 ✓、`check` 闸门 ✓（钥 186/236、红 13/25）、
+   `map-smoke` ✓、`render-smoke` ✓、`smoke-game` ✓（选塔/立誓/开局）、`live-check` ✓。
+② 边界：`maxHp` 缺省→按 `ver` 走老路；`wd` 为字符串/NaN→`isFiniteNum` 挡住；`_oldworld` 键不存在→`oldWorldOnDisk` 返回 false；
+   `pendingChain` 空→`resumeChainIfAny` 首行 return。零与极值：`maxHp=0` 不判旧（真坏档走 `ver`）。
+③ 逻辑六问：条件取反（`oldWorldSave` 三分支惰性返回）✓；漏 return（`resumeChainIfAny` 遇 `battleBusy` 后仍有 `pendingChain=null` 主路）✓；
+   连点（`stopWalk` 单口）✓；定时器（`walkTimer` 单槽）✓；共享引用（`{x,y}` 拷贝）✓；无 await ✓。
+④ 残留：本轮起过的进程 0（gradle/打包/上传全部同步退出）；`dist/` 只替换同名 APK；临时目录 `/tmp/apkx` 已清。
+⑤ 代码质量：世界戳只有 `oldWorldSave()` 一处判据，`brokenSaveOnDisk`/`oldWorldOnDisk`/`sanitizeSave` 三处调用同一函数；
+   阈值 `OLD_WORLD_HP` 常量单点。
+⑥ 上轮自动改动复核：12:0x 轮登记的「存档阻断」与「链断」本轮双双结案，`code-test` 钉数与台账一致。
+⑦ 文案与代码行为一致：现在是**三句**（旧数值版本 / 存档损坏 / 存不了）各说各的，与三条代码路径一一对应；
+   `8 秒` 那条已被「不过期」口径取代（他人 12:5x 改），本轮未回退。
+⑧ 引导四问：新文案都用「上次那一局…」「这一版接不下去」的旁白口吻，不新起角色；玩家读到的下一步明确（从新的一局开始）。
+
+**薄弱层**：交付面一致性——web/APK 已经会解释「旧档接不下去」，小游戏首屏还不会（见待办）。
+
+**待办**
+- [ ] 小游戏首屏不画 `brokenSaveHint`（含「旧数值版本」那句）| 复现：小游戏里带 12-03 前旧档 → 主按钮直接变「开始游戏」，无任何解释 | 影响：进度像是凭空消失 | 优先级：中（改法：`paintTitle` 在按钮下加一行，读 `#brokenSaveHint` 的 `textContent`，`hidden` 跳过，320 折行沿用现有 `wrapText`）

@@ -3272,6 +3272,9 @@ ok(mainSrc.indexOf("searchParams.set('rival'") < 0, 'main.js 不许自己拼链�
     '#endOverlay.death-mode #endMemory.open',
     '.end-brief.open .brief-extra',
     '.col-detail.show',
+    // 2026-12-11「中断行径」按钮（连续寻路的唯一出口）：display 切换 + walkStopIn 进场，
+    // 与 .overlay.show 同型（不是硬切），登记在此而不是让名单替它开例外。
+    '#walkStop.show',
   ];
   const toggle = [];
   for (const mm of nc.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
@@ -5299,6 +5302,34 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
   // ③ 本版存档原样通过，且不打回退标记
   const same = EV.sanitizeSave(JSON.parse(JSON.stringify(base)));
   ok(!!same && !same.mapReset && same.maps.length === layers, '本版存档原样通过，不打 mapReset');
+
+  // ④ 数值世界戳（2026-12-11 自检）：12-03 22:00 把千级数值换成小数值，**存档版本号没动**（还是 5）⇒
+  //    换尺度之前写的档（血 3244 / 攻 159）照样过校验，读进 4 血怪的世界＝一路无伤通关。
+  //    判据不能「缺戳一律拒收」（戳是今天才有的，今天之前的正常档也没有它），要按数值尺度分档。
+  const oldScale = JSON.parse(JSON.stringify(base));
+  delete oldScale.wd;
+  oldScale.maxHp = 3244; oldScale.hp = 3244; oldScale.atk = 159;
+  ok(EV.sanitizeSave(JSON.parse(JSON.stringify(oldScale))) === null,
+    '旧数值世界的档（缺戳 + 上限 3244）不许读进小数值世界');
+  store['towermates_save_v3'] = JSON.stringify(oldScale);
+  ok(EV.load() === null && EV.oldWorldSave() === true && EV.brokenSave() === false,
+    '旧档读不进去要说「旧版本」——不许复用「存档损坏」那句（档没坏，是接不上）');
+  ok(!store['towermates_save_v3'] && !!store['towermates_save_v3_oldworld'],
+    '旧档隔离到 `_oldworld` 副本、主键让位（首页据此不再给「继续游戏」）');
+  ok(EV.oldWorldOnDisk() === true, '隔离之后首页仍问得出来「磁盘上那份是旧版本」');
+  // ⑤ 明确盖了别的世界戳：无论数值大小都算旧档
+  ok(EV.sanitizeSave(Object.assign(JSON.parse(JSON.stringify(base)), { wd: 1 })) === null,
+    '盖了旧世界戳（wd:1）⇒ 拒收，不看数值多大');
+  // ⑥ 写侧要盖戳：今天之前写的**正常**档（小数值、没戳）照样能读，读完补上 wd:2
+  const noWd = JSON.parse(JSON.stringify(base));
+  delete noWd.wd;
+  const stamped = EV.sanitizeSave(noWd);
+  ok(!!stamped && stamped.wd === 2, '小数值老档救回来并补盖 wd:2（下一代换刻度才认得出）');
+  ok(EV.state() && EV.state().wd === 2, '新局的档自带 wd:2（写侧盖戳，不靠读侧补）');
+  // ⑦ 首页那句话按状态分岔：旧版本 → 老实话；坏档 → 「存档损坏」
+  ok(readSrc('js/main.js').indexOf('Engine.oldWorldOnDisk()') >= 0
+    && readSrc('js/main.js').indexOf('旧数值版本存的') >= 0,
+    '首页灰字认 `Engine.oldWorldOnDisk()`，且旧版本那句是实话（不是「存档损坏」）');
 }
 
 // 2026-12-02 01:xx 变体 6（节奏审计）：**闸门自己站错了对象**。
@@ -5839,6 +5870,34 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
   ok(badQuote.length === 0,
     `叙事报价都等于货架价（价目 ${[...prices].sort((a, b) => a - b).join('/')}）`
     + (badQuote.length ? `；对不上：${badQuote.map((h) => h.raw).join('、')}` : ''));
+}
+
+// 连续寻路的「续走」次序（2026-12-11 自检修）：链式走路时 `walkGoal` 与 `pendingChain` **同时**存在
+// （前者起点就记，后者撞到怪/NPC 才记）。旧的两个坑：
+//   ① 对白收尾先问 `walkGoal` ⇒ 走 `clickMove` → `stopWalk`，把链清掉；
+//   ② 战斗还没打完就 `stopWalk`（「只有格挡能活」那场是先读一句、cb 才开打）⇒ 战后 `applyFightResult`
+//      回来找不到 `pendingChain`，这一只打完链就静默断。
+// 钉的是**次序**（谁先被问 / 清标记之前有没有先看战斗），不是写法。
+{
+  const src = readSrc('js/main.js');
+  const at = src.indexOf('function closeDialog()');
+  const cd = src.slice(at, at + 1200);
+  const iChain = cd.indexOf('if (pendingChain)');
+  const iWalk = cd.indexOf('else if (walkGoal)');
+  ok(iChain > 0 && iWalk > iChain, '对白收尾先问连续寻路（链没走完时别按普通寻路重算，那会清链）');
+  const ra = src.indexOf('function resumeChainIfAny()');
+  const body = src.slice(ra, src.indexOf('\n  }', ra));
+  const iClear = body.indexOf('pendingChain = null;');
+  const iBusy = body.indexOf('if (battleBusy) return;');
+  ok(iBusy > 0 && iClear > iBusy, '战斗还没打完时不许清链（清标记要排在战斗闸之后）');
+  ok(body.indexOf('covered()') > iClear, '有遮罩（章末回响/抉择）仍不硬续——只放过「战斗进行中」这一种');
+  ok(/战斗中断/.test(src) && /if \(pendingChain\) \{ pendingChain = null; syncWalkHud\(\); \}/.test(src),
+    '「这一场没打成」那条分支要收链（否则「中断行径」永远挂着）');
+  // 12:4x 把「接着走」改成不过期（玩家要的是「它记得我要去哪儿」），文案与注释一起跟：
+  // 屏幕上还写「8 秒内」就是假的（自审第 ⑦ 条：文案与代码行为一致）。
+  ok(!/8\s*秒内按「接着走」/.test(src) && /直到你点了别处/.test(src),
+    '「接着走」不设时限——屏幕上不许再说「8 秒内」');
+  ok(!/resumeHideT/.test(src), '续走目标没有定时器清场（不过期，只能由玩家自己动掉）');
 }
 
 console.log(`挑战码 / 触控 / 桥接 / 视图模型单测：${pass} 项通过${bad ? `，${bad} 项失败` : ''}`);

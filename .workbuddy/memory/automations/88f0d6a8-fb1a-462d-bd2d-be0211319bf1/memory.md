@@ -507,3 +507,12 @@
 - 打磨（手感）：链断 1 处，改法一行（resumeChainIfAny 遇 battleBusy return），谨慎轮不改 js/ ⇒ 留 P1 待办。
 - 闸门：check ✓（钥 186/236、红 13/25）；code-test 未跑（tools/ 在被改）。
 - 下轮：**全力**首项＝阻断存档（存档写 `wd:2` + 读侧按数值尺度判死 + 首页那句老实话 + 一条行为钉），次项＝链断一行修；加练 **叙事**（四向 社交→叙事）；变体最久＝3 收敛 / 2 校准。
+
+## 12-11 12:5x 自动轮（**全力·用户「全做」** · ~30 分钟 · 存档阻断结案 + 链断 + 三端同源发布）
+- 存档：`WD=2` + `oldWorldSave()`（有戳认戳，无戳认 `maxHp>=400`），写侧盖 `wd:2`，旧档隔离 `_oldworld`；首页「旧数值版本 / 存档损坏」两句话分说；`code-test` 3 钉。
+- 链断：`resumeChainIfAny` 遇 `battleBusy` return，「战斗中断」分支收链；`code-test` 2 钉。
+- 发布台账：web `ec459f93ac` live-check ✓；APK 15M（`assets/public` 354 文件逐字节零差）；wxgame **0.5.6** 已上传（__FULL__ 13.27MB）。
+- **Gradle 坑（记住）**：`AAPT2 daemon startup failed`（Windows CRT/并发 worker）⇒ `./gradlew -p android assembleRelease --no-daemon -Dorg.gradle.workers.max=1` 能过。
+- 加练叙事：40 条 ringNote 与环数对齐零缺；鸦/川/岩 互证成链；「不报层号」只约束旁白自数、不约束掌柜转述（engine-test 死守，别删）。
+- 变体3：4 条结案（含 APK 旧图标、resumeAt），2 条注释待办备好替换句；新增「小游戏首屏不画 brokenSaveHint」P1。
+- 下轮建议：①小游戏首屏灰字（paintTitle 加一行）②注释替换随同发 ③加练 游戏性（四向回到起点）④变体 2 校准 / 变体 5 扩展。
