@@ -5114,7 +5114,12 @@
     // 单条坏时一个字都不动——四条各自的文案与探针（`storage-check` S12–S15 / `code-test`）都按单条写的。
     {
       const ORDER = [['brokenSaveHint', '进度'], ['noStoreHint', '存档'], ['achBrokenHint', '成就'], ['cfgBrokenHint', '设置']];
-      const live = ORDER.map(([id, label]) => ({ el: $(id), label })).filter((x) => x.el);
+      // 判据必须是「**有字**」而不是「元素在」：小游戏的 shim 里 `$()` 是惰性补元素、
+      // `remove()` 又不摘注册表，于是上面删掉的空块在 `$()` 里照样拿得到 ⇒ 只判存在会把
+      // 三条**已经删掉、一个字都没有**的空块算成「另有存档、成就、设置记录也读不出来」，
+      // 玩家明明只是存档坏了，却被告知成就和设置也坏了（2026-12-11 小游戏首屏实拍抓到）。
+      const live = ORDER.map(([id, label]) => ({ el: $(id), label }))
+        .filter((x) => x.el && String(x.el.textContent || '').trim());
       live.forEach((x) => { x.el.hidden = false; });
       if (live.length > 1) {
         const keep = live[0];

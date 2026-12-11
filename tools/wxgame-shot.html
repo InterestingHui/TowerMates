@@ -15,6 +15,26 @@
      资源路径由 mock.js 把「包内相对路径」改写成「相对 tools/」，见该文件的 assetPath()。 -->
 <script src="wxgame-shot/mock.js"></script>
 <script src="wxgame-shot/shim.bundle.js"></script>
+<!-- 首页「读不出来」那条灰字（.start-broken）只在档坏了的时候才存在，靠正常点按走不到
+     ⇒ 在游戏包执行前把坏档 / 旧数值档写进 shim 存储（`tm_` 前缀是 dom-shim 的 key 规则）。
+     stage=broken：结构校验不过（main.js 说「存档损坏」）；stage=oldworld：旧数值世界那档
+     （`maxHp` 上 400 触发 oldWorldSave，main.js 说「旧数值版本」）。 -->
+<script>
+(function () {
+  var stage = new URLSearchParams(location.search).get('stage');
+  if (stage !== 'broken' && stage !== 'oldworld') return;
+  try {
+    // 注意：浏览器里裸 `localStorage` 解析到**真** window（wrapper 只遮 document/window），
+    // 所以 main.js 的存档读写落在真 localStorage 上；shim 那份是给真机用的。两边都写。
+    var raws = [];
+    if (stage === 'broken') raws.push(JSON.stringify({ v: 5, floor: 'x', hp: null }));
+    else raws.push(JSON.stringify({ v: 5, wd: 1, maxHp: 3244, hp: 3244, floor: 3, atk: 159, def: 84, gold: 120, keys: { y: 3, r: 1 } }));
+    window.localStorage.setItem('towermates_save_v3', raws[0]);
+    var shimLs = window.__DOMSHIM__ && window.__DOMSHIM__.window.localStorage;
+    if (shimLs) shimLs.setItem('towermates_save_v3', raws[0]);
+  } catch (e) {}
+})();
+</script>
 <script src="wxgame-shot/wxgame.bundle.js"></script>
 <script>
 // 用 ?stage=title|tower|vow|game|dialog|board 让小游戏自己走到那一屏。
@@ -22,7 +42,7 @@
 // 用轮询而不是固定延时：包大了以后 700ms 不一定够。
 (function () {
   var stage = new URLSearchParams(location.search).get('stage') || 'title';
-  if (stage === 'title') return;
+  if (stage === 'title' || stage === 'broken' || stage === 'oldworld') return;
 
   var hb = function (kind) {
     var all = window.__TM_HITBOXES__ ? window.__TM_HITBOXES__() : {};

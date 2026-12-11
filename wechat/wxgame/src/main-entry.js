@@ -615,6 +615,22 @@ function drawTitleBtn(ctx, cx, bx, by, bw, bh, label, icon) {
 function styleOf(id) { const el = _ov(id); return (el && el.style && el.style.display) || ''; }
 function textOf(id) { const el = _ov(id); return (el && el.textContent) || ''; }
 
+// 首页那几条「读不出来」的灰字（`.start-broken`）：H5 里是 main.js 动态插在 #startEmber
+// 后面的 <p>，靠 CSS 排版；小游戏 CSS 全不生效 ⇒ 这里不读它，玩家就永远看不到
+// 「存档损坏 / 旧数值版本 / 存不了 / 成就档坏 / 设置档坏」这五句话（2026-12-11 20:0x 记的 P1，
+// 押了两轮）。多条并存时 main.js 会把次要的置 `hidden`（320 宽折行口径在那边），
+// 所以这里只认没被藏起来的那一条——顺序照 main.js 的 ORDER 抄（进度 > 存不了 > 成就 > 设置）。
+const HINT_IDS = ['brokenSaveHint', 'noStoreHint', 'achBrokenHint', 'cfgBrokenHint'];
+function brokenHintText() {
+  for (const id of HINT_IDS) {
+    const el = _ov(id);
+    if (!el || el.hidden) continue;
+    const t = String(el.textContent || '').trim();
+    if (t) return t;
+  }
+  return '';
+}
+
 function paintTitle() {
   // 浮层开着时绝不许画封面：底图是异步 load 的，onload 常常晚到一步，
   // 会把已经画好的选塔/立誓/商店整屏盖掉（量具里就是这样抓到「封面压在卡上」的）。
@@ -803,13 +819,38 @@ function paintTitle() {
   }
   _titleHitboxes.push({ id: 'btnTitleCfg', x: gx - 6, y: gy - 6, w: gs + 12, h: gs + 12 });
 
-  // ---- 底部履历（.ts-meta #startEmber，首局为空） ----
+  // ---- 底部：灰字提示（.start-broken）+ 履历（.ts-meta #startEmber） ----
+  // 排版照 CSS：灰字在履历**下面**（DOM 里插在 #startEmber 之后），上边一条极淡的分隔线，
+  // 字号 10.5 / 行高 1.55 / 色 #b58a68。320 宽最坏是「旧数值版本」那句 60 字 ⇒ 4 行，
+  // 底边距 12px，履历整体上提到灰字块之上（原来固定 h-34，有灰字时会被压在底下看不见）。
+  const hintTxt = brokenHintText();
+  let emberY = h - 34;
+  if (hintTxt) {
+    const hintW = Math.min(330, w - 44);
+    const hintLh = 16;
+    ctx.font = '10.5px sans-serif';
+    const lines = wrapBalanced(ctx, hintTxt, hintW, 4);
+    // 底边留 26px：右下角那颗 `wx 0.5.x` 版本号的基线在 h-8，末行压到 h-12 会跟它叠字
+    // （320×480 实拍抓到，「从新的一局开始吧」的「吧」正好盖在版本号上）。
+    const lastBase = h - 26;
+    const topBase = lastBase - (lines.length - 1) * hintLh;
+    ctx.strokeStyle = 'rgba(216,191,133,0.16)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(cx - hintW / 2, topBase - 12.5);
+    ctx.lineTo(cx + hintW / 2, topBase - 12.5);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(181,138,104,0.95)';
+    ctx.textAlign = 'center';
+    lines.forEach((ln, i) => ctx.fillText(ln, cx, topBase + i * hintLh));
+    emberY = topBase - 26;
+  }
   const ember = (textOf('startEmber') || '').trim();
   if (ember) {
     ctx.fillStyle = 'rgba(140,150,168,0.75)';
     ctx.font = '10.5px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(ember.length > 30 ? ember.slice(0, 30) : ember, cx, h - 34);
+    ctx.fillText(ember.length > 30 ? ember.slice(0, 30) : ember, cx, emberY);
   }
   ctx.textAlign = 'center';
 }
@@ -892,6 +933,22 @@ function paintOverlays() {
 }
 
 // 中文按字折行（canvas 没有 text-wrap，H5 的 balance 也做不到——这里只保证不超宽）
+// 折行但别留孤字：320 宽实拍时「旧数值版本」那句折出第三行只剩「吧。」（两字独占一行，
+// 看着像被截断）。做法＝末行太短就把可用宽度一点点收窄重新折——只认「没吞字」且末行更长的方案，
+// 宁可孤字也不能因为收窄把字截掉。
+function wrapBalanced(ctx, text, maxW, maxLines) {
+  const t = String(text);
+  let lines = wrapText(ctx, t, maxW, maxLines);
+  if (lines.length < 2) return lines;
+  for (let k = 1; k <= 4; k++) {
+    const last = lines[lines.length - 1];
+    if (last.length > 4) break;
+    const alt = wrapText(ctx, t, Math.round(maxW * (1 - 0.07 * k)), maxLines);
+    if (alt.join('').length === t.length && alt[alt.length - 1].length > last.length) lines = alt;
+  }
+  return lines;
+}
+
 function wrapText(ctx, text, maxW, maxLines) {
   const out = [];
   let line = '';
@@ -1375,10 +1432,13 @@ function paintVowScreen(ctx, w, h) {
 // 这样「每一屏都能看见、按钮都能点」，逐屏的精细版式（货单分栏、立绘、条形血条）后面再补。
 let _ovHitboxes = [];
 let _bakedCur = null;
-// 版本号由 build.js 的 define 注入（require JSON 在小游戏打包里没生效过，别再走那条路）
-// 版本号直接写字面量：试过 require JSON / define 注入，前者在插件管线里不生效、
-// 后者被 esbuild 当成 '' 干掉。这个值要和 upload-game.js 的 version 手动对齐。
-const WX_VER = '0.5.21';
+// 版本号**单源**＝`wechat/wxgame/version.json`：`build.js` 每次构建把它写成 `src/_gen-ver.js`
+// （一个真模块），这里 require 它；`upload-game.js` 也读同一个 json。
+// 原先这里是字面量（0.5.21）、upload 那边另写一个（0.5.23）、version.json 停在 0.5.20 ⇒
+// 2026-12-11 22:0x 三处已经分叉两版。屏上这颗号唯一的用途就是回答「他跑的到底是哪一版」，
+// 对不上就等于没有这颗号。
+let WX_VER = '';
+try { WX_VER = require('./_gen-ver.js').v || ''; } catch (e) { WX_VER = ''; }
 globalThis.__TM_VER_MARK__ = 'TMVERMARK-' + WX_VER;
 let SCREENS = {};
 let SCENE_MAP = {};

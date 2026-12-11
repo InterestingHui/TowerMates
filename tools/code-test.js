@@ -3201,6 +3201,43 @@ ok(mainSrc.indexOf("searchParams.set('rival'") < 0, 'main.js 不许自己拼链�
     '跨零点标记是局部变量，没挂进 sum（榜单存档里不许混入摘要专用字段）');
 }
 
+// 小游戏首屏灰字 + 版本号单源（2026-12-11 22:0x）
+// 一、首页那几条「读不出来」的灰字在 H5 是 DOM+CSS 排的，小游戏 CSS 全不生效、只能手绘
+//     ⇒ 两边各有一份 id 清单，漏一条就是「那条提示在小游戏里永远不出现」（押了两轮的 P1）。
+// 二、折行的并存判据必须按「有字」而不是「元素在」：小游戏 shim 里 `$()` 惰性补元素、
+//     `remove()` 又不摘注册表，只判存在会把三条已删的空块算成「另有存档、成就、设置也读不出来」。
+// 三、版本号原先三处各写一遍（main-entry 字面量 / upload-game 字面量 / version.json），
+//     2026-12-11 22:0x 实测已分叉两版 ⇒ 收成 version.json 一处。
+{
+  const p = require('path');
+  const rfs = require('fs');
+  const mainSrc = rfs.readFileSync(p.join(__dirname, '..', 'js', 'main.js'), 'utf8');
+  const ME = rfs.readFileSync(p.join(__dirname, '..', 'wechat', 'wxgame', 'src', 'main-entry.js'), 'utf8');
+  const MEc = stripComments(ME);
+  const h5c = stripComments(mainSrc);
+  const orderIds = ((h5c.match(/const ORDER = \[([\s\S]{0,400}?)\];/) || [])[1] || '');
+  const h5Ids = [...orderIds.matchAll(/\['([a-zA-Z]+)',/g)].map((m) => m[1]);
+  ok(h5Ids.length >= 4, `首页灰字 ORDER 解析出 4 条 id（实际 ${h5Ids.length}）——解析失败先修这条，别让空集冒充通过`);
+  const hintIds = ((MEc.match(/const HINT_IDS = \[([^\]]*)\]/) || [])[1] || '');
+  const meIds = [...hintIds.matchAll(/'([a-zA-Z]+)'/g)].map((m) => m[1]);
+  ok(h5Ids.length > 0 && h5Ids.every((id) => meIds.includes(id)),
+    `小游戏首屏读的灰字 id 覆盖 H5 那四条（缺：${h5Ids.filter((id) => !meIds.includes(id)).join('、') || '无'}）`);
+  ok(/brokenHintText\(\)/.test(MEc) && /wrapBalanced\(/.test(MEc),
+    '小游戏首屏真的调了灰字取数 + 折行（只写函数不调＝画不出来）');
+  ok(/filter\(\(x\) => x\.el && String\(x\.el\.textContent \|\| ''\)\.trim\(\)\)/.test(h5c),
+    '灰字折行按「有字」判并存（只判元素在，小游戏会凭空多一句「另有…记录也读不出来」）');
+  const UGS = rfs.readFileSync(p.join(__dirname, '..', 'wechat', 'ci', 'upload-game.js'), 'utf8');
+  const VJ = JSON.parse(rfs.readFileSync(p.join(__dirname, '..', 'wechat', 'wxgame', 'version.json'), 'utf8'));
+  ok(/^0\.\d+\.\d+$/.test(VJ.v || ''), `version.json 是 x.y.z（实际 ${JSON.stringify(VJ.v)}）`);
+  ok(/require\('\.\.\/wxgame\/version\.json'\)\.v/.test(UGS) && !/version:\s*'0\./.test(UGS),
+    '上传脚本的 version 读 version.json（写字面量＝第三份抄件，已经分叉过两版）');
+  ok(/require\('\.\/_gen-ver\.js'\)\.v/.test(MEc) && !/WX_VER = '0\./.test(MEc),
+    '小游戏屏上那颗版本号读 _gen-ver.js（字面量已分叉：屏上 0.5.21 / 上传 0.5.23）');
+  const GEN = rfs.readFileSync(p.join(__dirname, '..', 'wechat', 'wxgame', 'src', '_gen-ver.js'), 'utf8');
+  ok(GEN.indexOf('"' + VJ.v + '"') > 0,
+    `_gen-ver.js 与 version.json 同值（bump 了 json 没重建 build，屏上那颗号就会落后）`);
+}
+
 // 动效契约（2026-11-25 加练 美术 焦点C）：21 个浮层与图鉴详情条都有进场，只有结算页两块是硬切。
 // 浏览器侧的 motion-check 逐元素量；这里补一条**不依赖 Chrome** 的源码契约，
 // 顺带把「循环动效必须被 prefers-reduced-motion 豁免」也静态钉住（那条探针要开浏览器，静态这条永远跑）。

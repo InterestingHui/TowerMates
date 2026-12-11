@@ -18784,7 +18784,7 @@
           }
           {
             const ORDER = [["brokenSaveHint", "\u8FDB\u5EA6"], ["noStoreHint", "\u5B58\u6863"], ["achBrokenHint", "\u6210\u5C31"], ["cfgBrokenHint", "\u8BBE\u7F6E"]];
-            const live = ORDER.map(([id, label]) => ({ el: $(id), label })).filter((x) => x.el);
+            const live = ORDER.map(([id, label]) => ({ el: $(id), label })).filter((x) => x.el && String(x.el.textContent || "").trim());
             live.forEach((x) => {
               x.el.hidden = false;
             });

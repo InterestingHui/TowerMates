@@ -137,17 +137,19 @@ const COMMON = { bundle: true, format: 'iife', target: 'es2019', platform: 'brow
     await send('Page.enable');
     await send('Runtime.enable');
     // 设备参数显式钉死：--window-size 在 headless 里不保证等于 innerWidth（老坑）
+    // --w= / --h= 可换屏宽（320×480 是最窄档，灰字折行只在那一档才露馅）
     await send('Emulation.setDeviceMetricsOverride', {
-      width: 390, height: 844, deviceScaleFactor: 2, mobile: true,
+      width: Number(arg('w', '390')), height: Number(arg('h', '844')), deviceScaleFactor: 2, mobile: true,
     });
 
-    const stages = arg('stage', 'title,tower,vow,game').split(',').map((s) => s.trim()).filter(Boolean);
-    const url = 'file:///' + path.join(ROOT, 'tools/wxgame-shot.html').replace(/\\/g, '/');
+      const stages = arg('stage', 'title,tower,vow,game').split(',').map((s) => s.trim()).filter(Boolean);
+      const url = 'file:///' + path.join(ROOT, 'tools/wxgame-shot.html').replace(/\\/g, '/')
+        + '?w=' + arg('w', '390') + '&h=' + arg('h', '844');
 
     for (const stage of stages) {
-      await send('Page.navigate', { url: url + '?stage=' + stage });
+      await send('Page.navigate', { url: url + '&stage=' + stage });
       // 等「这一屏自己的热区」出来，别一律等标题——tower/vow 阶段标题热区已经清空了
-      const want = { title: 'title', tower: 'tower', vow: 'vow', game: 'game', dialog: 'game', board: 'title' }[stage] || 'title';
+      const want = { title: 'title', tower: 'tower', vow: 'vow', game: 'game', dialog: 'game', board: 'title', broken: 'title', oldworld: 'title' }[stage] || 'title';
       let ready = false;
       for (let i = 0; i < 60 && !ready; i++) {
         await sleep(150);
@@ -165,10 +167,15 @@ const COMMON = { bundle: true, format: 'iife', target: 'es2019', platform: 'brow
       for (let k = 0; k < taps; k++) { await E('window.__wxTap(195, 720)'); await sleep(320); }
       await sleep(600);   // 让渲染循环多跑几帧
 
+      // --eval="<expr>"：把页面里的一个表达式求值打出来（看「这一屏到底画了什么」用，
+      // 比截图猜字快）。返回 undefined 也照打，方便区分「没这个变量」与「值是空」。
+      const ev = arg('eval', '');
+      if (ev) console.log('[eval]', stage, JSON.stringify(await E(ev).catch((e) => 'ERR ' + e.message)));
+
       const shot = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
       const data = shot.result && shot.result.data;
       if (!data) throw new Error(stage + '：截图失败');
-      const out = path.join(OUT_DIR, 'wxgame-' + stage + '.png');
+      const out = path.join(OUT_DIR, 'wxgame-' + stage + (Number(arg('w', '390')) === 390 ? '' : '@' + arg('w', '390')) + '.png');
       fs.writeFileSync(out, Buffer.from(data, 'base64'));
       console.log('[shot]', stage, '->', path.relative(ROOT, out), (fs.statSync(out).size / 1024).toFixed(0) + 'KB');
     }

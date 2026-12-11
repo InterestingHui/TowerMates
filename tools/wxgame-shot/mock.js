@@ -5,7 +5,14 @@
   // 真身先存下来：main-entry 之后会把 window.Image 换成 makeImage（→ wx.createImage），
   // 这时候再 new Image() 就是自己调自己（无限递归）。
   var NativeImage = window.Image;
+  // 屏幕尺寸：默认按设计稿 390×844；`?w=320&h=480` 时跟真视口走（量最窄档的折行/挤压，
+  // 不跟的话 canvas 仍是 390×844，截出来只是左上角一块，看着像「整屏被放大」）。
   var DESIGN = { w: 390, h: 844, dpr: 2 };
+  try {
+    var q = new URLSearchParams(location.search);
+    var qw = Number(q.get('w')), qh = Number(q.get('h'));
+    if (qw > 0 && qh > 0) DESIGN = { w: qw, h: qh, dpr: 2 };
+  } catch (e) {}
   var canvases = [];
   var handlers = { start: [], move: [], end: [] };
 
