@@ -3,7 +3,7 @@ module.exports = {
  "hudStrip": {
   "img": "pkg/ui2/screen-hudStrip.jpg",
   "w": 390,
-  "h": 159,
+  "h": 147,
   "rects": [
    {
     "id": "floorName",
@@ -23,42 +23,32 @@ module.exports = {
     "h": 15,
     "tag": "I",
     "cls": "",
-    "text": "还有余力"
-   },
-   {
-    "id": "hpBar",
-    "x": 97,
-    "y": 102,
-    "w": 52,
-    "h": 11,
-    "tag": "DIV",
-    "cls": "hpbar",
-    "text": ""
+    "text": "状态完好"
    },
    {
     "id": "hpText",
-    "x": 97,
-    "y": 102,
-    "w": 62,
+    "x": 130,
+    "y": 88,
+    "w": 13,
     "h": 11,
     "tag": "SPAN",
     "cls": "hptext",
-    "text": "10"
+    "text": "22"
    },
    {
     "id": "statAtk",
     "x": 195,
-    "y": 91,
+    "y": 85,
     "w": 7,
     "h": 16,
     "tag": "B",
     "cls": "",
-    "text": "1"
+    "text": "2"
    },
    {
     "id": "statDef",
     "x": 243,
-    "y": 91,
+    "y": 85,
     "w": 7,
     "h": 16,
     "tag": "B",
@@ -68,7 +58,7 @@ module.exports = {
    {
     "id": "statGold",
     "x": 291,
-    "y": 91,
+    "y": 85,
     "w": 7,
     "h": 16,
     "tag": "B",
@@ -78,7 +68,7 @@ module.exports = {
    {
     "id": "statLv",
     "x": 336,
-    "y": 91,
+    "y": 85,
     "w": 23,
     "h": 16,
     "tag": "B",
@@ -88,7 +78,7 @@ module.exports = {
    {
     "id": "keyY",
     "x": 114,
-    "y": 126,
+    "y": 114,
     "w": 7,
     "h": 15,
     "tag": "B",
@@ -98,7 +88,7 @@ module.exports = {
    {
     "id": "keyR",
     "x": 157,
-    "y": 126,
+    "y": 114,
     "w": 7,
     "h": 15,
     "tag": "B",
@@ -386,13 +376,13 @@ module.exports = {
    },
    {
     "id": "cfgUpdateVal",
-    "x": 237,
+    "x": 236,
     "y": 698,
-    "w": 104,
+    "w": 105,
     "h": 16,
     "tag": "B",
     "cls": "",
-    "text": "已是最新 · da768a"
+    "text": "已是最新 · b777a4"
    },
    {
     "id": "cfgRelics",
@@ -452,7 +442,7 @@ module.exports = {
     "h": 14,
     "tag": "DIV",
     "cls": "build-tag",
-    "text": "build da768ad5a3 · 四塔 46"
+    "text": "build b777a438b7 · 四塔 46"
    }
   ],
   "forced": false,
@@ -753,7 +743,7 @@ module.exports = {
     "h": 21,
     "tag": "DIV",
     "cls": "shop-deal",
-    "text": "旧秤上压着半张价目：力量训练 14 → 10"
+    "text": "旧秤上压着半张价目：护甲强化 24 → 17"
    },
    {
     "id": "shopNote",
@@ -1200,12 +1190,12 @@ module.exports = {
    {
     "id": "altarCards",
     "x": 38,
-    "y": 369,
+    "y": 362,
     "w": 314,
-    "h": 172,
+    "h": 187,
     "tag": "DIV",
     "cls": "altar-cards",
-    "text": "🔥\n        余烬灯芯\n        "
+    "text": "✝️\n        旧十字架\n        "
    }
   ],
   "forced": false,

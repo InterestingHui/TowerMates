@@ -321,8 +321,8 @@
             // 章末仍是最紧的一笔账，但「血换钥匙的取舍」有了可算的答案。
             name: "\u9508\u9F7F",
             emoji: "\u2699\uFE0F",
-            hp: 45,
-            atk: 22,
+            hp: 40,
+            atk: 21,
             def: 14,
             gold: 20,
             exp: 14,
@@ -603,7 +603,7 @@
             mul: 3,
             // 2026-12-11 难度重做：灰塔是第一座「要算账」的塔。入场 32/22/30（锈塔出口 30/20/28
             // + 锈印 2/2/2），怪带 def 墙与法师，裸誓到这里会真实卡住——卡住就回锈塔立更重的誓。
-            start: { hp: 30, maxHp: 32, atk: 32, def: 22 },
+            start: { hp: 50, maxHp: 52, atk: 32, def: 22 },
             expMul: 1.5,
             enter: "towerAsh",
             clear: "clearAsh",
@@ -632,7 +632,7 @@
             scene: "bell",
             mul: 8,
             // 2026-12-11 难度重做：钟塔入场 75/58/58（灰塔出口 ≈73/56/54 + 灰印），出塔要 ≈130。
-            start: { hp: 58, maxHp: 60, atk: 75, def: 58 },
+            start: { hp: 80, maxHp: 82, atk: 75, def: 58 },
             expMul: 1,
             enter: "towerBell",
             clear: "clearBell",
@@ -665,29 +665,115 @@
           "]": { main: { hp: 390, atk: 38, def: 57 } },
           "_": { main: { hp: 630, atk: 122, def: 66 } }
         };
-        const FLOOR_TUNING = {
-          rust: {
-            // 起手 1/1/22（原 10 血太薄：挨 4 次就死 ⇒ 怪 atk 只能压到 2 ⇒ 一升防就永久无敌）
-            // 段值按 sim 实测的**逐层玩家 def**推：层1 1→4 / 层2 4→8 / 层3 8→11 / 层4 11→15 / 层5 15→19，
-            // 怪 atk 一律压在「该层玩家 def + 2~4」，深一层抬一档。同名字在深处更狠是塔养出来的，
-            // 图鉴/战前面板按层号显示真值（^ 在钟塔 48 攻、主塔 90 攻，同一套先例）。
-            t: [
-              [1, { hp: 5, atk: 5 }],
-              [2, { hp: 10, atk: 11 }],
-              [3, { hp: 12, atk: 13 }],
-              [4, { hp: 16, atk: 17 }],
-              [5, { hp: 20, atk: 20 }]
-            ],
-            i: [
-              [1, { hp: 9, atk: 6, def: 1 }],
-              [2, { hp: 14, atk: 12, def: 2 }],
-              [3, { hp: 18, atk: 14, def: 3 }],
-              [4, { hp: 22, atk: 18, def: 4 }],
-              [5, { hp: 26, atk: 21, def: 5 }]
-            ],
-            z: [[3, { hp: 20, atk: 15, def: 5 }], [4, { hp: 26, atk: 19, def: 6 }], [5, { hp: 32, atk: 22, def: 7 }]]
-          }
-        };
+        const FLOOR_DEF_REF = [
+          4,
+          8,
+          11,
+          14,
+          19,
+          // 锈塔 1–5
+          23,
+          25,
+          28,
+          30,
+          31,
+          31,
+          34,
+          35,
+          // 灰塔 6–13
+          63,
+          63,
+          65,
+          70,
+          70,
+          76,
+          79,
+          82,
+          84,
+          88,
+          89,
+          91,
+          96,
+          // 钟塔 14–26
+          118,
+          120,
+          120,
+          123,
+          123,
+          124,
+          129,
+          129,
+          134,
+          136,
+          // 无名塔 27–36
+          140,
+          141,
+          142,
+          142,
+          144,
+          146,
+          146,
+          149,
+          153,
+          155
+          // 无名塔 37–46
+        ];
+        const FLOOR_ATK_GAP = 1;
+        const FLOOR_TEACHING = 1;
+        const FLOOR_ATK_REF = [
+          7,
+          12,
+          17,
+          21,
+          26,
+          // 锈塔 1–5
+          33,
+          36,
+          41,
+          45,
+          49,
+          52,
+          56,
+          59,
+          // 灰塔 6–13
+          82,
+          82,
+          85,
+          92,
+          92,
+          100,
+          112,
+          115,
+          120,
+          125,
+          129,
+          133,
+          139,
+          // 钟塔 14–26
+          142,
+          147,
+          147,
+          153,
+          156,
+          158,
+          168,
+          168,
+          176,
+          182,
+          // 无名塔 27–36
+          186,
+          191,
+          193,
+          193,
+          196,
+          198,
+          198,
+          202,
+          207,
+          210
+          // 无名塔 37–46
+        ];
+        const FLOOR_MIN_ROUNDS = 2;
         function monAt(ch, floor) {
           const m = monsters[ch];
           if (!m) return m;
@@ -698,11 +784,19 @@
             const patch = t[id] || t.bell;
             if (patch) v = Object.assign({}, m, patch);
           }
-          const ft = floor != null ? FLOOR_TUNING[towerOf(floor).id] : null;
-          if (ft && ft[ch]) {
-            const no = floorNo(floor);
-            const seg = ft[ch].find((s) => no <= s[0]);
-            if (seg) v = Object.assign({}, v, seg[1]);
+          if (floor != null && !m.boss && (m.trait || "") !== "magic" && (m.trait || "") !== "solid") {
+            const ref = FLOOR_DEF_REF[floor];
+            const inRust = floor < 5;
+            const floorAtk = inRust && floor < FLOOR_TEACHING ? 4 : inRust && ref != null ? ref + FLOOR_ATK_GAP : null;
+            if (floorAtk != null && v.atk < floorAtk) v = Object.assign({}, v, { atk: floorAtk });
+            if (inRust && floor >= FLOOR_TEACHING) {
+              const refA = FLOOR_ATK_REF[floor];
+              const out = refA != null ? refA - v.def : 0;
+              if (out > 0) {
+                const minHp = out * FLOOR_MIN_ROUNDS + Math.min(4, Math.floor(m.hp / 4));
+                if (v.hp < minHp) v = Object.assign({}, v, { hp: minHp });
+              }
+            }
           }
           return v;
         }
@@ -863,14 +957,14 @@
             // 重复商人 1 处改金币袋（经典两商人卖不同货，本作单一货架）
             map: [
               "#############",
-              "#k#p#Pi..ikk#",
+              "#k#p#Pi.Pikk#",
               "#.#f#i....ik#",
               "#i#.#i.##y###",
               "#.yi#di#.ziM#",
               "#i#.####...i#",
               "#f#...tt....#",
               "#l##i####...#",
-              "#.P#i#...zz.#",
+              "#.P#i#.P.zz.#",
               "####t#y#y#y##",
               "#..#.#t#ly7##",
               "#n.t...#k#u##",
