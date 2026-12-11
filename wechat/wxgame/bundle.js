@@ -2709,7 +2709,7 @@
         // 起手不用「站住」：towerRust 里他已经打过照面，首局这段不播（isFirstRun 跳过），
         // 二周目两段连听会像复读——换成「又是你」承接前文。
         sisterTalk: [
-          ["", "\u7A84\u9053\u7684\u5C3D\u5934\u6D6E\u7740\u4E00\u70B9\u51B7\u5149\u3002\u5149\u91CC\u6709\u4E2A\u4F5D\u507B\u7684\u5F71\u5B50\uFF0C\u628A\u90A3\u6761\u9053\u7167\u6210\u4E00\u7EBF\u3002"],
+          ["", "\u7A84\u9053\u7684\u5C3D\u5934\u6D6E\u7740\u4E00\u70B9\u51B7\u5149\u3002\u5149\u91CC\u6709\u4E2A\u5F88\u6DE1\u7684\u4EBA\u5F71\uFF0C\u628A\u90A3\u6761\u9053\u7167\u6210\u4E00\u7EBF\u3002"],
           // 精灵首屏（2026-12-08 换人重写，4 句 141 字）。句数上限 5 是 code-test 钉着的（首动词时间）。
           // ① 不许 UI 术语（点格子 / 面板 / 方向键）；第 1 层是单行道、没有门可选，「走对门」也不行。
           // ② 他跟着你走是他的本体设定（towerRust 已立），这里只补一句「上不去的原因＝不能战斗」。
@@ -7043,6 +7043,8 @@
             activeMs: 0,
             snap: null,
             floorEnter: null,
+            wd: WD,
+            // 数值世界（见旧档守卫 oldWorldSave）：换尺度必须换它，否则旧档能混进来
             w: TAB_ID,
             // 这一档由本页写（另一页拿到它会停写并提示）
             savedAt: 0
@@ -7195,9 +7197,18 @@
           }
           return true;
         }
+        const WD = 2;
+        const OLD_WORLD_HP = 400;
+        function oldWorldSave(p) {
+          if (!p || typeof p !== "object") return false;
+          if (isFiniteNum(p.wd)) return p.wd !== WD;
+          return isFiniteNum(p.maxHp) && p.maxHp >= OLD_WORLD_HP;
+        }
         function sanitizeSave(p) {
           if (!p || typeof p !== "object") return null;
           if (p.ver !== 5) return null;
+          if (oldWorldSave(p)) return null;
+          p.wd = WD;
           if (!okMaps(p.maps)) {
             const numsOk = NEED_NUM.every((k) => isFiniteNum(p[k])) && p.atk >= 0 && p.def >= 0 && p.hp >= 0;
             if (!numsOk) return null;
@@ -7309,15 +7320,29 @@
         }
         let lastBroken = false;
         const brokenSave = () => lastBroken;
+        let lastOldWorld = false;
+        const oldWorldSaveFlag = () => lastOldWorld;
         let lastMapReset = false;
         const mapReset = () => lastMapReset;
         function brokenSaveOnDisk() {
           try {
             const raw = localStorage.getItem(SAVE_KEY);
             if (!raw) return false;
-            return !sanitizeSave(JSON.parse(raw));
+            const p = JSON.parse(raw);
+            if (oldWorldSave(p)) return false;
+            return !sanitizeSave(p);
           } catch (e) {
             return true;
+          }
+        }
+        function oldWorldOnDisk() {
+          try {
+            const k = SAVE_KEY;
+            const raw = localStorage.getItem(k) || localStorage.getItem(k + "_oldworld");
+            if (!raw) return false;
+            return oldWorldSave(JSON.parse(raw));
+          } catch (e) {
+            return false;
           }
         }
         let storageErr = null;
@@ -7431,6 +7456,7 @@
         }
         function load(key) {
           lastBroken = false;
+          lastOldWorld = false;
           lastMapReset = false;
           const k = key || SAVE_KEY;
           let raw = null;
@@ -7448,9 +7474,10 @@
           }
           const clean = sanitizeSave(parsed);
           if (!clean) {
-            lastBroken = true;
+            lastOldWorld = oldWorldSave(parsed);
+            lastBroken = !lastOldWorld;
             try {
-              localStorage.setItem(k + "_broken", raw);
+              localStorage.setItem(k + (lastOldWorld ? "_oldworld" : "_broken"), raw);
               localStorage.removeItem(k);
             } catch (e) {
             }
@@ -9188,6 +9215,8 @@
           brokenSave,
           brokenSaveOnDisk,
           mapReset,
+          oldWorldSave: oldWorldSaveFlag,
+          oldWorldOnDisk,
           save,
           storageError: () => storageErr,
           setStorageFailHook: (fn) => {
@@ -16485,8 +16514,8 @@
           $("dlgPortrait").innerHTML = "";
           lastPortraitKey = "";
           if (cb) cb();
-          if (walkGoal) setTimeout(resumeWalkIfAny, 80);
-          else if (pendingChain) setTimeout(resumeChainIfAny, 80);
+          if (pendingChain) setTimeout(resumeChainIfAny, 80);
+          else if (walkGoal) setTimeout(resumeWalkIfAny, 80);
         }
         function encodeChallenge(sum) {
           return window.Challenge.encode(Object.assign({}, sum, { name: Meta.name }));
@@ -17834,6 +17863,10 @@
                   applyFightResult(res, tx, ty);
                 } else {
                   warn("\u7CBE\u7075\uFF1A" + (res.msg || "\u6218\u6597\u4E2D\u65AD"));
+                  if (pendingChain) {
+                    pendingChain = null;
+                    syncWalkHud();
+                  }
                   refreshHud();
                 }
               });
@@ -18477,18 +18510,23 @@
             bc.classList.toggle("primary", has);
           }
           if (nr) nr.style.display = has ? "flex" : "none";
-          const broken = !has && Engine2.brokenSaveOnDisk();
+          const TXT_BROKEN = "\u4E0A\u6B21\u7684\u8FDB\u5EA6\u8BFB\u4E0D\u51FA\u6765\uFF08\u5B58\u6863\u635F\u574F\uFF09\uFF1B\u6210\u5C31\u3001\u4F59\u70EC\u4E0E\u699C\u5355\u4E0D\u53D7\u5F71\u54CD\uFF0C\u53EA\u80FD\u4ECE\u65B0\u7684\u4E00\u5C40\u5F00\u59CB\u3002";
+          const TXT_OLDW = "\u4E0A\u6B21\u90A3\u4E00\u5C40\u662F\u65E7\u6570\u503C\u7248\u672C\u5B58\u7684\uFF08\u90A3\u65F6\u5019\u7684\u8840\u4EE5\u5343\u8BA1\uFF09\uFF0C\u8FD9\u4E00\u7248\u63A5\u4E0D\u4E0B\u53BB\uFF1B\u6210\u5C31\u3001\u4F59\u70EC\u4E0E\u699C\u5355\u4E0D\u53D7\u5F71\u54CD\uFF0C\u4ECE\u65B0\u7684\u4E00\u5C40\u5F00\u59CB\u5427\u3002";
+          const oldw = !has && Engine2.oldWorldOnDisk();
+          const broken = !has && !oldw && Engine2.brokenSaveOnDisk();
           let hint = $("brokenSaveHint");
-          if (broken && !hint) {
+          if ((broken || oldw) && !hint) {
             const anchor = $("startEmber");
             if (anchor && anchor.parentNode) {
               hint = document.createElement("p");
               hint.id = "brokenSaveHint";
               hint.className = "start-broken";
-              hint.textContent = "\u4E0A\u6B21\u7684\u8FDB\u5EA6\u8BFB\u4E0D\u51FA\u6765\uFF08\u5B58\u6863\u635F\u574F\uFF09\uFF1B\u6210\u5C31\u3001\u4F59\u70EC\u4E0E\u699C\u5355\u4E0D\u53D7\u5F71\u54CD\uFF0C\u53EA\u80FD\u4ECE\u65B0\u7684\u4E00\u5C40\u5F00\u59CB\u3002";
+              hint.textContent = oldw ? TXT_OLDW : TXT_BROKEN;
               anchor.parentNode.insertBefore(hint, anchor.nextSibling);
             }
-          } else if (!broken && hint) {
+          } else if (hint && (oldw || broken)) {
+            hint.textContent = oldw ? TXT_OLDW : TXT_BROKEN;
+          } else if (!broken && !oldw && hint) {
             hint.remove();
           }
           let noStore = $("noStoreHint");
@@ -18685,26 +18723,12 @@
         let walkGoal = null;
         let pendingChain = null;
         let resumeGoal = null;
-        let resumeAt = 0;
-        let resumeHideT = 0;
-        const RESUME_MS = 8e3;
         function clearResume() {
           resumeGoal = null;
-          if (resumeHideT) {
-            clearTimeout(resumeHideT);
-            resumeHideT = 0;
-          }
         }
         function offerResume(g) {
           if (!g) return;
           resumeGoal = { x: g.x, y: g.y };
-          resumeAt = performance.now();
-          if (resumeHideT) clearTimeout(resumeHideT);
-          resumeHideT = setTimeout(() => {
-            resumeGoal = null;
-            resumeHideT = 0;
-            syncWalkHud();
-          }, RESUME_MS);
         }
         function syncWalkHud() {
           const b = $("walkStop");
@@ -18734,9 +18758,10 @@
         function resumeChainIfAny() {
           const g = pendingChain;
           if (!g) return;
-          pendingChain = null;
           const s = Engine2.state();
-          if (!s || s.over || s.won || battleBusy || covered()) {
+          if (battleBusy) return;
+          pendingChain = null;
+          if (!s || s.over || s.won || covered()) {
             stopWalk();
             return;
           }
@@ -18759,7 +18784,7 @@
           const s = Engine2.state();
           if (!s || !path) return null;
           let px = s.x, py = s.y;
-          let fights = 0, dmg = 0;
+          let fights = 0, dmg = 0, gold = 0, exp = 0;
           for (const [dx, dy] of path) {
             px += dx;
             py += dy;
@@ -18767,13 +18792,18 @@
             const m = D.monsters[ch];
             if (!m || m.ghost) continue;
             fights++;
+            gold += m.gold || 0;
+            exp += m.exp || 0;
             const p = Engine2.predictReal(ch);
-            if (!p || p.damage == null || !p.win) return `\u7B2C ${fights} \u573A\u6253\u4E0D\u8FC7`;
+            if (!p || p.damage == null || !p.win) {
+              return `\u7B2C ${fights} \u573A\u6253\u4E0D\u8FC7`;
+            }
             dmg += p.damage;
           }
           if (!fights) return null;
-          if (dmg <= 0) return `${fights} \u573A \xB7 \u4E0D\u6389\u8840`;
-          return `${fights} \u573A \xB7 \u7EA6 \u2212${Math.round(dmg)} \u8840`;
+          const take = `+${gold}\u{1F4B0} +${exp}\u2728`;
+          if (dmg <= 0) return `${fights} \u573A \xB7 \u4E0D\u6389\u8840 \xB7 ${take}`;
+          return `${fights} \u573A \xB7 \u7EA6 \u2212${Math.round(dmg)} \u8840 \xB7 ${take}`;
         }
         function walkAlong(path, tx, ty, through, cells, opts) {
           if (!path || !path.length) return;
@@ -19207,6 +19237,10 @@
           if (modalBlocksMove()) return;
           const s = Engine2.state();
           if (!s || s.over || s.won) return;
+          if (resumeGoal) {
+            clearResume();
+            syncWalkHud();
+          }
           const ev = Engine2.tryMove(dx, dy);
           const T = TN();
           switch (ev.type) {
@@ -19636,7 +19670,7 @@
                 stopWalk();
                 offerResume(g);
                 syncWalkHud();
-                warn("\u505C\u4E0B\u4E86\u2014\u20148 \u79D2\u5185\u6309\u300C\u63A5\u7740\u8D70\u300D\u80FD\u7EED\u4E0A\u3002", null, "info");
+                warn("\u505C\u4E0B\u4E86\u2014\u2014\u6309\u300C\u63A5\u7740\u8D70\u300D\u80FD\u7EED\u4E0A\uFF0C\u76F4\u5230\u4F60\u70B9\u4E86\u522B\u5904\u3002", null, "info");
                 return;
               }
               if (resumeGoal) {
@@ -20497,6 +20531,8 @@
           if (!s) {
             if (Engine2.brokenSave()) {
               warn("\u4E0A\u4E00\u5C40\u7684\u5B58\u6863\u8BFB\u4E0D\u51FA\u6765\uFF08\u53EF\u80FD\u6CA1\u5199\u5B8C\u6216\u88AB\u6539\u8FC7\uFF09\uFF0C\u5DF2\u5728\u672C\u673A\u53E6\u5B58\u4E00\u4EFD\u3002\u6210\u5C31\u3001\u4F59\u70EC\u4E0E\u699C\u5355\u90FD\u8FD8\u5728\uFF0C\u53EA\u80FD\u4ECE\u65B0\u7684\u4E00\u5C40\u5F00\u59CB\u3002", 7e3);
+            } else if (Engine2.oldWorldSave()) {
+              warn("\u4E0A\u4E00\u5C40\u662F\u65E7\u6570\u503C\u7248\u672C\u5B58\u7684\uFF08\u90A3\u65F6\u5019\u7684\u8840\u662F\u4EE5\u5343\u8BA1\u7684\uFF09\uFF0C\u8FD9\u4E00\u7248\u63A5\u4E0D\u4E0B\u53BB\u2014\u2014\u5DF2\u5728\u672C\u673A\u53E6\u5B58\u4E00\u4EFD\u3002\u6210\u5C31\u3001\u4F59\u70EC\u4E0E\u699C\u5355\u90FD\u8FD8\u5728\uFF0C\u4ECE\u65B0\u7684\u4E00\u5C40\u5F00\u59CB\u5427\u3002", 8e3);
             }
             openTower(null, { fresh: true });
             return;

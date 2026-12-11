@@ -120,6 +120,7 @@ const ok = (cond, msg) => { if (cond) { pass++; console.log('  ✓', msg); } els
   console.log('[tag]', tag);
   ok(!!tag && /^\d+ 场/.test(tag), `点 (2,1) 前目标格上的账（${tag}）`);
   ok(/^3 场/.test(tag || ''), '账里数到的场数就是路上那 3 只锈鼠');
+  ok(/\+\d+💰/.test(tag || '') && /\+\d+✨/.test(tag || ''), `账上同时有金币与经验（${tag}）`);
 
   await E(`window.__tm.clickMove(2, 1)`);
   await sleep(300);
@@ -156,8 +157,28 @@ const ok = (cond, msg) => { if (cond) { pass++; console.log('  ✓', msg); } els
   const resumeUi = await E(`(function(){var b=document.getElementById('walkStop');return JSON.stringify({show:b.classList.contains('show'),resume:b.classList.contains('resume'),t:(b.querySelector('.ws-t')||{}).textContent})})()`);
   console.log('[stop ui]', resumeUi);
   const RU = JSON.parse(resumeUi);
-  ok(RU.show && RU.resume && RU.t === '接着走', '按钮原地变成「接着走」（8 秒内有效）');
+  ok(RU.show && RU.resume && RU.t === '接着走', '按钮原地变成「接着走」');
   ok(!!(await E(`window.__tm.resumeOffer()`)), '目标记着（resumeOffer 不为空）');
+  // 12:4x：不再 8 秒过期——等 9 秒它还得在
+  await sleep(9200);
+  ok(await E(`(function(){var b=document.getElementById('walkStop');return b.classList.contains('show')&&b.classList.contains('resume')})()`),
+    '9 秒后还在（不再过期，直到你点了别处）');
+  // 位置：按钮在底栏里，不许和棋盘矩形相交（12:4x 挪位的目的就是这个）
+  const geo = await E(`(function(){
+    var b=document.getElementById('walkStop').getBoundingClientRect();
+    var g=document.getElementById('game').getBoundingClientRect();
+    var overlap = !(b.bottom<=g.top||b.top>=g.bottom||b.right<=g.left||b.left>=g.right);
+    var box=document.getElementById('bottom').getBoundingClientRect();
+    return JSON.stringify({parent:document.getElementById('walkStop').parentElement.id, overlap:overlap,
+      inBottom:(b.top>=box.top-1&&b.bottom<=box.bottom+1), w:Math.round(b.width), h:Math.round(b.height)});
+  })()`);
+  console.log('[btn geo]', geo);
+  const BG = JSON.parse(geo);
+  ok(BG.parent === 'bottom', '按钮在底栏里（不是浮在棋盘上）');
+  ok(!BG.overlap, '按钮与棋盘矩形不相交（永不盖格子）');
+  ok(BG.inBottom, '按钮完整落在底栏范围内');
+  // 项目自己的触控尺寸口径：短边 ≥30 或长边 ≥88（见 main.js 那段 tapTip 注释）
+  ok(BG.h >= 30 || BG.w >= 88, `触控尺寸够（${BG.w}×${BG.h}）`);
   await E(`document.getElementById('walkStop').click()`);
   await sleep(350);
   ok(await E(`window.__tm.walking()`), '按「接着走」真的又走起来了');

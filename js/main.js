@@ -2500,8 +2500,12 @@
     if (cb) cb();
     // 对白挡下来的行程：读完了接着走（点击寻路 / 连续寻路都算——玩家点的是「去那儿」，
     // 中途被一段话拦住不代表改主意；真不想走，点右下「中断行径」或按方向键）。
-    if (walkGoal) setTimeout(resumeWalkIfAny, 80);
-    else if (pendingChain) setTimeout(resumeChainIfAny, 80);
+    // **连续寻路优先**（2026-12-11 自检）：链式走路时两个标记同时存在（`walkGoal` 是起点就记下的，
+    // `pendingChain` 是撞到怪 / NPC 时记的「还没走完」）。旧写法先看 `walkGoal` ⇒ 一律走
+    // `resumeWalkIfAny` → `clickMove` → `stopWalk` 把链清掉：撞怪那一场（尤其「只有格挡能活」
+    // 那种要读一句再开打的）读完对白链就没了，玩家看到的正是「说好一路打过去，打完停下」。
+    if (pendingChain) setTimeout(resumeChainIfAny, 80);
+    else if (walkGoal) setTimeout(resumeWalkIfAny, 80);
   }
 
   // ---------- 挑战码 / 塔友名录 ----------
@@ -4135,7 +4139,14 @@
             // 单一口径——面板怎么摆、引擎怎么结算、账本怎么记，三处不许各算各的
             logBattlePick(s, res.pick);
             applyFightResult(res, tx, ty);
-          } else { warn('精灵：' + (res.msg || '战斗中断')); refreshHud(); }
+          } else {
+            // 这一场没打成（被打断/被拒绝）：`applyFightResult` 不会来，链就得在这里收掉，
+            // 否则「中断行径」那颗按钮会一直挂在屏幕上（2026-12-11：battleBusy 那条早退
+            // 把续走交回战后回调，这一条是它唯一漏掉的出口）。
+            warn('精灵：' + (res.msg || '战斗中断'));
+            if (pendingChain) { pendingChain = null; syncWalkHud(); }
+            refreshHud();
+          }
         });
       } catch (e) {
         abandonBattle(e);
@@ -4870,18 +4881,27 @@
     if (nr) nr.style.display = has ? 'flex' : 'none';
     // 档坏了（结构/关键数值校验不过）：首页明说一句，别让玩家以为进度凭空消失。
     // 做成一行不可点的灰字，不进开局可交互元素预算。
-    const broken = !has && Engine.brokenSaveOnDisk();
+    // 两种「接不下去」分开说（2026-12-11）：旧数值版本那一档不是坏档——档好好的，
+    // 是血以千计的年代跟现在的小数值世界接不上，说成「存档损坏」等于替玩家背错锅。
+    // 两句都只在这里出现一次（`code-test` 钉着「进度那句只有一份」），别在别处再抄。
+    const TXT_BROKEN = '上次的进度读不出来（存档损坏）；成就、余烬与榜单不受影响，只能从新的一局开始。';
+    const TXT_OLDW = '上次那一局是旧数值版本存的（那时候的血以千计），这一版接不下去；成就、余烬与榜单不受影响，从新的一局开始吧。';
+    const oldw = !has && Engine.oldWorldOnDisk();
+    const broken = !has && !oldw && Engine.brokenSaveOnDisk();
     let hint = $('brokenSaveHint');
-    if (broken && !hint) {
+    if ((broken || oldw) && !hint) {
       const anchor = $('startEmber');
       if (anchor && anchor.parentNode) {
         hint = document.createElement('p');
         hint.id = 'brokenSaveHint';
         hint.className = 'start-broken';
-        hint.textContent = '上次的进度读不出来（存档损坏）；成就、余烬与榜单不受影响，只能从新的一局开始。';
+        hint.textContent = oldw ? TXT_OLDW : TXT_BROKEN;
         anchor.parentNode.insertBefore(hint, anchor.nextSibling);
       }
-    } else if (!broken && hint) {
+    } else if (hint && (oldw || broken)) {
+      // 同一块灰字按状态换句子：老档被隔离后「损坏 → 旧版本」这类切换不该留着旧文案
+      hint.textContent = oldw ? TXT_OLDW : TXT_BROKEN;
+    } else if (!broken && !oldw && hint) {
       hint.remove();
     }
     // 整块存储不可用：这句必须出现在开局之前，而不是打完一局之后
@@ -5140,25 +5160,18 @@
   // 连续寻路（2026-12-11）：路上一只怪打完，从当前格重算到同一目标的剩余路，接着走。
   // 记的是**目标**不是剩余的步子——怪死了格子变空、钥匙被花了门就开了，原路径会过期。
   let pendingChain = null;
-  // 中断之后还能接着走（2026-12-11 用户要）：按下「中断行径」不是把这条路忘掉——目标记 8 秒，
-  // 同一颗按钮变成「接着走」，按一下就按当前局面重新寻路过去。手动走、换层、死亡都会先清掉它。
+  // 中断之后还能接着走（2026-12-11 用户要；12:4x 改口径）：按下「中断行径」不是把这条路忘掉——
+  // 目标一直记着，同一颗按钮变成「接着走」，按一下就按当前局面重新寻路过去。
+  // **不过期**（原来 8 秒）：玩家要的是「它记得我要去哪儿」，而不是「跟我抢时间」。
+  // 清掉的时机只有「你自己动了手」：键盘/点格另指一处（walkAlong 开头）、换层、死亡。
   let resumeGoal = null;
-  let resumeAt = 0;
-  let resumeHideT = 0;
-  const RESUME_MS = 8000;
-  function clearResume() {
-    resumeGoal = null;
-    if (resumeHideT) { clearTimeout(resumeHideT); resumeHideT = 0; }
-  }
+  function clearResume() { resumeGoal = null; }
   function offerResume(g) {
     if (!g) return;
     resumeGoal = { x: g.x, y: g.y };
-    resumeAt = performance.now();
-    if (resumeHideT) clearTimeout(resumeHideT);
-    resumeHideT = setTimeout(() => { resumeGoal = null; resumeHideT = 0; syncWalkHud(); }, RESUME_MS);
   }
   // 屏幕右下的「中断行径 / 接着走」：只在自动行走（点击寻路 / 连续寻路）期间出现，
-  // 停下来的 8 秒内变成「接着走」。两个状态共用一颗按钮，位置不变。
+  // 停下来之后同一颗按钮变成「接着走」（**不过期**，见上面 resumeGoal 那段）。位置不变。
   function syncWalkHud() {
     const b = $('walkStop');
     if (!b) return;
@@ -5186,11 +5199,15 @@
   function resumeChainIfAny() {
     const g = pendingChain;
     if (!g) return;
-    pendingChain = null;
     const s = Engine.state();
+    // 这一场还没打完（「只有格挡能活」那种：先读一句，读完 cb 又把它开打）：**链留着，先别动**。
+    // 旧写法在这一步就 `stopWalk()` 把 `pendingChain` 清了，战后 `applyFightResult` 再找它已经晚了
+    // ⇒ 打完这一只链就断（2026-12-11 自检抓到）。战斗结束那一头会再调回这里。
+    if (battleBusy) return;
+    pendingChain = null;
     // 打完这一只之后可能还有东西要读（升级演出不算，章末回响/抉择/死亡都算）：有遮罩就不硬续，
     // 玩家自己点一下更清楚——链只在「一路平推」时存在。
-    if (!s || s.over || s.won || battleBusy || covered()) { stopWalk(); return; }
+    if (!s || s.over || s.won || covered()) { stopWalk(); return; }
     if (s.x === g.x && s.y === g.y) { stopWalk(); return; }
     clickMove(g.x, g.y);
   }
@@ -5204,28 +5221,35 @@
     if (s.x === g.x && s.y === g.y) return; // 已经到了
     clickMove(g.x, g.y);
   }
-  // 这一路的账（2026-12-11 用户要「打不打过去得能先算」）：沿路线数怪，按「现在的攻防」
-  // 估每一场要掉多少血（含守誓之盾/誓约/锁环，与战前卡同一个 `predictReal`）。
+  // 这一路的账（2026-12-11 用户要「打不打过去得能先算」；12:4x 补收益）：沿路线数怪，
+  // 按「现在的攻防」估每一场要掉多少血（含守誓之盾/誓约/锁环，与战前卡同一个 `predictReal`），
+  // 同时把这一路的金币与经验加起来——「为了钥匙先打三只值不值」要有两头才谈得上取舍。
   // 打不过哪只就停在哪只——不编「打穿全程」的假账。数值是**约**：打完成长会变，实际只会更省。
   function chainTag(path) {
     const s = Engine.state();
     if (!s || !path) return null;
     let px = s.x, py = s.y;
-    let fights = 0, dmg = 0;
+    let fights = 0, dmg = 0, gold = 0, exp = 0;
     for (const [dx, dy] of path) {
       px += dx; py += dy;
       const ch = Engine.tile(px, py);
       const m = D.monsters[ch];
       if (!m || m.ghost) continue;
       fights++;
+      gold += m.gold || 0;
+      exp += m.exp || 0;
       const p = Engine.predictReal(ch);
-      if (!p || p.damage == null || !p.win) return `第 ${fights} 场打不过`;
+      if (!p || p.damage == null || !p.win) {
+        // 打不过就只报「打到第几场」：后面的金币经验拿不到，写上去是空头
+        return `第 ${fights} 场打不过`;
+      }
       dmg += p.damage;
     }
     if (!fights) return null;
+    const take = `+${gold}💰 +${exp}✨`;
     // 一刀一个（承伤 0）就别写「−0 血」：读起来像坏了
-    if (dmg <= 0) return `${fights} 场 · 不掉血`;
-    return `${fights} 场 · 约 −${Math.round(dmg)} 血`;
+    if (dmg <= 0) return `${fights} 场 · 不掉血 · ${take}`;
+    return `${fights} 场 · 约 −${Math.round(dmg)} 血 · ${take}`;
   }
   function walkAlong(path, tx, ty, through, cells, opts) {
     if (!path || !path.length) return;
@@ -5714,6 +5738,8 @@
     if (modalBlocksMove()) return;
     const s = Engine.state();
     if (!s || s.over || s.won) return;
+    // 自己动手走了（键盘/方向键/点近格）：上一条「接着走」的承诺到此为止
+    if (resumeGoal) { clearResume(); syncWalkHud(); }
     const ev = Engine.tryMove(dx, dy);
     const T = TN();
     switch (ev.type) {
@@ -6123,7 +6149,8 @@
 
     // 中断行径 / 接着走（2026-12-11）：把「正在走的那条指令」停掉。已经开打的那一场不会被打断——
     // 它只是不再接着走下一只（pendingChain 清掉，applyFightResult 的续走判据就失效）。
-    // 停下后目标留 8 秒：同一颗按钮变「接着走」，按一下就按当前局面重新算路走过去。
+    // 停下后目标记着（**不过期**，12:4x 改口径）：同一颗按钮变「接着走」，
+    // 按一下就按当前局面重新算路走过去。
     const walkStopBtn = $('walkStop');
     if (walkStopBtn) {
       walkStopBtn.addEventListener('click', (e) => {
@@ -6134,7 +6161,7 @@
           stopWalk();
           offerResume(g);
           syncWalkHud();
-          warn('停下了——8 秒内按「接着走」能续上。', null, 'info');
+          warn('停下了——按「接着走」能续上，直到你点了别处。', null, 'info');
           return;
         }
         if (resumeGoal) {
@@ -7079,6 +7106,9 @@
       // 走到这里只可能是「有档但校验不过」：Engine.load 已把它隔离（主键清掉、原档另存）
       if (Engine.brokenSave()) {
         warn('上一局的存档读不出来（可能没写完或被改过），已在本机另存一份。成就、余烬与榜单都还在，只能从新的一局开始。', 7000);
+      } else if (Engine.oldWorldSave()) {
+        // 旧数值世界那一档：档是好的，是这一版接不上（血以千计 vs 现在的 10 点血）。
+        warn('上一局是旧数值版本存的（那时候的血是以千计的），这一版接不下去——已在本机另存一份。成就、余烬与榜单都还在，从新的一局开始吧。', 8000);
       }
       openTower(null, { fresh: true });
       return;

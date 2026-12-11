@@ -498,13 +498,14 @@ html, body {
    位置：右下角贴边（与右上角的战备罗盘对称），只挡角落里那一两格，走路时也不影响点格子的大面。
    显隐用 opacity + pointer-events（不用 hidden）：淡入淡出比突然冒出来更像「正在发生的事」。 */
 #walkStop {
-  position: absolute;
-  right: 6px;
-  bottom: 6px;
-  z-index: 5;
-  display: flex;
+  /* 12:4x 从棋盘右下角挪到底栏：底栏与棋盘是上下两块，几何上不可能盖住格子
+     （竖屏长棋盘时右下角那两格正是最常点的位置）。 */
+  flex: none;
+  align-self: flex-end;
+  display: none;
   align-items: center;
   gap: 5px;
+  margin-bottom: 4px;
   padding: 7px 11px 7px 9px;
   border: 1px solid rgba(226, 106, 106, 0.5);
   border-radius: var(--r-pill);
@@ -516,13 +517,14 @@ html, body {
   cursor: pointer;
   touch-action: manipulation;
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
-  opacity: 0;
-  transform: translateY(6px);
-  pointer-events: none;
-  transition: opacity 0.16s, transform 0.16s;
+  animation: walkStopIn 0.16s ease-out;
 }
-#walkStop.show { opacity: 1; transform: none; pointer-events: auto; }
+#walkStop.show { display: flex; }
 #walkStop:active { transform: scale(0.97); }
+@keyframes walkStopIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
 /* 停完之后同一位变成「接着走」（同一条指令可以续上，不用重找格子）：换一套中性色，
    免得一颗随时能按的红按钮挂着让人以为还在走。 */
 #walkStop.resume {
