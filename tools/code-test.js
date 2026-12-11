@@ -2633,6 +2633,17 @@ ok(mainSrc.indexOf('View.isMine') >= 0, '贴码时的自我识别走 view.js');
   ok(V.rivalLink(page, '') === '' && V.rivalLink(page, null) === '' && V.rivalLink('', code5) === '',
     '还没通关（空码）或拿不到地址时返回空串，不生成半截链接');
 
+  // 「这个宿主能不能真的发出点开就收下的链接」——APK 里 location.href 是 https://localhost/
+  // （capacitor 的 androidScheme: https），拼出来的链接只有自己手机能开、还缺 sharecode（网关 403）。
+  // 判据收在 View.shareBaseOk 一处，main.js 据此改发码。
+  ok(V.shareBaseOk(page) === true, '线上域名可以发链接');
+  ok(V.shareBaseOk('https://localhost/?x=1') === false && V.shareBaseOk('http://127.0.0.1:8080/') === false,
+    'APK / 本机 serve 的宿主不算能发（链接发出去对方打不开）');
+  ok(V.shareBaseOk('file:///D:/lhui/TowerMates/index.html') === false, '双击打开的 file: 也不算');
+  ok(V.shareBaseOk('') === false && V.shareBaseOk(null) === false, '拿不到地址时保守判否（宁可发码）');
+  ok(mainSrc.indexOf('View.shareBaseOk(location.href)') > 0,
+    '复制链接前先问宿主能不能发（不问就会把 https://localhost/?rival=… 复制给玩家）');
+
   ok(V.withoutRival('https://x.test/?sharecode=A&rival=TM5.x#demo=1,2,3') === '/?sharecode=A#demo=1,2,3',
     '落地冲参数：只去掉 rival，其余参数与 hash 一个不动');
   ok(V.withoutRival('https://x.test/?rival=TM5.x') === '/', '只有 rival 时冲成干净的根路径');

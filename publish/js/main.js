@@ -5114,7 +5114,12 @@
     // 单条坏时一个字都不动——四条各自的文案与探针（`storage-check` S12–S15 / `code-test`）都按单条写的。
     {
       const ORDER = [['brokenSaveHint', '进度'], ['noStoreHint', '存档'], ['achBrokenHint', '成就'], ['cfgBrokenHint', '设置']];
-      const live = ORDER.map(([id, label]) => ({ el: $(id), label })).filter((x) => x.el);
+      // 判据必须是「**有字**」而不是「元素在」：小游戏的 shim 里 `$()` 是惰性补元素、
+      // `remove()` 又不摘注册表，于是上面删掉的空块在 `$()` 里照样拿得到 ⇒ 只判存在会把
+      // 三条**已经删掉、一个字都没有**的空块算成「另有存档、成就、设置记录也读不出来」，
+      // 玩家明明只是存档坏了，却被告知成就和设置也坏了（2026-12-11 小游戏首屏实拍抓到）。
+      const live = ORDER.map(([id, label]) => ({ el: $(id), label }))
+        .filter((x) => x.el && String(x.el.textContent || '').trim());
       live.forEach((x) => { x.el.hidden = false; });
       if (live.length > 1) {
         const keep = live[0];
@@ -6434,6 +6439,14 @@
       const raw = (codeEl.textContent || '').trim();
       // 「—— 通关后生成 ——」/「—— 未达结局 ——」都是占位符：不拦的话会拼出一条 rival=—— 的链接发出去
       if (raw.indexOf('——') === 0) { warn('先打完一局才有挑战链接'); flashBtn(btn, '还没码'); return; }
+      // APK（capacitor 的 androidScheme）里 `location.href` 是 `https://localhost/`：拼出来的
+      // 链接只有自己手机能开、还缺 sharecode（网关 403）——发出去等于给对方一串打不开的地址。
+      // 这种宿主上改发**码**：码在任何一端的当前版本里都能贴进榜单（链接省的那一步没有了，
+      // 但至少对方真的能收到；要发链接得先有个能打开的地址）。
+      if (!View.shareBaseOk(location.href)) {
+        copyText(codeEl, raw, '挑战码已复制 · 发给朋友贴进榜单', btn);
+        return;
+      }
       const link = View.rivalLink(location.href, raw);
       if (!link) { warn('先打完一局才有挑战链接'); flashBtn(btn, '还没码'); return; }
       copyText(null, link, '挑战链接已复制 · 发给朋友点开就收下', btn);

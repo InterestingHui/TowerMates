@@ -6919,6 +6919,18 @@
           return `${marginHalf("\u653B", m.atk)} \xB7 ${marginHalf("\u9632", m.def)}`;
         }
         const LINK_BASE = "https://towermates.invalid/";
+        function shareBaseOk(href) {
+          const s = String(href == null ? "" : href).trim();
+          if (!s) return false;
+          try {
+            const u = new URL(s, LINK_BASE);
+            if (u.protocol === "file:" || u.protocol === "capacitor:" || u.protocol === "ionic:") return false;
+            const host = String(u.hostname || "").toLowerCase();
+            return host !== "" && host !== "localhost" && host !== "127.0.0.1" && host !== "[::1]" && host !== "::1";
+          } catch (e) {
+            return false;
+          }
+        }
         function rivalLink(href, code) {
           const c = String(code == null ? "" : code).trim();
           const h = String(href == null ? "" : href);
@@ -6991,6 +7003,7 @@
           drySupplyStallLine,
           replacedNote,
           rivalLink,
+          shareBaseOk,
           withoutRival,
           rivalFromSearch,
           RIVAL_CAP,
@@ -19988,6 +20001,10 @@
             if (raw.indexOf("\u2014\u2014") === 0) {
               warn("\u5148\u6253\u5B8C\u4E00\u5C40\u624D\u6709\u6311\u6218\u94FE\u63A5");
               flashBtn(btn, "\u8FD8\u6CA1\u7801");
+              return;
+            }
+            if (!View.shareBaseOk(location.href)) {
+              copyText(codeEl, raw, "\u6311\u6218\u7801\u5DF2\u590D\u5236 \xB7 \u53D1\u7ED9\u670B\u53CB\u8D34\u8FDB\u699C\u5355", btn);
               return;
             }
             const link = View.rivalLink(location.href, raw);

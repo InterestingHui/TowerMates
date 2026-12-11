@@ -6439,6 +6439,14 @@
       const raw = (codeEl.textContent || '').trim();
       // 「—— 通关后生成 ——」/「—— 未达结局 ——」都是占位符：不拦的话会拼出一条 rival=—— 的链接发出去
       if (raw.indexOf('——') === 0) { warn('先打完一局才有挑战链接'); flashBtn(btn, '还没码'); return; }
+      // APK（capacitor 的 androidScheme）里 `location.href` 是 `https://localhost/`：拼出来的
+      // 链接只有自己手机能开、还缺 sharecode（网关 403）——发出去等于给对方一串打不开的地址。
+      // 这种宿主上改发**码**：码在任何一端的当前版本里都能贴进榜单（链接省的那一步没有了，
+      // 但至少对方真的能收到；要发链接得先有个能打开的地址）。
+      if (!View.shareBaseOk(location.href)) {
+        copyText(codeEl, raw, '挑战码已复制 · 发给朋友贴进榜单', btn);
+        return;
+      }
       const link = View.rivalLink(location.href, raw);
       if (!link) { warn('先打完一局才有挑战链接'); flashBtn(btn, '还没码'); return; }
       copyText(null, link, '挑战链接已复制 · 发给朋友点开就收下', btn);

@@ -1697,6 +1697,21 @@
   // ②码本身是 base64url（`-` `_` `.` 都在 URL 安全字符集里），不做二次转义，链接短且可读；
   // ③读参数一律走 URLSearchParams，别自己 split('&')（码里没 &，但参数多起来就会错）。
   const LINK_BASE = 'https://towermates.invalid/';
+  // 这个宿主能不能真的发出「点开就收下」的链接？
+  // APK 里 `location.href` 是 `https://localhost/`（capacitor 的 androidScheme: https）⇒
+  // 拼出来的链接只有自己手机能打开，而且缺 `sharecode`（网关直接 403）。这种宿主上
+  // 「发链接」是假承诺，调用方要改发**码**（码在任何一端的当前版本里都能贴）。
+  // 判据只认「能发出去的主机」：localhost / 127.0.0.1 / file: / 空 host 一律不算。
+  function shareBaseOk(href) {
+    const s = String(href == null ? '' : href).trim();
+    if (!s) return false;   // 拿不到地址时保守判否（new URL('', BASE) 会解析成 BASE 自己，别让它冒充「能发」）
+    try {
+      const u = new URL(s, LINK_BASE);
+      if (u.protocol === 'file:' || u.protocol === 'capacitor:' || u.protocol === 'ionic:') return false;
+      const host = String(u.hostname || '').toLowerCase();
+      return host !== '' && host !== 'localhost' && host !== '127.0.0.1' && host !== '[::1]' && host !== '::1';
+    } catch (e) { return false; }
+  }
   function rivalLink(href, code) {
     const c = String(code == null ? '' : code).trim();
     const h = String(href == null ? '' : href);
@@ -1774,7 +1789,7 @@
   return {
     hpInt, hpLeft,
     boardModel, shopModel, codexModel, marginLine, lossModel, CODEX_CHARS, drySupplyStallLine, replacedNote,
-    rivalLink, withoutRival, rivalFromSearch, RIVAL_CAP, capRivals, dedupeRivals, replacedBy, personKey,
+    rivalLink, shareBaseOk, withoutRival, rivalFromSearch, RIVAL_CAP, capRivals, dedupeRivals, replacedBy, personKey,
     altarModel, echoModel, eventModel, shortfallText,
     endScoreModel, emberDetailModel, emberDetailHtml, winBrief, deathBrief, hpLine, HP_TIGHT, briefModel, hintSweep, HINT_TTL,
     sealOf, nextSealHint, sealTarget, emberModel,

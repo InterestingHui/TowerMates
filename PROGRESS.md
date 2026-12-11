@@ -8139,7 +8139,7 @@ H5 侧恒不执行的死路（浏览器里 `window.wx` 为 undefined），玩法
   ⑧引导四问：无新增玩家可见元素（叠层标签已在 19:36 登记，认输按钮本轮补登）。
 - [ ] `tools/sim.js` 写侧仍是布尔（`applyItem`/`altar` 写 `relic_*=true`），与引擎唯一写入口 `addRelic`（+1 层）语义相反；且 sim 完全不模拟「遗物叠加」| 复现：`node tools/sim.js` 看遗物行——永远 1 层；祭坛是硬编码两手 | 影响：他会话正拿 sim 拍数值收口，sim 代表「1 层+两手」的玩家，实际玩家更强（读数保守，非错值）| 优先级：中（改法：写侧 `relicCount(id)+1`；加 `--stack=N` 参数单量「叠满多少强度」，不动默认基线）
 
-## 12-11 22:00 自动轮（**全力** · ~60 分钟 · 单段 · 小游戏 0.5.24 已上传 · commit 见下）
+## 12-11 22:00 自动轮（**全力** · ~12 分钟 · 单段 · 小游戏 0.5.24 已上传 · commit 见下）
 
 **判定**：开轮 22:00，`js/` 最新 21:08（52 分钟）、`index.html` 21:10、`PROGRESS` 21:10；
 树上未提交只有 `tools/shot.html`（20:34）/`tools/ui-check.html`（20:39）/`wechat/ci/preview-qr.png`（21:13，生成物）
@@ -8217,3 +8217,41 @@ H5 侧恒不执行的死路（浏览器里 `window.wx` 为 undefined），玩法
 变体最久＝**2 校准**（19:2x）/ **3 收敛**（15:0x）。
 **APK 本轮未重打**：改动面 `js/main.js` 那一处（折行判据）在 H5/APK 上零可见差异——真 DOM 里删掉的元素本来就取不到，
 这条分支只有小游戏 shim 会走到；`wechat/wxgame/**` 与 `tools/**` 不进 APK。
+
+### 同轮第 2 段（**全力** · ~20 分钟 · 加练 社交 · 小游戏 0.5.25 / APK 15.35MB `99610a7ec0` 已发）
+
+**主活：APK 上「复制挑战链接」复制出的是一条只有自己手机能打开的地址（P1 · 假承诺）**
+
+- 症状：`copyLinkOf` 直接拿 `location.href` 去拼，而 APK 是 capacitor（`androidScheme: https`）⇒
+  `location.href === 'https://localhost/'` ⇒ 复制出 `https://localhost/?rival=TM9.…`：
+  ① 对方打不开；② 缺 `sharecode`，就算打得开也被网关 403。15:0x 记的这条一直挂着。
+- 改法：判据收在 `View.shareBaseOk(href)` 一处（`file:` / `capacitor:` / `ionic:` / 空 host /
+  `localhost` / `127.0.0.1` / `::1` 一律判否），`main.js` 的 `copyLinkOf` 先问宿主，判否就**改发码**
+  （「挑战码已复制 · 发给朋友贴进榜单」）——链接省的那一步没有了，但至少对方真能收到。
+- **为什么不改发一个线上链接**：网页版 12-11 15:3x 起已停维护，线上那版停在 `ec459f93ac`；
+  把朋友引到一个旧世界（世界戳 v9 之前）的版本上，挑战码会被当成「旧版」压到榜尾——比发码更糟。
+  这条判断写进了 `view.js` 的注释里，下轮别再想「从 og:url 取 base」那条路。
+- 闸门 `code-test` 1492→**1497**（+5：线上域名可发 / localhost 与 127.0.0.1 不可发 / `file:` 不可发 /
+  空地址保守判否 / `main.js` 真的先问宿主），**一刀变异验红**（`if (false)` 替掉判据即红）。
+
+**加练：社交** —— 结论「**已优化**」（本轮就是社交面唯一的真出口）。
+三端出口现状复核：H5 三条都真（`copyText`→`writeClipboard` 350ms 超时 + `execCommand` 兜底）；
+APK 本轮修好；小游戏仍**零分享出口**（`shareAppMessage` 全目录 0 次，榜面板是画布手绘、没画挑战码那几行）
+—— 这条是独立的中优先待办，动它要加 `wx.onShareAppMessage` + 转 `share-card`，留待专门一轮。
+
+**变体：2 校准（距 19:2x）** —— 阶段不变（「三端一致性收口」），但排序加一条：
+**「能发出去的链接」优先于「更省事的链接」**——社交面缺的从来不是花样，是对方真的能收到。
+新判据记进规格卡：**任何拼 URL 的地方都要先问「这个 host 在玩家手上是哪个」**（APK 的 host 是 `localhost`，
+这条与「读数的底数」同族：读数看着对，尺子拿错了）。
+
+**收尾自审八项（本段）**：①回归：`code-test` 1497 ✓ / `smoke-game` 三屏 OK / `apk-sync-check` 同源 ✓ /
+小游戏 0.5.25 `UPLOAD_OK`；②边界：`shareBaseOk('')`/`null` 保守判否（`new URL('', BASE)` 会解析成 BASE 自己，
+第一版就是这么假绿的，已修）；`file:` / `[::1]` / 大写 host 都过一遍；③逻辑六问：无新增定时器/监听；
+`copyText` 两条路（链接 / 码）共用同一个兜底；④残留：`build/www`、`assets/public`、`capacitor-cordova-android-plugins`
+已按规程移进 `D:\lhui\_tm_apk_hold_backup\`（仓库内零残留，`assets/` 下只有一套 `public`）；⑤代码质量：
+判据只在 `view.js` 一处，`main.js` 只问不改写；⑥上轮复核：本段第 1 段的三条（灰字 / 折行判据 / 版本号单源）未回退；
+⑦文案与代码一致：按钮文案从「挑战链接已复制」改成「挑战码已复制 · 发给朋友贴进榜单」——**说的事和做的事一样**；
+⑧引导四问：无新增角色，提示条沿用现有 `warn()` 通道。
+
+**新增待办 1 条**
+- [ ] 小游戏零分享出口（`shareAppMessage` 全目录 0 次，榜面板画布手绘、没画挑战码）| 复现：小游戏里打完一局 → 找不到「发给朋友」| 影响：微信端社交面完全空着（H5/APK 都有）| 优先级：中（改法：`wx.onShareAppMessage` 带 `rival=` + 转 `share-card.png` 做分享图；注意 share-card 目前在 H5_ONLY 白名单里）
