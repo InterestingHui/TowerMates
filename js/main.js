@@ -5763,10 +5763,13 @@
     if (!s.flags['towerEntered_' + twHere.id]) {
       s.flags['towerEntered_' + twHere.id] = true;
       Engine.save();
-      // 首局不播（标记照置，免得下一层才突然弹出来）：前 3 分钟已有「序章 4 屏 + 道心教学对白」
-      // 两处挡屏对白，第三处就顶破「教学弹窗 ≤2」的硬上限（`pace-audit` 实测 1–3 转红）。
-      // 而这段讲的是三道门的由来，对第二局起的回头玩家更有用。
-      if (!isFirstRun() && twHere.enter && S[twHere.enter]) { playStory(twHere.enter); return; }
+      // 首局只挡**锈塔**（标记照置，免得下一层才突然弹出来）：前 3 分钟已有「序章 4 屏 +
+      // 道心教学对白」两处挡屏对白，第三处就顶破「教学弹窗 ≤2」的硬上限（`pace-audit` 实测 1–3 转红）。
+      // 2026-12-12 05:0x 改：原来一律 `!isFirstRun()`，等于把灰塔/钟塔的进塔对白从首局里**永久删掉**——
+      // 灰塔在第 6 进度（约第 10 分钟）、钟塔在第 14 进度，早越过那三分钟窗口，`pace-audit` 只量到第 2 层。
+      // 而这两段是设定（「这里烧过，烧的不是塔，是名字」/「钟塔是主塔的表」），第一次走的人最该听。
+      const introOk = !isFirstRun() || twHere.id !== 'rust';
+      if (introOk && twHere.enter && S[twHere.enter]) { playStory(twHere.enter); return; }
     }
 
     // 章节入口 + 关键剧情（2026-11-30 加练·叙事：全部改成「塔 + 塔内层号」派生）。
@@ -5789,6 +5792,12 @@
     // 锚点取钟塔第 4 层：那层的楼层取景本来就是钟楼（`bell`），说「满墙是钟」时背景对得上；
     // 第 7 层是钟塔唯一的货摊层（`M` 砖），挪过去就成了「台词说钟、画面是秤」。
     if (at('bell', 4) && !s.flags.bellCount) { s.flags.bellCount = true; seq.push('bellCount'); }
+    // 灰塔前五层没有秤（2026-12-12 05:0x）：数据实测灰塔塔内 1–5 层无 `M`，第一台秤在塔内 6——
+    // 连续五层零补给、零交代，第一次进塔的人会以为「这塔就这样」。而 12-11 台账里那条改法写的是
+    // 「打不动就下楼」，照抄会把人坑一次：出塔＝这座塔从门厅重来，塔里攒的金币和属性一并归位（见 5747 行那句）。
+    // 所以这句只说**往前**的事（第六层有秤），不建议回头。锚点取塔内 3 层「粮仓」：空仓充当画面，
+    // 也早于塔里第一场硬仗，不会等玩家把药喝光了才说。
+    if (at('ash', 3) && !s.flags.dryAsh) { s.flags.dryAsh = true; seq.push('dryAsh'); }
     // 断供预告（2026-11-30 打磨·文案与行为一致）：全图只有 8 层有秤（4/7/9/12/20/30/33/38），
     // 主塔最后一次补给在第 38 层，39–45 七层一间都没有，而 41（第三道锁）、45（第四道锁）正卡在里面。
     // 前三十层一直是「缺什么就回头补」，到这里突然断供，没人说过——第四条锁前带三成血就是这么来的。
@@ -5798,8 +5807,12 @@
       // 「最后一台秤在哪儿」必须现算（G-14 ⑮）：这一层自己也有一台秤（主塔内 14），
       // 而原句写死「最近的秤在下面两层」——精灵跟着人、站在秤边上把人往楼下指。
       const st = stallFloorInTower(s.floor);   // 这一句只说「最后一台秤在哪」，不挑货
+      // 上面还剩几台、最后一台在第几层：2026-12-12 05:2x 起由地图现算，不再由视图层断言「一台也没有」。
+      const up = D.stallFloors
+        .filter((f) => f > s.floor && D.towerOf(f).id === twHere.id)
+        .map((f) => D.floorNo(f));
       seq.push([S.drySupply[0],
-        ['精灵', View.drySupplyStallLine(st ? pos - st : null), 'tired'],
+        ['精灵', View.drySupplyStallLine(st ? pos - st : null, { count: up.length, last: up.length ? up[up.length - 1] : 0 }), 'tired'],
         S.drySupply[1]]);
     }
     // 主塔门厅：长明的「又见面了。这回你站在主塔里头，脚底下就是那把锁」本来就是为这一屏写的。

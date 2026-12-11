@@ -2975,6 +2975,14 @@
           ["\u7CBE\u7075", "\u7B2C\u4E8C\u5EA7\u3002\u4E3B\u5854\u90A3\u8FB9\u53C8\u677E\u4E86\u534A\u5BF8\u3002", "calm"]
         ],
         clearAsh: ["\u7070\u5370\u843D\u5728\u53E6\u4E00\u53EA\u624B\u80CC\u4E0A\u3002\u4E24\u53EA\u624B\u73B0\u5728\u4E00\u6837\u8F7B\u3002"],
+        // ---------- 灰塔 · 塔内第 3 层「粮仓」：前五层没有秤，得先说一声 ----------
+        // 2026-12-12 05:0x：数据实测灰塔塔内 1–5 层无货摊（第一台秤在塔内 6），而此前全作零交代。
+        // 只说「往前第六层有」，**不写「下楼回去补」**——出塔会让这座塔从门厅重来、塔里攒的金币与属性一并归位，
+        // 「打不动就下楼」是条会把玩家坑一次的假建议（12-11 台账里那条改法就是这么写的）。
+        dryAsh: [
+          ["", "\u7CAE\u4ED3\u662F\u7A7A\u7684\u3002\u5899\u89D2\u5806\u7740\u4E00\u5C42\u7A7A\u9EBB\u888B\uFF0C\u6296\u4E00\u6296\uFF0C\u53EA\u5269\u7070\u843D\u4E0B\u6765\u3002"],
+          ["\u7CBE\u7075", "\u7070\u5854\u524D\u4E94\u5C42\u6CA1\u6709\u79E4\uFF0C\u7B2C\u516D\u5C42\u624D\u6446\u7B2C\u4E00\u53F0\u3002\u836F\u522B\u5728\u8FD9\u513F\u559D\u5149\u2014\u2014\u6491\u5230\u6709\u79E4\u7684\u5730\u65B9\uFF0C\u4EC0\u4E48\u90FD\u597D\u529E\u3002", "calm"]
+        ],
         towerBell: [
           ["", "\u7B2C\u4E09\u5EA7\u5854\u91CC\u5168\u662F\u949F\u3002\u5927\u7684\u3001\u5C0F\u7684\u3001\u505C\u5728\u540C\u4E00\u4E2A\u65F6\u523B\u7684\u3002"],
           ["\u7CBE\u7075", "\u949F\u5854\u662F\u4E3B\u5854\u7684\u8868\u3002\u4E3B\u5854\u8D70\u4E00\u683C\uFF0C\u8FD9\u91CC\u8D70\u4E00\u5708\u3002", "calm"],
@@ -5946,7 +5954,13 @@
           String(v == null ? "" : v).replace(/[<>&"'`]/g, "").replace(/\s+/g, " ").trim()
         ).slice(0, n || 10).join("").trim();
         const dailyEmpty = (label) => `\u4ECA\u5929\u8FD8\u6CA1\u8D70\u5B8C\u4E00\u5C40\u4ECA\u65E5\u4E00\u5854\u3002<br>${label} \u8FD9\u4E00\u5957\u96F6\u70B9\u5C31\u6362\u6389\u4E86\u3002`;
-        const drySupplyStallLine = (gap) => gap == null ? "\u518D\u5F80\u4E0A\uFF0C\u4E00\u76F4\u5230\u5854\u7684\u5C3D\u5934\uFF0C\u5C31\u518D\u6CA1\u6709\u79E4\u4E86\u3002" : gap <= 0 ? "\u8FD9\u4E00\u5C42\u8FD8\u6709\u6700\u540E\u4E00\u53F0\u79E4\u3002\u518D\u5F80\u4E0A\u4E00\u76F4\u5230\u5854\u7684\u5C3D\u5934\uFF0C\u4E00\u95F4\u4E5F\u6CA1\u6709\u4E86\u3002" : `\u6700\u8FD1\u7684\u4E00\u53F0\u79E4\u5728\u4E0B\u9762\u7B2C ${gap} \u5C42\u3002\u518D\u5F80\u4E0A\u4E00\u76F4\u5230\u5854\u7684\u5C3D\u5934\uFF0C\u4E00\u95F4\u4E5F\u6CA1\u6709\u4E86\u3002`;
+        const drySupplyStallLine = (gap, up) => {
+          const tail = up && up.count > 0 ? `\u5F80\u4E0A\u8FD8\u5269 ${up.count} \u53F0\uFF0C\u6700\u540E\u4E00\u53F0\u5728\u7B2C ${up.last} \u5C42\u2014\u2014\u8FC7\u4E86\u90A3\u513F\u5C31\u518D\u6CA1\u6709\u79E4\u4E86\u3002` : "\u518D\u5F80\u4E0A\u4E00\u76F4\u5230\u5854\u7684\u5C3D\u5934\uFF0C\u4E00\u53F0\u79E4\u4E5F\u6CA1\u6709\u3002";
+          if (gap == null) return "\u518D\u5F80\u4E0A\uFF0C\u79E4\u8D8A\u6765\u8D8A\u5C11\u3002" + tail;
+          if (gap > 0) return `\u6700\u8FD1\u7684\u4E00\u53F0\u79E4\u5728\u4E0B\u9762\u7B2C ${gap} \u5C42\u3002` + tail;
+          if (gap === 0) return "\u8FD9\u4E00\u5C42\u4E5F\u6709\u4E00\u53F0\u79E4\u3002" + tail;
+          return `\u4E0A\u9762\u7B2C ${-gap} \u5C42\u662F\u7B2C\u4E00\u53F0\u79E4\u3002` + tail;
+        };
         const NOTE_STALE = (n) => `\u540D\u5F55\u91CC\u53E6\u6709 ${n} \u6761\u6311\u6218\u662F\u522B\u7684\u65E5\u5B50\u7684\u2014\u2014\u300C\u5168\u90E8\u300D\u6863\u8FD8\u770B\u5F97\u89C1\u3002`;
         const WORLD_WHY = "\u8BB0\u4E0B\u65F6\u8FD8\u6CA1\u6709\u4E16\u754C\u6233";
         const NOTE_WORLD = (n) => `\u53E6\u6709 ${n} \u6761${WORLD_WHY}\u7684\u65E7\u8BB0\u5F55\u2014\u2014\u53EA\u5217\u4E0D\u6392\uFF0C\u5206\u4E0D\u6E05\u662F\u8FD9\u4E00\u7248\u6570\u503C\u8FD8\u662F\u4E0A\u4E00\u7248\u6253\u7684\u3002`;
@@ -19381,7 +19395,8 @@
           if (!s.flags["towerEntered_" + twHere.id]) {
             s.flags["towerEntered_" + twHere.id] = true;
             Engine2.save();
-            if (!isFirstRun() && twHere.enter && S2[twHere.enter]) {
+            const introOk = !isFirstRun() || twHere.id !== "rust";
+            if (introOk && twHere.enter && S2[twHere.enter]) {
               playStory(twHere.enter);
               return;
             }
@@ -19407,12 +19422,17 @@
             s.flags.bellCount = true;
             seq.push("bellCount");
           }
+          if (at("ash", 3) && !s.flags.dryAsh) {
+            s.flags.dryAsh = true;
+            seq.push("dryAsh");
+          }
           if (at("main", 14) && !s.flags.drySupply) {
             s.flags.drySupply = true;
             const st = stallFloorInTower(s.floor);
+            const up = D.stallFloors.filter((f2) => f2 > s.floor && D.towerOf(f2).id === twHere.id).map((f2) => D.floorNo(f2));
             seq.push([
               S2.drySupply[0],
-              ["\u7CBE\u7075", View.drySupplyStallLine(st ? pos - st : null), "tired"],
+              ["\u7CBE\u7075", View.drySupplyStallLine(st ? pos - st : null, { count: up.length, last: up.length ? up[up.length - 1] : 0 }), "tired"],
               S2.drySupply[1]
             ]);
           }

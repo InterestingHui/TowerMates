@@ -3139,8 +3139,10 @@ ok(mainSrc.indexOf("searchParams.set('rival'") < 0, 'main.js 不许自己拼链�
   // 会被「台词不跨段复读」判据抓红，两份文案还必然漂）。这里钉两条，一前一后夹住这个病：
   ok(body.indexOf('又是') < 0 && body.indexOf('你来了') >= 0,
     '首屏开场不假设前情（不许「又是」，用两情形都成立的「你来了」）');
-  ok(/!isFirstRun\(\) && twHere\.enter/.test(mainForDoor),
-    '守前提：进塔对白仍只在二周目播——若改成首局也播，「又是你」才重新成立，届时这条要一起改');
+  // 2026-12-12 05:2x：门禁放宽成「首局只挡锈塔」（灰塔/钟塔的设定对白此前在首局被永久删掉）。
+  // 锈塔前提不变——首局仍不播，所以「你来了」那句不必改回去。这条钉改成守「锈塔那一支没变」。
+  ok(/const introOk = !isFirstRun\(\) \|\| twHere\.id !== 'rust'/.test(mainForDoor) && /if \(introOk && twHere\.enter/.test(mainForDoor),
+    '守前提：锈塔的进塔对白仍只在二周目播（「你来了」靠的就是这个前提）——放宽的只有灰塔/钟塔');
 }
 
 // 塔心石「放下」那一屏的灯不许无因变化（2026-11-27 加练·叙事）。
@@ -4507,7 +4509,9 @@ ok(mainSrc.indexOf("searchParams.set('rival'") < 0, 'main.js 不许自己拼链�
     `长明的幽灵屏都有挂载点（46 张图无 G 时须由楼层锚点接住；没人接的：${orphan.join('、') || '无'}）`);
   // ② 锚点块里不许再出现绝对层号（s.floor === 3 / === 12 …）——一律 at('<塔id>', <塔内层号>)
   const at = mainSrc2.indexOf('章节入口 + 关键剧情');
-  const block = at < 0 ? '' : mainSrc2.slice(at, at + 3200);
+  // 2026-12-12 05:2x：原来是写死的 3200 字窗口，锚点块里加两段注释就把 `main:20:core` 挤出了窗口
+  // ⇒ 判据报「锚点缺失」，可锚点明明在（同族：任何写死的跨度都会随注释增长失效）。放宽到 8000。
+  const block = at < 0 ? '' : mainSrc2.slice(at, at + 8000);
   ok(block.length > 0 && !/s\.floor === \d/.test(block), '剧情锚点按「塔 + 塔内层号」派生，不写绝对层号');
   // ③ 锚点表本身：每一屏都要落在真实存在的塔内层，且这一层在那一座塔里（不是别的塔的第 18 层）
   const ANCHORS = [
@@ -4940,14 +4944,47 @@ ok(/busyState: \(\) => \(\{ battle: battleBusy/.test(mainSrc),
   ok(stalls.every((a) => a.length > 0), '四座塔都有秤（stallFloorInTower 的 0 兜底不可达）');
 }
 
+// 灰塔前五层没有秤（2026-12-12 05:2x）：连续五层零补给、此前零交代。台账里那条改法写「打不动就下楼」——
+// 出塔＝这座塔从门厅重来、塔里攒的金币和属性一并归位，照抄会把人坑一次。下面几钉守：事实成立 + 不教回头 + 首局听得到。
+{
+  const ashT = GD.towers.find((t) => t.id === 'ash');
+  const ashNos = GD.stallFloors.filter((f) => GD.towerOf(f).id === 'ash').map((f) => GD.floorNo(f));
+  const firstAsh = ashNos.length ? Math.min.apply(null, ashNos) : 0;
+  ok(firstAsh === 6, `灰塔第一台秤在塔内第 ${firstAsh} 层（dryAsh 那句「第六层才摆第一台」必须与地图一致）`);
+  const ashFirst5 = ashT.floors.slice(0, 5).filter((f) => GD.floors[f].map.join('').indexOf('M') >= 0);
+  ok(ashFirst5.length === 0, `灰塔塔内 1–5 层确实没有货摊（实测 ${ashFirst5.length} 处；补了摊就要回来改那句）`);
+  ok(/at\('ash', 3\) && !s\.flags\.dryAsh/.test(mainSrc) && /seq\.push\('dryAsh'\)/.test(mainSrc),
+    'dryAsh 那一屏接在灰塔塔内第 3 层（粮仓）且每局只播一次');
+  ok(/dryAsh:\s*\[/.test(storySrcTop), 'story.js 里有 dryAsh 全文（文案不在 main.js 里凑）');
+  const dryAshBlock = (storySrcTop.match(/dryAsh:\s*\[[\s\S]*?\]/) || [''])[0];
+  ok(!/下楼|回去补|回头补/.test(dryAshBlock),
+    'dryAsh 不教「下楼回去补」——出塔会让这座塔从门厅重来，那是条坑人的建议');
+  // 进塔对白：原来一律 `!isFirstRun()` ⇒ 灰塔/钟塔的设定对白在首局被永久删掉。
+  // 前 3 分钟窗口只覆盖锈塔（`pace-audit` 只量到第 2 层），灰塔在 6 进度、钟塔在 14 进度。
+  ok(/!isFirstRun\(\) \|\| twHere\.id !== 'rust'/.test(mainSrc),
+    '进塔对白只在首局挡锈塔（灰塔/钟塔首局也该听到设定，否则那两屏等于永久删掉）');
+}
+
+
 // 断供预告（2026-12-01 13:4x · 变体1 诊断）：这一屏播在主塔第 14 层＝进度第 40 层，
 // 而**那一层自己也有一台秤**——原句写死「最近的秤在下面两层」，老者站在秤边上把人往楼下指。
 {
-  ok(/这一层还有最后一台秤/.test(V.drySupplyStallLine(0)), '层差 0 ＝ 这一层就是最后一台秤');
-  ok(/下面第 2 层/.test(V.drySupplyStallLine(2)), '层差 2 时报「下面第 2 层」');
+  ok(/这一层也有一台秤/.test(V.drySupplyStallLine(0, { count: 2, last: 20 })), '层差 0 ＝ 脚下就是一台秤');
+  ok(/下面第 2 层/.test(V.drySupplyStallLine(2, { count: 3, last: 19 })), '层差 2 时报「下面第 2 层」');
   ok(!/\d/.test(V.drySupplyStallLine(null)), '算不出落点时不许编层号（写死的数正是这次的病根）');
   ok(!/下面两层|在下面两层/.test(stripComments(storySrcTop)), 'story.js 的断供预告不再写死「下面两层」');
-  ok(/View\.drySupplyStallLine\(\s*st\s*\?/.test(mainSrc) && /stallFloorInTower\(s\.floor\)[\s\S]{0,200}View\.drySupplyStallLine/.test(mainSrc),
+  // 2026-12-12 05:2x：后半句「再往上一直到塔的尽头，一间也没有了」在 12-11「每台秤一张货单」之后是假话
+  // （主塔 8 台秤铺到塔内 3/4/10/11/15/18/19/20，塔内 14 层往上还有 4 台）⇒ 说话权交回地图。
+  const mT = GD.towers.find((t) => t.id === 'main');
+  const mIdx14 = mT.floors[13];
+  const mUp = GD.stallFloors.filter((f) => f > mIdx14 && GD.towerOf(f).id === 'main').map((f) => GD.floorNo(f));
+  ok(mUp.length > 0 && mUp[mUp.length - 1] === mT.floors.length,
+    `主塔塔内第 14 层往上确实还有 ${mUp.length} 台秤（末台塔内第 ${mUp[mUp.length - 1]} 层 / 共 ${mT.floors.length} 层）`);
+  const dsLine = V.drySupplyStallLine(3, { count: mUp.length, last: mUp[mUp.length - 1] });
+  ok(dsLine.indexOf(`还剩 ${mUp.length} 台`) >= 0 && dsLine.indexOf(`第 ${mUp[mUp.length - 1]} 层`) >= 0,
+    '断供预告按地图报「上面还剩几台、最后一台在第几层」（不再断言「一间也没有」）');
+  ok(!/一间也没有/.test(dsLine), '上面还有摊时不许说「一间也没有了」');
+  ok(/View\.drySupplyStallLine\(\s*st\s*\?/.test(mainSrc) && /stallFloorInTower\(s\.floor\)[\s\S]{0,400}View\.drySupplyStallLine/.test(mainSrc),
     '断供预告的落点由 stallFloorInTower 现算后交给 View.drySupplyStallLine（参数必须吃 st，不许另给常数）');
   // 尺子自身要有牙：站在一台秤的同一层复算，落点必须就是本层（层差 0）。
   // 层号从地图现算（主塔第一台摊的进度号），不再锚死某层的布局。

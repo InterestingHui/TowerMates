@@ -19,7 +19,7 @@ const project = new ci.Project({
     const result = await ci.upload({
       project,
       version: VERSION,
-      desc: '微信端补转发出口：右上角转发带本局挑战码（朋友点开直接收下）+ 挑战码热启动落地；小游戏里「复制挑战链接」不再拼假域名',
+      desc: '灰塔前五层没有秤、第六层才有秤——补一屏交代；主塔 14 层那句「再往上就没有秤了」改成按地图报剩余台数；灰塔/钟塔进塔对白首局也播',
       // ignoreUploadUnusedFiles:false —— 默认会把「代码没直接引用」的图片全裁掉
       // （CG/小人位图是运行时按字符串拼路径加载的，CI 分析不出来，裁掉就整包没图）
       setting: { es6: true, minify: true, ignoreUploadUnusedFiles: false },
