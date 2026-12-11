@@ -1195,7 +1195,7 @@ let _bakedCur = null;
 // 版本号由 build.js 的 define 注入（require JSON 在小游戏打包里没生效过，别再走那条路）
 // 版本号直接写字面量：试过 require JSON / define 注入，前者在插件管线里不生效、
 // 后者被 esbuild 当成 '' 干掉。这个值要和 upload-game.js 的 version 手动对齐。
-const WX_VER = '0.5.0';
+const WX_VER = '0.5.1';
 globalThis.__TM_VER_MARK__ = 'TMVERMARK-' + WX_VER;
 let SCREENS = {};
 let SCENE_MAP = {};
@@ -2020,14 +2020,19 @@ function paintHud(ctx, w, h) {
     ctx.fillText(textOf('heroState') || '', hs.x, mid(hs));
   }
 
+  // HUD 数值优先读引擎状态：真机上 DOM 文本有时读不到（读空 ⇒ 血条显示 0/1、攻防金全空）。
+  // 引擎是唯一真源，DOM 文本只作兜底。
+  let stNow = null;
+  try { stNow = (g.Engine && g.Engine.state && g.Engine.state()) || null; } catch (e) {}
+
   // 血条：底槽 + 进度 + 数字
   const hp = R.hpBar;
   if (hp) {
     // H5 的 #hpText 是「10/10」这种串，#statHp 只是给脚本读的隐藏数字
     const hpTxt = String(textOf('hpText') || '');
     const mm2 = /(\d+)\s*\/\s*(\d+)/.exec(hpTxt);
-    const cur = mm2 ? Number(mm2[1]) : (Number(textOf('statHp') || 0) || 0);
-    const max = Math.max(1, mm2 ? Number(mm2[2]) : cur || 1);
+    const cur = stNow ? (stNow.hp | 0) : (mm2 ? Number(mm2[1]) : (Number(textOf('statHp') || 0) || 0));
+    const max = Math.max(1, stNow ? (stNow.maxHp | 0) : (mm2 ? Number(mm2[2]) : cur || 1));
     const ratio = Math.max(0, Math.min(1, cur / max));
     ctx.fillStyle = 'rgba(255,255,255,0.08)';
     _roundRect(ctx, hp.x, hp.y, hp.w, hp.h, hp.h / 2); ctx.fill();
@@ -2040,6 +2045,17 @@ function paintHud(ctx, w, h) {
   }
 
   // 四个数值 + 两把钥匙：都按拍下来的矩形居中补
+  const stVal = (id) => {
+    if (stNow) {
+      if (id === 'statAtk') return String(stNow.atk);
+      if (id === 'statDef') return String(stNow.def);
+      if (id === 'statGold') return String(stNow.gold);
+      if (id === 'statLv') return 'Lv.' + (stNow.level || 1);
+      if (id === 'keyY') return String((stNow.keys && stNow.keys.y) || 0);
+      if (id === 'keyR') return String((stNow.keys && stNow.keys.r) || 0);
+    }
+    return String(textOf(id) || '');
+  };
   const stats = [
     ['statAtk', '#f0c088'], ['statDef', '#a8bdd8'], ['statGold', '#e8c46a'], ['statLv', '#c9b6e0'],
     ['keyY', '#e8c46a'], ['keyR', '#e06a6a'],
@@ -2048,7 +2064,7 @@ function paintHud(ctx, w, h) {
   for (const [id, color] of stats) {
     const r = R[id];
     if (!r) continue;
-    const t = textOf(id);
+    const t = stVal(id);
     if (!t) continue;
     ctx.fillStyle = color;
     ctx.font = id === 'statLv' ? '10.5px sans-serif' : '12.5px sans-serif';
@@ -2087,6 +2103,7 @@ function paintErrorBadge(ctx, w) {
   ctx.textAlign = 'left';
 }
 
+globalThis.__TM_PAINT__ = () => paintGameFrame();
 function paintGameFrame() {
   const g2 = shim.gameScreen();
   const w = g2.w, h = g2.h;

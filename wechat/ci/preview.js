@@ -13,8 +13,8 @@ const project = new ci.Project({
   try {
     const result = await ci.preview({
       project,
-      version: '0.5.0',
-      desc: '修点格偏移（棋盘矩形回填 shim，点远处整段寻路）',
+      version: '0.5.1',
+      desc: 'HUD 数值改读引擎（修血条 0/1、攻防金全空）+ 按新 UI 重烘',
       // ignoreUploadUnusedFiles:false —— 默认会把「代码没直接引用」的图片全裁掉
       // （CG/小人位图是运行时按字符串拼路径加载的，CI 分析不出来，裁掉就整包没图）
       setting: { es6: true, minify: true, ignoreUploadUnusedFiles: false },
