@@ -4337,6 +4337,24 @@
     const f = D.stallInTower(floor, need);
     return f == null || f < 0 ? 0 : D.floorNo(f);
   }
+  // 断供预告那一屏的三句合成（2026-12-12 07:0x）：真路径（`at('main', 14)` 锚点）与截图探针
+  // （`__tm.dryWarnScript`）共用这一份——06:0x 那条待办就是「三句合成从未上镜」，而 shot.html
+  // 当时只 `playStory('drySupply')`（静态两行），中间那句现算行的折行与字数只能靠数汉字估。
+  // 三段数据全在 `D` 里现算：回补落点（`stallFloorInTower`，答的是「回哪台秤补」不是「最近的那台」）、
+  // 往上还剩几台与末台层号（`stallFloors` 过滤 + `floorNo`）。视图层只负责措辞（`View.dryWarnLines`）。
+  function dryWarnScript(st) {
+    const s2 = st || Engine.state();
+    if (!s2) return [];
+    const pos = D.floorNo(s2.floor);
+    const back = stallFloorInTower(s2.floor);   // 这一句只说「回哪台秤补」，不挑货
+    const tw = D.towerOf(s2.floor);
+    const up = D.stallFloors
+      .filter((f) => f > s2.floor && D.towerOf(f).id === tw.id)
+      .map((f) => D.floorNo(f));
+    return View.dryWarnLines(S.drySupply[0], S.drySupply[1],
+      back ? pos - back : null,
+      { count: up.length, last: up.length ? up[up.length - 1] : 0 });
+  }
   // HUD 🛡 那一格该说什么（2026-12-04 02:xx）：title 与「点一下念出来」共用这一处，
   // 免得两处各算一遍「还剩几次 / 承伤几成」（同 2026-12-03 战备罗盘丢处理的教训：
   // 同一句话写两份，改一处就分裂）。`brief` 是提示条那版——那一行放不下「摊位在第几层」。
@@ -5806,17 +5824,7 @@
     // 锚点取主塔第 14 层（层名就叫「长明」，说话人在场），在第三道锁的前一层；15 层已有 candle3，不挤一起。
     if (at('main', 14) && !s.flags.drySupply) {
       s.flags.drySupply = true;
-      // 「回哪台秤补」必须现算（G-14 ⑮）：11-30 那版这一屏自己也有秤（主塔内 14），而原句写死
-      // 「最近的秤在下面两层」——精灵跟着人、站在秤边上把人往楼下指。现役地图塔内 14 没有秤
-      // （最近的在 11 与 15），所以 `stallFloorInTower` 答的是**往下回补**的落点，视图层据此限定措辞。
-      const st = stallFloorInTower(s.floor);   // 这一句只说「回哪台秤补」，不挑货
-      // 上面还剩几台、最后一台在第几层：2026-12-12 05:2x 起由地图现算，不再由视图层断言「一台也没有」。
-      const up = D.stallFloors
-        .filter((f) => f > s.floor && D.towerOf(f).id === twHere.id)
-        .map((f) => D.floorNo(f));
-      seq.push([S.drySupply[0],
-        ['精灵', View.drySupplyStallLine(st ? pos - st : null, { count: up.length, last: up.length ? up[up.length - 1] : 0 }), 'tired'],
-        S.drySupply[1]]);
+      seq.push(...dryWarnScript(s));
     }
     // 主塔门厅：长明的「又见面了。这回你站在主塔里头，脚底下就是那把锁」本来就是为这一屏写的。
     if (at('main', 1) && !s.flags.candle1) { s.flags.candle1 = true; seq.push('candle1'); }
@@ -7746,6 +7754,9 @@
     redraw: () => { const st = Engine.state(); if (st) Renderer.drawSafe(st); },
     typingInfo: () => (typing ? { key: typing.key, idx: typing.idx, floor: typing.floor, inmap: typing.inmap, bid: typing.sceneBid, lines: typing.lines.length } : null),
     playStory, showEnd, openShop, openCodex, openBoard, openCfg, closeCfg, openTabPanel,
+    // 断供预告的三句合成（截图/探针用，2026-12-12 07:0x）：与 `at('main', 14)` 锚点同一份实现。
+    // 探针只许「取这一份」再播，不许在 tools 里照抄三行——照抄的副本改文案时必然分叉。
+    dryWarnScript: (st) => dryWarnScript(st),
     showFloorCard, showEndingChoice, completeEnding, setChoiceFocus, openHeart, chooseHeart, setHeartFocus, openVow, chooseVow, openEvent, chooseEvent, openGate, jumpTo: (i) => doJump(i), Meta,
     // 塔群（headless 探针用）：openTower 传 {fresh:true} 即新局选塔页，
     // pickTower 等同玩家点卡片（新局模式会顺手打开那座塔的立誓页）。

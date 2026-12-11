@@ -196,6 +196,16 @@
     if (gap === 0) return '这一层就有秤。' + tail;
     return `上面第 ${-gap} 层是第一台秤。` + tail;
   };
+  // 断供预告这一屏的**三句合成**（2026-12-12 07:0x）：开场 / 现算 / 收尾的顺序只写在这里，
+  // 真路径（main.js 锚点）与截图探针（`__tm.dryWarnScript`）共用同一份。
+  // 为什么需要它：05:0x–06:0x 两轮都在改这一屏的措辞，而 `shot.html?scene=drywarn` 当时只
+  // `playStory('drySupply')`（静态两行），**中间那句现算行从未上镜**——折行与字数只能靠数汉字估。
+  // 说话人固定精灵：跟队、指路是他的本职（长明只管账，这一屏讲的是路）。
+  const dryWarnLines = (open, close, gap, up) => ([
+    open,
+    ['精灵', drySupplyStallLine(gap, up), 'tired'],
+    close,
+  ]);
   // 「今日」档把别的日子的挑战行筛掉时，得说清它们去了哪：一行字，不新增档位、不新增可点项。
   const NOTE_STALE = (n) => `名录里另有 ${n} 条挑战是别的日子的——「全部」档还看得见。`;
   // 世界戳（2026-12-04）：`fs` 记的是层号刻度（46），`w` 记的是数值世界。
@@ -1843,7 +1853,7 @@
 
   return {
     hpInt, hpLeft,
-    boardModel, shopModel, codexModel, marginLine, lossModel, CODEX_CHARS, drySupplyStallLine, replacedNote,
+    boardModel, shopModel, codexModel, marginLine, lossModel, CODEX_CHARS, drySupplyStallLine, dryWarnLines, replacedNote,
     rivalLink, shareBaseOk, withoutRival, rivalFromSearch, RIVAL_CAP, capRivals, dedupeRivals, replacedBy, personKey,
     altarModel, echoModel, eventModel, shortfallText, healPctNote,
     endScoreModel, emberDetailModel, emberDetailHtml, winBrief, deathBrief, hpLine, HP_TIGHT, briefModel, hintSweep, HINT_TTL,

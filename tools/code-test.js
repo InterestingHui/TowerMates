@@ -4995,8 +4995,8 @@ ok(/busyState: \(\) => \(\{ battle: battleBusy/.test(mainSrc),
   const dsStory = ((storySrcTop.match(/drySupply:\s*\[[\s\S]*?\]\s*,/) || [''])[0]);
   ok(dsStory.length > 0 && !/没有秤|一间也没有|再没有/.test(dsStory),
     'story.js 的断供开场只说方向/后果，不许写死「就没有秤了」（主塔 14 往上还有 4 台）');
-  ok(/View\.drySupplyStallLine\(\s*st\s*\?/.test(mainSrc) && /stallFloorInTower\(s\.floor\)[\s\S]{0,400}View\.drySupplyStallLine/.test(mainSrc),
-    '断供预告的落点由 stallFloorInTower 现算后交给 View.drySupplyStallLine（参数必须吃 st，不许另给常数）');
+  ok(/View\.dryWarnLines\(/.test(mainSrc) && /stallFloorInTower\(s2\.floor\)[\s\S]{0,600}View\.dryWarnLines/.test(mainSrc),
+    '断供预告的落点由 stallFloorInTower 现算后交给视图层（参数必须现算，不许另给常数）');
   // 尺子自身要有牙：站在一台秤的同一层复算，落点必须就是本层（层差 0）。
   // 层号从地图现算（主塔第一台摊的进度号），不再锚死某层的布局。
   const stallIdx = GD.stallFloors.filter((f) => GD.towerOf(f).main)[0];
@@ -5007,6 +5007,24 @@ ok(/busyState: \(\) => \(\{ battle: battleBusy/.test(mainSrc),
   const tgt0 = below0.length ? below0[below0.length - 1] : inT0[0];
   ok(GD.floorNo(T0) - GD.floorNo(tgt0) === 0,
     '站在有秤的那层复算，落点必须就是本层（层差 0 ⇒ 预告说「这一层」）');
+  // 三句合成收口（2026-12-12 07:0x · 06:0x 那条待办）：这一屏的顺序原先只长在 main.js 的锚点里，
+  // `shot.html?scene=drywarn` 播的是静态两行 ⇒ **中间那句现算行从未上镜**。合成搬进 `View.dryWarnLines`，
+  // 真路径与探针共用一份；下面这几条把「三句、顺序、谁说话、零台秤才说没有」钉在纯函数上。
+  const dL = V.dryWarnLines('OPEN', 'CLOSE', 3, { count: 4, last: 20 });
+  ok(dL.length === 3, '断供预告合成正好三句（开场 / 现算 / 收尾）');
+  ok(dL[0] === 'OPEN' && dL[2] === 'CLOSE', '开场与收尾原样透传（不在这里重写文案）');
+  ok(dL[1][0] === '精灵' && dL[1][2] === 'tired', '中间那句归精灵、情绪 tired（说话人不许飘）');
+  ok(dL[1][1].indexOf('要回头补，下面第 3 层就有秤。') === 0
+    && dL[1][1].indexOf('往上还剩 4 台，最后一台在第 20 层') > 0,
+    '中间那句＝回补落点 + 上面还剩几台/末台层号（两截都在，顺序不许反）');
+  ok(V.dryWarnLines('O', 'C', null, { count: 0, last: 0 })[1][1].indexOf('一台秤也没有') > 0,
+    '只有真的零台秤时才说「一台也没有」（上面还有摊时说了就是假话）');
+  ok(!/seq\.push\(\[S\.drySupply\[0\]/.test(mainSrc) && /seq\.push\(\.\.\.dryWarnScript\(s\)\)/.test(mainSrc),
+    'main.js 的锚点只许走 dryWarnScript（手写三行字面量＝第二份实现）');
+  ok(/window\.__tm = \{[\s\S]{0,900}dryWarnScript/.test(mainSrc),
+    '合成函数暴露给截图探针（__tm.dryWarnScript）——探针取同一份，不许照抄三行');
+  ok(/T\.dryWarnScript/.test(readSrc('tools/shot.html')),
+    'drywarn 场景确实从 __tm 取合成（否则这一屏的现算行又只剩静态两行）');
 }
 
 // openShop 在空局（Engine.state() === null）不许抛（2026-12-01 待办收口）：

@@ -687,8 +687,18 @@
         T.playStory('bellCount');
         await wait(600);
       } else if (scene === 'drywarn') {
-        // 同上：断供预告停在第 1 句，验「长明有脸、背景是长明那一层」
-        T.playStory('drySupply');
+        // 断供预告的三句合成（2026-12-12 07:0x）：此前这里只 `playStory('drySupply')`——静态两行，
+        // 而这一屏真正要说的话是**中间那句现算行**（往上还剩几台 / 回哪台秤补），它从未上镜，
+        // 05:0x–06:0x 两轮改措辞的折行与字数只能靠数汉字估。
+        // 取 main 的同一个合成函数（`__tm.dryWarnScript`，与 `at('main', 14)` 锚点同一份实现），
+        // 只播第 2 句——拍到的就是那句现算行本身，同时也替它量字数与折行。
+        const sw = T.dryWarnScript ? T.dryWarnScript() : null;
+        q2push('drywarn=' + (sw && sw.length === 3 ? 'n3' : 'BAD:' + (sw ? sw.length : 'MISSING'))
+          + ' open=' + (sw && sw[0] ? 'y' : 'n')
+          + ' mid=' + (sw && sw[1] && sw[1][1] ? sw[1][1].length + 'chars' : 'MISSING')
+          + ' | ' + (sw && sw[1] ? sw[1][1] : ''));
+        if (sw && sw[1]) T.playStory([sw[1]]);
+        else T.playStory('drySupply');
         await wait(600);
       } else if (scene === 'floorcard') {
         // 楼层卡（2026-11-30 用户报障「进入第二章时章节标题有遮挡」）：

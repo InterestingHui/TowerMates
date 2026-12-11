@@ -5965,6 +5965,11 @@
           if (gap === 0) return "\u8FD9\u4E00\u5C42\u5C31\u6709\u79E4\u3002" + tail;
           return `\u4E0A\u9762\u7B2C ${-gap} \u5C42\u662F\u7B2C\u4E00\u53F0\u79E4\u3002` + tail;
         };
+        const dryWarnLines = (open, close, gap, up) => [
+          open,
+          ["\u7CBE\u7075", drySupplyStallLine(gap, up), "tired"],
+          close
+        ];
         const NOTE_STALE = (n) => `\u540D\u5F55\u91CC\u53E6\u6709 ${n} \u6761\u6311\u6218\u662F\u522B\u7684\u65E5\u5B50\u7684\u2014\u2014\u300C\u5168\u90E8\u300D\u6863\u8FD8\u770B\u5F97\u89C1\u3002`;
         const WORLD_WHY = "\u8BB0\u4E0B\u65F6\u8FD8\u6CA1\u6709\u4E16\u754C\u6233";
         const NOTE_WORLD = (n) => `\u53E6\u6709 ${n} \u6761${WORLD_WHY}\u7684\u65E7\u8BB0\u5F55\u2014\u2014\u53EA\u5217\u4E0D\u6392\uFF0C\u5206\u4E0D\u6E05\u662F\u8FD9\u4E00\u7248\u6570\u503C\u8FD8\u662F\u4E0A\u4E00\u7248\u6253\u7684\u3002`;
@@ -7057,6 +7062,7 @@
           lossModel,
           CODEX_CHARS,
           drySupplyStallLine,
+          dryWarnLines,
           replacedNote,
           rivalLink,
           shareBaseOk,
@@ -18173,6 +18179,20 @@
           const f = D.stallInTower(floor, need);
           return f == null || f < 0 ? 0 : D.floorNo(f);
         }
+        function dryWarnScript(st) {
+          const s2 = st || Engine2.state();
+          if (!s2) return [];
+          const pos = D.floorNo(s2.floor);
+          const back = stallFloorInTower(s2.floor);
+          const tw = D.towerOf(s2.floor);
+          const up = D.stallFloors.filter((f) => f > s2.floor && D.towerOf(f).id === tw.id).map((f) => D.floorNo(f));
+          return View.dryWarnLines(
+            S2.drySupply[0],
+            S2.drySupply[1],
+            back ? pos - back : null,
+            { count: up.length, last: up.length ? up[up.length - 1] : 0 }
+          );
+        }
         function blockSay(s, brief) {
           const left = Engine2.blockLeft();
           if (left <= 0) return "\u672C\u5C42\u683C\u6321\u5DF2\u7528\u5B8C\uFF08\u8FDB\u4E0B\u4E00\u5C42\u6062\u590D\uFF09";
@@ -19432,13 +19452,7 @@
           }
           if (at("main", 14) && !s.flags.drySupply) {
             s.flags.drySupply = true;
-            const st = stallFloorInTower(s.floor);
-            const up = D.stallFloors.filter((f2) => f2 > s.floor && D.towerOf(f2).id === twHere.id).map((f2) => D.floorNo(f2));
-            seq.push([
-              S2.drySupply[0],
-              ["\u7CBE\u7075", View.drySupplyStallLine(st ? pos - st : null, { count: up.length, last: up.length ? up[up.length - 1] : 0 }), "tired"],
-              S2.drySupply[1]
-            ]);
+            seq.push(...dryWarnScript(s));
           }
           if (at("main", 1) && !s.flags.candle1) {
             s.flags.candle1 = true;
@@ -21177,6 +21191,9 @@
           openCfg,
           closeCfg,
           openTabPanel,
+          // 断供预告的三句合成（截图/探针用，2026-12-12 07:0x）：与 `at('main', 14)` 锚点同一份实现。
+          // 探针只许「取这一份」再播，不许在 tools 里照抄三行——照抄的副本改文案时必然分叉。
+          dryWarnScript: (st) => dryWarnScript(st),
           showFloorCard,
           showEndingChoice,
           completeEnding,

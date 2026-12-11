@@ -186,6 +186,10 @@ if (!process.argv.includes('--no-shot')) {
           // 一直按错方向（撞墙），拍出来是空棋盘；而体积闸门（>8KB）照绿。加了这条，
           // 「这一屏拍的是不是战前面板」才第一次被问到。
           prep: 'prepOverlay', prep4: 'prepOverlay',
+          // 2026-12-12 07:0x：`drywarn` 起先只播静态两行，而这一屏真正要说的话是中间那句现算行；
+          // 场景改成从 `__tm.dryWarnScript()` 取合成、停在第 2 句 ⇒ 断言「拍的是对白框」，
+          // 免得哪天它又退回一张空棋盘（体积闸门只量体积，证明不了拍对了）。
+          drywarn: 'dialogOverlay',
         };
         for (const [scene, ov] of Object.entries(EXPECT)) {
           const p = spawnSync(chrome, [
