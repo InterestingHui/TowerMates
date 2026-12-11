@@ -5963,6 +5963,39 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
     `最高一刀（${tiers[tiers.length - 1]}）留在全塔最高血（${hpMax}）之下——顶档是留给真硬茬的，不是全塔的天花板`);
 }
 
+// 12-11 19:0x：叙事里「一次 +N 攻」是玩家换算「还差几点＝买几次＝多少金」的**乘数** ⇒ 必须从货架现算。
+// 16:0x 抓到三处写死「+2 攻」（story.js 卡关条掌柜/精灵两句 + main.js 破防那条系统日志），
+// 而 D.shop 的 `atk` 自 v0.1 起就是 +1：差 6 点时玩家按「3 次」记、实际要买 6 次（主塔 196 金/次）。
+// 判据写成「真填一遍再比」，不是「占位符在不在」——占位符写对但 main.js 传错值（传成 def 步长）时，
+// 字符串钉照样全绿（这是 16:0x 那条「两份实现相等 ≠ 对」的同族）。
+{
+  const vm = require('vm'), fsx = require('fs'), pth = require('path');
+  const w = {};
+  vm.runInNewContext(fsx.readFileSync(pth.join(__dirname, '..', 'js', 'data.js'), 'utf8'), { window: w });
+  vm.runInNewContext(fsx.readFileSync(pth.join(__dirname, '..', 'js', 'story.js'), 'utf8'), { window: w });
+  const RD = w.GAME_DATA || {}, RS = w.STORY || {};
+  const atkRow = (RD.shop || []).find((x) => x.id === 'atk') || {};
+  const step = atkRow.atk;
+  ok(typeof step === 'number' && step > 0, `货架力量训练有攻步长（现读 ${step}；没有步长这条闸门就量空了）`);
+  // 与 main.js sayHint 里的 fill 同一条正则，变量取货架真值
+  const fill = (t, vars) => String(t).replace(/\{(\w+)\}/g, (m, k) => (vars && vars[k] != null ? vars[k] : m));
+  const vars = { monster: '刻痕兽', need: 31, atk: 25, gap: 6, stall: 3, atkStep: step };
+  const lines = ['stuckDef', 'stuckDefTower'].map((k) => fill(((RS.keyHints || {})[k] || [[0, '']])[0][1] || '', vars));
+  ok(lines.every((t) => t.indexOf(`+${step} 攻`) >= 0),
+    `卡关条两句填完都说「+${step} 攻」（填出来：${lines.map((t) => (/\+\d+\s*攻/.exec(t) || ['(无)'])[0]).join(' / ')}）`);
+  ok(lines.every((t) => t.indexOf('{atkStep}') < 0), '两句填完不留未替换的 {atkStep}（main.js 漏传会当场现形）');
+  // 全量兜底：任何一段 keyHint 都不许再写死「+N 攻」
+  const allHints = [];
+  Object.keys(RS.keyHints || {}).forEach((k) => (RS.keyHints[k] || []).forEach((row) => allHints.push(String(row[1] || ''))));
+  ok(!allHints.some((t) => /[+＋]\s*\d+\s*攻/.test(t)), '没有任何 keyHint 写死「+N 攻」（步长只有货架一个来源）');
+  ok(/\+\$\{shopStep\('atk'/.test(mainSrc) && !/旧秤能换 \+2 攻/.test(mainSrc),
+    'main.js 破防日志的攻步长走 shopStep(\'atk\')，不是字面 +2');
+  // 接线也得守：模板有 `{atkStep}`、fill 也能填，但 showStuck 的 vars 里少一项 ⇒ 屏上出现字面 `{atkStep}`
+  // （占位符原样漏给玩家）。出现次数 2＝定义 + vars 各一处，少一处这条就红。
+  ok((mainSrc.match(/atkStep/g) || []).length >= 2,
+    `main.js 里 atkStep 有定义也有接线（现 ${(mainSrc.match(/atkStep/g) || []).length} 处，少一处＝卡关条漏字面占位符）`);
+}
+
 console.log(`挑战码 / 触控 / 桥接 / 视图模型单测：${pass} 项通过${bad ? `，${bad} 项失败` : ''}`);
 
 process.exit(bad ? 1 : 0);

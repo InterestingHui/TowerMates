@@ -1742,6 +1742,27 @@
         }
         w.__tm.say([['烛', '塔顶后面**露出一段窄梯**——往上还有一层。镇上从来没人说过。', 'firm']], { autoMs: 0 });
         await wait(400);
+      } else if (scene === 'stuckdef') {
+        // 破防卡关那一句（12-11 19:0x）：`stuck` 场景永远拍到的是「还没学格挡」那条旁支
+        // （`blockTip` 为真 ⇒ showStuck 走的是「学格挡」那句话），`stuckDef` 正句从来没上过镜。
+        // 与 `stuck` 只差一个前提：已经学过格挡 ⇒ blockTip 为假 ⇒ 走 sayHint('stuckDef')。
+        // 这张图要证的事：这句 4 小句的长文案在 430 宽里读得清，且「一次 +N 攻」的 N 是货架现算值。
+        await startRun();
+        await wait(200);
+        const _vsD = d.querySelector('#vowCards .vow-card[data-vow="none"]');
+        if (_vsD) _vsD.click();
+        await wait(260);
+        for (let i = 0; i < 10; i++) {
+          d.getElementById('dialogOverlay').dispatchEvent(new MouseEvent('click', { bubbles: true }));
+          await wait(50);
+        }
+        const sd = E.state();
+        sd.floor = 2; sd.x = 5; sd.y = 9;
+        sd.atk = 11; sd.def = 13; sd.hp = 1450; sd.maxHp = 1450;
+        sd.flags.hasBlock = true;              // 已学格挡 ⇒ 不走「学格挡」那条旁支
+        T.refreshHud();
+        w.__tm.showStuck({ name: '墨妖', def: 16 }, { reason: '攻击力不足，无法破防', damage: null }, E.state());
+        await wait(300);
       } else if (scene === 'stuck') {
         // 卡关指引：第 3 层攻击不够打不过墨妖时，顶栏钉住「还差多少攻击」
         await startRun();

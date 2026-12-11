@@ -1540,6 +1540,15 @@
     scheduleHint();
   }
 
+  // 货架步长单源（12-11 19:0x）：叙事里教玩家算钱的「一次 +N 攻 / +N 防」必须从 `D.shop` 现算。
+  // 16:0x 抓到三处写死「+2 攻」而货架自 v0.1 起就是 +1 —— 差 6 点时玩家按「3 次」记、实际 6 次，
+  // 正踩第一条公理（自己能算出来）。做成函数而不是常量：`D` 首次载入后才就位，常量会读到空。
+  function shopStep(id, fallback) {
+    const row = ((D && D.shop) || []).find((x) => x.id === id);
+    const v = row && row[id];
+    return typeof v === 'number' && v > 0 ? v : fallback;
+  }
+
   function sayHint(key, vars) {
     const script = S.keyHints && S.keyHints[key];
     if (!script) return;
@@ -2068,11 +2077,14 @@
     // 「防御加 N 点就够」得说得出要花多少钱——护甲 2026-12-02 从 60 涨到 140 之后，
     // 差 6 点＝3 次＝540 金（旧价 240），兜里 300 金的玩家照着买会买不起（07:0x 打磨留的账）。
     // 点数向上取整到「买得成的整数次」：差 5 点也只能 +2/+2/+2，报 5 会让玩家以为买到 5 就够。
-    const defStep = ((D.shop.find((x) => x.id === 'def')) || {}).def || 2;
+    const defStep = shopStep('def', 2);
+    // 攻击步长同理：卡关条那句「一次 +N 攻」是玩家换算「还差几点＝买几次＝多少钱」的乘数，
+    // 写死一个数就是第二份抄件（见 shopStep 上方的账）。
+    const atkStep = shopStep('atk', 1);
     const defGapRaw = defNeed ? defNeed.to - defNeed.from : 0;
     const defGap = defGapRaw ? Math.ceil(defGapRaw / defStep) * defStep : 0;
     const defCost = defGap ? Engine.trainCost('def', defGap / defStep) : 0;
-    const vars = { need, atk: s.atk, gap, dmg: View.hpInt(pred.damage || 0), hp: View.hpInt(s.hp),
+    const vars = { need, atk: s.atk, gap, atkStep, dmg: View.hpInt(pred.damage || 0), hp: View.hpInt(s.hp),
       monster: m.name,
       // 矮塔台词里的「回第几层的旧秤」——写死「第 2 层」会把玩家指到一层空屋（见 stallFloorInTower）
       stall: stallFloorInTower(s.floor),
@@ -4142,7 +4154,7 @@
       // 破不了防时给出可操作的数字：还差几点攻击、去哪儿补
       if (pred.reason === '攻击力不足，无法破防') {
         log(inTower
-          ? `破防要攻击 ≥ ${m.def + 1}（当前 ${s.atk}，还差 ${m.def + 1 - s.atk}）：第 ${stallFloorInTower(s.floor)} 层那台旧秤能换 +2 攻；钱不够就先清没打的怪、捡全药水。`
+          ? `破防要攻击 ≥ ${m.def + 1}（当前 ${s.atk}，还差 ${m.def + 1 - s.atk}）：第 ${stallFloorInTower(s.floor)} 层那台旧秤能换 +${shopStep('atk', 1)} 攻；钱不够就先清没打的怪、捡全药水。`
           : `破防要攻击 ≥ ${m.def + 1}（当前 ${s.atk}，还差 ${m.def + 1 - s.atk}）：去这一层/第 ${nearestShopFloor(s.floor)} 层的货摊买力量训练，或先拿遗物。`, 'warn');
       }
       // 关键：把「差多少 + 去哪儿补」钉在顶栏，别让提示一闪而过、看着像卡死

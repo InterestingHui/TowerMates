@@ -3180,7 +3180,9 @@
           // 「顶栏那面镜子」是 UI 位置描述，但这是掌柜在教用法（功能性提示），位置词可以留；把「照过」删掉。
           codex: [["\u638C\u67DC", "\u955C\u5B50\u4F60\u62FF\u597D\u4E86\u3002\u9876\u680F\u90A3\u9762\u955C\u5B50\u70B9\u4E00\u4E0B\u5C31\u5F00\u2014\u2014**\u6BCF\u53EA\u602A\u7684\u9884\u8BA1\u4F24\u5BB3**\u90FD\u8BB0\u5728\u91CC\u5934\u3002\u522B\u518D\u9760\u731C\u7684\u3002", "calm"]],
           // 卡在同一只怪前面时，把「差多少 + 去哪儿补」说清楚，别让玩家以为游戏死机了
-          stuckDef: [["\u638C\u67DC", "\u7FFB\u4E0D\u52A8\u90A3\u4E00\u9875\uFF1F**{monster}**\u5403**\u653B\u51FB \u2265 {need}**\uFF0C\u4F60\u73B0\u5728\u53EA\u6709 **{atk}**\uFF0C\u8FD8\u5DEE **{gap} \u70B9**\u3002\u6211\u8FD9\u644A\u4E0A\u7684\u300C\u529B\u91CF\u8BAD\u7EC3\u300D\u4E00\u6B21 **+2 \u653B**\uFF0C\u91D1\u5E01\u591F\u5C31\u5148\u4E70\u591F\uFF1B\u4E0D\u591F\u5C31\u5148\u6E05\u8FD9\u4E00\u5C42\u7684\u602A\u6512\u94B1\uFF0C\u522B\u786C\u649E\u3002", "calm"]],
+          // 2026-12-11 19:0x：那句「一次 +2 攻」是写死的抄件（货架自 v0.1 起就是 +1）⇒ 改 `{atkStep}` 现算，
+          // 由 main.js 的 shopStep('atk') 从 D.shop 取值。步长是玩家算钱用的乘数，不许在任何文案里留第二份。
+          stuckDef: [["\u638C\u67DC", "\u7FFB\u4E0D\u52A8\u90A3\u4E00\u9875\uFF1F**{monster}**\u5403**\u653B\u51FB \u2265 {need}**\uFF0C\u4F60\u73B0\u5728\u53EA\u6709 **{atk}**\uFF0C\u8FD8\u5DEE **{gap} \u70B9**\u3002\u6211\u8FD9\u644A\u4E0A\u7684\u300C\u529B\u91CF\u8BAD\u7EC3\u300D\u4E00\u6B21 **+{atkStep} \u653B**\uFF0C\u91D1\u5E01\u591F\u5C31\u5148\u4E70\u591F\uFF1B\u4E0D\u591F\u5C31\u5148\u6E05\u8FD9\u4E00\u5C42\u7684\u602A\u6512\u94B1\uFF0C\u522B\u786C\u649E\u3002", "calm"]],
           // 2026-12-02：护甲涨到 140 之后，「加 N 点就够」可能是一句空头支票——差 6 点＝3 次＝540 金，
           // 兜里 300 金的人照着买会买不起。所以补一句总价（`{defCost}` 由 Engine.trainCost 现算，
           // 与货架同一条价格链：阶梯 / 区域物价 / 让价 / 遗物 / 誓言全在内，不在这里二次估算）。
@@ -3190,7 +3192,7 @@
           // 所以这里能说的有三条路，且都在塔里走得通：旧秤上花钱（攻/防/药）、往下层清没打的怪、
           // 退到门厅踩塔门出去（代价是这座塔从头再来）。
           // 说话人换精灵——他跟着你进塔，不需要摆摊也说得上话。
-          stuckDefTower: [["\u7CBE\u7075", "**{monster}**\u5403**\u653B\u51FB \u2265 {need}**\uFF0C\u4F60\u624D **{atk}**\uFF0C\u5DEE **{gap} \u70B9**\u3002\u7B2C **{stall}** \u5C42\u90A3\u53F0**\u65E7\u79E4**\u53EA\u8BA4\u91D1\u5E01\u2014\u2014\u80FD\u6362 **+2 \u653B**\uFF1B\u94B1\u4E0D\u591F\u5C31\u5148\u5F80\u4E0B\u6E05\u6CA1\u6253\u7684\u602A\u3002\u771F\u60F3\u8D70\uFF0C\u9000\u5230\u95E8\u5385\u8E29\u56DE\u5854\u95E8\uFF08\u8FD9\u5EA7\u5854\u4ECE\u5934\u518D\u6765\uFF09\u3002", "calm"]],
+          stuckDefTower: [["\u7CBE\u7075", "**{monster}**\u5403**\u653B\u51FB \u2265 {need}**\uFF0C\u4F60\u624D **{atk}**\uFF0C\u5DEE **{gap} \u70B9**\u3002\u7B2C **{stall}** \u5C42\u90A3\u53F0**\u65E7\u79E4**\u53EA\u8BA4\u91D1\u5E01\u2014\u2014\u80FD\u6362 **+{atkStep} \u653B**\uFF1B\u94B1\u4E0D\u591F\u5C31\u5148\u5F80\u4E0B\u6E05\u6CA1\u6253\u7684\u602A\u3002\u771F\u60F3\u8D70\uFF0C\u9000\u5230\u95E8\u5385\u8E29\u56DE\u5854\u95E8\uFF08\u8FD9\u5EA7\u5854\u4ECE\u5934\u518D\u6765\uFF09\u3002", "calm"]],
           stuckHpTower: [["\u7CBE\u7075", "\u8FD9\u4E00\u6218 **{rounds} \u56DE\u5408**\u8981\u6389 **{dmg}** \u8840\uFF0C\u4F60\u53EA\u6709 **{hp}**\u3002\u836F\u6C34\u8FD8\u7559\u5728\u4E0B\u9762\u7684\u8BDD\u5148\u56DE\u53BB\u6361\uFF1B\u7B2C **{stall}** \u5C42\u65E7\u79E4\u4E0A\u8FD8\u6709**\u62A4\u7532\u5F3A\u5316**\uFF0C\u9632\u5FA1\u518D\u52A0 **{defGap} \u70B9**\u5C31\u625B\u5F97\u4F4F\uFF08\u7EA6 **{defCost}** \u91D1\uFF09\u3002", "hard"]]
         },
         // ---------- 章末回响：四章各一句，出现在结算卡顶 ----------
@@ -15426,6 +15428,11 @@
           hintQueue.push({ script, autoMs, cue: opts && opts.cue || "\u70B9\u51FB\u6536\u8D77 \xB7 \u7A0D\u540E\u81EA\u52A8\u5173\u95ED", at: Date.now() });
           scheduleHint();
         }
+        function shopStep(id, fallback) {
+          const row = (D && D.shop || []).find((x) => x.id === id);
+          const v = row && row[id];
+          return typeof v === "number" && v > 0 ? v : fallback;
+        }
         function sayHint(key, vars) {
           const script = S2.keyHints && S2.keyHints[key];
           if (!script) return;
@@ -15841,7 +15848,8 @@
             const allowPer = Math.floor(s.hp / Math.max(1, pred.rounds - 1));
             if (pred.per > allowPer) defNeed = { from: s.def, to: s.def + (pred.per - allowPer), per: pred.per, allowPer };
           }
-          const defStep = (D.shop.find((x) => x.id === "def") || {}).def || 2;
+          const defStep = shopStep("def", 2);
+          const atkStep = shopStep("atk", 1);
           const defGapRaw = defNeed ? defNeed.to - defNeed.from : 0;
           const defGap = defGapRaw ? Math.ceil(defGapRaw / defStep) * defStep : 0;
           const defCost = defGap ? Engine2.trainCost("def", defGap / defStep) : 0;
@@ -15849,6 +15857,7 @@
             need,
             atk: s.atk,
             gap,
+            atkStep,
             dmg: View.hpInt(pred.damage || 0),
             hp: View.hpInt(s.hp),
             monster: m.name,
@@ -17521,7 +17530,7 @@
               log(`\u6253\u4E0D\u8FC7${m.name}\uFF1A${pred.reason}`, "warn");
             }
             if (pred.reason === "\u653B\u51FB\u529B\u4E0D\u8DB3\uFF0C\u65E0\u6CD5\u7834\u9632") {
-              log(inTower ? `\u7834\u9632\u8981\u653B\u51FB \u2265 ${m.def + 1}\uFF08\u5F53\u524D ${s.atk}\uFF0C\u8FD8\u5DEE ${m.def + 1 - s.atk}\uFF09\uFF1A\u7B2C ${stallFloorInTower(s.floor)} \u5C42\u90A3\u53F0\u65E7\u79E4\u80FD\u6362 +2 \u653B\uFF1B\u94B1\u4E0D\u591F\u5C31\u5148\u6E05\u6CA1\u6253\u7684\u602A\u3001\u6361\u5168\u836F\u6C34\u3002` : `\u7834\u9632\u8981\u653B\u51FB \u2265 ${m.def + 1}\uFF08\u5F53\u524D ${s.atk}\uFF0C\u8FD8\u5DEE ${m.def + 1 - s.atk}\uFF09\uFF1A\u53BB\u8FD9\u4E00\u5C42/\u7B2C ${nearestShopFloor(s.floor)} \u5C42\u7684\u8D27\u644A\u4E70\u529B\u91CF\u8BAD\u7EC3\uFF0C\u6216\u5148\u62FF\u9057\u7269\u3002`, "warn");
+              log(inTower ? `\u7834\u9632\u8981\u653B\u51FB \u2265 ${m.def + 1}\uFF08\u5F53\u524D ${s.atk}\uFF0C\u8FD8\u5DEE ${m.def + 1 - s.atk}\uFF09\uFF1A\u7B2C ${stallFloorInTower(s.floor)} \u5C42\u90A3\u53F0\u65E7\u79E4\u80FD\u6362 +${shopStep("atk", 1)} \u653B\uFF1B\u94B1\u4E0D\u591F\u5C31\u5148\u6E05\u6CA1\u6253\u7684\u602A\u3001\u6361\u5168\u836F\u6C34\u3002` : `\u7834\u9632\u8981\u653B\u51FB \u2265 ${m.def + 1}\uFF08\u5F53\u524D ${s.atk}\uFF0C\u8FD8\u5DEE ${m.def + 1 - s.atk}\uFF09\uFF1A\u53BB\u8FD9\u4E00\u5C42/\u7B2C ${nearestShopFloor(s.floor)} \u5C42\u7684\u8D27\u644A\u4E70\u529B\u91CF\u8BAD\u7EC3\uFF0C\u6216\u5148\u62FF\u9057\u7269\u3002`, "warn");
             }
             showStuck(m, pred, s);
             return;
