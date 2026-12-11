@@ -17,6 +17,9 @@
 - 小数值：升级 +1 攻／每 2 级 +1 防／**每级 +3 生命**；宝石 +2、剑盾 +1、药水随时能喝（满血也能喝、能买）。
 - **血无上限（12-11 用户拍板「取消血量上限，血可无限叠加」）**：`maxHp` 只剩「血条参考值」——不封顶、不跟随 hp（跟随会让百分比回血成正反馈）；换塔血随身带走；「生命上限 ±N」一律改「生命 ±N」（`effect` 键统一 `hp`）。所有"以血为尺"的面板判据用当前 hp，不用 maxHp。副作用：药水总量按有上限设计，无上限后终局血 ~4300（原 178），难度基准失效，收口方向待定。动数先跑 `sim` + `route-audit`。
 - 数值单源 `js/data.js`：誓约 `D.vows.<id>`、守誓之盾 `D.relics.ward.takeMul`（0.88，引擎/预估/sim 同读）；货架分级用 `D.floorNo(f)` 不是 `f+1`。
+- **每台秤一张货单（12-11 起，旧的「只增不减 + minFloor 一刀切」作废）**：`D.stallGoods['塔id:塔内层号']` + 招牌 `D.stallSign` + 拼法 `D.stallKeyOf(fi)`；`engine.shopStock` 与 `sim.shopStock` 同读一份，过滤仍过 minFloor + 矮塔白名单（现 9 样，不含 rkey/heartshard）。**「按最近摊指路」一律传 need**（`D.stallInTower(fi, 'atk'|'def'|'tactic'|'blockbook')`）——各摊货不同，不传就会说「第 N 层摊上有护甲」而那里没护甲；`blockSourceInTower` 已改按货单判，不再读 main 标记。闸门 check.js 量五件事：每摊有货单 / 同塔不重复 / 写错 id 或超 minFloor 报红 / 每件货至少上过一架 / 罗盘与盾谱必须同摊。
+- 升级反馈：`Renderer.levelUpFx(tx,ty,{lv,rows})` 画布绘卡（HTML 与小游戏同一套，3.8 秒、停留≈3 秒）；`addFloat(..., life)` 第 6 参可延长寿命（属性类飘字 2000ms）。卡底色要 0.96 近实底 + 金边发光，0.92 在暗塔里读不出层次。
+- **叠层封顶由效果推（12-12）**：`D.relicLayerMax(id)`（`1 − 步长×层 ≤ 下限`，带 1e-9 哨兵）＝盾 5 / 账本 3 / 其余 0（不封顶），**不许另立 `cap` 常量**；叠满的不进 `altarChoices`、`pickRelic` 点名也拒；卡面 `View.altarModel().tag` 单点出整行（`已 2/3 层`）。⚠ 现役 46 层地图 `X` 只有 1 处（无名塔 10 层）、`O/S/K` 各 1 ⇒ 12-11「遗物可叠加」玩家一局拿不到第二层，规则等于没有入口（待办：classic-import 源 JSON 每塔补 1–2 处 X，配 sim + route-audit 重测）。
 - **步长/价格类文案一律现算**：`main.js` 的 `shopStep(id, fallback)` 从 `D.shop` 取（攻 1 / 防 1），叙事里禁写死「+N 攻」——12-11 抓到三处写死 +2（货架 +1），玩家钱算错一倍；`code-test` 已钉「填完必须等于货架值」+「任何 keyHint 不许字面 +N 攻」。
 - `sim --vow=` 不能当难度对比（路线不同）⇒ 锁路线。**钥匙账（12-08 精简后）**：全图黄钥 186/红 13 对黄门 235/红门 25——门含大量可绕支路门+商店兜底，钥匙不必 ≥ 门；check 判据 keys≥doors×0.5。**换塔=钥匙重置（engine 243/1592），每塔独立钥匙经济，塔内总量不必平。**裁剪工具 `tools/trim-keys.js`（预演/--write）。红钥匙零余量的旧口径作废。
 - 隐藏门层（无名塔 19）：无 `u` 砖，打完 U 后 `engine.revealCore` 在 `gate` 落点生成窄梯，`sim` 也认这条。「按砖找判据」先问这层有没有那种砖。
@@ -81,6 +84,8 @@
 - **变异测试复原用 `cp` 备份，禁 `git checkout -- <file>`**（12-11 19:0x 踩到）：变异前把文件拷到临时目录、改完从备份复原；`git checkout --` 会把**自己未提交的改动**一起回退（两文件被打回 HEAD，全绿变 4 红才发现）。它只对「已提交内容」安全。
 - 改 md 行内代码用 Edit（别用 `node -e`/双引号，反引号会被 bash 替换）；同一 try 两条 `JSON.parse` 互相顶掉；跨模块数据契约不能只用字符串存在性断言（`wxwire` 四钉全绿而行为全错）。
 - 主角识别：怪＝族色环，Boss＝红环，玩家＝脚下虚线金环 + 残影（`trail-check.js` 45px）。
+- **承伤与血一律整数（12-11 20:5x）**：`applyTakeMuls` 末尾 `Math.max(0, Math.round(v))`——盾/誓约/难度算完统一取整；连击 ×1.7 曾算出 20.4 承伤 → 血留 0.4、HUD `Math.round` 显示 0、存档抹成 0 且 `over:false` ⇒ 0 血尸体满塔走、还能打零伤怪。配套：`sanitizeSave` 里 `hp<=0 ⇒ over=true`（折戟页由 continueGame 补），`fight()` 入口 `hp<=0` 直接 refuse。**别再让 hp 落小数**（`sim` 的承伤也同步取整，否则两套数轴）。
+- **盾「感觉没生效」先查怪是不是白打 0 伤**：`FLOOR_DEF_REF` 的 atk 下限只在锈塔生效，钟塔/无名塔怪 atk 仍停在旧曲线（≤80 / ≤122）而玩家 def 已 76–155 ⇒ 后半段过半层「零伤怪 ≥ 一半」，0×0.88 还是 0。这是**未修的既有问题**，动它要连钥匙/路线一起重排。
 
 ## 六 遗留 / 待办
 - `shot.html` 四个战前面板场景探针仍红（tangle/threat/stuck/vm）+ `scene-check` 两项（intro1/2 无暖光、小怪三档可辨 3/4）⇒ 见 `PROGRESS.md` 2026-12-08 段。
