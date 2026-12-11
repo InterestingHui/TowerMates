@@ -49,6 +49,9 @@ const getJSON = (u) => new Promise((res, rej) => {
 // 每类：源目录 / 目标目录 / 输出格式 / 最大宽度
 const JOBS = {
   minions: { dir: 'minions', out: 'assets/minions', mime: 'image/png', maxW: 96 },
+  // Boss 棋盘图标（2026-12-11 补进 JOBS）：此前这 7 张 png 是手工转的，
+  // 换图时没人记得重转，小游戏一直拿旧图——assets-ext.js 有映射但 JOBS 没有任务。
+  bosses: { dir: 'bosses', out: 'assets/bosses', mime: 'image/png', maxW: 192 },
   // 立绘体积大（10 张 ~1.8MB），放主包会把 4MB 撑破 ⇒ 单独一个「界面」分包，开对白时才用
   portraits: { dir: 'portraits', out: 'pkg/ui', mime: 'image/png', maxW: 280, subpkg: 'ui' },
   cg: { dir: 'cg', out: 'pkg', mime: 'image/jpeg', maxW: 800, quality: 0.58, split: true },

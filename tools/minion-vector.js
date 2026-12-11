@@ -103,6 +103,16 @@ const M = {
     + 'thin wisps of light trailing off the bottom, three tiny light motes drifting beside it, '
     + 'hovering above the ground, not touching the ground, '
     + 'it is a ball of light, not a person, not a creature, no body, no arms, no legs, no face, no eyes, no hood'],
+  // 2026-12-03/04 新增的两只（加防石像 / 连击兽）：像素化那一轮才第一次有位图，
+  // 2026-12-11 撤像素风时要补回非像素画法，沿用谓词最简原则——一形一母题。
+  // '{' 锈壳（solid，堆防到零伤）：蹲坐的石头小像，无腿、双臂抱胸，唯一活的是两条窄眼缝。
+  '{': ['构', 'a squat stone idol, a small carved boulder sitting low on the ground, wide square shoulders, '
+    + 'a flat impassive carved face with two narrow glowing slits, thick blocky arms crossed over its chest, '
+    + 'cracked pale grey stone with dark seams, no legs, sitting still like a shrine marker'],
+  // '=' 碑犬（double 连击，deep）：铁石拼的低身猎犬，头是块碑——宽体、前爪叉开、无尾。
+  '=': ['兽', 'a tomb hound, a heavy low-slung four-legged hound built from dark iron and stone, '
+    + 'a long rectangular head like a gravestone, bared fangs, a wide barrel chest, an iron collar with rivets, '
+    + 'standing wide and low with the front paws planted apart, no tail'],
 };
 
 // ---------- 第一轮 25 只里画偏的 8 只（2026-12-01 复盘）----------
