@@ -28,7 +28,7 @@
 ═══ 并行占用表（多会话必读 · 见手册【多会话并行协议】）═══
 | 会话 | 认领事项 | 时间 | 涉及文件 |
 |---|---|---|---|
-| 自动@12-12 08:1x | [已收·全力·单轮~65 分钟·两端已发] **加练 游戏性（产物落地）+ 加练 社交**：①棋盘体量档切点「个数三分位→血量区间对数三等分」（进度23 的 10/40/60 血同档＝差 6 倍却同身板；全塔 24/44 层同档极差≥1.4×）⇒ 均值 2.05×→1.59×、最差 6.00×→4.29×，`TIER_*` 八表与档位映射一格未动；②榜面板「复制挑战链接」在 APK/小游戏上是假承诺（点下去得到一串码、说明行还教「点开就收下」）⇒ `View.boardShareMode/copyLabel/boardHintText` 一处判据、按钮字与说明行同源；③`ui-test` 文案钉改按分支判（1 红→0）。`code-test` 1560→**1568**（三刀变异验红）/ `check` ✓ / `ui-test` 0 红。变体 2 校准（阶段不变）。 | 09:2x | js/{render,view,main}.js / tools/{code-test,ui-test}.js / PROGRESS.md（**未碰** `applications.yaml`、assets、android 源码、`tools/{shot,ui-check}.html`） |
+| 自动@12-12 08:1x | [已收·全力·单轮~65 分钟·两端已发] **加练 游戏性（产物落地）+ 加练 社交**：①棋盘体量档切点「个数三分位→血量区间对数三等分」（进度23 的 10/40/60 血同档＝差 6 倍却同身板；全塔 24/44 层同档极差≥1.4×）⇒ 均值 2.05×→1.59×、最差 6.00×→4.29×，`TIER_*` 八表与档位映射一格未动；②榜面板「复制挑战链接」在 **APK** 上是假承诺（点下去得到一串码、说明行还教「点开就收下」；小游戏榜面板是画布手绘、没有这颗按钮，出口是右上转发）⇒ `View.boardShareMode/copyLabel/boardHintText` 一处判据、按钮字与说明行同源；③`ui-test` 文案钉改按分支判（1 红→0）。`code-test` 1560→**1568**（三刀变异验红）/ `check` ✓ / `ui-test` 0 红。变体 2 校准（阶段不变）。 | 09:2x | js/{render,view,main}.js / tools/{code-test,ui-test}.js / PROGRESS.md（**未碰** `applications.yaml`、assets、android 源码、`tools/{shot,ui-check}.html`） |
 | 自动@12-12 07:0x | [已收·全力·~35 分钟·两端已发] **变体 3 收敛 + 加练 美术焦点B**：①**断供预告三句合成收口**（06:0x 留的量具缺口——场景只播静态两行，中间那句现算行从未上镜）⇒ `View.dryWarnLines(open,close,gap,up)` 纯函数（三句顺序/说话人/接法单源）+ `main.js` 抽 `dryWarnScript(st)`（锚点 8 行→`seq.push(...)`）+ `__tm.dryWarnScript` 供探针取同一份 + shot 场景改播第 2 句（读数 `mid=49chars`）+ regress EXPECT 加 `drywarn: dialogOverlay`。②收敛三步：近三轮无超阶段；G-14 十七条复核成立；半成品收尾 1 件。③加练美术焦点B：430 实拍 49 字折 3 行不裁、不带边，不加粗不缩字号（附理由）。`code-test` 1552→**1560**；`regress` EXIT=0（75 图 + 全闸门）；`ui-test` 0 红。两端：APK 15.35MB `45f2c17e33`（同源 ✓）/ 小游戏 **0.5.34** UPLOAD_OK。**同轮第 2 段**：变体 6 节奏审计 `PACEGATE-ALLPASS` 14/14（3 分钟档只数到锈塔，灰塔两块新屏落在 4–8 分钟 ⇒ 10 分钟档 +2 知识点，不破 15，不需要减法）。 | 07:1x | js/{view,main}.js / tools/{code-test.js,shot.html,regress.js} / publish/** / index.html / version.json / wechat/wxgame/{version.json,bundle.js,src/_gen-ver.js} / dist / PROGRESS.md（**未碰** `applications.yaml`、`tools/ui-check.html`、assets、android 源码） |
 | 自动@12-12 06:0x | [已收·全力·~10 分钟·两端已发] **变体4 自检（六面审计）+ 加练 叙事**：断供预告同一屏自相矛盾 —— ①`S.drySupply[0]`「再往上，就没有秤了」vs 同屏现算「往上还剩 4 台」⇒ 改「秤就到头了」，数目只许现算句说；②`drySupplyStallLine` 的「最近的一台秤在下面第 3 层」是假话（`gap` 来自「当前层及以下最近」的 `stallFloorInTower`，而塔内 15 层就有秤）⇒ 改「要回头补，下面第 N 层就有秤」；③两处过期注释（story 94–97 / main 5801–5808 的旧 8 台秤实测）更正。`code-test` 1550→**1552**。六面审计其余五面正结论，留 3 条待办（drywarn 场景拍不到三句合成 / landRival 战斗中强开榜 / **断供前提已不成立**）。两端：APK 15.35MB `f393f6a387`（同源 ✓）/ 小游戏 **0.5.33** UPLOAD_OK。push 仍被 `198.18.0.64:443` 掐（ahead 23）。 | 06:4x | js/{story,view,main}.js / tools/code-test.js / wechat/wxgame/version.json / wechat/wxgame/bundle.js / wechat/wxgame/src/_gen-ver.js / wechat/ci/upload-game.js / publish/** / index.html / version.json / dist / PROGRESS.md（**未碰** `applications.yaml`（12-08 静止）、`tools/{shot,ui-check}.html`、assets、android 源码） |
 | 自动@12-12 05:0x | [已收·全力·~75 分钟·两端已发] **灰塔补给交代 + 两处「秤」的假话**：①`dryAsh` 新屏（灰塔塔内 3 层粮仓，精灵「灰塔前五层没有秤，第六层才摆第一台」，锚点每局一次）——台账原改法「打不动就下楼」是坑人的（出塔＝这座塔从门厅重来）；②主塔 14 层「再往上一直到塔的尽头，一间也没有了」在 12-11 每台秤一张货单之后是假话（往上还有 4 台，末台塔内 20）⇒ `View.drySupplyStallLine(gap,{count,last})` 按地图现算；③首局进塔对白只挡锈塔（灰塔/钟塔首局也该听到设定）。`code-test` 1541→**1550**（九钉，两刀变异验红）+ 修「剧情锚点表」写死 3200 字窗口挤爆 core 锚点。`regress` EXIT=0（75 张 + 质量闸门全过）。两端：APK 15.35MB `8a7b94f140`（同源 ✓）/ 小游戏 **0.5.32** UPLOAD_OK。push 仍被 `198.18.0.64:443` 掐（ahead 19）。 | 05:1x | js/{story,main,view}.js / tools/code-test.js / wechat/wxgame/{version.json,bundle.js,src/_gen-ver.js} / wechat/ci/upload-game.js / publish/** / index.html / version.json / dist / PROGRESS.md（**未碰** `applications.yaml`（12-08 静止）、`tools/{shot,ui-check}.html`、assets、android 源码） |
@@ -8548,7 +8548,7 @@ APK 本轮修好；小游戏仍**零分享出口**（`shareAppMessage` 全目录
 - **一条留给下轮的判断**：`dryAsh` 与灰塔进塔对白相隔两层（3 层 vs 1 层）——同一座塔里两次挡屏，等真人试玩数据出来再看要不要合并；现在合并会丢掉「进塔讲这是什么塔」这一层，且两条都还没被真人看过。**判定＝时机未到**（条件：有 3 名以上首局玩家的落点记录）。
 - 零改动、零部署；commit 只带台账。
 
-## 12-12 08:1x 自动轮（**全力** · 单轮 ~65 分钟 · 两端待发 · commit 见下）
+## 12-12 08:1x 自动轮（**全力** · 单轮 ~20 分钟 · 两端已发：APK 15.36MB `d03b4b5653` / 小游戏 **0.5.36** · commit 见下）
 
 - **判定**：`js/` 最新 07:05（67 分钟前）、`index.html` 07:12、tracked 只有 `applications.yaml`（12-08 静止，零交集）⇒ 全力。
 - **主活（加练 游戏性 的产物落地）：棋盘体量档的切点从「个数三分位」改成「血量区间对数三等分」**。
@@ -8561,9 +8561,11 @@ APK 本轮修好；小游戏仍**零分享出口**（`shareAppMessage` 全目录
     `TIER_*` 八张值表与档位映射**一格未动**（`tier` 仍是 0/1/2），只动切点 ⇒ 观感变化＝谁站进哪一档。
   - 闸门：`code-test` 1560→**1562**（①只查 `tierCuts` 那一小段源码：必须 `Math.pow(hi/lo,1/3)` 且**不许出现 `Math.floor`**——那是个数三分位的指纹；②2/4/6/8 切在 3.17/5.04；③**新钉「同档血量极差 ≤4.5×」**，按层遍历全部 46 层，最差 4.29×@进度46、均值 1.59×，旧切法 6.00× 当场红）。
 - **加练 社交（四向 美术→社交）：榜面板「把这一局发出去」的文案比实现多活了一层。**
-  - 真发现（玩家可见 · 两端命中）：`shareBaseOk` 12-11 就判出「APK 的 localhost / 小游戏的假宿主发不了链接」、
+  - 真发现（玩家可见 · **APK 端**）：`shareBaseOk` 12-11 就判出「APK 的 localhost / 小游戏的假宿主发不了链接」、
     复制分支 12-12 02:0x 已改发码，**但按钮字与说明行没跟**——APK 上仍写「复制挑战链接」，
-    点下去得到的是一串码；下面那行还教「把链接发给朋友，他点开就收下」。恰恰是玩家最多的两个宿主。
+    点下去得到的是一串码；下面那行还教「把链接发给朋友，他点开就收下」。
+    小游戏同判否，但它的榜面板是**画布手绘**（`paintBoardScreen` 不画这行、也没有这颗按钮），
+    所以玩家可见的只有 APK 一端 —— 记账时别把「逻辑上也判否」说成「玩家也看到」。
   - 改：`View.boardShareMode(href)`（= `shareBaseOk`，一处判据）+ `View.copyLabel(mode)` + `View.boardHintText(mode)`；
     `main.js` 开榜时按钮字与说明行都从这三个函数取（各判一次迟早说岔）。句子尾巴抽成一处 `tail`，两种说法只差前半句。
   - 闸门：`code-test` 再加 6 条（正式域⇒link / localhost 与 `towermates.wxgame`⇒code / 两种按钮字 / 只能发码的宿主**不许**说「点开就收下」/ 能发链接的仍留「收到码也一样」兜底 / `main.js` 至少两处走同一处判据）。两刀变异各验红。
@@ -8571,7 +8573,11 @@ APK 本轮修好；小游戏仍**零分享出口**（`shareAppMessage` 全目录
 - **变体 2 校准**（距 12-11 22:5x）：阶段仍是「**三端一致性收口**」，排序不动（触屏可读性 > 死量具/假断言 > 数值 > 新内容）。
   只补一句：本轮把「棋盘可读性」从量具面搬到了体验面（体量档切点第一次有数据支撑，不再是设计口径之争）。
 - **打磨**（改的维度＝玩法反馈/可读性）：发现 3 处 / 修 3 处 / 留待办 1 处。
-  ①（P1）同档两只差 6 倍 ⇒ 对数切点；②（P1）APK/小游戏按钮字与行为不一致 ⇒ 文案跟分支走；③（P2）`ui-test` 文案钉过死 ⇒ 改按分支判。
+  ①（P1）同档两只差 6 倍 ⇒ 对数切点；②（P1）APK 按钮字与行为不一致 ⇒ 文案跟分支走；③（P2）`ui-test` 文案钉过死 ⇒ 改按分支判。
   留待办（中）：三档仍不够细分（K=4 的读数已在手：均值 1.21×、最差 2.86×；K=5：0.97×/2.42×）——加档要改 8 张值表 + 视觉复验，等产品口径。
 - **自审八项**：①回归＝`code-test` 1562 ✓ / `check` ✓ / `ui-test` 0 红 ✓（`sim` 不受影响：只动视觉切点，不动伤害与血）②边界＝单血层（19/35/40/41）仍退回中档；`hi<=lo` 显式返回 null（脏数据 0/负血不会 NaN）③逻辑六问＝切点比较仍是 `hp <= 刀`（同血必同档）；无 `return` 遗漏；按钮字只在开榜时写一次（不连点重复）；无定时器/监听新增（`flashBtn` 的 `_flashT` 原样）；无共享引用被当副本④残留＝无临时文件进仓（`.workbuddy/tier-*.js` 三个量脚本是本轮探针，未 add）⑤代码质量＝阈值只此一处；说明行尾巴单源；无空 catch；无未清理监听⑥上轮改动复核＝07:0x 的 `dryWarnScript` 仍在，`code-test` 里那三条钉全绿⑦文案与代码一致＝本轮主要就是修这一项（按钮字/说明行 vs 复制分支）⑧引导四问＝本轮无新增引导，体量档本就是「不教学的读法」，不需要谁来说。
-- **两端**：见下（APK / 小游戏）。push 仍被 `198.18.0.64:443` 掐。
+- **两端**：`sync-publish` build `d03b4b5653` → APK 15.36MB 同源 ✓；小游戏 **0.5.35 → 0.5.36**（`bundle.js` 1124KB，冒烟四段 OK）。
+  0.5.35 是 view.js 注释更正前的包 —— 为了「源码↔产物同源」把两端重打了一遍（注释不改变行为，但 `apk-sync-check` 比的是 build 戳）。
+- **一条记账更正（自查抓的）**：本轮先写成「APK/小游戏两端命中」，实际小游戏榜面板是**画布手绘**、根本不画这行也没有这颗按钮 ⇒
+  玩家可见的只有 APK。「逻辑上判否」不等于「玩家看得到」，这条说法已在正文与 `view.js` 注释里改准。
+- push 仍被 `198.18.0.64:443` 掐（ahead 29）。

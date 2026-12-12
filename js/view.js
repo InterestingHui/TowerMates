@@ -1790,8 +1790,10 @@
     } catch (e) { return ''; }
   }
   // 榜面板那一行「把这一局发出去」：**能不能给出一个对方打得开的链接，只有 shareBaseOk 一处判据**。
-  // 2026-12-12 抓到的病：APK（`https://localhost`）与小游戏（假宿主 `towermates.wxgame`）上
-  // 按钮仍写「复制挑战链接」、下面还在教「把链接发给朋友，他点开就收下」——点下去复制的是**码**。
+  // 2026-12-12 抓到的病：APK（`https://localhost`）上按钮仍写「复制挑战链接」、下面还在教
+  // 「把链接发给朋友，他点开就收下」——点下去复制的是**码**（玩家可见的就这一端；
+  // 小游戏的假宿主 `towermates.wxgame` 同判否，但它的榜面板是画布手绘、根本没有这颗按钮，
+  // 出口走右上转发 `wx.onShareAppMessage`）。
   // 文案对玩家是承诺，承诺必须跟着分支走（同一件事的两种说法都从这里出，不许各写一份）。
   function boardShareMode(href) { return shareBaseOk(href) ? 'link' : 'code'; }
   function copyLabel(mode) { return mode === 'link' ? '复制挑战链接' : '复制挑战码'; }
