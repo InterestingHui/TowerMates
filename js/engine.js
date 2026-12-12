@@ -860,6 +860,26 @@
     return { damage: dmg, raw: p.damage, per: p.per, rounds: p.rounds, out: p.out, blockScale: bs, zeal, tangled: !!tangle };
   }
 
+  // 「这一场会怎么打、扣多少血」的唯一决策点（2026-12-12）。
+  // 结算与战斗演出都读它：残血自动举盾、格挡用完退白打、缠斗会致死就退白打——
+  // 这些降级以前只有引擎知道，演出自己按「玩家点的那张卡」猜一遍，于是血条按一套数掉、
+  // 结算按另一套数扣，屏幕上就是「0 滴血，仗却打赢了」（用户 12-12 第二次报）。
+  // 只读状态、不写 flags：真正消耗格挡仍由 fight 在确认出战后落笔。
+  function fightPlan(ch, opt) {
+    if (!s) return null;
+    const canB = canBlock();
+    let mode = false;
+    if (opt && opt.block && canB) mode = (opt.block === 'all' && !blockSpreadActive()) ? 'all' : true;
+    let tangled = false;
+    if (!mode && opt && opt.tangle) {
+      const td = fightDamage(ch, false, true);
+      tangled = !!(td && td.damage !== null && s.hp > td.damage);
+    }
+    const fd = fightDamage(ch, mode, tangled);
+    if (!fd || fd.damage === null) return null;
+    return { block: mode, tangle: tangled, damage: fd.damage, detail: fd };
+  }
+
   // 缠斗的账：多挨多少血 / 换来多少经验。
   // 只在「这笔交易成立」时给数——四种情况不给：
   // ①对方打不到你（多挨一轮也不疼，那就成了白拿经验）；②这怪没经验（白挨）；
@@ -1240,8 +1260,11 @@
     return Math.max(1, peak);
   }
 
-  function predict(ch) {
-    return predictBase(ch);
+  // atFloor（可选）＝按**那一层**的怪物数值算，不是按玩家脚下的层。
+  // `walkReach` 要问「往下第 N 层挡着的这只怪打得过吗」，同一只字（比如 `t`）在每层被
+  // `D.monAt` 补成不同的血攻（见 monAt 的层初基准），拿脚下的层去算会得到一个假答案。
+  function predict(ch, atFloor) {
+    return predictBase(ch, false, atFloor);
   }
 
   // 怪物特性对「这场仗」的三条口径：坚固改破防线 / 魔攻改挨打线 / 连击改出手倍率。
@@ -1309,8 +1332,10 @@
   // 这四种属性决定「该加攻还是该加防」——魔塔数值解谜的核心
   // tangle=true 是「缠斗」视角：不急着收招，一个回合来回多磨一轮——
   // 多挨一轮（先攻怪也一样），换来这一战看得更清：经验翻倍（TANGLE_EXP）。
-  function predictBase(ch, tangle) {
-    const m = D.monAt(ch, s.floor);
+  function predictBase(ch, tangle, atFloor) {
+    // atFloor：按那一层的怪算（`walkReach` 问的是「下面第 N 层挡路的这只打得过吗」）。
+    // 其余调用方不传，仍然是脚下的层——行为一字不差。
+    const m = D.monAt(ch, atFloor == null ? s.floor : atFloor);
     if (!m || m.ghost) return null;
     const tr = m.trait || '';
     const edge = traitEdge(tr, s.atk, s.def, m.def);
@@ -2010,19 +2035,14 @@
     const m = D.monAt(ch, s.floor);
     if (!m || m.ghost) return { type: 'idle' };
     const p = predict(ch);
-    // 生死判定用「真实承伤」：誓约/锁环乘区都在内（铁壁 ×1.18 会比基础预判更疼），
-    // 残血换命：请求格挡、且挡完能活时放行（与 predictOpt 的口径一致）
-    // opt.block: true = 挡这一场｜'all' = 架盾（花掉一次格挡，本层此后每场都吃 0.85）
-    const canB = canBlock();
-    let mode = false;
-    if (opt && opt.block && canB) mode = (opt.block === 'all' && !blockSpreadActive()) ? 'all' : true;
-    const fdPlain = fightDamage(ch, false);
-    let allowed = !!(fdPlain && s.hp > fdPlain.damage);
-    if (!allowed && mode) {
-      const b = fightDamage(ch, mode);
-      allowed = !!(b && s.hp > b.damage);
-    }
-    if (!allowed) return { type: 'refuse', msg: p.reason || '无法战胜' };
+    // 生死判定与打法降级都走 fightPlan（与 main 的演出同一个源）：它给出的才是这一场真扣的数。
+    // 白打能活、所选打法更省，两者等价于 `s.hp > plan.damage`——原写法分开判两次，容易与演出分叉。
+    const plan = fightPlan(ch, opt);
+    if (!plan) return { type: 'refuse', msg: p.reason || '无法战胜' };
+    const mode = plan.block;
+    const blocked = !!mode;
+    const tangled = plan.tangle;
+    if (!(s.hp > plan.damage)) return { type: 'refuse', msg: p.reason || '无法战胜' };
 
     if (m.boss && !s.flags['boss_seen_' + ch]) {
       s.flags['boss_seen_' + ch] = true;
@@ -2030,23 +2050,16 @@
       return { type: 'story', story: m.story || 'boss', dx, dy, prediction: p };
     }
 
-    const blocked = !!mode;
-    // 缠斗与格挡互斥：挡下整场就不存在「多磨一轮」这回事，格挡优先。
+    // 缠斗与格挡互斥，已在 fightPlan 里定案（挡下整场就不存在「多磨一轮」）。
     // 缠斗按「缠之后」的口径判生死——多挨那一轮可能就是要命的那一轮，
     // 面板不会把它摆出来（tangleInfo 已经滤过），这里再兜一层：
     // 缠不起就退成白打，绝不因为按钮按错把人打死。
-    let tangled = false;
-    if (!blocked && opt && opt.tangle) {
-      const td = fightDamage(ch, false, true);
-      tangled = !!(td && td.damage !== null && s.hp > td.damage);
-    }
     if (blocked) {
       s.flags['block_n' + s.floor] = blockUsed() + 1;
       s.flags['block_f' + s.floor] = true;   // 老字段留着：旧工具与旧档都还认它
       if (mode === 'all') s.flags['guard_f' + s.floor] = true;   // 架盾：本层余下每场都算
     }
-    const fd = fightDamage(ch, mode, tangled);
-    const dmg = fd.damage;
+    const dmg = plan.damage;
     s.hp -= dmg;
     s.damageTaken = (s.damageTaken || 0) + dmg;   // 跨局漏斗/结算统计用；老档缺省按 0
     // 誓约/锁环乘区可能让真实承伤超出预判（如铁壁 ×1.18）：扣到 0 以下就是死，
@@ -2054,18 +2067,33 @@
     if (s.hp <= 0) {
       s.hp = 0;
       s.over = true;
+      // 死了就是这一局的终点：不清格、不前进、不给金币/经验/掉落/回血，也不再升级。
+      // 2026-12-12 用户第二次报「0 滴血却还完成战斗」——旧写法只置 over 就往下走，
+      // 于是同一帧里怪被打掉、人走到它的格子、金币经验照发，灯芯/灰烬环再把血从 0 抬回来：
+      // 屏幕上就是「血见底，仗却打赢了」。这里必须当场 return 一份「阵亡」结果。
+      const deadPick = !blocked ? (tangled ? 't' : 'n')
+        : (mode === 'all' ? 'g' : (opt && opt.auto ? 'f' : 'b'));
+      s.flags['tac_' + ch] = { p: deadPick, d: dmg };
       save();
       emit('dead', { name: m.name, damage: dmg });
+      return {
+        type: 'fight', dead: true, damage: dmg, raw: p.damage, blocked, tangled, rounds: p.rounds,
+        pick: deadPick,
+        guard: mode === 'all', guardOn: blockSpreadActive(),
+        gold: 0, exp: 0, heal: 0, levelUps: 0, riposte: 0,
+        monster: m, boss: !!m.boss, chapter: 0,
+        after: null, finalBoss: false, echo: null, tallyKey: false, tomeKey: false,
+      };
     }
     setTile(nx, ny, '.');
     moveTo(nx, ny);
     // 幸运金币可叠：一层 ×2、两层 ×3（加法，不是连乘 ×4——连乘会让后段的金币彻底失控）
     const goldMul = (vow() === 'greed' ? D.vows.greed.goldMul : 1) * (1 + relicCount('coin')) * (hasRing('ledger2') ? 1.15 : 1);
     // 金币掉落按塔缩放（2026-12-11）：与物价/药水同一 mul，跨塔的钱不通用（进塔清零）。
-    // rust ×1 / ash ×3 / bell ×8 / main ×14。塔内纵深加成（+0/+1/+2）已经在 m.gold 里
-    // （见 data.monAt 末尾），所以这里只乘这两个乘区，别再加一遍——加一遍就成了
-    // 图鉴写 2 金、实掉 4 金。
+    // rust ×1 / ash ×3 / bell ×8 / main ×14。
     const towerGoldMul = (D.towerOf(s.floor) || {}).mul || 1;
+    // 塔内纵深加成（+0/+1/+2）已经算进 m.gold（见 data.monAt 末尾），这儿不许再加一遍——
+    // 加一遍就成了图鉴 2 金、实掉 4 金，两处说法打架。
     const goldGain = Math.round(Math.round(m.gold * towerGoldMul) * goldMul);
     s.gold += goldGain;
     // 后半部盾谱的「格挡反击」：挡下的那场，被卸掉的伤的三成化为经验
@@ -2535,6 +2563,73 @@
     return null;
   }
 
+  // 「从脚下还能走到哪」——卡关指引指路前必须过的那一关（2026-12-12）。
+  // 病：锈塔第 3 层入口只剩 6 格可走，摊子在第 3 层的另一头、中间隔着挡路的那只怪，
+  // 台词却写着「第 3 层旧秤上还有护甲」——玩家入口都过不去，照着走只会再撞一次同一只怪。
+  // 判据不是「路上没有怪」（那样每座塔的秤几乎都算够不着：秤总在怪的后面），而是
+  // **这条路上挡着的怪，现在都打得过**——正好把「卡住你的那只」当墙：它打不过，
+  // 于是它后面的秤一律算够不着，这才是不说谎的那条线。
+  // 换层只许**往下**：楼上是「还没过去」的那一边，把玩家往上指正是这次要治的病。
+  // 返回 Map<地图下标, Set<'x,y'>>——只覆盖现在这一步真能走到的层。
+  function walkReach() {
+    const out = new Map();
+    if (!s || s.over || s.won) return out;
+    const winCache = {};           // 同一层同一只怪在一份可达图里只用预测一次
+    const canWin = (ch, fi) => {
+      const k = fi + ':' + ch;
+      if (!(k in winCache)) {
+        const p = predict(ch, fi);
+        winCache[k] = !!(p && p.win);
+      }
+      return winCache[k];
+    };
+    const seen = new Set();
+    const q = [[s.floor, s.x, s.y]];
+    const put = (fi, x, y) => {
+      const k = fi + ':' + x + ',' + y;
+      if (seen.has(k)) return;
+      seen.add(k);
+      q.push([fi, x, y]);
+    };
+    seen.add(s.floor + ':' + s.x + ',' + s.y);
+    while (q.length) {
+      const [fi, x, y] = q.shift();
+      const map = s.maps[fi];
+      if (!map) continue;
+      if (!out.has(fi)) out.set(fi, new Set());
+      out.get(fi).add(x + ',' + y);
+      const ch = map[y] && map[y][x];
+      // 下楼口：踩 `n` 到下一层，落点是下一层的 `u`（与 changeFloor 的 mark 同一套）。
+      // 矮塔第 1 层的 `n` 是塔门（不是楼梯），跨塔更不许——只认同一座塔的下一层。
+      if (ch === 'n' && fi > 0 && s.maps[fi - 1]
+        && D.towerOf(fi).id === D.towerOf(fi - 1).id) {
+        const lower = s.maps[fi - 1];
+        for (let yy = 0; yy < lower.length; yy++) {
+          for (let xx = 0; xx < lower[yy].length; xx++) {
+            if (lower[yy][xx] === 'u') put(fi - 1, xx, yy);
+          }
+        }
+      }
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = x + dx;
+        const ny = y + dy;
+        if (nx < 0 || ny < 0 || ny >= map.length || nx >= map[ny].length) continue;
+        if (!walkableStep(map, nx, ny, canWin, fi)) continue;
+        put(fi, nx, ny);
+      }
+    }
+    return out;
+  }
+  // walkReach 的通行判据：与 passableForPath 同一套，外加两样——
+  // ① `M` 与楼梯（摊子本身就是目标，台阶是换层唯一的路）；② 打得过的怪算通路。
+  function walkableStep(map, x, y, canWin, fi) {
+    const ch = map[y] && map[y][x];
+    if (!ch || ch === '#' || ch === '!' || ch === '&') return false;
+    if (D.monsters[ch]) return canWin(ch, fi);
+    if (ch === 'y' || ch === 'r') return !!(s.keys && s.keys[ch] > 0);
+    return true;
+  }
+
   // 把怪物当成可通行，用来判断"路被哪只怪挡住"
   function pathThrough(tx, ty) {
     if (!s || s.over || s.won) return null;
@@ -2665,86 +2760,126 @@
     return { path: path.reverse(), x: best.x, y: best.y };
   }
 
-  // 枚举到目标格的多条最短路线，按「第一个分岔口的走向」分组（拖动选路用）。
-  // 返回 { junction:[x,y]|null, up/down/left/right: {path, cells}|null }。
-  // 目标非法（墙/怪/没钥匙的门）返回 null；最短路唯一时四个方向里恰有一个非空。
+  // 到目标格的多条路线，按「玩家脚下第一步的方向」分组（拖动选路用）。
+  //
+  // 2026-12-12 重写（用户报「明明有多条路，圆盘只给一个方向」）。旧版有两个毛病：
+  //  ① 距离场从**玩家**出发、沿 dist+1 贪心下降——那只保证「离开起点」，不保证「靠近目标」。
+  //     带环的层上会走歪：层 1 从 (9,1) 到 (7,1)（最近的路是往左两步），默认路线却一路画到 (10,9)。
+  //  ② 只收「长度恰好等于最短路」的分支——隔着一堵墙的两条同长通道、以及绕开怪的长路，
+  //     全被丢掉，圆盘只剩一个扇面。而「绕怪是正解」正是这游戏的核心玩法。
+  // 新版：从**目标**反向 BFS 得到「到目标的真实步数」，每一步都沿 dt 递减（一定朝目标）；
+  //     方向键＝玩家脚下第一步的方向（与玩家看到的画面一致，不再指「远处分岔口」的走向）；
+  //     允许最多 ROUTE_EXTRA 步的绕行，但拒绝回头路（再次踩回起点）。
+  //     路线不穿怪、不穿店主/NPC —— 与 passableForPath 同一口径。
+  // 返回 { junction:[x,y]|null, defaultDir, defaultCells, ext,
+  //        up/down/left/right: { path, cells, fork:[x,y], extra } | null }
+  //        cells 是从玩家脚下到目标的完整格子序列；fork 是与默认路线分开的那一格（用于教学切片）。
+  const ROUTE_EXTRA = 3;
   function pathsTo(tx, ty) {
     if (!s || s.over || s.won) return null;
     if (tx < 0 || ty < 0 || tx >= MW || ty >= MH) return null;
-    if (tx === s.x && ty === s.y) return { junction: null, up: null, down: null, left: null, right: null };
+    if (tx === s.x && ty === s.y) return { junction: null, defaultDir: null, defaultCells: [[s.x, s.y]], ext: ROUTE_EXTRA, up: null, down: null, left: null, right: null };
     const targetCh = tile(tx, ty);
     if (targetCh === '#' || targetCh === '!' || D.monsters[targetCh]) return null;
     if (targetCh === '&') return null;   // NPC 格不可作为选路目标（与 pathTo 同口径）
     if ((targetCh === 'y' || targetCh === 'r') && s.keys[targetCh] <= 0) return null;
 
-    // BFS 距离场：从玩家出发
-    const dist = new Map();
-    dist.set(s.x + ',' + s.y, 0);
-    const q = [[s.x, s.y]];
+    const ORDER = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    const K = (x, y) => x + ',' + y;
+    const DIRS = [[1, 0, 'right'], [-1, 0, 'left'], [0, 1, 'down'], [0, -1, 'up']];
+
+    // 反向 BFS：dt[格] = 从该格走到目标的最少步数（口径与 passableForPath 一致：
+    // 楼梯只当端点、门要钥匙、怪/店主/NPC 是墙）
+    const dt = new Map();
+    dt.set(K(tx, ty), 0);
+    const q = [[tx, ty]];
     while (q.length) {
       const [x, y] = q.shift();
-      const d = dist.get(x + ',' + y);
-      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const d = dt.get(K(x, y));
+      for (const [dx, dy] of ORDER) {
         const nx = x + dx;
         const ny = y + dy;
-        const key = nx + ',' + ny;
-        if (dist.has(key)) continue;
         if (nx < 0 || ny < 0 || nx >= MW || ny >= MH) continue;
-        // 楼梯不能当中间格，但可以当目标（与 pathTo 口径一致）
-        if (!passableForPath(nx, ny) && !(nx === tx && ny === ty)) continue;
-        dist.set(key, d + 1);
+        if (dt.has(K(nx, ny))) continue;
+        const isStart = nx === s.x && ny === s.y;   // 起点当然能站（门/楼梯不会出现在这里）
+        if (!isStart && !passableForPath(nx, ny)) continue;
+        dt.set(K(nx, ny), d + 1);
         q.push([nx, ny]);
       }
     }
-    if (dist.get(tx + ',' + ty) === undefined) return null;
+    const dmin = dt.get(K(s.x, s.y));
+    if (dmin === undefined) return null;
 
-    const ORDER = [[1, 0], [-1, 0], [0, 1], [0, -1]];
-    const nameOf = (dx, dy) => dx === 1 ? 'right' : dx === -1 ? 'left' : dy === 1 ? 'down' : 'up';
-
-    // 沿最短路 DAG 贪心下降走默认路线，顺路记下第一个分岔（≥2 个等长续路）
-    let junction = null;
-    const defaultCells = [[s.x, s.y]];
-    let cx = s.x, cy = s.y;
-    for (let guard = MW * MH; guard-- > 0 && !(cx === tx && cy === ty);) {
-      const cur = dist.get(cx + ',' + cy);
-      const opts = [];
-      for (const [dx, dy] of ORDER) {
-        if (dist.get((cx + dx) + ',' + (cy + dy)) === cur + 1) opts.push([dx, dy]);
-      }
-      if (!opts.length) break;
-      if (!junction && opts.length >= 2) junction = { x: cx, y: cy, opts };
-      cx += opts[0][0];
-      cy += opts[0][1];
-      defaultCells.push([cx, cy]);
-    }
-
-    // 从某格沿某方向出发，先走一步再贪心下降到目标，得到一条完整路线
-    function buildRoute(x, y, dx0, dy0) {
-      const cells = [[x, y]];
-      let px = x + dx0, py = y + dy0;
+    // 从首步格出发，沿 dt 递减走到目标（每一步都离目标更近）
+    function walkDown(fx, fy) {
+      const cells = [[s.x, s.y], [fx, fy]];
+      let px = fx, py = fy;
       for (let guard = MW * MH; guard-- > 0;) {
-        if (px < 0 || py < 0 || px >= MW || py >= MH) return null;
-        cells.push([px, py]);
-        if (px === tx && py === ty) break;
-        const cur = dist.get(px + ',' + py);
+        if (px === tx && py === ty) return cells;
+        const cur = dt.get(K(px, py));
         let nxt = null;
         for (const [dx, dy] of ORDER) {
-          if (dist.get((px + dx) + ',' + (py + dy)) === cur + 1) { nxt = [px + dx, py + dy]; break; }
+          if (dt.get(K(px + dx, py + dy)) === cur - 1) { nxt = [px + dx, py + dy]; break; }
         }
         if (!nxt) return null;
         px = nxt[0]; py = nxt[1];
+        cells.push([px, py]);
       }
-      const path = [];
-      for (let i = 1; i < cells.length; i++) path.push([cells[i][0] - cells[i - 1][0], cells[i][1] - cells[i - 1][1]]);
-      return { path, cells };
+      return null;
     }
 
-    // 没有分岔 = 最短路唯一：分组退化为默认路线的首步方向
-    const j = junction || { x: s.x, y: s.y, opts: [[defaultCells[1][0] - defaultCells[0][0], defaultCells[1][1] - defaultCells[0][1]]] };
-    const out = { junction: junction ? [junction.x, junction.y] : null, defaultCells, up: null, down: null, left: null, right: null };
-    for (const [dx, dy] of j.opts) {
-      const r = buildRoute(j.x, j.y, dx, dy);
-      if (r) out[nameOf(dx, dy)] = r;
+    const cands = [];
+    for (const [dx, dy, name] of DIRS) {
+      const fx = s.x + dx;
+      const fy = s.y + dy;
+      if (fx < 0 || fy < 0 || fx >= MW || fy >= MH) continue;
+      const isTarget = fx === tx && fy === ty;
+      if (!isTarget && !passableForPath(fx, fy)) continue;
+      const d1 = isTarget ? 0 : dt.get(K(fx, fy));
+      if (d1 === undefined) continue;
+      const len = 1 + d1;
+      if (len > dmin + ROUTE_EXTRA) continue;
+      const cells = walkDown(fx, fy);
+      if (!cells) continue;
+      // 回头路：先离开起点又踩回来（多绕一圈的假选项，拖动时会画出一个圈）
+      let back = false;
+      for (let i = 1; i < cells.length; i++) {
+        if (cells[i][0] === s.x && cells[i][1] === s.y) { back = true; break; }
+      }
+      if (back) continue;
+      cands.push({ name, dx, dy, cells, len });
+    }
+    if (!cands.length) return null;
+
+    // 默认＝最短的那条；同长按 右/左/下/上 的老顺序（与 pathTo 的方向偏好一致）
+    cands.sort((a, b) => a.len - b.len);
+    const def = cands[0];
+    const defIdx = { [K(s.x, s.y)]: 0 };
+    for (let i = 1; i < def.cells.length; i++) defIdx[K(def.cells[i][0], def.cells[i][1])] = i;
+
+    const out = {
+      junction: null, defaultDir: def.name, defaultCells: def.cells.slice(), ext: ROUTE_EXTRA,
+      up: null, down: null, left: null, right: null,
+    };
+    const pathOf = (cells) => {
+      const path = [];
+      for (let i = 1; i < cells.length; i++) path.push([cells[i][0] - cells[i - 1][0], cells[i][1] - cells[i - 1][1]]);
+      return path;
+    };
+    // fork = 与默认路线的最后一个共同格（教学切片用：两条路的差别从这里才开始）
+    for (const c of cands) {
+      let i = 1;
+      while (i < c.cells.length && i < def.cells.length
+        && c.cells[i][0] === def.cells[i][0] && c.cells[i][1] === def.cells[i][1]) i++;
+      const fi = Math.max(0, i - 1);
+      out[c.name] = { path: pathOf(c.cells), cells: c.cells, fork: c.cells[fi], extra: c.len - dmin };
+    }
+    if (cands.length >= 2) {
+      const other = cands[1];
+      let i = 1;
+      while (i < def.cells.length && i < other.cells.length
+        && def.cells[i][0] === other.cells[i][0] && def.cells[i][1] === other.cells[i][1]) i++;
+      out.junction = [def.cells[Math.max(0, i - 1)][0], def.cells[Math.max(0, i - 1)][1]];
     }
     return out;
   }
@@ -2785,10 +2920,10 @@
       const ch = tile(s.x + dx, s.y + dy);
       return D.monsters[ch] ? predict(ch) : null;
     },
-    tryMove, fight, stairGo, lastTactic, canBlock, canGuard, blockLimit, blockLeft, blockUsedAt, grantBlock, blockSpreadAt, blockSpreadActive, blockSpreadScale, BLOCK_SPREAD, BLOCK_BASE, BLOCK_BASE2, buy, priceOf, trainCost, shopStock, stallSign, dealOf, openShopAt, floorMonsterCount, floorPickupCount, floorThreat, battleMargin, potionHeal, finish, altarChoices, pickRelic, pathTo, pathChain, pathThrough, pathToNear, pathsTo,
+    tryMove, fight, stairGo, lastTactic, canBlock, canGuard, blockLimit, blockLeft, blockUsedAt, grantBlock, blockSpreadAt, blockSpreadActive, blockSpreadScale, BLOCK_SPREAD, BLOCK_BASE, BLOCK_BASE2, buy, priceOf, trainCost, shopStock, stallSign, dealOf, openShopAt, floorMonsterCount, floorPickupCount, floorThreat, battleMargin, potionHeal, finish, altarChoices, pickRelic, pathTo, pathChain, pathThrough, pathToNear, pathsTo, walkReach,
     nextLevelExp, margin, predictReal, keyName, summary, accrueActive, ACTIVE_CAP, hasRelic, relicCount, ownedRelics, beginFloor, restoreFloor, npcStepAside, revealCore, heartState, heartTake, heartLeave, vow, pickEvent, eventPool, eventTier, eventCost, eventShortfall, resolveEvent, applyEffect, jumpTo, visitedMax, gateForth, sealPlan,
     enterTower, canEnterTower, towerClear, towerExit, marks, markBonus, towerById, nextFloorOf, prevFloorOf, devJump,
-    rings, hasRing, ringBlockScale, zealScale, zealNext, zealNeed, finalLedger, cleanEmber, fightDamage, tangleInfo, bossLine, settleChapter, ringChoices, pendingRing, pickRing,
+    rings, hasRing, ringBlockScale, zealScale, zealNext, zealNeed, finalLedger, cleanEmber, fightDamage, fightPlan, tangleInfo, bossLine, settleChapter, ringChoices, pendingRing, pickRing,
     // 存档清洗（2026-12-01）：旧世界存档（22 层 × 11×11）要能救回来、真坏档要拒收——
     // 这两条只有跑过才知道，所以把这个纯函数开给闸门用（它不改 s，只吃一个对象）。
     sanitizeSave,

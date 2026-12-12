@@ -1288,11 +1288,12 @@
   const PAD_SAFE_COLOR = '#9fd8ff';    // 青：另一条
   const PAD_DIRS = ['up', 'down', 'left', 'right'];
 
-  // 一条路线上「第一只怪 / 第一件东西」——选路时要比较的就是这两样
-  function routeScan(cells) {
+  // 一条路线上「第一只怪 / 第一件东西」——选路时要比较的就是这两样。
+  // 2026-12-12：从 fork（与默认路线分开的那一格）之后开始扫——之前是公共段，两条都经过。
+  function routeScan(cells, fromIdx) {
     let mon = null;
     let pick = null;
-    for (let i = 1; i < (cells || []).length; i++) {
+    for (let i = Math.max(1, fromIdx || 1); i < (cells || []).length; i++) {
       const ch = Engine.tile(cells[i][0], cells[i][1]);
       const m = D.monsters[ch];
       if (m && !m.ghost) { if (!mon) mon = { ch, m }; continue; }
@@ -1300,8 +1301,17 @@
     }
     return { mon, pick };
   }
+  function routeScanFrom(r) {
+    let fi = 1;
+    if (r.fork && r.cells) {
+      for (let i = 0; i < r.cells.length; i++) {
+        if (r.cells[i][0] === r.fork[0] && r.cells[i][1] === r.fork[1]) { fi = i + 1; break; }
+      }
+    }
+    return routeScan(r.cells, fi);
+  }
 
-  // 找一处值得讲的分岔：两条等长的路，一条有怪、另一条有东西（或撞的怪不同）。
+  // 找一处值得讲的分岔：两条路差别看得见（一条顺手捡东西、另一条空手；或长短差一步以上）。
   // 只在脚边 2–7 步内找——太远读不出「这两条是去同一个地方」。
   function padDemo(s) {
     const rows = s.maps[s.floor] || [];
@@ -1318,13 +1328,15 @@
     cands.sort((a, b) => a[0] - b[0]);
     for (const [, x, y] of cands.slice(0, 30)) {
       const routes = Engine.pathsTo(x, y);
-      if (!routes) continue;
+      if (!routes || !routes.defaultDir) continue;
       const list = [];
       for (const d of PAD_DIRS) {
-        if (!routes[d] || !routes[d].cells || routes[d].cells.length < 3) continue;
-        const sc = routeScan(routes[d].cells);
-        if (!sc.mon && !sc.pick) continue; // 空跑的一条路不值得画
-        list.push({ dir: d, cells: routes[d].cells, mon: sc.mon, pick: sc.pick });
+        const r = routes[d];
+        if (!r || !r.cells || r.cells.length < 3) continue;
+        const sc = routeScanFrom(r);
+        // 空手又更长的那条不值得单独画一个扇面（它只是「还有一条路」，教不会「选」）
+        if (!sc.mon && !sc.pick && r.extra >= 1) continue;
+        list.push({ dir: d, cells: r.cells, extra: r.extra || 0, mon: sc.mon, pick: sc.pick });
       }
       if (list.length < 2) continue;
       let best = null;
@@ -1332,10 +1344,11 @@
         for (let j = i + 1; j < list.length; j++) {
           const a = list[i], b = list[j];
           let score = 0;
-          if (!!a.mon !== !!b.mon) score += 3;                 // 一条打、一条不打：最好讲的题
+          if (!!a.pick !== !!b.pick) score += 4;                // 一条顺手捡、一条空手：最好讲的题
+          else if (a.pick && b.pick && a.pick.name !== b.pick.name) score += 2;
+          if (!!a.mon !== !!b.mon) score += 3;                  // 一条打、一条不打
           else if (a.mon && b.mon && a.mon.m.name !== b.mon.m.name) score += 2;
-          if (a.pick && b.pick && a.pick.name !== b.pick.name) score += 2;
-          else if (!!a.pick !== !!b.pick) score += 1;
+          if (Math.abs(a.extra - b.extra) >= 1) score += 1;     // 长短差也是「有得选」
           if (score && (!best || score > best.score)) best = { score, a, b };
         }
       }
@@ -1346,22 +1359,28 @@
 
   // 把一处分岔翻成一张卡：两条路各会遇上什么、代价是什么，全部现算（与预估同一把尺子）
   function padCoachDef(demo) {
-    const fight = demo.a.mon ? demo.a : demo.b;
+    // 红＝更费的那条（要打 / 捡不到 / 绕更远），青＝更省的那条
+    const cost = (r) => (r.mon ? 100 : 0) + (r.pick ? 0 : 10) + (r.extra || 0);
+    const fight = cost(demo.a) >= cost(demo.b) ? demo.a : demo.b;
     const safe = fight === demo.a ? demo.b : demo.a;
-    const pickWord = (r) => (r.pick ? `先捡【${r.pick.name}】` : '空手过去');
+    const pickWord = (r) => (r.pick ? `顺路捡【${r.pick.name}】` : '空手过去');
+    const extraWord = (r) => (r.extra > 0 ? `（多绕 ${r.extra} 步）` : '');
     let first;
     if (fight.mon) {
       const pred = Engine.predictReal(fight.mon.ch);
       const dmg = pred && pred.damage != null ? View.hpInt(pred.damage) : '?';
       first = `**红**那条先撞【${fight.mon.m.name}】——打一场，掉 **${dmg}** 血，得 ${fight.mon.m.gold} 金`;
     } else {
-      first = `**红**那条${pickWord(fight)}`;
+      first = `**红**那条${pickWord(fight)}${extraWord(fight)}`;
     }
-    const second = safe.mon ? `**青**那条先撞【${safe.mon.m.name}】` : `**青**那条${pickWord(safe)}`;
+    const second = safe.mon
+      ? `**青**那条先撞【${safe.mon.m.name}】${extraWord(safe)}`
+      : `**青**那条${pickWord(safe)}${extraWord(safe)}`;
+    const sameLen = fight.extra === safe.extra;
     return {
       title: '同 一 格 · 两 条 路',
       okText: '按住试试',
-      text: `到圈起来那格，两条路一样长：${first}；${second}。`
+      text: `到圈起来那格，${sameLen ? '两条路一样长' : '两条路不一样长'}：${first}；${second}。`
         + '**按住那格不放**，等圆盘亮起来往一边拖——松手就走那条。',
       spot: () => ({ x: demo.tx, y: demo.ty }),
       routes: () => [{ cells: fight.cells, color: PAD_FIGHT_COLOR }, { cells: safe.cells, color: PAD_SAFE_COLOR }],
@@ -2097,10 +2116,18 @@
     const defGapRaw = defNeed ? defNeed.to - defNeed.from : 0;
     const defGap = defGapRaw ? Math.ceil(defGapRaw / defStep) * defStep : 0;
     const defCost = defGap ? Engine.trainCost('def', defGap / defStep) : 0;
+    // 指路落点必须**现在走得到**（2026-12-12 用户报障「第三层第一只怪就打不过，精灵还让我去第三层拿东西」）：
+    // 最近的那台秤往往就在那只打不过的怪后面——锈塔第 3 层入口不打架只剩 6 格可走，秤在对面，
+    // 台词却写着「第 3 层旧秤上有护甲」。指过去等于让玩家再撞一次同一只怪。
+    const spot = stallSpotInTower(s.floor, defBreak ? 'atk' : 'def');
     const vars = { need, atk: s.atk, gap, atkStep, dmg: View.hpInt(pred.damage || 0), hp: View.hpInt(s.hp),
       monster: m.name,
-      // 矮塔台词里的「回第几层的旧秤」——写死「第 2 层」会把玩家指到一层空屋（见 stallFloorInTower）
-      stall: stallFloorInTower(s.floor, defBreak ? 'atk' : 'def'),
+      // 矮塔台词里的「回第几层的旧秤」——写死「第 2 层」会把玩家指到一层空屋（见 stallFloorInTower）；
+      // 够不着时给 0：Far 那版台词不报层号，宁可不说，也不许报一个玩家过不去的数。
+      stall: spot.reach ? D.floorNo(spot.fi) : 0,
+      // 够不着那一版（stuck*TowerFar）说的是「升级本身能补什么」：步长只许从 D.growth 取，
+      // 文案里写死 +1/+3 就是第二份抄件（同 shopStep 那条账）。
+      growAtk: D.growth.atk, growHp: D.growth.maxHp,
       defNow: s.def, defGap, defCost, per: pred.per || 0, rounds: pred.rounds || 0 };
     const key = defBreak ? 'stuckDef' : 'stuckHp';
     // 矮塔里没有秦权的摊子：照原话说「我这摊上买训练」「先清怪攒钱」——
@@ -2108,7 +2135,8 @@
     // 换成长明，说三件在塔里真做得到的事：往下走清没打的怪、退到门厅踩塔门出去、看清战前记忆。
     const inTower = !D.towerOf(s.floor).main;
     const speaker = inTower ? '精灵' : '掌柜';
-    const lineKey = inTower ? key + 'Tower' : key;
+    // 够不着就走「Far」那一版台词：不许把玩家指去他现在过不去的那台秤（见 stallSpotInTower）
+    const lineKey = inTower ? key + 'Tower' + (spot.reach ? '' : 'Far') : key;
     // 还没学格挡时，把「学格挡」作为第三个解法一起给出——尤其血量型卡关。
     // 2026-11-24：第一层不再提格挡（用户要求）——那时玩家连盾谱都没见过，
     // 说「学了能省三成血」只是让他去记一个当层用不上的词。从第 2 层起才提。
@@ -3221,25 +3249,26 @@
     const scaleWhenBlocked = info.dmgBlock && info.dmgBase && info.dmgBase.damage > 0
       ? Math.max(0.05, info.dmgBlock.damage / info.dmgBase.damage)
       : Engine.ringBlockScale();
-    const tangle = info.dmgTangle || null;
     const blockOn = !!tactic.block && tactic.block !== 'all';
     const guardOn = tactic.block === 'all';
     const tangleOn = !!tactic.tangle && !blockOn && !guardOn;
     const spreadActive = Engine.blockSpreadActive();
-    const guardDmg = info.dmgGuard || null;
     // 提示行回显这一场按哪种打法结算（玩家在战前点的那一张）；文案走 View.hintPicked，
     // 与「选完必须说清选的是哪一把」这条契约同源。
+    // 系统替他举盾的那一场（autoBlock）单独一句话：说「格挡」却不说谁举的，
+    // 玩家会以为是自己点错了卡（2026-12-12）。
     const pickedLabel = guardOn ? '架盾' : blockOn ? '格挡' : tangleOn ? '缠斗' : '';
-    if (el.bsHint) el.bsHint.textContent = pickedLabel ? View.hintPicked(pickedLabel) : View.HINT_AUTO;
+    const autoBlockOn = !!info.autoBlock && blockOn;
+    if (el.bsHint) {
+      el.bsHint.textContent = autoBlockOn ? View.HINT_AUTO_BLOCK
+        : (pickedLabel ? View.hintPicked(pickedLabel) : View.HINT_AUTO);
+    }
 
-    // 这一战最终掉多少血：格挡／架盾优先（引擎里挡下整场就不存在缠斗），
-    // 其次缠斗，最后是白打——取值一律走这里，与 Engine.fight 的优先级同序
-    const finalDamage = () => {
-      if (guardOn && guardDmg) return guardDmg.damage;
-      if (blockOn && info.dmgBlock) return info.dmgBlock.damage;
-      if (tangleOn && tangle) return tangle.damage;
-      return info.dmgBase ? info.dmgBase.damage : (pred.damage || 0);
-    };
+    // 这一战最终掉多少血：**直接取引擎口径**（main 在 launch 时用同一个 fightDamage 现算，
+    // 参数与 Engine.fight 内部完全一致）。旧写法按「玩家点了哪张卡」四选一，
+    // 一旦引擎走降级路径（系统自动举盾 / 架盾降成单场挡）就与真实扣血分叉——血条归零、结果打赢。
+    const dmgUsed = info.dmgUsed || null;
+    const finalDamage = () => (dmgUsed && dmgUsed.damage != null ? dmgUsed.damage : (pred.damage || 0));
 
     function bars() {
       el.bsHeroBar.style.width = Math.max(0, Math.min(100, (heroHp / heroMax) * 100)) + '%';
@@ -3405,6 +3434,18 @@
     Sound.play(isBoss || heavy ? 'hitBig' : 'hit');
     shakeHp();
 
+    // 阵亡（2026-12-12）：引擎在扣血那一行就 return 了，怪没死、格子没清、金币经验不回血也
+    // 不升级。这一屏只剩一件事——把「你倒在哪只手上、挨了多少」说清楚，再进折戟页。
+    // 旧写法让结算继续往下走，于是人死了却拿到了这一场的战利品。
+    if (res.dead) {
+      const dmgShown = View.hpInt(res.damage);
+      Renderer.addFloat(`-${dmgShown}`, tx * TN() + TN() / 2, ty * TN() + 6, '#ff8f8f', true);
+      log(`死于${res.monster.name}，损失 ${dmgShown} 生命`, 'warn');
+      refreshHud();
+      if (pendingChain) { pendingChain = null; syncWalkHud(); }
+      showDeath(res.monster, res.damage);
+      return;
+    }
     const T = TN();
     // 承伤飘字与日志也过同一把尺子：`heavy` 判据仍按真值（阈值不该受显示取整影响），只有字取整
     const dmgShown = View.hpInt(res.damage);
@@ -3479,8 +3520,11 @@
     }
     Achievements.evaluate('kill', s2, notifyAchievement);
     refreshHud();
-    // 战后死亡结算：誓约乘区可能让真实承伤超出预判（引擎已把血钳到 0、置 over）
-    if (s2.over && s2.hp <= 0) showDeath(res.monster, res.damage);
+    // 战后死亡结算：`over` 是唯一的生死旗（2026-12-12）。
+    // 旧判据写成 `s2.over && s2.hp <= 0`——只要有任何回血（灯芯/灰烬环/升级）把血从 0 抬回来，
+    // 折戟页就不弹了，屏幕上留下一具 0 血却站着的活人。引擎现在致死当场返回 res.dead，
+    // 这里再兜一层：over 一置位就结算，不看 hp 还剩几滴。
+    if (s2.over) showDeath(res.monster, res.damage);
     // 连续寻路（2026-12-11）：这一只打完了，从人现在站的格接着走剩下的路。
     // 打 Boss 不接——章末回响 / 锁环三选一是玩家的决定，链不许替他按过去。
     if (pendingChain) {
@@ -4227,27 +4271,38 @@
       // 「去哪儿补」这件事由卡关条那一句（长明 · stuckDefTower）负责主建议，这里只说一句
       // 「塔里也能补」的落点，不再给主塔那套「回第 N 层找秦权」——那在塔内没有落点。
       const inTower = inGearTower();
+      // 主塔里「找掌柜」的落点三处都念同一句（`shopWhere`）：塔名 + **塔内层号**。
+      // 原来写的是进度号（全图第 29 层），而无名塔只有 20 层、顶栏写的也是塔内层号，
+      // 站在无名塔第 3 层的玩家会被指去一个不存在的「第 29 层」；nearestShopFloor 还会跨塔，
+      // 站在无名塔第 1 层曾被指去钟塔第 13 层（2026-12-12 一并收口）。
+      const shop = shopWhere(nearestShopFloor(s.floor));
       if (m.boss) {
-        const shop = nearestShopFloor(s.floor);
         if (inTower) {
-          log(`打不过${m.name}——塔里的旧秤在第 ${stallFloorInTower(s.floor, 'atk')} 层，这一层也还有没清完的怪。`, 'warn');
+          const st = stallSpotInTower(s.floor, 'atk');
+          log(st.reach
+            ? `打不过${m.name}——塔里的旧秤在第 ${D.floorNo(st.fi)} 层，这一层也还有没清完的怪。`
+            : `打不过${m.name}——卖攻的旧秤这一路还隔着怪，先清这一层没打的怪、捡全药水。`, 'warn');
         } else {
           if (Tips.mark('toostrong')) sayHint('tooStrongBoss', { n: shop });
-          else warn(`精灵：打不过，**回第 ${shop} 层找掌柜**`);
-          log(`打不过${m.name}——塔里还有没清完的怪，或者回第 ${shop} 层找掌柜。`, 'warn');
+          else warn(`精灵：打不过，**回${shop}找掌柜**`);
+          log(`打不过${m.name}——塔里还有没清完的怪，或者回${shop}找掌柜。`, 'warn');
         }
       } else {
-        const shop2 = nearestShopFloor(s.floor);
-        if (Tips.mark('toostrong')) sayHint('tooStrong', { n: shop2 });
+        if (Tips.mark('toostrong')) sayHint('tooStrong', { n: shop });
         // 系统提示也带上引导者归属：无主语的「打不过」会被读成怪自己开口（2026-11-20 用户反馈）
         else warn(pred.reason === '攻击力不足，无法破防' ? '精灵：**攻击力不足，无法破防**' : '精灵：这一战会要你的命，**先变强吧**');
         log(`打不过${m.name}：${pred.reason}`, 'warn');
       }
       // 破不了防时给出可操作的数字：还差几点攻击、去哪儿补
       if (pred.reason === '攻击力不足，无法破防') {
+        // 矮塔这一行同卡关条一个判据（stallSpotInTower）：够不着就不报层号，
+        // 否则日志里那句「第 3 层那台旧秤能换 +1 攻」和玩家脚下的处境正好相反。
+        const st = inTower ? stallSpotInTower(s.floor, 'atk') : null;
         log(inTower
-          ? `破防要攻击 ≥ ${m.def + 1}（当前 ${s.atk}，还差 ${m.def + 1 - s.atk}）：第 ${stallFloorInTower(s.floor, 'atk')} 层那台旧秤能换 +${shopStep('atk', 1)} 攻；钱不够就先清没打的怪、捡全药水。`
-          : `破防要攻击 ≥ ${m.def + 1}（当前 ${s.atk}，还差 ${m.def + 1 - s.atk}）：去这一层/第 ${nearestShopFloor(s.floor)} 层的货摊买力量训练，或先拿遗物。`, 'warn');
+          ? (st.reach
+            ? `破防要攻击 ≥ ${m.def + 1}（当前 ${s.atk}，还差 ${m.def + 1 - s.atk}）：第 ${D.floorNo(st.fi)} 层那台旧秤能换 +${shopStep('atk', 1)} 攻；钱不够就先清没打的怪、捡全药水。`
+            : `破防要攻击 ≥ ${m.def + 1}（当前 ${s.atk}，还差 ${m.def + 1 - s.atk}）：卖攻的旧秤这一路还隔着怪——先清这一层没打的怪（升级也加攻）、把药水捡全。`)
+          : `破防要攻击 ≥ ${m.def + 1}（当前 ${s.atk}，还差 ${m.def + 1 - s.atk}）：去这一层或${shop}的货摊买力量训练，或先拿遗物。`, 'warn');
       }
       // 关键：把「差多少 + 去哪儿补」钉在顶栏，别让提示一闪而过、看着像卡死
       showStuck(m, pred, s);
@@ -4299,17 +4354,25 @@
     // 两处都走同一个出口，否则「战斗忙」这把锁会连人带局一起锁住。
     const launch = (tactic) => {
       battleBusy = true;
+      // 这一场真正会怎么打、扣多少血，全部由引擎的 fightPlan 定死（2026-12-12）。
+      // 它把三件事一起判：玩家选的卡、残血自动举盾、以及「格挡用完 / 架盾已在别层架过 /
+      // 缠斗会致死」这些降级。旧写法让演出自己按「玩家点了哪张卡」再猜一遍，
+      // 一旦引擎走降级路径，血条就按另一套数掉——屏幕上就是「0 滴血，仗却打赢了」。
+      const autoBlock = !(tactic && tactic.block) && !!pred.blockSave;
+      const wantBlock = (tactic && tactic.block) || (pred.blockSave ? true : false);
+      const plan = Engine.fightPlan(ch, { block: wantBlock, tangle: !!(tactic && tactic.tangle) })
+        || { block: false, tangle: false, damage: pred.damage };
+      const eff = { block: plan.block, tangle: plan.tangle };
       try {
         playBattleScene({
-          ch, monster: m, pred, dmgBase, dmgBlock, dmgGuard, dmgTangle, tactic,
+          ch, monster: m, pred, dmgBase, dmgBlock, dmgGuard, dmgTangle,
+          tactic: eff, autoBlock, dmgUsed: plan,
           line: m.boss ? Engine.bossLine(ch) : null,
           skip: { x: tx, y: ty },     // 本层威胁读数要排除的格子（正在打的这只）
-        }, (opt) => {
-          // 打法在战前面板就定好了，这里原样透传（block 可能是 true / 'all'）。
-          // auto：残血玩家没选任何打法、但只有格挡能活时，系统替他挡下这一记——
-          // 只给引擎区分记账口径（dec 的 'f' 与 'b'），不参与任何数值。
-          const autoBlock = !opt.block && !!pred.blockSave;
-          const res = Engine.fight(dx, dy, { block: opt.block || (pred.blockSave ? true : false), tangle: opt.tangle, auto: autoBlock });
+        }, () => {
+          // 打法已由 plan 定死。auto：残血玩家没选任何打法、但只有格挡能活时，
+          // 系统替他挡下这一记——只给引擎区分记账口径（dec 的 'f' 与 'b'），不参与任何数值。
+          const res = Engine.fight(dx, dy, { block: eff.block, tangle: eff.tangle, auto: autoBlock });
           battleBusy = false;
           if (res.type === 'fight') {
             // 打法计数只记打成了的（战斗中断不算一次选择）；归属由引擎给（Engine.fight 的 pick 字段），
@@ -4402,6 +4465,34 @@
     const f = D.stallInTower(floor, need);
     return f == null || f < 0 ? 0 : D.floorNo(f);
   }
+  // 「这台秤现在走得到吗」——卡关指引指路前必须过的那一关（2026-12-12 用户报障）。
+  // 病：卡关条挑秤只看「层号最近」，不问「现在能不能走到」，而卡片弹出来的情境恰恰是
+  // 「前面有只打不过的怪」——最近的那台秤往往就在这只怪后面。锈塔第 3 层：入口不打架只剩
+  // 6 格可走（1,11 / 2,11 / 2,10 / 3,10 / 4,10 / 5,10），秤在 (6,1) 的另一头，
+  // 台词却写着「第 3 层旧秤上还有护甲强化」——玩家入口都过不去，照着走只会再撞同一只怪。
+  // 判据只有一条、且不在本文件里重写：Engine.walkReach()（不打架、不花钥匙、只往下换层）。
+  // 返回 { fi, reach }：fi＝挑中的秤（-1＝本塔没有卖这件货的秤），reach＝现在走不走得到。
+  // 挑法：先本层，再一路往下（近的优先）——下层是走过的，下楼口在入口那边，一定回得去。
+  function stallSpotInTower(floor, need) {
+    const near = D.stallInTower(floor, need);
+    if (near == null || near < 0) return { fi: -1, reach: false };
+    const reach = Engine.walkReach();
+    const cand = D.stallsInTower(floor, need);
+    for (let i = cand.length - 1; i >= 0; i--) if (stallReachableAt(cand[i], reach)) return { fi: cand[i], reach: true };
+    // 一台都走不到：把「最近的那台」交回去，由文案改口说清为什么过不去（stuck*TowerFar）
+    return { fi: near, reach: false };
+  }
+  // 那一层那个摊（`M` 砖）现在走不走得到。`reach` 可传入复用一份 walkReach 结果（逐层扫很便宜，但不白算）。
+  function stallReachableAt(fi, reach) {
+    const st = Engine.state();
+    const map = (st && st.maps[fi]) || [];
+    const set = (reach || Engine.walkReach()).get(fi);
+    if (!set) return false;
+    for (let y = 0; y < map.length; y++) {
+      for (let x = 0; x < map[y].length; x++) if (map[y][x] === 'M' && set.has(x + ',' + y)) return true;
+    }
+    return false;
+  }
   // 断供预告那一屏的三句合成（2026-12-12 07:0x）：真路径（`at('main', 14)` 锚点）与截图探针
   // （`__tm.dryWarnScript`）共用这一份——06:0x 那条待办就是「三句合成从未上镜」，而 shot.html
   // 当时只 `playStory('drySupply')`（静态两行），中间那句现算行的折行与字数只能靠数汉字估。
@@ -4427,8 +4518,10 @@
     const left = Engine.blockLeft();
     if (left <= 0) return '本层格挡已用完（进下一层恢复）';
     const pct = Math.round(Engine.ringBlockScale() * 100);
-    const stall = !brief && D.towerOf(s.floor).main
-      ? `：有战备罗盘（第 ${stallFloorInTower(s.floor, 'tactic')} 层摊上卖）时撞怪会自动用` : '';
+    // 层号兜 0：`stallFloorInTower` 在「本塔没有卖这件货的秤」时给 0，别让 HUD 说出「第 0 层」。
+    const tb = stallFloorInTower(s.floor, 'tactic');
+    const stall = !brief && tb && D.towerOf(s.floor).main
+      ? `：有战备罗盘（第 ${tb} 层摊上卖）时撞怪会自动用` : '';
     return `本层还剩 ${left} 次格挡${stall}，承伤降到 ${pct}%${s.flags.hasBlock2 ? ' · 卸伤三成化为经验' : ''}`;
   }
   // 货价只从 `D.shop` 一处取（涨价阶梯在 engine，这里只说标价，别抄第二个数字）
@@ -4442,7 +4535,14 @@
     if (b.kind === 'brick') return `${here ? '这一层' : `第 ${b.floor} 层`}地上摊着一本半部盾谱——走过去就读`;
     if (b.kind === 'shop') {
       const it = D.shop.filter((x) => x.id === 'blockbook')[0];
-      return `${here ? '这一层' : `第 ${b.floor} 层`}的摊上有半部盾谱${it ? `（${it.price} 金）` : ''}`;
+      const price = it ? `（${it.price} 金）` : '';
+      // 灰塔/钟塔/无名塔的盾谱在摊上，那台摊可能在楼上、或就在挡路的这只怪后面
+      // （2026-12-12 同族病）：这时说「第 N 层的摊上有」等于叫他去一个现在到不了的地方。
+      const fi = (D.towerOf(floor).floors || [])[b.floor - 1];
+      if (fi == null || !stallReachableAt(fi)) {
+        return `卖半部盾谱的那台摊在第 ${b.floor} 层${price}——现在还隔着路，走不过去`;
+      }
+      return `${here ? '这一层' : `第 ${b.floor} 层`}的摊上有半部盾谱${price}`;
     }
     return '';
   }
@@ -5596,7 +5696,10 @@
     step();
   }
 
-  // ---------- 拖动选路（touch v2）：按住格子拖向一边，方向圆盘挑最短路线 ----------
+  // ---------- 拖动选路（touch v2）：按住格子拖向一边，方向圆盘挑路线 ----------
+  // 2026-12-12：方向键的语义改成「玩家脚下第一步的方向」（引擎 pathsTo 同步重写）。
+  // 旧版给的是「远处分岔口的走向」——玩家在 (3,1)、圆盘亮「左」，可第一步得先往下六格，
+  // 扇面跟画面完全对不上；而且只收等长最短路，两条同长通道也只亮一个。
   function routeOpen(cx, cy) {
     const s = Engine.state();
     if (!s) return null;
@@ -5608,37 +5711,12 @@
     const names = ['up', 'down', 'left', 'right'];
     const avail = names.filter((d) => groups[d]);
     if (!avail.length) return null;
-    // 默认路线 = 默认寻路（pathTo）的首步方向，与轻触行为一致
-    const defPath = Engine.pathTo(cx, cy);
-    let defaultDir = null;
-    if (defPath && defPath.length) {
-      const [dx, dy] = defPath[0];
-      defaultDir = dx === 1 ? 'right' : dx === -1 ? 'left' : dy === 1 ? 'down' : 'up';
-    }
-    if (!defaultDir || !groups[defaultDir]) defaultDir = avail[0];
-    // 分岔前的公共段：pathsTo 已给出默认路线的格子序列（defaultCells），截到分岔口为止
-    const jx = groups.junction ? groups.junction[0] : null;
-    const jy = groups.junction ? groups.junction[1] : null;
-    let defCells = null;
-    let defCut = 0;
-    if (jx != null && groups.defaultCells) {
-      defCells = [];
-      for (const c of groups.defaultCells) {
-        defCells.push(c);
-        if (c[0] === jx && c[1] === jy) { defCut = defCells.length; break; }
-      }
-      if (!defCut) { defCells = null; defCut = 0; }
-    }
+    const defaultDir = (groups.defaultDir && groups[groups.defaultDir]) ? groups.defaultDir : avail[0];
     const out = { tx: cx, ty: cy, junction: groups.junction, defaultDir };
     for (const d of names) {
       if (!groups[d]) continue;
-      const cells = (defCells && defCut > 1)
-        ? defCells.concat(groups[d].cells.slice(1))
-        : groups[d].cells.slice();
-      const path = (defCells && defCut > 1 && defPath)
-        ? defPath.slice(0, defCut - 1).concat(groups[d].path)
-        : groups[d].path;
-      out[d] = { path, cells };
+      // cells 已是从玩家脚下到目标的完整序列（含起点），不再在 main 里拼公共段
+      out[d] = { path: groups[d].path.slice(), cells: groups[d].cells.slice(), extra: groups[d].extra };
     }
     return out;
   }
@@ -5789,12 +5867,18 @@
     return s.flags['bossKilled_' + f.boss] ? null : D.monsters[f.boss];
   }
 
-  // 最近的有商人的楼层（打不过时的提示）
+  // 最近的有商人的楼层（打不过时的提示）——返回**0 基地图下标**，只在本塔里找。
+  // 2026-12-12 两处收口：
+  // ① 跨塔：原实现拿全图 stallFloors 比，站在无名塔第 1 层会被指去**钟塔第 13 层**
+  //    （两座塔之间没有路，玩家只会来回找）。塔内挑法收进 `D.nearestStall`。
+  // ② 刻度：原来返回进度号、文案却写「第 N 层」，而无名塔只有 20 层、顶栏写的是塔内层号
+  //    （无名塔第 3 层被说成第 29 层）。层号换算只许走 `shopWhere`。
   function nearestShopFloor(floor) {
-    // 「哪几层有秤」只从 data 一份出（`D.stallFloors`，0 基地图下标）；这里换成 1 基只是给文案用。
-    const list = D.stallFloors.map((i) => i + 1);
-    const below = list.filter((n) => n <= floor + 1);
-    return below.length ? below[below.length - 1] : (list[0] || 3);
+    return D.nearestStall(floor);
+  }
+  // 「找掌柜」的落点怎么说：塔名 + 塔内层号（`floorLabel` 吃进度号，这里补一次换算）。
+  function shopWhere(fi) {
+    return fi == null || fi < 0 ? '塔门' : D.floorLabel(D.progressNo(fi));
   }
 
   function enterFloor(first) {
@@ -6767,7 +6851,10 @@
       .catch(() => { if (manual) val.textContent = '查不到（离线？）'; });
   }
   // ---------- 重看提示：设置里列出全部角色台词，点一条重播 ----------
-  const BOOK_VARS = { n: '3', name: '新的誓约', need: '17', atk: '11', gap: '6', dmg: '2482', hp: '1450', defCost: '540' };
+  // 重看提示的样例数：缺一个键，面板里就会把 `{stall}` 原样印出来（玩家读到的是占位符）。
+  // stall/atkStep/defGap/monster/growAtk/growHp 是 2026-12-12 补的——卡关那四条台词全都要它们。
+  const BOOK_VARS = { n: '无名塔 第 3 层', name: '新的誓约', need: '17', atk: '11', gap: '6', dmg: '2482', hp: '1450',
+    defCost: '540', stall: '3', atkStep: '1', defGap: '2', monster: '锈齿', growAtk: '1', growHp: '3' };
   const bookText = (t) => String(t).replace(/\{(\w+)\}/g,
     (m, k) => (BOOK_VARS[k] != null ? BOOK_VARS[k] : k));
   function richHtml(str) {
@@ -6785,7 +6872,8 @@
       atk: s.atk, hp: View.hpInt(s.hp), defNow: s.def, defGap: stuckInfo && stuckInfo.vars.defGap || 2,
       defCost: (stuckInfo && stuckInfo.vars.defCost) || 0,
       dmg: stuckInfo && stuckInfo.vars.dmg || BOOK_VARS.dmg, rounds: stuckInfo && stuckInfo.vars.rounds || 4,
-      n: nearestShopFloor(s.floor),
+      n: shopWhere(nearestShopFloor(s.floor)),
+      growAtk: D.growth.atk, growHp: D.growth.maxHp,
     }) : BOOK_VARS;
     const fill = (t) => String(t).replace(/\{(\w+)\}/g,
       (m, k) => (liveVars[k] != null ? liveVars[k] : m));
