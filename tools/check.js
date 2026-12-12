@@ -292,6 +292,20 @@ const altarSites = tileSites('X');
     err(`行李堆全部只有 ${altarSites.length} 处（至少要 5 处：三选一 ×5 次才可能撞上同一件，叠层规则才不是空话）`);
   }
 }
+// 「砖根本不在图上」闸门（2026-12-12 21:xx）：故事类 / 盾谱后半只要有一块从未上过任何一层 map，
+// 它承载的那条支线就整条死掉。而 lore-audit 看不见——它只查「有没有人 playStory」，
+// 而 `J` 走的是泛化派发（`it.type === 'story'` 直接 emit），于是「0 orphan」一路绿着，
+// 底下的真结局却永远进不去。所以判据按**地图本身**判，与派发路径无关。
+// 注：`c`（魂晶）同样是孤儿砖，但它只给 both +2，属可选强化，先记待办不在这儿拦。
+['J', 'v'].forEach((ch) => {
+  const sites = tileSites(ch);
+  if (!sites.length) {
+    err(`道具 ${ch}（${(D.items[ch] || {}).name || '?'}）从未出现在任何一层地图上——它承载的剧情/能力永远拿不到`);
+  } else {
+    console.log(`  ✓ ${ch}（${D.items[ch].name}）落点：${sites.map(siteKey).join(' / ')}`);
+  }
+});
+
 Object.keys(D.relics).forEach((id) => {
   const from = D.relics[id].from || '';
   const pile = from.match(/行李堆三选一（(.+?)，随机）/);
