@@ -153,16 +153,27 @@ function shareCheck() {
   // 那一次（战斗中随手发）。此前 `shareCode()` 只读这两个元素 ⇒ query 恒空、卡片退回标语。
   // 判据看**解出来的层号**与「标题不再是裸标语」，不钉具体码串（码是现编的，钉串会随版本假红）。
   myEl.textContent = '——'; endEl.textContent = '——';
-  SHIELD.__mem.set('tm_towermates_lastrun', JSON.stringify({
-    vow: 'none', floor: 12, level: 5, steps: 300, time: 600,
+  const mkLast = (over) => JSON.stringify(Object.assign({
+    fs: 46, vow: 'none', floor: 12, level: 5, steps: 300, time: 600,
     seal: '', goals: 0, margin: '', daily: '', ending: '',
-  }));
+  }, over || {}));
+  const readFloor = (p) => {
+    const q = String((p && p.query) || '');
+    const d = q.indexOf('rival=') === 0 && C && typeof C.decode === 'function'
+      ? C.decode(q.slice(6)) : null;
+    return d ? d.floor : -1;
+  };
+  SHIELD.__mem.set('tm_towermates_lastrun', mkLast());
   const p5 = h();
-  const q5 = String((p5 && p5.query) || '');
-  const dec5 = q5.indexOf('rival=') === 0 && C && typeof C.decode === 'function'
-    ? C.decode(q5.slice(6)) : null;
-  if (!dec5 || dec5.floor !== 12) bad.push('没开榜面板就转发，码没带出来（query=' + q5 + '）');
+  if (readFloor(p5) !== 12) bad.push('没开榜面板就转发，码没带出来（query=' + String(p5 && p5.query) + '）');
   if (p5 && p5.title === '第九十九位勇者，从今夜开始') bad.push('有码可发时标题还是裸标语（码没读到）');
+  // ⑥ 旧刻度的最近一局（22 层时代的 13 层）：必须迁到 46 刻度（+17）再编码——
+  // 直接编码会让朋友贴进来看到「13 层」，比真值低一整座塔。无戳的存量按本版当（不许一律 +17）。
+  SHIELD.__mem.set('tm_towermates_lastrun', mkLast({ fs: 22, floor: 13 }));
+  const p6 = h();
+  if (readFloor(p6) !== 30) {
+    bad.push('旧刻度的最近一局没有迁移（解出 ' + readFloor(p6) + '层，应为 30）');
+  }
   SHIELD.__mem.delete('tm_towermates_lastrun');
   return bad;
 }

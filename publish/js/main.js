@@ -2691,6 +2691,9 @@
   function saveLastRun(sum) {
     try {
       localStorage.setItem(LAST_RUN_KEY, JSON.stringify({
+        // 刻度戳（2026-12-12 18:0x）：与 `saveBoard` 同一条规矩——没戳的记录换刻度时无从识别。
+        // 这份此前漏了，直到转发出口开始拿它编层号才暴露（见 `myCodeRun` 那段注释）。
+        fs: View.FLOOR_SCALE,
         vow: sum.vow || 'none',
         floor: sum.floor || 0,
         level: sum.level || 0,
@@ -2726,7 +2729,13 @@
     const best = loadBoard()[0];
     if (best) return best;
     const last = loadLastRun()[0];
-    return last && last.floor > 0 ? last : null;
+    if (!last || !(last.floor > 0)) return null;
+    // 刻度（2026-12-12 18:0x 自检·数据与存档面）：名录与名录里的码都过 `migrateFloorRecs`，
+    // 唯独「最近一局」这一份**从来没有刻度戳**（`saveLastRun` 不写 fs）⇒ 换刻度那天它无从识别，
+    // 而本轮新开的转发出口正是第一个拿它去编码的地方（22 刻度的 13 层会被当成 46 刻度的 13 层）。
+    // 现在写侧带戳；读侧只在「有戳且不是这一版」时迁——无戳的存量按这一版当：
+    // 12-08 换 46 层至今写下的都是这一版，一律迁反而会让它们全体 +17。
+    return (last.fs && last.fs !== View.FLOOR_SCALE) ? View.migrateFloorRecs([last])[0] : last;
   }
   const fmtTime = View.fmtTime;
   const endName = View.endName;

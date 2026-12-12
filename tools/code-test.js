@@ -5754,6 +5754,16 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
     'shareCode() 在两个码元素都读不到时回退到 __tm.myCode（判据锁在这一段内，不是全文件）');
   ok(!/Challenge\.encode\s*\(/.test(sc),
     'shareCode() 自己不拼码（两套编码器分叉那天，「这链接是谁的那一局」就说不清了）');
+
+  // 刻度戳（2026-12-12 18:0x 自检·数据与存档面）：名录那一份一直盖 `fs`，最近一局这一份从来没盖。
+  // 转发出口是第一个拿最近一局去编层号的地方 ⇒ 22 刻度的 13 层会被当成 46 刻度的 13 层。
+  const lr = (m.match(/function saveLastRun\(sum\)[\s\S]*?\n  \}/) || [''])[0];
+  ok(/fs:\s*View\.FLOOR_SCALE/.test(lr),
+    'saveLastRun 盖刻度戳（与 saveBoard 同一条规矩：没戳的记录换刻度时无从识别）');
+  const mc = (m.match(/function myCodeRun\(\)[\s\S]*?\n  \}/) || [''])[0];
+  ok(/last\.fs\s*&&\s*last\.fs\s*!==\s*View\.FLOOR_SCALE/.test(mc)
+    && /View\.migrateFloorRecs\(\[last\]\)/.test(mc),
+    'myCodeRun 只迁「有戳且不是这一版」的最近一局（无戳的存量不许一律 +17）');
 }
 
 // ── 死亡页的「血线」（2026-12-02 12:2x，结 07:01 变体 1 诊断留的缺口）──

@@ -16912,6 +16912,9 @@
         function saveLastRun(sum) {
           try {
             localStorage.setItem(LAST_RUN_KEY, JSON.stringify({
+              // 刻度戳（2026-12-12 18:0x）：与 `saveBoard` 同一条规矩——没戳的记录换刻度时无从识别。
+              // 这份此前漏了，直到转发出口开始拿它编层号才暴露（见 `myCodeRun` 那段注释）。
+              fs: View.FLOOR_SCALE,
               vow: sum.vow || "none",
               floor: sum.floor || 0,
               level: sum.level || 0,
@@ -16943,7 +16946,8 @@
           const best = loadBoard()[0];
           if (best) return best;
           const last = loadLastRun()[0];
-          return last && last.floor > 0 ? last : null;
+          if (!last || !(last.floor > 0)) return null;
+          return last.fs && last.fs !== View.FLOOR_SCALE ? View.migrateFloorRecs([last])[0] : last;
         }
         const fmtTime = View.fmtTime;
         const endName = View.endName;
