@@ -7005,6 +7005,16 @@
             return "";
           }
         }
+        function boardShareMode(href) {
+          return shareBaseOk(href) ? "link" : "code";
+        }
+        function copyLabel(mode) {
+          return mode === "link" ? "\u590D\u5236\u6311\u6218\u94FE\u63A5" : "\u590D\u5236\u6311\u6218\u7801";
+        }
+        function boardHintText(mode) {
+          const tail = "\u4ED6\u722C\u5230\u7B2C\u51E0\u5C42\u3001\u7528\u4E86\u591A\u4E45\uFF0C\u4F1A\u4EE5\u4ED6\u7684\u843D\u6B3E\u8FDB\u4F60\u7684\u540D\u5F55\uFF08\u6CA1\u586B\u843D\u6B3E\u7684\u53EB\u300C\u6311\u6218\xB7\u670B\u53CB\u300D\uFF09\u3002";
+          return mode === "link" ? "\u628A\u94FE\u63A5\u53D1\u7ED9\u670B\u53CB\uFF0C\u4ED6\u70B9\u5F00\u5C31\u6536\u4E0B\uFF1B\u6536\u5230\u7801\u4E5F\u4E00\u6837\uFF0C\u8D34\u8FDB\u6765\u5373\u53EF\u2014\u2014" + tail : "\u628A\u8FD9\u4E32\u7801\u53D1\u7ED9\u670B\u53CB\uFF0C\u4ED6\u8D34\u8FDB\u540D\u5F55\u5C31\u6536\u4E0B\u2014\u2014" + tail;
+        }
         const RIVAL_CAP = 12;
         function dedupeRivals(list) {
           const arr = Array.isArray(list) ? list : [];
@@ -7073,6 +7083,9 @@
           dedupeRivals,
           replacedBy,
           personKey,
+          boardShareMode,
+          copyLabel,
+          boardHintText,
           altarModel,
           echoModel,
           eventModel,
@@ -11548,10 +11561,10 @@
         function tierCuts(hps) {
           const uniq = Array.from(new Set(hps)).sort((a, b) => a - b);
           if (uniq.length < 2) return null;
-          return [
-            uniq[Math.floor((uniq.length - 1) / 3)],
-            uniq[Math.floor((uniq.length - 1) * 2 / 3)]
-          ];
+          const lo = uniq[0], hi = uniq[uniq.length - 1];
+          if (!(hi > lo)) return null;
+          const r = Math.pow(hi / lo, 1 / 3);
+          return [lo * r, lo * r * r];
         }
         function tierOfHp(hp, cuts) {
           if (!cuts) return 1;
@@ -16895,9 +16908,12 @@
       </div>`;
         let lastRival = null;
         function refreshBoardHint() {
-          if (!lastRival) return;
           const bh = $("boardHint");
           if (!bh) return;
+          if (!lastRival) {
+            bh.textContent = View.boardHintText(View.boardShareMode(location.href));
+            return;
+          }
           const rec = lastRival.rec;
           const sameDay = !!rec.daily && rec.daily === Daily.keyOf(Date.now());
           bh.textContent = rivalHint(rec, {
@@ -16964,6 +16980,14 @@
             });
           }
           el.boardOverlay.classList.add("show");
+          const copyBtn = $("btnCopyLink");
+          if (copyBtn) {
+            const label = View.copyLabel(View.boardShareMode(location.href));
+            if (copyBtn.textContent !== label && !copyBtn._flashT) {
+              copyBtn.textContent = label;
+              copyBtn.dataset.label = label;
+            }
+          }
           refreshBoardHint();
         }
         function rivalHint(rec, opt) {
