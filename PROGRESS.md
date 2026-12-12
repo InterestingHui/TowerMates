@@ -7691,7 +7691,7 @@ H5 侧恒不执行的死路（浏览器里 `window.wx` 为 undefined），玩法
   说明「换图」在任何一轮里都必须把「转图」当成同一个动作的后半段，而不是下一步。
 
 **待办**
-- [ ] **微信小游戏精灵还是老者**（立绘 `pkg/ui/candle.png` + 棋子 `assets/minions/ELDER_*.png` 都是 12-08 21:45 旧图）| 复现：小游戏里走到第 1 层看精灵 | 影响：玩家可见——文案说「一点冷光 / 很淡的人影」，画上是白发提灯老人 | 优先级：中（修法：对 `candle.webp` + `ELDER_*.webp` 6 张跑 `tools/wxgame-img-convert.js` → `build.js` 重打 → 冒烟 → 上传；可顺手补「H5 比小游戏新的资产清单」打印）
+- [x] ✔ 2026-12-12 09:2x 核销（`tools/wxgame-assets-sync.js`：H5 311 张 / 漏转 0 / 缺同名 0）——原记：**微信小游戏精灵还是老者**（立绘 `pkg/ui/candle.png` + 棋子 `assets/minions/ELDER_*.png` 都是 12-08 21:45 旧图）| 复现：小游戏里走到第 1 层看精灵 | 影响：玩家可见——文案说「一点冷光 / 很淡的人影」，画上是白发提灯老人 | 优先级：中（修法：对 `candle.webp` + `ELDER_*.webp` 6 张跑 `tools/wxgame-img-convert.js` → `build.js` 重打 → 冒烟 → 上传；可顺手补「H5 比小游戏新的资产清单」打印）
 - [ ] H5 `portraits.js` 的 `BODY.candle` 矢量兜底仍是「兜帽、佝偻、提灯」老者 | 复现：断网/图 404 时 `.pt-img.is-fail` 露 SVG | 影响：低（只在位图加载失败时可见，但那一瞬角色形体会跳）| 优先级：低（改法：`candle` 的 shape 换成水滴光灵，与 `candle.webp` 同形；`rimLayers` 照旧）｜**12-11 12:5x 他人已删**（`2a0f1f9` 续走不过期改口径时一并清掉，grep 已空）
 
 ═══ 2026-12-11 12:5x · 自动轮（全力 · 用户「全做」覆盖谨慎 · 存档/链断/三端发布/叙事+收敛 · 用时 ~30 分钟）═══
@@ -7834,7 +7834,7 @@ H5 侧恒不执行的死路（浏览器里 `window.wx` 为 undefined），玩法
 转码那一步没有任何东西提醒人「源码改了、分包没换」。
 
 **待办**
-- [ ] 小游戏 9 张资产漏转（精灵 6 档 + 立绘 1 张 + 商店 CG 1 张明显，序章 CG 1 张轻微）| 复现：小游戏里看第 1 层精灵 / 对白立绘 / 商店 CG → 全是 12-08 21:45 之前那版 | 影响：换过的画面微信端看不到（玩家可见，精灵那张是「人还是老的」）| 优先级：中（改法：`node tools/wxgame-img-convert.js` → `node wechat/ci/build.js` → `smoke-game.js` → `tools/wxgame-shot.js` 核图 → 上传；转码会重排 `pkg/cg1|cg2` 装箱 ⇒ 核 `assets-ext.js` 映射并删旧分包孤儿文件）
+- [x] ✔ 2026-12-12 09:2x 核销（同上：漏转 0，`pkg/` 副本都新）——原记：小游戏 9 张资产漏转（精灵 6 档 + 立绘 1 张 + 商店 CG 1 张明显，序章 CG 1 张轻微）| 复现：小游戏里看第 1 层精灵 / 对白立绘 / 商店 CG → 全是 12-08 21:45 之前那版 | 影响：换过的画面微信端看不到（玩家可见，精灵那张是「人还是老的」）| 优先级：中（改法：`node tools/wxgame-img-convert.js` → `node wechat/ci/build.js` → `smoke-game.js` → `tools/wxgame-shot.js` 核图 → 上传；转码会重排 `pkg/cg1|cg2` 装箱 ⇒ 核 `assets-ext.js` 映射并删旧分包孤儿文件）
 - [ ] 小游戏首屏（及全程）左下常驻诊断行 `cur= tap= s= w=` + 右下 `wx 0.5.5` | 复现：打开小游戏标题屏看左下角 9px 灰字 | 影响：新玩家第一眼看到一行英文读数（很淡但存在）| 优先级：低·待决策（`main-entry.js:2426` 注释写明「常驻」是他真机排查的刚需；改法：`globalThis.__TM_DIAG` 开关默认关、或仅 `__TM_ERR__` 时画——**等他点头再动**）
 - [x] 「H5 ↔ 小游戏资产同源」零闸门 | 复现：改 `assets/` 任一张却没跑 `wxgame-img-convert` | 影响：同类漏转第三次，全靠人眼看 | 优先级：低｜**12-11 14:2x 已做**：`tools/wxgame-assets-sync.js`（同名 basename + 全副本 + 60 秒阈值，`--pixels` 附像素差，退出码 1 = 有漏转）+ 管线手册 §1 一条「改过 `assets/**` 先跑同源核对」
 
@@ -7883,8 +7883,8 @@ H5 侧恒不执行的死路（浏览器里 `window.wx` 为 undefined），玩法
 ⑧ 引导四问：两条新发现都不是「缺一句谁来说」，而是「出口根本不存在」⇒ 不涉及新角色；改法里微信端那句标题由玩家自己的层数生成，不需要 NPC。
 
 **待办**
-- [ ] **APK 端「复制挑战链接 / 结算页发给朋友」给出 `https://localhost/?rival=…`（且缺 sharecode）** | 复现：装 APK → 打完一局 → 榜面板点「复制挑战链接」→ 剪贴板是本地地址 | 影响：玩家以为发出去了，朋友点开打不开（社交唯一出口在 APK 上是假的）| 优先级：中（改法：`View.rivalLink` 从 `meta[property="og:url"]` 取正式 base，`location.host` 不同就用它；`code-test` 补一钉「host 必须等于 og:url 的 host 或本机调试域名」）
-- [ ] 微信小游戏零分享出口（`shareAppMessage` 全目录 0 次）| 复现：`grep -rn shareAppMessage wechat/wxgame` → 空 | 影响：微信端玩家没法把这一局发给朋友（社交只剩「朋友也在玩」的榜）| 优先级：中（改法：`wx.onShareAppMessage` 返回 title＝「我爬到 `floorLabel` 第 N 层」+ `imageUrl`＝`assets/share-card.png` 的转码版；顺带把这张图转进 `pkg/ui`，`wxgame-assets-sync` 的白名单 `H5_ONLY` 同步收掉 share-card）
+- [x] ✔ 2026-12-12 09:2x 核销（`js/view.js` 有 `LINK_BASE`+`shareBaseOk`，宿主不能发链接时复制分支改发码，`code-test` 有钉；08:1x 还把按钮字/说明行改成跟分支走）——原记：**APK 端「复制挑战链接 / 结算页发给朋友」给出 `https://localhost/?rival=…`（且缺 sharecode）** | 复现：装 APK → 打完一局 → 榜面板点「复制挑战链接」→ 剪贴板是本地地址 | 影响：玩家以为发出去了，朋友点开打不开（社交唯一出口在 APK 上是假的）| 优先级：中（改法：`View.rivalLink` 从 `meta[property="og:url"]` 取正式 base，`location.host` 不同就用它；`code-test` 补一钉「host 必须等于 og:url 的 host 或本机调试域名」）
+- [x] ✔ 2026-12-12 09:2x 核销（`wechat/wxgame/src/main-entry.js` 已接 `wx.onShareAppMessage` + `wx.onShow` 收码，冒烟第 4 段「转发」4 态全 OK）——原记：微信小游戏零分享出口（`shareAppMessage` 全目录 0 次）| 复现：`grep -rn shareAppMessage wechat/wxgame` → 空 | 影响：微信端玩家没法把这一局发给朋友（社交只剩「朋友也在玩」的榜）| 优先级：中（改法：`wx.onShareAppMessage` 返回 title＝「我爬到 `floorLabel` 第 N 层」+ `imageUrl`＝`assets/share-card.png` 的转码版；顺带把这张图转进 `pkg/ui`，`wxgame-assets-sync` 的白名单 `H5_ONLY` 同步收掉 share-card）
 
 ## 12-11 16:0x 自动轮（**谨慎** · ~40 分钟 · 单段 · 零运行时改动、零部署 · **commit 被未解冲突阻断**）
 
@@ -8642,3 +8642,15 @@ APK 本轮修好；小游戏仍**零分享出口**（`shareAppMessage` 全目录
 - **下轮**：加练 **游戏性**（四向 叙事→游戏性）；变体最久＝**3 收敛**（12-12 07:0x）/ **4 自检**（12-12 06:0x）；首项候选＝体量档 K=4（中，需视觉复验）/
   首层「我认输」位置（低，动它要过元素预算）/ `ui-test` 剪影探针（P2 量具）/ push 积压 ahead 33→34。
 - push 仍被掐（本轮再试一次，结果见下）。
+
+### 同轮第 2 段（**全力** · ~8 分钟 · 零运行时改动 · 变体 3 收敛：台账核销）
+
+- **为什么补它**：变体 3 距上次 07:0x 只隔两轮，但台账里挂着四条**已经修完却仍写 `- [ ]`** 的条目——「修完阻断当轮勾台账」这条教训已是第 3 次记，本轮当成收敛轮的减法做。
+- **核销 4 条（全部实测，不是看注释）**：
+  ①小游戏精灵还是老者（`pkg/ui/candle.png` + `ELDER_*`）→ `wxgame-assets-sync` 实测 H5 311 张 / **漏转 0 / 缺同名 0**；
+  ②小游戏 9 张资产漏转 → 同上（同一条病、同一份读数）；
+  ③APK「复制挑战链接」给出 `https://localhost/…` → `js/view.js` 已有 `LINK_BASE` + `shareBaseOk`，不能发链接的宿主走发码分支（08:1x 又把按钮字与说明行改成跟分支走）；
+  ④微信小游戏零分享出口 → `main-entry.js` 已接 `wx.onShareAppMessage` + `wx.onShow` 收码，冒烟第 4 段「转发」4 态 OK。
+- **台账**：未完成 **134 → 130** / 已核销 **252 → 256**；其中「中」15 条，逐条看过**没有一条本轮能 20 分钟内做完并验证**（体量档 K=4 要 8 张值表 + 视觉复验；宝石经济属他人手）。
+- **scope creep 复核**：最近 3 轮（07/08/09）都落在「三端一致性收口」这条线上，本轮只核销不加工作面，无需补「这个游戏不是什么」。
+- 零改动、零部署；闸门未跑（只改 md）。
