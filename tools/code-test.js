@@ -3512,6 +3512,21 @@ ok(mainSrc.indexOf("searchParams.set('rival'") < 0, 'main.js 不许自己拼链�
   }
 }
 
+// 商店让价那一簇（「名 旧 → 新」）不许被折行拆开（2026-12-13 04:1x 焦点B 实拍）：
+// 430 宽时「红钥匙 79 → 49」在「→」后断行，末行只剩「49」——这行唯一要看清的数字成了孤字。
+// 两条：①那一簇在 main.js 里被一个 nowrap 的 span 包住；②style.css 真有这条规则（只写一侧＝没修）。
+{
+  const rfs4 = require('fs');
+  const pth4 = require('path');
+  const mainSrc = rfs4.readFileSync(pth4.join(__dirname, '..', 'js', 'main.js'), 'utf8');
+  const cssSrc4 = rfs4.readFileSync(pth4.join(__dirname, '..', 'css', 'style.css'), 'utf8');
+  const wrapM = mainSrc.match(/'<span class="nb"><b>'|`<span class="nb"><b>/);
+  ok(!!wrapM && /class="nb"><b>\$\{m\.deal\.name\}<\/b> <s>\$\{m\.deal\.was\}<\/s> → <b>\$\{m\.deal\.now\}/.test(mainSrc),
+    '让价那一簇被「不可断行」的 span 包住（名 / 旧价 / 箭头 / 新价 一个整体）');
+  ok(/\.shop-deal\s+\.nb\s*\{[^}]*white-space:\s*nowrap/.test(cssSrc4),
+    'css 里真有 .shop-deal .nb 的 nowrap（只改 JS 一侧等于没修）');
+}
+
 // 动效契约（2026-11-25 加练 美术 焦点C）：21 个浮层与图鉴详情条都有进场，只有结算页两块是硬切。
 // 浏览器侧的 motion-check 逐元素量；这里补一条**不依赖 Chrome** 的源码契约，
 // 顺带把「循环动效必须被 prefers-reduced-motion 豁免」也静态钉住（那条探针要开浏览器，静态这条永远跑）。

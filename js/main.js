@@ -4784,10 +4784,16 @@
       // 招牌在前、斜体暗色，让价接在后面。两者都没有时这一行整个收起（:empty 规则）。
       const sign = Engine.stallSign();
       const signHtml = sign ? `<span class="shop-sign">${sign}</span> ` : '';
+      // 价目那一簇不许被折行拆开（2026-12-13 04:1x 焦点B 实拍）：430 宽实拍里
+      // 「…红钥匙 79 → 49」在「→」后断行，末行只剩「49」两字——一个孤零零的数字
+      // 读起来像排版坏了，而它恰恰是这一行唯一要看清的东西。整簇套一个 nowrap。
+      const priceHtml = m.deal
+        ? `<span class="nb"><b>${m.deal.name}</b> <s>${m.deal.was}</s> → <b>${m.deal.now}</b></span>`
+        : '';
       const dealHtml = m.deal
         ? (inGearTower()
-          ? `旧秤上压着半张价目：<b>${m.deal.name}</b> <s>${m.deal.was}</s> → <b>${m.deal.now}</b>`
-          : `掌柜今天松了口：<b>${m.deal.name}</b> <s>${m.deal.was}</s> → <b>${m.deal.now}</b>`)
+          ? `旧秤上压着半张价目：${priceHtml}`
+          : `掌柜今天松了口：${priceHtml}`)
         : '';
       dealEl.innerHTML = signHtml + dealHtml;
     }

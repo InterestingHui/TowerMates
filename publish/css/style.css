@@ -1794,6 +1794,9 @@ html.fx-low .bd-shot { animation: sceneIn var(--scene-in) ease-out both; }
 }
 .shop-deal b { color: var(--gold); font-weight: 600; }
 .shop-deal s { color: var(--dim); }
+/* 价目簇「名 旧 → 新」整簇不断行（2026-12-13）：430 实拍里它曾在「→」后断开，
+   末行只剩「49」——这行唯一要看清的数字被甩成孤字。只拴这一簇，整句其余部分照常折行。 */
+.shop-deal .nb { white-space: nowrap; }
 .shop-deal:empty { display: none; }
 /* 摊位招牌（2026-12-11）：没有让价时这一行不放空——各摊货单不同，玩家得一眼认出
    「这台不是刚走的那台」。比让价句暗半档：它是气氛，不是价目。 */
