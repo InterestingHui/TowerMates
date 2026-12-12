@@ -3245,10 +3245,6 @@
     // 这里只负责把玩家已经选好的打法变成演出与结算口径：
     //   tactic.block = false | true（挡这一场）| 'all'（架盾盖整层）；tactic.tangle = 缠斗。
     const tactic = info.tactic || {};
-    // 格挡比例由引擎给出（断刃之环会把它从 0.55 改成 0.45），演出与结算不会各算各的
-    const scaleWhenBlocked = info.dmgBlock && info.dmgBase && info.dmgBase.damage > 0
-      ? Math.max(0.05, info.dmgBlock.damage / info.dmgBase.damage)
-      : Engine.ringBlockScale();
     const blockOn = !!tactic.block && tactic.block !== 'all';
     const guardOn = tactic.block === 'all';
     const tangleOn = !!tactic.tangle && !blockOn && !guardOn;
