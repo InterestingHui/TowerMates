@@ -830,6 +830,49 @@ body:has(.overlay.show) #giveUp { opacity: 0.22; pointer-events: none; }
 .ad-note { display: block; margin-top: 3px; font-size: var(--fs-tag); color: var(--dim); letter-spacing: 0.2px; }
 .ad-note-line { margin: 0; font-size: var(--fs-tag); color: var(--dim); text-align: center; }
 
+/* ---------- 借一把力（卡关条上的 aid）----------
+   条子本身不长高：这个按钮挤在 sb-more 左边，只吃它自己的字数，不加一行布局。
+   320 档实测「📺 借一把力」占 ~68px，sb-text 靠 flex:1 自动让位（它本来就会换行）。 */
+.stuck-bar .sb-ad {
+  flex: none;
+  padding: 2px 7px;
+  border: 1px dashed rgba(232, 196, 106, 0.6);
+  border-radius: 7px;
+  background: rgba(232, 196, 106, 0.1);
+  color: var(--gold);
+  font: inherit;
+  font-size: var(--fs-tag);
+  letter-spacing: 0.2px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.stuck-bar .sb-ad:hover { background: rgba(232, 196, 106, 0.2); border-color: rgba(232, 196, 106, 0.85); }
+.stuck-bar .sb-ad[hidden] { display: none; }
+/* 选择屏：两条选项各自一整行（与死亡页那个 ad-cta 同一个手感，但不做整宽虚线框的堆叠感） */
+.ad-aid-panel { max-width: 340px; }
+.ad-aid-title { margin: 2px 0 8px; }
+.ad-aid-lede { margin: 0 0 12px; font-size: var(--fs-aux); line-height: 1.75; color: var(--muted2); }
+.ad-aid-opts { display: flex; flex-direction: column; gap: 9px; }
+.ad-aid-opt {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  text-align: left;
+  border: 1px dashed rgba(232, 196, 106, 0.55);
+  border-radius: 10px;
+  background: rgba(232, 196, 106, 0.07);
+  color: var(--gold);
+  font: inherit;
+  font-size: var(--fs-aux);
+  cursor: pointer;
+  transition: background 0.16s, border-color 0.16s;
+}
+.ad-aid-opt:hover:not(:disabled) { background: rgba(232, 196, 106, 0.15); border-color: rgba(232, 196, 106, 0.85); }
+.ad-aid-opt:disabled { opacity: 0.6; cursor: default; }
+.ad-aid-opt b { color: var(--gold-bright); }
+.ad-aid-opt small { display: block; margin-top: 4px; font-size: var(--fs-tag); color: var(--dim); }
+
 /* ---------- 广告演示（?adsdemo=1） ----------
    只在验收时出现，正常玩家拿不到这个参数。三件东西：底部一条「这是假的」细带、
    按钮右上角的「演示」角标、以及一个假播放器（看得见播放态与倒计时）。
@@ -3844,6 +3887,11 @@ html.fx-low .lamp-btn.deny { animation: none; }
 .stuck-bar .sb-text { flex: 1; min-width: 0; }
 .stuck-bar .sb-text strong, .stuck-bar .sb-text b { color: #fff; font-weight: 800; }
 .stuck-bar .sb-more { flex: none; font-size: var(--fs-tag); color: var(--dim); }
+/* 窄屏：条子里已经有「📺 借一把力」这颗可点的按钮了，再留一句「点开看办法 ›」会把正文挤成三行
+   （320 档实测 70px 高，棋盘被压掉 50px）。条子整体本来就可点，那句只是提示，让位给它。 */
+@media (max-width: 380px) {
+  .stuck-bar .sb-more { display: none; }
+}
 
 /* 重看提示 */
 .hint-book { max-width: 380px; }

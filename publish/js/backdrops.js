@@ -671,9 +671,10 @@
     // FLOOR_SCENE[0]='gate'），段级回退 KEY_SCENE 也是 gate；原先首句配 corridor 是旧台词的余留
     // （那句只说「站住」，不指地方）。首句对齐 gate，后三句按原样。
     candle1: ['gate', 'corridor', 'corridor', 'stairs', 'market'],
-    // 2026-12-03：ch2 补了老者「我为什么在这儿」那一句（首局初见），多一行配景——
-    // 他站在四扇门中间的秤前说这话，仍配 market。
-    ch2: ['market', 'market', 'market', 'market'],
+    // 2026-12-12：ch2 砍到两屏（进第 4 层不再讲摊主，见 story.js 那段账）——配景跟着裁到两行。
+    // 他站在四扇门中间的秤前说那句心事，仍配 market；裁表不是为了好看，是这张表按行数硬对：
+    // 少裁一行，第二句就会拿到下一段的图。
+    ch2: ['market', 'market'],
     // 2026-12-03 全塔对白复核：candle2 从「主塔红门/账房」改成灰塔过半时老者讲烧掉的名字，
     // 首尾配「空廊」、中间配「炉心」（灰塔烧名字的地方）——红门那张图不再对得上这段话。
     candle2: ['empty', 'empty', 'core', 'empty'],
@@ -741,7 +742,7 @@
   // 换一张 assets/cg/dawn.webp 指纹不变 ⇒ 老玩家浏览器继续用旧图（结局那张已经换过一次了）。
   // 源码里是 'dev'，publish 那份由 tools/sync-publish.js 换成 assets/cg 的内容指纹——
   // 换图即换 URL，不靠人记得 bump。所有出图口子都必须走 cgSrc，别直接拼 IMG[k]。
-  const ASSET_V = 'dcd0a290';
+  const ASSET_V = '7e208250';
   // 2026-11-29：线上网关按 `sharecode` 放行静态资源，而 <img>/背景图是独立请求，
   // 不会继承页面 URL 的 query —— 于是每张 CG 都被 403，页面一直回落到矢量兜底图，
   // 玩家看到的「CG 没换」其实是「CG 根本没加载」。分享链接的凭证要手动带进每一张图。

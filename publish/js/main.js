@@ -1092,7 +1092,8 @@
     bsThreat: $('bsThreat'), bsHint: $('bsHint'), blockPip: $('blockPip'), compassPip: $('compassPip'), scopePip: $('scopePip'), zealPip: $('zealPip'), finalPip: $('finalPip'),
     bsPanel: document.querySelector('.bs-panel'),
     guide: $('guide'),
-    stuckBar: $('stuckBar'), stuckText: $('stuckText'),
+    stuckBar: $('stuckBar'), stuckText: $('stuckText'), sbAdBtn: $('sbAdBtn'),
+    adAidOverlay: $('adAidOverlay'), adAidLede: $('adAidLede'), adAidOpts: $('adAidOpts'), adAidClose: $('adAidClose'),
     hintBookOverlay: $('hintBookOverlay'),
     ringRow: $('ringRow'),
     echoOverlay: $('echoOverlay'), echoKicker: $('echoKicker'), echoLine: $('echoLine'),
@@ -2128,7 +2129,7 @@
       // 够不着那一版（stuck*TowerFar）说的是「升级本身能补什么」：步长只许从 D.growth 取，
       // 文案里写死 +1/+3 就是第二份抄件（同 shopStep 那条账）。
       growAtk: D.growth.atk, growHp: D.growth.maxHp,
-      defNow: s.def, defGap, defCost, per: pred.per || 0, rounds: pred.rounds || 0 };
+      defNow: s.def, defGap, defGapRaw, defCost, per: pred.per || 0, rounds: pred.rounds || 0 };
     const key = defBreak ? 'stuckDef' : 'stuckHp';
     // 矮塔里没有秦权的摊子：照原话说「我这摊上买训练」「先清怪攒钱」——
     // 前半句在那儿没人接，后半句也走不通（矮塔零商店、金币无出口）。
@@ -2149,6 +2150,7 @@
     el.stuckBar.hidden = false;
     // key 仍然是 stuckDef/stuckHp（商店面板按它判「买几次攻能过」），换说话人只动 lineKey
     stuckInfo = { key, lineKey, vars, floor: s.floor, monster: m.name, blockTip };
+    renderStuckAd();
     const now = Date.now();
     if (now - stuckSayAt > 12000) {
       stuckSayAt = now;
@@ -2161,7 +2163,115 @@
   }
   function clearStuck() {
     if (el.stuckBar) el.stuckBar.hidden = true;
+    // 卡关条收起来，「借一把力」跟着收：它是卡关条的一部分，不是常驻按钮。
+    if (el.sbAdBtn) el.sbAdBtn.hidden = true;
+    closeAidSheet();
     stuckInfo = null;
+  }
+
+  // ---------- 卡关条上的广告位（aid）：打不过的那一刻，借一把力 / 赊一笔 ----------
+  // 这是全部广告位里唯一碰属性的，所以三道闸都写在这儿：
+  //   ① 只在卡关条挂着的时候（＝撞怪打不过那一刻）出现，别处一概没有；
+  //   ② 「借一臂」只在**差这 1 点**时给（gap===1 / defGapRaw===1）：借完刚好够，玩家一眼看得懂这笔账。
+  //      差 3 点还摆一个 +1 的按钮，等于收一段视频换一句「还是打不过」——那不叫广告位，那叫骗；
+  //   ③ 借来的力**只在这一层**（engine.clearBorrow 在进层/跳层/换塔/复活时还回去），
+  //      每层一次、每日三次（每日量在 ads.js）。永久 +1 若每天领三次，一个月 30 点，成长曲线会被广告推平。
+  // 金币那一路与商店的 supply 是同一个思路：够补一件小货，不够堆出一套攻防。
+  function aidGold(floor) { return Math.min(60, 25 + 2 * D.progressNo(floor)); }
+
+  // 此刻有哪几样可借（空数组 ⇒ 按钮根本不出现，H5 与小游戏的判据都读这一个函数）
+  function aidOffers() {
+    const out = [];
+    if (!window.Ads || !Ads.available() || !stuckInfo) return out;
+    if (!Ads.ready('aid')) return out;
+    const s = Engine.state();
+    if (!s) return out;
+    // 这一层借过（借力与赊金共用一个「每层一次」）：换一层才重新有货。
+    // 标记落在 flags 里，复活（restoreFloor）时 ad* 前缀被 reviveFromAd 原样保留 ⇒ 同层刷不出第二次。
+    if (s.flags['adAid_f' + s.floor]) return out;
+    const left = Ads.left('aid');
+    if (left <= 0) return out;
+    const v = stuckInfo.vars || {};
+    if (stuckInfo.key === 'stuckDef' && (v.gap | 0) === 1) {
+      out.push({ id: 'atk', kind: 'atk', title: '借一臂', amount: '攻击 +1',
+        note: `借完刚好破得了防 · 只在这一层 · 今日还剩 ${left} 次` });
+    }
+    if (stuckInfo.key !== 'stuckDef' && (v.defGapRaw | 0) === 1) {
+      out.push({ id: 'def', kind: 'def', title: '借一臂', amount: '防御 +1',
+        note: `借完刚好扛得住 · 只在这一层 · 今日还剩 ${left} 次` });
+    }
+    out.push({ id: 'gold', kind: 'gold', title: '赊一笔', amount: `${aidGold(s.floor)} 金`,
+      note: `到手就能去秤上买 · 只在这一层 · 今日还剩 ${left} 次` });
+    return out;
+  }
+
+  function renderStuckAd() {
+    if (!el.sbAdBtn) return;
+    const offers = aidOffers();
+    el.sbAdBtn.hidden = offers.length === 0;
+  }
+
+  function closeAidSheet() {
+    if (el.adAidOverlay) el.adAidOverlay.classList.remove('show');
+  }
+
+  function openAidSheet() {
+    const offers = aidOffers();
+    if (!offers.length || !el.adAidOverlay || !el.adAidOpts) return;
+    el.adAidOpts.innerHTML = '';
+    offers.forEach((o) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'ad-aid-opt';
+      b.dataset.aid = o.id;
+      b.innerHTML = `📺 ${o.title} · <b>${o.amount}</b><small>${o.note}</small>`;
+      // 用 addEventListener 而不是 onclick：小游戏的 DOM shim 只派发 addEventListener 注册的回调，
+      // onclick 在那里是死字段（点了没反应，画面上什么都看不出）。
+      b.addEventListener('click', () => takeAid(b, o));
+      el.adAidOpts.appendChild(b);
+    });
+    el.adAidOverlay.classList.add('show');
+  }
+
+  function takeAid(btn, offer) {
+    if (btn.disabled) return;
+    const opts = el.adAidOpts ? el.adAidOpts.querySelectorAll('.ad-aid-opt') : [];
+    for (let i = 0; i < opts.length; i++) opts[i].disabled = true;
+    btn.innerHTML = '视频播放中…';
+    Ads.show('aid', (ok, why) => {
+      const s = Engine.state();
+      if (!ok || !s) {
+        // 没看完 / 这会儿没货：一律回到原样，不扣次数、不扣资源（见 ads.js 第④条地基）。
+        closeAidSheet();
+        openAidSheet();
+        warn(why === 'unfilled'
+          ? '这会儿没有视频可放——这一下还是得自己想办法。'
+          : '视频没看完，这次不算。', null, 'info');
+        return;
+      }
+      Ads.spend('aid');
+      s.flags['adAid_f' + s.floor] = true;
+      s.flags.adsUsed = (s.flags.adsUsed || 0) + 1;
+      closeAidSheet();
+      if (offer.kind === 'gold') {
+        const g = aidGold(s.floor);
+        s.gold += g;
+        Engine.save();
+        Sound.play('buy');
+        log(`赊到 **${g} 金**——记在这一层，出层前还。`, 'gold');
+        refreshHud();
+        // 这一层已经借过 ⇒ 入口要当场收掉（不重算的话按钮会一直挂在那儿，点了没反应）
+        renderStuckAd();
+        return;
+      }
+      const r = Engine.borrowStat(offer.kind);
+      if (!r) return;
+      Engine.save();
+      Sound.play('level');
+      log(`借来的力就在这一层：**${offer.kind === 'atk' ? '攻击' : '防御'} +1**（走出这层就还回去）。`, 'gold');
+      refreshHud();
+      renderStuckAd();
+    });
   }
 
   let heroMood = '';
@@ -6813,6 +6923,17 @@
     if (el.stuckBar) el.stuckBar.addEventListener('click', () => {
       if (stuckInfo) sayHint(stuckInfo.lineKey || stuckInfo.key, stuckInfo.vars);
     });
+    // 「借一把力」是条子里的按钮：点它要**拦住冒泡**，否则会连带触发条子的「点开看办法」对白
+    // （对白框一盖，选择屏就看不见了——玩家只会觉得点了没反应）。
+    if (el.sbAdBtn) el.sbAdBtn.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      openAidSheet();
+    });
+    if (el.adAidClose) el.adAidClose.addEventListener('click', closeAidSheet);
+    if (el.adAidOverlay) el.adAidOverlay.addEventListener('click', (ev) => {
+      // 点遮罩本身也关：这一屏只是「多一个选项」，任何一次点击都不该把人困在这儿
+      if (ev.target === el.adAidOverlay) closeAidSheet();
+    });
   }
 
   function openCfg(fromTitle) {
@@ -6974,6 +7095,8 @@
   // 遮罩是否完全盖住画布（盖住时暂停重绘）
   const FULL_OVERLAYS = ['startOverlay', 'dialogOverlay', 'shopOverlay', 'boardOverlay',
     'codexOverlay', 'cfgOverlay', 'hintBookOverlay', 'choiceOverlay', 'altarOverlay', 'heartOverlay', 'vowOverlay', 'eventOverlay', 'gateOverlay', 'echoOverlay', 'endOverlay', 'resetConfirmOverlay', 'collectionOverlay', 'prepOverlay',
+    // 借一把力（广告位 aid 的选择屏，2026-12-12）：挡屏的，方向键绝不能替玩家走
+    'adAidOverlay',
     // 「另一页在玩」：整屏遮罩 + 两个按钮，与速查卡 / 重置确认同一类。
     // 它从加进 index.html 那天就漏登记了——页面这时已经停止保存，方向键却还替玩家往前走，
     // 走了的路一条都进不了档（进度丢失）。加新浮层一律先看这份名单。
@@ -7971,6 +8094,23 @@
     resume: (f) => continueGame(f === true),
     // 祭坛的广告槽（换一批）要能被无头探针走到：openAltar 与玩家踩上 X 格同一条入口
     openAltar, chooseAltar, adOfferSupply: renderShopAd, adOfferReroll: renderAltarAd,
+    // 借一把力（aid）：探针要能读「此刻有哪几样可借」并按玩家路径走一遍（打开 → 领 → 关）
+    aidOffers: () => aidOffers(), openAidSheet, closeAidSheet, renderStuckAd,
+    // 小游戏画布上的选项没有 DOM 派发这条路（shim 的节点与监听器不是同一批）：
+    // 按 data-aid 找到那颗按钮，点它——走的仍是玩家点按钮的同一条路。
+    pickAid: (id) => {
+      if (!el.adAidOpts) return false;
+      // 先看 children：这两颗按钮是 createElement + appendChild 建的，真身就挂在那里。
+      // 小游戏 shim 的 _dynChildren 是**从 innerHTML 文本派生**的假节点（这里 innerHTML 是空的），
+      // 先走那条路会永远拿到空数组——点了就是没反应。
+      let nodes = Array.prototype.slice.call(el.adAidOpts.children || []);
+      if (!nodes.length && el.adAidOpts._dynChildren) nodes = Array.from(el.adAidOpts._dynChildren.values());
+      if (!nodes.length && el.adAidOpts.querySelectorAll) nodes = Array.prototype.slice.call(el.adAidOpts.querySelectorAll('.ad-aid-opt'));
+      const btn = nodes.find((n) => n && n.dataset && n.dataset.aid === id);
+      if (!btn) return false;
+      try { btn.click(); } catch (e) { return false; }
+      return true;
+    },
     // 自动化专用：清死亡防重入标记再重弹——shot.html 折戟成就链路要连死多次
     deathAgain: (m, dmg) => { deathShown = false; showDeath(m, dmg); },
     resetDeath: () => { deathShown = false; },
