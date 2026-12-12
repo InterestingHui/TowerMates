@@ -5739,6 +5739,23 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
     '小游戏 HUD 的低血变色也读 hpRef（canvas 不继承 H5 的血条 class，分母得自己取对）');
 }
 
+// ── 转发「我这串码」的取码口（2026-12-12 18:0x，结 16:0x 社交审计留的中待办）──
+// `#myCode` 只在**开过榜面板**（或死亡页/结算页）时才写，而「战斗中随手点右上角转发」是社交面
+// 最常见的一次 ⇒ 本该最常发的那条路恰好没有码：卡片退回标语、query 为空。
+// 钉两件事，缺一不可：main.js 有这条出口；小游戏真的**调**它。
+// 只查「字符串在文件里」等于没查——删掉调用点、留下注释也全绿，所以第二钉锚在 shareCode 段内。
+{
+  const m = stripComments(mainSrc);
+  ok(/myCode:\s*\(\)\s*=>/.test(m),
+    'window.__tm.myCode 出口在（清理「未使用的导出」时别把它当死代码删了：小游戏转发靠它取码）');
+  const e = stripComments(readSrc('wechat/wxgame/src/main-entry.js'));
+  const sc = (e.match(/function shareCode\(\)[\s\S]*?\n\}/) || [''])[0];
+  ok(sc.length > 0 && /W\.__tm\s*&&\s*W\.__tm\.myCode/.test(sc),
+    'shareCode() 在两个码元素都读不到时回退到 __tm.myCode（判据锁在这一段内，不是全文件）');
+  ok(!/Challenge\.encode\s*\(/.test(sc),
+    'shareCode() 自己不拼码（两套编码器分叉那天，「这链接是谁的那一局」就说不清了）');
+}
+
 // ── 死亡页的「血线」（2026-12-02 12:2x，结 07:01 变体 1 诊断留的缺口）──
 // 死因只说最后一击，玩家据此只会去堆攻；「血从第 N 层起就不够」才指向这一层之前的走法。
 // 三处缺一不可：引擎记账（f 用进度号、同层留最薄）、View 造句（不许自己换刻度）、main 接上。

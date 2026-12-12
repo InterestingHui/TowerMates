@@ -21395,6 +21395,14 @@
             pasteChallenge();
             return true;
           },
+          // 「我这串挑战码」（2026-12-12 18:0x）：小游戏右上角**随时**能转发，而 `#myCode` 只在开过榜面板
+          // （或死亡页/结算页）时才写 ⇒ 战斗中随手转发是最常见的一次，恰恰拿不到码，卡片退回标语、query 为空。
+          // 这里只暴露出口，不新增判据：取哪一局（myCodeRun）、怎么编（encodeChallenge，含落款 Meta.name）
+          // 都是「开榜写码」那段用的同一份代码；小游戏那边只许调这一处，不许自己再拼一遍码。
+          myCode: () => {
+            const run = myCodeRun();
+            return run ? encodeChallenge(run) : "";
+          },
           testRelicShowcase: () => {
             const st = Engine2.state();
             if (st) relicShowcase(st.x, st.y);

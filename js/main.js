@@ -7860,6 +7860,11 @@
     autoPick: (opts, ctx) => View.autoPickTactic(opts, ctx),
     // 收码那条真路径（截图探针用）：解码 → 查重 → 进名录 → 榜面板那行回执，与玩家贴码走同一段代码
     pasteCode: (code) => { const i = $('pasteCode'); if (!i) return false; i.value = String(code || ''); pasteChallenge(); return true; },
+    // 「我这串挑战码」（2026-12-12 18:0x）：小游戏右上角**随时**能转发，而 `#myCode` 只在开过榜面板
+    // （或死亡页/结算页）时才写 ⇒ 战斗中随手转发是最常见的一次，恰恰拿不到码，卡片退回标语、query 为空。
+    // 这里只暴露出口，不新增判据：取哪一局（myCodeRun）、怎么编（encodeChallenge，含落款 Meta.name）
+    // 都是「开榜写码」那段用的同一份代码；小游戏那边只许调这一处，不许自己再拼一遍码。
+    myCode: () => { const run = myCodeRun(); return run ? encodeChallenge(run) : ''; },
     testRelicShowcase: () => { const st = Engine.state(); if (st) relicShowcase(st.x, st.y); },
     openEcho, chooseRing, closeEcho, resumePendingRing, setChapterColor, refreshCfg,
     // 提示系统：自动化可验证「加粗渲染 + 角色提示对白」

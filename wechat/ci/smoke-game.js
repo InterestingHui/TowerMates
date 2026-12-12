@@ -6,6 +6,8 @@
 const path = require('path');
 
 const SHIELD = {
+  __mem: new Map(),
+  __share: null,
   createCanvas() {
     return {
       width: 100, height: 100, style: {},
@@ -14,7 +16,13 @@ const SHIELD = {
   },
   getSystemInfoSync: () => ({ screenWidth: 390, screenHeight: 844, pixelRatio: 2 }),
   onTouchStart() {}, onTouchMove() {}, onTouchEnd() {},
-  getStorageSync: () => '', setStorageSync() {}, removeStorageSync() {}, clearStorageSync() {},
+  // 存档：内存真表（2026-12-12 18:0x）。此前三个方法都是空实现 ⇒ 冒烟里**永远读不到上一局**，
+  // 「没开过榜面板时转发有没有码」这一类存档驱动的分支根本测不出来（本轮修的就是它）。
+  // 初始为空表，与原行为等价；要造场景就在 SHIELD.__mem 里放。
+  getStorageSync: (k) => (SHIELD.__mem.has(k) ? SHIELD.__mem.get(k) : ''),
+  setStorageSync: (k, v) => { SHIELD.__mem.set(k, String(v)); },
+  removeStorageSync: (k) => { SHIELD.__mem.delete(k); },
+  clearStorageSync: () => { SHIELD.__mem.clear(); },
   getImageInfo: (o) => o.fail && o.fail(new Error('no image in smoke')),
   // 小游戏原生 createImage：Node 里没法真解码，给一个「赋 src 即 onload、报个尺寸」的假图
   createImage: () => {
@@ -141,6 +149,21 @@ function shareCheck() {
     if (calls !== 2) bad.push('没有码的 onShow 也落了地（共 ' + calls + ' 次）');
     globalThis.window.__tmLandRival = real;
   }
+  // ⑤ 打过一局、但**没开过榜面板**（`#myCode` 因此仍是占位符）就点右上角转发——社交面最常见的
+  // 那一次（战斗中随手发）。此前 `shareCode()` 只读这两个元素 ⇒ query 恒空、卡片退回标语。
+  // 判据看**解出来的层号**与「标题不再是裸标语」，不钉具体码串（码是现编的，钉串会随版本假红）。
+  myEl.textContent = '——'; endEl.textContent = '——';
+  SHIELD.__mem.set('tm_towermates_lastrun', JSON.stringify({
+    vow: 'none', floor: 12, level: 5, steps: 300, time: 600,
+    seal: '', goals: 0, margin: '', daily: '', ending: '',
+  }));
+  const p5 = h();
+  const q5 = String((p5 && p5.query) || '');
+  const dec5 = q5.indexOf('rival=') === 0 && C && typeof C.decode === 'function'
+    ? C.decode(q5.slice(6)) : null;
+  if (!dec5 || dec5.floor !== 12) bad.push('没开榜面板就转发，码没带出来（query=' + q5 + '）');
+  if (p5 && p5.title === '第九十九位勇者，从今夜开始') bad.push('有码可发时标题还是裸标语（码没读到）');
+  SHIELD.__mem.delete('tm_towermates_lastrun');
   return bad;
 }
 

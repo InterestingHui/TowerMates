@@ -519,6 +519,17 @@ function shareCode() {
     // 「—— 未达结局 ——」「—— 通关后生成 ——」是占位符不是码（H5 的复制按钮也按这个前缀判）
     if (t && t.indexOf('——') !== 0) return t;
   }
+  // 两处都没码 ≠ 玩家没打过：`#myCode` 只在**开过榜面板**时才写（`main.js` 写码那段的触发条件），
+  // 而「战斗中随手点右上角转发」是社交面最常见的一次 ⇒ 那时卡片退回标语、query 为空，等于白转一次。
+  // 回退到 main.js 那份判据（取哪一局 + 编码 + 落款）。本文件不另编一遍码，理由见上一段注释。
+  try {
+    const W = shim.window;
+    const fn = W.__tm && W.__tm.myCode;
+    if (typeof fn === 'function') {
+      const t2 = String(fn() || '').trim();
+      if (t2) return t2;
+    }
+  } catch (e) {}
   return '';
 }
 function sharePayload() {
