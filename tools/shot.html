@@ -142,6 +142,11 @@
     // 战备罗盘（2026-12-03 11:4x 自检）：这颗开关是「撞怪自动打法」的唯一入口，上线起零截图零断言，
     // 11:2x 删方向键时它的 click 处理被整段卷走也没人发现。这里真点一次，读 aria-pressed 与状态字。
     autoprep: base + '?dev=1#demo=42,2,2,424242',
+    // 2026-12-12 15:0x：按**进度号**直接落到某一层，只为「地图上的砖长什么样」出图。
+    // 此前想拍某层的物件（比如五处行李堆 X）只能借 `#demo=` 猜下标，或用 scene=x 的固定落点；
+    // `?at=` 是 main.js 里本来就有的一条开发入口（同样受 DevGate.local 管），这里只是把取景接到它上面。
+    // 缺省 p=4＝锈塔第 4 层（第一处行李堆 X）：让 `regress` 不带参数也能常年拍到这一格。
+    at: base + '?dev=1&at=' + (Number(q.get('p')) || 4),
   }[scene] || base + '?dev=1';
   // 截图场景不触发新手提示对白，保持被测画面干净
   try {
@@ -279,7 +284,14 @@
         const b = ov && ov.querySelector('.prep-opt[data-pick="' + kind + '"]');
         return b ? b.textContent.replace(/\s+/g, ' ').trim() : 'HIDDEN';
       };
-      if (scene === 'start' || scene === 'floor5' || scene === 'battle' || scene === 'battletwice' || scene === 'shapesame' || scene === 'stuckfrac' || scene === 'battleblock' || scene === 'prep' || scene === 'prep4' || scene === 'tanglebattle' || scene === 'guardbattle' || scene === 'threatbattle' || scene === 'shop' || scene === 'rustshop' || scene === 'tower' || scene === 'core' || scene === 'zeal' || scene === 'final' || scene === 'hudmax' || scene === 'autoprep') {
+      if (scene === 'at' || scene === 'start' || scene === 'floor5' || scene === 'battle' || scene === 'battletwice' || scene === 'shapesame' || scene === 'stuckfrac' || scene === 'battleblock' || scene === 'prep' || scene === 'prep4' || scene === 'tanglebattle' || scene === 'guardbattle' || scene === 'threatbattle' || scene === 'shop' || scene === 'rustshop' || scene === 'tower' || scene === 'core' || scene === 'zeal' || scene === 'final' || scene === 'hudmax' || scene === 'autoprep') {
+        if (scene === 'at') {
+          // 落点由 `?at=` 自己给（main.js 里 devJump），这里只等画面稳住并回报落点，
+          // 免得「拍的是不是那一层」只能靠人眼认。
+          await wait(1100);
+          const sa = E.state();
+          q2push('at=' + (sa.floor + 1) + 'F(' + sa.x + ',' + sa.y + ')');
+        }
         if (scene === 'hudmax') {
           // 真满载（一局里可能的最挤一屏）：一局真实上限 9 件遗物（守誓之盾 / 断刃之锋 / 余烬灯芯 /
           // 无名之镜 / 层阶之钥 / 塔心石 + 三座祭坛各一件）+ 三枚锁环（第 3 章拿到罗盘那份）+ 三格徽记

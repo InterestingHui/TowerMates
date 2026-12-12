@@ -4133,20 +4133,29 @@
           noGlow();
         } else if (ch === 'X') {
           // 祭坛：石台 + 三盏未燃尽的灯
+          // 2026-12-12 15:0x：320 档实测「物件比装饰更暗」——墙上的火把（`drawTorches`，半径 1.75 格、
+          // lighter 叠加）比这一格醒目得多，而无名塔暗底上那块近黑石台几乎贴进地板。
+          // 玩家要拿的遗物砖输给了布景灯 ⇒ 提「三灯亮度 + 黄铜台沿」，不提光半径（那会跟火把抢注意力，
+          // 也会让「一格亮一片」读成事件格）。三盏灯 320 档仍是一排小点，靠台沿轮廓先认出来。
           groundShadow(px, py, TILE * 0.3, 0.4);
           ctx.fillStyle = 'rgba(20,16,12,0.9)';
           roundRect(px + TILE * 0.2, py + TILE * 0.46, TILE * 0.6, TILE * 0.4, TILE * 0.06);
           ctx.fill();
-          ctx.fillStyle = 'rgba(232,196,106,0.16)';
+          // 黄铜台沿：暗底（无名塔 / 钟塔）上先靠这一圈读出「这是一张台子」
+          ctx.strokeStyle = 'rgba(214,178,104,0.42)';
+          ctx.lineWidth = 1;
+          roundRect(px + TILE * 0.2, py + TILE * 0.46, TILE * 0.6, TILE * 0.4, TILE * 0.06);
+          ctx.stroke();
+          ctx.fillStyle = 'rgba(236,200,112,0.3)';
           ctx.fillRect(px + TILE * 0.22, py + TILE * 0.46, TILE * 0.56, 2);
           const gl = 0.55 + Math.sin(simT / 620) * 0.45;
-          glow('rgba(255,210,130,' + (0.25 + gl * 0.25).toFixed(2) + ')', TILE * 0.4);
+          glow('rgba(255,210,130,' + (0.28 + gl * 0.28).toFixed(2) + ')', TILE * 0.4);
           for (let k = 0; k < 3; k++) {
             const cx = px + TILE * (0.34 + k * 0.16);
             const cy = py + TILE * 0.36 + Math.sin(simT / 380 + k) * TILE * 0.02;
-            ctx.fillStyle = 'rgba(255,225,160,' + (0.35 + gl * 0.4).toFixed(2) + ')';
+            ctx.fillStyle = 'rgba(255,228,164,' + (0.62 + gl * 0.34).toFixed(2) + ')';
             ctx.beginPath();
-            ctx.arc(cx, cy, TILE * 0.05, 0, Math.PI * 2);
+            ctx.arc(cx, cy, TILE * 0.055, 0, Math.PI * 2);
             ctx.fill();
           }
           noGlow();

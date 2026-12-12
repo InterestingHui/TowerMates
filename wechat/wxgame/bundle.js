@@ -13422,16 +13422,20 @@
                 ctx.fillStyle = "rgba(20,16,12,0.9)";
                 roundRect(px + TILE * 0.2, py + TILE * 0.46, TILE * 0.6, TILE * 0.4, TILE * 0.06);
                 ctx.fill();
-                ctx.fillStyle = "rgba(232,196,106,0.16)";
+                ctx.strokeStyle = "rgba(214,178,104,0.42)";
+                ctx.lineWidth = 1;
+                roundRect(px + TILE * 0.2, py + TILE * 0.46, TILE * 0.6, TILE * 0.4, TILE * 0.06);
+                ctx.stroke();
+                ctx.fillStyle = "rgba(236,200,112,0.3)";
                 ctx.fillRect(px + TILE * 0.22, py + TILE * 0.46, TILE * 0.56, 2);
                 const gl = 0.55 + Math.sin(simT / 620) * 0.45;
-                glow("rgba(255,210,130," + (0.25 + gl * 0.25).toFixed(2) + ")", TILE * 0.4);
+                glow("rgba(255,210,130," + (0.28 + gl * 0.28).toFixed(2) + ")", TILE * 0.4);
                 for (let k2 = 0; k2 < 3; k2++) {
                   const cx = px + TILE * (0.34 + k2 * 0.16);
                   const cy = py + TILE * 0.36 + Math.sin(simT / 380 + k2) * TILE * 0.02;
-                  ctx.fillStyle = "rgba(255,225,160," + (0.35 + gl * 0.4).toFixed(2) + ")";
+                  ctx.fillStyle = "rgba(255,228,164," + (0.62 + gl * 0.34).toFixed(2) + ")";
                   ctx.beginPath();
-                  ctx.arc(cx, cy, TILE * 0.05, 0, Math.PI * 2);
+                  ctx.arc(cx, cy, TILE * 0.055, 0, Math.PI * 2);
                   ctx.fill();
                 }
                 noGlow();

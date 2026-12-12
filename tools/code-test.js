@@ -2464,6 +2464,20 @@ ok(/eventModel\(\{ event: e, shorts: e\.options\.map\(\(o\) => Engine\.eventShor
   .test(mainSrc) && /const st = Engine\.state\(\) \|\| \{\}/.test(mainSrc),
   'main.js 打开路遇时把 maxHp 一起传（不传就退回 %，玩家又算不出来）');
 
+// 2026-12-12 15:0x：`healPctNote` 是**渲染侧单点**。谁绕过 `eventModel` 直接读 `opt.tip`（新入口、新浮层、
+// 调试面板都算），那句「回复 N% 生命」就退回玩家算不出的旧口径，而闸门全绿——12-11 立的规矩一直没人守。
+// 允许读 tip 的只有三处：`data.js`（定义）、`view.js`（换算）、`main.js`（选事件时把 maxHp 传下去）。
+{
+  const fs2 = require('fs');
+  const pth2 = require('path');
+  const jsDir = pth2.join(__dirname, '..', 'js');
+  const jsFiles = fs2.readdirSync(jsDir)
+    .filter((n) => n.endsWith('.js') && ['data.js', 'view.js', 'main.js'].indexOf(n) < 0);
+  const leak = jsFiles.filter((n) => /\.tip\b/.test(fs2.readFileSync(pth2.join(jsDir, n), 'utf8')));
+  ok(leak.length === 0,
+    `只有 view/main 能读 opt.tip（绕过 healPctNote 的入口：${leak.join(',') || '无'}）`);
+}
+
 // 「全明码」数据契约：路遇 24 个事件 / 52 个选项，tip 承诺的每个数都得在 effect 里找到同一个数
 {
   const KW = { atk: '攻击', def: '防御', maxHp: '生命上限', hp: '生命', gold: '金币', exp: '经验', ember: '余烬', block: '格挡' };
