@@ -36,6 +36,12 @@ window.GAME_DATA = (function () {
   ];
   const npcOn = (fi) => npcs.find((n) => n.floor === fi) || null;
 
+  // 「残血」只有一个阈值（2026-12-12 17:0x）：血条脉动 / 立绘转 sad / 状态句「快撑不住了」
+  // 都读它，画布暗角与基石之环的判据也读它。此前是 HUD 30%、暗角 25%、基石按 maxHp 各写各的——
+  // 12-11 取消生命上限后分母缩了（血能到 maxHp 的好几倍），五处一起变成哑的：
+  // 血条永远满格、暗角永远不亮、基石之环一次都不触发。
+  const hpLowShare = 0.3;
+
   // 统一色板：CSS 与 Canvas 共用同一套语义色
   const PALETTE = {
     ink: '#07090f',
@@ -2212,5 +2218,5 @@ window.GAME_DATA = (function () {
   // 量具量的永远是线上真正生效的那组数，不会出现「改了 data 量具还在量旧常数」。
   const trail = { gap: 0.3, lifeMs: 500, max: 8, alpha: 0.9, falloff: 0.7 };
 
-  return { LEGEND, PALETTE, kindColor, TRAITS, monsters, monAt, items, relics, relicLayerMax, altarPool, rings, ringPools, levelExp, growth, floors, chapters, towers, towerOf, floorNo, progressNo, depthText, floorLabel, howtoText, vows, vowBountyOf, events, shop, stallGoods, stallSign, stallKeyOf, npcs, npcOn, trail, stallFloors, bookFloors, stallInTower, blockSourceInTower };
+  return { LEGEND, PALETTE, kindColor, TRAITS, monsters, monAt, items, relics, relicLayerMax, altarPool, rings, ringPools, levelExp, growth, floors, chapters, towers, towerOf, floorNo, progressNo, depthText, floorLabel, howtoText, vows, vowBountyOf, events, shop, stallGoods, stallSign, stallKeyOf, npcs, npcOn, hpLowShare, trail, stallFloors, bookFloors, stallInTower, blockSourceInTower };
 })();
