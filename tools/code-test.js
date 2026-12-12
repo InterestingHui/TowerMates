@@ -4991,7 +4991,11 @@ ok(/busyState: \(\) => \(\{ battle: battleBusy/.test(mainSrc),
   ok(!!hpT && hpT.who === '精灵', '齿塔血量型卡关也有专用台词');
   ok(/const inTower = inGearTower\(\);/.test(mainSrc) && /function inGearTower\(\)/.test(mainSrc),
     '卡关条按当前所在塔选说话人（判据只有一个出口 inGearTower）');
-  ok(/const lineKey = inTower \? key \+ 'Tower' : key;/.test(mainSrc), '齿塔走 stuckDefTower/stuckHpTower');
+  // 2026-12-12：齿塔两句再分「够得着 / 够不着」两版（`stuck*TowerFar`）。
+  // 钉语义，不钉三元写法的字面：lineKey 必须由本塔判定 + 可达判定共同决定，且两版 key 都在。
+  const lineKeyExpr = (stripComments(mainSrc).match(/const lineKey = ([^;]+);/) || ['', ''])[1];
+  ok(lineKeyExpr.indexOf("'Tower'") >= 0 && lineKeyExpr.indexOf("'Far'") >= 0 && /reach/.test(lineKeyExpr),
+    '齿塔卡关按「本塔 + 这台秤现在走不走得到」选台词（stuckDefTower / stuckDefTowerFar）');
   ok(/sayHint\(stuckInfo\.lineKey \|\| stuckInfo\.key/.test(mainSrc),
     '点开条子重播的是同一个说话人（不能条上说守灯人、点开是秦权）');
   // 挂的时长按字数算（hintAutoMs），但长到读不完就等于没写：齿塔这条压在一屏内
@@ -5012,8 +5016,11 @@ ok(/busyState: \(\) => \(\{ battle: battleBusy/.test(mainSrc),
   ok(!/旧秤在第 2 层/.test(mainSrc) && !/第 2 层那台旧秤/.test(mainSrc),
     'main.js 不再写死「旧秤在第 2 层」');
   ok(!/第 2 层旧秤|第 2 层那台/.test(storySrcTop), 'story.js 的卡关台词不再写死层号');
-  ok(/\{stall\}/.test(storySrcTop) && /stall: stallFloorInTower\(s\.floor, defBreak \? 'atk' : 'def'\)/.test(mainSrc),
-    '卡关台词用 {stall} 占位，由 showStuck 现算');
+  // 2026-12-12：卡关条的落点改走「可达优先」的 stallSpotInTower，不再直接问 stallFloorInTower
+  // （那个只答「结构上最近」，不问现在走不走得到）。{stall} 仍由 showStuck 现算，够不着时给 0。
+  ok(/\{stall\}/.test(storySrcTop) && /const spot = stallSpotInTower\(s\.floor, defBreak \? 'atk' : 'def'\)/.test(mainSrc)
+    && /stall: spot\.reach \? D\.floorNo\(spot\.fi\) : 0/.test(mainSrc),
+    '卡关台词用 {stall} 占位，落点由 stallSpotInTower 现算（够不着给 0，不报够不到的层号）');
   // 尺子自身要有牙：现点一遍地图，四座塔的秤首落点不能是同一个层号（否则这条风险不成立）
   const stalls = GD.towers.map((t) => {
     const inT = t.floors.filter((f) => GD.floors[f].map.join('').indexOf('M') >= 0);
@@ -5023,6 +5030,94 @@ ok(/busyState: \(\) => \(\{ battle: battleBusy/.test(mainSrc),
   ok(new Set(firsts).size >= 2,
     `四座塔的秤首落点不是同一个层号（实测 ${firsts.join(' / ')}；写死一个数必错）`);
   ok(stalls.every((a) => a.length > 0), '四座塔都有秤（stallFloorInTower 的 0 兜底不可达）');
+}
+
+// ---------- 指路的秤必须**现在走得到**（2026-12-12 用户报障）----------
+// 原话：「我第三层的第一只怪就打不过，为什么精灵还提示我说第三层哪里可以拿到什么东西，
+// 我入口都过不去呀」。实测：锈塔第 3 层入口（n 砖）不打架只剩 6 格可走（含一瓶圣水），
+// 秤 `M` 在 (6,1) 的另一头、中间就是挡路的那只怪——台词却写着「第 3 层旧秤上还有护甲强化」。
+// 病根：挑秤只按「层号最近」，不问「现在能不能走到」。改法两层：
+//   data  → `stallsInTower` / `nearestStall`（结构上的候选，且不再跨塔）
+//   engine→ `walkReach`（走得通的格：挡路的怪打得过就算通路，打不过当墙；只许往下换层）
+//   main  → `stallSpotInTower`（在候选里挑一台走得到的；一台都没有就走 `stuck*TowerFar`）
+{
+  const lineAt = (k) => {
+    const m = new RegExp("\\b" + k + ": \\[\\['([^']+)', '([^']*)'").exec(storySrcTop);
+    return m ? { who: m[1], text: m[2] } : null;
+  };
+  const farD = lineAt('stuckDefTowerFar');
+  const farH = lineAt('stuckHpTowerFar');
+  ok(!!farD && farD.who === '精灵' && !!farH && farH.who === '精灵',
+    '「秤够不着」有专用台词（说话人仍是精灵）');
+  ok(!!farD && farD.text.indexOf('{stall}') < 0 && farD.text.indexOf('第 ') < 0,
+    '够不着那版不报层号（报一个走不到的层比不说更坏）');
+  ok(!!farH && farH.text.indexOf('{stall}') < 0 && farH.text.indexOf('第 ') < 0,
+    '血量型够不着那版同样不报层号');
+  ok(!!farD && farD.text.indexOf('{growAtk}') >= 0 && !!farH && farH.text.indexOf('{growHp}') >= 0,
+    '够不着时给的替代路是「升级」（步长走 {growAtk}/{growHp}，不写死数字）');
+  ok([farD, farH].every((l) => l && l.text.replace(/\*\*/g, '').length <= 150),
+    `两条「够不着」台词都压在一屏内（${[farD, farH].map((l) => (l ? l.text.replace(/\*\*/g, '').length : 999)).join(' / ')} 字 ≤ 150）`);
+  ok(/G\.growth|D\.growth\.atk|growth\.atk/.test(mainSrc) && /growAtk: D\.growth\.atk/.test(mainSrc),
+    '台词里的升级步长从 D.growth 取（不另写一份常数）');
+
+  // 主塔那边同一个病：两个切口都念同一句地名（`shopWhere`），且只在本塔里找秤。
+  ok(/function nearestShopFloor\(floor\)[\s\S]{0,200}?D\.nearestStall\(floor\)/.test(mainSrc),
+    '「找掌柜」的楼层只在本塔里挑（D.nearestStall；原来的实现会跨塔指到钟塔第 13 层）');
+  ok(/function shopWhere\(fi\)[\s\S]{0,200}?D\.floorLabel\(D\.progressNo\(fi\)\)/.test(mainSrc),
+    '「找掌柜」说人话：塔名 + 塔内层号（无名塔里进度号 29 不是第 29 层）');
+  ok(!/第 \{n\} 层/.test(storySrcTop),
+    'story 的 tooStrong 台词不再在 {n} 前写「第 N 层」（{n} 现在是一整句地名）');
+  ok(/const shop = shopWhere\(nearestShopFloor\(s\.floor\)\)/.test(mainSrc),
+    '打不过那两条系统提示与日志共用同一个地名换算');
+
+  // 行为：把引擎单独载进 vm，复现用户那一刻——
+  //   ① 残血（这只挡路的怪打不过）⇒ 第 3 层的秤算「够不着」
+  //   ② 血够（打得过）⇒ 同一台秤算「够得着」
+  // 两条都要过：只有 ① 会退化成「永远够不着」，只有 ② 说明判据没生效。
+  const _v2 = require('vm');
+  const _st2 = {};
+  const _sb2 = {
+    window: null, console, Math, Date, JSON, isFinite, parseInt, parseFloat, Object, Array, Number, String, RegExp,
+    localStorage: { getItem: (k) => (k in _st2 ? _st2[k] : null), setItem: (k, v) => { _st2[k] = String(v); }, removeItem: (k) => { delete _st2[k]; } },
+  };
+  _sb2.window = _sb2;
+  _v2.createContext(_sb2);
+  ['data.js', 'story.js', 'engine.js'].forEach((f) => {
+    _v2.runInContext(require('fs').readFileSync(require('path').join(__dirname, '..', 'js', f), 'utf8'), _sb2, { filename: f });
+  });
+  const _E2 = _sb2.window.Engine;
+  ok(!!_E2 && typeof _E2.walkReach === 'function', 'engine 有 walkReach（指路可达判据的唯一出口）');
+  const reachHas = (fi, ch) => {
+    const s2 = _E2.state();
+    const m = s2.maps[fi] || [];
+    const set = _E2.walkReach().get(fi) || new Set();
+    for (let y = 0; y < m.length; y++) {
+      for (let x = 0; x < m[y].length; x++) if (m[y][x] === ch && set.has(x + ',' + y)) return true;
+    }
+    return false;
+  };
+  const standRust3 = (hp) => {
+    _E2.newGame(null, { tower: 'rust' });
+    const s2 = _E2.state();
+    s2.floor = 2;
+    const m = s2.maps[2];
+    for (let y = 0; y < m.length; y++) {
+      for (let x = 0; x < m[y].length; x++) if (m[y][x] === 'n') { s2.x = x; s2.y = y; }
+    }
+    s2.hp = hp;
+    s2.atk = hp < 10 ? 2 : 20;
+    s2.def = hp < 10 ? 1 : 10;
+    return s2;
+  };
+  standRust3(2);
+  ok(!reachHas(2, 'M'), '锈塔第 3 层入口残血时，本层那台秤算「够不着」（挡住去路的怪打不过）');
+  ok(!!_E2.state().maps[2].join('').match(/M/), '…而那台秤确实还在地图上（不是地图被改没了）');
+  standRust3(300);
+  ok(reachHas(2, 'M'), '同一层血够、打得过挡路的怪时，那台秤算「够得着」（判据不是一律说不够）');
+  // 只许往下换层：站在锈塔第 3 层，绝不会把玩家往楼上（第 4/5 层）指
+  standRust3(300);
+  const _reach = _E2.walkReach();
+  ok(!_reach.has(3) && !_reach.has(4), 'walkReach 只往下走（楼上那几层不进可达图，指不上去）');
 }
 
 // 灰塔前五层没有秤（2026-12-12 05:2x）：连续五层零补给、此前零交代。台账里那条改法写「打不动就下楼」——
@@ -5288,10 +5383,13 @@ ok(!/\$\{(?:s\.floor|floor0) \+ 1\} 层/.test(mainSrc),
 // 齿塔里撞 Boss 打不过，提示条不许指「回第 N 层找秦权」——秦权没进塔，那条路在塔内没有落点。
 // 2026-11-29 12:xx：塔里有了旧秤（`M` 砖），所以提示条改成指那台秤；
 // 2026-12-01：层号不许再写死（M 逐塔不同），改由 stallFloorInTower 现算塔内层号。
-ok(/if \(inTower\) \{[\s\S]{0,200}?旧秤在第 \$\{stallFloorInTower\(s\.floor, 'atk'\)\} 层/.test(mainSrc),
-  '齿塔里撞 Boss 打不过，提示条指塔里的旧秤（层号现算），不指主塔的秦权');
-ok(/log\(inTower[\s\S]{0,120}?旧秤能换/.test(mainSrc),
-  '破不了防时塔内给的是塔里做得到的事（旧秤换攻 / 清怪 / 捡药）');
+// 2026-12-12：两处都要先问「这台秤现在走不走得到」——原先是直接报 stallFloorInTower 的层号，
+// 于是锈塔第 3 层入口的玩家被指去「第 3 层那台旧秤」（就在挡路那只怪的后面，入口都过不去）。
+ok(/const st = stallSpotInTower\(s\.floor, 'atk'\)/.test(mainSrc) && /st\.reach\s*\n?\s*\? `打不过/.test(mainSrc),
+  '齿塔里撞 Boss 打不过，提示条指塔里**走得到**的旧秤；够不着就改口，不报够不到的层号');
+ok(/const st = inTower \? stallSpotInTower\(s\.floor, 'atk'\) : null/.test(mainSrc)
+  && /st\.reach[\s\S]{0,400}?旧秤能换/.test(mainSrc),
+  '破不了防时塔内给的也是走得到的落点（旧秤换攻），够不着时说清隔着怪');
 
 // 主塔的「场地层」与地纹（2026-11-30 加练美术）：红毯 / 天光 / 地纹三处都按 13 层旧世界的
 // 下标写死过（5 = 旧第 6 层王座、11 = 旧第 12 层塔顶）。四塔重排后 5 与 11 落在灰塔第 1 / 7 层，
