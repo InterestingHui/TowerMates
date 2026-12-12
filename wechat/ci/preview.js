@@ -13,8 +13,8 @@ const project = new ci.Project({
   try {
     const result = await ci.preview({
       project,
-      version: '0.5.50',
-      desc: '精灵退场那句改写：去掉内部叫法「道心」（用户：道心是什么鬼）',
+      version: '0.5.51',
+      desc: '金币按塔内纵深走：同一种怪越往上越值钱，咬铁比铁屑虫多 1 金',
       // ignoreUploadUnusedFiles:false —— 默认会把「代码没直接引用」的图片全裁掉
       // （CG/小人位图是运行时按字符串拼路径加载的，CI 分析不出来，裁掉就整包没图）
       setting: { es6: true, minify: true, ignoreUploadUnusedFiles: false },

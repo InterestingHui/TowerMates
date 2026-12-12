@@ -3904,7 +3904,7 @@
   const POTION_SKIN = {
     p: { w: 0.175, top: -0.200, bot: 0.235, fill: 0.55, band: 0, liquid: ['#ff8f7c', '#b0241b'], glassTop: 'rgba(255,198,188,0.50)', cap: '#9c6a26' },
     P: { w: 0.235, top: -0.255, bot: 0.300, fill: 0.85, band: 1, liquid: ['#ff6a55', '#8f130c'], glassTop: 'rgba(255,176,164,0.52)', cap: '#d9b45c' },
-    h: { w: 0.235, top: -0.295, bot: 0.325, fill: 1.00, band: 2, liquid: ['#ffb27a', '#9c160e'], glassTop: 'rgba(255,214,170,0.55)', cap: '#f0cf7a' },
+    h: { w: 0.195, top: -0.360, bot: 0.330, fill: 1.00, band: 2, liquid: ['#ffc089', '#9c160e'], glassTop: 'rgba(255,222,182,0.58)', cap: '#ffe08a' },
   };
   function drawPotion(px, py, bob, ch) {
     const sk = POTION_SKIN[ch] || POTION_SKIN.p;
@@ -3968,9 +3968,10 @@
       ctx.stroke();
     }
     if (sk.band >= 2) {
-      // 圣水：瓶身一枚金色十字（「这是圣物，不是普通血瓶」）
-      ctx.strokeStyle = 'rgba(255,232,168,0.95)';
-      ctx.lineWidth = Math.max(1, TILE * 0.03);
+      // 圣水：瓶身一枚金色十字（「这是圣物，不是普通血瓶」）——
+      // 30px 格下细十字会糊成一道亮线，所以线宽按格算得比「好看」更粗一档。
+      ctx.strokeStyle = 'rgba(255,236,180,0.97)';
+      ctx.lineWidth = Math.max(1.6, TILE * 0.048);
       ctx.beginPath();
       ctx.moveTo(cx, cy - TILE * 0.045);
       ctx.lineTo(cx, cy + TILE * 0.135);

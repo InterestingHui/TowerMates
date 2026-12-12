@@ -2061,12 +2061,12 @@
     moveTo(nx, ny);
     // 幸运金币可叠：一层 ×2、两层 ×3（加法，不是连乘 ×4——连乘会让后段的金币彻底失控）
     const goldMul = (vow() === 'greed' ? D.vows.greed.goldMul : 1) * (1 + relicCount('coin')) * (hasRing('ledger2') ? 1.15 : 1);
-    const goldGain = Math.round(m.gold * goldMul);
-    s.gold += goldGain;
     // 金币掉落按塔缩放（2026-12-11）：与物价/药水同一 mul，跨塔的钱不通用（进塔清零）。
-    // rust ×1 / ash ×3 / bell ×8 / main ×14。
+    // rust ×1 / ash ×3 / bell ×8 / main ×14。塔内纵深加成（+0/+1/+2）已经在 m.gold 里
+    // （见 data.monAt 末尾），所以这里只乘两个乘区，别再加一遍。
     const towerGoldMul = (D.towerOf(s.floor) || {}).mul || 1;
-    s.gold += Math.round(m.gold * (towerGoldMul - 1));
+    const goldGain = Math.round(Math.round(m.gold * towerGoldMul) * goldMul);
+    s.gold += goldGain;
     // 后半部盾谱的「格挡反击」：挡下的那场，被卸掉的伤的三成化为经验
     let riposte = 0;
     if (blocked && blockRiposte()) {

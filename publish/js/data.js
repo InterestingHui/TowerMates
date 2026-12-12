@@ -91,7 +91,9 @@ window.GAME_DATA = (function () {
     // 铁屑虫 = 猎犬：攻高防低，加攻到 4 一回合解决。
     i: { name: '铁屑虫', emoji: '🐛', hp: 8, atk: 3, def: 0, gold: 2, exp: 1, kind: '异' },
     // 咬铁 = 甲虫：防 5 是第一堵墙——攻不到 6 打不动；防到 4 就零伤。
-    z: { name: '咬铁', emoji: '⚙️', hp: 12, atk: 4, def: 5, gold: 2, exp: 2, kind: '构' },
+    // 赏钱给它多 1（2026-12-12）：它是这一层唯一「先吃你的攻」的怪，同样的层深下，
+    // 打它比打铁屑虫多花一两个回合——钱得跟着代价走，不能两种怪一个价。
+    z: { name: '咬铁', emoji: '⚙️', hp: 12, atk: 4, def: 5, gold: 3, exp: 2, kind: '构' },
     // 锈壳 = 石像（solid）：回合数就是代价，血 6 = 磨 6 回合。
     '{': { name: '锈壳', emoji: '🦀', hp: 6, atk: 3, def: 6, gold: 2, exp: 2, kind: '构', trait: 'solid' },
     // 锈牙 = 拳手（double）：只在灰塔后段出现（11–13 层，玩家 ≈55/45）。
@@ -644,6 +646,10 @@ window.GAME_DATA = (function () {
         }
       }
     }
+    // 赏钱跟着塔内纵深走（2026-12-12 用户「不同难度的怪物掉落的金币应该不同」）：
+    // 加成写在这里，图鉴、战前卡、实战、sim 读的都是**同一个数**，不至于图鉴写 2 金、实掉 3 金。
+    const gb = floor == null ? 0 : goldBonus(floor);
+    if (gb) v = Object.assign({}, v, { gold: (v.gold || 0) + gb });
     return v;
   }
 
@@ -2226,5 +2232,25 @@ window.GAME_DATA = (function () {
   // 量具量的永远是线上真正生效的那组数，不会出现「改了 data 量具还在量旧常数」。
   const trail = { gap: 0.3, lifeMs: 500, max: 8, alpha: 0.9, falloff: 0.7 };
 
-  return { LEGEND, PALETTE, kindColor, TRAITS, monsters, monAt, items, relics, relicLayerMax, altarPool, rings, ringPools, levelExp, growth, floors, chapters, towers, towerOf, floorNo, progressNo, depthText, floorLabel, howtoText, vows, vowBountyOf, events, shop, stallGoods, stallSign, stallKeyOf, npcs, npcOn, hpLowShare, trail, stallFloors, bookFloors, stallInTower, blockSourceInTower };
+  // 击杀金币的「塔内纵深加成」（2026-12-12 用户：「不同难度的怪物掉落的金币应该不同才对，
+  // 现在怎么是一样的」）。
+  // 实情是两条叠在一起：
+  //   ① 12-11 的逐层基准把**同层所有怪抬到差不多一样贵**（每层每击至少 1 伤、至少 2 回合），
+  //      所以同一层里铁屑虫与咬铁的真实代价接近，钱也就一样；
+  //   ② `m.gold` 是一只怪**一辈子一个值**，从第 1 层涨到第 5 层厚度翻了五倍，赏钱一分没动。
+  // 只改②（这条），不动①（那条是防零伤的地基）：塔内第 1–2 层 +0、第 3–4 层 +1、第 5 层起 +2。
+  // 加的是**平金币**，不进塔 mul 那个乘区（那是跨塔物价，rust ×1 / 主塔 ×14），
+  // 否则主塔一只怪能多掉 14 金；现在深塔只 +2，相对影响越来越小，正是想要的形状。
+  const GOLD_DEPTH_STEP = 2;   // 每几层 +1
+  const GOLD_DEPTH_MAX = 2;    // 封顶
+  function goldBonus(floor) {
+    const f = floor == null ? 0 : floor;
+    const t = towerOf(f);
+    if (!t || !t.floors) return 0;
+    const i = t.floors.indexOf(f);
+    if (i < 0) return 0;
+    return Math.min(GOLD_DEPTH_MAX, Math.floor(i / GOLD_DEPTH_STEP));
+  }
+
+  return { LEGEND, PALETTE, kindColor, TRAITS, monsters, monAt, items, relics, relicLayerMax, altarPool, rings, ringPools, levelExp, growth, floors, chapters, towers, towerOf, floorNo, progressNo, depthText, floorLabel, howtoText, vows, vowBountyOf, events, shop, stallGoods, stallSign, stallKeyOf, npcs, npcOn, hpLowShare, trail, stallFloors, bookFloors, stallInTower, blockSourceInTower, goldBonus };
 })();

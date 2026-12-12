@@ -646,6 +646,11 @@ window.GAME_DATA = (function () {
         }
       }
     }
+    // 赏钱跟着塔内纵深走（2026-12-12 用户「不同难度的怪物掉落的金币应该不同」）：
+    // 加成写在这里，图鉴、战前卡、实战、sim 读的都是**同一个数**，
+    // 不至于图鉴写 2 金、实掉 3 金。
+    const gb = floor == null ? 0 : goldBonus(floor);
+    if (gb) v = Object.assign({}, v, { gold: (v.gold || 0) + gb });
     return v;
   }
 

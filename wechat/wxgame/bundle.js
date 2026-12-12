@@ -150,7 +150,9 @@
           // 铁屑虫 = 猎犬：攻高防低，加攻到 4 一回合解决。
           i: { name: "\u94C1\u5C51\u866B", emoji: "\u{1F41B}", hp: 8, atk: 3, def: 0, gold: 2, exp: 1, kind: "\u5F02" },
           // 咬铁 = 甲虫：防 5 是第一堵墙——攻不到 6 打不动；防到 4 就零伤。
-          z: { name: "\u54AC\u94C1", emoji: "\u2699\uFE0F", hp: 12, atk: 4, def: 5, gold: 2, exp: 2, kind: "\u6784" },
+          // 赏钱给它多 1（2026-12-12）：它是这一层唯一「先吃你的攻」的怪，同样的层深下，
+          // 打它比打铁屑虫多花一两个回合——钱得跟着代价走，不能两种怪一个价。
+          z: { name: "\u54AC\u94C1", emoji: "\u2699\uFE0F", hp: 12, atk: 4, def: 5, gold: 3, exp: 2, kind: "\u6784" },
           // 锈壳 = 石像（solid）：回合数就是代价，血 6 = 磨 6 回合。
           "{": { name: "\u9508\u58F3", emoji: "\u{1F980}", hp: 6, atk: 3, def: 6, gold: 2, exp: 2, kind: "\u6784", trait: "solid" },
           // 锈牙 = 拳手（double）：只在灰塔后段出现（11–13 层，玩家 ≈55/45）。
@@ -805,12 +807,12 @@
             if (patch) v = Object.assign({}, m, patch);
           }
           if (floor != null && !m.boss && (m.trait || "") !== "magic" && (m.trait || "") !== "solid") {
-            const ref = FLOOR_DEF_REF[floor];
+            const ref = FLOOR_DEF_REF[Math.max(0, floor - 1)];
             const inRust = floor < 5;
             const floorAtk = inRust && floor < FLOOR_TEACHING ? 4 : inRust && ref != null ? ref + FLOOR_ATK_GAP : null;
             if (floorAtk != null && v.atk < floorAtk) v = Object.assign({}, v, { atk: floorAtk });
             if (inRust && floor >= FLOOR_TEACHING) {
-              const refA = FLOOR_ATK_REF[floor];
+              const refA = FLOOR_ATK_REF[Math.max(0, floor - 1)];
               const out = refA != null ? refA - v.def : 0;
               if (out > 0) {
                 const minHp = out * FLOOR_MIN_ROUNDS + Math.min(4, Math.floor(m.hp / 4));
@@ -818,6 +820,8 @@
               }
             }
           }
+          const gb = floor == null ? 0 : goldBonus(floor);
+          if (gb) v = Object.assign({}, v, { gold: (v.gold || 0) + gb });
           return v;
         }
         const floorNo = (floor) => {
@@ -2471,7 +2475,17 @@
           r.from = r.no ? `${floorLabel(r.no)}\u644A \xB7 ${item.price} \u91D1` : "\u638C\u67DC\u7684\u644A";
         });
         const trail = { gap: 0.3, lifeMs: 500, max: 8, alpha: 0.9, falloff: 0.7 };
-        return { LEGEND, PALETTE, kindColor, TRAITS, monsters, monAt, items, relics, relicLayerMax, altarPool, rings, ringPools, levelExp, growth, floors, chapters, towers, towerOf, floorNo, progressNo, depthText, floorLabel, howtoText, vows, vowBountyOf, events, shop, stallGoods, stallSign, stallKeyOf, npcs, npcOn, hpLowShare, trail, stallFloors, bookFloors, stallInTower, blockSourceInTower };
+        const GOLD_DEPTH_STEP = 2;
+        const GOLD_DEPTH_MAX = 2;
+        function goldBonus(floor) {
+          const f = floor == null ? 0 : floor;
+          const t = towerOf(f);
+          if (!t || !t.floors) return 0;
+          const i = t.floors.indexOf(f);
+          if (i < 0) return 0;
+          return Math.min(GOLD_DEPTH_MAX, Math.floor(i / GOLD_DEPTH_STEP));
+        }
+        return { LEGEND, PALETTE, kindColor, TRAITS, monsters, monAt, items, relics, relicLayerMax, altarPool, rings, ringPools, levelExp, growth, floors, chapters, towers, towerOf, floorNo, progressNo, depthText, floorLabel, howtoText, vows, vowBountyOf, events, shop, stallGoods, stallSign, stallKeyOf, npcs, npcOn, hpLowShare, trail, stallFloors, bookFloors, stallInTower, blockSourceInTower, goldBonus };
       })();
     }
   });
@@ -9001,10 +9015,9 @@
           setTile(nx, ny, ".");
           moveTo(nx, ny);
           const goldMul = (vow() === "greed" ? D.vows.greed.goldMul : 1) * (1 + relicCount("coin")) * (hasRing("ledger2") ? 1.15 : 1);
-          const goldGain = Math.round(m.gold * goldMul);
-          s.gold += goldGain;
           const towerGoldMul = (D.towerOf(s.floor) || {}).mul || 1;
-          s.gold += Math.round(m.gold * (towerGoldMul - 1));
+          const goldGain = Math.round(Math.round(m.gold * towerGoldMul) * goldMul);
+          s.gold += goldGain;
           let riposte = 0;
           if (blocked && blockRiposte()) {
             riposte = Math.max(1, Math.round((p.damage - dmg) * 0.3));
@@ -13261,7 +13274,7 @@
         const POTION_SKIN = {
           p: { w: 0.175, top: -0.2, bot: 0.235, fill: 0.55, band: 0, liquid: ["#ff8f7c", "#b0241b"], glassTop: "rgba(255,198,188,0.50)", cap: "#9c6a26" },
           P: { w: 0.235, top: -0.255, bot: 0.3, fill: 0.85, band: 1, liquid: ["#ff6a55", "#8f130c"], glassTop: "rgba(255,176,164,0.52)", cap: "#d9b45c" },
-          h: { w: 0.235, top: -0.295, bot: 0.325, fill: 1, band: 2, liquid: ["#ffb27a", "#9c160e"], glassTop: "rgba(255,214,170,0.55)", cap: "#f0cf7a" }
+          h: { w: 0.195, top: -0.36, bot: 0.33, fill: 1, band: 2, liquid: ["#ffc089", "#9c160e"], glassTop: "rgba(255,222,182,0.58)", cap: "#ffe08a" }
         };
         function drawPotion(px, py, bob, ch) {
           const sk = POTION_SKIN[ch] || POTION_SKIN.p;
@@ -13318,8 +13331,8 @@
             ctx.stroke();
           }
           if (sk.band >= 2) {
-            ctx.strokeStyle = "rgba(255,232,168,0.95)";
-            ctx.lineWidth = Math.max(1, TILE * 0.03);
+            ctx.strokeStyle = "rgba(255,236,180,0.97)";
+            ctx.lineWidth = Math.max(1.6, TILE * 0.048);
             ctx.beginPath();
             ctx.moveTo(cx, cy - TILE * 0.045);
             ctx.lineTo(cx, cy + TILE * 0.135);
