@@ -6714,6 +6714,21 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
     '「和自己比」那行在 H5 有落点（index.html 的 #boardSelf 与 main.js 的写口成对）');
 }
 
+// 12-13 05:0x 自检·错误处理面：小游戏 build 的「护栏清单 / 分包声明 / 标题图」三步此前都是
+// `console.error('... FAIL')` 然后照常往下走 —— build 成功、包里那份 assets-ref 清单却是旧的。
+// 而那份清单的职责正是挡住上传器把「没被点名的图」当孤儿裁掉：旧清单＝护栏半开，
+// 白屏要等发版之后玩家才看得见（12-13 02:0x 清孤儿、03:0x 重生成清单时都没管这条路）。
+// 判据钉语义：这三条 catch 必须调 fatal()，而 fatal() 必须真退出——不钉具体写法
+// （上一轮的教训：钉三元写法会假红）。
+{
+  const bsrc = readSrc('wechat/wxgame/src/build.js');
+  const fatalBody = (/function fatal\(label, e\) \{([\s\S]*?)\n\}/.exec(bsrc) || [])[1] || '';
+  ok(/process\.exit\(1\)/.test(fatalBody), 'fatal() 必须真退出进程（只打日志＝构建继续，护栏半开）');
+  ['标题图', '分包', 'assets-ref'].forEach((lab) => {
+    ok(new RegExp("catch \\(e\\) \\{\\s*fatal\\('" + lab + "'").test(bsrc),
+      `build 的「${lab}」失败要走 fatal()，不许 console.error 之后照常 build`);
+  });
+}
 // 12-11 19:0x：叙事里「一次 +N 攻」是玩家换算「还差几点＝买几次＝多少金」的**乘数** ⇒ 必须从货架现算。
 // 16:0x 抓到三处写死「+2 攻」（story.js 卡关条掌柜/精灵两句 + main.js 破防那条系统日志），
 // 而 D.shop 的 `atk` 自 v0.1 起就是 +1：差 6 点时玩家按「3 次」记、实际要买 6 次（主塔 196 金/次）。

@@ -28,6 +28,7 @@
 ═══ 并行占用表（多会话必读 · 见手册【多会话并行协议】）═══
 | 会话 | 认领事项 | 时间 | 涉及文件 |
 |---|---|---|---|
+| 自动@12-13 05:00 | [已收·全力·单轮 ~40 分钟·**零部署**（玩家可见面 0 变更）] **变体4 自检（距上次 12-12 21:0x 已 7 轮 ⇒ 升级六面审计）+ 加练 社交**：错误处理面抓到真窟窿——小游戏 `src/build.js` 的「标题图 / 分包 / assets-ref 清单」三步都只 `console.error` 后照常 build，而 assets-ref 正是挡住上传器裁图的护栏 ⇒ 新增 `fatal()`（日志 + `process.exit(1)`），三条 catch 全走它；变异验红（打桩抛错 → EXIT=1、esbuild 之前就停）。`code-test` 1668→**1672**。 | 05:4x | wechat/wxgame/src/build.js、tools/code-test.js、PROGRESS.md / .workbuddy/memory（**未碰** js/**、css、publish/**、index.html、version.json、wechat/wxgame/{bundle.js,version.json}、assets、android） |
 | 自动@12-13 01:00 | [已收·全力·两段 ≈45 分钟·**两端已发**] **加练 游戏性 焦点C（决策质量）+ 变体 2 校准 + 待办核销 + 第 2 段加练 美术 焦点A 收掉 `intro1`**：①用 `sim` 逐层入口读数 × 全层怪表算出「+1 攻 / +1 防」的每金收益，结论：**+1 攻 在 40/43 层省 0 血、+1 防 在 33/43 层省 0 血**，全塔合计 攻 2.50 血/金、防 5.58 血/金、药水恒 1.00 血/金 ⇒ 商店两件训练货在大半局是纯摆设（记 中 待办，数值需拍板）；②变体 2 校准（距上次 8 轮）：**阶段不变**；③核销 5 条过期待办（4 个战前面板探针实测全绿 / `+2 攻` 三处已改现算）；④`intro1` 暗部压一档（p05 18.86→13.00，中调不动）⇒ `bd-luma` ALL PASS 12/12、`regress` **EXIT=0 首次全绿**；顺手清掉 CG 分包换位后留下的 `pkg/cg2/intro1.jpg` 孤儿 | 01:5x | assets/cg/intro1.webp、publish/**、js/backdrops.js（ASSET_V 指纹）、index.html、version.json、wechat/wxgame/{version.json,bundle.js,src/_gen-ver.js}、dist、PROGRESS.md / .workbuddy/memory（**未碰** js/{main,engine,view,render,story}.js、css、tools/**.js、android 源码） |
 | 自动@12-13 00:00 | [已收·全力·~22 分钟·**两端已发**] **「和自己比」上屏（selfCompare 接线）+ 加练 叙事 + 变体3 收敛**：①新增 `towermates_prevrun`（写最近一局之前把旧那份挪过去）+ `View.prevRunToStore` 判「是不是真换了一局」（同一次结算写两遍不挪）+ 刻度迁移收进 `migrateRun` 一处；②H5 `#boardSelf` + 小游戏画布自量宽画一行；③叙事复核两条主线闭环成立（盾谱 5 处 tip→32 层 v→签名；南镇 tip→手记 7 句→第六个名字，悬念早由 candle3/5 种下）；④变体3 收敛：三轮无超阶段、G-14 成立、收尾 1 件半成品 | 00:2x | js/{view,main}.js、index.html、css/style.css、tools/code-test.js、wechat/wxgame/src/main-entry.js、wechat/wxgame/{bundle.js,version.json}、publish/**、dist、PROGRESS.md |
 | 自动@12-12 23:00 | [已收·全力·~35 分钟·**两端已发**] **老档补砖（P1 收口）+ 变体6 节奏审计 + 加练 社交**：①`sanitizeSave` 末尾补遗物砖，七种砖按「空地 + 没拿过」两条判据补回老档（含快照图），`engine-test` +22；②`engine-test` 的坐标窗口从写死 1..9 改成按层尺寸扫全图（J/v 落在 13×13 边带，旧窗口一律 null）；③`View.selfCompare()`（和自己比，榜面板三件套最便宜那件）+ code-test 4 钉；④修 `regress` 的 bd-luma readout 被 400 字上限吃掉失败行 | 23:3x | js/{engine,view}.js、tools/{engine-test,code-test,regress}.js、wechat/wxgame/{version.json,bundle.js,src/_gen-ver.js}、publish/**、index.html、version.json、dist、PROGRESS.md |
@@ -321,6 +322,15 @@
 > **挑活前先看文件顶部【并行占用表】**：已被其它会话认领的项不碰 → 挑定即登记一行 → 本轮结束删行（同项目多会话时必做）。
 
 > 优先级排序：报错/阻断 > 半成品收尾 > 新功能 > 打磨。
+
+### 12-13 05:0x 自动轮（全力 · 自检六面）新增 3 条
+
+- [ ] **低 · 两处注释与代码相反（改注释要连带重打 APK，攒到下次有行为改动那轮）**（2026-12-13 05:0x 自检 · 低 · 残留）
+  ｜①`js/main.js` 的 `myCodeRun` 段注释写「唯独『最近一局』这一份**从来没有刻度戳**（`saveLastRun` 不写 fs）」——写侧自 12-12 18:0x 起就写 `fs: View.FLOOR_SCALE`（同一段注释的下半句自己都说「现在写侧带戳」）；②`js/engine.js:3007` 的 `summary()` 注释写「总进度号（三座矮塔 1–9 + 主塔 10–22）」——现网是 1–5 / 6–13 / 14–26 / 27–46。｜影响：结构（下一个人照注释判刻度会判反）｜优先级：低。
+- [ ] **低 · `fuzz.js` 的「最深第 N 层」只是读数、没有任何下限**（2026-12-13 05:0x 自检 · 低 · 量具）
+  ｜复现：`node tools/fuzz.js 12000 6` → 六个种子最深只到第 **1–4** 层，末局 `hp 166384/20021`（随机操作大量落在「重来本层 + 买药」上，血刷到十几万但没往上走）。｜影响：量具（深层楼层的不变量其实一次没被随机序列覆盖；而 §三 验收标准 4 里还写着「最深要到第 9 层以上」——那是 22 刻度遗留）。｜改法：先定口径（限「重来本层」次数 / 或按进度给种子 / 或按层深加权选行动），再补一条下限断言；别只手改那句验收标准。
+- [ ] **低 · `wechat/wxgame/_gen-ver.js` 这枚孤儿已清（记一笔判据，防止再生成）**（2026-12-13 05:0x · 低 · 残留）
+  ｜真模块是 `wechat/wxgame/src/_gen-ver.js`（`main-entry.js:1599` require 的是 `./_gen-ver.js`），根目录那枚是 0.5.51 的旧产物、全库零引用，而名字与真的那枚同形 ⇒ 下一个人会以为它是版本源。生成器写死 `path.join(__dirname, '_gen-ver.js')`（= `src/`），不会再产到根上。
 
 ### 12-13 01:0x 自动轮（全力 · 焦点C 量出来的结构问题）新增 1 条
 
@@ -9717,3 +9727,44 @@ build **`2855f28df3`**｜APK **15,501,084 字节**（旧产物挪 `_tm_apk_hold_
 
 **两端（第 2 段后）**：`sync-publish` → build **`bb7ebda1dc`**｜APK **15,501,481 字节**（`apk-sync-check` 同源 ✓，
 旧产物挪 `_tm_apk_hold_backup/1213_0410/`）｜小游戏 **0.5.67** UPLOAD_OK（主包 3,545,578 / 全量 10,770,551）。
+
+## 12-13 05:0x 自动轮（**全力** · 单轮 ~40 分钟 · **零部署**（玩家可见面 0 变更）· commit 见下）
+
+- **判定**：`PROGRESS.md` 39 分钟前 + `js/**` / `css` / `publish` 全 clean（脏树只剩 `.workbuddy/*` 与本会话的构建产物）⇒ 全力。
+- **主活（变体 4 自检 → 距上次 12-12 21:0x 已 7 轮，按闸线升级为六面审计）**：**错误处理面**抓到一处真窟窿——
+  `wechat/wxgame/src/build.js` 的「标题图 / 分包声明 / assets-ref 清单」三步都是 `console.error('… FAIL')` 之后**照常往下 build**。
+  其中 `assets-ref.js` 正是**挡住上传器把「没被点名的图」当孤儿裁掉**的那份护栏（12-13 02:0x 清孤儿、03:0x 重生成清单，
+  两轮都在给这条链加固，却没人看这条路）：它没重生成也照样 build 成功 ⇒ 包带着**旧清单**发出去，上传器按旧清单裁图，
+  白屏要等玩家装上包才看得见——这正是那份护栏存在的唯一理由。
+  改法：新增 `fatal(label, e)`（打两行说人话的日志 + `process.exit(1)`），三条 catch 全部走它，与文件末尾 esbuild 那条同一种处置。
+  **变异验红**：把 `wxgame-ref-gen.build()` 打桩抛错 → `EXIT=1`、构建停在 esbuild 之前（bundle 没被写）；`cp` 复原后 `assets-ref 370 条(无变化)`、`bundle.js` 逐字节未动。
+- **量具**：`code-test` 1668→**1672**（4 钉：`fatal()` 函数体里必须真 `process.exit(1)`；三个步骤的 catch 必须调 `fatal('标签')`）。钉语义不钉写法（12-13 00:0x 那条教训）。
+- **加练 社交（四向轮换：美术 → 社交）**：结论＝**不需要（附理由）**。逐件核过——①收码（H5 `pasteChallenge`）②判定（`rivalVerdict` 四支）
+  ③下一步（`rivalNextStep` 只在高一档、措辞跟 `boardShareMode`、单测+regress `chBack`/`chFit2` 双钉）④出口（`copyLabel` 两端分叉，小游戏走 `wx.onShareAppMessage`）
+  ⑤和自己比（H5 `#boardSelf` 与画布 `textOf('boardSelf')` 同源）⑥周期重置（今日档）⑦名录上限与按人去重（`RIVAL_CAP` + `dedupeRivals`）。
+  **链上每一格都有出口且两端同源**，本轮不新增话术（再说一句就是同一个意思的第三遍）。两条「时机未到」带条件：
+  ①「今日一塔」的塔仍由玩家自选 ⇒ 每日榜有唯一最优（选主塔），要动需拍板（按日钉塔 vs 固定主塔）；
+  ②齿塔不通关不进名录（11-29 已定「进度号即总深度」），要改先给齿塔一个榜位口径。
+- **打磨：构建护栏（错误处理维度 · 本轮唯一触及面）发现 1 处 | 修 1 处 | 留待办 2 处**。玩家可见面 0 变更 ⇒ 不动 UI 维度（打磨只打磨本轮改动触及的维度）。
+- **另核销一条量具疑点**：12-12 23:0x 记 `engine-test` 809、00:0x 记 808，不是「丢了一条断言」——计数口径是 `grep '✓'`，含末行
+  「✓ 全部通过」，且 `engine-test.js:1552` 的 `seals.forEach((p) => ok(...))` 按数据条数动态出断言。今日实测 **808 条断言 / 809 行 ✓**，数对得上。
+- **顺手清掉** `wechat/wxgame/_gen-ver.js`（0.5.51 的孤儿：真模块是 `src/_gen-ver.js`，全库零引用，而名字与真的那枚同形 ⇒ 下一个人会以为它是版本源）。
+
+### 收尾自审八项
+1. **回归**：`check` ✓ / `code-test` **1672** ✓ / `engine-test` 809 行 ✓ / `regress --no-shot`（质量闸门 7 段全绿，含 fuzz 6×12000）✓ / `smoke-game` 四段 OK。
+   截图套件未跑：本轮 0 处 H5 / CSS / 资产改动（写在这里是「判断」，不是漏了）。`sim` 未跑（不碰数值）。
+2. **边界**：`fatal()` 只被三条 catch 调；退出发生在 esbuild 之前 ⇒ 不会留下半个 bundle；失败路径实测过一次（变异探针），不是「读代码觉得对」。
+3. **逻辑六问**：无条件取反/漏 return（三条 catch 是语义等价替换，不新增分支）；无连点/定时器/监听改动；`fatal` 先打日志再退，不吞异常。
+4. **残留**：打桩已 `cp` 复原（`git status tools/wxgame-ref-gen.js` 空）；`/tmp` 备份删除；孤儿 `_gen-ver.js` 已清。
+5. **代码质量**：`process.exit(1)` 全库两处（`fatal()` + esbuild 那条 catch），语义同一条「构建失败必须停」，不是第二份实现；没有新留空 catch。
+6. **上轮自动改动复核**：04:0x 的 `.nb` nowrap（商店让价簇）与 `wrapText` 省略号仍在位；`assets-ref` 370 条与包内实存一致（本轮 build 实测「无变化」）。
+7. **文案与代码一致**：本轮 0 处玩家可见文案；`fatal()` 那两行日志说的是真事（中止 + 原因 + 别带旧清单发版）。
+8. **引导四问**：不新增界面/控件/机制，不涉及「谁来说」。
+
+### 两端
+玩家可感知改动 **0** ⇒ **不重打 APK、不重传小游戏**（`publish/`、`index.html`、`bundle.js` 逐字节未动，本轮 build 实测 bundle 761KB 无 diff）。
+改动只在 `wechat/wxgame/src/build.js`（构建脚本，不进包、不进 bundle）与 `tools/code-test.js`。
+
+### 下轮
+加练 **叙事**（四向轮到叙事）；变体最久＝**5 扩展**（从未跑；待办未连续两次空 ⇒ 不触发）／次之 **2 阶段**（12-12 13:0x 起已 15 轮，建议下轮做校准）；
+首项候选＝`pickNote` 320 宽收字方向（低，独立活）/ `shim remove()` 注册表（中，须先清点 `$()` 依赖）/ fuzz 深层覆盖（低·量具，先定口径再动）。
