@@ -6190,17 +6190,27 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
     'tierOfHp 在无分位表时退回中档 1（不是 0：瘦档是「弱」，不是「基准」）');
 
   // 语义镜像：与源码同一条公式，用真实数据验「每层能切出几档」
+  // 2026-12-12：切法从「不同血值的个数三分位」改成「血量区间对数三等分」——
+  // 旧切法让 10/40/60 血挤在同一档（最弱两只差 6 倍却同身板），24/44 层同档极差 ≥1.4×。
   const tierCuts = (hps) => {
     const uniq = Array.from(new Set(hps)).sort((a, b) => a - b);
     if (uniq.length < 2) return null;
-    return [uniq[Math.floor((uniq.length - 1) / 3)], uniq[Math.floor((uniq.length - 1) * 2 / 3)]];
+    const lo = uniq[0], hi = uniq[uniq.length - 1];
+    if (!(hi > lo)) return null;
+    const r = Math.pow(hi / lo, 1 / 3);
+    return [lo * r, lo * r * r];
   };
   const tierOfHp = (hp, cuts) => (cuts ? (hp <= cuts[0] ? 0 : hp <= cuts[1] ? 1 : 2) : 1);
 
-  ok(tierCuts([2, 4, 6, 8]).join('/') === '4/6',
-    'tierCuts 对 2/4/6/8 切在 4/6（第 1 层就是这么切出三档的）');
+  // 只看 tierCuts 这**一段**源码：`Math.floor` 是旧「个数三分位」的指纹，出现就是退回去了
+  const cutsSrc = (renderSrc.match(/function tierCuts\([\s\S]*?\n  \}/) || [''])[0];
+  ok(/Math\.pow\(hi \/ lo, 1 \/ 3\)/.test(cutsSrc) && !/Math\.floor/.test(cutsSrc),
+    'tierCuts 按「血区间对数三等分」切，且没有 `Math.floor`（那是个数三分位的指纹 —— 会让 10 血与 60 血同档）');
+  const c0 = tierCuts([2, 4, 6, 8]);
+  ok(Math.abs(c0[0] - 3.175) < 0.01 && Math.abs(c0[1] - 5.04) < 0.01,
+    `tierCuts 对 2/4/6/8 切在 3.17/5.04（实测 ${c0.map((v) => v.toFixed(2)).join('/')}；第 1 层就这么切出三档）`);
   const c1 = tierCuts([2, 4, 6, 8]);
-  ok(tierOfHp(2, c1) === 0 && tierOfHp(4, c1) === 0 && tierOfHp(6, c1) === 1 && tierOfHp(8, c1) === 2,
+  ok(tierOfHp(2, c1) === 0 && tierOfHp(4, c1) === 1 && tierOfHp(6, c1) === 2 && tierOfHp(8, c1) === 2,
     '同一 hp 值必然同档（两刀都写 `hp <= 刀`；写反会让两只一样的怪一胖一瘦）');
   ok(tierOfHp(9999, null) === 1, '没有分位表时任何血都落在中档（不越界、不取 undefined）');
 
@@ -6232,6 +6242,60 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
     `三档在塔里都出现过（层×档计数 ${tierTotal.join('/')}；某档为 0＝分位与数值尺度脱节）`);
   ok(floorsWithTwo >= floorsWithMon * 0.9,
     `≥90% 的有怪层能切出两档以上（${floorsWithTwo}/${floorsWithMon}）——「同层看不出谁强谁弱」正是这一条在守`);
+
+  // 分布侧②（2026-12-12 新钉）：**同档内的血量极差**。
+  // 「能切出两档」只保证有对比，不保证对比是真的——10 血与 60 血同画一副瘦身板，
+  // 玩家照镜子会发现两只差 6 倍却长得一样（公理②：信息要信得过）。
+  // 旧切法实测：均值 2.05×、最差 6.00×（进度 23 / 44 层）。现切法：1.59× / 4.29×，这里卡 4.5。
+  let worstSpread = 0, worstAt = 0, spreadSum = 0, spreadN = 0;
+  (RDT.floors || []).forEach((f, fi) => {
+    const hps = [];
+    const seen = new Set();
+    (f.map || []).forEach((row) => String(row).split('').forEach((ch) => {
+      const m = (RDT.monsters || {})[ch];
+      if (!m || m.ghost || seen.has(ch)) return;
+      seen.add(ch);
+      hps.push((RDT.monAt ? RDT.monAt(ch, fi) : m).hp);
+    }));
+    if (!hps.length) return;
+    const cuts = tierCuts(hps);
+    const buckets = [[], [], []];
+    hps.forEach((h) => buckets[tierOfHp(h, cuts)].push(h));
+    let w = 0;
+    buckets.forEach((b) => {
+      if (b.length < 2) return;
+      w = Math.max(w, Math.max(...b) / Math.min(...b));
+    });
+    spreadN++;
+    spreadSum += w;
+    if (w > worstSpread) { worstSpread = w; worstAt = fi + 1; }
+  });
+  ok(worstSpread <= 4.5,
+    `同档血量极差最差 ≤4.5×（实测 ${worstSpread.toFixed(2)}× @进度 ${worstAt}，均值 ${(spreadSum / Math.max(1, spreadN)).toFixed(2)}×；`
+    + '旧「个数三分位」是 6.00× —— 这一条就是不让它偷偷退回去）');
+}
+
+// ── 2026-12-12 榜面板「把这一局发出去」：文案必须跟宿主能力走 ──────────────────
+// 病：`shareBaseOk` 早在 12-11 就判出「APK 的 localhost / 小游戏的假宿主发不了链接」，
+// 复制分支也改成了发码，但**按钮字和说明行没跟着改** —— APK 上写着「复制挑战链接」，
+// 点下去得到的是一串码，下面的说明还在教「把链接发给朋友，他点开就收下」。
+// 「文案与代码行为一致」是收尾自审第⑦项；这一次的形态是「承诺比实现多活了一层」。
+{
+  ok(V.boardShareMode('https://towermates.app.workbuddy.host/') === 'link',
+    '正式域名 ⇒ 能发链接');
+  ok(V.boardShareMode('https://localhost/') === 'code'
+    && V.boardShareMode('https://towermates.wxgame/') === 'code',
+    'APK 的 localhost 与小游戏的假宿主 ⇒ 只能发码（这两个宿主恰恰是玩家最多的地方）');
+  ok(V.copyLabel('link') === '复制挑战链接' && V.copyLabel('code') === '复制挑战码',
+    `两种宿主的按钮字（实测「${V.copyLabel('link')}」/「${V.copyLabel('code')}」）`);
+  const bhLink = V.boardHintText('link'), bhCode = V.boardHintText('code');
+  ok(bhCode.indexOf('点开就收下') < 0 && bhCode.indexOf('贴进名录') >= 0,
+    '只能发码的宿主不许说「他点开就收下」（发过去的是一串码，点不开）');
+  ok(bhLink.indexOf('点开就收下') >= 0 && bhLink.indexOf('贴进来即可') >= 0,
+    '能发链接的宿主仍教「点开就收下」，并留「收到码也一样」的兜底');
+  const shareUses = (mainSrc.match(/View\.(?:boardShareMode|copyLabel)\(/g) || []).length;
+  ok(shareUses >= 2,
+    `main.js 的按钮与说明行都走 View.boardShareMode / copyLabel（实测 ${shareUses} 处；各判一次迟早说岔）`);
 }
 
 // 12-11 19:0x：叙事里「一次 +N 攻」是玩家换算「还差几点＝买几次＝多少金」的**乘数** ⇒ 必须从货架现算。

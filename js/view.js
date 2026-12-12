@@ -1789,6 +1789,18 @@
       return u.toString();
     } catch (e) { return ''; }
   }
+  // 榜面板那一行「把这一局发出去」：**能不能给出一个对方打得开的链接，只有 shareBaseOk 一处判据**。
+  // 2026-12-12 抓到的病：APK（`https://localhost`）与小游戏（假宿主 `towermates.wxgame`）上
+  // 按钮仍写「复制挑战链接」、下面还在教「把链接发给朋友，他点开就收下」——点下去复制的是**码**。
+  // 文案对玩家是承诺，承诺必须跟着分支走（同一件事的两种说法都从这里出，不许各写一份）。
+  function boardShareMode(href) { return shareBaseOk(href) ? 'link' : 'code'; }
+  function copyLabel(mode) { return mode === 'link' ? '复制挑战链接' : '复制挑战码'; }
+  function boardHintText(mode) {
+    const tail = '他爬到第几层、用了多久，会以他的落款进你的名录（没填落款的叫「挑战·朋友」）。';
+    return mode === 'link'
+      ? '把链接发给朋友，他点开就收下；收到码也一样，贴进来即可——' + tail
+      : '把这串码发给朋友，他贴进名录就收下——' + tail;
+  }
   // ---------- 朋友名录：上限与「挤掉谁」 ----------
   // 名录只留 12 条。这条上限原先在**两个写者**里各写了一遍（main.js 贴码 / wxwire.js 微信好友榜），
   // 而 main.js 的写法是先 push 再 `slice(0, 12)` —— 满 12 条时被切掉的正是**刚收下的那一条**
@@ -1855,6 +1867,7 @@
     hpInt, hpLeft,
     boardModel, shopModel, codexModel, marginLine, lossModel, CODEX_CHARS, drySupplyStallLine, dryWarnLines, replacedNote,
     rivalLink, shareBaseOk, withoutRival, rivalFromSearch, RIVAL_CAP, capRivals, dedupeRivals, replacedBy, personKey,
+    boardShareMode, copyLabel, boardHintText,
     altarModel, echoModel, eventModel, shortfallText, healPctNote,
     endScoreModel, emberDetailModel, emberDetailHtml, winBrief, deathBrief, hpLine, HP_TIGHT, briefModel, hintSweep, HINT_TTL,
     sealOf, nextSealHint, sealTarget, emberModel,

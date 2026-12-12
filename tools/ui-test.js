@@ -153,8 +153,12 @@ const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'tm-ui-'));
     `点完按钮就地换成「已复制」（高 ${out.rivalBtnDoneSame}px，不挪版）`);
   ok(copiedIsLink ? out.rivalPill.indexOf('挑战链接已复制') >= 0 : out.rivalPill.indexOf('挑战码已复制') >= 0,
     `顶部提示同时说清复制了什么（实测「${out.rivalPill}」）`);
-  ok(out.rivalBtnRestored === '复制挑战链接' && out.rivalBtnRestoredClass === false,
-    `1.4 秒后按钮文案自己回到原样（实测「${out.rivalBtnRestored}」）`);
+  // 2026-12-12 08:5x：按钮字现在按宿主能力分两种（能发链接 / 只能发码），
+  // 背死「回到『复制挑战链接』」会在只能发码的宿主里假红。判据改成「回到本宿主该有的那个字」——
+  // 与它刚刚真的复制出去的东西同一支（copiedIsLink），不是另抄一份为准。
+  const expectedLabel = copiedIsLink ? '复制挑战链接' : '复制挑战码';
+  ok(out.rivalBtnRestored === expectedLabel && out.rivalBtnRestoredClass === false,
+    `1.4 秒后按钮文案自己回到原样（实测「${out.rivalBtnRestored}」，这一支该是「${expectedLabel}」）`);
   ok(out.rivalCodeCopied === true && out.rivalCodeBtnDone === true, '「复制码」那颗走同一个出口，同样就地反馈');
   ok(out.rivalLandTaken === true && out.rivalLandFloor === 7,
     `带 ?rival= 的链接开门即收下（名录里第 ${out.rivalLandFloor} 层那条）`);

@@ -2789,9 +2789,14 @@
   // 「名录满，最早那条让位」是一次性事件，只在收下那一面说一次。
   let lastRival = null;
   function refreshBoardHint() {
-    if (!lastRival) return;
     const bh = $('boardHint');
     if (!bh) return;
+    if (!lastRival) {
+      // 没收到过别人的码：这行就是「怎么把这一局发出去」的说明书，必须跟本宿主的实际出口一致
+      // （APK / 小游戏只能发码，却写着「把链接发给朋友，他点开就收下」——2026-12-12 修）
+      bh.textContent = View.boardHintText(View.boardShareMode(location.href));
+      return;
+    }
     const rec = lastRival.rec;
     const sameDay = !!rec.daily && rec.daily === Daily.keyOf(Date.now());
     bh.textContent = rivalHint(rec, {
@@ -2871,6 +2876,16 @@
       });
     }
     el.boardOverlay.classList.add('show');
+    // 按钮字也得跟着宿主走：能发链接的说「复制挑战链接」，只能发码的说「复制挑战码」。
+    // 两条分支共用 View.boardShareMode（= shareBaseOk），文案与行为不许各判一次。
+    const copyBtn = $('btnCopyLink');
+    if (copyBtn) {
+      const label = View.copyLabel(View.boardShareMode(location.href));
+      if (copyBtn.textContent !== label && !copyBtn._flashT) {
+        copyBtn.textContent = label;
+        copyBtn.dataset.label = label;   // flashBtn 复原时用这一份，别复原成另一种宿主的字
+      }
+    }
     refreshBoardHint(); // 每次开榜都按「当前最好成绩」重算那行判定句
   }
   // 收码之后那句完整的话（榜面板里的提示，会换行、读得完整句）：贴码与落地两条入口共用一处，
