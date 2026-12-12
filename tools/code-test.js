@@ -6888,6 +6888,64 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
   ok(!(ST.tips && ST.tips.relic), '「遗物」教学只留 hints 一份（tips.relic 是无读者的死副本）');
 }
 
+// ── pickup()「拒绝 ≠ 拿走」契约（2026-12-13 07:0x 自动轮）────────────────────
+// 病根（12-13 06:0x 查实）：`tryMove` 拿到 `pickup()` 的返回值后一律
+// `if (!res.keep) setTile(nx, ny, '.')` ⇒ **任何拒绝分支漏写 `keep`，那一格砖就被当场抹平**。
+// 同一族一次咬掉两处（`v` 后半部：一局内 42% 格挡 / 卸伤转经验 / 结算签名彩蛋永久不可得）。
+// 06:0x 是手修（三条分支），这里补**类别闸门**：扫 `pickup()` 的全体分支，凡「不收下」必带 `keep`，
+// 将来加第四个拒绝分支漏写即红。判据只认语义（那对键在不在同一段里），不认写法与顺序。
+{
+  const eh = stripComments(engineSrc);
+  const start = eh.indexOf('function pickup(ch) {');
+  ok(start >= 0, '引擎里读得到 pickup(ch)（读不到下面几条就是假绿，不是引擎坏了）');
+  let body = '';
+  if (start >= 0) {
+    let i = eh.indexOf('{', start), depth = 0, end = -1;
+    for (; i < eh.length; i++) {
+      const ch = eh[i];
+      if (ch === '{') depth++;
+      else if (ch === '}') { depth--; if (depth === 0) { end = i; break; } }
+    }
+    body = end > start ? eh.slice(start, end + 1) : '';
+    ok(end > start, 'pickup() 的函数体能花括号配对取到（取不到＝这一段解析坏了，别读成引擎缺函数）');
+  }
+  // 按 `return` 切段：一段＝一个 return 直到下一个 return。拒绝分支都是对象字面量，键落在同一段里。
+  // 先给字符串字面量打码（等长替换成空格）：回执文案里出现 `return` 这类词时，
+  // 直接按源码切段会切在句子中间，把一条分支劈成两半——一半 `good:false` 没 `keep`，
+  // 一半 `keep` 没 `good:false`，两个方向一起假红。等长打码保住下标，切段结果与原文一一对应。
+  const masked = body.replace(/'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|`(?:\\.|[^`\\])*`/g,
+    (m) => ' '.repeat(m.length));
+  const idx = [];
+  for (let m, re = /\breturn\b/g; (m = re.exec(masked));) idx.push(m.index);
+  const segs = idx.map((p, k) => body.slice(p, k + 1 < idx.length ? idx[k + 1] : body.length));
+  const refuses = segs.filter((s) => /good:\s*false/.test(s));
+  const keeps = segs.filter((s) => /keep:\s*true/.test(s));
+  ok(refuses.length >= 3, 'pickup() 里数得到 ≥3 条拒绝分支（实得 ' + refuses.length
+    + '——数不到就是切段坏了；12-13 06:0x 修的正是其中三条）');
+  const noKeep = refuses.filter((s) => !/keep:\s*true/.test(s));
+  ok(noKeep.length === 0, '每条拒绝分支都带 keep:true（漏 1 条＝踩上去那块砖被 tryMove 抹平：'
+    + '读不懂不是拿走；漏了 ' + noKeep.length + ' 条）');
+  const noToast = refuses.filter((s) => !/type:\s*'pickup'/.test(s));
+  ok(noToast.length === 0, '拒绝必须走拾取回执这一条通道（type: pickup），别让玩家踩了一下却什么都没有');
+  const keepOnOk = keeps.filter((s) => !/good:\s*false/.test(s));
+  ok(keepOnOk.length === 0, 'keep 只许用在拒绝分支（成功却不吃砖＝同一件道具可无限重复拿）');
+  ok(body.indexOf('setTile(') < 0, 'pickup() 自己不许抹格：抹格只许在 tryMove 一处，且受 keep 管');
+  ok(/if \(!res\.keep\) setTile\(nx, ny, '\.'\)/.test(eh),
+    '消费端语义仍是「没有 keep 才抹格」（写成 res.keep 就整族反转：拒绝抹格、收下留砖）');
+  // D.items 的每种 type 都得有人接：新加一种类型却忘了在 pickup() 里加分支 ⇒
+  // 踩上去 pickup 返回 null，tryMove 当普通走路——砖不消失、也没有一句回执（静默空砖）。
+  // 唯一例外 heart（塔心石）：它在 tryMove 的 `ch === 'K'` 分支里先被接走（要弹「带走/留下」决策屏），
+  // 那条分支自己管抹格（`heartTake` 里 `if (tile === 'K') setTile('.')`）⇒ 它**不许**再出现在 pickup 里。
+  const DD = global.GAME_DATA;
+  const types = Array.from(new Set(Object.keys(DD.items).map((k) => DD.items[k].type))).sort();
+  ok(types.length >= 8, 'D.items 读得到 ≥8 种类型（实得 ' + types.length + '）');
+  const miss = types.filter((t) => t !== 'heart' && body.indexOf("it.type === '" + t + "'") < 0);
+  ok(miss.length === 0, 'D.items 的每种 type 在 pickup() 里都有分支（缺：' + (miss.join('/') || '无') + '）');
+  ok(body.indexOf("it.type === 'heart'") < 0,
+    'heart（塔心石）只走 tryMove 的 ch === K 分支（两处都接＝两份实现）');
+  ok(eh.indexOf("if (ch === 'K')") >= 0, '塔心石在 tryMove 里仍有入口（ch === K）');
+}
+
 console.log(`挑战码 / 触控 / 桥接 / 视图模型单测：${pass} 项通过${bad ? `，${bad} 项失败` : ''}`);
 process.exit(bad ? 1 : 0);
 
