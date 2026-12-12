@@ -4652,10 +4652,21 @@
     }
     return '';
   }
+  // 「后半部盾谱在哪」：**不许手写层名**（2026-12-12 修）。原先这句写「在锁芯那层」，
+  // 而锁芯砖表里从来没有 `v`，它还在碑魔之后——照它走等于把玩家指去一个既没有、拿到也没用的地方。
+  // 现在从地图现算，砖挪了文案自己跟上；真没有砖时宁可不说，也不给假承诺。
+  function blockbook2Where() {
+    for (let i = 0; i < D.floors.length; i++) {
+      const f = D.floors[i];
+      if (f && f.map && f.map.join('').includes('v')) return `${D.towerOf(i).name} · ${f.name}`;
+    }
+    return '';
+  }
   // 「罗盘在哪」：罗盘是主塔摊货（minFloor 3），矮塔里没有 ⇒ 在那儿说「省着用」比指一台不卖它的秤好。
   function blockCompassText(floor) {
     if (!D.towerOf(floor).main) return '这座塔里没有罗盘，也没有第二本盾谱——省着用';
-    return `想让它自动开，摊上有**战备罗盘**（第 ${stallFloorInTower(floor, 'tactic')} 层，${shopPriceOf('tactic')} 金）；后半部盾谱在锁芯那层`;
+    const b2 = blockbook2Where();
+    return `想让它自动开，摊上有**战备罗盘**（第 ${stallFloorInTower(floor, 'tactic')} 层，${shopPriceOf('tactic')} 金）${b2 ? `；后半部盾谱在${b2}` : ''}`;
   }
   function openShop() {
     shopOpen = true;
