@@ -39,6 +39,9 @@ const SCENES = {
   title: [],
   board: ['__tm.openTower({ fresh: true })', '__tm.pickTower("rust")', '__tm.chooseVow("none")', '__closeDialog()'],
   dialog: ['__tm.playStory([["老者","碰之前先掂量，掂量不清就绕。"]])'],
+  // 序章第一幕（2026-12-12 加）：intro1 换图后要看「上屏那张」——
+  // 单看 webp 会误判，.bd-shot 是 cover + 38% 取景，服不服帖只有整屏能看出来。
+  intro: ['__tm.playStory("intro")'],
   cfg: ['__closeDialog()', '__tm.openCfg(true)'],
   shop: ['__closeDialog()', '__tm.openShop()'],
   codex: ['__closeDialog()', '__tm.openCodex()'],

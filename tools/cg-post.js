@@ -138,6 +138,19 @@ const PT_GRADE = {
   // 机制留着，以后有哪张立绘真的色偏（不是「平」）再往里加。
 };
 
+// 收尾锐化（2026-12-12 用户：「魔王掳走公主的那个画面感觉很模糊」）。
+// 病根不在压缩：母图 1024×1536 按 0.478 画幅裁完只剩 734px 宽，再放大到 860 上屏
+//（1.17 倍），中间还有一道压暗——细节是「被放大 + 被压暗」磨掉的，不存在于像素里。
+// UnsharpMask 是唯一能动这段的处理：只提边缘对比，不改构图、不改色相、不动亮度均值
+//（实测 meanL 32.0→32.1，仍在 bd-luma 的 20–50 带内）。
+// 表里没点名的场景一律不锐化——全批加锐会把 20 张空镜的雾感和颗粒一起顶出来。
+// 两道是有分工的（12-12 对照过 4 档）：大半径（14px/45%）压掉画面里那层**绘制的雾**
+// ——画面模糊的第一因就是雾把中间调全抹平了；小半径（1.2px/110%）才提边缘。
+// 只上小半径 ⇒ 边缘锐了但整张还是灰的；只上大半径 ⇒ 干净但软。
+const SHARPEN = {
+  intro1: [[14, 45, 1], [1.2, 110, 2]],   // [radius, percent, threshold] × 由粗到细
+};
+
 const py = String.raw`
 import sys, os, json
 from PIL import Image, ImageFilter
@@ -155,6 +168,7 @@ FOCUS = json.loads(sys.argv[12]) if len(sys.argv) > 12 else {}
 PT_GRADE = json.loads(sys.argv[13]) if len(sys.argv) > 13 else {}
 ONLY = set(json.loads(sys.argv[14])) if len(sys.argv) > 14 else None
 KNOWN = set(json.loads(sys.argv[9])) if len(sys.argv) > 9 else None
+SHARPEN = json.loads(sys.argv[15]) if len(sys.argv) > 15 else {}
 
 os.makedirs(out_cg, exist_ok=True)
 os.makedirs(out_pt, exist_ok=True)
@@ -319,6 +333,10 @@ for key, (p, soft) in sorted(cands.items()):
             spread2 = int((2 if key == 'reddoor' else 4) * 255 / 360)
             h2[idx2] = np.clip(h2[idx2], med2 - spread2, med2 + spread2).astype(np.int16)
             out = Image.fromarray(np.dstack([h2, s2, v2]).astype(np.uint8), 'HSV').convert('RGB')
+    sh = SHARPEN.get(key)
+    if sh:
+        for st in (sh if isinstance(sh[0], (list, tuple)) else [sh]):
+            out = out.filter(ImageFilter.UnsharpMask(radius=float(st[0]), percent=int(st[1]), threshold=int(st[2])))
     dst = os.path.join(out_cg, key + '.webp')
     out.save(dst, 'WEBP', quality=88, method=6)
     report.append((key, 'cg', round(before, 1), os.path.getsize(dst) // 1024))
@@ -332,7 +350,7 @@ print('---', len(report), 'files', tot, 'KB total')
 const tmp = path.join(ROOT, 'tools', '_cg_post.py');
 fs.writeFileSync(tmp, py.replace(/^\n/, ''), 'utf8');
 try {
-  const out = execFileSync(process.env.CG_PYTHON || 'python', [tmp, SRC, OUT_CG, OUT_PT, SEED, String(W), String(H), JSON.stringify(DIM), JSON.stringify(DIM_SOFT), JSON.stringify(KNOWN), JSON.stringify(HUE_FIX), JSON.stringify(DIM_ANIME), JSON.stringify(FOCUS), JSON.stringify(PT_GRADE), JSON.stringify(ONLY ? Array.from(ONLY) : null)], {
+  const out = execFileSync(process.env.CG_PYTHON || 'python', [tmp, SRC, OUT_CG, OUT_PT, SEED, String(W), String(H), JSON.stringify(DIM), JSON.stringify(DIM_SOFT), JSON.stringify(KNOWN), JSON.stringify(HUE_FIX), JSON.stringify(DIM_ANIME), JSON.stringify(FOCUS), JSON.stringify(PT_GRADE), JSON.stringify(ONLY ? Array.from(ONLY) : null), JSON.stringify(SHARPEN)], {
     encoding: 'utf8',
   });
   process.stdout.write(out);
