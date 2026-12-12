@@ -253,7 +253,7 @@ const oEv = step(oD[0], oD[1]);
 ok(oEv.type === 'pickup' && s.gold === goldBeforeBag + D.items.o.value, '拾取一袋金币 → +10 金');
 // 货架分级：第 3 层没有蓝药/圣水，第 8 层起有蓝药，第 11 层起有圣水
 ok(E.shopStock(2).every((x) => x.id !== 'bigpotion' && x.id !== 'holywater'), '第 3 层货架没有高级药');
-ok(E.shopStock(7).some((x) => x.id === 'bigpotion') && E.shopStock(7).every((x) => x.id !== 'holywater'), '第 8 层上架蓝药水');
+ok(E.shopStock(7).some((x) => x.id === 'bigpotion') && E.shopStock(7).every((x) => x.id !== 'holywater'), '第 8 层上架大血瓶');
 ok(E.shopStock(10).some((x) => x.id === 'holywater'), '第 11 层上架圣水');
 ok(E.shopStock(12).some((x) => x.id === 'holywater'), '第 13 层（锁芯）有圣水');
 ok(E.shopStock(10).every((x) => x.id !== 'heartshard'), '塔心碎片只在锁芯上架');

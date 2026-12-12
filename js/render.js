@@ -994,7 +994,7 @@
       return;
     }
     const isRelic = it && it.type === 'relic';
-    if (it && it.type === 'hp') itemHaze(px, py, 'rgba(111,227,160,0.15)');
+    if (it && it.type === 'hp') itemHaze(px, py, 'rgba(255,96,84,0.16)');   // 回血＝红雾（原来是绿雾，与红瓶打架）
     else if (it && (it.type === 'atk' || it.type === 'both')) itemHaze(px, py, 'rgba(255,120,110,0.14)');
     else if (it && it.type === 'def') itemHaze(px, py, 'rgba(120,180,255,0.14)');
     else if (ch === 'k' || ch === 'L' || (it && it.type === 'key')) itemHaze(px, py, 'rgba(255,214,120,0.15)');
@@ -1003,8 +1003,9 @@
     else if (it && it.type === 'story') itemHaze(px, py, 'rgba(220,210,180,0.12)');
     // 钥匙在上面已经走矢量分支（drawKey），这里不再兜 emoji —— 那段 '🗝️' 正是
     // 「红钥匙一直是黑钥匙」的病根，别再写回来。
-    // 蓝药水（P）走矢量大血瓶，别再退回 emoji：💧 在棋盘上读成「一滴水」。
-    if (ch === 'P') { drawPotion(px, py, bob); return; }
+    // 三档血瓶都走同一只矢量瓶（2026-12-12）：p 以前是 🧪（渲染成蓝绿试管）、h 是 🍶 白瓶，
+    // 三只不同色的瓶子把「加血＝红」这句直觉打散了。形状一致、颜色一致，只靠大小与饰带分档。
+    if (ch === 'p' || ch === 'P' || ch === 'h') { drawPotion(px, py, bob, ch); return; }
     drawEmoji(ch === '$' ? '💰' : it ? it.emoji : '❓', px, py + bob, isRelic ? 0.62 : 0.58);
     if (isRelic) {
       // 遗物：外圈金环，一眼可辨
@@ -3894,20 +3895,26 @@
     ctx.restore();
   }
 
-  // 大血瓶（2026-12-11 用户：「水滴如果是加更多的血的话，那就改成大血瓶的图标吧」）。
-  // 蓝药水回 6、红药水回 3，可棋盘上那瓶一直是 💧——30px 下读成「一滴水」，
-  // 既看不出是药，更看不出「比红药水多一倍」。改画一只带塞子的圆肚玻璃瓶：
-  // 深玻璃壳 + 蓝液面 + 一道竖高光，跟钥匙/宝石同一套思路（形状与颜色自己会说话）。
-  // 体量按格算（约 0.43 格宽、0.6 格高），比旁边 0.58 倍的 emoji 大一圈——
-  // 「加更多的血」这件事，靠大小就能读出来，不必再认字。
-  function drawPotion(px, py, bob) {
+  // 三档血瓶：同一只圆肚玻璃瓶，只改**大小 / 液面高度 / 金色饰带**。
+  // 2026-12-12 用户：「加生命值的瓶子图标为什么一个是蓝色的，一个是绿色的，应该都是红色的才对吧」——
+  // 旧版三档各走各的：红药水是 🧪（Windows 上渲染成蓝绿试管）、大血瓶是自绘的**蓝**瓶、圣水是 🍶 白瓶。
+  // 「加血＝红」是玩家的第一直觉，三只不同色的瓶子把这句直觉打散了。
+  // 现在：小血瓶（+3）最小、液面半满；大血瓶（+6）大一圈、液面近满；圣水（+10）最高、满到瓶口 + 金塞金十字。
+  // 区分靠体量与饰带，不靠换颜色——颜色全部是血的红。
+  const POTION_SKIN = {
+    p: { w: 0.175, top: -0.200, bot: 0.235, fill: 0.55, band: 0, liquid: ['#ff8f7c', '#b0241b'], glassTop: 'rgba(255,198,188,0.50)', cap: '#9c6a26' },
+    P: { w: 0.235, top: -0.255, bot: 0.300, fill: 0.85, band: 1, liquid: ['#ff6a55', '#8f130c'], glassTop: 'rgba(255,176,164,0.52)', cap: '#d9b45c' },
+    h: { w: 0.195, top: -0.360, bot: 0.330, fill: 1.00, band: 2, liquid: ['#ffc089', '#9c160e'], glassTop: 'rgba(255,222,182,0.58)', cap: '#ffe08a' },
+  };
+  function drawPotion(px, py, bob, ch) {
+    const sk = POTION_SKIN[ch] || POTION_SKIN.p;
     const cx = px + TILE * 0.5;
     const cy = py + TILE * 0.5 + bob;
-    const W = TILE * 0.245;           // 瓶肚半宽（占格 49%，比旁边 0.58 倍的试管 emoji 还大一圈）
+    const W = TILE * sk.w;            // 瓶肚半宽
     const nw = TILE * 0.058;          // 瓶颈半宽（细颈才像瓶，粗颈会读成杯子）
-    const top = cy - TILE * 0.255;    // 瓶颈顶（塞子从这儿往上）
+    const top = cy + TILE * sk.top;   // 瓶颈顶（塞子从这儿往上）
     const shoulder = cy - TILE * 0.09;
-    const bot = cy + TILE * 0.30;
+    const bot = cy + TILE * sk.bot;
     // 玻璃轮廓：瓶颈两直线 + 四段二次曲线捏出的圆肚
     const glass = () => {
       ctx.beginPath();
@@ -3921,29 +3928,29 @@
       ctx.closePath();
     };
     ctx.save();
-    // 玻璃壳：上浅下深——暗底上先浮出一只「亮瓶」，而不是一块蓝
+    // 玻璃壳：上浅下深——暗底上先浮出一只「亮瓶」，而不是一块红
     glass();
     const bg = ctx.createLinearGradient(cx - W, top, cx + W * 0.5, bot);
-    bg.addColorStop(0, 'rgba(150,205,255,0.5)');
-    bg.addColorStop(0.52, 'rgba(52,110,178,0.52)');
-    bg.addColorStop(1, 'rgba(12,32,58,0.72)');
+    bg.addColorStop(0, sk.glassTop);
+    bg.addColorStop(0.52, 'rgba(150,32,26,0.55)');
+    bg.addColorStop(1, 'rgba(46,8,6,0.76)');
     ctx.fillStyle = bg;
     ctx.fill();
 
-    // 药液：clip 在瓶身里，液面落在下半 —— 读成「装了东西的瓶」，不是空玻璃
+    // 药液：clip 在瓶身里，液面按档位高低 —— 越满＝回得越多，读得出「这瓶比那瓶多」
     ctx.save();
     glass();
     ctx.clip();
-    const lv = cy - TILE * 0.005;
+    const lv = bot - (bot - top) * sk.fill;
     const lg = ctx.createLinearGradient(cx, lv, cx, bot);
-    lg.addColorStop(0, '#7fc4ff');
-    lg.addColorStop(1, '#1b4c86');
+    lg.addColorStop(0, sk.liquid[0]);
+    lg.addColorStop(1, sk.liquid[1]);
     ctx.fillStyle = lg;
     ctx.fillRect(cx - W, lv, W * 2, bot - lv + 2);
     // 液面亮线（细一档：宽了会读成「一杯水」的水位线）
-    ctx.fillStyle = 'rgba(210,240,255,0.45)';
+    ctx.fillStyle = 'rgba(255,226,210,0.48)';
     ctx.fillRect(cx - W, lv, W * 2, Math.max(0.8, TILE * 0.012));
-    // 一道竖高光：玻璃才有厚度，不然是一块蓝色贴纸
+    // 一道竖高光：玻璃才有厚度，不然是一块红色贴纸
     ctx.strokeStyle = 'rgba(255,255,255,0.4)';
     ctx.lineWidth = Math.max(1, TILE * 0.03);
     ctx.lineCap = 'round';
@@ -3951,25 +3958,46 @@
     ctx.moveTo(cx - W * 0.52, cy - TILE * 0.05);
     ctx.lineTo(cx - W * 0.44, cy + TILE * 0.10);
     ctx.stroke();
+    // 金色饰带（大血瓶一圈、圣水两圈）：不加颜色也能把三档分开
+    if (sk.band >= 1) {
+      ctx.strokeStyle = 'rgba(240,207,122,0.9)';
+      ctx.lineWidth = Math.max(1, TILE * 0.026);
+      ctx.beginPath();
+      ctx.moveTo(cx - W * 0.86, cy + TILE * 0.085);
+      ctx.lineTo(cx + W * 0.86, cy + TILE * 0.085);
+      ctx.stroke();
+    }
+    if (sk.band >= 2) {
+      // 圣水：瓶身一枚金色十字（「这是圣物，不是普通血瓶」）——
+      // 30px 格下细十字会糊成一道亮线，所以线宽按格算得比「好看」更粗一档。
+      ctx.strokeStyle = 'rgba(255,236,180,0.97)';
+      ctx.lineWidth = Math.max(1.6, TILE * 0.048);
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - TILE * 0.045);
+      ctx.lineTo(cx, cy + TILE * 0.135);
+      ctx.moveTo(cx - TILE * 0.085, cy + TILE * 0.045);
+      ctx.lineTo(cx + TILE * 0.085, cy + TILE * 0.045);
+      ctx.stroke();
+    }
     ctx.restore();
 
     // 瓶口圈 + 木塞（塞子就是「这是瓶子」的那句话）
     const ink = 'rgba(8,12,20,0.68)';
     const rimW = nw * 2.6, rimH = TILE * 0.045;
     roundRect(cx - rimW / 2, top - TILE * 0.02, rimW, rimH, TILE * 0.014);
-    ctx.fillStyle = 'rgba(196,228,255,0.72)';
+    ctx.fillStyle = 'rgba(255,214,198,0.70)';
     ctx.fill();
     ctx.strokeStyle = ink;
     ctx.lineWidth = Math.max(0.8, TILE * 0.018);
     ctx.stroke();
-    // 木塞：比瓶颈宽一圈（塞子是「这是瓶子」那句话里最响的一笔）
+    // 塞子：比瓶颈宽一圈（塞子是「这是瓶子」那句话里最响的一笔）
     const ckW = nw * 3.1, ckH = TILE * 0.082;
     roundRect(cx - ckW / 2, top - TILE * 0.102, ckW, ckH, TILE * 0.016);
-    ctx.fillStyle = '#9c6a26';
+    ctx.fillStyle = sk.cap;
     ctx.fill();
     ctx.strokeStyle = ink;
     ctx.stroke();
-    ctx.fillStyle = 'rgba(255,226,168,0.42)';
+    ctx.fillStyle = 'rgba(255,248,220,0.42)';
     roundRect(cx - ckW * 0.32, top - TILE * 0.094, ckW * 0.5, TILE * 0.026, TILE * 0.01);
     ctx.fill();
 

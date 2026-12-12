@@ -5128,7 +5128,7 @@ ok(/function renderShop\(\) \{[\s\S]{0,400}?if \(!s\) return;/.test(mainSrc),
   const engSrc = require('fs').readFileSync(require('path').join(__dirname, '..', 'js', 'engine.js'), 'utf8');
   // 2026-12-08：矮塔货架加 codex（用户要求镜子第 2 层就买得到）——红钥匙仍不在矮塔卖，「只在主塔提示」不变。
   ok(/TOWER_SHOP_IDS = \['potion', 'atk', 'def', 'codex', 'blockbook', 'tactic', 'ember', 'bigpotion', 'holywater'\]/.test(engSrc),
-    '矮塔白名单含药水/训练/盾谱/罗盘/灯芯/镜/蓝药水/圣水（红钥匙与塔心碎片仍不在 ⇒「只在主塔提示」这条判断仍有依据）');
+    '矮塔白名单含药水/训练/盾谱/罗盘/灯芯/镜/大血瓶/圣水（红钥匙与塔心碎片仍不在 ⇒「只在主塔提示」这条判断仍有依据）');
 }
 
 // 死货下架（2026-12-01 16:xx 加练 游戏性焦点C）：黄钥匙 34 把对 17 道门（2 倍富余，外加「刻痕之环」
@@ -5180,7 +5180,7 @@ ok(GD.shop[0].id === 'rkey', '货架第一行让给红钥匙（6 把对 5 门，
   const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'js', 'engine.js'), 'utf8');
   // 2026-12-08：货架名单改四样（镜子矮塔上架，用户要求）。
   ok(/TOWER_SHOP_IDS = \['potion', 'atk', 'def', 'codex', 'blockbook', 'tactic', 'ember', 'bigpotion', 'holywater'\]/.test(src),
-    '矮塔白名单：药水/训练/盾谱/罗盘/灯芯/镜/蓝药水/圣水（红钥匙、塔心碎片不上矮塔）');
+    '矮塔白名单：药水/训练/盾谱/罗盘/灯芯/镜/大血瓶/圣水（红钥匙、塔心碎片不上矮塔）');
   ok(/const ids = D\.stallGoods && D\.stallGoods\[D\.stallKeyOf\(f\)\]/.test(src)
     && /t\.main \|\| TOWER_SHOP_IDS\.indexOf\(x\.id\) >= 0/.test(src),
     'shopStock 先查每台秤的货单（stallGoods），再用矮塔白名单过滤');
