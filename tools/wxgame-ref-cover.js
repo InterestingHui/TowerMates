@@ -8,10 +8,13 @@
 // ——它是某个旧 build.js 的产物，内容停在那时的分包。护栏与真实分布脱节时不会报错，
 // 只会「看着像好的」，等哪天上传器真的裁剪了才发现图没了。
 //
-// 判据两条（双向）：
+// 判据三条：
 //   ① 覆盖：`assets-ext.js` 里每一条真·包内路径，`assets-ref.js` 必须点名（否则那张图有被裁的风险）。
 //   ② 幽灵：`assets-ref.js` 点名的路径必须真的在包里（否则它守的是一张不存在的图）。
-// 用法：`node tools/wxgame-ref-cover.js`；退出码 0 = 双向都齐。
+//   ③ 出处：清单必须与生成器 `tools/wxgame-ref-gen.js` 现算的结果逐字节一致（防手改 / 防漏跑 build）。
+//      前两条只量「覆盖得对不对」，一条都不量「它还是不是那个自动产物」——上一轮那 130+178
+//      之所以能静静躺着三个月，正是因为没人问第三句。
+// 用法：`node tools/wxgame-ref-cover.js`；退出码 0 = 三条都过。
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -19,16 +22,19 @@ const path = require('path');
 const WX = path.resolve(__dirname, '../wechat/wxgame');
 const ext = require(path.join(WX, 'assets-ext.js'));
 const ref = fs.readFileSync(path.join(WX, 'assets-ref.js'), 'utf8');
+const refGen = require(path.join(__dirname, 'wxgame-ref-gen.js'));
 
 const live = [...new Set(Object.values(ext))];
 const uncover = live.filter((v) => ref.indexOf(v) < 0);
 const ghosts = [...new Set([...ref.matchAll(/'((?:pkg|assets)\/[^']+\.(?:jpg|jpeg|png|webp))'/g)].map((m) => m[1]))]
   .filter((p) => !fs.existsSync(path.join(WX, p)));
+const gen = refGen.verify();
 
-console.log(`assets-ext 条目 ${live.length} | assets-ref.js 未覆盖 ${uncover.length} | 幽灵 ${ghosts.length}`);
+console.log(`assets-ext 条目 ${live.length} | assets-ref.js 未覆盖 ${uncover.length} | 幽灵 ${ghosts.length} | 与生成器一致 ${gen.ok ? '是' : '否'}（${gen.count} 条）`);
 for (const u of uncover) console.log(`  ✗ 未覆盖 ${u}`);
 for (const g of ghosts) console.log(`  ✗ 幽灵   ${g}（点名的文件不存在）`);
-if (uncover.length || ghosts.length) {
-  console.log('\n改法：写 tools/wxgame-ref-gen.js，从 assets-ext.js + 包内实存文件重生成这份清单（别手改）');
+if (!gen.ok) console.log('  ✗ 出处   assets-ref.js 不是生成器现算的结果（跑 node tools/wxgame-ref-gen.js，别手改）');
+if (uncover.length || ghosts.length || !gen.ok) {
+  console.log('\n改法：跑 `node tools/wxgame-ref-gen.js`（或 src/build.js，它每次会自动重生成）');
   process.exitCode = 1;
 }
