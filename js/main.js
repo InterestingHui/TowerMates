@@ -4063,7 +4063,11 @@
     const { m, pred, opts, ch } = ctx;
     $('prepRounds').textContent = `共 ${pred.rounds} 回合`;
     $('prepName').textContent = m.name + (m.boss ? ' · 锁匠' : '');
-    $('prepInfo').textContent = `你 ${Math.round(s.hp)} 血 · 它 ${m.hp} 血 · 攻 ${s.atk} / 防 ${s.def}`;
+    // 归属必须写清（2026-12-12 09:1x 变体 1 诊断）：原来这句是
+    // 「你 20 血 · 它 12 血 · 攻 17 / 防 13」——攻防接在「它…血」后面，第一次玩的人
+    // 十有八九读成**怪的**攻防（17 攻打我 20 血 ⇒ 白挨一刀），其实那是自己的数。
+    // 现在把「你」的三项挨在一起、怪的血放最后，字数不变，归属一眼可见。
+    $('prepInfo').textContent = `你 ${Math.round(s.hp)} 血 · 攻 ${s.atk} · 防 ${s.def} · 它 ${m.hp} 血`;
     // 打法记忆（本局内）：上一次打这一种用了什么、掉了多少血。没有就退回通用提示行。
     // （引擎按怪种存 `tac_<ch>`，个体杀掉就不再出现——所以文案说「这一种」，见 View.lastTacticLine）
     const lastLine = View.lastTacticLine(Engine.lastTactic(ch));

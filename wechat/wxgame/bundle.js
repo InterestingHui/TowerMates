@@ -9722,14 +9722,6 @@
           canvas = el;
           ctx = canvas.getContext("2d");
           if (ctx) hardenCtx(ctx);
-          const warmMid = () => {
-            try {
-              loadMinionTier(bmpTier());
-            } catch (e) {
-            }
-          };
-          if (window.requestIdleCallback) window.requestIdleCallback(warmMid, { timeout: 6e3 });
-          else setTimeout(warmMid, 3500);
           loadHeroBitmap();
           loadElderBitmap();
           try {
@@ -11519,21 +11511,36 @@
           im.src = src + "?v=" + MIN_V;
           return im;
         };
-        function loadMinionTier(tier, withDeep) {
-          const size = tier === "big" ? "128" : tier === "mid" ? "64" : "32";
-          for (const ch of Object.keys(MINION_ART)) {
+        const TIER_PX = { sm: 32, mid: 64, big: 128 };
+        function tierForPx(px) {
+          return px > 72 ? "big" : px > 34 ? "mid" : "sm";
+        }
+        function loadMinionTier(tier, withDeep, only) {
+          const size = String(TIER_PX[tier] || 32);
+          for (const ch of only ? [only] : Object.keys(MINION_ART)) {
             const k = ch.charCodeAt(0);
             const rec = MINION_BMP[ch] || (MINION_BMP[ch] = {});
             if (!rec[tier]) rec[tier] = mkBmp("assets/minions/" + k + "_" + size + ".webp");
             if (withDeep && !rec[tier + "D"]) rec[tier + "D"] = mkBmp("assets/minions/" + k + "_deep_" + size + ".webp");
           }
         }
+        function readyTierPx(rec, deep) {
+          if (!rec) return 0;
+          let best = 0;
+          for (const t of ["sm", "mid", "big"]) {
+            if (bmpReady(rec[t])) best = Math.max(best, TIER_PX[t]);
+            if (deep && bmpReady(rec[t + "D"])) best = Math.max(best, TIER_PX[t]);
+          }
+          return best;
+        }
+        function bmpReady(im) {
+          return im && im.complete && im.naturalWidth > 0;
+        }
         function bmpReady(im) {
           return im && im.complete && im.naturalWidth > 0;
         }
         function bmpTier() {
-          const px = TILE * (dpr || 1);
-          return px > 72 ? "big" : px > 34 ? "mid" : "sm";
+          return tierForPx(TILE * (dpr || 1));
         }
         function pickMinionBmp(rec, deep) {
           if (!rec) return null;
@@ -13775,11 +13782,17 @@
             }
           }
         }
+        function iconSs(size) {
+          return Math.max(16, Math.round(size || 40));
+        }
+        function iconDpr() {
+          return Math.min(2, window.devicePixelRatio || 1);
+        }
         function paintInto(cv, size, drawer, show) {
           if (!cv || typeof cv.getContext !== "function") return false;
-          const ss = Math.max(16, Math.round(size || 40));
+          const ss = iconSs(size);
           const disp2 = Math.max(16, Math.round(show || ss));
-          const d = Math.min(2, window.devicePixelRatio || 1);
+          const d = iconDpr();
           cv.width = Math.round(ss * d);
           cv.height = Math.round(ss * d);
           cv.style.width = disp2 + "px";
@@ -13822,6 +13835,9 @@
           if (!m) return false;
           const pal = m.deep ? MINION_KIND_COLOR_DEEP : MINION_KIND_COLOR;
           const light = m.boss ? (BOSS_LIGHT[ch] || BOSS_LIGHT.Z)[1] : (pal[(MINION_ART[ch] || {}).c] || pal["\u6784"])[1];
+          const need = tierForPx(iconSs(size) * iconDpr());
+          const short = readyTierPx(MINION_BMP[ch], m.deep) < TIER_PX[need];
+          if (short) loadMinionTier(need, !!m.deep, ch);
           const okPaint = paintInto(cv, size, (ss) => {
             iconBackdrop(ss, light);
             const pt = curTier, pw = curWall;
@@ -13833,7 +13849,7 @@
           }, show);
           if (okPaint && !m.boss && MINION_ART[ch]) {
             const rec = MINION_BMP[ch];
-            if (rec && !pickMinionBmp(rec, m.deep) && !cv.__bmpHooked) {
+            if (rec && (!pickMinionBmp(rec, m.deep) || short) && !cv.__bmpHooked) {
               cv.__bmpHooked = true;
               const again = () => {
                 if (!cv.isConnected) return;
@@ -17983,7 +17999,7 @@
           const { m, pred, opts, ch } = ctx;
           $("prepRounds").textContent = `\u5171 ${pred.rounds} \u56DE\u5408`;
           $("prepName").textContent = m.name + (m.boss ? " \xB7 \u9501\u5320" : "");
-          $("prepInfo").textContent = `\u4F60 ${Math.round(s.hp)} \u8840 \xB7 \u5B83 ${m.hp} \u8840 \xB7 \u653B ${s.atk} / \u9632 ${s.def}`;
+          $("prepInfo").textContent = `\u4F60 ${Math.round(s.hp)} \u8840 \xB7 \u653B ${s.atk} \xB7 \u9632 ${s.def} \xB7 \u5B83 ${m.hp} \u8840`;
           const lastLine = View.lastTacticLine(Engine2.lastTactic(ch));
           const hintEl = $("prepHint");
           if (hintEl) {

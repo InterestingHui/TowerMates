@@ -72,10 +72,9 @@
     ctx = canvas.getContext('2d');
     if (ctx) hardenCtx(ctx);
     // 位图按「当前档位」在首帧懒加载（见 loadMinionTier）：这里不再一次性下 150 张。
-    // 64 档再在空闲时补一份：图鉴/速查卡把怪画到 96px 背板，只有 32 档时图标会糊。
-    const warmMid = () => { try { loadMinionTier(bmpTier()); } catch (e) {} };
-    if (window.requestIdleCallback) window.requestIdleCallback(warmMid, { timeout: 6000 });
-    else setTimeout(warmMid, 3500);
+    // 删掉的是「空闲时再补一份 64 档」那半个预热（2026-12-12 09:1x）：它调的是 `bmpTier()`，
+    // 也就是**棋盘那一档**，而棋盘首帧已经按同一档载过了 ⇒ 空转，一个字节没多下。
+    // 真正的「图标比棋盘大」由 paintIcon 自己补它那一档（图标知道自己的像素，棋盘不知道）。
     loadHeroBitmap();         // 主角同管线，未就绪时同样回退路径剪影
     loadElderBitmap();        // 教学精灵同管线（2026-12-08 换人，文件名沿用 ELDER_*）
     // 七张 Boss 图标一共 60KB 上下，一次拉完：它们出现在「玩家已经走到这一层」的时刻，
@@ -1931,9 +1930,13 @@
   let minionTier = '';
   let minionDeepFloor = -1;
   const mkBmp = (src) => { const im = new Image(); im.src = src + '?v=' + MIN_V; return im; };
-  function loadMinionTier(tier, withDeep) {
-    const size = tier === 'big' ? '128' : (tier === 'mid' ? '64' : '32');
-    for (const ch of Object.keys(MINION_ART)) {
+  // 档位＝原生像素。三档表只此一处：`loadMinionTier` 取文件名、`paintIcon` 判「够不够清」、
+  // `pickMinionBmp` 的兜底顺序全都读它（以前 32/64/128 在 loadMinionTier 里又写了一遍三元）。
+  const TIER_PX = { sm: 32, mid: 64, big: 128 };
+  function tierForPx(px) { return px > 72 ? 'big' : (px > 34 ? 'mid' : 'sm'); }
+  function loadMinionTier(tier, withDeep, only) {
+    const size = String(TIER_PX[tier] || 32);
+    for (const ch of (only ? [only] : Object.keys(MINION_ART))) {
       const k = ch.charCodeAt(0);
       const rec = MINION_BMP[ch] || (MINION_BMP[ch] = {});
       if (!rec[tier]) rec[tier] = mkBmp('assets/minions/' + k + '_' + size + '.webp');
@@ -1941,14 +1944,24 @@
       if (withDeep && !rec[tier + 'D']) rec[tier + 'D'] = mkBmp('assets/minions/' + k + '_deep_' + size + '.webp');
     }
   }
+  // 「手上最清的那一档原生多少像素」——图标据此判够不够，别拿 32 档去填 112px 的背板。
+  function readyTierPx(rec, deep) {
+    if (!rec) return 0;
+    let best = 0;
+    for (const t of ['sm', 'mid', 'big']) {
+      if (bmpReady(rec[t])) best = Math.max(best, TIER_PX[t]);
+      if (deep && bmpReady(rec[t + 'D'])) best = Math.max(best, TIER_PX[t]);
+    }
+    return best;
+  }
+  function bmpReady(im) { return im && im.complete && im.naturalWidth > 0; }
   function bmpReady(im) { return im && im.complete && im.naturalWidth > 0; }
   // 档位必须按**设备像素**算，不能按 CSS 像素（2026-12-04 用户报「手机上图标很糊」）：
   // 画布是 dpr 放大后再画（canvas.width = TILE*COLS*dpr，ctx 也 setTransform(dpr)），
   // 所以 40 CSS px 的格子在 2.5× 屏上实际是 100 物理像素——拿 64 档去填 100 像素，
   // 等于放大 1.6 倍，手机上就是糊的。按 TILE*dpr 选档，2.5× 屏会落到 128 档。
   function bmpTier() {
-    const px = TILE * (dpr || 1);
-    return px > 72 ? 'big' : (px > 34 ? 'mid' : 'sm');
+    return tierForPx(TILE * (dpr || 1));
   }
   function pickMinionBmp(rec, deep) {
     if (!rec) return null;
@@ -4544,11 +4557,14 @@
   // 复用 drawMonster / drawPlayer 本体——绝不复制第二份造型，否则下次改造型又要改两处。
   // show：CSS 显示尺寸（可小于 ss）。图标要在 48px 的槽里看清，得用 96 的背板再缩到 48——
   // 否则 48 的背板上剪影只占 30px，缩略档的角/齿全糊。
+  // 图标背板尺寸与它的设备倍率——paintInto 与 paintIcon 必须读同一份（图标要按这个算自己需要哪一档）。
+  function iconSs(size) { return Math.max(16, Math.round(size || 40)); }
+  function iconDpr() { return Math.min(2, window.devicePixelRatio || 1); }
   function paintInto(cv, size, drawer, show) {
     if (!cv || typeof cv.getContext !== 'function') return false;
-    const ss = Math.max(16, Math.round(size || 40));
+    const ss = iconSs(size);
     const disp = Math.max(16, Math.round(show || ss));
-    const d = Math.min(2, window.devicePixelRatio || 1);
+    const d = iconDpr();
     cv.width = Math.round(ss * d);
     cv.height = Math.round(ss * d);
     cv.style.width = disp + 'px';
@@ -4593,6 +4609,13 @@
     const light = m.boss
       ? (BOSS_LIGHT[ch] || BOSS_LIGHT.Z)[1]
       : (pal[(MINION_ART[ch] || {}).c] || pal['构'])[1];
+    // 图标按**自身**设备像素选档（速查卡 48 / 战前卡 112 / 图鉴行 30），不是棋盘那一档：
+    // 棋盘 40 CSS px 只载了 64 档，战前卡却要把怪画到 112 ⇒ 手上的档原生不够就当场补这一只。
+    // 以前这里只判「一张位图都没有」，于是「有 32 档但背板要 128」一律静默放大（2026-12-04 记的
+    // 「32 档设备上图鉴丢 64 档兜底」，根因是空闲预热调 `bmpTier()` 与棋盘同档＝空转）。
+    const need = tierForPx(iconSs(size) * iconDpr());
+    const short = readyTierPx(MINION_BMP[ch], m.deep) < TIER_PX[need];
+    if (short) loadMinionTier(need, !!m.deep, ch);
     // 图鉴/速查卡是「识别」用途，不跟当层比强弱：一律按基准档画（curTier 0），
     // 否则棋盘上被放大成「硬茬」的那只，在图鉴里也顶着同一副大身板，反而认不出来。
     const okPaint = paintInto(cv, size, (ss) => {
@@ -4607,7 +4630,7 @@
     // 这里给它挂一次「到了再画一遍」，只挂一次、画完即摘，不叠监听。
     if (okPaint && !m.boss && MINION_ART[ch]) {
       const rec = MINION_BMP[ch];
-      if (rec && !pickMinionBmp(rec, m.deep) && !cv.__bmpHooked) {
+      if (rec && (!pickMinionBmp(rec, m.deep) || short) && !cv.__bmpHooked) {
         cv.__bmpHooked = true;
         const again = () => {
           if (!cv.isConnected) return;

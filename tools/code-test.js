@@ -1381,7 +1381,7 @@ ok(prepTry && prepCatch, 'openPrep 装配段有 catch，且 catch 里一定先�
   ok(/const ch = \(row && row\[x\]\) \|\| '#'/.test(noCmtR),
     '实体层缺行缺格按墙读（旧档/坏图不再 TypeError 整帧白给）');
   // 启动成本（2026-12-01）：小怪位图按档位懒加载，preload 在慢网/省流量下不跑整轮
-  ok(/function loadMinionTier\(tier, withDeep\)/.test(noCmtR) && !/function loadMinionBitmaps/.test(noCmtR),
+  ok(/function loadMinionTier\(tier, withDeep, only\)/.test(noCmtR) && !/function loadMinionBitmaps/.test(noCmtR),
     '小怪位图按档位懒加载（不再一次性 new Image 150 张占满连接）');
   ok(/saveData/.test(readSrc('js/backdrops.js')),
     '慢网/省流量模式不预热整轮 CG（按需 ensure 仍然会取）');
@@ -6088,14 +6088,48 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
 // 修好之后**没有任何闸门守着**——谁把公式改回 `TILE > 72`，糊会原地复发而全套闸门仍然全绿
 // （这正是这个项目反复栽的那一类：修好一次、没人守、第三次又被改回去）。
 // 判据只认两件事：档位表达式**只此一处**、且乘了 `dpr`。阈值同款散到第二处就是这条的老病。
+// 2026-12-12 09:1x 补第二刀：图标侧。棋盘按 TILE 载一档，速查卡 48 / 战前卡 112 却要把同一只怪
+// 画得比格子大 —— 若图标不按**自身**像素补档，就会拿 32 档去填 112px 背板（放三四倍，糊）。
+// 原来那半个「空闲再补一档」的预热调的正是 `bmpTier()`（＝棋盘档），棋盘首帧已载过 ⇒ 空转，故删。
 {
   const r = String(renderSrc).replace(/(^|[^:])\/\/[^\n]*/g, '$1').replace(/\/\*[\s\S]*?\*\//g, '');
-  ok(/function bmpTier\(\)\s*\{\s*const px = TILE \* \(dpr \|\| 1\);/.test(r),
-    '位图档位按设备像素算（TILE × dpr）——按 CSS 像素算在 2.5× 屏上必然糊');
-  ok(/const want = bmpTier\(\);/.test(r) && !/TILE > 72/.test(r),
-    '档位表达式只此一处（pickMinionBmp 读 bmpTier，不许自己再算一遍）');
-  ok(/const warmMid = \(\) => \{ try \{ loadMinionTier\(bmpTier\(\)\);/.test(r),
-    '空闲预热跟着 bmpTier 走（写死 mid 会在 2.5× 屏多下 50 张用不上的图）');
+  ok(/function tierForPx\(px\)\s*\{\s*return px > 72 \? 'big' : \(px > 34 \? 'mid' : 'sm'\);/.test(r),
+    '档位阈值只在 tierForPx 一处（72 / 34 两条线；散到第二处就会一处改一处不改）');
+  ok(/function bmpTier\(\)\s*\{\s*return tierForPx\(TILE \* \(dpr \|\| 1\)\);\s*\}/.test(r) && !/TILE > 72/.test(r),
+    '棋盘档按设备像素算（TILE × dpr），且不再自己重算一遍阈值');
+  ok(/const want = bmpTier\(\);/.test(r),
+    'pickMinionBmp 读 bmpTier（不许自己再算一遍）');
+  ok(!/warmMid|requestIdleCallback/.test(r),
+    '不再有「空闲再补一档」的空转预热（它调的就是棋盘档，棋盘首帧已载过）');
+  ok(/const TIER_PX = \{ sm: 32, mid: 64, big: 128 \}/.test(r) && !/tier === 'big' \? '128'/.test(r),
+    '三档原生像素只在 TIER_PX 一处（loadMinionTier 以前又写了一遍三元）');
+  ok(/for \(const ch of \(only \? \[only\] : Object\.keys\(MINION_ART\)\)\)/.test(r),
+    'loadMinionTier 支持只载一只（图标只要自己那一档，不为一张卡下 50 张）');
+  ok(/const need = tierForPx\(iconSs\(size\) \* iconDpr\(\)\);/.test(r) && /if \(short\) loadMinionTier\(need, !!m\.deep, ch\);/.test(r),
+    'paintIcon 按**图标自身**设备像素补档（棋盘不知道图标多大）');
+  ok(/readyTierPx\(MINION_BMP\[ch\], m\.deep\) < TIER_PX\[need\]/.test(r),
+    '「够不够清」按手上最清那一档的原生像素判，不是「有没有位图」');
+  // 阈值本身要真跑一遍：只守「那行在」的话，把 72 改成 720 也照样绿。
+  const fsrc = (r.match(/function tierForPx\(px\) \{[\s\S]*?\n  \}/) || [''])[0];
+  let tierForPx = null;
+  try { tierForPx = new Function(fsrc + '\nreturn tierForPx;')(); } catch (e) { tierForPx = null; }
+  ok(typeof tierForPx === 'function', 'tierForPx 能独立求值（纯函数，不碰画布）');
+  if (typeof tierForPx === 'function') {
+    const cases = [[30, 'sm'], [48, 'mid'], [112, 'big'], [34, 'sm'], [35, 'mid'], [72, 'mid'], [73, 'big']];
+    const bad = cases.filter(([px, t]) => tierForPx(px) !== t);
+    ok(bad.length === 0, `tierForPx 阈值实测（${bad.map(([px, t]) => `${px}≠${t}`).join(' ') || cases.map(([px, t]) => `${px}→${t}`).join(' ')}）`);
+    // 「图标不许模糊」：三个图标尺寸 × 两种 dpr，选中档的原生像素必须够（128 是顶档，再多也没有）
+    const TIER = { sm: 32, mid: 64, big: 128 };
+    const blur = [];
+    for (const s of [30, 48, 112]) {
+      for (const d of [1, 2]) {
+        const need = s * d;
+        const got = TIER[tierForPx(need)];
+        if (got < Math.min(need, 128)) blur.push(`${s}px@${d}×要${need}得${got}`);
+      }
+    }
+    ok(blur.length === 0, `图标选档不模糊（${blur.join(' ') || '30/48/112 × dpr1-2 全部够' }）`);
+  }
 }
 
 // ---------- 叙事报价 = 货架价（2026-12-04 22:0x） ----------
@@ -6375,7 +6409,18 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
     'shareBaseOk 不再把 towermates.wxgame 当可发主机的（否则小游戏里「复制挑战链接」发出一条打不开的地址）');
 }
 
-console.log(`挑战码 / 触控 / 桥接 / 视图模型单测：${pass} 项通过${bad ? `，${bad} 项失败` : ''}`);
+// ---------- 战前卡副标题的归属（2026-12-12 09:1x 变体 1 诊断） ----------
+// 原句「你 20 血 · 它 12 血 · 攻 17 / 防 13」——攻防接在「它…血」后面，没有主语。
+// 第一次玩的人在**唯一的决策面**上把它读成「怪的攻防」（17 攻打我 20 血），于是白白绕开能打的怪。
+// 判据：玩家自己的三项必须挨在一起（血→攻→防），怪的血放最后；不许把攻/防夹在「它 …血」之后。
+{
+  const m = String(mainSrc).replace(/(^|[^:])\/\/[^\n]*/g, '$1').replace(/\/\*[\s\S]*?\*\//g, '');
+  ok(/prepInfo'\)\.textContent = `你 \$\{[^}]*\} 血 · 攻 \$\{[^}]*\} · 防 \$\{[^}]*\} · 它 \$\{[^}]*\} 血`/.test(m),
+    '战前卡副标题把「你」的血/攻/防放在一起、怪的血放最后（归属一眼可见）');
+  ok(!/prepInfo'\)\.textContent = `你 [\s\S]{0,80}?它 [^`]*血 · 攻 /.test(m),
+    '不许再写成「你 N 血 · 它 N 血 · 攻 N / 防 N」（那正是被读成怪物属性的那一版）');
+}
 
+console.log(`挑战码 / 触控 / 桥接 / 视图模型单测：${pass} 项通过${bad ? `，${bad} 项失败` : ''}`);
 process.exit(bad ? 1 : 0);
 
