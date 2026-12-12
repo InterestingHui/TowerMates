@@ -372,6 +372,7 @@ function feedBoard(type, x, y) {
       const cy = Math.floor((y - r.top) / (r.h / rows));
       const s0 = g.Engine && g.Engine.state ? g.Engine.state() : null;
       if (USE_WX_WALK && s0 && !(cx === s0.x && cy === s0.y)) {
+        _walkRetry = 0;
         if (startWalkWx(cx, cy)) return true;
       }
     } catch (e) { globalThis.__TM_ERR__ = String((e && e.stack) || e); }
@@ -1125,17 +1126,33 @@ function paintVowSelfPick() {
 // el.codexOverlay.show），这些 class 在小游戏里会残留 ⇒ 真机表现「点一下只走一步」。
 // 这里只认引擎状态，不读任何 DOM。
 let _walkTimer = null, _walkQueue = null, _walkGoal = null;
+// 连续「人没挪窝、也没弹出任何东西」的步数：对白/战斗常常比 act 晚一拍才露面，
+// 用一次「立刻就判死」会把整段路当成撞墙（用户报的「点一次动一格」就是这么来的）。
+let _walkStuck = 0;
+// 「这一步没挪窝也不算弹出东西」的累计次数：给一个上限，免得真被墙挡住时每帧重试。
+// 只要玩家重新点一下（feedBoard 的 click）就归零——那是新的一次寻路。
+let _walkRetry = 0;
 const USE_WX_WALK = true;
 
 // Engine.pathTo 返回的是 [{dx,dy}...] 数组（不是 {path}）；pathToNear 返回 {path,x,y}
 function wxPathTo(cx, cy) {
   const eng = g.Engine;
   if (!eng) return null;
+  // ① 先按 H5 的「连续寻路」算：普通怪当可通行（Boss / NPC / 摊子仍是墙）。
+  // 不打这一条，小游戏里怪就是墙 ⇒ 点远处只走到怪跟前一格就停，玩家得一路戳——
+  // 这正是用户反复报的「点一次动一格，没法连续前进」（H5 的 walkAlong({chain}) 早就有，
+  // 小游戏这套自带走位器当年只接了 pathTo，没接 pathChain）。
+  try {
+    if (eng.pathChain) {
+      const c = eng.pathChain(cx, cy);
+      if (Array.isArray(c) && c.length) return { path: c, x: cx, y: cy, chain: true };
+    }
+  } catch (e) { globalThis.__TM_ERR__ = String((e && e.stack) || e); }
   let p = null;
   try { p = eng.pathTo ? eng.pathTo(cx, cy) : null; } catch (e) { globalThis.__TM_ERR__ = String((e && e.stack) || e); }
   if (Array.isArray(p) && p.length) return { path: p, x: cx, y: cy };
   if (p && p.path && p.path.length) return { path: p.path, x: p.x, y: p.y };
-  // 走不进去（墙/怪/锁门）⇒ 走到它旁边（和 APK 手感一致）
+  // 走不进去（墙/锁门/没钥匙的锁）⇒ 走到它旁边（和 APK 手感一致）
   try {
     const n = eng.pathTo && eng.pathToNear ? eng.pathToNear(cx, cy) : null;
     if (n && n.path && n.path.length) return { path: n.path, x: n.x, y: n.y };
@@ -1144,16 +1161,19 @@ function wxPathTo(cx, cy) {
   return null;
 }
 
-function stopWalkWx(clearGoal) {
+let _walkWhy = '';   // 上一段路为什么停（真机没有 console，量具要用它）
+function stopWalkWx(clearGoal, why) {
+  if (why) _walkWhy = why + (clearGoal ? ' / 丢目标' : ' / 留目标');
   if (_walkTimer) { clearInterval(_walkTimer); _walkTimer = null; }
   _walkQueue = null;
+  _walkStuck = 0;
   if (clearGoal) _walkGoal = null;
 }
 
 function startWalkWx(cx, cy) {
-  stopWalkWx(true);
+  stopWalkWx(true, 'start');
   const r = wxPathTo(cx, cy);
-  if (!r) { _walkGoal = null; return false; }
+  if (!r) { _walkGoal = null; _walkWhy = 'no-path'; return false; }
   _walkQueue = r.path.slice();
   // 目标是怪：走到旁边后再补一步「撞上去」，交给游戏的战斗入口
   let isMon = false;
@@ -1166,29 +1186,60 @@ function startWalkWx(cx, cy) {
     const eng = g.Engine;
     const s0 = eng && eng.state ? eng.state() : null;
     const tm = (shim.window && shim.window.__tm) || g.__tm;
-    // 队列走完：如果目标是怪，补最后一步开战
+    // 队列走完：**到没到**才是「走完」的判据，不能只看队列空。
+    // 打一场仗时人没有挪窝（怪格那一步被吃掉了），后面的相对步就整体错开一格——
+    // 队列会在半路耗光，人停在离目标好几格的地方。原来这里无条件判「达成」，
+    // 于是玩家看到「走到一半就停」（用户报的「点一次动一格」正是它的另一面）。
     if (!_walkQueue || !_walkQueue.length) {
-      if (_walkGoal && _walkGoal.mon) {
+      const atGoal = _walkGoal && s0 && s0.x === _walkGoal.x && s0.y === _walkGoal.y;
+      if (!atGoal && _walkGoal) {
+        if (_walkRetry >= 4) { stopWalkWx(true, 'no-progress'); return; }
+        _walkRetry++;
+        if (!startWalkWx(_walkGoal.x, _walkGoal.y)) stopWalkWx(true, 'repath-fail');
+        return;
+      }
+      // 目标是怪时补最后一步（只在这一步还没打的时候）
+      if (_walkGoal && _walkGoal.mon && !_battleOpen()) {
         const mx = _walkGoal.mon.x - s0.x, my = _walkGoal.mon.y - s0.y;
         _walkGoal.mon = null;
         if (Math.abs(mx) + Math.abs(my) === 1) {
           try { if (tm && tm.act) tm.act(mx, my); } catch (e) {}
         }
       }
-      stopWalkWx(true);   // 队列空了：目标已达成，别留着让 tick 反复重算
+      stopWalkWx(true, 'done');
       return;
     }
-    if (!s0 || s0.over || s0.won) { stopWalkWx(true); return; }
-    // 对白 / 战斗 / 商店一开就停（保留目标，读完自动续走）
+    if (!s0 || s0.over || s0.won) { stopWalkWx(true, 'over'); return; }
+    // 任何浮层（对白 / 战斗 / 商店 / 图鉴…）一开就停，且保留目标：关掉之后自动续走。
+    // 判据必须用 anyOverlayShown() 而不是只看 typingInfo()——对白刚弹出、字还没开始打时
+    // typingInfo 是 false，光看它就会当成「没开」，于是每一步都白算一次重试。
     const talking = !!(tm && tm.typingInfo && tm.typingInfo());
-    if (talking || _battleOpen()) { stopWalkWx(false); return; }
+    if (talking || _battleOpen() || anyOverlayShown()) { stopWalkWx(false, 'busy-before'); return; }
     const d = _walkQueue.shift();
     const px = s0.x, py = s0.y;
-    try { if (!tm || !tm.act) { stopWalkWx(true); return; } tm.act(d[0], d[1]); }
-    catch (e) { globalThis.__TM_ERR__ = String((e && e.stack) || e); stopWalkWx(true); return; }
+    try { if (!tm || !tm.act) { stopWalkWx(true, 'no-act'); return; } tm.act(d[0], d[1]); }
+    catch (e) { globalThis.__TM_ERR__ = String((e && e.stack) || e); stopWalkWx(true, 'act-throw'); return; }
     const s1 = eng.state ? eng.state() : null;
-    if (!s1 || (s1.x === px && s1.y === py)) { stopWalkWx(true); return; }   // 撞墙/被挡：放弃剩路
-    if (s1.over || s1.won || _battleOpen()) { stopWalkWx(false); return; }
+    // 这一步可能「人没挪窝，因为弹了东西」：踩进怪格开战、踩到剧情格弹对白、走进摊子。
+    // 判「有没有弹出东西」必须排在「有没有挪动」前面——反过来的话，第一步就被当成撞墙，
+    // 整段路连同目标一起丢掉，玩家看到的就是「点一次动一格」（用户反复报的那条）。
+    // 注意别只认 typingInfo()：对白刚弹出、字还没开始打时它是 false。
+    const talking2 = !!(tm && tm.typingInfo && tm.typingInfo());
+    const popped = _battleOpen() || talking2 || anyOverlayShown();
+    if (popped) { _walkStuck = 0; stopWalkWx(false, 'popped'); return; }   // 保留目标：读完 / 打完自动续走
+    if (!s1 || (s1.x === px && s1.y === py)) {
+      // 没挪窝：**先留着目标**。对白/战斗常常比 act 晚一拍才露面，一次就判死会把整段路丢掉
+      // （用户报的「点一次动一格」）。真的走不通时由下面的重试上限收口。
+      _walkStuck++;
+      _walkRetry++;
+      if (_walkRetry >= 4) { stopWalkWx(true, 'stuck'); return; }   // 真的走不通：撞墙/打不过/被门挡住
+      stopWalkWx(false, 'nomove');   // 停一下，等下一帧的「续走」再试
+      return;
+    }
+    _walkStuck = 0;
+    _walkStuck = 0;
+    _walkRetry = 0;   // 人真的挪了：这一次寻路的进度是有效的，重试额度重新给
+    if (s1.over || s1.won) { stopWalkWx(false); return; }
   }, stepMs);
   return true;
 }
@@ -2737,7 +2788,7 @@ function paintErrorBadge(ctx, w) {
 
 globalThis.__TM_PAINT__ = () => paintGameFrame();
 globalThis.__TM_WALK__ = (x, y) => startWalkWx(x, y);
-globalThis.__TM_WALKSTATE__ = () => ({ goal: _walkGoal, walking: !!_walkTimer, left: _walkQueue ? _walkQueue.length : 0 });
+globalThis.__TM_WALKSTATE__ = () => ({ goal: _walkGoal, walking: !!_walkTimer, left: _walkQueue ? _walkQueue.length : 0, why: _walkWhy });
 function paintGameFrame() {
   const g2 = shim.gameScreen();
   const w = g2.w, h = g2.h;
@@ -2889,7 +2940,8 @@ function startFrameLoop() {
         const s0 = g.Engine && g.Engine.state ? g.Engine.state() : null;
         if (!s0) { _walkGoal = null; }
         else if (s0.x === _walkGoal.x && s0.y === _walkGoal.y) { _walkGoal = null; }   // 到了就别再算
-        else if (!startWalkWx(_walkGoal.x, _walkGoal.y)) { _walkGoal = null; }         // 算不出路也别每帧重试
+        else if (_walkRetry >= 4) { _walkGoal = null; }                                 // 连着几步都走不动：认了，别再试
+        else if (!startWalkWx(_walkGoal.x, _walkGoal.y)) { _walkGoal = null; }          // 算不出路也别每帧重试
       }
 
       // 对白层自愈：残留 show 会让 walkAlong 第一步就停（真机「点了不走/只走一步」的元凶之一）。

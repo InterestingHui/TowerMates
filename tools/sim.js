@@ -649,6 +649,7 @@ function floorLoop(fi) {
     // 金币按塔 mul 缩放（与引擎 fight 同口径），再叠贪婪之誓与幸运金币（×2、×3…，同一条乘区）
     const goldMulT = (D.towerOf(fi) || {}).mul || 1;
     const coinMul = 1 + relicCount('coin');
+    // 塔内纵深加成已算进 m.gold（data.monAt 末尾，与引擎同源），这里只乘塔 mul
     const g0 = Math.round(m.gold * goldMulT);
     s.gold += Math.round(g0 * (VOW === 'greed' ? D.vows.greed.goldMul : 1) * coinMul);
     s.flags.killCount = (s.flags.killCount || 0) + 1;

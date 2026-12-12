@@ -13,8 +13,8 @@ const project = new ci.Project({
   try {
     const result = await ci.preview({
       project,
-      version: '0.5.51',
-      desc: '金币按塔内纵深走：同一种怪越往上越值钱，咬铁比铁屑虫多 1 金',
+      version: '0.5.56',
+      desc: '点格子＝一路走到：小游戏接上链式寻路，路上打完自动续走',
       // ignoreUploadUnusedFiles:false —— 默认会把「代码没直接引用」的图片全裁掉
       // （CG/小人位图是运行时按字符串拼路径加载的，CI 分析不出来，裁掉就整包没图）
       setting: { es6: true, minify: true, ignoreUploadUnusedFiles: false },
