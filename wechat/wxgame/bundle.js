@@ -41,7 +41,7 @@
           y: "\u9EC4\u95E8",
           r: "\u7EA2\u95E8",
           p: "\u7EA2\u836F\u6C34",
-          P: "\u84DD\u836F\u6C34",
+          P: "\u5927\u8840\u74F6",
           s: "\u94C1\u5251",
           d: "\u94C1\u76FE",
           m: "\u529B\u91CF\u5B9D\u77F3",
@@ -397,12 +397,13 @@
           solid: { icon: "\u{1F6E1}\uFE0F", name: "\u575A\u56FA", tip: "\u5B83\u7684\u9632\u5FA1\u89C6\u4E3A\u4F60\u7684\u653B\u51FB \u22121\uFF0C\u53EA\u80FD\u9760\u52A0\u9632\u786C\u625B" }
         };
         const items = {
-          p: { name: "\u7EA2\u836F\u6C34", emoji: "\u{1F9EA}", type: "hp", value: 3 },
-          // 蓝药水（2026-12-11 用户：「水滴如果是加更多的血的话，那就改成大血瓶的图标吧」）：
-          // 💧 在棋盘/货架上读成「一滴水」，不像药也看不出更大；换成带塞子的瓶。
-          // 地图像素那瓶走 render.js 的 drawPotion（矢量瓶），这里管货架、拾取提示这类文字位。
-          P: { name: "\u84DD\u836F\u6C34", emoji: "\u{1F37E}", type: "hp", value: 6 },
-          h: { name: "\u5723\u6C34", emoji: "\u{1F376}", type: "hp", value: 10 },
+          // 三档血瓶（2026-12-12 用户：「加生命值的瓶子一个蓝一个绿，应该都是红的才对」）：
+          // 棋盘上三档都走 render.js 的 drawPotion（同一只红瓶，靠大小/液面/金饰带分档）；
+          // 这里的 emoji 只服务货架、拾取提示这类**文字位**——一律血红滴 🩸，
+          // 「加血＝红」这句直觉不再被 🧪 的蓝绿试管和 🍾 的绿香槟瓶打散。
+          p: { name: "\u7EA2\u836F\u6C34", emoji: "\u{1FA78}", type: "hp", value: 3 },
+          P: { name: "\u5927\u8840\u74F6", emoji: "\u{1FA78}", type: "hp", value: 6 },
+          h: { name: "\u5723\u6C34", emoji: "\u{1FA78}", type: "hp", value: 10 },
           s: { name: "\u94C1\u5251", emoji: "\u{1F5E1}\uFE0F", type: "atk", value: 1 },
           d: { name: "\u94C1\u76FE", emoji: "\u{1F6E1}\uFE0F", type: "def", value: 1 },
           a: { name: "\u7CBE\u94A2\u5251", emoji: "\u{1F5E1}\uFE0F", type: "atk", value: 2 },
@@ -2341,7 +2342,7 @@
         const shop = [
           { id: "rkey", name: "\u7EA2\u94A5\u5319", emoji: "\u{1F511}", price: 5, step: 1, key: "r" },
           // 🗝️ 黑钥匙→🔑（UI 红色区分）
-          { id: "potion", name: "\u7EA2\u836F\u6C34", emoji: "\u{1F9EA}", price: 3, step: 1, hp: 3 },
+          { id: "potion", name: "\u7EA2\u836F\u6C34", emoji: "\u{1FA78}", price: 3, step: 1, hp: 3 },
           // 2026-12-11 难度重做：训练价 = 每座塔的第一道经济题。
           // 旧价 8/16 走完全塔还能剩几十金——训练白送，攻防只靠宝石。
           // 新价按塔入场强度定：锈塔第 1 只就能买到（教「钱 → 数值」这条兑换），
@@ -2359,8 +2360,8 @@
           // 「仍可在秤那里买到」，但只挂了 codex 没挂 relic，于是图鉴第 11 格永远是 ○（分母算它、途径不存在）。
           // 现在买它就是「拿到无名之镜」这一件遗物：图鉴可达、顶栏有 chip，数值仍只有情报一项。
           { id: "codex", name: "\u7AA5\u63A2\u4E4B\u955C", emoji: "\u{1F52E}", price: 10, codex: true, relic: "scout", once: true },
-          { id: "bigpotion", name: "\u84DD\u836F\u6C34", emoji: "\u{1F37E}", price: 7, step: 1, hp: 6, minFloor: 7 },
-          { id: "holywater", name: "\u5723\u6C34", emoji: "\u{1F376}", price: 15, step: 2, hp: 10, minFloor: 11 },
+          { id: "bigpotion", name: "\u5927\u8840\u74F6", emoji: "\u{1FA78}", price: 7, step: 1, hp: 6, minFloor: 7 },
+          { id: "holywater", name: "\u5723\u6C34", emoji: "\u{1FA78}", price: 15, step: 2, hp: 10, minFloor: 11 },
           { id: "heartshard", name: "\u5854\u5FC3\u788E\u7247", emoji: "\u{1FA77}", price: 26, heartShard: true, once: true, minFloor: 12 }
         ];
         const stallGoods = {
@@ -2406,7 +2407,7 @@
           "bell:13": "\u949F\u505C\u4E86\uFF0C\u79E4\u8FD8\u5728\u8D70\u3002",
           "main:3": "\u79E4\u662F\u51B7\u7684\uFF0C\u4EF7\u76EE\u662F\u65B0\u7684\u3002",
           "main:4": "\u955C\u5B50\u548C\u7EA2\u94A5\u5319\u6446\u5728\u540C\u4E00\u8FB9\u3002",
-          "main:10": "\u79E4\u76D8\u91CC\u79EF\u7740\u84DD\u836F\u6C34\u7684\u5370\u5B50\u3002",
+          "main:10": "\u79E4\u76D8\u91CC\u79EF\u7740\u5927\u8840\u74F6\u7684\u5370\u5B50\u3002",
           "main:11": "\u5723\u6C34\u7684\u6F6E\u6C14\u4ECE\u79E4\u7F1D\u91CC\u5192\u51FA\u6765\u3002",
           "main:15": "\u79E4\u4E0A\u538B\u7740\u4E00\u5C0F\u5757\u4F1A\u8DF3\u7684\u77F3\u5934\u3002",
           "main:18": "\u79E4\u8FB9\u5806\u7740\u70E7\u5269\u7684\u706F\u82AF\u3002",
@@ -2940,7 +2941,10 @@
           ["\u7CBE\u7075", "\u78B0\u4E4B\u524D\u5148\u6382\u91CF\uFF0C\u6382\u91CF\u4E0D\u6E05\u5C31\u7ED5\u3002**\u4E0B\u4E00\u5C42\u7684\u79E4\u4E0A\u6709\u9762\u955C\u5B50**\uFF0C\u7B2C\u5341\u4E09\u4E2A\u7559\u4E0B\u7684\u2014\u2014\u7167\u4E00\u773C\uFF0C\u602A\u7684\u8840\u3001\u653B\u3001\u9632\uFF0C\u5168\u5199\u7740\u3002", "calm"],
           ["\u7CBE\u7075", "\u524D\u9762\u4E5D\u5341\u516B\u4E2A\uFF0C\u4E0A\u53BB\u4E86\u5C31\u6CA1\u4E0B\u6765\u3002\u4F60\u662F\u7B2C\u4E5D\u5341\u4E5D\u4E2A\u3002", "sad"],
           ["\u7CBE\u7075", "\u53BB\u5427\u3002\u8587\u62C9\u5728\u4E0A\u9762\u3002\u628A\u5979\u5E26\u51FA\u53BB\u2014\u2014\u6211\u5728\u5854\u4E0B\u7B49\u4E86\u4E00\u8F88\u5B50\uFF0C\u5C31\u7B49\u8FD9\u4E00\u56DE\u3002", "warm"],
-          ["", "\u90A3\u70B9\u51B7\u5149\u4ECE\u9053\u5FC3\u4E0A\u98D8\u8D77\u6765\uFF0C\u843D\u5728\u4F60\u80A9\u4FA7\u3002\u7A84\u9053\u901A\u4E86\u3002"]
+          // 2026-12-12 用户：「那点冷光从道心上飘起来」——道心是什么鬼。
+          // 「道心」是代码里的内部叫法（＝窄道正中那一格，engine.npcStepAside 让人离场的地方），
+          // 玩家没见过这个词。改成动作本身：他让开到一边，光跟着落到你肩侧。
+          ["", "\u90A3\u70B9\u51B7\u5149\u5F80\u65C1\u8FB9\u632A\u5F00\uFF0C\u843D\u5230\u4F60\u80A9\u4FA7\u3002\u7A84\u9053\u901A\u4E86\u3002"]
         ],
         // 他已经让开之后再撞到这个格子：不再重复整段教学，只留一句人物自己的口气。
         // 2026-12-08 换精灵：他不再退进墙缝，而是跟着你——这句话就是跟在肩边的口吻。
@@ -10583,15 +10587,15 @@
             return;
           }
           const isRelic = it && it.type === "relic";
-          if (it && it.type === "hp") itemHaze(px, py, "rgba(111,227,160,0.15)");
+          if (it && it.type === "hp") itemHaze(px, py, "rgba(255,96,84,0.16)");
           else if (it && (it.type === "atk" || it.type === "both")) itemHaze(px, py, "rgba(255,120,110,0.14)");
           else if (it && it.type === "def") itemHaze(px, py, "rgba(120,180,255,0.14)");
           else if (ch === "k" || ch === "L" || it && it.type === "key") itemHaze(px, py, "rgba(255,214,120,0.15)");
           else if (ch === "$" || it && it.type === "gold") itemHaze(px, py, "rgba(255,200,90,0.14)");
           else if (isRelic) itemHaze(px, py, "rgba(255,210,120,0.16)");
           else if (it && it.type === "story") itemHaze(px, py, "rgba(220,210,180,0.12)");
-          if (ch === "P") {
-            drawPotion(px, py, bob);
+          if (ch === "p" || ch === "P" || ch === "h") {
+            drawPotion(px, py, bob, ch);
             return;
           }
           drawEmoji(ch === "$" ? "\u{1F4B0}" : it ? it.emoji : "\u2753", px, py + bob, isRelic ? 0.62 : 0.58);
@@ -13254,14 +13258,20 @@
           }
           ctx.restore();
         }
-        function drawPotion(px, py, bob) {
+        const POTION_SKIN = {
+          p: { w: 0.175, top: -0.2, bot: 0.235, fill: 0.55, band: 0, liquid: ["#ff8f7c", "#b0241b"], glassTop: "rgba(255,198,188,0.50)", cap: "#9c6a26" },
+          P: { w: 0.235, top: -0.255, bot: 0.3, fill: 0.85, band: 1, liquid: ["#ff6a55", "#8f130c"], glassTop: "rgba(255,176,164,0.52)", cap: "#d9b45c" },
+          h: { w: 0.235, top: -0.295, bot: 0.325, fill: 1, band: 2, liquid: ["#ffb27a", "#9c160e"], glassTop: "rgba(255,214,170,0.55)", cap: "#f0cf7a" }
+        };
+        function drawPotion(px, py, bob, ch) {
+          const sk = POTION_SKIN[ch] || POTION_SKIN.p;
           const cx = px + TILE * 0.5;
           const cy = py + TILE * 0.5 + bob;
-          const W = TILE * 0.245;
+          const W = TILE * sk.w;
           const nw = TILE * 0.058;
-          const top = cy - TILE * 0.255;
+          const top = cy + TILE * sk.top;
           const shoulder = cy - TILE * 0.09;
-          const bot = cy + TILE * 0.3;
+          const bot = cy + TILE * sk.bot;
           const glass = () => {
             ctx.beginPath();
             ctx.moveTo(cx - nw, top);
@@ -13276,21 +13286,21 @@
           ctx.save();
           glass();
           const bg = ctx.createLinearGradient(cx - W, top, cx + W * 0.5, bot);
-          bg.addColorStop(0, "rgba(150,205,255,0.5)");
-          bg.addColorStop(0.52, "rgba(52,110,178,0.52)");
-          bg.addColorStop(1, "rgba(12,32,58,0.72)");
+          bg.addColorStop(0, sk.glassTop);
+          bg.addColorStop(0.52, "rgba(150,32,26,0.55)");
+          bg.addColorStop(1, "rgba(46,8,6,0.76)");
           ctx.fillStyle = bg;
           ctx.fill();
           ctx.save();
           glass();
           ctx.clip();
-          const lv = cy - TILE * 5e-3;
+          const lv = bot - (bot - top) * sk.fill;
           const lg = ctx.createLinearGradient(cx, lv, cx, bot);
-          lg.addColorStop(0, "#7fc4ff");
-          lg.addColorStop(1, "#1b4c86");
+          lg.addColorStop(0, sk.liquid[0]);
+          lg.addColorStop(1, sk.liquid[1]);
           ctx.fillStyle = lg;
           ctx.fillRect(cx - W, lv, W * 2, bot - lv + 2);
-          ctx.fillStyle = "rgba(210,240,255,0.45)";
+          ctx.fillStyle = "rgba(255,226,210,0.48)";
           ctx.fillRect(cx - W, lv, W * 2, Math.max(0.8, TILE * 0.012));
           ctx.strokeStyle = "rgba(255,255,255,0.4)";
           ctx.lineWidth = Math.max(1, TILE * 0.03);
@@ -13299,22 +13309,40 @@
           ctx.moveTo(cx - W * 0.52, cy - TILE * 0.05);
           ctx.lineTo(cx - W * 0.44, cy + TILE * 0.1);
           ctx.stroke();
+          if (sk.band >= 1) {
+            ctx.strokeStyle = "rgba(240,207,122,0.9)";
+            ctx.lineWidth = Math.max(1, TILE * 0.026);
+            ctx.beginPath();
+            ctx.moveTo(cx - W * 0.86, cy + TILE * 0.085);
+            ctx.lineTo(cx + W * 0.86, cy + TILE * 0.085);
+            ctx.stroke();
+          }
+          if (sk.band >= 2) {
+            ctx.strokeStyle = "rgba(255,232,168,0.95)";
+            ctx.lineWidth = Math.max(1, TILE * 0.03);
+            ctx.beginPath();
+            ctx.moveTo(cx, cy - TILE * 0.045);
+            ctx.lineTo(cx, cy + TILE * 0.135);
+            ctx.moveTo(cx - TILE * 0.085, cy + TILE * 0.045);
+            ctx.lineTo(cx + TILE * 0.085, cy + TILE * 0.045);
+            ctx.stroke();
+          }
           ctx.restore();
           const ink = "rgba(8,12,20,0.68)";
           const rimW = nw * 2.6, rimH = TILE * 0.045;
           roundRect(cx - rimW / 2, top - TILE * 0.02, rimW, rimH, TILE * 0.014);
-          ctx.fillStyle = "rgba(196,228,255,0.72)";
+          ctx.fillStyle = "rgba(255,214,198,0.70)";
           ctx.fill();
           ctx.strokeStyle = ink;
           ctx.lineWidth = Math.max(0.8, TILE * 0.018);
           ctx.stroke();
           const ckW = nw * 3.1, ckH = TILE * 0.082;
           roundRect(cx - ckW / 2, top - TILE * 0.102, ckW, ckH, TILE * 0.016);
-          ctx.fillStyle = "#9c6a26";
+          ctx.fillStyle = sk.cap;
           ctx.fill();
           ctx.strokeStyle = ink;
           ctx.stroke();
-          ctx.fillStyle = "rgba(255,226,168,0.42)";
+          ctx.fillStyle = "rgba(255,248,220,0.42)";
           roundRect(cx - ckW * 0.32, top - TILE * 0.094, ckW * 0.5, TILE * 0.026, TILE * 0.01);
           ctx.fill();
           glass();

@@ -7,7 +7,7 @@ window.GAME_DATA = (function () {
     '#': '墙', '.': '地面', '@': '起点',
     u: '上楼', n: '下楼',
     y: '黄门', r: '红门',
-    p: '红药水', P: '蓝药水', s: '铁剑', d: '铁盾', m: '力量宝石',
+    p: '红药水', P: '大血瓶', s: '铁剑', d: '铁盾', m: '力量宝石',
     a: '精钢剑', b: '秘银甲', c: '魂晶', h: '圣水',
     k: '黄钥匙', L: '红钥匙', $: '金币', M: '商人', T: '公主', J: '工匠手记',
     O: '守誓之盾', S: '断裂佩剑', X: '八个人的行李', K: '塔心石', '?': '路遇', Q: '层阶之钥', j: '半部盾谱', v: '盾谱·后半', o: '一袋金币',
@@ -264,12 +264,13 @@ window.GAME_DATA = (function () {
   };
 
   const items = {
-    p: { name: '红药水', emoji: '🧪', type: 'hp', value: 3 },
-    // 蓝药水（2026-12-11 用户：「水滴如果是加更多的血的话，那就改成大血瓶的图标吧」）：
-    // 💧 在棋盘/货架上读成「一滴水」，不像药也看不出更大；换成带塞子的瓶。
-    // 地图像素那瓶走 render.js 的 drawPotion（矢量瓶），这里管货架、拾取提示这类文字位。
-    P: { name: '蓝药水', emoji: '🍾', type: 'hp', value: 6 },
-    h: { name: '圣水', emoji: '🍶', type: 'hp', value: 10 },
+    // 三档血瓶（2026-12-12 用户：「加生命值的瓶子一个蓝一个绿，应该都是红的才对」）：
+    // 棋盘上三档都走 render.js 的 drawPotion（同一只红瓶，靠大小/液面/金饰带分档）；
+    // 这里的 emoji 只服务货架、拾取提示这类**文字位**——一律血红滴 🩸，
+    // 「加血＝红」这句直觉不再被 🧪 的蓝绿试管和 🍾 的绿香槟瓶打散。
+    p: { name: '红药水', emoji: '🩸', type: 'hp', value: 3 },
+    P: { name: '大血瓶', emoji: '🩸', type: 'hp', value: 6 },
+    h: { name: '圣水', emoji: '🩸', type: 'hp', value: 10 },
     s: { name: '铁剑', emoji: '🗡️', type: 'atk', value: 1 },
     d: { name: '铁盾', emoji: '🛡️', type: 'def', value: 1 },
     a: { name: '精钢剑', emoji: '🗡️', type: 'atk', value: 2 },
@@ -615,7 +616,14 @@ window.GAME_DATA = (function () {
     //     （打不动就白搭），不是你的防；给它抬 atk 会变成「12 回合 ×3 血」的处刑（实测灰塔 7 层一场 44 伤，直接卡死）；
     //   · boss：章末单独调（见各 Boss 的注释）。
     if (floor != null && !m.boss && (m.trait || '') !== 'magic' && (m.trait || '') !== 'solid') {
-      const ref = FLOOR_DEF_REF[floor];
+      // 基准取「**进本层时**」的玩家读数（= 上一层末），不是本层末。
+      // 层末基准的代价 2026-12-12 实测到了（用户：「第二层右上角那个怪物跟第一层的怪物图标不是一样的吗，
+      // 为什么数值还会不一样，他提示我打不过」）：锈鼠原表 4 血 / 4 攻，第 2 层被按「层末 atk 12」
+      // 补成 25 血 / 9 攻；而玩家进第 2 层只有 atk 3、血 22 —— 9 回合、每回合掉 7，一场必死。
+      // 玩家看到的是「同一只老鼠，上一层打得过、这一层打不过」。
+      // 层末基准保证的是「这一层打到最后仍有伤」，代价是**刚进门那一刻撞墙**；教学塔里这个代价最贵。
+      // 改成层初基准：进门那一刻你能算出这笔账，层内吃完宝石后这层变轻松（那是你挣来的）。
+      const ref = FLOOR_DEF_REF[Math.max(0, floor - 1)];
       // **只在锈塔生效（2026-12-11 19:5x 第一刀）**：抬高 atk 会改变「这一场打不打得过」的判定，
       // 而路线规划（sim.bfs / 玩家寻路）把「打不过的怪」当墙 ⇒ 灰塔末层实测被新的硬怪封死
       // （红门又没红钥匙，绕无可绕）。锈塔是教学塔、路线是单行道，抬了不影响连通性；
@@ -626,7 +634,7 @@ window.GAME_DATA = (function () {
       // 血也一起补：光抬 atk 没用——玩家一刀秒的怪「最后一击前不挨打」，回合数 1 ⇒ hits 0 ⇒ 仍零伤。
       // 只补到 2 回合（挨 1 下），再多就把整层变成血税（实测 3 回合会让灰塔血池撑不住）。
       if (inRust && floor >= FLOOR_TEACHING) {
-        const refA = FLOOR_ATK_REF[floor];
+        const refA = FLOOR_ATK_REF[Math.max(0, floor - 1)];
         const out = refA != null ? refA - v.def : 0;
         if (out > 0) {
           // 下限之外再叠一点「原本的血厚」：同层两只怪若被同一个下限拉到同值，
@@ -2031,7 +2039,7 @@ window.GAME_DATA = (function () {
   // 判据交给闸门（check.js「钥匙账」）：富余 ≥1.5 倍的钥匙类货品不许上架，缺钥匙（门比钥匙多）直接红。
   const shop = [
     { id: 'rkey', name: '红钥匙', emoji: '🔑', price: 5, step: 1, key: 'r' },  // 🗝️ 黑钥匙→🔑（UI 红色区分）
-    { id: 'potion', name: '红药水', emoji: '🧪', price: 3, step: 1, hp: 3 },
+    { id: 'potion', name: '红药水', emoji: '🩸', price: 3, step: 1, hp: 3 },
     // 2026-12-11 难度重做：训练价 = 每座塔的第一道经济题。
     // 旧价 8/16 走完全塔还能剩几十金——训练白送，攻防只靠宝石。
     // 新价按塔入场强度定：锈塔第 1 只就能买到（教「钱 → 数值」这条兑换），
@@ -2049,8 +2057,8 @@ window.GAME_DATA = (function () {
     // 「仍可在秤那里买到」，但只挂了 codex 没挂 relic，于是图鉴第 11 格永远是 ○（分母算它、途径不存在）。
     // 现在买它就是「拿到无名之镜」这一件遗物：图鉴可达、顶栏有 chip，数值仍只有情报一项。
     { id: 'codex', name: '窥探之镜', emoji: '🔮', price: 10, codex: true, relic: 'scout', once: true },
-    { id: 'bigpotion', name: '蓝药水', emoji: '🍾', price: 7, step: 1, hp: 6, minFloor: 7 },
-    { id: 'holywater', name: '圣水', emoji: '🍶', price: 15, step: 2, hp: 10, minFloor: 11 },
+    { id: 'bigpotion', name: '大血瓶', emoji: '🩸', price: 7, step: 1, hp: 6, minFloor: 7 },
+    { id: 'holywater', name: '圣水', emoji: '🩸', price: 15, step: 2, hp: 10, minFloor: 11 },
     { id: 'heartshard', name: '塔心碎片', emoji: '🩷', price: 26, heartShard: true, once: true, minFloor: 12 },
   ];
 
@@ -2111,7 +2119,7 @@ window.GAME_DATA = (function () {
     'bell:13': '钟停了，秤还在走。',
     'main:3': '秤是冷的，价目是新的。',
     'main:4': '镜子和红钥匙摆在同一边。',
-    'main:10': '秤盘里积着蓝药水的印子。',
+    'main:10': '秤盘里积着大血瓶的印子。',
     'main:11': '圣水的潮气从秤缝里冒出来。',
     'main:15': '秤上压着一小块会跳的石头。',
     'main:18': '秤边堆着烧剩的灯芯。',
