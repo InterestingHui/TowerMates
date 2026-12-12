@@ -28,6 +28,7 @@
 ═══ 并行占用表（多会话必读 · 见手册【多会话并行协议】）═══
 | 会话 | 认领事项 | 时间 | 涉及文件 |
 |---|---|---|---|
+| 自动@12-12 20:00 | [已收·谨慎·~35 分钟·零运行时改动、零部署] **加练 叙事 ＝ 找出两条主线的兑现物都不存在**：①工匠手记 `J` 砖不在任何楼层 ⇒ `flags.journal` 恒 false ⇒ 结局二选一面板与真结局「第六个名字」**一次也不会出现**（连带 7 屏文本 + `library` 背景 + 7 张 CG + 成就 + 图鉴收藏项全废）；②后半部盾谱 `v` 砖同样零落点，而 `main.js:4658` 明写「后半部盾谱在锁芯那层」＝假承诺（锁芯层实测无 `v`）。两条都记 **阻断/中** 待办（改法要动地图 + 文案 + 两端重发，留全力轮）。**变体1 诊断**同一趟跑完：宏观循环问题＝「两处最重的兑现物玩家拿不到」，微观手感无新增 | 20:4x | PROGRESS.md / .workbuddy/memory（**未碰** js/{main,engine,ads}.js、css、publish/**、wechat/**、tools/ads-check.html —— 他会话 19:44–19:59 正在做广告面板） |
 | 自动@17:00 | [已收·全力·两端已发] **加练 游戏性 焦点A：血量这把尺子只补了一半**——12-11 取消生命上限时把「以当前血为尺」改到了战前卡/威胁读数/自动打法，漏了四处：血条比例恒 >1 被截成 100% ⇒ 三档残血信号（脉动/sad/「快撑不住了」）一起哑；画布暗角 0.25 一次没亮；**基石之环在它自己那一章是死的**（进钟塔 maxHp 缩回 82、血随身 400 ⇒「低于三成」永不成立）；**死亡页第一句永远是「血一直没紧过」**（hpT 存 m=maxHp，比例 >100%）。改法＝`D.hpLowShare` 单源 + `Engine.hpRef()`（本局峰值，读一次记一次，sanitize 归一，不自激：只在跌破三成时给 15%）五面同源 + hpT 的 m 记峰值。`engine-test` 750→761 / `code-test` 1596→1615 / fuzz 6×12000 / regress 77 张全绿，三刀变异验红 | 17:3x | js/{data,engine,main,render}.js / wechat/wxgame/src/{main-entry.js,version.json,_gen-ver.js} / wechat/wxgame/bundle.js / tools/{code-test,engine-test}.js / publish/** / index.html / version.json / PROGRESS.md |
 | 自动@12-12 16:0x | [已收·全力·单轮 ~55 分钟·两端已发] **加练 叙事：密档补地点**——「密档」被手记/魔王/薇拉三处压成薇拉动线的支点，全库却零可读实体；不开新屏不加资产，把「续锁的规矩」落成一卷留在**刻名室**（精灵 ch4 那句本来就说「他刻了续锁的规矩」），薇拉那句的地点跟着并过来（「回去我翻遍了密档」→「刻名室那卷密档，我在那儿翻完了」）。先补量具：新增 `shot.html?scene=namewall`（ch4 此前零上镜路径）+ 进 regress（77 张），320 探针 53 字/不溢出/立绘槽 95。`code-test` 1603→1606（三钉，两刀变异验红；第二钉绑 `ch4:` 段才红）。**变体1 诊断**四屏（towers/prep/shop/board）无 P0，另核 12-03「锁塔只写未解锁」已不成立 | 16:5x | js/story.js / tools/{shot.html,regress.js,code-test.js} / index.html / version.json / publish/** / wechat/wxgame/{version.json,bundle.js,src/_gen-ver.js} / dist / PROGRESS.md（**未碰** applications.yaml、assets、android 源码、js/{data,engine,view,render,main}.js） |
 | 自动@12-12 14:0x | [已收·全力·单轮 ~85 分钟·两端已发] **图鉴「下一件」来路在 320 窄屏被裁成断掉的层号**：行李堆 12-12 01:0x 补到 5 处后，那五件的来路串从 34 → 41 字，而 320 档两行只装 27 字 ⇒ `nextFrom=31/46!`，切在「无名塔 11/13，随机）」上（「随机」两个字＝这五件只能靠碰的唯一提示，一起没了）；360 档两行正好装得下 ⇒ 只在窄屏出现，宽屏开发永远看不见。改 `.cn-from` clamp 2→3（320 档 46/46 完整）+ 删重复的「 · 随缘」与死字段 `rand`。闸门：`code-test` 旧钉「最多两行」改判「至少三行」、`regress` 新增 `?pool=1` + 320×480 的「来路不被截」一档（改回 2 实测报 `31/46!` 当场红）。**加练 游戏性 焦点D**：遗物叠层四个展示面逐面核，三个正结论 + 一条反向结论（图鉴**不该**加「已 N 层」——它是跨局收藏、层数是本局状态，标题页经设置也能开图鉴、`relicCount` 恒 0）。`code-test` 1602 / `check` ✓ / `regress` 0 红 / 冒烟四段 OK。两端：APK **15.36MB** `e6dafc9d30`（同源 ✓）/ 小游戏 **0.5.43** UPLOAD_OK | 15:4x | css/style.css / js/main.js / tools/{shot.html,regress.js,code-test.js} / index.html / version.json / publish/** / wechat/wxgame/{version.json,bundle.js,src/_gen-ver.js} / dist / PROGRESS.md（**未碰** `applications.yaml`、assets、android 源码、`js/{data,engine,view,render,story}.js`） |
@@ -303,6 +304,23 @@
 > **挑活前先看文件顶部【并行占用表】**：已被其它会话认领的项不碰 → 挑定即登记一行 → 本轮结束删行（同项目多会话时必做）。
 
 > 优先级排序：报错/阻断 > 半成品收尾 > 新功能 > 打磨。
+
+### 12-12 20:0x 自动轮（谨慎 · 只读）新增 4 条
+
+- [ ] **P0 阻断 · 真结局「第六个名字」在现役版本不可达：工匠手记 `J` 砖不在任何楼层**（2026-12-12 20:0x 加练叙事 · **阻断** · 内容不可达）
+  ｜复现：`flags.journal` 全仓只有一条写入口——`engine.js` `pickup()` 的 `type:'story'` 分支（`it.flag = 'journal'`），而全 46 层 `floor.map` 里一个 `J` 都没有；`D.items` 22 个键里 `c`/`J`/`v` 三个从没上过图（`git log` 扫 11-20 起全部 `js/data.js` 版本，`J` 行数恒 0）；商店 12 货位、`stallGoods` 16 台摊、`events` 表、运行时 `setTile` 全不产 `J`。
+  ｜影响：`pickup` 永不触发 ⇒ `flags.journal` 恒 false ⇒ `engine.js:1638` 恒报 `hasJournal:false` ⇒ `main.js:6406` 永远走 `princessPlain`/`princessPlainSword` ⇒ **结局二选一面板（`#choiceOverlay`/`#choiceTrue`）与结局「第六个名字」一次也不会出现**；连带白做——`story.journal` 7 屏（含「第六个名字，本来该是我。我没敢签」这句全作情感支点）、`backdrops.js` 的 `library` 背景与 7 张 CG 映射、成就「工匠手记」（`achievements.js:18`）、图鉴「收藏」分页那一格。
+  ｜量具缺口（同条）：①`tools/engine-test.js:1308` 手写 `s.flags.journal = true` 自己造前提 ⇒ 闸门永远绿；②`tools/check.js` 的「叙事可达性」（经 `lore-audit`）只查「键有没有人引用」，`J` 走 `pickup()` 泛化派发就算「有主」⇒ 65 段 0 orphan，看不见「砖不在图上」。修法＝补一档端到端断言（走到 `J` 砖才置位）+ 一条静态钉「`type:'story'/'block2'` 的道具必须至少出现在一层 `map` 里」。
+  ｜修法（留全力轮，**必须两端重发**）：原设地点是无名塔 2 层（12-03 日志记「锈塔墨妖首枚 → 无名塔 2 层手记」）；在该层挑一格不进主路的壁龛放 `J`，跑 `check` + `route-audit` 确认可达、不占钥匙路。
+- [ ] **P1 · 后半部盾谱 `v` 零落点，而文案明写「在锁芯那层」＝假承诺**（2026-12-12 20:0x 加练叙事 · 中 · 假承诺 + 内容不可达）
+  ｜复现：`v` 砖不在任何楼层（同上扫描）；`hasBlock2` 全仓只有 `pickup()` 一处写入口 ⇒ 格挡承伤恒 50%（`BLOCK_BASE`，42% 那一档永不生效）、`blockRiposte()`（卸掉的伤三成转经验）恒 false、结算「📖+📕 已集齐 · 名册有你的签名」彩蛋（`view.js:1171`）永不可达。**`main.js:4658`** 那句「后半部盾谱在锁芯那层」——锁芯层（第 46 层）实测砖表无 `v`（只有 `T/M/K/n/f/k/p/l/*/%/^/]/`/-/_`）。
+  ｜影响：玩家被指到塔顶去找一件不存在的东西；盾谱这条 build 线的终点被砍掉一半，且**玩家不会知道被砍了**（以为是没找到）。
+  ｜修法：二选一——把 `v` 落到锁芯层一格（与文案对齐，推荐）或删掉那句承诺并把后半并入 `blockbook` 二次购买；同轮补上面那条静态钉，`v` 自然被覆盖。
+- [ ] **中 · 量具：两张「写了却播不到」的闸门都只查引用、不查落点**（2026-12-12 20:0x · 中 · 死量具）
+  ｜复现：见上两条；`lore-audit` 的 orphan 判据是「playStory 的键有没有被代码提到」，`engine-test` 的分支测试直接手写 `flags`。同型历史：`floorTips` 13 段躺了半个月、图鉴来路串 41 字被裁一整轮没人发现——都是「闸门量的不是玩家真的走的那条路」。
+  ｜修法：`check.js` 加「道具落点」一节（`D.items` 里 `story`/`block2`/`block`/`relic`/`heart` 逐键扫全图 `map`，零落点报红，白名单只留确定废弃的）；分支测试改成「先摆一块砖、再走上去」。
+- [ ] **低 · `c`（魂晶，`type:'both'` +2 攻防）是零落点的孤儿道具**（2026-12-12 20:0x · 低 · 死代码）
+  ｜复现：`D.items.c` 有定义、无任何楼层/事件/商店引用；`LEGEND` 里也列着它。判「留着当备用砖或删掉」，二选一即可（同轮顺手，与上几条同一处判据）。
 
 ### 12-11 19:3x 用户改（**全力** · 商店不再演对白）：撞秤直接开摊
 
