@@ -1579,11 +1579,21 @@ if (routeTarget) {
   const names = ['up', 'down', 'left', 'right'];
   const avail = names.filter((d) => g[d]);
   ok(avail.length >= 1, '至少有一条候选路线');
-  // 每条候选路线：首步方向与分组名一致、长度等于最短路长度、cells 是合法连续步
+  // 每条候选路线：首步方向与分组名一致、cells 是合法连续步、末格是目标
+  // 2026-12-12：路线不再要求「等于最短路」——引擎改成「按玩家第一步方向分组，允许最多 3 步绕行」
+  //（用户报「明明有多条路，圆盘只给一个方向」）。这里守的是三条语义：
+  //   ① 至少一条等于最短路（默认那条）② 每条的长度差额 == r.extra ③ 绝不走歪（末格必须落在目标）
   const shortest = routeTarget.len;
+  const defR = g[g.defaultDir];
+  ok(!!defR && defR.path.length === shortest, `默认方向 ${g.defaultDir} 是最短路（${defR ? defR.path.length : '?'} = ${shortest}）`);
+  ok(!!g.defaultCells && g.defaultCells[g.defaultCells.length - 1][0] === routeTarget.x
+    && g.defaultCells[g.defaultCells.length - 1][1] === routeTarget.y,
+    '默认路线完整且落在目标上（旧版从起点距离场贪心，会画到别的格）');
   for (const d of avail) {
     const r = g[d];
-    ok(r.path.length === shortest, `路线 ${d} 是最短路（${r.path.length} = ${shortest}）`);
+    ok(r.path.length >= shortest && r.extra === r.path.length - shortest,
+      `路线 ${d} 长度 = 最短路 + 标注的绕行（${r.path.length} / extra ${r.extra}）`);
+    ok(r.extra <= g.ext, `路线 ${d} 的绕行不超过上限（${r.extra} ≤ ${g.ext}）`);
     const [fx, fy] = r.path[0];
     const expect = d === 'up' ? [0, -1] : d === 'down' ? [0, 1] : d === 'left' ? [-1, 0] : [1, 0];
     ok(fx === expect[0] && fy === expect[1], `路线 ${d} 的首步与方向一致`);
@@ -1595,6 +1605,12 @@ if (routeTarget) {
       if (dd !== 1) { chainOk = false; break; }
     }
     ok(chainOk, `路线 ${d} 的 cells 序列连续且首尾正确`);
+    // 每条路线的 path（方向串）必须与 cells 对得上
+    let pathOk = r.path.length === r.cells.length - 1;
+    for (let i = 0; pathOk && i < r.path.length; i++) {
+      if (r.cells[i][0] + r.path[i][0] !== r.cells[i + 1][0] || r.cells[i][1] + r.path[i][1] !== r.cells[i + 1][1]) pathOk = false;
+    }
+    ok(pathOk, `路线 ${d} 的 path 与 cells 逐步一致`);
   }
   // 分组之间如果首步相同，分岔点必须存在（否则分组无意义）
   if (avail.length >= 2 && g.junction) {

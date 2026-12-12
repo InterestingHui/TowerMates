@@ -111,6 +111,11 @@ try {
     entryPoints: [entryPath],
     outfile: path.join(OUT, 'bundle.js'),
     bundle: true,
+    // 2026-12-12：主包 4.00MB 刚好压线（微信硬限 4MB，assets 3.2M + bundle 1.2M）。
+    // 只去空白与注释、保留标识符——省的是那堆长注释（本项目注释比代码长），
+    // 报错栈里变量名仍是可读的，排查不受影响。真到还不够再动 assets 分包。
+    minifyWhitespace: true,
+    minifySyntax: true,
 
     format: 'iife',
     target: 'es6',
@@ -120,7 +125,9 @@ try {
   });
   const b = fs.readFileSync(path.join(OUT, 'bundle.js'), 'utf8');
   console.log('[build] bundle.js size:', (b.length / 1024).toFixed(0), 'KB');
-  const hasVer = b.indexOf('\u7248\u672c') >= 0 || /wx 0\./.test(b);
+  // esbuild 默认把非 ASCII 转成 \uXXXX（charset=ascii）：minify 后「版本」在 bundle 里就是 \u7248\u672c，
+  // 老检查只找原字面量 ⇒ 换 minify 后假红成 (none)。两种写法都认。
+  const hasVer = b.indexOf('\u7248\u672c') >= 0 || /\\u7248\\u672c/.test(b) || /wx 0\./.test(b);
   console.log('[build] version tag:', hasVer ? 'ok' : '(none)');
 } catch (e) {
   console.error('[build] FAIL', e.message);

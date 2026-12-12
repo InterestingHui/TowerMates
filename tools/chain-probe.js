@@ -211,43 +211,55 @@ const ok = (cond, msg) => { if (cond) { pass++; console.log('  ✓', msg); } els
   await E(`window.__tm.stopWalkNow()`);
   await sleep(150);
 
-  // ---------- ③ 选路教学：第一层没有「两条路」，第一次真分岔在第 2 层的侧厅 ----------
-  const f1 = await E(`JSON.stringify(window.__tm.padDemo())`);
-  ok(f1 === 'null', '第 1 层（单线走廊）不弹选路教学');
+  // ---------- ③ 选路教学：进层第一眼不打断，走到真有分岔的地方才教 ----------
+  // 2026-12-12：第 1 层里其实有真分岔（左侧小房间：绕 2 步能捡大血瓶，直走空手），
+  // 所以判据不再是「第 1 层永远不弹」，而是「入口那条单线走廊上不弹」——教学一旦在弹出的
+  // 位置用不上，就成了用户说的「没有必须要用的感觉」。
+  const f1 = await E(`(function(){var s=Engine.state(); s.x=6; s.y=11; return JSON.stringify(__tm.padDemo());})()`);
+  ok(f1 === 'null', '第 1 层入口（单线走廊）不弹选路教学');
   // 第三课：圆盘只亮一个方向时说一句「这一格没得选」
   const pad1 = await E(`(function(){
     var s=Engine.state(); s.x=6; s.y=11;
-    var r = (window.TouchGestures && window.TouchGestures.__debugRoute) ? window.TouchGestures.__debugRoute(5,10) : 'no-api';
+    var r = (window.TouchGestures && window.TouchGestures.__debugRoute) ? window.TouchGestures.__debugRoute(6,9) : 'no-api';
     if (window.TouchGestures && window.TouchGestures.__releaseRoute) window.TouchGestures.__releaseRoute();
     var g=document.getElementById('guideText');
     return JSON.stringify({ r: r && r.avail ? r.avail.join('/') : r, seen: __tm.Tips.seen('pad1'), guide:(g&&g.textContent)||'' });
   })()`);
   console.log('[pad1]', pad1);
   const P1 = JSON.parse(pad1);
-  ok(P1.r === 'left', `单路目标只亮一个方向（实得 ${P1.r}）`);
+  // 2026-12-12：方向键语义改成「玩家脚下第一步」+ 允许 3 步绕行 ⇒ 同一目标可能亮两三个扇面
+  // （这正是用户要的）。「只亮一边」的例子改用真走廊：(6,11) 到 (6,9) 左右都是墙，只有向上。
+  ok(P1.r === 'up', `单路目标只亮一个方向（实得 ${P1.r}）`);
   ok(P1.seen && /只有一条路/.test(P1.guide), `只亮一边时说了「这一格只有一条路」（提示条：${P1.guide}）`);
   await E(`(function(){ Engine.devJump(1); window.__tm.enterFloor(false); var s=Engine.state(); s.keys={y:5,r:1}; s.atk=9; s.def=3; s.hp=80; s.maxHp=80; window.__tm.refreshHud(); return 1; })()`);
   await sleep(400);
   const pos2 = await E(`(function(){var s=Engine.state();return s.floor+','+s.x+','+s.y})()`);
-  // 侧厅那几格才真有两条路：把「人」放到那儿再刷一次 HUD，等价于玩家自己走进去
+  // 别写死格子（地图一改就失效）：扫这一层的可站格，找第一个真能教的分岔
   const placed = await E(`(function(){
     var s=Engine.state();
-    var cells=[[7,1],[8,1],[9,1],[7,2],[8,2],[9,2],[7,3],[8,3],[5,11]];
-    for (var i=0;i<cells.length;i++){
-      s.x=cells[i][0]; s.y=cells[i][1];
-      if (__tm.padDemo()) { window.__tm.refreshHud(); return cells[i].join(','); }
+    var m=s.maps[s.floor];
+    var ox=s.x, oy=s.y;
+    for (var y=0;y<m.length;y++) for (var x=0;x<m[0].length;x++){
+      if ('.@'.indexOf(m[y][x])<0) continue;
+      if (Math.abs(x-ox)+Math.abs(y-oy) > 14) continue;
+      s.x=x; s.y=y;
+      var demo=__tm.padDemo();
+      if (demo) { window.__tm.refreshHud(); return x+','+y; }
     }
+    s.x=ox; s.y=oy;
     return 'none';
   })()`);
   console.log('[padDemo@2] entry', pos2, 'placed', placed);
-  ok(placed !== 'none', `第 2 层有「两条等长路」的落脚点（${placed}）`);
+  ok(placed !== 'none', `第 2 层有能教「两条路」的落脚点（${placed}）`);
   const demo = await E(`JSON.stringify(window.__tm.padDemo())`);
   const d = demo === 'null' ? null : JSON.parse(demo);
   ok(!!d, 'padDemo 给出的是一处真分岔');
   if (d) {
     const lab = (r) => (r.mon && r.mon.m.name) || (r.pick && r.pick.name) || '';
-    ok(lab(d.a) && lab(d.b) && lab(d.a) !== lab(d.b),
-      `两条路上遇上的东西不一样（${lab(d.a)} vs ${lab(d.b)}）`);
+    // 2026-12-12：路线按 passableForPath 走，怪是墙 ⇒ 两条路的差别通常是「顺手捡到东西 vs 空手」。
+    // 允许一边为空，但两边不能一样（一样就没有「选」的意义）。
+    ok(lab(d.a) !== lab(d.b) && (!!lab(d.a) || !!lab(d.b)),
+      `两条路上遇上的东西不一样（${lab(d.a) || '空手'} vs ${lab(d.b) || '空手'}）`);
   }
   await sleep(600);
   // 探针那一次 refreshHud 可能正撞上 800ms 的探测节流：隔一会儿再问一次（玩家那边是「多走一步」）
@@ -283,7 +295,9 @@ const ok = (cond, msg) => { if (cond) { pass++; console.log('  ✓', msg); } els
   await sleep(120);
   const padAlive = await E(`document.getElementById('game').style.touchAction || ''`);
   await pointer('pointerup', cxp + dv[0] * 60, cyp + dv[1] * 60);
-  await sleep(400);
+  // 短路线两格就走到头：400ms 后再问 walking() 可能已经收了（假红）。
+  // 100ms 问「在不在走」，最后再问一次位置有没有变——两把尺子合起来才算「松手走了那条」。
+  await sleep(100);
   ok(await E(`window.__tm.walking()`), '按住 400ms 拖向一边松手：人开始走那条路（鼠标长按也出圆盘）');
   for (let i = 0; i < 20; i++) {
     if (!(await E(`window.__tm.walking()`))) break;
