@@ -162,7 +162,9 @@ shim.bindCanvas('titleEmbers', embersCanvas);
 const OVERLAY_IDS = ['startOverlay', 'vowOverlay', 'towerOverlay', 'portraitOverlay', 'bossIntroOverlay',
   'dialogOverlay', 'shopOverlay', 'boardOverlay', 'prepOverlay', 'battleScene', 'codexOverlay', 'devOverlay',
   'cfgOverlay', 'hintBookOverlay', 'collectionOverlay', 'resetConfirmOverlay', 'altarOverlay', 'echoOverlay',
-  'gateOverlay', 'tabOverlay', 'eventOverlay', 'heartOverlay', 'choiceOverlay', 'endOverlay'];
+  'gateOverlay', 'tabOverlay', 'eventOverlay', 'heartOverlay', 'choiceOverlay', 'endOverlay',
+  // 借一把力（广告位 aid 的选择屏，2026-12-12）：自绘，见 paintAdAidSelf
+  'adAidOverlay'];
 
 // ---------- 2. 触控 → 鼠标 + 屏幕状态点击路由 ----------
 function touchListCs(tl) { return (tl || []).map((t) => ({ clientX: t.clientX ?? t.x, clientY: t.clientY ?? t.y })); }
@@ -462,6 +464,16 @@ wx.onTouchEnd((ev) => {
     try {
       const gb = shim.document.getElementById('giveUp');
       if (gb && gb.click) { gb.click(); repaintScreens(); return; }
+    } catch (e) { globalThis.__TM_ERR__ = String((e && e.stack) || e); }
+  }
+  // 借一把力（广告位 aid）：底栏那颗金边按钮，命中就打开选择屏——
+  // 与 H5 卡关条里的 #sbAdBtn 是同一件事、同一个入口（__tm.openAidSheet）
+  if (_aidBtn.on && !anyOverlayShown()
+      && x >= _aidBtn.x && x <= _aidBtn.x + _aidBtn.w
+      && y >= _aidBtn.y && y <= _aidBtn.y + _aidBtn.h) {
+    const tmA = (shim.window && shim.window.__tm) || g.__tm;
+    try {
+      if (tmA && tmA.openAidSheet) { tmA.openAidSheet(); repaintScreens(); return; }
     } catch (e) { globalThis.__TM_ERR__ = String((e && e.stack) || e); }
   }
   // 浮层屏（标题/选塔/立誓/其余 16 屏）优先
@@ -974,11 +986,12 @@ function paintOverlays() {
     ctx.fillStyle = 'rgba(4,6,10,0.88)'; ctx.fillRect(0, 0, cw, chh);
     try { paintVowScreen(ctx, w, h); _towerHitboxes = []; }
     catch (e) { __TM_ERR__ = String((e && e.stack) || e); try { paintVowFallback(ctx, w, h); _towerHitboxes = []; } catch (e2) {} }
-  } else if (cur === 'altarOverlay' || cur === 'cfgOverlay' || cur === 'eventOverlay') {
+  } else if (cur === 'altarOverlay' || cur === 'cfgOverlay' || cur === 'eventOverlay' || cur === 'adAidOverlay') {
     // 自绘屏：热区来自自己的排版，**进 paintOverlays 就画**，不依赖烘焙分支是否命中
     _towerHitboxes = []; _vowHitboxes = [];
     if (cur === 'altarOverlay') paintAltarSelf(ctx, w, h, bakeOf(cur) || {});
     else if (cur === 'eventOverlay') paintEventSelf(ctx, w, h, bakeOf(cur) || {});
+    else if (cur === 'adAidOverlay') paintAdAidSelf(ctx, w, h);
     else paintCfgSelf(ctx, w, h, bakeOf(cur) || {});
   } else if (cur === 'boardOverlay') {
     _towerHitboxes = []; _vowHitboxes = [];
@@ -2314,6 +2327,81 @@ function paintAltarSelf(ctx, w, h, b) {
   ctx.textAlign = 'left';
 }
 
+// ---------- 借一把力（广告位 aid 的选择屏，2026-12-12）----------
+// H5 那屏是 #adAidOverlay 的面板 + 两颗由 JS 建出来的按钮；小游戏没有 CSS，照 altar 的做法：
+// 文案从容器 _innerHTML 里读（动态子节点只带 class/dataset，没有文字），热区自己排。
+// 点选项**不走 DOM 派发**（shim 里的节点和 main.js 绑监听的那批不是同一实例），直接调 __tm.pickAid。
+function paintAdAidSelf(ctx, w, h) {
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.fillStyle = 'rgba(6,8,12,0.9)';
+  ctx.fillRect(0, 0, w, h);
+  _ovHitboxes = [];
+
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = '#e8c46a';
+  ctx.font = '700 17px sans-serif';
+  ctx.fillText('借 一 把 力', w / 2, 52);
+  ctx.fillStyle = 'rgba(200,210,225,0.65)';
+  ctx.font = '12px sans-serif';
+  ctx.fillText('看一段视频，换一样东西 · 借来的只在这一层', w / 2, 74);
+
+  const host = _ov('adAidOpts');
+  // 这两颗按钮是 main.js 用 createElement + appendChild 建的（不是 innerHTML 批量刷的），
+  // 所以内容不在容器 _innerHTML 里，而在 children 自己身上——照 shim 的建法读，别照 altar 的读法套。
+  const kids = host && host.children ? Array.prototype.slice.call(host.children) : [];
+  const pad = 18;
+  const bh = 64, gap = 12;
+  const top = 96;
+  for (let i = 0; i < kids.length; i++) {
+    const bel = kids[i];
+    const raw = String((bel && (bel._innerHTML || bel.innerHTML)) || '');
+    const lead = ((raw.match(/^([^<]*)/) || [, ''])[1] || '').trim().replace(/📺\s*/g, '');
+    const big = ((raw.match(/<b>([^<]*)/) || [, ''])[1] || '').trim();
+    const note = ((raw.match(/<small>([^<]*)/) || [, ''])[1] || '').trim();
+    const aidId = (bel && bel.dataset && bel.dataset.aid) || (raw.match(/data-aid="([^"]*)"/) || [, ''])[1];
+    if (!aidId) continue;
+    const y = top + i * (bh + gap);
+    if (y + bh > h - 100) break;   // 320 档屏矮：别把选项排出屏外（底下的关闭才是唯一出口）
+    ctx.fillStyle = 'rgba(255,255,255,0.05)';
+    _roundRect(ctx, pad, y, w - pad * 2, bh, 12); ctx.fill();
+    ctx.strokeStyle = 'rgba(232,196,106,0.32)';
+    _roundRect(ctx, pad + 0.5, y + 0.5, w - pad * 2 - 1, bh - 1, 12); ctx.stroke();
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#ffe6b8';
+    ctx.font = '600 14px sans-serif';
+    ctx.fillText(lead, pad + 14, y + 26);
+    if (big) {
+      // 数值单独写一遍金色（H5 里那一段是 <b>）
+      ctx.fillStyle = '#ffd479';
+      ctx.fillText(big, pad + 14 + ctx.measureText(lead).width, y + 26);
+    }
+    ctx.fillStyle = 'rgba(205,214,228,0.78)';
+    ctx.font = '11.5px sans-serif';
+    const lines = wrapText(ctx, note, w - pad * 2 - 28, 2);
+    for (let k = 0; k < lines.length; k++) ctx.fillText(lines[k], pad + 14, y + 46 + k * 15);
+
+    _ovHitboxes.push({ aidId, x: pad, y, w: w - pad * 2, h: bh });
+  }
+
+  // 关闭：与 H5 那句是同一个出口（#adAidClose 的 click 由 main.js 绑）
+  const cw2 = 210, cb = 44;
+  const cx = (w - cw2) / 2, cy = h - 74;
+  ctx.fillStyle = 'rgba(255,255,255,0.06)';
+  _roundRect(ctx, cx, cy, cw2, cb, 10); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+  _roundRect(ctx, cx + 0.5, cy + 0.5, cw2 - 1, cb - 1, 10); ctx.stroke();
+  ctx.textAlign = 'center';
+  ctx.fillStyle = 'rgba(210,214,224,0.9)';
+  ctx.font = '13px sans-serif';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('算了，我自己想办法', w / 2, cy + cb / 2 + 0.5);
+  _ovHitboxes.push({ id: 'adAidClose', x: cx, y: cy, w: cw2, h: cb });
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
+}
+
 // 设置页：烘焙底图只有一屏高，而 H5 的内容排到 1800px（下半部分「清除存档/擦除」根本够不到）。
 // 这里不套底图，改画一列紧凑行：每行 = 标签 + 当前值，点一行就派发它自己的 click。
 function paintCfgSelf(ctx, w, h, b) {
@@ -2597,6 +2685,12 @@ function routeGenericOverlay(x, y, cur) {
   }
   for (const hb of _ovHitboxes) {
     if (x < hb.x || x > hb.x + hb.w || y < hb.y || y > hb.y + hb.h) continue;
+    // 借一把力（aid）的选项：热区是自己排的，按下直接调 main.js 的 pickAid（同玩家点 DOM 按钮一条路）
+    if (hb.aidId) {
+      const tmA = (shim.window && shim.window.__tm) || g.__tm;
+      if (tmA && tmA.pickAid) { tmA.pickAid(hb.aidId); return true; }
+      return false;
+    }
     if (hb.dyn) {
       const tm = (shim.window && shim.window.__tm) || g.__tm;
       if (hb.id2 && tm && tm.chooseAltar) { tm.chooseAltar(hb.id2); return true; }
@@ -2816,6 +2910,7 @@ function paintGameFrame() {
   paintHud(realCtx, w, h);
   paintWalkStop(realCtx);
   paintGiveUp(realCtx, _walkBtn.on);
+  paintStuckAid(realCtx, _walkBtn.on);
 }
 
 // ---------- 中断行径（2026-12-11）----------
@@ -2881,6 +2976,52 @@ function paintGiveUp(ctx, walkOn) {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText('我认输，重来！', x + bw / 2, y + bh / 2 + 0.5);
+  ctx.restore();
+}
+
+// ---------- 借一把力（底栏那颗广告按钮，2026-12-12）----------
+// H5 那颗按钮长在卡关条里（#sbAdBtn）；小游戏里卡关条根本不画（H5 的条子是 DOM+CSS，
+// 而顶栏是烘焙图），于是同一件事放到**底栏**：和「我认输，重来！」并排，认输在右、它在左。
+// 判据一条都不自己编：直接读 __tm.aidOffers()——差 1 点才借力、这一层借过没有、今日还剩几次，
+// 全在 main.js 那一份闸里（两份判据迟早只有一份被修）。
+const _aidBtn = { x: 0, y: 0, w: 0, h: 0, on: false };
+function stuckAdOffers() {
+  try {
+    const tm = (shim.window && shim.window.__tm) || g.__tm;
+    if (!tm || !tm.aidOffers) return [];
+    const st = (g.Engine && g.Engine.state) ? g.Engine.state() : null;
+    if (!st || st.over || st.won) return [];
+    return tm.aidOffers() || [];
+  } catch (e) { return []; }
+}
+function paintStuckAid(ctx, walkOn) {
+  _aidBtn.on = false;
+  if (walkOn) return;                        // 自动行径时底栏让给「中断行径」
+  let blocked = false;
+  try { blocked = anyOverlayShown(); } catch (e) { blocked = false; }
+  if (blocked) return;
+  if (!stuckAdOffers().length) return;
+  const bb = layoutBox();
+  const g2 = shim.gameScreen();
+  const bw = 104, bh = 28;
+  // 认输那颗是 92 宽、贴右 8px（见 paintGiveUp）⇒ 这颗排在它左边，中间留 8px
+  const gx = bb.x + bb.w - 8 - 92;
+  const x = gx - 8 - bw;
+  if (x < bb.x + 4) return;                  // 320 档挤不下就干脆不画：宁可没有，也不压住日志
+  const y = Math.max(bb.y + bb.h + 2, g2.h - FOOT_H + Math.round((FOOT_H - bh) / 2));
+  _aidBtn.x = x; _aidBtn.y = y; _aidBtn.w = bw; _aidBtn.h = bh; _aidBtn.on = true;
+  ctx.save();
+  ctx.fillStyle = 'rgba(44,33,16,0.94)';
+  _roundRect(ctx, x, y, bw, bh, bh / 2); ctx.fill();
+  ctx.strokeStyle = 'rgba(232,196,106,0.55)';
+  ctx.lineWidth = 1;
+  _roundRect(ctx, x + 0.5, y + 0.5, bw - 1, bh - 1, bh / 2); ctx.stroke();
+  ctx.fillStyle = '#ffd479';
+  ctx.font = '12px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  // 小游戏的 canvas 不认彩色 emoji（📺 会画成一个色块）：这里只用字，不用图标。
+  ctx.fillText('看广告 · 借力', x + bw / 2, y + bh / 2 + 0.5);
   ctx.restore();
 }
 

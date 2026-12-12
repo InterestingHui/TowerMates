@@ -66,6 +66,17 @@ function clickEl(el) { el.dispatchEvent(new MouseEvent('click', { bubbles: true,
       rec('A3 默认死亡页无广告按钮', !btn, btn ? '出现了！' : '干净');
       d.getElementById('endOverlay').classList.remove('show', 'death-mode');
       s.over = false; s.hp = s.maxHp || 1000;
+      // A6：没接 SDK 时，打不过也不该长出「借一把力」——线上摆一个点不动的按钮比没有更伤。
+      {
+        const st = w.Engine.state();
+        st.atk = 16; st.def = 6; st.floor = 2; st.flags.hasBlock = true;
+        w.__tm.showStuck({ name: '墨妖', def: 16 }, { reason: '攻击力不足，无法破防', damage: null }, w.Engine.state());
+        await wait(200);
+        const cta = d.getElementById('sbAdBtn');
+        rec('A6 未接 SDK 时借力入口不出现', !cta || cta.hidden === true, cta && !cta.hidden ? '出现了！' : '干净');
+        d.getElementById('stuckBar').hidden = true;
+        w.__tm.clearStuck();
+      }
     }
 
     // ---------- B. ?ads=1：死亡 → 复活 ----------
@@ -271,6 +282,123 @@ function clickEl(el) { el.dispatchEvent(new MouseEvent('click', { bubbles: true,
           rec('J7c 关闭后播放器已收', !d.querySelector('#adFake'), '');
         }
         d.getElementById('shopOverlay').classList.remove('show');
+      }
+    }
+
+    // ---------- K. ?ads=1：卡关条上的「借一把力」（aid，2026-12-12） ----------
+    // 这是唯一碰属性的广告位，钉四件事：
+    //   ①只差 1 点时才给「借一臂」——差得多就只给赊金（一段视频换一句「还是打不过」是骗）；
+    //   ②借来的力只在这一层（进层/跳层/换塔都还回去）；
+    //   ③每层一次；
+    //   ④赊金只加钱，不动属性。
+    {
+      await load('/index.html?ads=1&dev=1&p=k#demo=0,2,5');
+      w = f.contentWindow; d = f.contentDocument;
+      await waitFor(() => w.__tm && w.Engine && w.Engine.state());
+      await wait(400);
+      w.Ads.resetQuota();
+      // 照玩家路径造「卡关条」：showStuck 是撞怪打不过那一刻调的同一个函数
+      const mkStuck = (atk, def, floor, pred, hp) => {
+        const st = w.Engine.state();
+        st.atk = atk; st.def = 6; st.hp = hp || 900; st.maxHp = hp || 900; st.floor = floor;
+        st.flags.hasBlock = true;   // 已学格挡 ⇒ 卡关条不拐去讲「学格挡」
+        w.__tm.refreshHud();
+        w.__tm.showStuck({ name: '墨妖', def: def },
+          pred || { reason: '攻击力不足，无法破防', damage: null }, w.Engine.state());
+      };
+      mkStuck(16, 16, 2);   // 破防要 atk ≥ 17，当下 16 → 差 1
+      await wait(300);
+      let cta = d.getElementById('sbAdBtn');
+      rec('K1 卡关条长出借力入口', !!cta && !cta.hidden, cta ? cta.textContent.trim() : '没有');
+      rec('K2 差 1 点时给「借一臂」', (w.__tm.aidOffers() || []).some((o) => o.id === 'atk'),
+        JSON.stringify((w.__tm.aidOffers() || []).map((o) => o.id)));
+      rec('K3 同时给赊金', (w.__tm.aidOffers() || []).some((o) => o.id === 'gold'), '');
+      if (cta && !cta.hidden) {
+        clickEl(cta);
+        await wait(200);
+        rec('K4 点开选择屏', d.getElementById('adAidOverlay').classList.contains('show'), '');
+        const optAtk = d.querySelector('.ad-aid-opt[data-aid="atk"]');
+        rec('K5 选择屏里有「借一臂」', !!optAtk, optAtk ? optAtk.textContent.trim().slice(0, 32) : '');
+        if (optAtk) {
+          const a0 = w.Engine.state().atk;
+          clickEl(optAtk);
+          await wait(600);
+          const st2 = w.Engine.state();
+          rec('K6 借完攻击 +1', st2.atk === a0 + 1, `${a0} → ${st2.atk}`);
+          rec('K7 借完卡关条自己收了', d.getElementById('stuckBar').hidden === true, '');
+          rec('K8 选择屏已关闭', !d.getElementById('adAidOverlay').classList.contains('show'), '');
+          rec('K9 记下这一层借过', st2.flags['adAid_f' + st2.floor] === true, '');
+          // 只在这一层：进层那一刻就还回去（engine.clearBorrow 在 beginFloor 第一行）
+          w.Engine.beginFloor();
+          rec('K10 进层后把力还回去', w.Engine.state().atk === a0, 'atk=' + w.Engine.state().atk);
+          // 同一层不许借第二次（借过的标记还在）
+          mkStuck(16, 16, 2);
+          await wait(200);
+          cta = d.getElementById('sbAdBtn');
+          rec('K11 同一层不许借第二次', !cta || cta.hidden === true, '');
+        }
+      }
+      // 差 4 点：只给赊金，不给「借一臂」（换一层，避开「每层一次」的标记）
+      mkStuck(13, 16, 3);
+      await wait(250);
+      const offers3 = w.__tm.aidOffers() || [];
+      rec('K12 差 4 点时不摆「借一臂」', !offers3.some((o) => o.id === 'atk'),
+        JSON.stringify(offers3.map((o) => o.id)));
+      rec('K13 但赊金照给', offers3.some((o) => o.id === 'gold'), '');
+      // 赊金那一路：只加钱、不动属性
+      mkStuck(13, 16, 6);
+      await wait(250);
+      cta = d.getElementById('sbAdBtn');
+      if (cta && !cta.hidden) {
+        clickEl(cta);
+        await wait(200);
+        const optGold = d.querySelector('.ad-aid-opt[data-aid="gold"]');
+        if (optGold) {
+          const st0 = w.Engine.state();
+          const g0 = st0.gold, atk0 = st0.atk, def0 = st0.def;
+          clickEl(optGold);
+          await wait(600);
+          const st1 = w.Engine.state();
+          rec('K14 赊金入账', st1.gold > g0, `${g0} → ${st1.gold}`);
+          rec('K15 赊金不动属性', st1.atk === atk0 && st1.def === def0,
+            `atk ${atk0}→${st1.atk} def ${def0}→${st1.def}`);
+        }
+      }
+      // 血量型卡关：防御只差 1 点时给「防御 +1」（defGapRaw===1 才是「刚好扛得住」）
+      // 血量 100 / 4 回合 / 每回合挨 34 ⇒ 允许每回合 ≤33 ⇒ 防御再加 1 点就扛得住。
+      w.Ads.resetQuota();
+      mkStuck(16, 16, 7, { reason: '血量撑不住这一战', damage: 90, rounds: 4, per: 34, blockSave: false }, 100);
+      await wait(250);
+      rec('K16 防御差 1 点时给「防御 +1」', (w.__tm.aidOffers() || []).some((o) => o.id === 'def'),
+        JSON.stringify((w.__tm.aidOffers() || []).map((o) => o.id)));
+      w.__tm.clearStuck();
+    }
+
+    // ---------- L. 320 档几何：卡关条里挤进这颗按钮之后，条子不能撑破顶栏 ----------
+    // 卡关条在 header 里（flex 纵向），它长高就是棋盘变矮。这段量的是「加了按钮以后条子/棋盘还站得住」。
+    {
+      f.style.width = '320px'; f.style.height = '620px';
+      await load('/index.html?ads=1&dev=1&p=l#demo=0,2,5');
+      w = f.contentWindow; d = f.contentDocument;
+      await waitFor(() => w.__tm && w.Engine && w.Engine.state());
+      await wait(500);
+      w.Ads.resetQuota();
+      {
+        const st = w.Engine.state();
+        st.atk = 16; st.def = 6; st.hp = 900; st.maxHp = 900; st.floor = 2;
+        st.flags.hasBlock = true;
+        w.__tm.refreshHud();
+        w.__tm.showStuck({ name: '墨妖', def: 16 }, { reason: '攻击力不足，无法破防', damage: null }, w.Engine.state());
+        await wait(300);
+        const bar = d.getElementById('stuckBar');
+        const cta = d.getElementById('sbAdBtn');
+        const gb = bar.getBoundingClientRect(), gc = cta.getBoundingClientRect();
+        rec('L1 320 档按钮不越出条子', !cta.hidden && gc.left >= gb.left - 0.5 && gc.right <= gb.right + 0.5,
+          `bar=${Math.round(gb.left)}..${Math.round(gb.right)} btn=${Math.round(gc.left)}..${Math.round(gc.right)}`);
+        rec('L2 320 档条子没被撑高（≤52px）', bar.clientHeight > 0 && bar.clientHeight <= 52, 'h=' + bar.clientHeight);
+        // 棋盘还在：加一行顶部提示把棋盘压没是最坏的回归
+        const stageEl = d.getElementById('stage');
+        rec('L3 320 档棋盘仍有高度', stageEl && stageEl.clientHeight > 300, 'stage=' + (stageEl && stageEl.clientHeight));
       }
     }
 

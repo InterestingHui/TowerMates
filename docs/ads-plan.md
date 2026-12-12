@@ -1,13 +1,14 @@
-# 广告位设计（IAA）· 2026-11-30
+# 广告位设计（IAA）· 2026-11-30（2026-12-12 补第五格 aid）
 
 一句话：**广告只买「第二次机会」，不买「更强的自己」。**
 四格全部长在玩家自己打开的面板里，没有插屏、没有横幅、没有倒计时。
+12-12 加的那一格（`aid`）长在**卡关条**上——它仍是「第二次机会」：只在打不过那一刻、只借 1 点、只在这一层。
 
-代码：`js/ads.js`（门面与配额）｜`js/main.js`（四个挂载点）｜`tools/ads-check.html`（41 项自检）
+代码：`js/ads.js`（门面与配额）｜`js/main.js`（五个挂载点）｜`js/engine.js`（`borrowStat` / `clearBorrow`）｜`tools/ads-check.html`（自检）
 
 ---
 
-## 一、四个卡点
+## 一、五个卡点
 
 | 卡点 | 位置 | 换什么 | 每局 | 每层/每座 | 每日 |
 |---|---|---|---|---|---|
@@ -15,8 +16,20 @@
 | `ember` | 通关结算页，余烬明细下方 | 这一局余烬 ×2（跨局货币，只解锁誓约） | 1 次 | — | 2 |
 | `supply` | 商店面板，货单与「离开商店」之间 | 赊 `min(80, 30+3×层)` 金币 | 2 次 | 每层 1 次 | 3 |
 | `reroll` | 祭坛面板，卡片下方 | 把三件行李换一批（至少一件是新的） | 4 次 | 每座 1 次 | 3 |
+| `aid` | **卡关条**右侧（＝撞怪打不过那一刻） | 借 1 点攻/防（**只在这一层**）或赊 `min(60, 25+2×进度号)` 金 | — | 每层 1 次（两种共用一个额度） | 3 |
 
 每日总量闸：**8 次**（单类上限之外再加一道，防止一天变成打工）。
+
+## 一·五 `aid` 的三道闸（唯一碰属性的那一格）
+
+1. **只在差 1 点时给「借一臂」。** `gap===1`（破不了防）或 `defGapRaw===1`（血不够但防差一点）才出现这颗按钮。
+   差 3 点还摆一个 +1，等于收一段视频换一句「还是打不过」——那不叫广告位，那叫骗。
+2. **借来的力只在这一层。** `engine.borrowStat()` 把 1 点写进 `atk/def` 并记在顶层 `s.adBuf`；
+   `clearBorrow()` 在**进层（beginFloor）/ 跳层（jumpTo）/ 换塔（enterTower）/ 复活（restoreFloor）**四处还回去。
+   为什么不能永久：升级本身每级 +1 攻，若广告每天能领 3 次，一个月就是 30 点——整条成长曲线会被广告推平，
+   玩家也不必再算「够不够」（而「自己能算出来」正是这作的快乐来源）。
+3. **每层一次。** `flags['adAid_f'+层]` 把，借力与赊金共用；`?ads=1` 在本地才能造假额度。
+
 
 ## 二、位置判据（为什么是这四个）
 
@@ -60,18 +73,23 @@ window.TM_AD_UNITS = {
   ember:  'adunit-xxxxxxxx',
   supply: 'adunit-xxxxxxxx',
   reroll: 'adunit-xxxxxxxx',
+  aid:    'adunit-xxxxxxxx',
 };
 ```
 
-- 微信小游戏：`ads.js` 直接用 `wx.createRewardedVideoAd`，预加载 4 个实例并复用。
+- 微信小游戏：`ads.js` 直接用 `wx.createRewardedVideoAd`，预加载 5 个实例并复用。
 - 小程序 web-view：H5 侧 `wx.miniProgram.postMessage` 通知宿主播放，宿主回传结果；这一层要等小程序端有流量主权限后接。
 - 只配了 1 个 ID 时，只有那一格出现按钮（`Ads.ready(slot)` 是显形的唯一判据）。
+- **`aid` 还多一层「只在差 1 点时出现」**：`__tm.aidOffers()` 是唯一判据，H5 与小游戏两端都读它。
 
 ## 七、验证
 
 ```
-node tools/ads-check.html   # 41 项：默认不可用 / 四格流程 / 每局闸 / 快照回滚 / 配额跨刷新 / 总量闸
+node tools/ads-check.html   # 70+ 项：默认不可用 / 五格流程 / 每局闸 / 快照回滚 / 配额跨刷新 / 总量闸 / 320 档几何
+node tools/engine-test.js   # 借一臂的四个还力出口（进层/跳层/换塔/复活）
 node tools/regress.js       # 全量闸门（含 ui-test 的槽位契约）
 ```
 
 `?ads=1` 本地桩可走通全部领奖流程；截图看 `tools/out/adsdeath.png`、`adsend.png`。
+小游戏版这三样是画在 canvas 上的（CSS 不生效）：底栏「看广告 · 借力」= `main-entry.js` 的 `paintStuckAid`，
+选择屏 = `paintAdAidSelf`，点击走 `__tm.pickAid(id)`（不复用 DOM 派发）。

@@ -154,6 +154,10 @@
       activeMs: 0,
       snap: null,
       floorEnter: null,
+      // 借一臂（广告位 aid）：这一层临时借来的攻/防，离开这层就还回去。
+      // 存顶层、不存 flags —— restoreFloor 会用本层快照整份覆盖 flags，
+      // 记在那儿等于死一次就把借的力洗成永久（见 borrowStat 上方的账）。
+      adBuf: null,
       wd: WD,           // 数值世界（见旧档守卫 oldWorldSave）：换尺度必须换它，否则旧档能混进来
       w: TAB_ID,        // 这一档由本页写（另一页拿到它会停写并提示）
       savedAt: 0,
@@ -241,6 +245,8 @@
     s.maxHp = Math.max(1, t.start.maxHp + b.maxHp);
     s.atk = t.start.atk + b.atk;
     s.def = t.start.def + b.def;
+    // 换塔＝属性按新塔起点重设：上一层借的那 1 点已经不在这两个数里，再扣一次就是倒扣
+    s.adBuf = null;
     s.gold = 0; s.exp = 0; s.level = 1;
     s.keys = { y: t.main ? 1 : 0, r: 0 };
     s.flags.tower = id;
@@ -429,6 +435,15 @@
     if (!Array.isArray(f.marks)) f.marks = ['rust', 'ash', 'bell'];
     else f.marks = f.marks.filter((x) => towerIds.indexOf(x) >= 0 && x !== 'main');
     if (!Array.isArray(f.fr)) f.fr = [];
+    // 借一臂（广告位 aid）：只认 {atk,def} 两个 0..3 的整数。残记录整份丢掉——
+    // 丢掉只会让「这一层借的 1 点」被当成本层自带（最坏多 1 攻），不会让存档读不进来。
+    if (p.adBuf && (typeof p.adBuf !== 'object'
+        || !isFiniteNum(p.adBuf.atk) || !isFiniteNum(p.adBuf.def)
+        || p.adBuf.atk < 0 || p.adBuf.def < 0 || p.adBuf.atk > 3 || p.adBuf.def > 3)) {
+      p.adBuf = null;
+    } else if (p.adBuf) {
+      p.adBuf = { atk: Math.floor(p.adBuf.atk), def: Math.floor(p.adBuf.def) };
+    }
     if (typeof f.hasBlock !== 'boolean') f.hasBlock = false;   // 格挡要学：老档缺字段＝未学会
     if (!isFiniteNum(f.eventEmber)) f.eventEmber = 0;
     if (!isFiniteNum(f.phaseSeed)) f.phaseSeed = (Math.random() * 1e9) | 0;
@@ -1075,9 +1090,41 @@
     return { id: n.id, from: n.at.slice(), to: null };
   }
 
+  // ---------- 借一臂（IAA 广告位 aid：打不过时的「临时属性」）----------
+  // 为什么只能是**这一层**：升级本身每级 +1 攻，若广告能永久 +1 且每天领三次，
+  // 一个月就是 30 点——整条成长曲线会被广告推平，玩家也不用再算「够不够」了。
+  // 本层有效：玩家看到卡关条写着「还差 2 点」，借 1 点、自己再算一遍，还是在算；
+  // 出了这一层就还回去，下一层重新算。这是「补一格」，不是「免死」。
+  // 为什么存顶层 s.adBuf 而不存 s.flags：restoreFloor 用本层入口快照整份覆盖 atk/def 与 flags，
+  // 两处一起回滚才一致；只存 flags 会让 atk 里的那点力在复活后留下来（永久 +1，死几次就叠几次）。
+  const BORROW_MAX = 1;   // 一次借多少：与升级步长同一个数（玩家心算的乘数不变）
+  function borrowStat(kind) {
+    if (!s) return null;
+    const k = kind === 'def' ? 'def' : 'atk';
+    s.adBuf = s.adBuf || { atk: 0, def: 0 };
+    if (k === 'atk') { s.atk += BORROW_MAX; s.adBuf.atk += BORROW_MAX; }
+    else { s.def += BORROW_MAX; s.adBuf.def += BORROW_MAX; }
+    // 借过哪一层的力：同层不许借第二次（闸在 main 的按钮上，这里只留读数）
+    s.flags['adAid_f' + s.floor] = true;
+    save();
+    return { atk: s.atk, def: s.def, kind: k, value: BORROW_MAX };
+  }
+  // 还力：幂等，没借过就是 0。三处调用（进层 / 跳层 / 换塔）见下方各自的注释。
+  function clearBorrow() {
+    if (!s || !s.adBuf) return 0;
+    const a = Math.max(0, s.adBuf.atk | 0), d = Math.max(0, s.adBuf.def | 0);
+    if (a) s.atk = Math.max(1, (s.atk | 0) - a);
+    if (d) s.def = Math.max(0, (s.def | 0) - d);
+    s.adBuf = null;
+    return a + d;
+  }
+
   // ---------- 本层快照：软锁兜底 ----------
   function beginFloor() {
     if (!s) return;
+    // 借的力只在这一层：进新层第一件事就还回去，再拍快照——
+    // 快照里的 atk/def 因此永远是「没借过」的那份，restoreFloor 回滚也就不会把借的力留下来。
+    clearBorrow();
     settleNpcs();
     s.floorEnter = {
       floor: s.floor,
@@ -1110,6 +1157,9 @@
     s.maps = JSON.parse(JSON.stringify(k.maps));
     s.steps = k.steps;
     s.floorEnter = k.floorEnter || null;
+    // 借的力跟着 atk/def 一起回到快照那一刻（快照里恒为「没借过」）：adBuf 必须同时清空，
+    // 否则复活后 beginFloor 会按旧记录再扣一次，玩家凭空少 1 攻。
+    s.adBuf = null;
     s.won = false;
     save();
     return true;
@@ -1790,6 +1840,8 @@
       s.flags.gateForth = true;
       s.flags.maxFloor = Math.max(s.flags.maxFloor || 0, target);
     }
+    // 跳层也是「离开这一层」：借的力在这里还回去（属性不会被重设，只能显式扣）
+    clearBorrow();
     s.floor = target;
     const tid = D.towerOf(target);
     s.flags.towerMax = s.flags.towerMax || {};
@@ -2922,6 +2974,7 @@
     },
     tryMove, fight, stairGo, lastTactic, canBlock, canGuard, blockLimit, blockLeft, blockUsedAt, grantBlock, blockSpreadAt, blockSpreadActive, blockSpreadScale, BLOCK_SPREAD, BLOCK_BASE, BLOCK_BASE2, buy, priceOf, trainCost, shopStock, stallSign, dealOf, openShopAt, floorMonsterCount, floorPickupCount, floorThreat, battleMargin, potionHeal, finish, altarChoices, pickRelic, pathTo, pathChain, pathThrough, pathToNear, pathsTo, walkReach,
     nextLevelExp, margin, predictReal, keyName, summary, accrueActive, ACTIVE_CAP, hasRelic, relicCount, ownedRelics, beginFloor, restoreFloor, npcStepAside, revealCore, heartState, heartTake, heartLeave, vow, pickEvent, eventPool, eventTier, eventCost, eventShortfall, resolveEvent, applyEffect, jumpTo, visitedMax, gateForth, sealPlan,
+    borrowStat, clearBorrow,
     enterTower, canEnterTower, towerClear, towerExit, marks, markBonus, towerById, nextFloorOf, prevFloorOf, devJump,
     rings, hasRing, ringBlockScale, zealScale, zealNext, zealNeed, finalLedger, cleanEmber, fightDamage, fightPlan, tangleInfo, bossLine, settleChapter, ringChoices, pendingRing, pickRing,
     // 存档清洗（2026-12-01）：旧世界存档（22 层 × 11×11）要能救回来、真坏档要拒收——

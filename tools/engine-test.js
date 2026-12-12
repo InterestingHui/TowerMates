@@ -3508,5 +3508,55 @@ ok(Array.isArray(E.load().flags.rings), 'rings 不是数组：归一成空列表
     '换塔时架盾标记与老布尔一并清掉（三种键同一个归属，不许只清两种）');
 }
 
+// ---------- 借一臂（广告位 aid）：只在这一层，四种出口都要还回去 ----------
+// 这一段守的是「临时属性不会变成永久属性」——那件事一旦发生，广告就变成了付费加属性：
+//   ① 进层（beginFloor）还回去；② 跳层（jumpTo）还回去；
+//   ③ 换塔（enterTower）**不许再扣一次**（atk 已被重设成塔起始值）；
+//   ④ 复活（restoreFloor）走快照：atk 与 adBuf 一起回到「没借过」的那一刻，不许凭空少 1 攻。
+{
+  const st0 = E.state();
+  const a0 = st0.atk, d0 = st0.def;
+  st0.adBuf = null;
+  const r = E.borrowStat('atk');
+  ok(r && E.state().atk === a0 + 1, '借一臂：攻击 +1');
+  ok(!!E.state().adBuf && E.state().adBuf.atk === 1, '借的力记在 adBuf 上（顶层，不进 flags）');
+  ok(E.state().flags['adAid_f' + E.state().floor] === true, '记下「这一层借过」（同层不许再借）');
+  E.beginFloor();
+  ok(E.state().atk === a0 && E.state().adBuf === null, '进层那一刻把力还回去');
+
+  E.borrowStat('def');
+  ok(E.state().def === d0 + 1, '借一臂：防御 +1');
+  const aBefore = E.state().atk, dBefore = E.state().def;
+  // 换塔：属性按新塔起点重设 ⇒ adBuf 必须清掉，不能再扣（扣了就凭空少 1 点）
+  const t1 = D.towers[1];
+  E.enterTower(t1.id);
+  const stT = E.state();
+  ok(stT.adBuf === null, '换塔时把 adBuf 清掉（属性已被重设为塔起始值）');
+  ok(stT.atk === t1.start.atk + E.markBonus().atk && stT.def === t1.start.def + E.markBonus().def,
+    '换塔后攻防正好等于新塔起点 + 印记（没有多扣一层）');
+
+  // 跳层：属性不会被重设，所以 jumpTo 必须显式还回去
+  const stJ = E.state();
+  stJ.adBuf = null;
+  const aj = stJ.atk;
+  E.borrowStat('atk');
+  ok(E.state().atk === aj + 1, '前提：跳到下一层之前手上确实借着 1 点攻');
+  stJ.flags.relic_gate = true;   // 层阶之钥
+  const jr = E.jumpTo(D.towerOf(stJ.floor).floors[1]);
+  ok(jr && jr.type === 'floor', '层阶之钥跳到本塔第二层');
+  ok(E.state().atk === aj && E.state().adBuf === null, '跳层时把力还回去（属性不重设，只能显式扣）');
+
+  // 复活：快照里 adBuf 恒为「没借过」⇒ 回滚后 atk 回到快照值，adBuf 一起清
+  const stR = E.state();
+  stR.adBuf = null;
+  const aR = stR.atk;
+  E.beginFloor();                      // 拍一份干净快照
+  E.borrowStat('atk');
+  const aBorrowed = E.state().atk;
+  E.restoreFloor();
+  ok(E.state().atk === aR && E.state().adBuf === null,
+    `复活后回到快照那一刻（读 ${aBorrowed} → 回 ${E.state().atk}），不会凭空少 1 攻`);
+}
+
 console.log(fail === 0 ? '\n✓ 全部通过' : `\n✗ ${fail} 项失败`);
 process.exit(fail ? 1 : 0);
