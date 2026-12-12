@@ -214,6 +214,30 @@ async function run() {
       out.rivalNoCodeLog = logBox0 && logBox0.lastChild ? logBox0.lastChild.textContent.trim() : '';
       out.rivalNoCodePill = pillEl ? pillEl.textContent.trim() : '';
       out.rivalNoCodeBtn = linkBtn.textContent.indexOf('还没码') >= 0;
+      // 败局码不该只活一屏（2026-12-12 12:0x 加练 社交）：
+      // 11-29 给死亡页开了码，但「我的挑战码」只读名录，而名录只收走到塔顶的局 ⇒
+      // 玩家没当场复制、点「重来」回到榜上，那一格仍是「—— 通关后生成 ——」，
+      // 复制按钮还说「先打完一局才有码」——他手里明明有过一串码，被屏幕带走了。
+      // 这一段造「名录空 + 最近一局是败局」，看榜上给的是不是那一串、标签有没有改口。
+      var codeLabelEl = d.getElementById('myCodeLabel');
+      var deathRun = JSON.stringify({ vow: 'none', floor: 9, level: 10, steps: 180, time: 200,
+        seal: '', goals: 0, margin: '', daily: '', ending: '' });
+      w.localStorage.removeItem('towermates_board');
+      w.localStorage.setItem('towermates_lastrun', deathRun);
+      w.__tm.openBoard();
+      out.lastRunCodeShown = myCodeEl.textContent.indexOf('——') < 0 && myCodeEl.textContent.length > 20;
+      var lastRec = w.Challenge.decode(myCodeEl.textContent) || {};
+      out.lastRunCodeSameRun = lastRec.floor === 9 && lastRec.ending === '';
+      out.lastRunLabel = codeLabelEl ? codeLabelEl.textContent.trim() : '';
+      out.lastRunLabelSaysRecent = out.lastRunLabel === '最近一局';
+      out.lastRunNameRow = !d.getElementById('myNameRow').hidden;
+      // 名录里一有通关局，标签必须当场退回「我的挑战码」（不许被上一行状态粘住）
+      w.localStorage.setItem('towermates_board', myRun(11));
+      w.__tm.openBoard();
+      out.bestLabelBack = !!codeLabelEl && codeLabelEl.textContent.trim() === '我的挑战码';
+      out.bestCodeIsBoard = (w.Challenge.decode(myCodeEl.textContent) || {}).floor === 11;
+      w.localStorage.removeItem('towermates_board');
+      w.localStorage.removeItem('towermates_lastrun');
     }
 
     // 结算页的分享出口（2026-11-17 社交加练补）：刚通关是全游戏最想「告诉别人」的那一刻，

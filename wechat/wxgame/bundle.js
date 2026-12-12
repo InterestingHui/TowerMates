@@ -16899,6 +16899,12 @@
           }
         }
         const isMyRun = (rec) => View.isMine(rec, loadBoard().concat(loadLastRun()));
+        function myCodeRun() {
+          const best = loadBoard()[0];
+          if (best) return best;
+          const last = loadLastRun()[0];
+          return last && last.floor > 0 ? last : null;
+        }
         const fmtTime = View.fmtTime;
         const endName = View.endName;
         let boardFilter = "all";
@@ -16993,10 +16999,16 @@
           tapTip($("boardList"));
           const nameEl = $("myName");
           const nameRow = $("myNameRow");
-          if (nameRow) nameRow.hidden = !mine.length;
+          const codeRun = myCodeRun();
+          if (nameRow) nameRow.hidden = !codeRun;
           if (nameEl && document.activeElement !== nameEl) nameEl.value = Meta.name;
           const codeEl = $("myCode");
-          codeEl.textContent = mine.length ? encodeChallenge(mine[0]) : "\u2014\u2014 \u901A\u5173\u540E\u751F\u6210 \u2014\u2014";
+          codeEl.textContent = codeRun ? encodeChallenge(codeRun) : "\u2014\u2014 \u901A\u5173\u540E\u751F\u6210 \u2014\u2014";
+          const codeLabel = $("myCodeLabel");
+          if (codeLabel) {
+            const best = loadBoard()[0];
+            codeLabel.textContent = best ? "\u6211\u7684\u6311\u6218\u7801" : codeRun ? "\u6700\u8FD1\u4E00\u5C40" : "\u6211\u7684\u6311\u6218\u7801";
+          }
           $("achCount").textContent = `\u6210\u5C31 ${Achievements.count()}/${Achievements.DEFS.length}`;
           const achEl = $("achCount");
           achEl.style.cursor = "pointer";
@@ -18045,7 +18057,7 @@
             return `<button class="prep-opt ${o.id === "none" ? "" : "safe"}" data-pick="${o.id}">
         <span class="po-ico">${o.ico}</span>
         <span class="po-main"><b>${o.name}</b><i>${o.sub}</i></span>
-        <span class="po-dmg"><b>\u2212${View.hpInt(o.dmg)}</b><small>\u5269 ${after}</small></span>
+        <span class="po-dmg"><b>\u2212${View.hpInt(o.dmg)}</b><small>\u5269 ${after} \u8840</small></span>
       </button>`;
           }).join("");
           el.prepOpts.querySelectorAll(".prep-opt").forEach((b) => {
@@ -20175,8 +20187,8 @@
             const clean = window.Challenge.nameOf(e.target.value);
             if (clean !== e.target.value) e.target.value = clean;
             Meta.setName(clean);
-            const best = loadBoard()[0];
-            if (best) $("myCode").textContent = encodeChallenge(best);
+            const run = myCodeRun();
+            if (run) $("myCode").textContent = encodeChallenge(run);
           });
           $("btnCopyLink").addEventListener("click", () => copyLinkOf($("myCode"), $("btnCopyLink")));
           $("btnEndShare").addEventListener("click", () => copyLinkOf($("endCode"), $("btnEndShare")));

@@ -94,6 +94,15 @@ const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'tm-ui-'));
   // 得有一行字解释「为什么榜上没有我」——否则第一屏读起来是「这个榜跟我没关系」。
   ok(/榜上还没有你/.test(out.boardNoMineNote || '') && /通关/.test(out.boardNoMineNote || ''),
     `榜上没有我时脚注说清原因与出路（实测「${out.boardNoMineNote}」）`);
+  // 败局码只活一屏的缺口（2026-12-12 12:0x 加练 社交）：名录只收走到塔顶的局，
+  // 而「我的挑战码」原来只读名录 ⇒ 死在半路那串码随死亡页一起消失。
+  // 四条：真给码 / 给的是最近那一局 / 标签改口 / 一有通关局就退回来（不是单向切换）。
+  ok(out.lastRunCodeShown === true && out.lastRunCodeSameRun === true,
+    `只有败局时榜上给的是最近那一局（${out.lastRunLabel}）`);
+  ok(out.lastRunLabelSaysRecent === true && out.lastRunNameRow === true,
+    '码的来源是最近一局时标签改口，落款行也摆出来（落款就在那串码里）');
+  ok(out.bestLabelBack === true && out.bestCodeIsBoard === true,
+    '名录里有通关局时标签退回「我的挑战码」且取最好那一局（不是只切一次档）');
   // 判定句按「开榜那一刻」的成绩算（2026-11-26 01:2x）：收码时算一次就冻住的话，
   // 玩家爬过朋友之后那行仍是旧读数——它还是面板里唯一一句比较结论。
   ok(out.hintAtPasteNone === true, `收码后那行先说实话（名录里还没通关那局）：${out.hintAtPaste}`);

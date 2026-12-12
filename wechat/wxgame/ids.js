@@ -118,6 +118,7 @@ module.exports = [
   "boardList",
   "myNameRow",
   "myName",
+  "myCodeLabel",
   "myCode",
   "btnCopyCode",
   "btnCopyLink",

@@ -6466,6 +6466,29 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
     '不许再写成「你 N 血 · 它 N 血 · 攻 N / 防 N」（那正是被读成怪物属性的那一版）');
 }
 
+// ---------- 战前卡右侧「剩 N」的单位（2026-12-12 12:0x 变体 1 诊断） ----------
+// 同一张卡上有两个「剩」：右侧小字是血（`hpLeft`），副行是格挡次数（「本层一次 / 本层剩 N 次」）。
+// 架盾那张的「剩 2」被读成「还剩 2 次格挡」——而它其实是「打完只剩 2 血」，差的是命。
+// 判据：那个小字必须带「血」；空单位写法不许回来。
+{
+  const m = String(mainSrc).replace(/(^|[^:])\/\/[^\n]*/g, '$1').replace(/\/\*[\s\S]*?\*\//g, '');
+  ok(/<small>剩 \$\{after\} 血<\/small>/.test(m), '战前卡右侧「剩 N」写明单位（剩 N 血）');
+  ok(!/<small>剩 \$\{after\}<\/small>/.test(m), '不许退回无单位的「剩 N」（同卡还有「剩 N 次格挡」，会读串）');
+}
+
+// ---------- 「我的挑战码」取哪一局：一处判据（2026-12-12 12:0x 加练 社交） ----------
+// 败局码（11-29 死亡页）原来只活一屏：榜上那一格只读名录（名录只收走到塔顶的局），
+// 于是死在半路、又没当场复制的人，回到榜上看到的是「—— 通关后生成 ——」。
+// 取哪一局收进 `myCodeRun()` 一处（名录最好的 → 最近一局），开面板与改落款都读它。
+{
+  const m = String(mainSrc).replace(/(^|[^:])\/\/[^\n]*/g, '$1').replace(/\/\*[\s\S]*?\*\//g, '');
+  ok(/function myCodeRun\(\)/.test(m), '「我的挑战码」取哪一局有单独一处判据（myCodeRun）');
+  ok((m.match(/myCodeRun\(\)/g) || []).length >= 3, '开面板/落款两处都读同一个判据（不是各写一份）');
+  ok(m.indexOf('codeRun ? encodeChallenge(codeRun)') > 0, '榜上那串码由 myCodeRun 的结果现编');
+  ok(!/mine\.length \? encodeChallenge\(mine\[0\]\)/.test(m), '不许再让「有码」只看名录条数（那正是败局码消失的原因）');
+  ok(!/if \(best\) \$\('myCode'\)\.textContent/.test(m), '落款改完重编的那支也不许只认名录');
+}
+
 console.log(`挑战码 / 触控 / 桥接 / 视图模型单测：${pass} 项通过${bad ? `，${bad} 项失败` : ''}`);
 process.exit(bad ? 1 : 0);
 

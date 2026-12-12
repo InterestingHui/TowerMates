@@ -397,6 +397,21 @@
           await wait(520);
           q2push('prepOpts=' + Array.prototype.slice.call(d.querySelectorAll('#prepOpts .prep-opt'))
             .map((x) => x.dataset.pick).join(',') + ' |target=' + above);
+          // 右侧「−N / 剩 N 血」是这一屏唯一的算术结论，而它只有 ~44px 宽：多一个字就会折行或被裁
+          // （2026-12-12 12:0x 给「剩 N」补单位时就是靠这条量 320 档）。读数：文案 / 该格宽 / 小字宽
+          // / 小字行数 / 卡高。行数 >1 或 卡高比另两张高 = 折行了。
+          q2push('prepDmg=' + JSON.stringify(Array.prototype.slice.call(d.querySelectorAll('#prepOpts .po-dmg'))
+            .map((el) => {
+              const sm = el.querySelector('small');
+              const lh = sm ? parseFloat(w.getComputedStyle(sm).lineHeight) || 0 : 0;
+              return {
+                t: sm ? sm.textContent.trim() : '',
+                box: Math.round(el.getBoundingClientRect().width),
+                smw: sm ? Math.round(sm.getBoundingClientRect().width) : 0,
+                lines: sm && lh ? Math.round(sm.getBoundingClientRect().height / lh) : 0,
+                h: Math.round(el.parentNode.getBoundingClientRect().height),
+              };
+            })));
         }
         if (scene === 'prep4') {
           // 四张卡同屏（第 5 层）：这一屏是玩家唯一能同时看到「缠斗」副标题的地方，

@@ -2712,6 +2712,18 @@
   }
   // 两处收码口共用的「这是不是我自己那一局」判据：名录 + 最近一局
   const isMyRun = (rec) => View.isMine(rec, loadBoard().concat(loadLastRun()));
+  // 「我这串码取哪一局」的唯一判据（2026-12-12 12:0x 加练 社交）：
+  // 名录里最好的那局优先（名录只收走到塔顶的局，榜按它排），没有就退到**最近一局**。
+  // 病根：11-29 给死亡页开了码（「我死在第 N 层」是最想发出去的一句），但那一屏的码是**一次性的**——
+  // 玩家没当场复制、点「重来」回到榜上，`我的挑战码` 仍是「—— 通关后生成 ——」，复制按钮还会说
+  // 「先打完一局才有码」。他手里明明有过一串码，只是被屏幕带走了。`towermates_lastrun` 本来就存着
+  // 最近一局（胜败都存、逐字段与 decodeChallenge 同形），把它接上来即可，不新增任何存货字段。
+  function myCodeRun() {
+    const best = loadBoard()[0];
+    if (best) return best;
+    const last = loadLastRun()[0];
+    return last && last.floor > 0 ? last : null;
+  }
   const fmtTime = View.fmtTime;
   const endName = View.endName;
 
@@ -2859,10 +2871,18 @@
     // 没有码的人不摆这一行——落款只对「发出去的码」有意义，没码时它是个改不动的空设置。
     const nameEl = $('myName');
     const nameRow = $('myNameRow');
-    if (nameRow) nameRow.hidden = !mine.length;
+    // 有没有码看 `myCodeRun()`（含最近一局），不是看名录——败局也有码，落款同样进得去那串码
+    const codeRun = myCodeRun();
+    if (nameRow) nameRow.hidden = !codeRun;
     if (nameEl && document.activeElement !== nameEl) nameEl.value = Meta.name;
     const codeEl = $('myCode');
-    codeEl.textContent = mine.length ? encodeChallenge(mine[0]) : '—— 通关后生成 ——';
+    codeEl.textContent = codeRun ? encodeChallenge(codeRun) : '—— 通关后生成 ——';
+    // 标签跟着码的来源改口：写「我的挑战码」而底下是倒在半路那一局，玩家会以为这串码代表最好成绩
+    const codeLabel = $('myCodeLabel');
+    if (codeLabel) {
+      const best = loadBoard()[0];
+      codeLabel.textContent = best ? '我的挑战码' : (codeRun ? '最近一局' : '我的挑战码');
+    }
     $('achCount').textContent = `成就 ${Achievements.count()}/${Achievements.DEFS.length}`;
     // 计数即入口：点一下直跳图鉴成就墙（此前只是死数字，没人知道成就列表在图鉴里）
     const achEl = $('achCount');
@@ -4105,6 +4125,9 @@
     prepKeyPick = choose;
     el.prepOpts.innerHTML = opts.map((o) => {
       // 卡面右侧两个数同尺：−N 与「剩 N」都过 `hpInt` / `hpLeft`（连击承伤会带小数，见 view.js）
+      // 2026-12-12 12:0x 变体 1 诊断：原先右侧小字只有「剩 8」，而格挡/架盾卡自己的副行写着
+      // 「本层一次 / 本层剩 N 次」——同一张卡上两个「剩」，架盾那张的「剩 2」被读成「还剩 2 次格挡」。
+      // 补一个「血」字把单位写明（320 档实测仍单行，不折行、不裁）。
       const after = View.hpLeft(s.hp, o.dmg);
       // 这里没有「撑不住 / disabled」这一档了（2026-11-24 加练游戏性焦点A 收口）：
       // 全作唯一会撑不住的一张是「直接开打」，而它在「只有格挡能活」那一场由 View 撤掉了；
@@ -4114,7 +4137,7 @@
       return `<button class="prep-opt ${o.id === 'none' ? '' : 'safe'}" data-pick="${o.id}">
         <span class="po-ico">${o.ico}</span>
         <span class="po-main"><b>${o.name}</b><i>${o.sub}</i></span>
-        <span class="po-dmg"><b>−${View.hpInt(o.dmg)}</b><small>剩 ${after}</small></span>
+        <span class="po-dmg"><b>−${View.hpInt(o.dmg)}</b><small>剩 ${after} 血</small></span>
       </button>`;
     }).join('');
     el.prepOpts.querySelectorAll('.prep-opt').forEach((b) => {
@@ -6523,12 +6546,14 @@
     });
     // 落款：改一次即刻入库，并把屏上的码重编一遍——码是现编的，玩家改完立刻能复制，
     // 不用关榜重开（旧码里写的是旧名字，复制出去朋友那边就还是「挑战·朋友」）
+    // 取哪一局与开面板同源（`myCodeRun()`）：只认名录会在「只有败局」时改完名字也不重编，
+    // 而那一串码里正好带着落款，玩家改完看不到它变。
     $('myName').addEventListener('input', (e) => {
       const clean = window.Challenge.nameOf(e.target.value);
       if (clean !== e.target.value) e.target.value = clean; // 超 8 字 / 含点号当场收掉，别等出码时才截
       Meta.setName(clean);
-      const best = loadBoard()[0];
-      if (best) $('myCode').textContent = encodeChallenge(best);
+      const run = myCodeRun();
+      if (run) $('myCode').textContent = encodeChallenge(run);
     });
     $('btnCopyLink').addEventListener('click', () => copyLinkOf($('myCode'), $('btnCopyLink')));
     // 结算页：刚通关是全游戏最想告诉别人的那一刻，码就摆在屏幕上——此前却只能靠手选，
