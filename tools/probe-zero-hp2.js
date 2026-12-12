@@ -60,21 +60,18 @@ for (let f = 0; f < D.floors.length; f++) {
       const base = E.fightDamage(ch, false);
       if (!base || base.damage === null) continue;
       probe.hp = 99999;
-      const top = Math.max(base.damage, 2);
+      // 只扫「挡得住 / 挡不住」的交界窗口（全量 1..dmg 太慢，且交界之外不可能出现 0 血）
+      const blk0 = E.canBlock() ? E.fightDamage(ch, true) : null;
+      const lo = Math.max(1, Math.min(blk0 ? blk0.damage : base.damage, base.damage) - 1);
+      const hi = Math.min(base.damage + 1, lo + 12);
 
-      for (let hp = 1; hp <= top + 3; hp++) {
-        // 先按开战时的状态算出 main 会用的四张卡
-        const s0 = fresh(f, stand.px, stand.py, hp);
-        const pred = E.predictOpt(ch, true);
-        if (!pred || !pred.win) continue;
-        const info = {
-          dmgBase: E.fightDamage(ch, false),
-          dmgBlock: E.canBlock() ? E.fightDamage(ch, true) : null,
-          dmgGuard: E.canGuard() ? E.fightDamage(ch, 'all') : null,
-          dmgTangle: f >= 4 ? E.tangleInfo(ch) : null,
-        };
+      for (let hp = lo; hp <= hi; hp++) {
         const tactics = [{}, { block: true }, { block: 'all' }, { tangle: true }];
         for (const t of tactics) {
+          // 每轮从干净状态读：pred / plan / fight 必须看同一份 s（否则 plan 会接着上一轮残局算）
+          fresh(f, stand.px, stand.py, hp);
+          const pred = E.predictOpt(ch, true);
+          if (!pred || !pred.win) continue;
           // 2026-12-12 修复后的口径：演出与结算都读 Engine.fightPlan
           const plan = E.fightPlan(ch, { block: t.block || (pred.blockSave ? true : false), tangle: !!t.tangle });
           const opt = { block: plan ? plan.block : false, tangle: plan ? plan.tangle : false, auto: !t.block && !!pred.blockSave };
