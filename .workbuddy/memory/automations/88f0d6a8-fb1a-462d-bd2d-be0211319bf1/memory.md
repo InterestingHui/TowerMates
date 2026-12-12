@@ -730,7 +730,7 @@
 - 新纪律（写进日志）：**凡「系统替玩家挑」的地方，判据必须是参数量，不许是枚数/场次的硬编码**。
 - 下轮：加练 **美术**；变体最久＝6 节奏（07:0x）；候选＝`ui-test` 剪影探针 / 首层「我认输」位置 / 战前卡「−12 剩 8」缺单位。
 
-## 12-12 11:0x（全力 · 单轮 ~55 分钟 · 两端已发 APK `c535c36fdd` 14.65MB / 小游戏 0.5.40 · commit b0de703 / d370d97 已推）
+## 12-12 11:0x（全力 · 单轮 ~17 分钟 · 两端已发 APK `c535c36fdd` 14.65MB / 小游戏 0.5.40 · commit b0de703 / d370d97 已推）
 - 主活 A：祭坛连点幂等。面板 260ms 才收，H5 靠 CSS `pointer-events:none` 挡，小游戏是 canvas 热区（CSS 全不生效）⇒ 连点白拿第二件/同件再叠一层。修在引擎：`pickRelic` 读自己写的 `altar_f<层>` 拒绝重复结算；`main.chooseAltar/rerollAltar` 同源前置；`chooseAltar` 挂进 `__tm`。engine-test 744→748（删守卫变异 4 红）。
 - 主活 B：`wechat/wxgame/version.json` 带 UTF-8 BOM 进了 HEAD ⇒ `code-test` 停在 JSON.parse、1587 条断言一条没跑（10:5x 写入时带 BOM，10:1x 闸门跑在它之前）。剥 BOM + 新钉；同段一条背死写法（`require(...).v`）的旧钉改判语义。code-test 1587→1589。
 - 加练 美术焦点C（动效/手感）+ 变体6 节奏（PACEGATE 14/14、首战 64s，距 70s 只剩 6s，记观察）。
