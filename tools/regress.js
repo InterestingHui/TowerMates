@@ -281,6 +281,17 @@ if (!process.argv.includes('--no-shot')) {
         const fitOk = fit === 'ok';
         if (!fitOk) failAt(false);
         console.log((fitOk ? '✓' : '✗') + ` 榜面板：回执那行整句在内、不压「关闭」（${fit || '读不到 chFit'}）`);
+        // 「赢了他」之后那句回传（2026-12-13 02:0x 加练社交）：只在高一档出现，措辞跟出口走。
+        // 两条读数一起看：漏了＝那句话没上屏（社交闭环又断在最后一格）；`SAY_LINK` ＝ 只能发码的宿主
+        // 说「链接」（假承诺，与 boardHintText 同一族）。加长后是否撑破面板也一起量。
+        const back = (/chBack=([^\s<]*)/.exec(t) || [])[1] || '';
+        const backIn = /^in/.test(back);
+        if (!backIn) failAt(false);
+        console.log((backIn ? '✓' : '✗') + ` 榜上高一档给出回传那句（${back || '读不到 chBack'}）`);
+        const fit2 = (/chFit2=([^\s<]*)/.exec(t) || [])[1] || '';
+        const fit2Ok = fit2 === 'ok';
+        if (!fit2Ok) failAt(false);
+        console.log((fit2Ok ? '✓' : '✗') + ` 榜面板：回传那句加长后仍放得下（${fit2 || '读不到 chFit2'}）`);
       }
       // 图鉴首开（2026-12-03 02:2x）：新玩家第一次点开图鉴，两块统计（构筑档案 / 决战余裕）必然都是空的。
       // 原先各占一个带标题带边框的块，320×480 上把藏品组推到 393px，而面板视口只有 213px

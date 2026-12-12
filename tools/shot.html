@@ -1148,6 +1148,27 @@
           const fit = bhR.bottom <= clR.top + 1 && clR.bottom <= pnR.bottom + 1 && pnR.bottom <= vh + 1;
           q2push('chFit=' + (fit ? 'ok' : `clip(${Math.round(bhR.bottom)}/${Math.round(clR.top)}/${Math.round(pnR.bottom)}/${vh})`));
         }
+        // 2026-12-13 02:0x 加练社交：榜上「赢了他」之后那句回传（`View.rivalNextStep`）。
+        // 前两次贴的都是更深的码（12 层 → 7 层，我 6 层），永远走 `lower` 支；这一支必须另起一位**更浅**的朋友
+        // 才现形。名字换一个才不是「已更新」（同一个人只会折叠他那行）。
+        // 三条读数：①句子里有「发给他」（漏了＝没上屏）②只能发码的宿主不许说「链接」（假承诺）
+        // ③加长后仍不撑破面板（同 chFit 的判据，量的是 iframe 自己的视口）。
+        T.pasteCode(w.Challenge.encode({
+          ending: 'plain', vow: 'none', floor: 3, level: 5, steps: 200, time: 180, seal: '', goals: 1, name: '阿七',
+        }));
+        await wait(420);
+        {
+          const bt = d.getElementById('boardHint').textContent.replace(/\s+/g, ' ').trim();
+          q2push('chBack=' + (/发给他/.test(bt) ? 'in' : 'MISS')
+            + (bt.indexOf('链接') < 0 ? '' : '/SAY_LINK')
+            + '|' + bt.slice(-24));
+          const bhR = d.getElementById('boardHint').getBoundingClientRect();
+          const clR = d.getElementById('boardClose').getBoundingClientRect();
+          const pnR = d.querySelector('.board-panel').getBoundingClientRect();
+          const vh = d.documentElement.clientHeight;
+          const fit2 = bhR.bottom <= clR.top + 1 && clR.bottom <= pnR.bottom + 1 && pnR.bottom <= vh + 1;
+          q2push('chFit2=' + (fit2 ? 'ok' : `clip(${Math.round(bhR.bottom)}/${Math.round(clR.top)}/${Math.round(pnR.bottom)}/${vh})`));
+        }
       } else if (scene === 'board') {
         await startRun();
         await wait(200);

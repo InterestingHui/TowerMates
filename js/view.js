@@ -1832,6 +1832,17 @@
       ? '把链接发给朋友，他点开就收下；收到码也一样，贴进来即可——' + tail
       : '把这串码发给朋友，他贴进名录就收下——' + tail;
   }
+  // 社交闭环的最后一格（2026-12-13 02:0x 加练·社交）：
+  // 收码这条链现在是「他的码进来 → 榜上那句『你在X——比他高 N 层』」。话到这儿断了——
+  // 玩家知道自己赢了，但没有任何一句话说下一步该干什么；而出口本来就在手边
+  // （榜面板「复制挑战码 / 复制挑战链接」、结算页「复制挑战码」），缺的只是那句提醒。
+  // 只在高一档说：落后时说「发回去」是催他把自己那张更差的牌送出去（那一格该做的明明是去追），
+  // 同层时两人都停在同一个地方，没有可追的东西——说错方向比不说更糟（同 rivalVerdict 那条注释）。
+  // 措辞按出口分叉，判据复用 `boardShareMode`：APK / 小游戏只有码，说「链接」是假承诺。
+  function rivalNextStep(verdictId, mode) {
+    if (verdictId !== 'higher') return '';
+    return mode === 'link' ? '把这个链接发给他，让他追。' : '把这串码发给他，让他追。';
+  }
   // ---------- 「和自己比」：排行榜三件套里最便宜的一件 ----------
   // 三件套＝分段位 / 周期重置 / 和自己比。周期重置已经有「今日」档（日签那一塔，`filter==='daily'`）；
   // 分段位要新档要新界面，先不动；**和自己比**不引后端、不加存货字段——手上已经有两份：
@@ -1928,7 +1939,7 @@
     hpInt, hpLeft,
     boardModel, shopModel, codexModel, marginLine, lossModel, CODEX_CHARS, drySupplyStallLine, dryWarnLines, replacedNote,
     rivalLink, shareBaseOk, withoutRival, rivalFromSearch, RIVAL_CAP, capRivals, dedupeRivals, replacedBy, personKey,
-    boardShareMode, copyLabel, boardHintText, selfCompare, prevRunToStore,
+    boardShareMode, copyLabel, boardHintText, selfCompare, prevRunToStore, rivalNextStep,
     altarModel, echoModel, eventModel, shortfallText, healPctNote,
     endScoreModel, emberDetailModel, emberDetailHtml, winBrief, deathBrief, hpLine, HP_TIGHT, briefModel, hintSweep, HINT_TTL,
     sealOf, nextSealHint, sealTarget, emberModel,

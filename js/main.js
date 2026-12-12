@@ -3103,7 +3103,12 @@
     // 这件事必须说出来，否则玩家看到层列倒退，只会以为榜算错了（或者以为两条都在）。
     // 放在榜面板这一行，不放提示条：262px 的胶囊装不下，而这一行会换行、读得完整句。
     const replaced = View.replacedNote(o.prev, rec, D.floorLabel);
-    return head + replaced + View.rivalVerdict(rec, o.mine || [], D.floorLabel).text + (o.evicted ? '（名录满，最早那条让位）' : '');
+    // 判定句与「下一步」都从这一处取：`View.rivalVerdict` 判谁更远，`View.rivalNextStep` 给动作
+    // （只在高一档给，措辞按出口分叉——理由在 view.js 那段注释）。这里只负责拼一行，不自造句子。
+    const verdict = View.rivalVerdict(rec, o.mine || [], D.floorLabel);
+    return head + replaced + verdict.text
+      + View.rivalNextStep(verdict.id, View.boardShareMode(location.href))
+      + (o.evicted ? '（名录满，最早那条让位）' : '');
   }
   // 贴码：解码 → 查重 → 以幽灵行进榜
   function pasteChallenge() {

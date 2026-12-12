@@ -6569,6 +6569,20 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
     '只能发码的宿主不许说「他点开就收下」（发过去的是一串码，点不开）');
   ok(bhLink.indexOf('点开就收下') >= 0 && bhLink.indexOf('贴进来即可') >= 0,
     '能发链接的宿主仍教「点开就收下」，并留「收到码也一样」的兜底');
+  // 12-13 02:0x 加练社交：收码这条链的最后一格——榜上说完「你比他高 N 层」就断了，
+  // 没人告诉玩家下一步该把这一局发回去。四条钉：只在高一档给 / 措辞跟出口走 / 落后与同层闭嘴。
+  {
+    const nsCode = V.rivalNextStep('higher', 'code'), nsLink = V.rivalNextStep('higher', 'link');
+    ok(nsCode.indexOf('码') >= 0 && nsCode.indexOf('链接') < 0,
+      `只能发码的宿主，回传那句只能说「码」（实测「${nsCode}」）`);
+    ok(nsLink.indexOf('链接') >= 0 && nsLink.indexOf('点开') < 0,
+      `能发链接的宿主，回传那句说「链接」（实测「${nsLink}」）`);
+    ok(V.rivalNextStep('lower', 'code') === '' && V.rivalNextStep('tie', 'code') === ''
+      && V.rivalNextStep('none', 'link') === '',
+      '落后/同层/还没通关都不给「发回去」——落后那一格该做的是去追，不是把更差的牌送出去');
+    const nsUse = (stripComments(mainSrc).match(/View\.rivalNextStep\(/g) || []).length;
+    ok(nsUse === 1, `「下一步」只有一处出口（rivalHint；实测 ${nsUse} 处——第二份实现迟早说岔）`);
+  }
   const shareUses = (mainSrc.match(/View\.(?:boardShareMode|copyLabel)\(/g) || []).length;
   ok(shareUses >= 2,
     `main.js 的按钮与说明行都走 View.boardShareMode / copyLabel（实测 ${shareUses} 处；各判一次迟早说岔）`);
