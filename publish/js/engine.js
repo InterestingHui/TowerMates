@@ -1583,13 +1583,28 @@
     if (it.type === 'key') { s.keys[it.key]++; return { type: 'pickup', msg: `拾取${it.name}`, short: '+钥匙', good: true }; }
     if (it.type === 'block') {
       const first = grantBlock();
-      if (!first) return { type: 'pickup', msg: `盾谱的残页你早就读过了`, short: '已学', good: false };
+      // 读不懂/读过了都不是「把砖拿走」：`keep` 让这一格留着，改天还能再读一遍。
+      // 2026-12-13 06:0x：与 block2 同一个病（那处更能咬人），见下面那条注释。
+      if (!first) return { type: 'pickup', msg: `盾谱的残页你早就读过了`, short: '已学', good: false, keep: true };
       return { type: 'pickup', msg: `拾取${it.name}，你学会了格挡`, short: '+🛡格挡', good: true, blockLearned: true, story: it.story || null };
     }
     if (it.type === 'block2') {
       // 后半部：以学会前半部为前提——没学过时读不透，先记住位置
-      if (!s.flags.hasBlock) return { type: 'pickup', msg: '后半部全是口诀，你连「起手」都还没学——先去找前半部', short: '读不懂', good: false };
-      if (s.flags.hasBlock2) return { type: 'pickup', msg: '后半部你已经背下来了', short: '已学', good: false };
+      // 2026-12-13 06:0x 修：这两条拒绝分支原本没有 `keep` ⇒ tryMove 照常 `setTile('.')`，
+      // 于是「没学前半部就踩上后半部」＝**这块砖当场被抹平**，一局之内 42% 格挡、卸伤转经验、
+      // 结算签名彩蛋全部永久不可得，而屏幕上只留一句「你连起手都还没学」。读不懂不是拿走。
+      if (!s.flags.hasBlock) {
+        const frontAt = D.floors.findIndex((f) => (f.map || []).some((row) => String(row).indexOf('j') >= 0));
+        const where = frontAt >= 0 ? D.floorLabel(frontAt + 1) : null;
+        return {
+          type: 'pickup',
+          msg: `后半部全是口诀，你连「起手」都还没学——${where ? `先回${where}找前半部` : '先去找前半部'}，这块留在这儿`,
+          short: '读不懂',
+          good: false,
+          keep: true,
+        };
+      }
+      if (s.flags.hasBlock2) return { type: 'pickup', msg: '后半部你已经背下来了', short: '已学', good: false, keep: true };
       s.flags.hasBlock2 = true;
       save();
       return { type: 'pickup', msg: `拾取${it.name}：格挡承伤降到 42%，卸掉的伤三成化为经验`, short: '+🛡后半', good: true, blockLearned2: true, story: it.story || null };

@@ -565,6 +565,33 @@ if (global.STORY) {
   });
 }
 
+// ---------- 道具落点：能捡的东西，图上得真有一块砖 ----------
+// 2026-12-13 06:0x：`J`（工匠手记）与 `v`（盾谱·后半）在 12-12 之前**不在任何楼层的 map 里**，
+// 而「它们存不存在」一路绿灯——因为判据量的是「`flags.journal` 有没有人写」，
+// 唯一写口又是 `pickup()` 的泛化派发（`type:'story'` 分支）⇒ 砖不存在照样算「有主」。
+// 直接后果：真结局二选一面板与「第六个名字」一次也没出现过，挂了两周。
+// 这里的判据换成分母：**对 `D.items` 的每一个键，数它在全部楼层 map 里出现几次**。
+// 例外只留白名单，且必须写清「为什么留着」——别用「这个类型不重要」把一整类放过。
+const ITEM_SPARE = new Map([
+  ['c', '魂晶（both +2）：设计成备用砖（tools/forge.js 的 secretItem 默认取它），刻意不上图'],
+]);
+const tileUse = {};
+D.floors.forEach((f) => (f.map || []).forEach((row) => {
+  for (const ch of String(row)) tileUse[ch] = (tileUse[ch] || 0) + 1;
+}));
+{
+  let live = 0;
+  const spare = [];
+  Object.keys(D.items).forEach((ch) => {
+    if (tileUse[ch]) { live += 1; return; }
+    if (ITEM_SPARE.has(ch)) { spare.push(ch); return; }
+    err(`道具 ${ch}（${D.items[ch].name}）在任何楼层的 map 里都不存在——玩家永远捡不到（砖不在图上＝这件东西是死的）`);
+  });
+  console.log(`✓ 道具落点：${live} 件上图${spare.length ? `，备用砖 ${spare.length} 件（${spare.join('、')}）` : ''}`);
+  // 反向那条（图例里列着、items 里没定义）不在这儿做：`D.LEGEND` 是**全字符图例**，
+  // 怪物、门、楼梯都在里面，跟「能不能捡」不是一个面。要查得先有一份真正的瓦片字典。
+}
+
 // ---------- 叙事可达性：写好的每一段都得有人播 ----------
 // 2026-11-24：此前只有「引用的键必须存在」这半边（拼错键名 → playStory 静默跳过），
 // 反过来的那半边没人管——`floorTips` 的 13 段环境叙事在 story.js 里躺了很久，

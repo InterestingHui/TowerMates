@@ -3445,6 +3445,17 @@ ok(mainSrc.indexOf("searchParams.set('rival'") < 0, 'main.js 不许自己拼链�
   const chars = [...new Set(corridor.map.join('').replace(/[.#]/g, '').split(''))].sort().join('');
   ok(chars === '`nu' && corridor.tip !== tips[0],
     `第 40 层是一条只有一只怪的直走廊（除楼梯外只有 \` 一种砖：实测「${chars}」），入场卡必须与 37 层那句不同`);
+  // 2026-12-13 06:0x：这句里的两个数必须与引擎同源。原话「从一半压到四成」，
+  // 而 BLOCK_BASE/BLOCK_BASE2 是 0.55/0.42，格挡卡与图鉴都写 55% / 42% ⇒ 玩家会以为面板错了。
+  // 判据不钉字面（「五成半」怎么念随人写），只钉「这两个土说法换回小数 == 引擎的两个常数」。
+  const CN = { 一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9, 半: 5 };
+  const asTenths = (s) => CN[s[0]] * 10 + (s[1] ? CN[s[1]] : 0);   // 「五成半」→55，「四成二」→42
+  const nums = [...String(tips[0]).matchAll(/([一二三四五六七八九])成(半|[一二三四五六七八九])?/g)].map((m) => asTenths([m[1], m[2] || '']));
+  const eng = rfs.readFileSync(p.join(__dirname, '..', 'js', 'engine.js'), 'utf8');
+  const base = parseFloat((eng.match(/const BLOCK_BASE = ([\d.]+)/) || [])[1]);
+  const base2 = parseFloat((eng.match(/const BLOCK_BASE2 = ([\d.]+)/) || [])[1]);
+  ok(nums.length === 2 && nums[0] === Math.round(base * 100) && nums[1] === Math.round(base2 * 100),
+    `入场卡里的格挡数字与引擎同源（卡里 ${nums.join('/')} 成，引擎 ${Math.round(base * 100)}/${Math.round(base2 * 100)}）`);
 }
 
 // 路遇选项小字的宽度适配（2026-12-11 23:0x）

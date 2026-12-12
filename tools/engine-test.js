@@ -26,6 +26,9 @@ const step = (dx, dy) => E.tryMove(dx, dy);
 // 断言锚的是具体坐标（第 2 层的盾谱、第 9 层的钱袋、锁芯的 v……），
 // 46 层新地图里这些位置全变了。引擎行为不随地图变，所以这里换世界、不换断言。
 // 设 TM_NEW_MAP=1 可跳过夹具，用新地图跑（此时只有不依赖坐标的断言会过）。
+// 2026-12-13 06:0x：另存一份**现役 46 层**的快照——「砖还在不在图上 / 走上去给不给」这类事
+// 只能量现役地图（22 层老图里根本没有 J / v，而那正是它们失踪两周没人发现的原因）。
+const REAL_FLOORS = D.floors.slice();
 if (process.env.TM_NEW_MAP !== '1') {
   const legacy = require('./fixtures-legacy-world.js');
   D.floors.length = 0; legacy.floors.forEach((f) => D.floors.push(f));
@@ -1319,6 +1322,66 @@ s.won = false; s.flags.journal = true;
 step(0, 1);
 ev = step(0, -1);
 ok(ev.type === 'princess' && ev.hasJournal === true, '有手记 → 真结局分支');
+
+// ---------- 12b. 剧情砖落点：走上去才算拿到 ----------
+// §12 手写 `s.flags.journal = true` 自己造前提 ⇒ 闸门永远绿，而 12-12 之前 `J` / `v`
+// 两块砖**不在任何楼层**（真结局面板一次也没出现过，挂了两周）。这里的判据换成
+// 「从邻格踩上去」，世界取上面那份现役 46 层快照。
+{
+  const at = (ch) => {
+    for (let f = 0; f < REAL_FLOORS.length; f++) {
+      const hit = scan(REAL_FLOORS[f].map, (c) => c === ch);
+      if (hit) return { floor: f, x: hit.x, y: hit.y };
+    }
+    return null;
+  };
+  const jTile = at('J');
+  const vTile = at('v');
+  ok(!!jTile, '工匠手记 J 至少出现在一层地图上（砖不在图上＝这件东西是死的）');
+  ok(!!vTile, '盾谱·后半 v 至少出现在一层地图上');
+  const keepWorld = D.floors.slice();
+  D.floors.length = 0; REAL_FLOORS.forEach((f) => D.floors.push(f));
+  try {
+    if (jTile) {
+      E.newGame(null, { tower: 'main' });
+      s = E.state();
+      s.floor = jTile.floor;
+      s.hp = 600; s.atk = 400; s.def = 300;   // 守砖的那只怪要真打得死，但别写成白送
+      // 砖上边隔着守砖的怪时，先站远一格；中间是空地就贴着站
+      const gap = D.monsters[REAL_FLOORS[jTile.floor].map[jTile.y - 1][jTile.x]] ? 2 : 1;
+      s.x = jTile.x; s.y = jTile.y - gap;
+      ok(E.tile(jTile.x, jTile.y) === 'J', '手记砖就在它该在的那一格');
+      if (gap === 2) {
+        ok(step(0, 1).type === 'battle', '手记前面挡着一只怪（不是白送的砖）');
+        E.fight(0, 1);
+      }
+      const pick = step(0, 1);
+      ok(pick.type === 'story' && pick.story === 'journal', '踩上手记触发手记那段剧情');
+      ok(s.flags.journal === true, '踩上手记之后 flags.journal 真的立起来了');
+      ok(E.tile(jTile.x, jTile.y) === '.', '手记拿走之后那一格空出来');
+    }
+    if (vTile) {
+      E.newGame(null, { tower: 'main' });
+      s = E.state();
+      s.floor = vTile.floor; s.x = vTile.x - 1; s.y = vTile.y;
+      s.hp = 600; s.atk = 300; s.def = 200;
+      // 没学前半部就读后半部：读不懂，但砖必须留在原地（2026-12-13 06:0x 修的那条）
+      const miss = step(1, 0);
+      ok(miss.type === 'pickup' && miss.good === false, '没学前半部：读不懂');
+      ok(E.tile(vTile.x, vTile.y) === 'v', '读不懂不会把砖抹掉（一局之内 42% 格挡还拿得到）');
+      ok(s.flags.hasBlock2 !== true, '读不懂不置 hasBlock2');
+      ok(/前半部/.test(miss.msg) && /留在这儿/.test(miss.msg), '那句回执说清「先去哪找 + 这块留着」');
+      step(-1, 0);
+      s.flags.hasBlock = true;
+      const got = step(1, 0);
+      ok(got.type === 'pickup' && got.good === true && s.flags.hasBlock2 === true, '学会前半部后再踩：拿到后半部');
+      ok(got.msg.indexOf('42%') >= 0, '回执报的是真数字 42%（与 BLOCK_BASE2 同源）');
+      ok(Math.abs(E.BLOCK_BASE2 - 0.42) < 1e-9, 'BLOCK_BASE2 仍是 0.42');
+    }
+  } finally {
+    D.floors.length = 0; keepWorld.forEach((f) => D.floors.push(f));
+  }
+}
 
 // ---------- 13. 窥探之镜一次购买 ----------
 s.gold = 250;
