@@ -1046,15 +1046,27 @@ function wrapBalanced(ctx, text, maxW, maxLines) {
 }
 
 function wrapText(ctx, text, maxW, maxLines) {
+  const src = String(text);
   const out = [];
   let line = '';
-  for (const ch of String(text)) {
+  let cutAt = -1;                       // 被 maxLines 叫停时，剩下的那截从这里开始
+  for (let i = 0; i < src.length; i++) {
+    const ch = src[i];
     if (ch === '\n') { out.push(line); line = ''; continue; }
     const t = line + ch;
     if (ctx.measureText(t).width > maxW && line) { out.push(line); line = ch; } else line = t;
-    if (maxLines && out.length >= maxLines) return out;
+    if (maxLines && out.length >= maxLines) { cutAt = i + 1; break; }
   }
-  if (line) out.push(line);
+  const rest = line + (cutAt >= 0 ? src.slice(cutAt) : '');
+  if (line && cutAt < 0) out.push(line);
+  // 到 maxLines 上限时**不再静默吞字**（2026-12-13）：以前多出来的字直接消失，
+  // 玩家读到的是半句而看不出被截过（`textfit.pickNote` 早改了，这条是同一族的漏网）。
+  // 末行补「…」——补不下就一个字一个字往回退，宁可少一个字的正文也不越出 maxW。
+  if (cutAt >= 0 && out.length && /\S/.test(rest)) {
+    let last = out[out.length - 1];
+    while (last.length && ctx.measureText(last + '…').width > maxW) last = last.slice(0, -1);
+    out[out.length - 1] = last + '…';
+  }
   return out;
 }
 

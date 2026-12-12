@@ -3479,6 +3479,39 @@ ok(mainSrc.indexOf("searchParams.set('rival'") < 0, 'main.js 不许自己拼链�
     '小游戏画的那行小字走 pickNote，不再用定长截断');
 }
 
+// 小游戏折行到 maxLines 不许静默吞字（2026-12-13）：`wrapText` 是画布上所有长文案的折行器，
+// 以前第 maxLines+1 行起的字直接消失、玩家读到半句而看不出被截（同一族里 `pickNote` 早已补「…」）。
+// 判据从源码里取出函数本体，喂一个字宽表跑——函数本身依赖 canvas，但在 Node 里喂桩就能测行为。
+{
+  const fsx = require('fs');
+  const pth = require('path');
+  const srcME = fsx.readFileSync(pth.join(__dirname, '..', 'wechat', 'wxgame', 'src', 'main-entry.js'), 'utf8');
+  const mFn = srcME.match(/^function wrapText\(ctx, text, maxW, maxLines\) \{[\s\S]*?\n\}/m);
+  ok(!!mFn, '源码里找得到 wrapText 本体（折行器只有这一份，别另写第二份）');
+  let wrapText = null;
+  if (mFn) wrapText = new Function(mFn[0] + '\nreturn wrapText;')();
+  // 字宽桩：每个字符 10px（与 12px 中文字宽同量级，够判这几条）
+  const ctxStub = { measureText: (t) => ({ width: [...String(t)].length * 10 }) };
+  if (wrapText) {
+    const one = wrapText(ctxStub, '短短一句', 1000, 3);
+    ok(one.length === 1 && one[0] === '短短一句',
+      `放得下的短句不添油加醋（实得「${one.join('|')}」）`);
+    const cut = wrapText(ctxStub, '一二三四五六七八九十一二三四五六七八九十', 50, 2);
+    ok(cut.length === 2 && cut[1].slice(-1) === '…',
+      `撞到 maxLines 上限时末行补省略号（实得「${cut.join('|')}」）`);
+    ok(cut.every((ln) => ctxStub.measureText(ln).width <= 50),
+      '补了省略号也不许越出可用宽度（宁可少一个字）');
+    const exact = wrapText(ctxStub, '一二三四五', 50, 2);
+    ok(exact.length === 1 && exact[0].slice(-1) !== '…',
+      '正好放得下（没被叫停）时不许出现省略号');
+    const blank = wrapText(ctxStub, '一二三四五\n\n', 50, 2);
+    ok(blank.join('').indexOf('…') < 0,
+      '被叫停后剩下的是空白时不算吞字（不补省略号）');
+    ok(srcME.indexOf("if (maxLines && out.length >= maxLines) return out;") < 0,
+      '旧的「撞上限直接 return」静默路径已撤（撤了它省略号才有机会补上）');
+  }
+}
+
 // 动效契约（2026-11-25 加练 美术 焦点C）：21 个浮层与图鉴详情条都有进场，只有结算页两块是硬切。
 // 浏览器侧的 motion-check 逐元素量；这里补一条**不依赖 Chrome** 的源码契约，
 // 顺带把「循环动效必须被 prefers-reduced-motion 豁免」也静态钉住（那条探针要开浏览器，静态这条永远跑）。
