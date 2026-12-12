@@ -1166,6 +1166,12 @@
             { name: '阿辽', floor: 46, level: 20, steps: 700, time: 1230, seal: 'clear', goals: 14, vow: 'none', margin: 'A', ending: 'plain', code: 'SHOTFIXTURE' },
           ]));
         } catch (e) {}
+        // 「和自己比」那一行（2026-12-13）：最近一局 20 层、上一局 14 层 ⇒ 措辞必须是「深 6 层」。
+        // 两份都**不带刻度戳**（无戳按本版当，正是存量口径）；带错戳会让它被迁走、层差跟着变。
+        try {
+          localStorage.setItem('towermates_lastrun', JSON.stringify({ floor: 20, steps: 480, time: 700, level: 24, vow: 'none', seal: '', goals: 0, margin: '', daily: '', ending: '' }));
+          localStorage.setItem('towermates_prevrun', JSON.stringify({ floor: 14, steps: 520, time: 900, level: 18, vow: 'none', seal: '', goals: 0, margin: '', daily: '', ending: '' }));
+        } catch (e) {}
         T.openBoard();
         await wait(400);
         // 脚注验证写进外层 #err（dump-dom 不展开 iframe 内部 DOM）
@@ -1252,6 +1258,18 @@
             q2push('taptip=' + (okTap ? 'in' : 'MISS') + ' grade=' + (okGrade ? 'in' : 'MISS')
               + ' clamp=' + (clipOk ? 1 : 0) + ' endtip=' + (badEnd === 0 ? 'in' : badEnd + 'bad')
               + ' t=' + got.slice(0, 16));
+          }
+          // 「和自己比」（2026-12-13）：这一行必须真的上屏、措辞按层差现算、且不压住下面那颗「关闭」。
+          // 字面「比上一局深 6 层」是上面那份 20/14 存货算出来的；改措辞会红——有意（它是玩家读到的话）。
+          {
+            const se = d.getElementById('boardSelf');
+            const st2 = se ? String(se.textContent || '').replace(/\s+/g, ' ').trim() : '';
+            const vis = !!se && !se.hidden;
+            const seR = se ? se.getBoundingClientRect() : null;
+            const clR2 = d.getElementById('boardClose').getBoundingClientRect();
+            const fit2 = !!seR && seR.height > 0 && seR.bottom <= clR2.top + 1;
+            q2push('bself=' + ((st2 === '比上一局深 6 层' && vis && fit2) ? 'in'
+              : 'MISS|' + st2 + '|vis' + (vis ? 1 : 0) + '|fit' + (fit2 ? 1 : 0)));
           }
         }
       } else if (scene === 'codex') {

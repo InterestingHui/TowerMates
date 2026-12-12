@@ -2826,9 +2826,14 @@
   // 存的形状与 `decodeChallenge` 解出来的记录逐字段对齐（含 ending 的 'true'/'plain' 与塔印的空串），
   // 否则 `View.sameRun` 逐字段比会永远差一位——比不上的守卫等于没写。
   const LAST_RUN_KEY = 'towermates_lastrun';
+  // 上一局（2026-12-13）：榜面板那句「比上一局深 N 层」要的**第二份**记录就是这一格。
+  // 12-12 23:0x 记账时留着一条前置决策「手上只有最近一局与名录最好局，'上一局'没有存货，先定语义」——
+  // 语义定了：**不新增「上一局」这个概念，只是在覆盖最近一局之前把旧那份挪过来**。
+  // 也就是说「上一局」永远等于「你上一次打完的那局」，与「最近一局」同形（同一份字段、同一个刻度戳）。
+  const PREV_RUN_KEY = 'towermates_prevrun';
   function saveLastRun(sum) {
     try {
-      localStorage.setItem(LAST_RUN_KEY, JSON.stringify({
+      const record = {
         // 刻度戳（2026-12-12 18:0x）：与 `saveBoard` 同一条规矩——没戳的记录换刻度时无从识别。
         // 这份此前漏了，直到转发出口开始拿它编层号才暴露（见 `myCodeRun` 那段注释）。
         fs: View.FLOOR_SCALE,
@@ -2846,8 +2851,25 @@
         // 码里 `END_CODE` 把 null 编成 'd'、解回来是空串；这里必须同形，否则「自己那一局」在
         // `sameRun` 里差一位，贴自己的码会被当成朋友（榜上多一行）。
         ending: window.Challenge.recordEnd(sum.ending),
-      }));
+      };
+      // 顺序不能反：先挪上一局，再覆盖最近一局（反了就把这一局自己写成上一局）。
+      // 挪不挪由 `View.prevRunToStore` 判（同一次结算写两遍不许挪）。
+      const before = loadLastRun()[0];
+      const prev = View.prevRunToStore(before, record);
+      if (prev) localStorage.setItem(PREV_RUN_KEY, JSON.stringify(prev));
+      localStorage.setItem(LAST_RUN_KEY, JSON.stringify(record));
     } catch (e) {}
+  }
+  function loadPrevRun() {
+    try {
+      const r = JSON.parse(localStorage.getItem(PREV_RUN_KEY) || 'null');
+      return r && typeof r === 'object' ? [r] : [];
+    } catch (e) { return []; }
+  }
+  // 「最近一局」的刻度迁移只有这一处（编进码的 `myCodeRun` 与榜面板的「和自己比」都走它，
+  // 别在第二个出口重写一遍「有戳且不是这一版」——那条判断写反一次就是全体 +17 层）。
+  function migrateRun(rec) {
+    return (rec && rec.fs && rec.fs !== View.FLOOR_SCALE) ? View.migrateFloorRecs([rec])[0] : rec;
   }
   function loadLastRun() {
     try {
@@ -2873,7 +2895,7 @@
     // 而本轮新开的转发出口正是第一个拿它去编码的地方（22 刻度的 13 层会被当成 46 刻度的 13 层）。
     // 现在写侧带戳；读侧只在「有戳且不是这一版」时迁——无戳的存量按这一版当：
     // 12-08 换 46 层至今写下的都是这一版，一律迁反而会让它们全体 +17。
-    return (last.fs && last.fs !== View.FLOOR_SCALE) ? View.migrateFloorRecs([last])[0] : last;
+    return migrateRun(last);
   }
   const fmtTime = View.fmtTime;
   const endName = View.endName;
@@ -3026,6 +3048,15 @@
     const codeRun = myCodeRun();
     if (nameRow) nameRow.hidden = !codeRun;
     if (nameEl && document.activeElement !== nameEl) nameEl.value = Meta.name;
+    // 「和自己比」（2026-12-13 上屏）：这一局＝最近一局，上一局＝写新一局时挪过去的那份；
+    // 两份都可能是老刻度，都过 `migrateRun`。第一局/上一局没走出去时整行不出（`hidden`），
+    // 空着比「比上一局深 0 层」体面——同一个判据在 `View.selfCompare`，这里不另写一句。
+    const selfEl = $('boardSelf');
+    if (selfEl) {
+      const selfLine = View.selfCompare(migrateRun(loadLastRun()[0]), migrateRun(loadPrevRun()[0]));
+      selfEl.textContent = selfLine;
+      selfEl.hidden = !selfLine;
+    }
     const codeEl = $('myCode');
     codeEl.textContent = codeRun ? encodeChallenge(codeRun) : '—— 通关后生成 ——';
     // 标签跟着码的来源改口：写「我的挑战码」而底下是倒在半路那一局，玩家会以为这串码代表最好成绩

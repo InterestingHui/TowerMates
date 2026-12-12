@@ -5859,9 +5859,15 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
   ok(/fs:\s*View\.FLOOR_SCALE/.test(lr),
     'saveLastRun 盖刻度戳（与 saveBoard 同一条规矩：没戳的记录换刻度时无从识别）');
   const mc = (m.match(/function myCodeRun\(\)[\s\S]*?\n  \}/) || [''])[0];
-  ok(/last\.fs\s*&&\s*last\.fs\s*!==\s*View\.FLOOR_SCALE/.test(mc)
-    && /View\.migrateFloorRecs\(\[last\]\)/.test(mc),
-    'myCodeRun 只迁「有戳且不是这一版」的最近一局（无戳的存量不许一律 +17）');
+  // 2026-12-13：那条判断收进 `migrateRun(rec)` 一处（`myCodeRun` 与榜面板的「和自己比」共用），
+  // 所以这条钉从「某一行怎么写」改成「走那道哨兵 + 哨兵里的判据没被写反」——
+  // 钉实现形式的话，把两处并成一处反而假红（这一轮真踩了一次）。
+  const mr = (m.match(/function migrateRun\(rec\)[\s\S]*?\n  \}/) || [''])[0];
+  ok(/migrateRun\(last\)/.test(mc),
+    'myCodeRun 走 migrateRun（刻度迁移只许一处：第二个出口不许重写「有戳且不是这一版」）');
+  ok(/rec\.fs\s*&&\s*rec\.fs\s*!==\s*View\.FLOOR_SCALE/.test(mr)
+    && /View\.migrateFloorRecs\(\[rec\]\)/.test(mr),
+    'migrateRun 只迁「有戳且不是这一版」（无戳的存量不许一律 +17）');
 }
 
 // ── 死亡页的「血线」（2026-12-02 12:2x，结 07:01 变体 1 诊断留的缺口）──
@@ -6577,6 +6583,22 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
   ok(V.selfCompare({ floor: 9 }, null) === '' && V.selfCompare({ floor: 9 }, { floor: 0 }) === ''
     && V.selfCompare(null, { floor: 3 }) === '',
     '第一局/没有读数一律闭嘴（把「第一次玩」说成退步最刺人）');
+  // 12-13 00:0x：「上一局」的存货判据（`View.prevRunToStore`）。12-12 23:0x 记的前置决策
+  // 「'上一局'没有存货」在这一轮落成「写新一局之前把旧那份挪过去」，边界只有一条：
+  // 同一次结算写两遍时两份逐字段相等，挪过去就把「上一局」写成「这一局」。
+  const pr1 = { fs: 46, floor: 20, steps: 300, time: 900 };
+  ok(V.prevRunToStore(pr1, { floor: 26, steps: 210, time: 800 }) === pr1,
+    '真换了一局：旧那份原样交出去（不复制、不改写，刻度戳跟着走）');
+  ok(V.prevRunToStore(pr1, { floor: 20, steps: 300, time: 900 }) === null,
+    '同一份结算写两遍：不许挪（挪了「上一局」＝「这一局」，榜上永远同一层）');
+  ok(V.prevRunToStore(null, { floor: 3 }) === null && V.prevRunToStore(pr1, null) === null,
+    '没有前一份 / 没有新记录一律不挪（第一局的 prevrun 保持空着）');
+  ok(/View\.prevRunToStore\(/.test(mainSrc),
+    'main.js 的写侧走 View.prevRunToStore（判据只许一处，别在存档里另写一份「相等就不挪」）');
+  ok(/PREV_RUN_KEY/.test(mainSrc) && /loadPrevRun\(\)/.test(mainSrc),
+    '上一局单独一格（towermates_prevrun），读侧有 loadPrevRun');
+  ok(/boardSelf/.test(mainSrc) && /boardSelf/.test(require('fs').readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8')),
+    '「和自己比」那行在 H5 有落点（index.html 的 #boardSelf 与 main.js 的写口成对）');
 }
 
 // 12-11 19:0x：叙事里「一次 +N 攻」是玩家换算「还差几点＝买几次＝多少金」的**乘数** ⇒ 必须从货架现算。

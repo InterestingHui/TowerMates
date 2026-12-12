@@ -117,6 +117,7 @@ module.exports = [
   "wxBoard",
   "boardTabs",
   "boardList",
+  "boardSelf",
   "myNameRow",
   "myName",
   "myCodeLabel",

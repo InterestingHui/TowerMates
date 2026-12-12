@@ -1850,6 +1850,17 @@
     return '和上一局停在同一层';
   }
   const isFiniteNumLocal = (v) => typeof v === 'number' && isFinite(v);
+  // 「上一局」的存货只回答一件事（2026-12-13）：最近一局被**新的一局**覆盖时，旧那份要不要挪进
+  // `towermates_prevrun`。判据放这里（纯函数）是因为它只有一条容易写反的边界——同一次结算被写两遍
+  // （连点确认 / 重入）时两份逐字段相等，挪过去就等于把「上一局」写成「这一局」，榜上从此永远
+  // 「和上一局停在同一层」。只有真换了一局才返回旧记录（原样，不复制不改写），否则 null。
+  // 不算「新一局」的字段：`vow`（中途改誓约不是新局）、`ending`（同一局换个说法）。
+  function prevRunToStore(existing, incoming) {
+    if (!existing || typeof existing !== 'object') return null;
+    if (!incoming || typeof incoming !== 'object') return null;
+    const same = (k) => existing[k] === incoming[k];
+    return ['floor', 'steps', 'time'].every(same) ? null : existing;
+  }
 
   // ---------- 朋友名录：上限与「挤掉谁」 ----------
   // 名录只留 12 条。这条上限原先在**两个写者**里各写了一遍（main.js 贴码 / wxwire.js 微信好友榜），
@@ -1917,7 +1928,7 @@
     hpInt, hpLeft,
     boardModel, shopModel, codexModel, marginLine, lossModel, CODEX_CHARS, drySupplyStallLine, dryWarnLines, replacedNote,
     rivalLink, shareBaseOk, withoutRival, rivalFromSearch, RIVAL_CAP, capRivals, dedupeRivals, replacedBy, personKey,
-    boardShareMode, copyLabel, boardHintText, selfCompare,
+    boardShareMode, copyLabel, boardHintText, selfCompare, prevRunToStore,
     altarModel, echoModel, eventModel, shortfallText, healPctNote,
     endScoreModel, emberDetailModel, emberDetailHtml, winBrief, deathBrief, hpLine, HP_TIGHT, briefModel, hintSweep, HINT_TTL,
     sealOf, nextSealHint, sealTarget, emberModel,

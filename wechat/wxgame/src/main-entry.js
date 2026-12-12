@@ -1972,6 +1972,21 @@ function paintBoardScreen(ctx, w, h) {
     y += 56;
   }
 
+  // 「和自己比」（2026-12-13）：H5 把这句挂在榜下面那行小字（`#boardSelf`）；画布没有 DOM 流，
+  // 只能读文本再自己量宽截断（320 档内宽 292px，最长一句「比上一局浅 6 层 · 上一局到第 32 层」20 字，
+  // 11px 下正好压线）。没有这句（第一局）就整行不画——与 H5 的 `hidden` 同一个判据来源。
+  const selfTxt = textOf('boardSelf');
+  if (selfTxt) {
+    ctx.font = '11px sans-serif';
+    ctx.fillStyle = '#e8c46a';
+    let st = selfTxt;
+    const stMax = bw - 28;
+    while (ctx.measureText(st).width > stMax && st.length > 4) st = st.slice(0, -1);
+    if (st !== selfTxt) st = st.slice(0, -1) + '…';
+    ctx.fillText(st, bx + 14, y + 2);
+    y += 18;
+  }
+
   const ah = Math.min(300, bottom - 58 - y);
   if (ah > 80) {
     ctx.fillStyle = 'rgba(255,255,255,0.03)';

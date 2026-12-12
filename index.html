@@ -7,7 +7,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="build" content="9927bf51a0">
+<meta name="build" content="9cae409feb">
 <title>再生魔塔 · TowerMates</title>
 <!-- 稳定链接自更新 v2（2026-12-03 重写）。
      病根：服务器不给 Cache-Control，手机浏览器（尤其微信内置 webview）按启发式规则
@@ -100,7 +100,7 @@
 <meta property="og:image:height" content="1200">
 <meta property="og:url" content="https://towermates.app.workbuddy.host/?sharecode=U7XMLC2NKJ">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="css/style.css?v=9927bf51a0">
+<link rel="stylesheet" href="css/style.css?v=9cae409feb">
 <script>
 // 首屏就绪态的兜底（2026-12-11 反馈审计）：`booting` 正常由 main.js 的 boot() 摘掉。
 // 脚本报错 / 资源缺失时按钮会永久停在 pending（灰 + 不可点）——8 秒后无条件解除：
@@ -225,8 +225,8 @@ setTimeout(function () { try { document.body.classList.remove('booting'); } catc
     <div class="ts-photo">
       <!-- 竖屏与桌面是同一张画的两套构图：宽屏用 16:9 那张，塔才不会顶到天花板 -->
       <picture>
-        <source media="(min-width: 700px)" srcset="assets/title/one-ember-wide.jpg?v=9927bf51a0">
-        <img src="assets/title/one-ember.jpg?v=9927bf51a0" alt="" decoding="async" fetchpriority="high">
+        <source media="(min-width: 700px)" srcset="assets/title/one-ember-wide.jpg?v=9cae409feb">
+        <img src="assets/title/one-ember.jpg?v=9cae409feb" alt="" decoding="async" fetchpriority="high">
       </picture>
     </div>
     <div class="ts-vignette"></div>
@@ -414,6 +414,9 @@ setTimeout(function () { try { document.body.classList.remove('booting'); } catc
     </div>
     <div class="board-tabs" id="boardTabs"></div>
     <div class="board-list" id="boardList"></div>
+    <!-- 「和自己比」（2026-12-13）：这一局比上一局深了还是浅了。第一局或上一局没走出去时整行不出，
+         所以它默认带着 hidden —— 空行比「比上一局深 0 层」体面。 -->
+    <p class="bd-self" id="boardSelf" hidden></p>
     <div class="code-row" id="myNameRow" hidden>
       <span class="code-label">落款</span>
       <input class="code-input" id="myName" maxlength="8" placeholder="名字（可不填）" autocomplete="off">
@@ -793,26 +796,26 @@ setTimeout(function () { try { document.body.classList.remove('booting'); } catc
 
 </div>
 
-<script src="js/data.js?v=9927bf51a0"></script>
-<script src="js/score.js?v=9927bf51a0"></script>
-<script src="js/vow-icons.js?v=9927bf51a0"></script>
-<script src="js/story.js?v=9927bf51a0"></script>
-<script src="js/portraits.js?v=9927bf51a0"></script>
-<script src="js/backdrops.js?v=9927bf51a0"></script>
-<script src="js/scenes.js?v=9927bf51a0"></script>
-<script src="js/achievements.js?v=9927bf51a0"></script>
-<script src="js/daily.js?v=9927bf51a0"></script>
-<script src="js/view.js?v=9927bf51a0"></script>
-<script src="js/engine.js?v=9927bf51a0"></script>
-<script src="js/render.js?v=9927bf51a0"></script>
-<script src="js/devgate.js?v=9927bf51a0"></script>
-<script src="js/ads.js?v=9927bf51a0"></script>
-<script src="js/main.js?v=9927bf51a0"></script>
-<script src="js/title.js?v=9927bf51a0"></script>
-<script src="js/challenge.js?v=9927bf51a0"></script>
-<script src="js/wxbridge.js?v=9927bf51a0"></script>
-<script src="js/touch.js?v=9927bf51a0"></script>
-<script src="js/gate-forth.js?v=9927bf51a0"></script>
-<script src="js/wxwire.js?v=9927bf51a0"></script>
+<script src="js/data.js?v=9cae409feb"></script>
+<script src="js/score.js?v=9cae409feb"></script>
+<script src="js/vow-icons.js?v=9cae409feb"></script>
+<script src="js/story.js?v=9cae409feb"></script>
+<script src="js/portraits.js?v=9cae409feb"></script>
+<script src="js/backdrops.js?v=9cae409feb"></script>
+<script src="js/scenes.js?v=9cae409feb"></script>
+<script src="js/achievements.js?v=9cae409feb"></script>
+<script src="js/daily.js?v=9cae409feb"></script>
+<script src="js/view.js?v=9cae409feb"></script>
+<script src="js/engine.js?v=9cae409feb"></script>
+<script src="js/render.js?v=9cae409feb"></script>
+<script src="js/devgate.js?v=9cae409feb"></script>
+<script src="js/ads.js?v=9cae409feb"></script>
+<script src="js/main.js?v=9cae409feb"></script>
+<script src="js/title.js?v=9cae409feb"></script>
+<script src="js/challenge.js?v=9cae409feb"></script>
+<script src="js/wxbridge.js?v=9cae409feb"></script>
+<script src="js/touch.js?v=9cae409feb"></script>
+<script src="js/gate-forth.js?v=9cae409feb"></script>
+<script src="js/wxwire.js?v=9cae409feb"></script>
 </body>
 </html>
