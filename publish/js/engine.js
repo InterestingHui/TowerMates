@@ -2418,6 +2418,10 @@
   function pickRelic(id) {
     if (!s) return { type: 'refuse', msg: '没有进行游戏' };
     if (!D.relics[id]) return { type: 'refuse', msg: '没有这件东西' };
+    // 一次祭坛只结算一次（2026-12-12）：这一层的 X 拿走就变 '.'，同一层不该再给第二件。
+    // 判据用引擎自己的「这层祭坛已结算」标记（本函数与空祭坛都会写），不靠 UI 的 260ms 收起动画，
+    // 也不靠 CSS 的 pointer-events —— 小游戏是 canvas 热区、CSS 不生效，连点会白拿一件。
+    if (s.flags['altar_f' + s.floor]) return { type: 'refuse', msg: '这一堆已经拿过了' };
     const r = D.relics[id];
     if (hasRelic(id) && !r.stack) return { type: 'refuse', msg: '已经拿了' };
     // 叠满就拒绝：祭坛不会把它摆上来，但广告重抽/手写调用不该能绕过封顶白拿一件

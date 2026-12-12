@@ -9259,6 +9259,7 @@
         function pickRelic(id) {
           if (!s) return { type: "refuse", msg: "\u6CA1\u6709\u8FDB\u884C\u6E38\u620F" };
           if (!D.relics[id]) return { type: "refuse", msg: "\u6CA1\u6709\u8FD9\u4EF6\u4E1C\u897F" };
+          if (s.flags["altar_f" + s.floor]) return { type: "refuse", msg: "\u8FD9\u4E00\u5806\u5DF2\u7ECF\u62FF\u8FC7\u4E86" };
           const r = D.relics[id];
           if (hasRelic(id) && !r.stack) return { type: "refuse", msg: "\u5DF2\u7ECF\u62FF\u4E86" };
           if (relicFull(id)) return { type: "refuse", msg: `\u300C${r.name}\u300D\u5DF2\u7ECF\u53E0\u6EE1\uFF08${D.relicLayerMax(id)} \u5C42\uFF09` };
@@ -17837,6 +17838,7 @@
         function rerollAltar() {
           if (!curAltar) return;
           const s = Engine2.state();
+          if (s.flags["altar_f" + s.floor]) return;
           const old = new Set(curAltar.ids);
           let choices = Engine2.altarChoices(curAltar.count);
           for (let i = 0; i < 2; i++) {
@@ -18446,6 +18448,8 @@
         }
         function chooseAltar(id) {
           const s = Engine2.state();
+          if (!s) return;
+          if (s.flags["altar_f" + s.floor]) return;
           const res = Engine2.pickRelic(id);
           if (res.type !== "relic") {
             warn(res.msg || "\u62FF\u4E0D\u4E86");
@@ -21374,6 +21378,7 @@
           resume: (f) => continueGame(f === true),
           // 祭坛的广告槽（换一批）要能被无头探针走到：openAltar 与玩家踩上 X 格同一条入口
           openAltar,
+          chooseAltar,
           adOfferSupply: renderShopAd,
           adOfferReroll: renderAltarAd,
           // 自动化专用：清死亡防重入标记再重弹——shot.html 折戟成就链路要连死多次
