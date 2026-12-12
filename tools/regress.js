@@ -16,7 +16,7 @@ const CHROME_CANDIDATES = [
   'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
   'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
 ];
-const SCENES = ['start', 'play', 'bossintro', 'codexzoom', 'critters', 'minions', 'dialog', 'hint', 'stuck', 'battle', 'battleblock', 'prep', 'prep4', 'bossphase', 'bossyan', 'bossdef', 'probecard', 'altar', 'choice', 'end', 'endplain', 'board', 'challenge', 'codex', 'codexrows', 'cfg', 'hud', 'tower', 'core', 'heart', 'stoneidle', 'vow', 'vowfirst', 'vowflash', 'event', 'eventdeep', 'gate', 'echo', 'goal', 'flow', 'showcase', 'death', 'death1', 'rustdeath', 'collection', 'adsdeath', 'adsend', 'sword', 'daily', 'dailyboard', 'dailyend', 'floor2', 'floor3', 'shop', 'echo2', 'battletwice', 'shapesame', 'stuckfrac', 'deathresume', 'zeal', 'final', 'tanglebattle', 'guardbattle', 'threatbattle', 'hudmax', 'towers', 'rust', 'ash', 'bell', 'rustshop', 'mainmid', 'fangs', 'belltalk', 'floorcard', 'drywarn', 'at'];
+const SCENES = ['start', 'play', 'bossintro', 'codexzoom', 'critters', 'minions', 'dialog', 'hint', 'stuck', 'battle', 'battleblock', 'prep', 'prep4', 'bossphase', 'bossyan', 'bossdef', 'probecard', 'altar', 'choice', 'end', 'endplain', 'board', 'challenge', 'codex', 'codexrows', 'cfg', 'hud', 'tower', 'core', 'heart', 'stoneidle', 'vow', 'vowfirst', 'vowflash', 'event', 'eventdeep', 'gate', 'echo', 'goal', 'flow', 'showcase', 'death', 'death1', 'rustdeath', 'collection', 'adsdeath', 'adsend', 'sword', 'daily', 'dailyboard', 'dailyend', 'floor2', 'floor3', 'shop', 'echo2', 'battletwice', 'shapesame', 'stuckfrac', 'deathresume', 'zeal', 'final', 'tanglebattle', 'guardbattle', 'threatbattle', 'hudmax', 'towers', 'rust', 'ash', 'bell', 'rustshop', 'mainmid', 'fangs', 'belltalk', 'floorcard', 'drywarn', 'at', 'namewall'];
 
 function run(cmd, args) {
   const r = spawnSync(cmd, args, { cwd: ROOT, encoding: 'utf8' });
@@ -190,6 +190,8 @@ if (!process.argv.includes('--no-shot')) {
           // 场景改成从 `__tm.dryWarnScript()` 取合成、停在第 2 句 ⇒ 断言「拍的是对白框」，
           // 免得哪天它又退回一张空棋盘（体积闸门只量体积，证明不了拍对了）。
           drywarn: 'dialogOverlay',
+          // 2026-12-12 16:0x：ch4 名墙此前零上镜路径（改它的台词只能读源码、改完也验不了折行）。
+          namewall: 'dialogOverlay',
         };
         for (const [scene, ov] of Object.entries(EXPECT)) {
           const p = spawnSync(chrome, [

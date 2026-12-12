@@ -784,6 +784,37 @@
             ov: d.getElementById('dialogOverlay').className,
           }));
         }
+      } else if (scene === 'namewall') {
+        // 第四章名墙（2026-12-12 16:0x）。此前 ch4 这屏**没有任何上镜的路**——本轮给它补了地点，
+        // 而「改文案的轮次必须同时问这一屏有没有上镜的路」是 12-12 07:0x 记下的第七形态教训。
+        // 停在精灵那句「…也刻了续锁的规矩——规矩写成一卷密档」上，量字数、折行与立绘槽。
+        await startRun();
+        await wait(200);
+        const _vcn = d.querySelector('#vowCards .vow-card[data-vow="' + VOWPICK + '"]');
+        if (_vcn) _vcn.click();
+        await wait(260);
+        T.playStory('ch4');
+        await wait(400);
+        // 逐句前进直到目标句出现（第一下可能只是把打字机补全，故按内容判、不按次数判）
+        for (let i = 0; i < 14; i++) {
+          if (/刻了续锁的规矩/.test(d.getElementById('dlgText').textContent || '')) break;
+          d.getElementById('dialogOverlay').dispatchEvent(new MouseEvent('click', { bubbles: true }));
+          await wait(160);
+        }
+        await wait(400);
+        {
+          const tx = d.getElementById('dlgText');
+          const pt = d.getElementById('dlgPortrait');
+          const sh = d.querySelector('#dlgScene .bd-shot');
+          q2push('NW=' + JSON.stringify({
+            who: d.getElementById('dlgWho').textContent,
+            len: (tx.textContent || '').length,
+            h: tx.clientHeight, sh: tx.scrollHeight,
+            pw: pt ? pt.clientWidth : 0,
+            shot: sh ? sh.style.backgroundImage : '',
+            ov: d.getElementById('dialogOverlay').className,
+          }));
+        }
       } else if (scene === 'boss') {
         await startRun();
         await wait(200);
