@@ -36,10 +36,20 @@ if (process.env.TM_NEW_MAP !== '1') {
 // ---------- 地图坐标不写死在测试里 ----------
 // 2026-11-29 四塔重排（5/8/13/20）之后，任何 `s.floor = 2; s.x = 7` 都会在下一次改版时失效。
 // 测试要守的是「引擎行为」，不是「第 2 层第 9 格」——所以统一改成去 data 里找那一格。
+// 2026-12-12 23:0x：窗口从写死的 1..9 改成**按这一层自己的尺寸**扫全图。
+// 1..9 是 11×11 老地图时代留下的（四周一圈墙）——46 层新图是 13×13 / 9×15，
+// 22:0x 补的 `J`(7,11) / `v`(10,1) 全落在窗口外，`findTile` 一律返回 null ⇒ 量具盲区。
+function scan(m, fn) {
+  for (let y = 0; y < m.length; y++) {
+    const row = m[y];
+    for (let x = 0; x < row.length; x++) if (fn(row[x], x, y)) return { x, y };
+  }
+  return null;
+}
 function findTile(ch, from) {
   for (let f = from || 0; f < D.floors.length; f++) {
-    const m = D.floors[f].map;
-    for (let y = 1; y < 10; y++) for (let x = 1; x < 10; x++) if (m[y][x] === ch) return { floor: f, x, y };
+    const hit = scan(D.floors[f].map, (c) => c === ch);
+    if (hit) return { floor: f, x: hit.x, y: hit.y };
   }
   return null;
 }
@@ -47,7 +57,7 @@ function findAll(ch) {
   const out = [];
   for (let f = 0; f < D.floors.length; f++) {
     const m = D.floors[f].map;
-    for (let y = 1; y < 10; y++) for (let x = 1; x < 10; x++) if (m[y][x] === ch) out.push({ floor: f, x, y });
+    for (let y = 0; y < m.length; y++) for (let x = 0; x < m[y].length; x++) if (m[y][x] === ch) out.push({ floor: f, x, y });
   }
   return out;
 }
@@ -55,7 +65,7 @@ function standBy(t) {
   const m = D.floors[t.floor].map;
   for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
     const x = t.x + dx; const y = t.y + dy;
-    if (y < 1 || y > 9 || x < 1 || x > 9) continue;
+    if (y < 0 || y >= m.length || x < 0 || x >= m[y].length) continue;
     if (m[y][x] === '#') continue;
     return { x, y, dx, dy };
   }
@@ -3556,6 +3566,60 @@ ok(Array.isArray(E.load().flags.rings), 'rings 不是数组：归一成空列表
   E.restoreFloor();
   ok(E.state().atk === aR && E.state().adBuf === null,
     `复活后回到快照那一刻（读 ${aBorrowed} → 回 ${E.state().atk}），不会凭空少 1 攻`);
+}
+
+// ---------- 遗物砖补砖（2026-12-12 23:0x）----------
+// 地图是存档的一部分：老档里那些格子早就是 '.' 了，之后在 data.js 新加的遗物砖老档永远看不见
+// （12-12 22:0x 补的 J / v 正是这样）。sanitizeSave 现在会把这几种砖补回空地格。
+// 三条判据一起守：该补的补、拿过的不补、被占的不抢。
+{
+  const baseSave = () => ({
+    ver: 5, wd: 2, hp: 100, maxHp: 160, atk: 10, def: 2, floor: 0, x: 1, y: 1,
+    gold: 0, exp: 0, level: 1, steps: 0, keys: { y: 3, r: 1 }, flags: {},
+    maps: D.floors.map((f) => f.map.map((row) => row.split(''))),
+  });
+  // 逐件把「拿过」的判据写在这里，与 engine 的 STAMP_FLAG / STAMP_RELIC 同一套口径
+  const cases = [
+    { ch: 'J', taken: (f) => { f.journal = true; } },
+    { ch: 'v', taken: (f) => { f.hasBlock2 = true; } },
+    { ch: 'j', taken: (f) => { f.hasBlock = true; } },
+    { ch: 'O', taken: (f) => { f.relic_ward = 1; } },
+    { ch: 'K', taken: (f) => { f.heart = 'taken'; } },
+  ];
+  let hit = 0;
+  for (const c of cases) {
+    const pos = findTile(c.ch);
+    if (!pos) { console.log(`− 跳过「${c.ch}」补砖：这个世界的图里没有这块砖`); continue; }
+    hit++;
+    // ① 空地格 + 没拿过 → 补回来
+    const p1 = baseSave(); p1.maps[pos.floor][pos.y][pos.x] = '.';
+    const c1 = E.sanitizeSave(p1);
+    ok(c1 && c1.maps[pos.floor][pos.y][pos.x] === c.ch, `老档缺「${c.ch}」砖 → 补回第 ${pos.floor + 1} 层(${pos.x},${pos.y})`);
+    // ② 已经拿过 → 不补（不给第二份）
+    const p2 = baseSave(); p2.maps[pos.floor][pos.y][pos.x] = '.';
+    c.taken(p2.flags);
+    ok(E.sanitizeSave(p2).maps[pos.floor][pos.y][pos.x] === '.', `「${c.ch}」已拿过 → 不补第二份`);
+    // ③ 那格被别的东西占着（这里放一只怪）→ 不抢
+    const p3 = baseSave(); p3.maps[pos.floor][pos.y][pos.x] = '{';
+    ok(E.sanitizeSave(p3).maps[pos.floor][pos.y][pos.x] === '{', `「${c.ch}」那格被怪占着 → 砖不盖上去`);
+    // ④ 幂等：连洗两遍不改变结果（补砖不能自己滚雪球）
+    const twice = E.sanitizeSave(c1);
+    ok(twice.maps[pos.floor][pos.y][pos.x] === c.ch, `「${c.ch}」补砖幂等（再洗一遍还是同一格）`);
+  }
+  ok(hit > 0, '补砖判据至少在一个砖种上真跑过');
+  // ⑤ 快照里的图一起补（snap.maps 也是地图，漏了就会「从这层重来」时把砖抹掉）
+  const pS = baseSave();
+  const sc = findTile('J') || findTile('O');
+  if (sc) {
+    pS.maps[sc.floor][sc.y][sc.x] = '.';
+    pS.snap = {
+      floor: sc.floor, hp: 100, maxHp: 160, atk: 10, def: 2, gold: 0, exp: 0, level: 1, steps: 0,
+      keys: { y: 0, r: 0 }, flags: {}, maps: baseSave().maps,
+    };
+    pS.snap.maps[sc.floor][sc.y][sc.x] = '.';
+    const cS = E.sanitizeSave(pS);
+    ok(cS.snap && cS.snap.maps[sc.floor][sc.y][sc.x] !== '.', '本层快照的图也补砖（重来不会把砖抹掉）');
+  }
 }
 
 console.log(fail === 0 ? '\n✓ 全部通过' : `\n✗ ${fail} 项失败`);

@@ -521,7 +521,12 @@ if (!process.argv.includes('--no-shot')) {
         if (!bdOut.includes('ALL PASS') && !bdOut.includes('HAS FAIL')) bdOut = readBd();   // 偶发空 DOM 重试
         const okBd = bdOut.includes('ALL PASS');
         const bdN = (bdOut.match(/✓/g) || []).length;
-        console.log((okBd ? '✓' : '✗') + ` backdrop-luma ${bdN} 项` + (okBd ? '' : '\n' + bdOut.slice(0, 400)));
+        // 2026-12-12 23:0x：红了以后只打前 400 字，而这块页面的 ✓ 有十来行、失败行排在最后 ⇒
+        // 屏幕上只剩「⋯intro1(1」这半截，超了多少、还有哪几张超了，全被自己的宽度上限吃掉。
+        // 失败时改成「只打 ✗ 行」（照着红的那几条打，不打绿的那一屏）。
+        const bdRed = bdOut.split('\n').filter((l) => l.indexOf('✗') === 0).join('\n');
+        console.log((okBd ? '✓' : '✗') + ` backdrop-luma ${bdN} 项`
+          + (okBd ? '' : '\n' + (bdRed || bdOut).slice(0, 400)));
         if (!okBd) failAt(false);
       }
       // 「打不过」预警归属：撞墨妖（打不过）时，说话人必须是引导者（烛/秤），

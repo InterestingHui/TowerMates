@@ -511,7 +511,52 @@
         && k.flags && typeof k.flags === 'object' && okMaps(k.maps);
       if (!okSnap) p.snap = null;
     }
+    // 最后一步：给老档补「后来才加的地图砖」（见下面 STAMP_* 那张表）
+    stampRelicTiles(p);
     return p;
+  }
+
+  // ---------- 遗物砖补砖（2026-12-12 23:0x）：老档看不见后来才加的地图砖 ----------
+  // 地图是**存档的一部分**：老档里那些格子早就写成 '.' 了，之后在 `data.js` 那层新加一块遗物砖，
+  // 老档永远看不见——12-12 22:0x 补的 `J`（工匠手记）/ `v`（盾谱·后半）正是这样：
+  // 新局能走到真结局，12-12 之前开的档走到底也只有「未竟」。这不是"老档坏了"，而是砖只发给了新档。
+  // 补砖三条件**全成立**才补，任一条不成立就放过（宁可少补，不许白送）：
+  //   ① 这一格在本版标准图里是「一次性遗留物」；② 老档这一格是空地 `.`（被怪/门/道具/楼梯占着就不抢）；
+  //   ③ 这件东西**确实没被拿过**（拿过的判据逐件写死在下表）。
+  // 故意不补的：药水/宝石/钥匙/金币袋/干粮（拿过不留痕，补了就白送一份）、`X` 行李堆（祭坛用过那格也变 `.`）、
+  // `T`/`M`/`?`/`!`（不消耗，原来在哪现在还在哪；缺了是别的问题，不该由补砖盖住）。
+  const STAMP_FLAG = { J: 'journal', j: 'hasBlock', v: 'hasBlock2' };   // 布尔旗标判「拿过没有」
+  const STAMP_RELIC = { O: 'ward', S: 'edge', Q: 'gate' };             // 遗物砖：按层数判（老档 true 当 1 层）
+  function stampTaken(f, ch) {
+    if (ch === 'K') return !!f.heart;                 // 塔心石：做过「带还是留」的决定就不再立一块
+    if (ch in STAMP_FLAG) return !!f[STAMP_FLAG[ch]];
+    const v = f['relic_' + STAMP_RELIC[ch]];
+    return v === true || (isFiniteNum(v) && v > 0);
+  }
+  function stampRelicTiles(p) {
+    let n = 0;
+    const walk = (maps) => {
+      if (!Array.isArray(maps)) return;
+      const lim = Math.min(maps.length, D.floors.length);
+      for (let i = 0; i < lim; i++) {
+        const grid = maps[i]; const ref = D.floors[i] && D.floors[i].map;
+        if (!Array.isArray(grid) || !Array.isArray(ref)) continue;
+        for (let y = 0; y < ref.length && y < grid.length; y++) {
+          const row = grid[y]; const line = ref[y];     // 标准图的行是字符串，存档里的行是字符数组
+          if (!Array.isArray(row) || typeof line !== 'string') continue;
+          for (let x = 0; x < line.length && x < row.length; x++) {
+            const ch = line[x];
+            if (!(ch in STAMP_FLAG) && !(ch in STAMP_RELIC) && ch !== 'K') continue;
+            if (row[x] !== '.') continue;               // 已经在 / 被别的东西占着
+            if (stampTaken(p.flags, ch)) continue;      // 这件早拿过了
+            row[x] = ch; n++;
+          }
+        }
+      }
+    };
+    walk(p.maps);
+    if (p.snap && p.snap.maps) walk(p.snap.maps);      // 本层快照也是地图，不补的话「从这层重来」又把砖抹掉
+    return n;
   }
 
   function hasSave() {

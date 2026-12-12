@@ -6566,6 +6566,17 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
   const shareUses = (mainSrc.match(/View\.(?:boardShareMode|copyLabel)\(/g) || []).length;
   ok(shareUses >= 2,
     `main.js 的按钮与说明行都走 View.boardShareMode / copyLabel（实测 ${shareUses} 处；各判一次迟早说岔）`);
+  // 12-12 23:0x 加练社交：「和自己比」是榜面板三件套里最便宜的一件（不引后端、不加存货字段）。
+  // 三种措辞各钉一条，重点是第一局不许被说成「退步」——没有上一局时它必须闭嘴。
+  ok(V.selfCompare({ floor: 20 }, { floor: 14 }) === '比上一局深 6 层',
+    `深了报层差（实测「${V.selfCompare({ floor: 20 }, { floor: 14 })}」）`);
+  const cmpDown = V.selfCompare({ floor: 17 }, { floor: 22 });
+  ok(cmpDown.indexOf('浅 5 层') >= 0 && cmpDown.indexOf('第 22 层') >= 0,
+    `浅了既报差也报上局到哪儿（实测「${cmpDown}」——只说退步，玩家不知道该追到哪）`);
+  ok(V.selfCompare({ floor: 9 }, { floor: 9 }) === '和上一局停在同一层', '同层要说「同一层」，不是「深 0 层」');
+  ok(V.selfCompare({ floor: 9 }, null) === '' && V.selfCompare({ floor: 9 }, { floor: 0 }) === ''
+    && V.selfCompare(null, { floor: 3 }) === '',
+    '第一局/没有读数一律闭嘴（把「第一次玩」说成退步最刺人）');
 }
 
 // 12-11 19:0x：叙事里「一次 +N 攻」是玩家换算「还差几点＝买几次＝多少金」的**乘数** ⇒ 必须从货架现算。

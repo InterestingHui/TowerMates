@@ -1832,6 +1832,25 @@
       ? '把链接发给朋友，他点开就收下；收到码也一样，贴进来即可——' + tail
       : '把这串码发给朋友，他贴进名录就收下——' + tail;
   }
+  // ---------- 「和自己比」：排行榜三件套里最便宜的一件 ----------
+  // 三件套＝分段位 / 周期重置 / 和自己比。周期重置已经有「今日」档（日签那一塔，`filter==='daily'`）；
+  // 分段位要新档要新界面，先不动；**和自己比**不引后端、不加存货字段——手上已经有两份：
+  // 最近一局（`myCodeRun`）与名录里自己最好那局（`loadBoard`）。缺点只是「和谁比」没处说，
+  // 所以这里只回答一件事：这一局比上一局深了还是浅了，以及上一局到过哪儿。
+  // 措辞三条红线：①第一局不比（没有「上一局」说成「退步」最刺人）；②只报层数差，不报百分比；
+  // ③浅了也要给上局的层数，否则玩家只知道自己退步、不知道该追到哪儿。
+  function selfCompare(cur, prev) {
+    const c = cur && cur.floor;
+    const p = prev && prev.floor;
+    if (!isFiniteNumLocal(c) || !isFiniteNumLocal(p)) return '';
+    if (p <= 0) return '';                      // 上一局还没走出去（0 层）：没有可比的东西
+    const d = c - p;
+    if (d > 0) return `比上一局深 ${d} 层`;
+    if (d < 0) return `比上一局浅 ${-d} 层 · 上一局到第 ${p} 层`;
+    return '和上一局停在同一层';
+  }
+  const isFiniteNumLocal = (v) => typeof v === 'number' && isFinite(v);
+
   // ---------- 朋友名录：上限与「挤掉谁」 ----------
   // 名录只留 12 条。这条上限原先在**两个写者**里各写了一遍（main.js 贴码 / wxwire.js 微信好友榜），
   // 而 main.js 的写法是先 push 再 `slice(0, 12)` —— 满 12 条时被切掉的正是**刚收下的那一条**
@@ -1898,7 +1917,7 @@
     hpInt, hpLeft,
     boardModel, shopModel, codexModel, marginLine, lossModel, CODEX_CHARS, drySupplyStallLine, dryWarnLines, replacedNote,
     rivalLink, shareBaseOk, withoutRival, rivalFromSearch, RIVAL_CAP, capRivals, dedupeRivals, replacedBy, personKey,
-    boardShareMode, copyLabel, boardHintText,
+    boardShareMode, copyLabel, boardHintText, selfCompare,
     altarModel, echoModel, eventModel, shortfallText, healPctNote,
     endScoreModel, emberDetailModel, emberDetailHtml, winBrief, deathBrief, hpLine, HP_TIGHT, briefModel, hintSweep, HINT_TTL,
     sealOf, nextSealHint, sealTarget, emberModel,
