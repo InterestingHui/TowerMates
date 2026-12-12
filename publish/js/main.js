@@ -1855,9 +1855,12 @@
     RELIC_ORDER.forEach((id) => {
       if (mem.seenRelics.indexOf(id) >= 0) return;
       const r = D.relics[id];
-      const rand = RANDOM_POOL.indexOf(id) >= 0;
+      // 2026-12-12 14:0x：`+ ' · 随缘'` 撤掉——那是第三遍说同一件事。`r.from` 自己带「随机」，
+      // 卡面顶部 `#colHint` 写着「N 件在行李堆随机池，三选一随缘，多爬几局总能碰上」，
+      // 而这四个字正把来路串顶到 46 字（两行装 34）⇒ 被 clamp 吃掉时先吃掉的是它。
+      // 顺带删死字段 `rand`（全仓零读取：排序只看 `no` 与 `cost`）。
       pool.push({ kind: 'relic', id, name: r.name, emoji: r.emoji,
-        from: rand ? r.from + ' · 随缘' : r.from, rand: rand ? 1 : 0,
+        from: r.from,
         // 0 = 没有固定来路（行李堆随机池）⇒ 垫底；同一层能拿到的几件按价钱便宜的先说
         no: r.no || 0, cost: (D.shop.find((x) => x.relic === id) || {}).price || 0 });
     });

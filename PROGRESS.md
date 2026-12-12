@@ -28,6 +28,7 @@
 ═══ 并行占用表（多会话必读 · 见手册【多会话并行协议】）═══
 | 会话 | 认领事项 | 时间 | 涉及文件 |
 |---|---|---|---|
+| 自动@12-12 14:0x | [已收·全力·单轮 ~85 分钟·两端已发] **图鉴「下一件」来路在 320 窄屏被裁成断掉的层号**：行李堆 12-12 01:0x 补到 5 处后，那五件的来路串从 34 → 41 字，而 320 档两行只装 27 字 ⇒ `nextFrom=31/46!`，切在「无名塔 11/13，随机）」上（「随机」两个字＝这五件只能靠碰的唯一提示，一起没了）；360 档两行正好装得下 ⇒ 只在窄屏出现，宽屏开发永远看不见。改 `.cn-from` clamp 2→3（320 档 46/46 完整）+ 删重复的「 · 随缘」与死字段 `rand`。闸门：`code-test` 旧钉「最多两行」改判「至少三行」、`regress` 新增 `?pool=1` + 320×480 的「来路不被截」一档（改回 2 实测报 `31/46!` 当场红）。**加练 游戏性 焦点D**：遗物叠层四个展示面逐面核，三个正结论 + 一条反向结论（图鉴**不该**加「已 N 层」——它是跨局收藏、层数是本局状态，标题页经设置也能开图鉴、`relicCount` 恒 0）。`code-test` 1602 / `check` ✓ / `regress` 0 红 / 冒烟四段 OK。两端：APK **15.36MB** `e6dafc9d30`（同源 ✓）/ 小游戏 **0.5.43** UPLOAD_OK | 15:4x | css/style.css / js/main.js / tools/{shot.html,regress.js,code-test.js} / index.html / version.json / publish/** / wechat/wxgame/{version.json,bundle.js,src/_gen-ver.js} / dist / PROGRESS.md（**未碰** `applications.yaml`、assets、android 源码、`js/{data,engine,view,render,story}.js`） |
 | 自动@12-12 13:0x | [已收·全力·单轮 ~40 分钟·两端已发] **加练 叙事 + 变体 2 校准**：「遗物一局只拿一次」是过期 11 天的规则（12-11 可叠层 + 12-12 行李堆 1→5 处 ⇒ 祭坛池六件全 `stack`，一局里同一件必然被请到第二次），与同屏祭坛说明「同一件再拿一次，效果叠一层」直接打架 ⇒ 精灵那句只留独有半句（顶栏在哪 / 选了换不了 / 点了看什么），叠层规则仍只由祭坛面板说；删 `tips.relic` 死副本（`Tips.show` 永远先读 hints）；`code-test` 1596→**1602**（六钉四刀变异验红）。顺手更正 `data.js` 一条假的全称判断（「desc 里不出现每层」）。变体 2：阶段不变「三端一致性收口」，排序细化入「新规则落地后的追认」一档。两端：APK **14.65MB** `19d987f92d`（同源 ✓）/ 小游戏 **0.5.42** UPLOAD_OK | 13:2x | js/{story,data}.js / tools/code-test.js / PROGRESS.md / publish/** / index.html / version.json / wechat/wxgame/{version.json,bundle.js} / dist（**未碰** applications.yaml、assets、android 源码、js/{main,engine,view,render}.js） |
 | 自动@12-12 12:0x | [已收·全力·单轮 ~25 分钟·两端已发] **变体 1 诊断（4 屏实拍）+ 加练 社交（败局码只活一屏）**：①战前卡右侧「剩 N」补单位「剩 N 血」（同卡副行还有「本层剩 N 次」，架盾卡的「剩 2」被读成次；`shot.html` 新增 `prepDmg` 读数，320 档该列 25→35px、卡高 53/69 不变 ⇒ 不折行）；②败局码 11-29 起只活在死亡页那一屏：玩家没当场复制、点重来回到榜上，「我的挑战码」仍是「—— 通关后生成 ——」、复制按钮还说「先打完一局才有码」⇒ `myCodeRun()` 一处判据（名录最好的 → `towermates_lastrun` 最近一局），开面板/落款两处同源，标签按来源改口「最近一局」；连带小游戏转发（`shareCode()` 读 `#myCode`）从「无码分享」变「带最近的码」；③诊断 4 屏（start/rust/prep/board 430 实拍）微观修 2 / 留 1（首层「我认输」判不改：出口类、低对比、二次确认，且 12-11 用户点名要）、宏观无结构性问题。`code-test` 1589→**1596**（两刀变异验红）/ `ui-test` +3 条行为断言（改回只看名录当场红）/ `regress` 75 张 + 质量闸门全绿。两端：APK **14.65MB** `149146b23f`（同源 ✓）/ 小游戏 **0.5.41** UPLOAD_OK | 12:25 | js/main.js / index.html / version.json / publish/** / tools/{code-test,ui-test,ui-check,shot} / wechat/wxgame/{version.json,bundle.js,ids.js,src/_gen-ver.js} / dist / PROGRESS.md（**未碰** applications.yaml、assets、android 源码、js/{data,engine,view,render,story}.js） |
 | 自动@12-12 11:0x | [已收·全力·~17 分钟·两端已发] **祭坛只结算一次**：面板要 260ms 才收，H5 靠 `.altar-card.picking/.sinking{pointer-events:none}` 挡连点，而小游戏是 canvas 热区（`paintAltarSelf` 自排三张卡 + `routeGenericOverlay` 按 rect 派发）、**CSS 一条都不生效** ⇒ 连点同一张卡＝同件再叠一层、连点另一张＝白拿第二件。改法：`Engine.pickRelic` 读自己写的 `altar_f<层>` 拒绝重复结算 + `main.chooseAltar/rerollAltar` 同源前置 + `chooseAltar` 挂进 `__tm`（小游戏原本只走 dyn 兜底）。顺手抓 **`version.json` 带 BOM 进了 HEAD ⇒ `code-test` 停在 JSON.parse、1587 条断言一条没跑**（10:5x 写入时带 BOM，10:1x 的闸门跑在它之前）⇒ 剥 BOM + 新钉；同段一条背死写法（`require(...).v`）的旧钉改判语义。`engine-test` 744→748 / `code-test` 1587→**1589** / `check` ✓ / `fuzz` ✓ / `sim` 零漂移（与 HEAD 逐项一致）/ `regress` 75 张 + 质量闸门全绿 / 变体6 `PACEGATE-ALLPASS` 14/14（首战 64s）。两端：APK **14.65MB** `c535c36fdd`（同源 ✓）/ 小游戏 **0.5.40** UPLOAD_OK | 11:5x | js/{engine,main}.js / tools/{engine-test,code-test}.js / wechat/{wxgame/version.json,wxgame/bundle.js,wxgame/src/_gen-ver.js} / publish/** / index.html / version.json / dist / PROGRESS.md（**未碰** applications.yaml、assets、android 源码、wechat/miniprogram、tools/{shot,ui-check}.html） |
@@ -8852,3 +8853,51 @@ APK 本轮修好；小游戏仍**零分享出口**（`shareAppMessage` 全目录
 **两行 ≈ 34 字**（12-01 量的）⇒ 尾部「随机 · 随缘」可能被 clamp 吃掉，而它正是「这五件靠碰」的唯一提示。｜复现：图鉴收藏大半后看「下一件」。
 
 **下轮**：加练 **游戏性**（四向 叙事→游戏性）；变体最久＝**3 收敛**（12-12 07:0x）/ 1 诊断（12:0x）；首项候选＝上面那条 from 串 / `ui-test` 剪影探针（P2 量具）/ 首战 64s 余量（观察）。
+
+## 14:0x 自动轮（全力 · 单轮 ~85 分钟 · 两端已发 APK 15.36MB `e6dafc9d30` / 小游戏 0.5.43 · commit 见下）
+
+**判定**：`js/data.js` 13:07（61 分钟）、tracked 只有静止的 `applications.yaml`（12-08 那条「再生魔塔 APK 下载」应用条目，零交集）⇒ 全力。
+
+**主活（加练 游戏性 焦点D 的产物·界面提示）**：图鉴「下一件」里行李堆那五件的来路串在 **320 窄屏被裁成断掉的层号**。
+- 量到的凭据（`shot.html?scene=collection&pool=1` 新增 `nextFrom=` 读数，判据是 `scrollHeight > clientHeight`，
+  因为 clamp 截断后 DOM 文本仍在、按文本判会永远绿）：**320 档两行 = 31/46 ⇒ 截掉 15 字**，
+  切点落在「无名塔 11/1|3，随机）」上 ⇒ 玩家看到的是一串断掉的层号，而「随机」两字（这五件只能靠碰、
+  不能照着拿的唯一提示）一起没了。**360 档两行正好装得下 41 字**（31/31 不截）——
+  所以这是个只在窄屏出现的缺陷，坐在宽屏开发永远看不到。改后 320 档 **46/46 完整**。
+- 改法：`.cn-from` 的 `-webkit-line-clamp: 2` → **3**；顺删 `collectionNext` 里的 `+ ' · 随缘'`
+  （第三遍说同一件事：`r.from` 自带「随机」、卡面顶部 `#colHint` 已写「三选一随缘」），并删死字段 `rand`（全仓零读）。
+- 闸门：`code-test` 旧钉「最多两行」改判「**至少三行**（现 N 行）」——只钉「有 clamp」会放过写成 2 的旧值，
+  只钉「=3」又会把将来改宽判死；`regress` 新增「下一件来路不被截」一档（`?pool=1` + 320×480，`!` 即红，
+  clamp 改回 2 实测报 `31/46!` 当场红）。`code-test` **1602** ✓ / `check` ✓ / `regress` 0 红 / 小游戏冒烟四段 OK。
+
+**加练 游戏性 焦点D（新内容可理解性）**：审的对象＝12-11 立、12-12 才铺开的「遗物叠层」。四个展示面逐个问
+「不看文档能不能明白我现在有几层」，三个正结论 + 一个**反向结论**：
+- 祭坛卡面「已 N/3 层 · 叠满」+ 说明「同一件再拿一次，效果叠一层，叠到顶为止」✓（13:0x 刚收口，本轮冻结不碰）
+- 商店货架「已 N 层」标签 + 能叠的货不再说「唯一 / 再买不会更强」✓
+- 顶栏 chip 右下 `×N` + 点一下念「（已 N 层）」✓
+- **图鉴：本来想加「已 N 层」，判不该加** —— 图鉴是**跨局生涯收藏**（`Meta.memory.seenRelics`），
+  层数是**本局状态**（`s.flags.relic_N`）；而标题页经设置也能开图鉴（`main.js:6717`），
+  那时 `Engine.relicCount` 恒 0 ⇒ 卡上会写「已 0 层」这种假话。本局层数的展示位由顶栏 chip 承担，分工本来就对。
+  **这条写下来是为了别再有人第二次来「补」它。**
+- 焦点D 最后落在**「去哪儿找」这条信息链**上（同上主活）：能拿到的东西指不明去处，等于不可理解。
+
+**打磨（维度＝界面提示，本轮改的正是这块）**：发现 **2** 处 / 修 **2** 处 / 留待办 **0** 处
+（①320 档来路被裁 ②「随机 · 随缘」重复说第三遍）。依据：320 档 46/46 完整、41 字三行不裁；
+`?fresh=1` 首屏档（量 4px 余量）拍不到这条（随机池 `no=0` 永远垫底）⇒ 不动首屏预算。
+
+**收尾自审八项**：①回归＝`check` ✓ / `code-test` 1602 ✓ / `regress` 0 红（含新档）/ 小游戏冒烟四段 ✓ / `apk-sync-check` 同源 ✓
+②边界＝三行 clamp 下 41 字最长的这条已实测；`nextFrom=` 为空（`.cn-from` 不存在，比如全收齐）时判 `cut` ⇒ 但那时 `next` 区整块不渲染、断言不执行
+③逻辑六问＝只改 CSS 一行 + 删一个字符串拼接与一个死字段，无分支/无定时器/无连点/无共享引用/无 await
+④残留＝临时备份 `_tm_apk_hold_backup/1212_142040/`；`serve.js 8931` 本轮起的，收尾已 kill（见下）
+⑤代码质量＝删掉的 `rand` 是死字段、`+ ' · 随缘'` 是重复文案；闸门从「钉写死的 2」改成「钉下界」，不再被实现形式绑死
+⑥上轮复核＝13:0x 的教学句（28 字）仍在、`tips.relic` 没回来（1602 里那六钉全绿）
+⑦文案与代码一致＝本轮主题（CSS 与文案同改）
+⑧引导四问＝没新增概念、没新增屏幕、没新增系统 ⇒ 不需要新引导
+
+**两端**：`sync-publish` build **`e6dafc9d30`** → APK **15.36MB**（15,361,499 字节，`apk-sync-check` 同源 ✓，无虚胖）；
+小游戏 0.5.42 → **0.5.43** UPLOAD_OK（bundle 1127KB，`__FULL__` 10.96MB，冒烟四段 OK）。
+
+**新待办（低）**：`?pool=1` 这一档只有 regress 一条读数，`shot` 的截图产出（`tools/out/`）里没有它 ⇒ 以后想肉眼看
+「只剩随机池时图鉴长什么样」得自己带参数拍。｜复现：`shot.html?scene=collection&pool=1&w=320&h=480`。
+
+**下轮**：加练 **美术**（四向 游戏性→美术）；变体最久＝**3 收敛**（12-12 07:0x，已 7 轮）/ **1 诊断**（12:0x）；首项候选＝`ui-test` 剪影探针（P2 量具）/ 首战 64s 余量（观察）/ 图鉴 `#colHint` 11px（低）。

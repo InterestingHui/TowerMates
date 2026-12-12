@@ -321,6 +321,29 @@ if (!process.argv.includes('--no-shot')) {
               + (nearOk ? '' : '「下一件」不是近的先说：' + (nn || '读不到 nextNear=') + '；')));
         }
       }
+      // 「下一件」的来路串会不会被 clamp 吃掉（2026-12-12 14:0x）：行李堆随机池那五件的来路
+      // 在 12-12 01:0x 从 34 字涨到 41 字（多一座塔），而 320 档两行只装 27 字
+      // ⇒ 截在「无名塔 11/13，随机）」上，玩家看到一串断掉的层号、**「随机」两个字一起没了**。
+      // 判据只能读 `scrollHeight > clientHeight`（截断后 DOM 文本仍在，按文本判会永远绿）。
+      // 熟客视图拍不到这条（随机池 `no=0` 永远垫底）⇒ 用 `?pool=1`（只剩随机池那几件）那一档。
+      console.log('== 附加 · 「下一件」来路不被截 ==');
+      {
+        const os = require('os');
+        const p = spawnSync(chrome, [
+          '--headless=new', '--disable-gpu', '--no-sandbox', '--no-first-run', '--disable-extensions',
+          '--window-size=390,900',
+          '--user-data-dir=' + path.join(os.tmpdir(), 'tm-nf-' + process.pid),
+          '--virtual-time-budget=14000', '--dump-dom',
+          `http://127.0.0.1:${PORT}/tools/shot.html?scene=collection&pool=1&w=320&h=480`,
+        ], { encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 });
+        const t = p.stdout || '';
+        const nf = (/nextFrom=([^\s<]*)/.exec(t) || [])[1] || '';
+        const chars = (/chars=([\d,]+)/.exec(t) || [])[1] || '';
+        const cut = !nf || nf.indexOf('!') >= 0;
+        if (cut) failAt(false);
+        console.log((cut ? '✗' : '✓') + ` 「下一件」来路 320 档不截（${nf || '读不到 nextFrom'}`
+          + (chars ? ` · ${chars} 字` : '') + (cut ? '；被切=玩家看到断掉的层号' : ''));
+      }
       // 影子勇者脚注的层号（2026-12-02 14:44）：榜上鸦/岩/川三行各带一句「停在第 N 层」，
       // 而 N 的源是 `STORY.shadowRivals[].floor`。这组数被换刻度落在后面**两次**（13→22、22→46），
       // 两次都是手抄的那份没跟上；shot.html 里钉文案的两条探针也从 12-01 起假 MISS 且无人断言。

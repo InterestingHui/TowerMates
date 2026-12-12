@@ -16234,14 +16234,12 @@
           RELIC_ORDER.forEach((id) => {
             if (mem.seenRelics.indexOf(id) >= 0) return;
             const r = D.relics[id];
-            const rand = RANDOM_POOL.indexOf(id) >= 0;
             pool.push({
               kind: "relic",
               id,
               name: r.name,
               emoji: r.emoji,
-              from: rand ? r.from + " \xB7 \u968F\u7F18" : r.from,
-              rand: rand ? 1 : 0,
+              from: r.from,
               // 0 = 没有固定来路（行李堆随机池）⇒ 垫底；同一层能拿到的几件按价钱便宜的先说
               no: r.no || 0,
               cost: (D.shop.find((x) => x.relic === id) || {}).price || 0

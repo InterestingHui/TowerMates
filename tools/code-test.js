@@ -5546,9 +5546,13 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
   ok(/flex-basis:\s*100%/.test(cdFrom) && !/max-width:\s*42%/.test(cdFrom),
     '图鉴来源行占整幅、左对齐（不进 42% 窄列）');
   // ⑨ 「下一件」那条线索同理：单行省略号会把最长那条的楼层名单吃掉（实测截在「无名塔…」）
+  // 2026-12-12 14:0x：两行也不够了——行李堆补到 5 处后来路 41 字，320 档两行只装 27 字
+  // （实拍 `nextFrom=31/46!`），截点落在「无名塔 11/13，随机）」上。钉改判「**至少**两行，
+  // 且必须够装 41 字」：只钉「有 clamp」会放过写成 2 的旧值，只钉「=3」又会把将来改宽判死。
   const cnFrom = (cssSrc.match(/\.col-next-chip \.cn-from \{([\s\S]*?)\}/) || [])[1] || '';
-  ok(/-webkit-line-clamp:\s*2/.test(cnFrom) && !/white-space:\s*nowrap/.test(cnFrom),
-    '「下一件」的去处线索最多两行，不许单行省略号吃掉楼层名单');
+  const clampN = Number((/-webkit-line-clamp:\s*(\d+)/.exec(cnFrom) || [])[1]) || 0;
+  ok(clampN >= 3 && !/white-space:\s*nowrap/.test(cnFrom),
+    `「下一件」的去处线索至少三行（现 ${clampN} 行），不许省略号吃掉楼层名单和「随机」`);
 }
 
 // ── 顶栏遗物条：宁可折行，不许静默裁切（2026-12-02 加练·美术焦点B 实拍发现）──

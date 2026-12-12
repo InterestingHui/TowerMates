@@ -2063,6 +2063,10 @@
         // 这一档此前不存在：`collection` 永远拍的是「一半见过」的熟客视图，而那两块统计块
         // （构筑档案 / 决战余裕）在真实首开时**都是空的**，正是它们把藏品组压到首屏外。
         const fresh = q.get('fresh') === '1';
+        // ?pool=1：只剩行李堆随机池那几件（2026-12-12 14:0x）——它们的 `no` 恒 0、永远垫底，
+        // 熟客视图（还剩固定来源件）拍不到那条 41 字的来路串，「来路被 clamp 吃掉」这个缺陷
+        // 因此挂了整整一轮没人看得到。判据按 data 的 `from` 是否含「随机」现算，不抄 id。
+        const poolOnly = q.get('pool') === '1';
         await startRun();
         await wait(200);
         const _vcc = d.querySelector('#vowCards .vow-card[data-vow="' + VOWPICK + '"]');
@@ -2075,6 +2079,12 @@
           const memF = T.Meta.memory;
           memF.seenRelics = []; memF.seenRings = []; memF.ringStats = {};
           memF.marginCounts = {}; memF.marginBest = '';
+        }
+        else if (poolOnly) {
+          const G0 = w.GAME_DATA.relics;
+          const memP = T.Meta.memory;
+          memP.seenRelics = Object.keys(G0).filter((id) => (G0[id].from || '').indexOf('随机') < 0);
+          memP.seenRings = [];
         }
         // 一半见过的状态：遗物 6/11、锁环 9/24 —— 亮卡与灰卡同屏，排版问题一眼可见
         else {
@@ -2144,6 +2154,15 @@
           const seq = nextKinds.map(noOf);
           const asc = seq.every((v, i) => i === 0 || seq[i - 1] <= v);
           q2push('nextNear=' + (asc ? 'asc' : 'BAD:' + seq.join('/')) + ' n=' + nextKinds.length);
+        }
+        // 「下一件」的来路串会不会被 clamp 吃掉（2026-12-12 14:0x）：`-webkit-line-clamp` 截断后
+        // DOM 文本仍在，只有 scrollHeight 比 clientHeight 大——这是唯一能判「玩家看得全不全」的读数
+        // （按文本内容判会永远绿）。`!` = 被截。
+        {
+          const fr = Array.from(d.querySelectorAll('.col-next-chip .cn-from'));
+          q2push('nextFrom=' + fr.map((n) => Math.round(n.clientHeight) + '/' + Math.round(n.scrollHeight)
+            + (n.scrollHeight > n.clientHeight + 1 ? '!' : '')).join(',')
+            + ' chars=' + fr.map((n) => (n.textContent || '').length).join(','));
         }
         q2push('COLLECTION ' + T.collectionText());
       }

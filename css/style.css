@@ -4161,9 +4161,17 @@ html.fx-low .lamp-btn.deny { animation: none; }
   /* 2026-12-01 14:5x：一行省略号会把「去哪儿找」的后半截吃掉——
      最长那条 34 字（行李堆三选一 · 灰塔 3 · 钟塔 7 · 无名塔 6/8/11/13 层），
      截在「无名塔…」等于把楼层名单删了。改成最多两行，两行装得下；
-     `min-width: 0` 是 flex 子项能真收窄的前提（默认 min-width:auto 会撑破行）。 */
+     `min-width: 0` 是 flex 子项能真收窄的前提（默认 min-width:auto 会撑破行）。
+     2026-12-12 14:0x：两行的预算随地图涨破了——12-12 01:0x 行李堆从 1 处补到 5 处，
+     来路串 34 → 41 字（多出一座塔）。实拍（`shot.html?scene=collection&pool=1` 的 `nextFrom=`）：
+     **320 档两行只装 27 字 ⇒ 31/46 被截**，切点落在「无名塔 11/13，随机）」上——
+     玩家看到的是一串断掉的层号，而「随机」两个字（这五件只能靠碰、不能照着拿的唯一提示）一起没了；
+     360 档两行正好装得下 41 字（31/31 不截），所以这个缺陷只在窄屏出现，坐在宽屏上永远看不到。
+     两行 → 三行：320 档 46/46 完整；**首屏预算不受影响**——这条只在「收藏到只剩随机池那几件」
+     时才出现（它们 `no=0` 永远垫底），那时「下一件」早已不在首屏，
+     regress 里量 4px 余量的 `?fresh=1` 那一档永远拍不到它。 */
   min-width: 0; white-space: normal;
-  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3;
   overflow: hidden;
 }
 
