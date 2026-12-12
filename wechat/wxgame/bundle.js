@@ -105,6 +105,7 @@
           }
         ];
         const npcOn = (fi) => npcs.find((n) => n.floor === fi) || null;
+        const hpLowShare = 0.3;
         const PALETTE = {
           ink: "#07090f",
           stone: "#2b3140",
@@ -2469,7 +2470,7 @@
           r.from = r.no ? `${floorLabel(r.no)}\u644A \xB7 ${item.price} \u91D1` : "\u638C\u67DC\u7684\u644A";
         });
         const trail = { gap: 0.3, lifeMs: 500, max: 8, alpha: 0.9, falloff: 0.7 };
-        return { LEGEND, PALETTE, kindColor, TRAITS, monsters, monAt, items, relics, relicLayerMax, altarPool, rings, ringPools, levelExp, growth, floors, chapters, towers, towerOf, floorNo, progressNo, depthText, floorLabel, howtoText, vows, vowBountyOf, events, shop, stallGoods, stallSign, stallKeyOf, npcs, npcOn, trail, stallFloors, bookFloors, stallInTower, blockSourceInTower };
+        return { LEGEND, PALETTE, kindColor, TRAITS, monsters, monAt, items, relics, relicLayerMax, altarPool, rings, ringPools, levelExp, growth, floors, chapters, towers, towerOf, floorNo, progressNo, depthText, floorLabel, howtoText, vows, vowBountyOf, events, shop, stallGoods, stallSign, stallKeyOf, npcs, npcOn, hpLowShare, trail, stallFloors, bookFloors, stallInTower, blockSourceInTower };
       })();
     }
   });
@@ -7561,6 +7562,7 @@
           p.maxHp = Math.max(1, Math.round(p.maxHp));
           if (!p.flags || typeof p.flags !== "object") p.flags = {};
           const f = p.flags;
+          if (!isFiniteNum(f.hpPeak) || f.hpPeak <= 0) f.hpPeak = Math.max(1, p.hp || 0, p.maxHp || 0);
           if (!Array.isArray(f.rings)) f.rings = [];
           else f.rings = f.rings.filter((x) => typeof x === "string");
           const towerIds = D.towers.map((t) => t.id);
@@ -8254,8 +8256,16 @@
             const pct = (hasRing("lamp") ? 0.05 : 0) + (hasRing("stair") ? 0.04 : 0) + (hasRing("lamp2") ? 0.04 : 0);
             if (pct > 0) gain(pct);
           }
-          if (dir > 0 && firstVisit && hasRing("bulwark") && s.maxHp > 0 && s.hp / s.maxHp < 0.3) gain(0.15);
+          if (dir > 0 && firstVisit && hasRing("bulwark")) {
+            const ref = hpRef();
+            if (s.hp < ref * (D.hpLowShare || 0.3)) {
+              const v = Math.round(ref * 0.15);
+              s.hp += v;
+              heal += v;
+            }
+          }
           if (dir > 0 && s.maxHp > 0) {
+            const ref = hpRef();
             const f = s.flags.hpT = Array.isArray(s.flags.hpT) ? s.flags.hpT : [];
             const p = D.progressNo(target);
             let row = null;
@@ -8264,11 +8274,11 @@
               break;
             }
             if (!row) {
-              row = { f: p, hp: s.hp, m: s.maxHp };
+              row = { f: p, hp: s.hp, m: ref };
               f.push(row);
             } else if (s.hp < row.hp) {
               row.hp = s.hp;
-              row.m = s.maxHp;
+              row.m = ref;
             }
             if (f.length > 60) {
               f.sort((a, b) => a.f - b.f);
@@ -8283,6 +8293,13 @@
             s.gold += gold;
           }
           return { floor: target, x: nx, y: ny, heal, gold };
+        }
+        function hpRef() {
+          if (!s) return 1;
+          if (!s.flags) s.flags = {};
+          const peak = Math.max(s.hp || 0, s.maxHp || 0, s.flags.hpPeak || 0);
+          if (peak > 0) s.flags.hpPeak = peak;
+          return Math.max(1, peak);
         }
         function predict(ch) {
           return predictBase(ch);
@@ -9582,6 +9599,7 @@
             storageFailCb = fn || null;
           },
           state,
+          hpRef,
           tile,
           predict,
           predictOpt,
@@ -12992,11 +13010,12 @@
           ctx.fillStyle = g;
           ctx.fillRect(0, 0, W, H);
           if (!state) return;
-          const maxHp = state.maxHp || Math.max(state.hp, 1);
-          const ratio = state.hp / maxHp;
-          if (ratio > 0.25) return;
+          const low = D.hpLowShare || 0.3;
+          const ref = Math.max(state.hp || 0, state.maxHp || 0, state.flags && state.flags.hpPeak || 0, 1);
+          const ratio = (state.hp || 0) / ref;
+          if (ratio > low) return;
           const beat = 0.5 + 0.5 * Math.sin(performance.now() / 320);
-          const a = (0.1 + beat * 0.16) * (1 - ratio / 0.25);
+          const a = (0.1 + beat * 0.16) * (1 - ratio / low);
           const rg = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.22, W / 2, H / 2, Math.max(W, H) * 0.72);
           rg.addColorStop(0, "rgba(140,10,16,0)");
           rg.addColorStop(1, `rgba(150,12,18,${a.toFixed(3)})`);
@@ -16472,11 +16491,11 @@
           stuckInfo = null;
         }
         let heroMood = "";
-        const HP_LOW = 30;
+        const HP_LOW = Math.round((D.hpLowShare || 0.3) * 100);
         function previewHudHp(v) {
           const s = Engine2.state();
           if (!s) return;
-          const maxHp = s.maxHp || Math.max(s.hp, 1);
+          const maxHp = Engine2.hpRef ? Engine2.hpRef() : s.maxHp || Math.max(s.hp, 1);
           const hp = Math.max(0, Math.round(v));
           const pct = Math.max(0, Math.min(100, hp / maxHp * 100));
           $("hpBar").style.width = pct + "%";
@@ -16492,7 +16511,7 @@
           if (!s) return;
           if (stuckInfo && (stuckInfo.floor !== s.floor || stuckInfo.key === "stuckDef" && s.atk >= stuckInfo.vars.need)) clearStuck();
           const next = Engine2.nextLevelExp();
-          const maxHp = s.maxHp || Math.max(s.hp, 1e3);
+          const maxHp = Engine2.hpRef ? Engine2.hpRef() : s.maxHp || Math.max(s.hp, 1e3);
           const pct = Math.max(0, Math.min(100, s.hp / maxHp * 100));
           const wrap = $("hpBar").parentElement;
           $("hpBar").style.width = pct + "%";

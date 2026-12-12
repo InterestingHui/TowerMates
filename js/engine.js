@@ -414,6 +414,10 @@
     p.maxHp = Math.max(1, Math.round(p.maxHp));
     if (!p.flags || typeof p.flags !== 'object') p.flags = {};
     const f = p.flags;
+    // 本局峰值 hpPeak（2026-12-12 17:0x 起是血条 / 残血信号 / 基石之环共用的分母）：
+    // 只在「不是有限正数」时按当前血重算。**不抬到 hp 之上**（那正是上面那条被禁的自激），
+    // 也不设上限——它只是一把量血的尺，写坏了大不了尺子不准，不该让这一局读不进来。
+    if (!isFiniteNum(f.hpPeak) || f.hpPeak <= 0) f.hpPeak = Math.max(1, p.hp || 0, p.maxHp || 0);
     if (!Array.isArray(f.rings)) f.rings = [];
     else f.rings = f.rings.filter((x) => typeof x === 'string');
     // 塔群进度：老档没有这三个字段 = 已经在主塔里的人（按已通关三座矮塔补），
@@ -1180,19 +1184,31 @@
       const pct = (hasRing('lamp') ? 0.05 : 0) + (hasRing('stair') ? 0.04 : 0) + (hasRing('lamp2') ? 0.04 : 0);
       if (pct > 0) gain(pct);
     }
-    // 基石之环：残血进新层才触发（30% 以下回 15%），是「救命」不是「续航」，与借灯类不冲突
-    if (dir > 0 && firstVisit && hasRing('bulwark') && s.maxHp > 0 && s.hp / s.maxHp < 0.3) gain(0.15);
+    // 基石之环：残血进新层才触发（跌破三成回 15%），是「救命」不是「续航」，与借灯类不冲突。
+    // 判据与回血都按 hpRef()（本局峰值），不按 maxHp：这枚环在第 3 章（钟塔 14–26），
+    // 而进钟塔时 maxHp 被重置回 82、血却随身带着几百 ⇒ 按 maxHp 判一次也成不了（12-12 17:0x 前的实况）。
+    if (dir > 0 && firstVisit && hasRing('bulwark')) {
+      const ref = hpRef();
+      if (s.hp < ref * (D.hpLowShare || 0.3)) {
+        const v = Math.round(ref * 0.15);
+        s.hp += v; heal += v;
+      }
+    }
     // 血线（2026-12-02 12:2x）：每上一层记一行「进门时还剩多少」，死亡页据此说清
     // **血是从哪一层开始不够的**（此前死亡页只说死于谁、挨了多少，玩家读完不知道自己错在哪一层）。
     // 口径：①按**进度号**存（`floorLabel` 直接吃，不用再换刻度）；②同一层只留**最薄的那次**
     // （下楼补血再上来不该把紧张抹掉）；③回血类（慈悲/锁环/基石）先结算再记，记的是真正带着进门的血。
+    // ④分母也从 maxHp 换成 hpRef()（2026-12-12 17:0x）：换塔时 maxHp 缩回该塔起始值，
+    //    存进去的「还剩几成」恒 >100% ⇒ 死亡页第一句永远是「血一直没紧过，你是被最后那一下打穿的」，
+    //    把慢慢耗死的局说成猝死——玩家照着这句错话去改走法会越改越差。
     if (dir > 0 && s.maxHp > 0) {
+      const ref = hpRef();
       const f = s.flags.hpT = Array.isArray(s.flags.hpT) ? s.flags.hpT : [];
       const p = D.progressNo(target);
       let row = null;
       for (let i = 0; i < f.length; i++) if (f[i] && f[i].f === p) { row = f[i]; break; }
-      if (!row) { row = { f: p, hp: s.hp, m: s.maxHp }; f.push(row); }
-      else if (s.hp < row.hp) { row.hp = s.hp; row.m = s.maxHp; }
+      if (!row) { row = { f: p, hp: s.hp, m: ref }; f.push(row); }
+      else if (s.hp < row.hp) { row.hp = s.hp; row.m = ref; }
       // 极端档（长局反复上下楼）不该把存档撑大：只留最深 60 行，浅的先掉
       if (f.length > 60) { f.sort((a, b) => a.f - b.f); f.splice(0, f.length - 60); }
     }
@@ -1208,6 +1224,20 @@
       s.gold += gold;
     }
     return { floor: target, x: nx, y: ny, heal, gold };
+  }
+
+  // 本局血量尺度（2026-12-12 17:0x）：12-11 取消生命上限之后，maxHp 只跟「这一塔的起始值 + 等级」，
+  // 而血能靠药水/宝石/遗迹涨到它的好几倍（sim 锈塔第 2 层就已 88/34）。于是所有拿 maxHp 当分母的
+  // 地方一起失真：血条比例恒 >1（截成 100% ⇒ `low` 与「快撑不住了」一次都不响）、
+  // 画布暗角按 0.25 判也永不触发、基石之环的「低于三成」永远不成立（换塔时 maxHp 还缩回 82）。
+  // 唯一说得清「这条命有多厚」的尺是**本局见过的最厚的血**：峰值只升不降，换塔不缩。
+  // 它不会自激：回血只按「跌破峰值三成」这一档给（30% + 15% = 45% 仍低于峰值），抬不高分母。
+  function hpRef() {
+    if (!s) return 1;
+    if (!s.flags) s.flags = {};
+    const peak = Math.max(s.hp || 0, s.maxHp || 0, s.flags.hpPeak || 0);
+    if (peak > 0) s.flags.hpPeak = peak;   // 读一次记一次：不必在每个加血点各写一遍
+    return Math.max(1, peak);
   }
 
   function predict(ch) {
@@ -2747,7 +2777,7 @@
   }
 
   window.Engine = {
-    setHooks, newGame, load, reset, hasSave, savedDaily, brokenSave, brokenSaveOnDisk, mapReset, oldWorldSave: oldWorldSaveFlag, oldWorldOnDisk, save, storageError: () => storageErr, setStorageFailHook: (fn) => { storageFailCb = fn || null; }, state, tile, predict, predictOpt, shuffleFloor1, shufflePickups, nextRand,
+    setHooks, newGame, load, reset, hasSave, savedDaily, brokenSave, brokenSaveOnDisk, mapReset, oldWorldSave: oldWorldSaveFlag, oldWorldOnDisk, save, storageError: () => storageErr, setStorageFailHook: (fn) => { storageFailCb = fn || null; }, state, hpRef, tile, predict, predictOpt, shuffleFloor1, shufflePickups, nextRand,
     tabId, claim, noteStorageWrite, foreignOwnerFresh, saveConflict: () => saveConflict, setConflictHook: (fn) => { conflictCb = fn || null; }, saveKey: SAVE_KEY,
     predictAt(dx, dy) {
       if (!s) return null;

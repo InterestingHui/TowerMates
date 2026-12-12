@@ -1040,6 +1040,30 @@ ok(ev.at.heal === Math.round(s.maxHp * 0.13), '三枚回血环叠加：首访回
   evB = step(0, 1);
   ok(evB.at.heal === 0, '基石之环：血够时不触发');
 
+  // 2026-12-12 17:0x：分母从 maxHp 换成「本局峰值」（Engine.hpRef）。
+  // 实况：进钟塔（第 3 章＝这枚环所在的章）时 maxHp 被重置回 82，血却随身带着几百 ⇒
+  // 按 maxHp 判时「低于三成」一次也成不了，这枚环在整个第三章是死的。
+  E.newGame(null, { tower: 'main' });
+  s = E.state();
+  s.flags.rings = ['bulwark'];
+  s.maxHp = 82; s.hp = 400; s.x = 8; s.y = 8;
+  ok(s.hp / s.maxHp > 1, '前提：换塔后血比 maxHp 还多（比例 ' + (s.hp / s.maxHp).toFixed(2) + '）');
+  ok(E.hpRef() === 400, '基石之环：本局峰值取血与 maxHp 里的大者（不被换塔后的 82 拉低）');
+  s.hp = 100;                                  // 跌破峰值的 30%（120）
+  evB = step(0, 1);
+  ok(evB.at.heal === 60, '基石之环：换塔后按峰值判，跌破三成回 15%');
+  ok(s.flags.hpPeak === 400, '基石之环：这一次回血没有把分母抬上去（峰值 400 不动，不自激）');
+  E.newGame(null, { tower: 'main' });
+  s = E.state();
+  s.flags.rings = ['bulwark'];
+  s.maxHp = 82; s.hp = 130; s.x = 8; s.y = 8;   // 略高于峰值三成
+  evB = step(0, 1);
+  ok(evB.at.heal === 0, '基石之环：换塔后血还够（130 > 120）就不白给');
+  E.newGame(null, { tower: 'main' });
+  s = E.state();
+  s.maxHp = 22; s.hp = 22;
+  ok(E.hpRef() === 22, 'hpRef：开局峰值＝起始血，不返回 0 也不返回 Infinity');
+
   // 终章之环：条件写明四位锁匠（结算在 main.emberOf，这里锁文案）
   ok(/四位锁匠全倒/.test(D.rings.finale.desc), '终章之环：条件写明四位锁匠');
 }
@@ -2299,7 +2323,7 @@ s.hp = 640;
   const pn = D.progressNo(s.floor);
   const row = s.flags.hpT.find((r) => r.f === pn);
   ok(!!row, '上楼记了一行，f 是进度号（不是 0 基下标）');
-  ok(row && row.hp === s.hp && row.m === s.maxHp, '记的是进门那一刻的血与上限（回复已结算）');
+  ok(row && row.hp === s.hp && row.m === E.hpRef(), '记的是进门那一刻的血与本局峰值（回复已结算；分母不再是 maxHp）');
   // 同层只留最薄那次：下楼补满再上来，不该把紧张抹掉
   const keep = row.hp;
   s.floor = 0;
@@ -2320,6 +2344,22 @@ s.flags.hpT = [{ f: 3, hp: 100, m: 1000 }];
   ok(r && r.ok !== false, '换塔成功（血线用例的前提）');
   ok(Array.isArray(s.flags.hpT) && s.flags.hpT.length === 0,
     '换塔清空血线（否则死亡页会说「血从锈塔第 3 层起不够」——而那一刻血是满的）');
+}
+// 血线的分母（2026-12-12 17:0x）：换塔后 maxHp 缩回该塔起始值，血却随身带着 ⇒
+// 按 maxHp 存的话「只剩几成」恒 >100%，死亡页第一句永远是「血一直没紧过，你是被最后那一下打穿的」。
+E.newGame(null, { tower: 'main' });
+s = E.state();
+s.hp = 400; s.maxHp = 82; s.x = 8; s.y = 8;
+{
+  const r = climbUp();
+  ok(r && r.type === 'floor', '血线分母用例：上楼成功');
+  const row = s.flags.hpT.find((x) => x.f === D.progressNo(s.floor));
+  ok(!!row && row.m === 400, '血线分母记本局峰值（不是换塔后缩回 82 的 maxHp）');
+  ok(!!row && row.hp / row.m <= 1, '「进门时只剩几成」不超过 100%（记 maxHp 时会写成 488%）');
+  s.floor = 0; s.hp = 100;                      // 掉到峰值的四分之一再上同一层
+  climbUp();
+  const thin = s.flags.hpT.find((x) => x.f === D.progressNo(s.floor));
+  ok(!!thin && Math.round((thin.hp / thin.m) * 100) === 25, '血最薄那次算得对：400 的峰值上带着 100 = 25%');
 }
 // 没学盾谱（没有格挡可省）：不发钱，且候选池里不出现（抽到就是废卡）
 E.newGame(null, { tower: 'main' });

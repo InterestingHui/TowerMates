@@ -5711,10 +5711,32 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
 // 曾分别写 25 / 30 / 30：26% 时血条常态色而状态句已经写「快撑不住了」，信号互相打脸。
 {
   const m = mainSrc;
-  ok(/const HP_LOW = (\d+);/.test(m), '「血薄了」的阈值提成了具名常量 HP_LOW');
+  // 钉「由 D.hpLowShare 派生」，不钉字面值 30——钉字面值会在下次调宽时假红（14:0x 的教训）
+  ok(/const HP_LOW = Math\.round\(\(D\.hpLowShare \|\| 0\.3\) \* 100\)/.test(m),
+    '「血薄了」的阈值由 D.hpLowShare 派生（不许再写死一个数）');
   const uses = (m.match(/pct <= HP_LOW/g) || []).length;
   ok(uses >= 3, `血条脉动 / 立绘 sad / 状态句三处都读 HP_LOW（实 ${uses} 处）`);
   ok(!/pct <= 25/.test(m) && !/pct <= 30/.test(m), '三处不再各写各的数（25 / 30 一个都不许留）');
+  // 2026-12-12 17:0x：分母也是假的——12-11 取消生命上限后 hp 能到 maxHp 的几倍（sim 锈塔第 2 层
+  // 就 88/34）⇒ 比例恒被截到 100%，上面三档信号一起变成哑的。分母统一走 Engine.hpRef()。
+  const refUses = (m.match(/Engine\.hpRef/g) || []).length;
+  ok(refUses >= 2, `血条比例的分母走本局峰值（refreshHud + 战斗预览两处，实 ${refUses} 处）`);
+  ok(!/const maxHp = s\.maxHp \|\|/.test(m), '血条分母不许再退回 s.maxHp（换塔会缩回该塔起始值）');
+  const dataSrc = readSrc('js/data.js');
+  ok(/const hpLowShare = 0\.3;/.test(dataSrc) && /npcs, npcOn, hpLowShare,/.test(dataSrc),
+    '残血阈值在 data.js 单源并导出（引擎 / HUD / 画布暗角 / 小游戏都读它）');
+  const engH = stripComments(readSrc('js/engine.js'));
+  ok(/function hpRef\(\)/.test(engH) && /s\.flags\.hpPeak = peak/.test(engH),
+    '引擎提供 hpRef()：峰值读一次记一次，跟着存档走');
+  ok(/if \(s\.hp < ref \* \(D\.hpLowShare \|\| 0\.3\)\)/.test(engH)
+    && !/hasRing\('bulwark'\) && s\.maxHp > 0 && s\.hp \/ s\.maxHp < 0\.3/.test(engH),
+    '基石之环按峰值判（旧的「按 maxHp 判」必须消失：第 3 章换塔后 maxHp 缩回 82，判据永远不成立）');
+  const renH = stripComments(readSrc('js/render.js'));
+  ok(/const low = D\.hpLowShare \|\| 0\.3;/.test(renH) && /state\.flags && state\.flags\.hpPeak/.test(renH),
+    '画布低血暗角与 HUD 同源（阈值 D.hpLowShare + 分母 hpPeak）');
+  const entrySrc = readSrc('wechat/wxgame/src/main-entry.js');
+  ok(/g\.Engine\.hpRef/.test(entrySrc),
+    '小游戏 HUD 的低血变色也读 hpRef（canvas 不继承 H5 的血条 class，分母得自己取对）');
 }
 
 // ── 死亡页的「血线」（2026-12-02 12:2x，结 07:01 变体 1 诊断留的缺口）──
@@ -5730,6 +5752,10 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
     '同一层只留最薄的那次（下楼补满再上来不许把紧张抹掉）');
   ok(/if \(!Array\.isArray\(f\.hpT\)\) f\.hpT = \[\]/.test(eng),
     'sanitizeSave 归一 hpT：老档缺这一位给空表（它是报表，不参与结算，不许因此拒收整份档）');
+  ok(/if \(!isFiniteNum\(f\.hpPeak\) \|\| f\.hpPeak <= 0\) f\.hpPeak = Math\.max\(1, p\.hp \|\| 0, p\.maxHp \|\| 0\)/.test(eng),
+    'sanitizeSave 归一 hpPeak（血条分母）：坏值按当前血重算，且不抬到 hp 之上（那是自激）');
+  ok(/const ref = hpRef\(\);\s*\n\s*const f = s\.flags\.hpT/.test(eng),
+    '血线记账的分母与 HUD 同源（hpRef，不是 maxHp）');
 
   const v = stripComments(viewSrc);
   ok(v.indexOf('function hpLine(trace, label)') >= 0 && /hpLine, HP_TIGHT,/.test(v),

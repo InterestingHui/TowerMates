@@ -3607,11 +3607,14 @@
     ctx.fillRect(0, 0, W, H);
 
     if (!state) return;
-    const maxHp = state.maxHp || Math.max(state.hp, 1);
-    const ratio = state.hp / maxHp;
-    if (ratio > 0.25) return;
+    // 2026-12-12 17:0x：低血暗角的分母与阈值跟 HUD 同源——`hpRef`（本局峰值）+ `D.hpLowShare`。
+    // 此前按 maxHp 与写死的 0.25 判：换塔后 maxHp 缩回起始值、比例恒 >1 ⇒ 这道暗角一次都没亮过。
+    const low = D.hpLowShare || 0.3;
+    const ref = Math.max(state.hp || 0, state.maxHp || 0, (state.flags && state.flags.hpPeak) || 0, 1);
+    const ratio = (state.hp || 0) / ref;
+    if (ratio > low) return;
     const beat = 0.5 + 0.5 * Math.sin(performance.now() / 320);
-    const a = (0.1 + beat * 0.16) * (1 - ratio / 0.25);
+    const a = (0.1 + beat * 0.16) * (1 - ratio / low);
     const rg = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.22, W / 2, H / 2, Math.max(W, H) * 0.72);
     rg.addColorStop(0, 'rgba(140,10,16,0)');
     rg.addColorStop(1, `rgba(150,12,18,${a.toFixed(3)})`);

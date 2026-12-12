@@ -2141,17 +2141,18 @@
   // 此前是三处各写各的（血条 25 / 立绘 30 / 状态句 30）⇒ 26% 时血条还是常态色、文字已经喊救命，
   // 玩家学到的是「这条文案不准」（2026-12-02 换视角诊断，视角＝第 17 层那一刻：sim 全清最深处 5/2590）。
   // 取 30 而不是 25：脉动是最响的那档信号，宁可早一格响，也不能让它比文字晚。
-  const HP_LOW = 30;
+  const HP_LOW = Math.round((D.hpLowShare || 0.3) * 100);
   // 战斗演出最后一帧的「预览血」：把 HUD 当场拉到这一战结束后的值。
   // 为什么不直接等 Engine.fight：结算在面板收起之后才发生，那 370ms 里
   // 顶栏还挂着开战前的满血、面板已经写着残血——用户看到的就是「1 血还在打，跟无敌一样」。
   function previewHudHp(v) {
     const s = Engine.state();
     if (!s) return;
-    const maxHp = s.maxHp || Math.max(s.hp, 1);
+    // 2026-12-12 17:0x：分母改「本局峰值」（Engine.hpRef）——maxHp 换塔会缩回该塔起始值，
+    // 而血随身带着，按它算比例恒 >100%（血条永远满格、低血永不报警）。
+    const maxHp = Engine.hpRef ? Engine.hpRef() : (s.maxHp || Math.max(s.hp, 1));
     // 2026-12-11 取消生命上限：血没有天花板，HUD 只报当前血量（血条按本局峰值算比例）
-    const hp = Math.max(0, Math.round(v));
-    const pct = Math.max(0, Math.min(100, (hp / maxHp) * 100));
+    const hp = Math.max(0, Math.round(v));    const pct = Math.max(0, Math.min(100, (hp / maxHp) * 100));
     $('hpBar').style.width = pct + '%';
     el.hpGhost.style.transition = 'none';
     el.hpGhost.style.width = pct + '%';
@@ -2166,7 +2167,7 @@
     if (stuckInfo && (stuckInfo.floor !== s.floor ||
         (stuckInfo.key === 'stuckDef' && s.atk >= stuckInfo.vars.need))) clearStuck();
     const next = Engine.nextLevelExp();
-    const maxHp = s.maxHp || Math.max(s.hp, 1000);
+    const maxHp = Engine.hpRef ? Engine.hpRef() : (s.maxHp || Math.max(s.hp, 1000));
     const pct = Math.max(0, Math.min(100, (s.hp / maxHp) * 100));
     const wrap = $('hpBar').parentElement;
     $('hpBar').style.width = pct + '%';

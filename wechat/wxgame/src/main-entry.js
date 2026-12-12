@@ -2651,11 +2651,16 @@ function paintHud(ctx, w, h) {
     const hpTxt = String(textOf('hpText') || '');
     const mm2 = /(\d+)\s*\/\s*(\d+)/.exec(hpTxt);
     const cur = stNow ? (stNow.hp | 0) : (mm2 ? Number(mm2[1]) : (Number(textOf('statHp') || 0) || 0));
-    const max = Math.max(1, stNow ? (stNow.maxHp | 0) : (mm2 ? Number(mm2[2]) : cur || 1));
+    // 2026-12-12 17:0x：分母跟 H5 同源（Engine.hpRef = 本局峰值）——maxHp 换塔会缩回起始值，
+    // 按它算比例恒 >0.3 ⇒ 数字永远是那档淡红，「低血转亮红」等于没有。
+    const max = Math.max(1, stNow
+      ? ((g.Engine && g.Engine.hpRef) ? g.Engine.hpRef() : (stNow.maxHp | 0))
+      : (mm2 ? Number(mm2[2]) : cur || 1));
     const ratio = Math.max(0, Math.min(1, cur / max));
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillStyle = ratio > 0.3 ? '#ff9b9b' : '#ff5a5a';
+    const lowShare = (typeof GAME_DATA !== 'undefined' && GAME_DATA.hpLowShare) ? GAME_DATA.hpLowShare : 0.3;
+    ctx.fillStyle = ratio > lowShare ? '#ff9b9b' : '#ff5a5a';
     ctx.font = '10px sans-serif';
     ctx.fillText(String(cur), hp.x + hp.w / 2, hp.y + hp.h / 2 + 0.5);
   }
