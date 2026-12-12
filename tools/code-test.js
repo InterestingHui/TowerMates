@@ -3339,10 +3339,20 @@ ok(mainSrc.indexOf("searchParams.set('rival'") < 0, 'main.js 不许自己拼链�
   ok(/filter\(\(x\) => x\.el && String\(x\.el\.textContent \|\| ''\)\.trim\(\)\)/.test(h5c),
     '灰字折行按「有字」判并存（只判元素在，小游戏会凭空多一句「另有…记录也读不出来」）');
   const UGS = rfs.readFileSync(p.join(__dirname, '..', 'wechat', 'ci', 'upload-game.js'), 'utf8');
-  const VJ = JSON.parse(rfs.readFileSync(p.join(__dirname, '..', 'wechat', 'wxgame', 'version.json'), 'utf8'));
+  const VJ_RAW = rfs.readFileSync(p.join(__dirname, '..', 'wechat', 'wxgame', 'version.json'), 'utf8');
+  // BOM 不许回来（2026-12-12）：上一版带着 U+FEFF 提交进来 ⇒ 本文件在 JSON.parse 就整条崩掉，
+  // 后面 1500+ 条断言一条都没跑（闸门红在「加载」而不是「断言」，最容易看成环境问题）。
+  ok(VJ_RAW.charCodeAt(0) !== 0xfeff, 'version.json 不带 BOM（带 BOM 会让 JSON.parse 直接抛，整条闸门停摆）');
+  const VJ = JSON.parse(VJ_RAW.charCodeAt(0) === 0xfeff ? VJ_RAW.slice(1) : VJ_RAW);
   ok(/^0\.\d+\.\d+$/.test(VJ.v || ''), `version.json 是 x.y.z（实际 ${JSON.stringify(VJ.v)}）`);
-  ok(/require\('\.\.\/wxgame\/version\.json'\)\.v/.test(UGS) && !/version:\s*'0\./.test(UGS),
+  // 判据写语义不写写法（2026-12-12）：10:5x 把 note 也收进来后，取值从「require(...).v 直接取」
+  // 变成「const VER = require(...); VERSION = VER.v」，旧钉背死了括号紧接 `.v` 这个写法 ⇒ 假红。
+  ok(/require\('\.\.\/wxgame\/version\.json'\)/.test(UGS)
+    && /\bVERSION\s*=\s*(?:VER|require\('\.\.\/wxgame\/version\.json'\))\.v\b/.test(UGS)
+    && !/version:\s*'0\./.test(UGS),
     '上传脚本的 version 读 version.json（写字面量＝第三份抄件，已经分叉过两版）');
+  ok(/\bDESC\s*=\s*\w+\.note\b/.test(UGS) && !/desc:\s*'/.test(UGS),
+    '版本说明读 version.json 的 note（字面量连着五次上传没改＝后台上每个版本写着同一句话）');
   ok(/require\('\.\/_gen-ver\.js'\)\.v/.test(MEc) && !/WX_VER = '0\./.test(MEc),
     '小游戏屏上那颗版本号读 _gen-ver.js（字面量已分叉：屏上 0.5.21 / 上传 0.5.23）');
   const GEN = rfs.readFileSync(p.join(__dirname, '..', 'wechat', 'wxgame', 'src', '_gen-ver.js'), 'utf8');

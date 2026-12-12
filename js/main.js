@@ -3875,6 +3875,8 @@
   function rerollAltar() {
     if (!curAltar) return;
     const s = Engine.state();
+    // 同一次祭坛已经结算过了：重抽按钮还在屏上（260ms 收起动画里），别让它再摆一批新卡。
+    if (s.flags['altar_f' + s.floor]) return;
     const old = new Set(curAltar.ids);
     let choices = Engine.altarChoices(curAltar.count);
     for (let i = 0; i < 2; i++) {
@@ -4626,6 +4628,11 @@
 
   function chooseAltar(id) {
     const s = Engine.state();
+    if (!s) return;
+    // 连点的第二次不许再结算（2026-12-12）：面板要 260ms 才收，这段时间里卡片在 H5 靠 CSS
+    // pointer-events 挡住，而小游戏是 canvas 热区、CSS 不生效 ⇒ 同一次祭坛能拿两件。
+    // 判据与引擎同源（`altar_f<层>`），这里只负责「别弹一条红字」。
+    if (s.flags['altar_f' + s.floor]) return;
     const res = Engine.pickRelic(id);
     if (res.type !== 'relic') { warn(res.msg || '拿不了'); return; }
     // 拿起过渡：选中的卡上提发光，其余两张沉暗退后，260ms 后再收面板放高光
@@ -7836,7 +7843,7 @@
     // 不只是直调 showDeath（那条路径绕过了 Engine.load，正是这个 bug 藏身的地方）
     resume: (f) => continueGame(f === true),
     // 祭坛的广告槽（换一批）要能被无头探针走到：openAltar 与玩家踩上 X 格同一条入口
-    openAltar, adOfferSupply: renderShopAd, adOfferReroll: renderAltarAd,
+    openAltar, chooseAltar, adOfferSupply: renderShopAd, adOfferReroll: renderAltarAd,
     // 自动化专用：清死亡防重入标记再重弹——shot.html 折戟成就链路要连死多次
     deathAgain: (m, dmg) => { deathShown = false; showDeath(m, dmg); },
     resetDeath: () => { deathShown = false; },

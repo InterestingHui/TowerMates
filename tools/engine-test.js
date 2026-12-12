@@ -400,11 +400,20 @@ const atkA = s.atk, defA = s.def;
 const pick = E.pickRelic('steel');
 ok(pick.type === 'relic' && s.atk === atkA + 1 && s.def === defA + 1, '鸦的铁腕：攻击/防御 +1');
 ok(s.flags.altar === true && E.tile(tx, ty) === '.', '祭坛拿走一次后清空');
-// 2026-12-11 用户「遗物可以叠加」：同一件再拿一次＝再加一层（旧口径是「同一件不能拿两次」）
+// 2026-12-12：**同一座祭坛只结算一次** —— 面板要 260ms 才收起，H5 靠 CSS pointer-events 挡连点，
+// 小游戏是 canvas 热区（CSS 不生效）⇒ 连点第二下会白拿第二件。判据在引擎里（`altar_f<层>`）。
+const again = E.pickRelic('steel');
+ok(again.type === 'refuse' && E.relicCount('steel') === 1 && s.atk === atkA + 1,
+  '同一次祭坛连点拿不到第二件（第二下被拒、攻防不再涨）');
+const otherRelic = E.altarChoices().find((id) => id !== 'steel');
+ok(E.pickRelic(otherRelic || 'thrift').type === 'refuse', '换一件也不行：这一堆已经结算过了');
+// 2026-12-11 用户「遗物可以叠加」：换一座祭坛再拿同一件＝再加一层（不是「同一件不能拿两次」）
+s.floor = af + 1;
 const steelPick2 = E.pickRelic('steel');
 ok(steelPick2.type === 'relic' && steelPick2.layer === 2 && s.atk === atkA + 2 && s.def === defA + 2, '鸦的铁腕能叠第 2 层：攻防再 +1');
 ok(E.relicCount('steel') === 2, '铁腕记作 2 层（relicCount 读数字，不是布尔）');
-// 功能件（拿第二件不产生任何叠加）仍然拦：战备罗盘只有「有 / 没有」两态
+// 功能件（拿第二件不产生任何叠加）仍然拦：战备罗盘只有「有 / 没有」两态（换一层，别被上面的祭坛标记挡住）
+s.floor = af + 2;
 ok(E.pickRelic('tactic').type === 'relic' && E.pickRelic('tactic').type === 'refuse', '不可叠的遗物（战备罗盘）拿第二次仍然拒绝');
 // 拿过的可叠件必须还留在祭坛池里——否则六件都拿过之后祭坛只会说「行李空了」
 ok(E.altarChoices(6).indexOf('steel') >= 0, '已拥有的可叠遗物仍会出现在祭坛候选里');

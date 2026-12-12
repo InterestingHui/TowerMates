@@ -28,6 +28,7 @@
 ═══ 并行占用表（多会话必读 · 见手册【多会话并行协议】）═══
 | 会话 | 认领事项 | 时间 | 涉及文件 |
 |---|---|---|---|
+| 自动@12-12 11:0x | [执行中·全力] 祭坛连点幂等（`pickRelic` 按层结算一次 + 重抽同源）+ 版本 meta BOM 收口 + 加练美术焦点C + 变体6 节奏 | 11:5x | js/{engine,main}.js / tools/{engine-test,code-test}.js / wechat/{wxgame/version.json,bundle.js,wxgame/src/_gen-ver.js} / publish/** / index.html / version.json / dist / PROGRESS.md（**未碰** applications.yaml、assets、android 源码、wechat/miniprogram、tools/{shot,ui-check}.html） |
 | 自动@12-12 10:1x | [已收·全力·~62 分钟·两端已发] **自动战备「架盾 vs 单场格挡」按账选**：阈值 `AUTO_GUARD_REST=4` 是照 0.55 档凑的硬编码（盾谱 0.42⇒临界 3 场、断刃 0.32⇒4 场，错两档；且只看场次不看每场多贵 ⇒ **Boss 层也架盾**：碑魔 792 时架盾省 143、集中挡省 356）⇒ `floorThreat` 增 `total` + `main` 现算 `restTotal` + 两张格挡卡各带 `save` + `autoPickTactic` 只比两个数。**变体 4 自检**：`enterTower` 只清 `_f` 后缀键，`block_nN` 漏清 ⇒ 二进同一座矮塔整层不能挡（修 + engine-test 变异验红）。小游戏 `desc` 字面量连挂五次 ⇒ 收进 `version.json.note`。加练游戏性焦点C：推翻 12-04「集中挡 0/45＝假选择」（全清假设的假象，40/41 层只有 1 只怪、架盾根本不出现）。`code-test` 1578→1587 / `engine-test` 744→747 / `check` ✓ / `sim` 零漂移。两端：APK 15.36MB `fc1ca234af`（同源 ✓）/ 小游戏 **0.5.39** UPLOAD_OK | 11:2x | js/{engine,main,view}.js / tools/{code-test,engine-test}.js / wechat/{wxgame/version.json,wxgame/bundle.js,wxgame/src/_gen-ver.js,ci/upload-game.js} / publish/** / index.html / version.json / dist / PROGRESS.md（**未碰** applications.yaml、assets、android 源码、wechat/miniprogram） |
 | 自动@12-12 08:1x | [已收·全力·单轮~20 分钟·两端已发] **加练 游戏性（产物落地）+ 加练 社交**：①棋盘体量档切点「个数三分位→血量区间对数三等分」（进度23 的 10/40/60 血同档＝差 6 倍却同身板；全塔 24/44 层同档极差≥1.4×）⇒ 均值 2.05×→1.59×、最差 6.00×→4.29×，`TIER_*` 八表与档位映射一格未动；②榜面板「复制挑战链接」在 **APK** 上是假承诺（点下去得到一串码、说明行还教「点开就收下」；小游戏榜面板是画布手绘、没有这颗按钮，出口是右上转发）⇒ `View.boardShareMode/copyLabel/boardHintText` 一处判据、按钮字与说明行同源；③`ui-test` 文案钉改按分支判（1 红→0）。`code-test` 1560→**1568**（三刀变异验红）/ `check` ✓ / `ui-test` 0 红。变体 2 校准（阶段不变）。 | 08:3x | js/{render,view,main}.js / tools/{code-test,ui-test}.js / PROGRESS.md（**未碰** `applications.yaml`、assets、android 源码、`tools/{shot,ui-check}.html`） |
 | 自动@12-12 07:0x | [已收·全力·~35 分钟·两端已发] **变体 3 收敛 + 加练 美术焦点B**：①**断供预告三句合成收口**（06:0x 留的量具缺口——场景只播静态两行，中间那句现算行从未上镜）⇒ `View.dryWarnLines(open,close,gap,up)` 纯函数（三句顺序/说话人/接法单源）+ `main.js` 抽 `dryWarnScript(st)`（锚点 8 行→`seq.push(...)`）+ `__tm.dryWarnScript` 供探针取同一份 + shot 场景改播第 2 句（读数 `mid=49chars`）+ regress EXPECT 加 `drywarn: dialogOverlay`。②收敛三步：近三轮无超阶段；G-14 十七条复核成立；半成品收尾 1 件。③加练美术焦点B：430 实拍 49 字折 3 行不裁、不带边，不加粗不缩字号（附理由）。`code-test` 1552→**1560**；`regress` EXIT=0（75 图 + 全闸门）；`ui-test` 0 红。两端：APK 15.35MB `45f2c17e33`（同源 ✓）/ 小游戏 **0.5.34** UPLOAD_OK。**同轮第 2 段**：变体 6 节奏审计 `PACEGATE-ALLPASS` 14/14（3 分钟档只数到锈塔，灰塔两块新屏落在 4–8 分钟 ⇒ 10 分钟档 +2 知识点，不破 15，不需要减法）。 | 07:1x | js/{view,main}.js / tools/{code-test.js,shot.html,regress.js} / publish/** / index.html / version.json / wechat/wxgame/{version.json,bundle.js,src/_gen-ver.js} / dist / PROGRESS.md（**未碰** `applications.yaml`、`tools/ui-check.html`、assets、android 源码） |
@@ -8708,3 +8709,47 @@ APK 本轮修好；小游戏仍**零分享出口**（`shareAppMessage` 全目录
 - **下轮**：加练 **美术**（四向 游戏性→美术）；变体最久＝**6 节奏审计**（12-12 07:0x）/ **4 自检**（本轮已做）；首项候选＝`ui-test` 剪影探针（P2 量具）/
   首层「我认输，重来！」位置（低，动它要过元素预算）/ 战前卡「−12 剩 8」缺单位（低）。
 - push 结果见下。
+
+## 12-12 11:0x 自动轮（**全力** · 单轮 ~55 分钟 · 两端已发：APK 见下 / 小游戏 **0.5.40**）
+
+- **判定**：`js/` 最新 10:29（32 分钟前）、`PROGRESS` 10:29、tracked 唯一改动 `applications.yaml`（12-08 静止、零交集）⇒ **全力**。
+- **主活 A（P1 · 连点幂等 / 经济错值）：一次祭坛能拿两件遗物 —— 只在微信小游戏上成立。**
+  - 病根：`chooseAltar` 结算后要 **260ms** 才收面板。H5 靠 `.altar-card.picking/.sinking { pointer-events:none }` 挡住这段时间；
+    小游戏是 **canvas 热区**（`paintAltarSelf` 自排三张卡、`routeGenericOverlay` 按 rect 派发 `click`），**CSS 一条都不生效**
+    ⇒ 同一块热区连点两下 = `pickRelic` 跑两遍：连点**同一张卡**＝同一件再叠一层（可叠件不拒），连点**另一张卡**＝白拿第二件。
+  - 改法（判据放引擎、单源）：`Engine.pickRelic` 开头加「这一层祭坛已结算就拒绝」——读的就是它自己写的 `altar_f<层>`
+    （`pickRelic` 与「空祭坛」两条路都写），不新立计时器、不靠 CSS；`main.chooseAltar` 同源前置一条（静默返回，别弹红字）；
+    `main.rerollAltar` 同源前置（260ms 里那颗「换一批」还挂在屏上，别让它再摆一批新卡）。顺手把 `chooseAltar` 挂进 `__tm`
+    （小游戏 `main-entry` 本来就写着 `tm.chooseAltar`，只是此前一直走「dyn 节点 dispatch click」的兜底）。
+  - **闸门 `engine-test` 744 → 748**：①同一次祭坛连点拿不到第二件（第二下被拒、攻防不再涨）②换一件也不行 ③换一层还能叠第 2 层
+    ④不可叠件仍拒（三条各是一句断言，第一刀变异删守卫 ⇒ 4 条红，已实测）。**同时改写**了原有的「同件拿两次＝叠第 2 层」
+  那条旧断言：它靠「同一层连拿两次」走捷径，读的正是本轮堵掉的路径 ⇒ 改成先换层再拿。
+- **主活 B（P1 · 闸门停摆）：`wechat/wxgame/version.json` 带 UTF-8 BOM 进了 HEAD。**
+  - 症状：`code-test` 在**加载阶段**就 `JSON.parse` 抛错，后面 1587 条断言一条都没跑——最容易看成环境问题。
+  - 根因：10:5x 把版本说明写进 `version.json` 时用了带 BOM 的写法（`head -c 3 → ef bb bf`），而 10:1x 的 `code-test` 是在这次写入**之前**跑的。
+  - 改法：剥掉 BOM + `code-test` 加一条钉「version.json 不许带 BOM」（变异实测红）；顺手把同段那条**背死写法**的旧钉
+    （`require(...).v` 要求括号后紧跟 `.v`）改成判语义（`VERSION = VER.v` 即可）——10:5x 收 `note` 时改写法，它就假红了。
+    `code-test` 1587 → **1589**。
+- **加练 美术 焦点C（动效与手感：输入延迟 / 连点幂等）**：面板收起 260ms 这段「已定但还未离场」的窗口是本轮唯一手感债
+  ⇒ 已在主活 A 修掉；`regress` 的「动效进场」读数 23 浮层 / 4 展开块 **硬切 0**，无第二处空窗。另核一处**正结论**：
+  `paintAltarCards` 每次 `innerHTML` 全量重建，旧卡随节点一起死 ⇒ 监听器不会叠加（连点不会越来越快）。
+- **变体 6 节奏审计**（最久，12-12 07:0x）：`PACEGATE-ALLPASS|1111…` **14/14**；首战 **64s**（≤70 ✓，含 10s 模拟犹豫）、
+  `MODALS=1`、`HUDHIDDEN=1`；本轮玩家可见元素 **0**（只动了拒绝路径与一个 meta 文件）⇒ 三窗口不变，不需要减法。
+  **记一条观察（不修）**：首战 64s 距 70s 门槛只剩 6s，下次往开局塞任何一块屏都会先撞这条。
+- **打磨（维度＝玩法反馈 / 文案与代码一致；本轮改的正是这两块）**：发现 **3** / 修 **3** / 留待办 **1**。
+  ①祭坛连点白拿一件（P1·玩法）⇒ 引擎按层结算；②闸门停在 JSON.parse（P1·量具）⇒ 剥 BOM + 钉；③收 `note` 后旧钉假红（P2·量具）⇒ 改判语义。
+  留 1 条（低）：`curAltar` 结算后不清空（现在被守卫挡住不会出错，只是状态比语义多活一会儿）。
+- **收尾自审八项**：①回归＝`code-test` **1589** ✓ / `engine-test` **748** ✓ / `check` ✓ / `fuzz` 4 种子 3000 步全过 /
+  `sim` 零漂移（与 HEAD 版逐项一致：承伤 2272 · 4310/172 · Lv19 · ATK212 · DEF157 · 540 杀，**用 cp 换文件对跑，没动工作区**）/
+  全量 `regress` 75 张 + 质量闸门全绿（多视口 48/48、弹层 116/116、触控 76/76、可读性 1786 节点 0 低标、`ui-test` 0 红）
+  ②边界＝`s.floor` 缺省/越界时 `altar_f<层>` 读不到就不拦（老档没有这个键＝照旧）；空祭坛那条路同样写标记 ⇒ 不会重复弹；
+  换塔不清 `altar_f*`（不以 `_f` 结尾）⇒ 地图上那颗 X 仍是 '.'，与标记一致
+  ③逻辑六问＝守卫只读共享状态、不写；`pickRelic` 无 await；`chooseAltar` 260ms 回调里的 `s` 是同一局对象（守卫已保证只进一次）；无新增定时器/监听
+  ④残留＝临时 `serve.js 8123` 已 kill 并复查归零；`/tmp` 备份脚本不在仓库
+  ⑤代码质量＝「一层一次」判据只在引擎一处 + 两个调用点同源前置（不是第二份实现）；无空 catch 新增
+  ⑥上轮改动复核＝10:1x 的 `floorThreat.total` / `restTotal` / `save` 两卡 / 换塔清 `block_nN` 全在，对应钉全绿；**并抓到它带进来的 BOM（主活 B）**
+  ⑦文案与代码一致＝祭坛说明「只能带走一件」此前在小游戏上是假话，本轮起为真；拒绝语「这一堆已经拿过了」在 UI 上静默（不新增噪音）
+  ⑧引导四问＝改的是结算守卫，不新增玩家可见文案，没有说话人缺口
+- **两端**：见下（APK build / 小游戏 0.5.40）。
+- **下轮**：加练 **社交**（四向 美术→社交）；变体最久＝**4 自检**（12-12 10:1x，本轮未做）/ **2 校准**（10:1x）/ **1 诊断**（12-11 19:0x **最久**）；
+  首项候选＝`ui-test` 剪影探针（P2 量具）/ 首层「我认输，重来！」位置（低）/ 战前卡「−12 剩 8」缺单位（低）/ 首战 64s 余量（观察）。
