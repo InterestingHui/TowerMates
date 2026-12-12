@@ -6489,6 +6489,42 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
   ok(!/if \(best\) \$\('myCode'\)\.textContent/.test(m), '落款改完重编的那支也不许只认名录');
 }
 
+// ---------- 遗物教学句必须跟得上「可叠层」（2026-12-12 13:0x 加练 叙事） ----------
+// 12-11 遗物改成可叠（`stack:true`，每拿一次算一层），12-12 01:0x 又把行李堆从 1 处补到 5 处
+// ⇒ 一局里同一件必然被请到第二次（`engine-test` 509 已证明可叠件永不上封顶那就一直在架上）。
+// 引擎侧 12-11 就改完了：`pickRelic` 写「再叠一层（共 N 层）」，卡面写「已 N/M 层」。
+// 唯独教学句没跟——它一直说「遗物一局只拿一次」，读到这句的人会以为第二次祭坛是陷阱、直接走开。
+// 判据从数据推（不背文案）：祭坛池里只要还有可叠件，「只拿一次」就是假话，且「叠」必须说到。
+{
+  global.window = global;
+  require('../js/data.js');
+  // story.js 在本文件前面已被 `require` 过一次（那时 `global.window` 是微信桥的桩，
+  // 见 3644 行）⇒ 缓存命中再 require 拿不到 STORY，这里按 495 行的老办法用 vm 单独求值。
+  const vmS = require('vm');
+  const wS = {};
+  vmS.runInNewContext(storySrcTop, { window: wS });
+  const DD = global.GAME_DATA;
+  const ST = wS.STORY;
+  const stackable = (DD.altarPool || []).filter((id) => DD.relics[id] && DD.relics[id].stack);
+  ok(stackable.length > 0,
+    `祭坛池里读得到可叠层遗物（读不到下面两条就是假绿，实得 ${stackable.join('/') || '无'}）`);
+  const hint = (ST.hints && ST.hints.relic ? ST.hints.relic.map((l) => l[1]).join('') : '');
+  ok(hint.length > 0, '读得到「遗物」那条教学（STORY.hints.relic）');
+  if (stackable.length && hint) {
+    ok(hint.indexOf('只拿一次') < 0,
+      '祭坛池有可叠件 ⇒ 教学句不许再说「遗物一局只拿一次」（同一件会被再摆一次并叠层）');
+    // 规则只许一处：叠层这件事由玩家拿走那一刻正看着的祭坛说明说（`View.ALTAR_DESC_*`），
+    // 精灵那句只管「顶栏在哪 / 选了换不了 / 点了看什么」。两处各说一遍就是第二份抄件，
+    // 改规则时必有一处留在旧话上——本轮抓到的正是这一族。
+    ok(hint.indexOf('叠') < 0, '叠层规则只由祭坛面板说（教学句重复一遍＝第二份抄件）');
+    ok(/同一件再拿一次，效果叠一层/.test(viewSrc),
+      '祭坛两句说明仍写着「同一件再拿一次，效果叠一层」（教学句让位的前提）');
+  }
+  // 同一句话只许一份：`Tips.show` 先读 `hints`，`tips` 那一份永远读不到 ⇒ 它是死副本，
+  // 两份同文的分叉点（这次就是「十二处文案」里最难发现的一种：读者永远看不到的那份先过期）。
+  ok(!(ST.tips && ST.tips.relic), '「遗物」教学只留 hints 一份（tips.relic 是无读者的死副本）');
+}
+
 console.log(`挑战码 / 触控 / 桥接 / 视图模型单测：${pass} 项通过${bad ? `，${bad} 项失败` : ''}`);
 process.exit(bad ? 1 : 0);
 
