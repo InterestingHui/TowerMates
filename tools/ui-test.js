@@ -352,13 +352,16 @@ const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'tm-ui-'));
   ok(out.wardClosed === true, '跳过之后对白真的收起（别把玩家按在这一屏）');
   // 激励视频（IAA 红线）：默认关闭是硬要求——线上不允许出现任何广告按钮
   ok(out.adDefaultOff === true, '激励视频接口默认恒不可用（提审前不接 SDK）');
-  // 槽位表＝设计本身：四个卡点全在玩家自己打开的面板里（死亡页/结算/商店/祭坛），
+  // 槽位表＝设计本身：卡点全在玩家自己打开的面板里（死亡页/结算/商店/祭坛），
   // 一条插屏、一个横幅都不许有。这条断言随 2026-11-30 的广告体系一起扩到四格，
-  // 扩的时候只许在这四个 id 里加，别把「进楼层弹一个」这类东西塞进来。
-  const AD_SLOTS = ['revive', 'ember', 'supply', 'reroll'];
+  // 12-12 20:0x「第五格 aid（打不过时借一层力/赊一笔）」进了实现（commit 46e0cc0）
+  // 却没进这张表 ⇒ 闸门从那天起恒红，后面每一轮都会以为是自己的锅。
+  // 扩的时候仍然只许往这张表里加、加的东西必须挂在玩家自己打开的面上，
+  // 别把「进楼层弹一个」这类东西塞进来。
+  const AD_SLOTS = ['revive', 'ember', 'supply', 'reroll', 'aid'];
   ok(Array.isArray(out.adSlots) && out.adSlots.length === AD_SLOTS.length
     && AD_SLOTS.every((k) => out.adSlots.indexOf(k) >= 0),
-  `四个卡点槽位齐全（复活/余烬/赊金/换一批），不做插屏横幅——实得 ${JSON.stringify(out.adSlots || [])}`);
+  `卡点槽位齐全（复活/余烬/赊金/换一批/借力），不做插屏横幅——实得 ${JSON.stringify(out.adSlots || [])}`);
   ok(out.adImmediateFalse === true && out.adBadSlot === true, '不可用或非法槽位时立刻回调 false，不挂起调用方');
   ok(out.deathEmberDetail === true, '败局结算逐项展示本局余烬来源（不再只给一个总数）');
   ok(out.deathEmberNum === '✦4余烬', `败局余烬总数 = 明细合计（40 只 → +4，实测 ${out.deathEmberNum}）`);

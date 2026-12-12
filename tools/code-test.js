@@ -5399,7 +5399,7 @@ ok(/function stageOf\(f\) \{\n\s+const tw = D\.towerOf \? D\.towerOf\(f\) : null
 ok(!/const isMid = lastFloor === 5;/.test(rndSrc) && !/const isTop = lastFloor === 11;/.test(rndSrc),
   'render 里不再留 5 / 11 这两个旧世界下标（重排一次就全错位）');
 ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) \|\| mainMotifOf\(lastFloor\)/.test(rndSrc),
-  '主塔有地纹（三座齿塔各有齿轮 / 铁栅 / 钟面，主塔 20 层此前一块都没有）');
+  '主塔有地纹（三座齿塔各有铆钉 / 铁栅 / 钟面，主塔 20 层此前一块都没有）');
 
 // 刻度折算表：22 → 46 这张分段表在 view.js（榜单读名录）与 challenge.js（贴码）各有一份，
 // 两处注释都写着「必须同表，否则贴码与榜单会读出差一层的两个数」——但此前没有任何闸门。
