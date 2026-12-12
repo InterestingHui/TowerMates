@@ -1101,6 +1101,9 @@
     '6': { c: '构', f: wardenShape, idle: ['shudder', 'sink'] },   // 守名人：巨碑方身
     // 三座齿塔的住户（2026-11-28 主题轮）：每只一个母题零件，别堆细节
     t: { c: '兽', f: ratShape },          // 锈鼠：低身大耳长尾
+    // 锈塔后段的同族强化种（2026-12-12 路 A）：位图各有一张，这里只决定「没位图时的回退轮廓」
+    '0': { c: '兽', f: ratShape },        // 噬铁鼠：同族，靠体量档 + 铁牙位图分开
+    '~': { c: '异', f: swarfShape, idle: ['crawl', 'squash'] },   // 锯屑虫：粗一环的刨花虫
     i: { c: '异', f: swarfShape, idle: ['crawl', 'squash'] },   // 铁屑虫：三段刨花串成的 S
     z: { c: '构', f: gearToothShape, idle: ['shudder', 'hop'] },   // 咬齿：崩下来的齿，下缘一排咬口
     e: { c: '异', f: mothShape, idle: ['flutter'] },   // 灰蛾：两片垂翅
@@ -1921,7 +1924,7 @@
   // 位图指纹（2026-12-01）：换成 bitmap 之后，`assets/minions/*.webp` 是**裸路径**——
   // 换一张主角图标，老玩家浏览器照用缓存里的旧图，等于没换。这个值由 tools/sync-publish.js
   // 按目录内容指纹重写，源码里是 'dev'（与 PT_V / ASSET_V 同一套路）。
-  const MIN_V = 'd163d1f7';  // 2026-12-11 撤像素风、全量换回赛璐璐位图（含精灵），换指纹强刷缓存
+  const MIN_V = 'b170a2ff';  // 2026-12-11 撤像素风、全量换回赛璐璐位图（含精灵），换指纹强刷缓存
   const MINION_BMP = {};
   // 只加载「这一档」的位图（2026-12-01 性能）：原来一次 new Image() 150 张（25 只 × 3 档 × 深浅），
   // 而 `pickMinionBmp` 只按当前档位取图；档位由 `bmpTier()` 按**设备像素**（TILE×dpr）算——

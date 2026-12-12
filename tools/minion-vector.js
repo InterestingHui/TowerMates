@@ -66,6 +66,13 @@ const M = {
   '6': ['构', 'a stone warden, a massive rectangular slab body with cut corners, two wide-set glowing eyes, cracks'],
   G: ['魂', 'a candle spirit, thin candle body on a small tray, a tall flame instead of a head'],
   t: ['兽', 'a rust rat, low body, one huge round ear, long curling tail, small claws'],
+  // 锈塔后段的同族强化种（2026-12-12）：和上面那两只**必须一眼分开**——玩家在棋盘上要能读出
+  // 「这一层的鼠不是上一层那只」。强化种统一走「更宽 + 铁件 + 断损」三条差异，别只改尺寸。
+  '0': ['兽', 'a heavy iron-fanged rat, much bulkier and wider than a normal rat, hunched shoulders, '
+    + 'both ears torn and notched, a short cropped stump tail, two long iron fangs protruding past the lips, '
+    + 'jagged metal plates grown into its back, four thick legs planted wide'],
+  '~': ['异', 'a thick saw-worm, a heavy segmented body of stacked metal discs with serrated edges, '
+    + 'blunt armoured head, two short serrated mandibles, no eyes, low to the ground, wider than it is long'],
   i: ['异', 'an iron shaving worm, four twisted metal curls in an S shape, two small pincers, three stub legs'],
   z: ['构', 'a broken gear tooth, wedge shaped, a row of biting notches along the bottom edge'],
   e: ['异', 'a grey moth, two drooping wings, thin segmented body, feathery antennae'],

@@ -125,9 +125,10 @@ try {
   });
   const b = fs.readFileSync(path.join(OUT, 'bundle.js'), 'utf8');
   console.log('[build] bundle.js size:', (b.length / 1024).toFixed(0), 'KB');
-  // esbuild 默认把非 ASCII 转成 \uXXXX（charset=ascii）：minify 后「版本」在 bundle 里就是 \u7248\u672c，
-  // 老检查只找原字面量 ⇒ 换 minify 后假红成 (none)。两种写法都认。
-  const hasVer = b.indexOf('\u7248\u672c') >= 0 || /\\u7248\\u672c/.test(b) || /wx 0\./.test(b);
+  // esbuild 默认把非 ASCII 转成 \uXXXX（charset=ascii）：minify 后「版本」在 bundle 里就是 \u7248\u672C，
+  // 老检查只找原字面量 ⇒ 换 minify 后假红成 (none)。两种写法都认；**转义里的十六进制可能大写**
+  // （esbuild 输出 \u7248\u672C），所以正则带 i，否则这条"自检"自己会说谎。
+  const hasVer = b.indexOf('\u7248\u672c') >= 0 || /\\u7248\\u672c/i.test(b) || /wx 0\./.test(b);
   console.log('[build] version tag:', hasVer ? 'ok' : '(none)');
 } catch (e) {
   console.error('[build] FAIL', e.message);
