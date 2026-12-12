@@ -445,7 +445,7 @@
   // 2026-11-29：core 加罗盘之后首屏成了 6 行（core 5 + 未学格挡时的盾谱），
   // 越过「首屏 ≤5 行 / 商店 ≤7 个可点」两条预算——这不是新缺陷，是那条闸门红了七轮没人认领。
   // 按手册「多加一个按钮就要先回答换掉哪一个」，换掉的是**钥匙**：它是资源不是能力，
-  // 而这一屏的活是「补学格挡 + 学会打法 + 算攻防」；折叠后「更多货 · N 件 含红钥匙 / 蓝药水 / …」
+  // 而这一屏的活是「补学格挡 + 学会打法 + 算攻防」；折叠后「更多货 · N 件 含红钥匙 / 大血瓶 / …」
   // 会把名字念出来，一键展开即可买。只在第 3 层折叠，后面几层的摊子照旧全铺（foldFirst 见 main.js）。
   // 2026-12-01 16:xx：黄钥匙整行下架（34 把对 17 门，死货）⇒ 折叠里现在只剩真货，
   // 上面那句「换掉钥匙」自动少换一件——货架总件数由 `stock` 决定，这里一个字都不用改。
@@ -761,6 +761,9 @@
   // 提示行随状态改口：有得选时不许说「自动战斗中」（那等于叫人别管这一屏）
   const HINT_PICK = '可点下面的打法 · 或点这里直接打';
   const HINT_AUTO = '自动战斗中 · 点击跳过';
+  // 2026-12-12：残血时系统替玩家举盾的那一场，提示行不许说「自动战斗中」——
+  // 那一场其实是按格挡结算的（承伤砍一半），说成白打会让人以为血是白掉的。
+  const HINT_AUTO_BLOCK = '盾自己举起来了 · 这一战按「格挡」结算';
   // 2026-12-01 13:3x：怪已 KO、数已经结了，提示行还挂着「自动战斗中 · 点击跳过」——
   // 读起来是「还在打」，而这一屏正在等玩家点一下收层（首遇特性那一战最长 2.6 秒）。
   // 状态变了文案就得跟着变：这一行的作用只有一个，说清「现在点会怎样」。
@@ -1904,7 +1907,7 @@
     deathStatsModel, winStatsModel, memModel, migrateFloors,
     foeName, traitNote, shapeNote, shapeTicket, threatModel, blockModel, guardModel, tangleModel, prepOptions, lastTacticLine, coreRingLine, PREP_FIRST, PREP_HINT,
     autoPickTactic, AUTO_PREP_NAME, AUTO_PREP_ON, AUTO_PREP_OFF, AUTO_PREP_TIP,
-    hintPicked, HINT_PICK, HINT_AUTO, HINT_WIN,
+    hintPicked, HINT_PICK, HINT_AUTO, HINT_AUTO_BLOCK, HINT_WIN,
     BOARD_TABS, BOARD_CAP, SHOP_CORE, SEALS, CHAPTERS, isAid,
     NOTE_DAILY, NOTE_STALE, NOTE_WORLD, WORLD_TAG, WORLD_WHY, NOTE_CRUSHED, NOTE_NO_RUN, NOTE_NO_MINE_TAB, EMPTY_OTHER, TIP_BLOCK, TIP_SHARD,
     MEM_NOTE_DEATH, MEM_NOTE_WIN, BRIEF_SHOW,

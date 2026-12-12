@@ -2171,21 +2171,42 @@ window.GAME_DATA = (function () {
   // `j` 砖只有锈塔第 2 层一处、齿塔货架根本不卖盾谱（engine 的 TOWER_SHOP_IDS 只有药/攻/防）、
   // 灰塔钟塔连砖都没有 ⇒ 玩家在灰塔缺血时被指去两台只卖前两样东西的旧秤。
   const bookFloors = floors.map((f, i) => (f.map.some((row) => row.includes('j')) ? i : -1)).filter((i) => i >= 0);
-  // 「这一层要去哪台秤」：本塔内、当前层及以下最近的那台；下面一台都没有就用本塔第一台。
-  // 2026-12-03 07:2x：这条选择规则原先在 main.js 的 stallFloorInTower 里、而「哪层有秤」在这里
-  // ——同一件事两份实现正是这轮要收的东西，所以整条搬进来，main.js 只留一个转接。
+  // 「本塔、当前层及以下、货单里有这件货的摊」（0 基地图下标，由近到远）。
+  // 2026-12-12：指路方（卡关条）只许在这个集合里挑，且挑完还得过「玩家现在走不走得到」那一关——
+  // 那一关要活的玩家状态（哪只怪还没死、站在哪），只能在 main.js 做，这里只给「结构上有哪些候选」。
+  const stallsInTower = (floor, need) => {
+    const fi = Math.floor(Number(floor));
+    if (!isFinite(fi) || fi < 0 || fi >= floors.length) return [];
+    const t = towerOf(fi);
+    return stallFloors.filter((f) => towerOf(f) === t && f <= fi
+      && (!need || (stallGoods[stallKeyOf(f)] || []).indexOf(need) >= 0));
+  };
+  // 「本塔最近的那台秤」：当前层及以下最近的；下面一台都没有就用本塔第一台（往上走得给落点）。
+  // 主塔也要这一份：main.js 的 nearestShopFloor 原先拿**全图** stallFloors 比，
+  // 站在无名塔第 1 层会被指去钟塔第 13 层（跨塔的层号，玩家根本走不过去）。
+  const nearestStall = (floor) => {
+    const list = stallsInTower(floor);
+    if (list.length) return list[list.length - 1];
+    const fi = Math.floor(Number(floor));
+    if (!isFinite(fi) || fi < 0 || fi >= floors.length) return -1;
+    const t = towerOf(fi);
+    const up = stallFloors.filter((f) => towerOf(f) === t);
+    return up.length ? up[0] : -1;
+  };
   // need（可选）：只认**货单里有这件货**的摊——2026-12-11 起各摊货不同，
   // 「本塔最近的秤在第 3 层」这句话在「那台秤不卖护甲」时就是假话（卡关指引用它）。
   // 「最近」仍是「当前层及以下最近的；下面没有就往上找第一台」。
   const stallInTower = (floor, need) => {
+    const list = stallsInTower(floor, need);
+    if (list.length) return list[list.length - 1];
     // 入口取整：`towerOf` 用 indexOf，非整数找不到塔会兜底成最后一座（主塔）——
     // 与 03:27 `floorLabel` 那条同族，别让一个 3.7 变成「无名塔第 4 层」。
     const fi = Math.floor(Number(floor));
     if (!isFinite(fi) || fi < 0 || fi >= floors.length) return -1;
-    const inT = stallFloors.filter((f) => towerOf(f) === towerOf(fi)
+    const t = towerOf(fi);
+    const up = stallFloors.filter((f) => towerOf(f) === t && f > fi
       && (!need || (stallGoods[stallKeyOf(f)] || []).indexOf(need) >= 0));
-    const below = inT.filter((f) => f <= fi);
-    return below.length ? below[below.length - 1] : (inT.length ? inT[0] : -1);
+    return up.length ? up[0] : -1;
   };
   // 「本塔的盾谱在哪」：地面砖（`j`）→ 摊货（只有主塔的货架有它）→ 没有。
   // 三态一处判，文案只许引用这里的结论（层号一个都不许抄）。
@@ -2252,5 +2273,5 @@ window.GAME_DATA = (function () {
     return Math.min(GOLD_DEPTH_MAX, Math.floor(i / GOLD_DEPTH_STEP));
   }
 
-  return { LEGEND, PALETTE, kindColor, TRAITS, monsters, monAt, items, relics, relicLayerMax, altarPool, rings, ringPools, levelExp, growth, floors, chapters, towers, towerOf, floorNo, progressNo, depthText, floorLabel, howtoText, vows, vowBountyOf, events, shop, stallGoods, stallSign, stallKeyOf, npcs, npcOn, hpLowShare, trail, stallFloors, bookFloors, stallInTower, blockSourceInTower, goldBonus };
+  return { LEGEND, PALETTE, kindColor, TRAITS, monsters, monAt, items, relics, relicLayerMax, altarPool, rings, ringPools, levelExp, growth, floors, chapters, towers, towerOf, floorNo, progressNo, depthText, floorLabel, howtoText, vows, vowBountyOf, events, shop, stallGoods, stallSign, stallKeyOf, npcs, npcOn, hpLowShare, trail, stallFloors, bookFloors, stallInTower, stallsInTower, nearestStall, blockSourceInTower, goldBonus };
 })();

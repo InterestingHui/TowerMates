@@ -2444,12 +2444,29 @@
         };
         const stallFloors = floors.map((f, i) => f.map.some((row) => row.includes("M")) ? i : -1).filter((i) => i >= 0);
         const bookFloors = floors.map((f, i) => f.map.some((row) => row.includes("j")) ? i : -1).filter((i) => i >= 0);
-        const stallInTower = (floor, need) => {
+        const stallsInTower = (floor, need) => {
+          const fi = Math.floor(Number(floor));
+          if (!isFinite(fi) || fi < 0 || fi >= floors.length) return [];
+          const t = towerOf(fi);
+          return stallFloors.filter((f) => towerOf(f) === t && f <= fi && (!need || (stallGoods[stallKeyOf(f)] || []).indexOf(need) >= 0));
+        };
+        const nearestStall = (floor) => {
+          const list = stallsInTower(floor);
+          if (list.length) return list[list.length - 1];
           const fi = Math.floor(Number(floor));
           if (!isFinite(fi) || fi < 0 || fi >= floors.length) return -1;
-          const inT = stallFloors.filter((f) => towerOf(f) === towerOf(fi) && (!need || (stallGoods[stallKeyOf(f)] || []).indexOf(need) >= 0));
-          const below = inT.filter((f) => f <= fi);
-          return below.length ? below[below.length - 1] : inT.length ? inT[0] : -1;
+          const t = towerOf(fi);
+          const up = stallFloors.filter((f) => towerOf(f) === t);
+          return up.length ? up[0] : -1;
+        };
+        const stallInTower = (floor, need) => {
+          const list = stallsInTower(floor, need);
+          if (list.length) return list[list.length - 1];
+          const fi = Math.floor(Number(floor));
+          if (!isFinite(fi) || fi < 0 || fi >= floors.length) return -1;
+          const t = towerOf(fi);
+          const up = stallFloors.filter((f) => towerOf(f) === t && f > fi && (!need || (stallGoods[stallKeyOf(f)] || []).indexOf(need) >= 0));
+          return up.length ? up[0] : -1;
         };
         const blockSourceInTower = (floor) => {
           const fi = Math.floor(Number(floor));
@@ -2485,7 +2502,7 @@
           if (i < 0) return 0;
           return Math.min(GOLD_DEPTH_MAX, Math.floor(i / GOLD_DEPTH_STEP));
         }
-        return { LEGEND, PALETTE, kindColor, TRAITS, monsters, monAt, items, relics, relicLayerMax, altarPool, rings, ringPools, levelExp, growth, floors, chapters, towers, towerOf, floorNo, progressNo, depthText, floorLabel, howtoText, vows, vowBountyOf, events, shop, stallGoods, stallSign, stallKeyOf, npcs, npcOn, hpLowShare, trail, stallFloors, bookFloors, stallInTower, blockSourceInTower, goldBonus };
+        return { LEGEND, PALETTE, kindColor, TRAITS, monsters, monAt, items, relics, relicLayerMax, altarPool, rings, ringPools, levelExp, growth, floors, chapters, towers, towerOf, floorNo, progressNo, depthText, floorLabel, howtoText, vows, vowBountyOf, events, shop, stallGoods, stallSign, stallKeyOf, npcs, npcOn, hpLowShare, trail, stallFloors, bookFloors, stallInTower, stallsInTower, nearestStall, blockSourceInTower, goldBonus };
       })();
     }
   });
@@ -3405,9 +3422,11 @@
           opening: {
             title: "\u600E \u4E48 \u8D70",
             okText: "\u77E5\u9053\u4E86\uFF0C\u5F00\u59CB\u8D70",
-            // 2026-12-11：轮盘要进开场引导（用户要求），但第 1 层是单线走廊、没有岔口可选——
-            // 所以这里只交代「按住会浮出圆盘」，具体「两条路差在哪」由 pad 那张卡在真分岔处讲。
-            text: "\u70B9\u51FB**\u5708\u8D77\u6765\u7684\u683C\u5B50**\uFF0C\u4EBA\u4F1A**\u81EA\u5DF1\u8D70\u8FC7\u53BB**\uFF1B\u8DEF\u4E0A\u6321\u7740\u602A\u5C31\u4E00\u53EA\u53EA\u6253\u8FC7\u53BB\u3002**\u6309\u4F4F\u90A3\u683C\u4E0D\u653E\u518D\u62D6**\uFF0C\u4F1A\u6D6E\u51FA\u65B9\u5411\u5706\u76D8\u2014\u2014\u8DEF\u6709\u4E24\u6761\u65F6\uFF0C\u4F60\u80FD\u6311\u8D70\u54EA\u6761\u3002",
+            // 2026-12-12：开场（第 1 层单线走廊）**不再讲圆盘**。用户原话：「一开始引导人明白有两条路径的
+            // 设置点很不合理，没有那种必须要用的感觉」——走廊里四个方向只有一个能走，在这儿说「路有两条时
+            // 你能挑走哪条」是句空承诺，玩家学完用不上。圆盘由 `pad` 卡在第一处真分岔（第 2 层双厅）
+            // 当场教、当场用：那里两条路一条顺手捡东西、一条空手，按住就能改主意。
+            text: "\u70B9\u51FB**\u5708\u8D77\u6765\u7684\u683C\u5B50**\uFF0C\u4EBA\u4F1A**\u81EA\u5DF1\u8D70\u8FC7\u53BB**\uFF1B\u8DEF\u4E0A\u6321\u7740\u602A\u5C31\u4E00\u53EA\u53EA\u6253\u8FC7\u53BB\u3002",
             // 高亮角色脚下正前方一块可走的地面
             spot: (s) => {
               const f = s.maps[s.floor];
@@ -3422,8 +3441,10 @@
         },
         // 影响胜负 / 不可逆 / 极易错过的事件，也改由角色开口说；{n} {name} 由调用处替换
         keyHints: {
-          tooStrongBoss: [["\u7CBE\u7075", "\u8FD9\u4E00\u4F4D\u4F60\u73B0\u5728**\u6253\u4E0D\u8FC7**\u3002\u56DE**\u7B2C {n} \u5C42**\u627E\u638C\u67DC\uFF0C\u628A\u91D1\u5E01\u6362\u6210\u529B\u91CF\uFF0C\u518D\u4E0A\u6765\u3002", "hard"]],
-          tooStrong: [["\u7CBE\u7075", "**\u6253\u4E0D\u8FC7**\uFF0C\u522B\u786C\u95EF\u3002\u5854\u91CC\u8FD8\u6709\u6CA1\u6E05\u5B8C\u7684\u602A\uFF0C\u6216\u8005\u56DE**\u7B2C {n} \u5C42**\u627E\u638C\u67DC\u53D8\u5F3A\u3002", "hard"]],
+          // {n} 是完整的地名（`shopWhere` → 「无名塔 第 3 层」），不是光秃秃一个数：
+          // 无名塔里进度号和塔内层号不是一个刻度（塔顶才第 20 层），只报数会指到不存在的层。
+          tooStrongBoss: [["\u7CBE\u7075", "\u8FD9\u4E00\u4F4D\u4F60\u73B0\u5728**\u6253\u4E0D\u8FC7**\u3002\u56DE**{n}**\u627E\u638C\u67DC\uFF0C\u628A\u91D1\u5E01\u6362\u6210\u529B\u91CF\uFF0C\u518D\u4E0A\u6765\u3002", "hard"]],
+          tooStrong: [["\u7CBE\u7075", "**\u6253\u4E0D\u8FC7**\uFF0C\u522B\u786C\u95EF\u3002\u5854\u91CC\u8FD8\u6709\u6CA1\u6E05\u5B8C\u7684\u602A\uFF0C\u6216\u8005\u56DE**{n}**\u627E\u638C\u67DC\u53D8\u5F3A\u3002", "hard"]],
           coreReveal: [["\u7CBE\u7075", "\u5854\u9876\u540E\u9762**\u9732\u51FA\u4E00\u6BB5\u7A84\u68AF**\u2014\u2014\u5F80\u4E0A\u8FD8\u6709\u4E00\u5C42\u3002\u9547\u4E0A\u4ECE\u6765\u6CA1\u4EBA\u8BF4\u8FC7\u3002", "firm"]],
           // 2026-12-03 复核：原句「「窥探之镜」照过之后」——玩家刚买下它，没有「照」这个动作，买了就解锁。
           // 「顶栏那面镜子」是 UI 位置描述，但这是掌柜在教用法（功能性提示），位置词可以留；把「照过」删掉。
@@ -3442,7 +3463,14 @@
           // 退到门厅踩塔门出去（代价是这座塔从头再来）。
           // 说话人换精灵——他跟着你进塔，不需要摆摊也说得上话。
           stuckDefTower: [["\u7CBE\u7075", "**{monster}**\u5403**\u653B\u51FB \u2265 {need}**\uFF0C\u4F60\u624D **{atk}**\uFF0C\u5DEE **{gap} \u70B9**\u3002\u7B2C **{stall}** \u5C42\u90A3\u53F0**\u65E7\u79E4**\u53EA\u8BA4\u91D1\u5E01\u2014\u2014\u80FD\u6362 **+{atkStep} \u653B**\uFF1B\u94B1\u4E0D\u591F\u5C31\u5148\u5F80\u4E0B\u6E05\u6CA1\u6253\u7684\u602A\u3002\u771F\u60F3\u8D70\uFF0C\u9000\u5230\u95E8\u5385\u8E29\u56DE\u5854\u95E8\uFF08\u8FD9\u5EA7\u5854\u4ECE\u5934\u518D\u6765\uFF09\u3002", "calm"]],
-          stuckHpTower: [["\u7CBE\u7075", "\u8FD9\u4E00\u6218 **{rounds} \u56DE\u5408**\u8981\u6389 **{dmg}** \u8840\uFF0C\u4F60\u53EA\u6709 **{hp}**\u3002\u836F\u6C34\u8FD8\u7559\u5728\u4E0B\u9762\u7684\u8BDD\u5148\u56DE\u53BB\u6361\uFF1B\u7B2C **{stall}** \u5C42\u65E7\u79E4\u4E0A\u8FD8\u6709**\u62A4\u7532\u5F3A\u5316**\uFF0C\u9632\u5FA1\u518D\u52A0 **{defGap} \u70B9**\u5C31\u625B\u5F97\u4F4F\uFF08\u7EA6 **{defCost}** \u91D1\uFF09\u3002", "hard"]]
+          stuckHpTower: [["\u7CBE\u7075", "\u8FD9\u4E00\u6218 **{rounds} \u56DE\u5408**\u8981\u6389 **{dmg}** \u8840\uFF0C\u4F60\u53EA\u6709 **{hp}**\u3002\u836F\u6C34\u8FD8\u7559\u5728\u4E0B\u9762\u7684\u8BDD\u5148\u56DE\u53BB\u6361\uFF1B\u7B2C **{stall}** \u5C42\u65E7\u79E4\u4E0A\u8FD8\u6709**\u62A4\u7532\u5F3A\u5316**\uFF0C\u9632\u5FA1\u518D\u52A0 **{defGap} \u70B9**\u5C31\u625B\u5F97\u4F4F\uFF08\u7EA6 **{defCost}** \u91D1\uFF09\u3002", "hard"]],
+          // 够不着那一版（2026-12-12 用户报障）：上面两句都报「第 {stall} 层那台旧秤」，
+          // 可那座塔里卖这件货的秤可能就在**挡住你的这只怪后面**（锈塔第 3 层：入口只剩 6 格可走，
+          // 秤在另一头）。报层号＝叫他照着一个走不到的地方去想，比不说更坏。
+          // 所以这一版只说三件现在真做得到的事：往下清没打的怪（升级本身加攻加血）、
+          // 捡剩的药（这一层就有一瓶）、退塔门重来。层号一个都不许出现。
+          stuckDefTowerFar: [["\u7CBE\u7075", "**{monster}**\u5403**\u653B\u51FB \u2265 {need}**\uFF0C\u4F60\u624D **{atk}**\uFF0C\u5DEE **{gap} \u70B9**\u3002\u5356\u653B\u7684\u90A3\u53F0\u65E7\u79E4\u5728\u4F60\u8FD8\u8FC7\u4E0D\u53BB\u7684\u90A3\u4E00\u5934\u2014\u2014\u5148\u5F80\u4E0B\u8D70\uFF0C\u628A\u6CA1\u6253\u7684\u602A\u6E05\u6389\uFF0C\u5347\u4E00\u7EA7 **+{growAtk} \u653B**\uFF1B\u6E05\u4E0D\u52A8\u5C31\u9000\u5230\u95E8\u5385\uFF0C\u8E29\u56DE\u5854\u95E8\u91CD\u6765\u3002", "calm"]],
+          stuckHpTowerFar: [["\u7CBE\u7075", "\u8FD9\u4E00\u6218 **{rounds} \u56DE\u5408**\u8981\u6389 **{dmg}** \u8840\uFF0C\u4F60\u53EA\u6709 **{hp}**\u3002\u5356\u62A4\u7532\u7684\u90A3\u53F0\u65E7\u79E4\u5728\u4F60\u8FD8\u8FC7\u4E0D\u53BB\u7684\u90A3\u4E00\u5934\u2014\u2014\u5148\u628A\u8FD9\u4E00\u5C42\u548C\u4E0B\u9762\u5269\u7684\u836F\u6C34\u6361\u5168\uFF0C\u5347\u4E00\u7EA7\u4E5F\u80FD **+{growHp} \u8840**\uFF1B\u8FD8\u4E0D\u884C\u5C31\u9000\u5230\u95E8\u5385\uFF0C\u8E29\u56DE\u5854\u95E8\u91CD\u6765\u3002", "hard"]]
         },
         // ---------- 章末回响：四章各一句，出现在结算卡顶 ----------
         echoLines: [
@@ -6327,6 +6355,7 @@
         }
         const HINT_PICK = "\u53EF\u70B9\u4E0B\u9762\u7684\u6253\u6CD5 \xB7 \u6216\u70B9\u8FD9\u91CC\u76F4\u63A5\u6253";
         const HINT_AUTO = "\u81EA\u52A8\u6218\u6597\u4E2D \xB7 \u70B9\u51FB\u8DF3\u8FC7";
+        const HINT_AUTO_BLOCK = "\u76FE\u81EA\u5DF1\u4E3E\u8D77\u6765\u4E86 \xB7 \u8FD9\u4E00\u6218\u6309\u300C\u683C\u6321\u300D\u7ED3\u7B97";
         const HINT_WIN = "\u6253\u5B8C\u4E86 \xB7 \u70B9\u51FB\u7EE7\u7EED";
         const hintPicked = (name) => `\u8FD9\u4E00\u6218\u6309\u300C${name}\u300D\u6253 \xB7 \u70B9\u8FD9\u91CC\u76F4\u63A5\u770B\u7ED3\u679C`;
         function foeName(m, traitDef, why) {
@@ -7191,6 +7220,7 @@
           hintPicked,
           HINT_PICK,
           HINT_AUTO,
+          HINT_AUTO_BLOCK,
           HINT_WIN,
           BOARD_TABS,
           BOARD_CAP,
@@ -7965,6 +7995,20 @@
           const dmg = takeMuls(p.damage, m, bs);
           return { damage: dmg, raw: p.damage, per: p.per, rounds: p.rounds, out: p.out, blockScale: bs, zeal, tangled: !!tangle };
         }
+        function fightPlan(ch, opt) {
+          if (!s) return null;
+          const canB = canBlock();
+          let mode = false;
+          if (opt && opt.block && canB) mode = opt.block === "all" && !blockSpreadActive() ? "all" : true;
+          let tangled = false;
+          if (!mode && opt && opt.tangle) {
+            const td = fightDamage(ch, false, true);
+            tangled = !!(td && td.damage !== null && s.hp > td.damage);
+          }
+          const fd = fightDamage(ch, mode, tangled);
+          if (!fd || fd.damage === null) return null;
+          return { block: mode, tangle: tangled, damage: fd.damage, detail: fd };
+        }
         const TANGLE_EXP = 2;
         function tangleInfo(ch) {
           if (!s) return null;
@@ -8319,8 +8363,8 @@
           if (peak > 0) s.flags.hpPeak = peak;
           return Math.max(1, peak);
         }
-        function predict(ch) {
-          return predictBase(ch);
+        function predict(ch, atFloor) {
+          return predictBase(ch, false, atFloor);
         }
         const TRAIT_DOUBLE_MULT = 1.7;
         function traitEdge(tr, atk, def, foeDef) {
@@ -8357,8 +8401,8 @@
           if (z < 1) v = Math.round(v * z);
           return v;
         }
-        function predictBase(ch, tangle) {
-          const m = D.monAt(ch, s.floor);
+        function predictBase(ch, tangle, atFloor) {
+          const m = D.monAt(ch, atFloor == null ? s.floor : atFloor);
           if (!m || m.ghost) return null;
           const tr = m.trait || "";
           const edge = traitEdge(tr, s.atk, s.def, m.def);
@@ -8976,41 +9020,57 @@
           const m = D.monAt(ch, s.floor);
           if (!m || m.ghost) return { type: "idle" };
           const p = predict(ch);
-          const canB = canBlock();
-          let mode = false;
-          if (opt && opt.block && canB) mode = opt.block === "all" && !blockSpreadActive() ? "all" : true;
-          const fdPlain = fightDamage(ch, false);
-          let allowed = !!(fdPlain && s.hp > fdPlain.damage);
-          if (!allowed && mode) {
-            const b = fightDamage(ch, mode);
-            allowed = !!(b && s.hp > b.damage);
-          }
-          if (!allowed) return { type: "refuse", msg: p.reason || "\u65E0\u6CD5\u6218\u80DC" };
+          const plan = fightPlan(ch, opt);
+          if (!plan) return { type: "refuse", msg: p.reason || "\u65E0\u6CD5\u6218\u80DC" };
+          const mode = plan.block;
+          const blocked = !!mode;
+          const tangled = plan.tangle;
+          if (!(s.hp > plan.damage)) return { type: "refuse", msg: p.reason || "\u65E0\u6CD5\u6218\u80DC" };
           if (m.boss && !s.flags["boss_seen_" + ch]) {
             s.flags["boss_seen_" + ch] = true;
             save();
             return { type: "story", story: m.story || "boss", dx, dy, prediction: p };
-          }
-          const blocked = !!mode;
-          let tangled = false;
-          if (!blocked && opt && opt.tangle) {
-            const td = fightDamage(ch, false, true);
-            tangled = !!(td && td.damage !== null && s.hp > td.damage);
           }
           if (blocked) {
             s.flags["block_n" + s.floor] = blockUsed() + 1;
             s.flags["block_f" + s.floor] = true;
             if (mode === "all") s.flags["guard_f" + s.floor] = true;
           }
-          const fd = fightDamage(ch, mode, tangled);
-          const dmg = fd.damage;
+          const dmg = plan.damage;
           s.hp -= dmg;
           s.damageTaken = (s.damageTaken || 0) + dmg;
           if (s.hp <= 0) {
             s.hp = 0;
             s.over = true;
+            const deadPick = !blocked ? tangled ? "t" : "n" : mode === "all" ? "g" : opt && opt.auto ? "f" : "b";
+            s.flags["tac_" + ch] = { p: deadPick, d: dmg };
             save();
             emit("dead", { name: m.name, damage: dmg });
+            return {
+              type: "fight",
+              dead: true,
+              damage: dmg,
+              raw: p.damage,
+              blocked,
+              tangled,
+              rounds: p.rounds,
+              pick: deadPick,
+              guard: mode === "all",
+              guardOn: blockSpreadActive(),
+              gold: 0,
+              exp: 0,
+              heal: 0,
+              levelUps: 0,
+              riposte: 0,
+              monster: m,
+              boss: !!m.boss,
+              chapter: 0,
+              after: null,
+              finalBoss: false,
+              echo: null,
+              tallyKey: false,
+              tomeKey: false
+            };
           }
           setTile(nx, ny, ".");
           moveTo(nx, ny);
@@ -9384,6 +9444,59 @@
           }
           return null;
         }
+        function walkReach() {
+          const out = /* @__PURE__ */ new Map();
+          if (!s || s.over || s.won) return out;
+          const winCache = {};
+          const canWin = (ch, fi) => {
+            const k = fi + ":" + ch;
+            if (!(k in winCache)) {
+              const p = predict(ch, fi);
+              winCache[k] = !!(p && p.win);
+            }
+            return winCache[k];
+          };
+          const seen = /* @__PURE__ */ new Set();
+          const q = [[s.floor, s.x, s.y]];
+          const put = (fi, x, y) => {
+            const k = fi + ":" + x + "," + y;
+            if (seen.has(k)) return;
+            seen.add(k);
+            q.push([fi, x, y]);
+          };
+          seen.add(s.floor + ":" + s.x + "," + s.y);
+          while (q.length) {
+            const [fi, x, y] = q.shift();
+            const map = s.maps[fi];
+            if (!map) continue;
+            if (!out.has(fi)) out.set(fi, /* @__PURE__ */ new Set());
+            out.get(fi).add(x + "," + y);
+            const ch = map[y] && map[y][x];
+            if (ch === "n" && fi > 0 && s.maps[fi - 1] && D.towerOf(fi).id === D.towerOf(fi - 1).id) {
+              const lower = s.maps[fi - 1];
+              for (let yy = 0; yy < lower.length; yy++) {
+                for (let xx = 0; xx < lower[yy].length; xx++) {
+                  if (lower[yy][xx] === "u") put(fi - 1, xx, yy);
+                }
+              }
+            }
+            for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+              const nx = x + dx;
+              const ny = y + dy;
+              if (nx < 0 || ny < 0 || ny >= map.length || nx >= map[ny].length) continue;
+              if (!walkableStep(map, nx, ny, canWin, fi)) continue;
+              put(fi, nx, ny);
+            }
+          }
+          return out;
+        }
+        function walkableStep(map, x, y, canWin, fi) {
+          const ch = map[y] && map[y][x];
+          if (!ch || ch === "#" || ch === "!" || ch === "&") return false;
+          if (D.monsters[ch]) return canWin(ch, fi);
+          if (ch === "y" || ch === "r") return !!(s.keys && s.keys[ch] > 0);
+          return true;
+        }
         function pathThrough(tx, ty) {
           if (!s || s.over || s.won) return null;
           if (tx < 0 || ty < 0 || tx >= MW || ty >= MH) return null;
@@ -9506,60 +9619,46 @@
           }
           return { path: path.reverse(), x: best.x, y: best.y };
         }
+        const ROUTE_EXTRA = 3;
         function pathsTo(tx, ty) {
           if (!s || s.over || s.won) return null;
           if (tx < 0 || ty < 0 || tx >= MW || ty >= MH) return null;
-          if (tx === s.x && ty === s.y) return { junction: null, up: null, down: null, left: null, right: null };
+          if (tx === s.x && ty === s.y) return { junction: null, defaultDir: null, defaultCells: [[s.x, s.y]], ext: ROUTE_EXTRA, up: null, down: null, left: null, right: null };
           const targetCh = tile(tx, ty);
           if (targetCh === "#" || targetCh === "!" || D.monsters[targetCh]) return null;
           if (targetCh === "&") return null;
           if ((targetCh === "y" || targetCh === "r") && s.keys[targetCh] <= 0) return null;
-          const dist = /* @__PURE__ */ new Map();
-          dist.set(s.x + "," + s.y, 0);
-          const q = [[s.x, s.y]];
+          const ORDER = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+          const K = (x, y) => x + "," + y;
+          const DIRS = [[1, 0, "right"], [-1, 0, "left"], [0, 1, "down"], [0, -1, "up"]];
+          const dt = /* @__PURE__ */ new Map();
+          dt.set(K(tx, ty), 0);
+          const q = [[tx, ty]];
           while (q.length) {
             const [x, y] = q.shift();
-            const d = dist.get(x + "," + y);
-            for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+            const d = dt.get(K(x, y));
+            for (const [dx, dy] of ORDER) {
               const nx = x + dx;
               const ny = y + dy;
-              const key = nx + "," + ny;
-              if (dist.has(key)) continue;
               if (nx < 0 || ny < 0 || nx >= MW || ny >= MH) continue;
-              if (!passableForPath(nx, ny) && !(nx === tx && ny === ty)) continue;
-              dist.set(key, d + 1);
+              if (dt.has(K(nx, ny))) continue;
+              const isStart = nx === s.x && ny === s.y;
+              if (!isStart && !passableForPath(nx, ny)) continue;
+              dt.set(K(nx, ny), d + 1);
               q.push([nx, ny]);
             }
           }
-          if (dist.get(tx + "," + ty) === void 0) return null;
-          const ORDER = [[1, 0], [-1, 0], [0, 1], [0, -1]];
-          const nameOf = (dx, dy) => dx === 1 ? "right" : dx === -1 ? "left" : dy === 1 ? "down" : "up";
-          let junction = null;
-          const defaultCells = [[s.x, s.y]];
-          let cx = s.x, cy = s.y;
-          for (let guard = MW * MH; guard-- > 0 && !(cx === tx && cy === ty); ) {
-            const cur = dist.get(cx + "," + cy);
-            const opts = [];
-            for (const [dx, dy] of ORDER) {
-              if (dist.get(cx + dx + "," + (cy + dy)) === cur + 1) opts.push([dx, dy]);
-            }
-            if (!opts.length) break;
-            if (!junction && opts.length >= 2) junction = { x: cx, y: cy, opts };
-            cx += opts[0][0];
-            cy += opts[0][1];
-            defaultCells.push([cx, cy]);
-          }
-          function buildRoute(x, y, dx0, dy0) {
-            const cells = [[x, y]];
-            let px = x + dx0, py = y + dy0;
+          const dmin = dt.get(K(s.x, s.y));
+          if (dmin === void 0) return null;
+          function walkDown(fx, fy) {
+            const cells = [[s.x, s.y], [fx, fy]];
+            let px = fx, py = fy;
             for (let guard = MW * MH; guard-- > 0; ) {
-              if (px < 0 || py < 0 || px >= MW || py >= MH) return null;
-              cells.push([px, py]);
-              if (px === tx && py === ty) break;
-              const cur = dist.get(px + "," + py);
+              if (px === tx && py === ty) return cells;
+              const cur = dt.get(K(px, py));
               let nxt = null;
               for (const [dx, dy] of ORDER) {
-                if (dist.get(px + dx + "," + (py + dy)) === cur + 1) {
+                if (dt.get(K(px + dx, py + dy)) === cur - 1) {
                   nxt = [px + dx, py + dy];
                   break;
                 }
@@ -9567,16 +9666,64 @@
               if (!nxt) return null;
               px = nxt[0];
               py = nxt[1];
+              cells.push([px, py]);
             }
+            return null;
+          }
+          const cands = [];
+          for (const [dx, dy, name] of DIRS) {
+            const fx = s.x + dx;
+            const fy = s.y + dy;
+            if (fx < 0 || fy < 0 || fx >= MW || fy >= MH) continue;
+            const isTarget = fx === tx && fy === ty;
+            if (!isTarget && !passableForPath(fx, fy)) continue;
+            const d1 = isTarget ? 0 : dt.get(K(fx, fy));
+            if (d1 === void 0) continue;
+            const len = 1 + d1;
+            if (len > dmin + ROUTE_EXTRA) continue;
+            const cells = walkDown(fx, fy);
+            if (!cells) continue;
+            let back = false;
+            for (let i = 1; i < cells.length; i++) {
+              if (cells[i][0] === s.x && cells[i][1] === s.y) {
+                back = true;
+                break;
+              }
+            }
+            if (back) continue;
+            cands.push({ name, dx, dy, cells, len });
+          }
+          if (!cands.length) return null;
+          cands.sort((a, b) => a.len - b.len);
+          const def = cands[0];
+          const defIdx = { [K(s.x, s.y)]: 0 };
+          for (let i = 1; i < def.cells.length; i++) defIdx[K(def.cells[i][0], def.cells[i][1])] = i;
+          const out = {
+            junction: null,
+            defaultDir: def.name,
+            defaultCells: def.cells.slice(),
+            ext: ROUTE_EXTRA,
+            up: null,
+            down: null,
+            left: null,
+            right: null
+          };
+          const pathOf = (cells) => {
             const path = [];
             for (let i = 1; i < cells.length; i++) path.push([cells[i][0] - cells[i - 1][0], cells[i][1] - cells[i - 1][1]]);
-            return { path, cells };
+            return path;
+          };
+          for (const c of cands) {
+            let i = 1;
+            while (i < c.cells.length && i < def.cells.length && c.cells[i][0] === def.cells[i][0] && c.cells[i][1] === def.cells[i][1]) i++;
+            const fi = Math.max(0, i - 1);
+            out[c.name] = { path: pathOf(c.cells), cells: c.cells, fork: c.cells[fi], extra: c.len - dmin };
           }
-          const j = junction || { x: s.x, y: s.y, opts: [[defaultCells[1][0] - defaultCells[0][0], defaultCells[1][1] - defaultCells[0][1]]] };
-          const out = { junction: junction ? [junction.x, junction.y] : null, defaultCells, up: null, down: null, left: null, right: null };
-          for (const [dx, dy] of j.opts) {
-            const r = buildRoute(j.x, j.y, dx, dy);
-            if (r) out[nameOf(dx, dy)] = r;
+          if (cands.length >= 2) {
+            const other = cands[1];
+            let i = 1;
+            while (i < def.cells.length && i < other.cells.length && def.cells[i][0] === other.cells[i][0] && def.cells[i][1] === other.cells[i][1]) i++;
+            out.junction = [def.cells[Math.max(0, i - 1)][0], def.cells[Math.max(0, i - 1)][1]];
           }
           return out;
         }
@@ -9673,6 +9820,7 @@
           pathThrough,
           pathToNear,
           pathsTo,
+          walkReach,
           nextLevelExp,
           margin,
           predictReal,
@@ -9721,6 +9869,7 @@
           finalLedger,
           cleanEmber,
           fightDamage,
+          fightPlan,
           tangleInfo,
           bossLine,
           settleChapter,
@@ -15866,10 +16015,10 @@
         const PAD_FIGHT_COLOR = "#ff9d9d";
         const PAD_SAFE_COLOR = "#9fd8ff";
         const PAD_DIRS = ["up", "down", "left", "right"];
-        function routeScan(cells) {
+        function routeScan(cells, fromIdx) {
           let mon = null;
           let pick = null;
-          for (let i = 1; i < (cells || []).length; i++) {
+          for (let i = Math.max(1, fromIdx || 1); i < (cells || []).length; i++) {
             const ch = Engine2.tile(cells[i][0], cells[i][1]);
             const m = D.monsters[ch];
             if (m && !m.ghost) {
@@ -15879,6 +16028,18 @@
             if (!pick && D.items[ch]) pick = D.items[ch];
           }
           return { mon, pick };
+        }
+        function routeScanFrom(r) {
+          let fi = 1;
+          if (r.fork && r.cells) {
+            for (let i = 0; i < r.cells.length; i++) {
+              if (r.cells[i][0] === r.fork[0] && r.cells[i][1] === r.fork[1]) {
+                fi = i + 1;
+                break;
+              }
+            }
+          }
+          return routeScan(r.cells, fi);
         }
         function padDemo(s) {
           const rows = s.maps[s.floor] || [];
@@ -15895,13 +16056,14 @@
           cands.sort((a, b) => a[0] - b[0]);
           for (const [, x, y] of cands.slice(0, 30)) {
             const routes = Engine2.pathsTo(x, y);
-            if (!routes) continue;
+            if (!routes || !routes.defaultDir) continue;
             const list = [];
             for (const d of PAD_DIRS) {
-              if (!routes[d] || !routes[d].cells || routes[d].cells.length < 3) continue;
-              const sc = routeScan(routes[d].cells);
-              if (!sc.mon && !sc.pick) continue;
-              list.push({ dir: d, cells: routes[d].cells, mon: sc.mon, pick: sc.pick });
+              const r = routes[d];
+              if (!r || !r.cells || r.cells.length < 3) continue;
+              const sc = routeScanFrom(r);
+              if (!sc.mon && !sc.pick && r.extra >= 1) continue;
+              list.push({ dir: d, cells: r.cells, extra: r.extra || 0, mon: sc.mon, pick: sc.pick });
             }
             if (list.length < 2) continue;
             let best = null;
@@ -15909,10 +16071,11 @@
               for (let j = i + 1; j < list.length; j++) {
                 const a = list[i], b = list[j];
                 let score = 0;
+                if (!!a.pick !== !!b.pick) score += 4;
+                else if (a.pick && b.pick && a.pick.name !== b.pick.name) score += 2;
                 if (!!a.mon !== !!b.mon) score += 3;
                 else if (a.mon && b.mon && a.mon.m.name !== b.mon.m.name) score += 2;
-                if (a.pick && b.pick && a.pick.name !== b.pick.name) score += 2;
-                else if (!!a.pick !== !!b.pick) score += 1;
+                if (Math.abs(a.extra - b.extra) >= 1) score += 1;
                 if (score && (!best || score > best.score)) best = { score, a, b };
               }
             }
@@ -15921,22 +16084,25 @@
           return null;
         }
         function padCoachDef(demo) {
-          const fight = demo.a.mon ? demo.a : demo.b;
+          const cost = (r) => (r.mon ? 100 : 0) + (r.pick ? 0 : 10) + (r.extra || 0);
+          const fight = cost(demo.a) >= cost(demo.b) ? demo.a : demo.b;
           const safe = fight === demo.a ? demo.b : demo.a;
-          const pickWord = (r) => r.pick ? `\u5148\u6361\u3010${r.pick.name}\u3011` : "\u7A7A\u624B\u8FC7\u53BB";
+          const pickWord = (r) => r.pick ? `\u987A\u8DEF\u6361\u3010${r.pick.name}\u3011` : "\u7A7A\u624B\u8FC7\u53BB";
+          const extraWord = (r) => r.extra > 0 ? `\uFF08\u591A\u7ED5 ${r.extra} \u6B65\uFF09` : "";
           let first;
           if (fight.mon) {
             const pred = Engine2.predictReal(fight.mon.ch);
             const dmg = pred && pred.damage != null ? View.hpInt(pred.damage) : "?";
             first = `**\u7EA2**\u90A3\u6761\u5148\u649E\u3010${fight.mon.m.name}\u3011\u2014\u2014\u6253\u4E00\u573A\uFF0C\u6389 **${dmg}** \u8840\uFF0C\u5F97 ${fight.mon.m.gold} \u91D1`;
           } else {
-            first = `**\u7EA2**\u90A3\u6761${pickWord(fight)}`;
+            first = `**\u7EA2**\u90A3\u6761${pickWord(fight)}${extraWord(fight)}`;
           }
-          const second = safe.mon ? `**\u9752**\u90A3\u6761\u5148\u649E\u3010${safe.mon.m.name}\u3011` : `**\u9752**\u90A3\u6761${pickWord(safe)}`;
+          const second = safe.mon ? `**\u9752**\u90A3\u6761\u5148\u649E\u3010${safe.mon.m.name}\u3011${extraWord(safe)}` : `**\u9752**\u90A3\u6761${pickWord(safe)}${extraWord(safe)}`;
+          const sameLen = fight.extra === safe.extra;
           return {
             title: "\u540C \u4E00 \u683C \xB7 \u4E24 \u6761 \u8DEF",
             okText: "\u6309\u4F4F\u8BD5\u8BD5",
-            text: `\u5230\u5708\u8D77\u6765\u90A3\u683C\uFF0C\u4E24\u6761\u8DEF\u4E00\u6837\u957F\uFF1A${first}\uFF1B${second}\u3002**\u6309\u4F4F\u90A3\u683C\u4E0D\u653E**\uFF0C\u7B49\u5706\u76D8\u4EAE\u8D77\u6765\u5F80\u4E00\u8FB9\u62D6\u2014\u2014\u677E\u624B\u5C31\u8D70\u90A3\u6761\u3002`,
+            text: `\u5230\u5708\u8D77\u6765\u90A3\u683C\uFF0C${sameLen ? "\u4E24\u6761\u8DEF\u4E00\u6837\u957F" : "\u4E24\u6761\u8DEF\u4E0D\u4E00\u6837\u957F"}\uFF1A${first}\uFF1B${second}\u3002**\u6309\u4F4F\u90A3\u683C\u4E0D\u653E**\uFF0C\u7B49\u5706\u76D8\u4EAE\u8D77\u6765\u5F80\u4E00\u8FB9\u62D6\u2014\u2014\u677E\u624B\u5C31\u8D70\u90A3\u6761\u3002`,
             spot: () => ({ x: demo.tx, y: demo.ty }),
             routes: () => [{ cells: fight.cells, color: PAD_FIGHT_COLOR }, { cells: safe.cells, color: PAD_SAFE_COLOR }]
           };
@@ -16495,6 +16661,7 @@
           const defGapRaw = defNeed ? defNeed.to - defNeed.from : 0;
           const defGap = defGapRaw ? Math.ceil(defGapRaw / defStep) * defStep : 0;
           const defCost = defGap ? Engine2.trainCost("def", defGap / defStep) : 0;
+          const spot = stallSpotInTower(s.floor, defBreak ? "atk" : "def");
           const vars = {
             need,
             atk: s.atk,
@@ -16503,8 +16670,13 @@
             dmg: View.hpInt(pred.damage || 0),
             hp: View.hpInt(s.hp),
             monster: m.name,
-            // 矮塔台词里的「回第几层的旧秤」——写死「第 2 层」会把玩家指到一层空屋（见 stallFloorInTower）
-            stall: stallFloorInTower(s.floor, defBreak ? "atk" : "def"),
+            // 矮塔台词里的「回第几层的旧秤」——写死「第 2 层」会把玩家指到一层空屋（见 stallFloorInTower）；
+            // 够不着时给 0：Far 那版台词不报层号，宁可不说，也不许报一个玩家过不去的数。
+            stall: spot.reach ? D.floorNo(spot.fi) : 0,
+            // 够不着那一版（stuck*TowerFar）说的是「升级本身能补什么」：步长只许从 D.growth 取，
+            // 文案里写死 +1/+3 就是第二份抄件（同 shopStep 那条账）。
+            growAtk: D.growth.atk,
+            growHp: D.growth.maxHp,
             defNow: s.def,
             defGap,
             defCost,
@@ -16514,7 +16686,7 @@
           const key = defBreak ? "stuckDef" : "stuckHp";
           const inTower = !D.towerOf(s.floor).main;
           const speaker = inTower ? "\u7CBE\u7075" : "\u638C\u67DC";
-          const lineKey = inTower ? key + "Tower" : key;
+          const lineKey = inTower ? key + "Tower" + (spot.reach ? "" : "Far") : key;
           const blockTip = !s.flags.hasBlock && s.floor >= 1 && D.blockSourceInTower(s.floor).kind !== "none";
           renderRich(el.stuckText, defBreak ? `${speaker} \xB7 \u5361\u5728${m.name}\u8FD9\u513F\uFF1F\u653B\u51FB\u8FD8\u5DEE **${gap}** \u70B9\uFF08\u8981 \u2265 **${need}**\uFF09` : `${speaker} \xB7 \u8FD9\u4E00\u6218\u9884\u8BA1\u6389 **${vars.dmg}** \u8840\uFF0C\u4F60\u53EA\u6709 **${vars.hp}**${defNeed ? ` \xB7 \u9632\u5FA1\u518D\u52A0 **${defGap}** \u5C31\u80FD\u625B\u4F4F` : ""}${blockTip ? " \xB7 \u5B66\u4E86**\u683C\u6321**\u80FD\u7701\u4E0B\u4E09\u6210\u8840" : ""}`);
           el.stuckBar.hidden = false;
@@ -17350,20 +17522,17 @@
           }
           const tactic = info.tactic || {};
           const scaleWhenBlocked = info.dmgBlock && info.dmgBase && info.dmgBase.damage > 0 ? Math.max(0.05, info.dmgBlock.damage / info.dmgBase.damage) : Engine2.ringBlockScale();
-          const tangle = info.dmgTangle || null;
           const blockOn = !!tactic.block && tactic.block !== "all";
           const guardOn = tactic.block === "all";
           const tangleOn = !!tactic.tangle && !blockOn && !guardOn;
           const spreadActive = Engine2.blockSpreadActive();
-          const guardDmg = info.dmgGuard || null;
           const pickedLabel = guardOn ? "\u67B6\u76FE" : blockOn ? "\u683C\u6321" : tangleOn ? "\u7F20\u6597" : "";
-          if (el.bsHint) el.bsHint.textContent = pickedLabel ? View.hintPicked(pickedLabel) : View.HINT_AUTO;
-          const finalDamage = () => {
-            if (guardOn && guardDmg) return guardDmg.damage;
-            if (blockOn && info.dmgBlock) return info.dmgBlock.damage;
-            if (tangleOn && tangle) return tangle.damage;
-            return info.dmgBase ? info.dmgBase.damage : pred.damage || 0;
-          };
+          const autoBlockOn = !!info.autoBlock && blockOn;
+          if (el.bsHint) {
+            el.bsHint.textContent = autoBlockOn ? View.HINT_AUTO_BLOCK : pickedLabel ? View.hintPicked(pickedLabel) : View.HINT_AUTO;
+          }
+          const dmgUsed = info.dmgUsed || null;
+          const finalDamage = () => dmgUsed && dmgUsed.damage != null ? dmgUsed.damage : pred.damage || 0;
           function bars() {
             el.bsHeroBar.style.width = Math.max(0, Math.min(100, heroHp / heroMax * 100)) + "%";
             el.bsFoeBar.style.width = Math.max(0, Math.min(100, foeHp / foeMax * 100)) + "%";
@@ -17494,6 +17663,18 @@
           impactFX(isBoss ? 3 : heavy ? 2 : res.damage > 0 ? 1 : 0, tx, ty);
           Sound.play(isBoss || heavy ? "hitBig" : "hit");
           shakeHp();
+          if (res.dead) {
+            const dmgShown2 = View.hpInt(res.damage);
+            Renderer.addFloat(`-${dmgShown2}`, tx * TN() + TN() / 2, ty * TN() + 6, "#ff8f8f", true);
+            log(`\u6B7B\u4E8E${res.monster.name}\uFF0C\u635F\u5931 ${dmgShown2} \u751F\u547D`, "warn");
+            refreshHud();
+            if (pendingChain) {
+              pendingChain = null;
+              syncWalkHud();
+            }
+            showDeath(res.monster, res.damage);
+            return;
+          }
           const T = TN();
           const dmgShown = View.hpInt(res.damage);
           Renderer.addFloat(`-${dmgShown}`, tx * T + T / 2, ty * T + 6, "#ff8f8f", heavy || isBoss);
@@ -17563,7 +17744,7 @@
           }
           Achievements.evaluate("kill", s2, notifyAchievement);
           refreshHud();
-          if (s2.over && s2.hp <= 0) showDeath(res.monster, res.damage);
+          if (s2.over) showDeath(res.monster, res.damage);
           if (pendingChain) {
             if (isBoss) {
               pendingChain = null;
@@ -18203,23 +18384,24 @@
             Renderer.flashTile(tx, ty, "rgba(255,80,80,0.35)", 260);
             Renderer.shake(130, 2.5);
             const inTower = inGearTower();
+            const shop = shopWhere(nearestShopFloor(s.floor));
             if (m.boss) {
-              const shop = nearestShopFloor(s.floor);
               if (inTower) {
-                log(`\u6253\u4E0D\u8FC7${m.name}\u2014\u2014\u5854\u91CC\u7684\u65E7\u79E4\u5728\u7B2C ${stallFloorInTower(s.floor, "atk")} \u5C42\uFF0C\u8FD9\u4E00\u5C42\u4E5F\u8FD8\u6709\u6CA1\u6E05\u5B8C\u7684\u602A\u3002`, "warn");
+                const st = stallSpotInTower(s.floor, "atk");
+                log(st.reach ? `\u6253\u4E0D\u8FC7${m.name}\u2014\u2014\u5854\u91CC\u7684\u65E7\u79E4\u5728\u7B2C ${D.floorNo(st.fi)} \u5C42\uFF0C\u8FD9\u4E00\u5C42\u4E5F\u8FD8\u6709\u6CA1\u6E05\u5B8C\u7684\u602A\u3002` : `\u6253\u4E0D\u8FC7${m.name}\u2014\u2014\u5356\u653B\u7684\u65E7\u79E4\u8FD9\u4E00\u8DEF\u8FD8\u9694\u7740\u602A\uFF0C\u5148\u6E05\u8FD9\u4E00\u5C42\u6CA1\u6253\u7684\u602A\u3001\u6361\u5168\u836F\u6C34\u3002`, "warn");
               } else {
                 if (Tips.mark("toostrong")) sayHint("tooStrongBoss", { n: shop });
-                else warn(`\u7CBE\u7075\uFF1A\u6253\u4E0D\u8FC7\uFF0C**\u56DE\u7B2C ${shop} \u5C42\u627E\u638C\u67DC**`);
-                log(`\u6253\u4E0D\u8FC7${m.name}\u2014\u2014\u5854\u91CC\u8FD8\u6709\u6CA1\u6E05\u5B8C\u7684\u602A\uFF0C\u6216\u8005\u56DE\u7B2C ${shop} \u5C42\u627E\u638C\u67DC\u3002`, "warn");
+                else warn(`\u7CBE\u7075\uFF1A\u6253\u4E0D\u8FC7\uFF0C**\u56DE${shop}\u627E\u638C\u67DC**`);
+                log(`\u6253\u4E0D\u8FC7${m.name}\u2014\u2014\u5854\u91CC\u8FD8\u6709\u6CA1\u6E05\u5B8C\u7684\u602A\uFF0C\u6216\u8005\u56DE${shop}\u627E\u638C\u67DC\u3002`, "warn");
               }
             } else {
-              const shop2 = nearestShopFloor(s.floor);
-              if (Tips.mark("toostrong")) sayHint("tooStrong", { n: shop2 });
+              if (Tips.mark("toostrong")) sayHint("tooStrong", { n: shop });
               else warn(pred.reason === "\u653B\u51FB\u529B\u4E0D\u8DB3\uFF0C\u65E0\u6CD5\u7834\u9632" ? "\u7CBE\u7075\uFF1A**\u653B\u51FB\u529B\u4E0D\u8DB3\uFF0C\u65E0\u6CD5\u7834\u9632**" : "\u7CBE\u7075\uFF1A\u8FD9\u4E00\u6218\u4F1A\u8981\u4F60\u7684\u547D\uFF0C**\u5148\u53D8\u5F3A\u5427**");
               log(`\u6253\u4E0D\u8FC7${m.name}\uFF1A${pred.reason}`, "warn");
             }
             if (pred.reason === "\u653B\u51FB\u529B\u4E0D\u8DB3\uFF0C\u65E0\u6CD5\u7834\u9632") {
-              log(inTower ? `\u7834\u9632\u8981\u653B\u51FB \u2265 ${m.def + 1}\uFF08\u5F53\u524D ${s.atk}\uFF0C\u8FD8\u5DEE ${m.def + 1 - s.atk}\uFF09\uFF1A\u7B2C ${stallFloorInTower(s.floor, "atk")} \u5C42\u90A3\u53F0\u65E7\u79E4\u80FD\u6362 +${shopStep("atk", 1)} \u653B\uFF1B\u94B1\u4E0D\u591F\u5C31\u5148\u6E05\u6CA1\u6253\u7684\u602A\u3001\u6361\u5168\u836F\u6C34\u3002` : `\u7834\u9632\u8981\u653B\u51FB \u2265 ${m.def + 1}\uFF08\u5F53\u524D ${s.atk}\uFF0C\u8FD8\u5DEE ${m.def + 1 - s.atk}\uFF09\uFF1A\u53BB\u8FD9\u4E00\u5C42/\u7B2C ${nearestShopFloor(s.floor)} \u5C42\u7684\u8D27\u644A\u4E70\u529B\u91CF\u8BAD\u7EC3\uFF0C\u6216\u5148\u62FF\u9057\u7269\u3002`, "warn");
+              const st = inTower ? stallSpotInTower(s.floor, "atk") : null;
+              log(inTower ? st.reach ? `\u7834\u9632\u8981\u653B\u51FB \u2265 ${m.def + 1}\uFF08\u5F53\u524D ${s.atk}\uFF0C\u8FD8\u5DEE ${m.def + 1 - s.atk}\uFF09\uFF1A\u7B2C ${D.floorNo(st.fi)} \u5C42\u90A3\u53F0\u65E7\u79E4\u80FD\u6362 +${shopStep("atk", 1)} \u653B\uFF1B\u94B1\u4E0D\u591F\u5C31\u5148\u6E05\u6CA1\u6253\u7684\u602A\u3001\u6361\u5168\u836F\u6C34\u3002` : `\u7834\u9632\u8981\u653B\u51FB \u2265 ${m.def + 1}\uFF08\u5F53\u524D ${s.atk}\uFF0C\u8FD8\u5DEE ${m.def + 1 - s.atk}\uFF09\uFF1A\u5356\u653B\u7684\u65E7\u79E4\u8FD9\u4E00\u8DEF\u8FD8\u9694\u7740\u602A\u2014\u2014\u5148\u6E05\u8FD9\u4E00\u5C42\u6CA1\u6253\u7684\u602A\uFF08\u5347\u7EA7\u4E5F\u52A0\u653B\uFF09\u3001\u628A\u836F\u6C34\u6361\u5168\u3002` : `\u7834\u9632\u8981\u653B\u51FB \u2265 ${m.def + 1}\uFF08\u5F53\u524D ${s.atk}\uFF0C\u8FD8\u5DEE ${m.def + 1 - s.atk}\uFF09\uFF1A\u53BB\u8FD9\u4E00\u5C42\u6216${shop}\u7684\u8D27\u644A\u4E70\u529B\u91CF\u8BAD\u7EC3\uFF0C\u6216\u5148\u62FF\u9057\u7269\u3002`, "warn");
             }
             showStuck(m, pred, s);
             return;
@@ -18250,6 +18432,10 @@
           const dmgTangle = s.floor >= 4 ? Engine2.tangleInfo(ch) : null;
           const launch = (tactic) => {
             battleBusy = true;
+            const autoBlock = !(tactic && tactic.block) && !!pred.blockSave;
+            const wantBlock = tactic && tactic.block || (pred.blockSave ? true : false);
+            const plan = Engine2.fightPlan(ch, { block: wantBlock, tangle: !!(tactic && tactic.tangle) }) || { block: false, tangle: false, damage: pred.damage };
+            const eff = { block: plan.block, tangle: plan.tangle };
             try {
               playBattleScene({
                 ch,
@@ -18259,13 +18445,14 @@
                 dmgBlock,
                 dmgGuard,
                 dmgTangle,
-                tactic,
+                tactic: eff,
+                autoBlock,
+                dmgUsed: plan,
                 line: m.boss ? Engine2.bossLine(ch) : null,
                 skip: { x: tx, y: ty }
                 // 本层威胁读数要排除的格子（正在打的这只）
-              }, (opt) => {
-                const autoBlock = !opt.block && !!pred.blockSave;
-                const res = Engine2.fight(dx, dy, { block: opt.block || (pred.blockSave ? true : false), tangle: opt.tangle, auto: autoBlock });
+              }, () => {
+                const res = Engine2.fight(dx, dy, { block: eff.block, tangle: eff.tangle, auto: autoBlock });
                 battleBusy = false;
                 if (res.type === "fight") {
                   logBattlePick(s, res.pick);
@@ -18334,6 +18521,24 @@
           const f = D.stallInTower(floor, need);
           return f == null || f < 0 ? 0 : D.floorNo(f);
         }
+        function stallSpotInTower(floor, need) {
+          const near = D.stallInTower(floor, need);
+          if (near == null || near < 0) return { fi: -1, reach: false };
+          const reach = Engine2.walkReach();
+          const cand = D.stallsInTower(floor, need);
+          for (let i = cand.length - 1; i >= 0; i--) if (stallReachableAt(cand[i], reach)) return { fi: cand[i], reach: true };
+          return { fi: near, reach: false };
+        }
+        function stallReachableAt(fi, reach) {
+          const st = Engine2.state();
+          const map = st && st.maps[fi] || [];
+          const set = (reach || Engine2.walkReach()).get(fi);
+          if (!set) return false;
+          for (let y = 0; y < map.length; y++) {
+            for (let x = 0; x < map[y].length; x++) if (map[y][x] === "M" && set.has(x + "," + y)) return true;
+          }
+          return false;
+        }
         function dryWarnScript(st) {
           const s2 = st || Engine2.state();
           if (!s2) return [];
@@ -18352,7 +18557,8 @@
           const left = Engine2.blockLeft();
           if (left <= 0) return "\u672C\u5C42\u683C\u6321\u5DF2\u7528\u5B8C\uFF08\u8FDB\u4E0B\u4E00\u5C42\u6062\u590D\uFF09";
           const pct = Math.round(Engine2.ringBlockScale() * 100);
-          const stall = !brief && D.towerOf(s.floor).main ? `\uFF1A\u6709\u6218\u5907\u7F57\u76D8\uFF08\u7B2C ${stallFloorInTower(s.floor, "tactic")} \u5C42\u644A\u4E0A\u5356\uFF09\u65F6\u649E\u602A\u4F1A\u81EA\u52A8\u7528` : "";
+          const tb = stallFloorInTower(s.floor, "tactic");
+          const stall = !brief && tb && D.towerOf(s.floor).main ? `\uFF1A\u6709\u6218\u5907\u7F57\u76D8\uFF08\u7B2C ${tb} \u5C42\u644A\u4E0A\u5356\uFF09\u65F6\u649E\u602A\u4F1A\u81EA\u52A8\u7528` : "";
           return `\u672C\u5C42\u8FD8\u5269 ${left} \u6B21\u683C\u6321${stall}\uFF0C\u627F\u4F24\u964D\u5230 ${pct}%${s.flags.hasBlock2 ? " \xB7 \u5378\u4F24\u4E09\u6210\u5316\u4E3A\u7ECF\u9A8C" : ""}`;
         }
         const shopPriceOf = (id) => {
@@ -18365,7 +18571,12 @@
           if (b.kind === "brick") return `${here ? "\u8FD9\u4E00\u5C42" : `\u7B2C ${b.floor} \u5C42`}\u5730\u4E0A\u644A\u7740\u4E00\u672C\u534A\u90E8\u76FE\u8C31\u2014\u2014\u8D70\u8FC7\u53BB\u5C31\u8BFB`;
           if (b.kind === "shop") {
             const it = D.shop.filter((x) => x.id === "blockbook")[0];
-            return `${here ? "\u8FD9\u4E00\u5C42" : `\u7B2C ${b.floor} \u5C42`}\u7684\u644A\u4E0A\u6709\u534A\u90E8\u76FE\u8C31${it ? `\uFF08${it.price} \u91D1\uFF09` : ""}`;
+            const price = it ? `\uFF08${it.price} \u91D1\uFF09` : "";
+            const fi = (D.towerOf(floor).floors || [])[b.floor - 1];
+            if (fi == null || !stallReachableAt(fi)) {
+              return `\u5356\u534A\u90E8\u76FE\u8C31\u7684\u90A3\u53F0\u644A\u5728\u7B2C ${b.floor} \u5C42${price}\u2014\u2014\u73B0\u5728\u8FD8\u9694\u7740\u8DEF\uFF0C\u8D70\u4E0D\u8FC7\u53BB`;
+            }
+            return `${here ? "\u8FD9\u4E00\u5C42" : `\u7B2C ${b.floor} \u5C42`}\u7684\u644A\u4E0A\u6709\u534A\u90E8\u76FE\u8C31${price}`;
           }
           return "";
         }
@@ -19362,37 +19573,11 @@
           const names = ["up", "down", "left", "right"];
           const avail = names.filter((d) => groups[d]);
           if (!avail.length) return null;
-          const defPath = Engine2.pathTo(cx, cy);
-          let defaultDir = null;
-          if (defPath && defPath.length) {
-            const [dx, dy] = defPath[0];
-            defaultDir = dx === 1 ? "right" : dx === -1 ? "left" : dy === 1 ? "down" : "up";
-          }
-          if (!defaultDir || !groups[defaultDir]) defaultDir = avail[0];
-          const jx = groups.junction ? groups.junction[0] : null;
-          const jy = groups.junction ? groups.junction[1] : null;
-          let defCells = null;
-          let defCut = 0;
-          if (jx != null && groups.defaultCells) {
-            defCells = [];
-            for (const c of groups.defaultCells) {
-              defCells.push(c);
-              if (c[0] === jx && c[1] === jy) {
-                defCut = defCells.length;
-                break;
-              }
-            }
-            if (!defCut) {
-              defCells = null;
-              defCut = 0;
-            }
-          }
+          const defaultDir = groups.defaultDir && groups[groups.defaultDir] ? groups.defaultDir : avail[0];
           const out = { tx: cx, ty: cy, junction: groups.junction, defaultDir };
           for (const d of names) {
             if (!groups[d]) continue;
-            const cells = defCells && defCut > 1 ? defCells.concat(groups[d].cells.slice(1)) : groups[d].cells.slice();
-            const path = defCells && defCut > 1 && defPath ? defPath.slice(0, defCut - 1).concat(groups[d].path) : groups[d].path;
-            out[d] = { path, cells };
+            out[d] = { path: groups[d].path.slice(), cells: groups[d].cells.slice(), extra: groups[d].extra };
           }
           return out;
         }
@@ -19543,9 +19728,10 @@
           return s.flags["bossKilled_" + f.boss] ? null : D.monsters[f.boss];
         }
         function nearestShopFloor(floor) {
-          const list = D.stallFloors.map((i) => i + 1);
-          const below = list.filter((n) => n <= floor + 1);
-          return below.length ? below[below.length - 1] : list[0] || 3;
+          return D.nearestStall(floor);
+        }
+        function shopWhere(fi) {
+          return fi == null || fi < 0 ? "\u5854\u95E8" : D.floorLabel(D.progressNo(fi));
         }
         function enterFloor(first) {
           const s = Engine2.state();
@@ -20504,7 +20690,22 @@
             if (manual) val.textContent = "\u67E5\u4E0D\u5230\uFF08\u79BB\u7EBF\uFF1F\uFF09";
           });
         }
-        const BOOK_VARS = { n: "3", name: "\u65B0\u7684\u8A93\u7EA6", need: "17", atk: "11", gap: "6", dmg: "2482", hp: "1450", defCost: "540" };
+        const BOOK_VARS = {
+          n: "\u65E0\u540D\u5854 \u7B2C 3 \u5C42",
+          name: "\u65B0\u7684\u8A93\u7EA6",
+          need: "17",
+          atk: "11",
+          gap: "6",
+          dmg: "2482",
+          hp: "1450",
+          defCost: "540",
+          stall: "3",
+          atkStep: "1",
+          defGap: "2",
+          monster: "\u9508\u9F7F",
+          growAtk: "1",
+          growHp: "3"
+        };
         const bookText = (t) => String(t).replace(
           /\{(\w+)\}/g,
           (m, k) => BOOK_VARS[k] != null ? BOOK_VARS[k] : k
@@ -20525,7 +20726,9 @@
             defCost: stuckInfo && stuckInfo.vars.defCost || 0,
             dmg: stuckInfo && stuckInfo.vars.dmg || BOOK_VARS.dmg,
             rounds: stuckInfo && stuckInfo.vars.rounds || 4,
-            n: nearestShopFloor(s.floor)
+            n: shopWhere(nearestShopFloor(s.floor)),
+            growAtk: D.growth.atk,
+            growHp: D.growth.maxHp
           }) : BOOK_VARS;
           const fill = (t) => String(t).replace(
             /\{(\w+)\}/g,
