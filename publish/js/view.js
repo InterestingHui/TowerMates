@@ -859,12 +859,14 @@
   }
 
   // 架盾：状态条（已架开）/ 可点（摊平整层）/ 不出现
+  // pct 一并给出：战前卡与状态条都读它，别在各自那一行再算一遍
+  // （2026-12-12 10:1x：卡面原先自写 `o.guard.scale || 0.85`，是引擎 BLOCK_SPREAD 的第三份抄件）
   function guardModel(f) {
     const pct = Math.round((1 - (f && f.spreadScale ? f.spreadScale : 0.85)) * 100);
     if (f && f.spreadActive) {
-      return { mode: 'active', html: `<b>🧱 盾已架开</b><span>本层每场承伤 −${pct}%</span>` };
+      return { mode: 'active', pct, html: `<b>🧱 盾已架开</b><span>本层每场承伤 −${pct}%</span>` };
     }
-    if (!f || !f.offer) return { mode: 'hidden' };
+    if (!f || !f.offer) return { mode: 'hidden', pct };
     // 「此后 N 场」＝本层怪数减掉正在打的这只：这一场的账由「这战剩」交代，
     // 两处并排时口径必须对齐（威胁读数「这一层还剩 N 只」也是同一个减法）
     const rest = Math.max(0, (f.count || 0) - 1);
@@ -873,6 +875,7 @@
     return {
       mode: 'offer',
       rest,
+      pct,
       html: `<b>🧱 架盾</b><span>此后 ${rest} 场 · 每场 −${pct}% · 这战剩 ${after}</span>`,
       title: `花掉一次格挡：这一场先按 ${100 - pct}% 结算（见「这战剩」），此后 ${rest} 场每场都少挨 ${pct}%（单场格挡则是只挡这一场，少挨 ${blockPct}%）`,
     };
@@ -987,17 +990,26 @@
         id: 'block', ico: PREP_ICON.block, name: '格挡 · 只挡这一场',
         sub: `${bm.quota} · 这一场承伤压到 ${100 - bm.pct}%`,
         dmg: o.block.damage,
+        // 这张卡一共省下多少血（白打 − 格挡后）：与架盾卡的 `save` 同一个口径，
+        // 自动战备就靠比这两个数决定点哪张（见 autoPickTactic 的注释）
+        save: Math.max(0, (o.base || 0) - (o.block.damage || 0)),
       });
     }
     if (o.guard && o.floor >= 3) {
-      const gm = guardModel({ offer: true, count: o.guard.count, heroHp: o.hp, guardDamage: o.guard.damage, blockScale: o.block ? o.block.scale : 1 });
+      const gm = guardModel({ offer: true, count: o.guard.count, heroHp: o.hp, guardDamage: o.guard.damage, blockScale: o.block ? o.block.scale : 1, spreadScale: o.guard.scale });
+      // 这张卡一共省下多少血：这一场省的 + 余下每一场省的。
+      // 余下合计由调用方现算（引擎 floorThreat 的 total，已排除正在打的这只）；
+      // 拿不到（探针只摆卡）就只报这一场，绝不按「剩几只 × 本场」猜一个数出来。
+      const spreadScale = typeof o.guard.scale === 'number' ? o.guard.scale : 1;
+      const restTotal = typeof o.restTotal === 'number' ? Math.max(0, o.restTotal) : 0;
       out.push({
         id: 'guard', ico: PREP_ICON.guard, name: '架盾 · 盖住本层余下',
-        sub: `此后 ${gm.rest} 场每场 −${Math.round((1 - (o.guard.scale || 0.85)) * 100)}% · 同样花掉一次格挡`,
+        sub: `此后 ${gm.rest} 场每场 −${gm.pct}% · 同样花掉一次格挡`,
         dmg: o.guard.damage,
         // 自动战备（View.autoPickTactic）要拿它跟单场格挡比「谁更省」：
         // rest 是本层这一场之外的余下场次，与卡面「此后 N 场」同一个数，不另算一份。
         rest: gm.rest,
+        save: Math.max(0, (o.base || 0) - (o.guard.damage || 0)) + (1 - spreadScale) * restTotal,
       });
     }
     if (o.tangle && !blockSave) {
@@ -1032,11 +1044,20 @@
   // 规则：①「只有格挡能活」的那一场必须挡（block；引擎开打时本来也会强制挡，这里让它按玩家
   //          「自己挡」记账，而不是记成系统兜底的 'f'）；
   //       ② 额度每层只有 1–2 次，不能见怪就用：只在这场够疼（Boss，或承伤 ≥ 生命上限 8%）时动用；
-  //       ③ 架盾盖住本层余下场次，余下 ≥ 4 场才比单场格挡更省（0.15×4 ≈ 0.45×1 起反超）；
+  //       ③ 架盾还是单场挡 —— **按省下的血比，不按场次比**（2026-12-12 10:1x 加练·游戏性焦点C）。
+  //          旧规则是「本层余下 ≥ 4 场就架盾」，两个病：
+  //          a) 那个 4 是照 0.55 档凑的（0.15×3 = 0.45×1 起反超 ⇒ 其实余 2 场就打平）。盾谱把单场挡压到
+  //             0.42 后临界是余 3 场、断刃之环压到 0.32 后是余 4 场 ⇒ 同一个硬编码在三个档里错两档：
+  //             0.55 档上余 3 场时架盾省 0.60、格挡只省 0.45，自动战备却选了格挡。
+  //          b) 更要命的是它只数场次、不看**每场多贵**：一层 5 只怪、其中一只是碑魔（承伤 792 对杂兵 40），
+  //             旧规则照样选架盾 ⇒ 最贵那一场只省 15%，而集中挡能省 45%。整层唯一那次额度，
+  //             恰恰花在最不该摊平的那一层——Boss 层是一局里最重的一次决策，自动战备在那里选错。
+  //          现在两张卡各自带 `save`（这张卡一共省多少血），这里只比两个数，一个阈值都不写死。
+  //          卡上没有 `save`（探针只摆卡、不给本层合计）就退回「有架盾就架盾」——
+  //          架盾本身要求本层余 ≥ 2 只，那种场合它不劣于单场挡。
   //       ④ 缠斗不自动：它明确要多掉血换经验，是「赌」不是「省」——替玩家赌，输了算谁的。
   //          （战前面板本身仍保留在截图/探针路径里，见 main.js 的 `__prepAuto === false`。）
   const AUTO_MIN_SHARE = 0.08;
-  const AUTO_GUARD_REST = 4;
   function autoPickTactic(opts, f) {
     const o = f || {};
     const list = opts || [];
@@ -1048,8 +1069,13 @@
     const worth = !!o.boss || base >= (o.maxHp || 1) * AUTO_MIN_SHARE;
     if (!worth) return 'none';
     const guard = list.find((x) => x.id === 'guard');
-    if (guard && (guard.rest || 0) >= AUTO_GUARD_REST) return 'guard';
-    if (has('block')) return 'block';
+    const block = list.find((x) => x.id === 'block');
+    if (guard && block && typeof guard.save === 'number' && typeof block.save === 'number') {
+      // 打平就选格挡：它只花在这一场，额度白烧的风险更小
+      return guard.save > block.save ? 'guard' : 'block';
+    }
+    if (guard) return 'guard';
+    if (block) return 'block';
     return 'none';
   }
 

@@ -3419,5 +3419,29 @@ ok(Array.isArray(E.load().flags.rings), 'rings 不是数组：归一成空列表
     '拒绝时怪还在原地、血还是 0（没有偷偷把这一场打掉）');
 }
 
+// ---------- 换塔清账：按层的三种键必须一起清（2026-12-12 10:1x 自检） ----------
+// 背景：`enterTower` 清的是「以 `_f` 结尾」的按层键（`guard_fN` / `block_fN`），
+// 而格挡次数自 11-24 起改用 `block_nN` 存计数 —— 这个键**不以 `_f` 结尾**，于是漏清。
+// 症状：第二趟进同一座塔（`hasBlock` 在进塔时被重置为 false，进去要再学一次），
+// 这一层的 `blockUsedAt` 仍读到上一趟的计数 ⇒ `blockLeft()` 恒 0 ⇒ 整层不摆格挡卡，
+// 玩家只会觉得「这一层不能挡」。三种键同一个归属，清就一起清。
+{
+  const t0 = D.towers[0];
+  const f0 = t0.floors[0];
+  // 一律走 `E.state()`：外层的 `s` 是某个时刻的引用，起不到「引擎现在看到什么」的作用
+  // （本节第一版就是这么假绿的——写在 `s` 上、断言读 `E.state()`，两边不是同一个对象时说啥都绿）
+  const st = E.state();
+  st.flags['block_n' + f0] = 1;
+  st.flags['block_f' + f0] = true;
+  st.flags['guard_f' + f0] = true;
+  ok(E.state().flags['block_n' + f0] === 1, '前提：上一趟的按层计数确实写在引擎状态上');
+  const r = E.enterTower(t0.id);
+  ok(r && r.ok === true, '能进第一座塔（换塔清账的前提）');
+  ok(E.state().flags['block_n' + f0] === undefined,
+    '换塔时按层格挡次数归零（`block_nN` 不以 `_f` 结尾，漏清＝第二趟这一层一次也不能挡）');
+  ok(E.state().flags['block_f' + f0] === undefined && E.state().flags['guard_f' + f0] === undefined,
+    '换塔时架盾标记与老布尔一并清掉（三种键同一个归属，不许只清两种）');
+}
+
 console.log(fail === 0 ? '\n✓ 全部通过' : `\n✗ ${fail} 项失败`);
 process.exit(fail ? 1 : 0);

@@ -4025,7 +4025,7 @@
   // 每张卡写「这一场掉多少血 / 打完还剩多少 / 花掉什么额度」，不写结论。
   // 数值一律取引擎同源（fightDamage / tangleInfo），面板与结算不会各算各的。
   function prepOptions(ctx) {
-    const { m, pred, dmgBase, dmgBlock, dmgGuard, dmgTangle, s, heroMax } = ctx;
+    const { m, pred, dmgBase, dmgBlock, dmgGuard, dmgTangle, s, heroMax, restTotal } = ctx;
     const base = dmgBase && typeof dmgBase.damage === 'number' ? dmgBase.damage : (pred.damage || 0);
     // 卡面文案与算术全在 View.prepOptions（与战斗面板同一组模型：blockModel / guardModel / tangleModel）。
     // 这里只负责把引擎读数翻译成模型的入参——面板怎么摆、结算怎么算，两处不会各说各话。
@@ -4049,6 +4049,9 @@
       tangle: dmgTangle ? {
         extra: dmgTangle.extra, mult: dmgTangle.mult, exp: dmgTangle.exp, expGain: dmgTangle.expGain, damage: dmgTangle.damage,
       } : null,
+      // 架盾卡要算「这张卡一共省多少血」，就得知道余下那些怪合计要打掉多少
+      // （见 View.prepOptions 的 `save` 与 View.autoPickTactic 的比较）
+      restTotal,
     });
   }
 
@@ -4247,6 +4250,11 @@
     const dmgBlock = Engine.canBlock() ? Engine.fightDamage(ch, true) : null;
     // 架盾：本层余下每场都吃 0.85（不叠盾谱/断刃，那是单场手艺）。与格挡二选一，同样花掉一次格挡
     const dmgGuard = Engine.canGuard() ? Engine.fightDamage(ch, 'all') : null;
+    // 「架盾摊平 vs 单场挡集中」那一笔账要的两个数（2026-12-12 10:1x）：
+    //   restTotal = 本层余下这些怪的白打承伤之和（引擎 floorThreat 现算，排除正在打的这只）；
+    //   架盾卡省 (1-0.85)×(这一场+restTotal)，格挡卡省 (1-格挡比例)×这一场 —— 两张卡各自算好带在身上，
+    //   自动战备只比这两个数，不再按「剩几只怪」猜（那套规则在 Boss 层是错的，见 View.autoPickTactic）。
+    const restTotal = dmgGuard ? ((Engine.floorThreat(undefined, { x: tx, y: ty }) || {}).total || 0) : 0;
     // 缠斗：第 5 层起才出现（与架盾分开一层，每屏只多一个决定）
     const dmgTangle = s.floor >= 4 ? Engine.tangleInfo(ch) : null;
     // 演出装配段（同步抛错）在这里接；演出链上的抛错在 playBattleScene 内部接。
@@ -4294,7 +4302,7 @@
     // 面板在正式流程里一场都不弹，所以「每场做一次决定」的负担没有了。
     // 注意与旧的 `__prepAuto`（面板内自动点哪张卡）分开：一个是「要不要这屏」，一个是「这屏选哪个」——
     // 合用一个变量会让「弹面板并自动选直接打」这种探针组合做不到（prepFallback 就靠它）。
-    const opts = prepOptions({ m, pred, dmgBase, dmgBlock, dmgGuard, dmgTangle, s, heroMax: Math.max(1, s.hp) });
+    const opts = prepOptions({ m, pred, dmgBase, dmgBlock, dmgGuard, dmgTangle, s, heroMax: Math.max(1, s.hp), restTotal });
     if (opts.length > 1 && window.__prepPanel === true) {
       battleBusy = true;   // 面板开着时不许再触发另一场战斗
       // 2026-11-24 22:3x 自检补的兜底：装配面板是纯 DOM 活，却夹在「battleBusy 已置真」

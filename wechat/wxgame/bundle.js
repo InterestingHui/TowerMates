@@ -6349,15 +6349,16 @@
         function guardModel(f) {
           const pct = Math.round((1 - (f && f.spreadScale ? f.spreadScale : 0.85)) * 100);
           if (f && f.spreadActive) {
-            return { mode: "active", html: `<b>\u{1F9F1} \u76FE\u5DF2\u67B6\u5F00</b><span>\u672C\u5C42\u6BCF\u573A\u627F\u4F24 \u2212${pct}%</span>` };
+            return { mode: "active", pct, html: `<b>\u{1F9F1} \u76FE\u5DF2\u67B6\u5F00</b><span>\u672C\u5C42\u6BCF\u573A\u627F\u4F24 \u2212${pct}%</span>` };
           }
-          if (!f || !f.offer) return { mode: "hidden" };
+          if (!f || !f.offer) return { mode: "hidden", pct };
           const rest = Math.max(0, (f.count || 0) - 1);
           const after = hpLeft(f.heroHp || 0, f.guardDamage || 0);
           const blockPct = Math.round((1 - (f.blockScale ? f.blockScale : 1)) * 100);
           return {
             mode: "offer",
             rest,
+            pct,
             html: `<b>\u{1F9F1} \u67B6\u76FE</b><span>\u6B64\u540E ${rest} \u573A \xB7 \u6BCF\u573A \u2212${pct}% \xB7 \u8FD9\u6218\u5269 ${after}</span>`,
             title: `\u82B1\u6389\u4E00\u6B21\u683C\u6321\uFF1A\u8FD9\u4E00\u573A\u5148\u6309 ${100 - pct}% \u7ED3\u7B97\uFF08\u89C1\u300C\u8FD9\u6218\u5269\u300D\uFF09\uFF0C\u6B64\u540E ${rest} \u573A\u6BCF\u573A\u90FD\u5C11\u6328 ${pct}%\uFF08\u5355\u573A\u683C\u6321\u5219\u662F\u53EA\u6321\u8FD9\u4E00\u573A\uFF0C\u5C11\u6328 ${blockPct}%\uFF09`
           };
@@ -6418,20 +6419,26 @@
               ico: PREP_ICON.block,
               name: "\u683C\u6321 \xB7 \u53EA\u6321\u8FD9\u4E00\u573A",
               sub: `${bm.quota} \xB7 \u8FD9\u4E00\u573A\u627F\u4F24\u538B\u5230 ${100 - bm.pct}%`,
-              dmg: o.block.damage
+              dmg: o.block.damage,
+              // 这张卡一共省下多少血（白打 − 格挡后）：与架盾卡的 `save` 同一个口径，
+              // 自动战备就靠比这两个数决定点哪张（见 autoPickTactic 的注释）
+              save: Math.max(0, (o.base || 0) - (o.block.damage || 0))
             });
           }
           if (o.guard && o.floor >= 3) {
-            const gm = guardModel({ offer: true, count: o.guard.count, heroHp: o.hp, guardDamage: o.guard.damage, blockScale: o.block ? o.block.scale : 1 });
+            const gm = guardModel({ offer: true, count: o.guard.count, heroHp: o.hp, guardDamage: o.guard.damage, blockScale: o.block ? o.block.scale : 1, spreadScale: o.guard.scale });
+            const spreadScale = typeof o.guard.scale === "number" ? o.guard.scale : 1;
+            const restTotal = typeof o.restTotal === "number" ? Math.max(0, o.restTotal) : 0;
             out.push({
               id: "guard",
               ico: PREP_ICON.guard,
               name: "\u67B6\u76FE \xB7 \u76D6\u4F4F\u672C\u5C42\u4F59\u4E0B",
-              sub: `\u6B64\u540E ${gm.rest} \u573A\u6BCF\u573A \u2212${Math.round((1 - (o.guard.scale || 0.85)) * 100)}% \xB7 \u540C\u6837\u82B1\u6389\u4E00\u6B21\u683C\u6321`,
+              sub: `\u6B64\u540E ${gm.rest} \u573A\u6BCF\u573A \u2212${gm.pct}% \xB7 \u540C\u6837\u82B1\u6389\u4E00\u6B21\u683C\u6321`,
               dmg: o.guard.damage,
               // 自动战备（View.autoPickTactic）要拿它跟单场格挡比「谁更省」：
               // rest 是本层这一场之外的余下场次，与卡面「此后 N 场」同一个数，不另算一份。
-              rest: gm.rest
+              rest: gm.rest,
+              save: Math.max(0, (o.base || 0) - (o.guard.damage || 0)) + (1 - spreadScale) * restTotal
             });
           }
           if (o.tangle && !blockSave) {
@@ -6460,7 +6467,6 @@
           return out;
         }
         const AUTO_MIN_SHARE = 0.08;
-        const AUTO_GUARD_REST = 4;
         function autoPickTactic(opts, f) {
           const o = f || {};
           const list = opts || [];
@@ -6472,8 +6478,12 @@
           const worth = !!o.boss || base >= (o.maxHp || 1) * AUTO_MIN_SHARE;
           if (!worth) return "none";
           const guard = list.find((x) => x.id === "guard");
-          if (guard && (guard.rest || 0) >= AUTO_GUARD_REST) return "guard";
-          if (has("block")) return "block";
+          const block = list.find((x) => x.id === "block");
+          if (guard && block && typeof guard.save === "number" && typeof block.save === "number") {
+            return guard.save > block.save ? "guard" : "block";
+          }
+          if (guard) return "guard";
+          if (block) return "block";
           return "none";
         }
         const AUTO_PREP_NAME = "\u6218\u5907\u7F57\u76D8";
@@ -7419,7 +7429,7 @@
           });
           t.floors.forEach((fi) => {
             Object.keys(s.flags).forEach((k) => {
-              if (k.endsWith("_f" + fi)) delete s.flags[k];
+              if (k.endsWith("_f" + fi) || k === "block_n" + fi) delete s.flags[k];
             });
             s.maps[fi] = D.floors[fi].map.map((row) => row.split(""));
           });
@@ -9159,6 +9169,7 @@
           const map = useMap(s.maps[f]);
           if (!map) return null;
           let count = 0;
+          let total = 0;
           let worst = null;
           let wall = null;
           for (let y = 0; y < MH; y++) {
@@ -9175,10 +9186,11 @@
               }
               const fd = fightDamage(ch, false);
               const dmg = fd && fd.damage !== null ? fd.damage : p.damage;
+              total += dmg;
               if (!worst || dmg > worst.damage) worst = { ch, name: m.name, damage: dmg };
             }
           }
-          return { count, worst, wall, spread: blockSpreadAt(f) };
+          return { count, total, worst, wall, spread: blockSpreadAt(f) };
         }
         function floorPickupCount(floor) {
           if (!s) return 0;
@@ -17960,7 +17972,7 @@
           openEcho({ chapter: ch, title: meta.title, pending: true });
         }
         function prepOptions(ctx) {
-          const { m, pred, dmgBase, dmgBlock, dmgGuard, dmgTangle, s, heroMax } = ctx;
+          const { m, pred, dmgBase, dmgBlock, dmgGuard, dmgTangle, s, heroMax, restTotal } = ctx;
           const base = dmgBase && typeof dmgBase.damage === "number" ? dmgBase.damage : pred.damage || 0;
           return View.prepOptions({
             base,
@@ -17989,7 +18001,10 @@
               exp: dmgTangle.exp,
               expGain: dmgTangle.expGain,
               damage: dmgTangle.damage
-            } : null
+            } : null,
+            // 架盾卡要算「这张卡一共省多少血」，就得知道余下那些怪合计要打掉多少
+            // （见 View.prepOptions 的 `save` 与 View.autoPickTactic 的比较）
+            restTotal
           });
         }
         let prepKeyPick = null;
@@ -18132,6 +18147,7 @@
           const dmgBase = Engine2.fightDamage(ch, false);
           const dmgBlock = Engine2.canBlock() ? Engine2.fightDamage(ch, true) : null;
           const dmgGuard = Engine2.canGuard() ? Engine2.fightDamage(ch, "all") : null;
+          const restTotal = dmgGuard ? (Engine2.floorThreat(void 0, { x: tx, y: ty }) || {}).total || 0 : 0;
           const dmgTangle = s.floor >= 4 ? Engine2.tangleInfo(ch) : null;
           const launch = (tactic) => {
             battleBusy = true;
@@ -18168,7 +18184,7 @@
               abandonBattle(e);
             }
           };
-          const opts = prepOptions({ m, pred, dmgBase, dmgBlock, dmgGuard, dmgTangle, s, heroMax: Math.max(1, s.hp) });
+          const opts = prepOptions({ m, pred, dmgBase, dmgBlock, dmgGuard, dmgTangle, s, heroMax: Math.max(1, s.hp), restTotal });
           if (opts.length > 1 && window.__prepPanel === true) {
             battleBusy = true;
             try {

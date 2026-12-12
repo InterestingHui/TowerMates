@@ -258,7 +258,10 @@
     });
     t.floors.forEach((fi) => {
       Object.keys(s.flags).forEach((k) => {
-        if (k.endsWith('_f' + fi)) delete s.flags[k];
+        // 按层的三种键都要清：`guard_fN`（架盾）/ `block_fN`（老的布尔）/ `block_nN`（新的计数）。
+        // 2026-12-12 10:1x 自检抓到：`block_n` 不以 `_f` 结尾，第二趟进同一座塔时上一趟的次数还在，
+        // 而 `blockUsedAt` 优先读它 ⇒ 该层的格挡额度凭空是空的、整层不摆格挡卡（玩家只会觉得「这层不能挡」）。
+        if (k.endsWith('_f' + fi) || k === 'block_n' + fi) delete s.flags[k];
       });
       s.maps[fi] = D.floors[fi].map.map((row) => row.split(''));
     });
@@ -2291,12 +2294,17 @@
   // 变成「我在打的这只就是最贵的」，白占一行。
   // 打不穿（攻击力不够破防）的那只单独报：它比「掉血多」更该先知道——
   // 破不了防时谈掉多少血都是空话。
+  // total：本层余下这些怪**白打承伤之和**（打不穿的按 0 计——0.85 也救不了破不了防的场）。
+  // 它只服务一件事：让「架盾摊平 vs 单场格挡集中」变成一道能算的题。
+  // 架盾省 `(1-0.85)×(这一场+余下合计)`，单场挡省 `(1-格挡比例)×这一场`，
+  // 两个数一比就知道该点哪张卡——不给这个和，玩家与自动战备都只能按「剩几只」猜。
   function floorThreat(floor, skip) {
     if (!s) return null;
     const f = floor === undefined ? s.floor : floor;
     const map = useMap(s.maps[f]);
     if (!map) return null;
     let count = 0;
+    let total = 0;      // 白打承伤之和（只累加破得了防的）
     let worst = null;   // 白打承伤最高的那只
     let wall = null;    // 第一只打不穿的
     for (let y = 0; y < MH; y++) {
@@ -2313,12 +2321,13 @@
         }
         const fd = fightDamage(ch, false);
         const dmg = fd && fd.damage !== null ? fd.damage : p.damage;
+        total += dmg;
         if (!worst || dmg > worst.damage) worst = { ch, name: m.name, damage: dmg };
       }
     }
     // spread：本层盾已经架开时，这里的数是「架盾后」而不是「白打」——
     // 面板文案必须跟着变，否则读数是打过折的、标签还写白打（同一个数字两套说法）
-    return { count, worst, wall, spread: blockSpreadAt(f) };
+    return { count, total, worst, wall, spread: blockSpreadAt(f) };
   }
 
   // 本层还剩几件「能捡的东西」（罗盘之环用）：道具与金币都算，

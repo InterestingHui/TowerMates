@@ -28,6 +28,7 @@
 ═══ 并行占用表（多会话必读 · 见手册【多会话并行协议】）═══
 | 会话 | 认领事项 | 时间 | 涉及文件 |
 |---|---|---|---|
+| 自动@12-12 10:1x | [已收·全力·~62 分钟·两端已发] **自动战备「架盾 vs 单场格挡」按账选**：阈值 `AUTO_GUARD_REST=4` 是照 0.55 档凑的硬编码（盾谱 0.42⇒临界 3 场、断刃 0.32⇒4 场，错两档；且只看场次不看每场多贵 ⇒ **Boss 层也架盾**：碑魔 792 时架盾省 143、集中挡省 356）⇒ `floorThreat` 增 `total` + `main` 现算 `restTotal` + 两张格挡卡各带 `save` + `autoPickTactic` 只比两个数。**变体 4 自检**：`enterTower` 只清 `_f` 后缀键，`block_nN` 漏清 ⇒ 二进同一座矮塔整层不能挡（修 + engine-test 变异验红）。小游戏 `desc` 字面量连挂五次 ⇒ 收进 `version.json.note`。加练游戏性焦点C：推翻 12-04「集中挡 0/45＝假选择」（全清假设的假象，40/41 层只有 1 只怪、架盾根本不出现）。`code-test` 1578→1587 / `engine-test` 744→747 / `check` ✓ / `sim` 零漂移。两端：APK 15.36MB `fc1ca234af`（同源 ✓）/ 小游戏 **0.5.39** UPLOAD_OK | 11:2x | js/{engine,main,view}.js / tools/{code-test,engine-test}.js / wechat/{wxgame/version.json,wxgame/bundle.js,wxgame/src/_gen-ver.js,ci/upload-game.js} / publish/** / index.html / version.json / dist / PROGRESS.md（**未碰** applications.yaml、assets、android 源码、wechat/miniprogram） |
 | 自动@12-12 08:1x | [已收·全力·单轮~20 分钟·两端已发] **加练 游戏性（产物落地）+ 加练 社交**：①棋盘体量档切点「个数三分位→血量区间对数三等分」（进度23 的 10/40/60 血同档＝差 6 倍却同身板；全塔 24/44 层同档极差≥1.4×）⇒ 均值 2.05×→1.59×、最差 6.00×→4.29×，`TIER_*` 八表与档位映射一格未动；②榜面板「复制挑战链接」在 **APK** 上是假承诺（点下去得到一串码、说明行还教「点开就收下」；小游戏榜面板是画布手绘、没有这颗按钮，出口是右上转发）⇒ `View.boardShareMode/copyLabel/boardHintText` 一处判据、按钮字与说明行同源；③`ui-test` 文案钉改按分支判（1 红→0）。`code-test` 1560→**1568**（三刀变异验红）/ `check` ✓ / `ui-test` 0 红。变体 2 校准（阶段不变）。 | 08:3x | js/{render,view,main}.js / tools/{code-test,ui-test}.js / PROGRESS.md（**未碰** `applications.yaml`、assets、android 源码、`tools/{shot,ui-check}.html`） |
 | 自动@12-12 07:0x | [已收·全力·~35 分钟·两端已发] **变体 3 收敛 + 加练 美术焦点B**：①**断供预告三句合成收口**（06:0x 留的量具缺口——场景只播静态两行，中间那句现算行从未上镜）⇒ `View.dryWarnLines(open,close,gap,up)` 纯函数（三句顺序/说话人/接法单源）+ `main.js` 抽 `dryWarnScript(st)`（锚点 8 行→`seq.push(...)`）+ `__tm.dryWarnScript` 供探针取同一份 + shot 场景改播第 2 句（读数 `mid=49chars`）+ regress EXPECT 加 `drywarn: dialogOverlay`。②收敛三步：近三轮无超阶段；G-14 十七条复核成立；半成品收尾 1 件。③加练美术焦点B：430 实拍 49 字折 3 行不裁、不带边，不加粗不缩字号（附理由）。`code-test` 1552→**1560**；`regress` EXIT=0（75 图 + 全闸门）；`ui-test` 0 红。两端：APK 15.35MB `45f2c17e33`（同源 ✓）/ 小游戏 **0.5.34** UPLOAD_OK。**同轮第 2 段**：变体 6 节奏审计 `PACEGATE-ALLPASS` 14/14（3 分钟档只数到锈塔，灰塔两块新屏落在 4–8 分钟 ⇒ 10 分钟档 +2 知识点，不破 15，不需要减法）。 | 07:1x | js/{view,main}.js / tools/{code-test.js,shot.html,regress.js} / publish/** / index.html / version.json / wechat/wxgame/{version.json,bundle.js,src/_gen-ver.js} / dist / PROGRESS.md（**未碰** `applications.yaml`、`tools/ui-check.html`、assets、android 源码） |
 | 自动@12-12 06:0x | [已收·全力·~10 分钟·两端已发] **变体4 自检（六面审计）+ 加练 叙事**：断供预告同一屏自相矛盾 —— ①`S.drySupply[0]`「再往上，就没有秤了」vs 同屏现算「往上还剩 4 台」⇒ 改「秤就到头了」，数目只许现算句说；②`drySupplyStallLine` 的「最近的一台秤在下面第 3 层」是假话（`gap` 来自「当前层及以下最近」的 `stallFloorInTower`，而塔内 15 层就有秤）⇒ 改「要回头补，下面第 N 层就有秤」；③两处过期注释（story 94–97 / main 5801–5808 的旧 8 台秤实测）更正。`code-test` 1550→**1552**。六面审计其余五面正结论，留 3 条待办（drywarn 场景拍不到三句合成 / landRival 战斗中强开榜 / **断供前提已不成立**）。两端：APK 15.35MB `f393f6a387`（同源 ✓）/ 小游戏 **0.5.33** UPLOAD_OK。push 仍被 `198.18.0.64:443` 掐（ahead 23）。 | 06:4x | js/{story,view,main}.js / tools/code-test.js / wechat/wxgame/version.json / wechat/wxgame/bundle.js / wechat/wxgame/src/_gen-ver.js / wechat/ci/upload-game.js / publish/** / index.html / version.json / dist / PROGRESS.md（**未碰** `applications.yaml`（12-08 静止）、`tools/{shot,ui-check}.html`、assets、android 源码） |
@@ -8654,3 +8655,56 @@ APK 本轮修好；小游戏仍**零分享出口**（`shareAppMessage` 全目录
 - **台账**：未完成 **134 → 130** / 已核销 **252 → 256**；其中「中」15 条，逐条看过**没有一条本轮能 20 分钟内做完并验证**（体量档 K=4 要 8 张值表 + 视觉复验；宝石经济属他人手）。
 - **scope creep 复核**：最近 3 轮（07/08/09）都落在「三端一致性收口」这条线上，本轮只核销不加工作面，无需补「这个游戏不是什么」。
 - 零改动、零部署；闸门未跑（只改 md）。
+
+## 12-12 10:1x 自动轮（**全力** · ~62 分钟 · 两端已发：APK 15.36MB `fc1ca234af` / 小游戏 **0.5.39**）
+
+- **判定**：`js/` 最新 09:13（57 分钟前）、tracked 只有 `applications.yaml`（12-08 静止、零交集）⇒ **全力**。
+- **主活 A（P1 · 决策质量）：自动战备的「架盾 vs 单场格挡」从「数场次」改成「比省下的血」。**
+  - 病两条，都在「系统替玩家做的那一次决定」上：
+    ①阈值 `AUTO_GUARD_REST = 4` 是照 0.55 档凑出来的硬编码（0.15×3 = 0.45×1 起反超 ⇒ 其实余 2 场就打平）。
+      盾谱把单场挡压到 0.42 后临界是余 3 场、断刃之环压到 0.32 后是余 4 场 ⇒ **同一个常数在三个档里错两档**：
+      0.55 档余 3 场时架盾省 0.60、格挡只省 0.45，系统却选了格挡，每层白少省三成。
+    ②更要命的是它只数场次、不看**每场多贵**：一层 5 只怪里含碑魔（白打 792 对杂兵 40），旧规则照样架盾
+      ⇒ 架盾省 0.15×(792+160)=143，集中挡省 0.45×792=**356**。整层唯一那次额度，花在了最不该摊平的一层。
+  - 改法（三处，一个阈值都不留）：
+    ①`Engine.floorThreat` 增 `total` ＝ 本层余下**白打承伤之和**（打不穿的按 0 计，0.85 也救不了破不了防的场）；
+    ②`main.js` 在 `resolveBattle` 现算 `restTotal`（`floorThreat(undefined, {x:tx,y:ty})`，已排除正在打的这只）并传进 `prepOptions`；
+    ③`View.prepOptions` 让两张格挡卡各自带 `save`（这张卡**一共**省多少血：格挡＝白打−格挡后；架盾＝这一场省的 + 余下每场省的），
+      `View.autoPickTactic` 只比 `guard.save > block.save`（打平选格挡：额度白烧的风险更小）。
+    顺手把卡面第三份 `o.guard.scale || 0.85` 抄件换成 `guardModel` 的 `pct`（引擎 `BLOCK_SPREAD` 此前在 view 里有两份）。
+  - **闸门 `code-test` 1578 → 1587（+9）**：Boss 层必须选格挡（★本轮修的 bug 本身）、一屋子杂兵选架盾、余 2 只便宜货选格挡、
+    打平选格挡、`save` 两个口径（48 / 144、喂 `restTotal:900` ⇒ 183）、`AUTO_GUARD_REST` 不许回来、按 `save` 比而非按场次。
+- **主活 B（变体 4 自检 · 数据流那面）：换塔时按层格挡次数漏清。**
+  - `enterTower` 清按层键只认「以 `_f` 结尾」（`guard_fN` / `block_fN`），而格挡次数自 11-24 起存在 **`block_nN`**——
+    不以 `_f` 结尾 ⇒ 漏清。症状：第二趟进同一座矮塔（`hasBlock` 进塔时被重置，进去要重学），
+    该层 `blockUsedAt` 仍读到上一趟的计数 ⇒ `blockLeft()` 恒 0 ⇒ **整层不摆格挡卡**，玩家只觉得「这层不能挡」。
+  - 修：三种键一起清。`engine-test` **744 → 747**，变异实测红。
+    **第一版是假绿的**（把断言写在文件级 `s` 上、读 `E.state()`——两边不是同一个对象时说啥都绿）⇒ 补一条「前提：计数确实写在引擎状态上」才真红。
+- **顺手（同族第三份抄件）**：小游戏 `wechat/ci/upload-game.js` 的 `desc` 是 06:0x 那句字面量，连着五次上传没改
+  （后台上每个版本写着同一句话＝版本说明在说谎）⇒ 版本说明收进 `version.json` 的 `note`，与 `v` 同一份。
+- **加练 游戏性 焦点C（决策质量）**：核 12-04 那条「集中挡最优 0/45 层 ⇒ 打法四选之一是假选择」——**是全清假设的假象**。
+  按地图现数：46 层里 **40/41 层只有 1 只怪**（`canGuard` 要求本层余 ≥ 2 只，架盾根本不出现，集中挡是唯一的格挡）；
+  **2/18/19/34/35 层只有 3 只**（三只等贵时打平、先打最贵那只集中挡就赢）。全清算才把 Σ 撑到 3 倍以上。
+  ⇒ 结论：**不动 `BLOCK_SPREAD`**（12-04 写的改法「改它」照做会破坏平衡），把选择做「能算」就够了（即主活 A）。
+- **变体 2 校准**：阶段不变＝**上线调优 / 三端一致性收口**（这一轮修的是「第一天靠战斗」那层，与阶段一致，不是新内容）。
+  新纪律一条：**凡「系统替玩家挑」的地方，判据必须是参数量（能比大小），不许是枚数/场次的硬编码**——硬编码阈值＝系统替玩家算错。
+- **打磨（维度＝玩法反馈与难度曲线 / 文案与代码一致；本轮改的正是这两块）**：发现 **3** / 修 **3** / 留待办 **1**
+  ①Boss 层自动架盾（P1·难度）⇒ 按账选 ②换塔后整层无格挡（P1·体验）⇒ 三键同清 ③版本说明连挂五次（P3·发布链路）⇒ 收进 `note`。
+  留 1 条（P2）：`floorThreat.total` 把「够不到的怪」也算进余下合计 ⇒ 自动战备偏架盾（既有乐观，与旧的数场次规则同源，不动）。
+- **核销**：中待办「棋盘第 4 档饱和（加第四刀）」= **判不需要**——K=4 的实测是均值 1.21×/最差 2.86×，但「瘦 / 标准 / 壮」是玩家能叫出口的三种，
+  第四档没有自然语言对应、30px 格宽下也分不出；最差 4.29× 只出现在个别层（08:1x 的对数三等分已把均值压到 1.59×）。改法是加法，收益是读不出来的精度。
+- **收尾自审八项**：①回归＝`code-test` 1587 ✓ / `check` ✓ / `engine-test` 747 ✓ / `sim` 零漂移（2272 · 4310/172 · Lv19 · ATK212 · DEF157 · 540 杀）/
+  全量 `regress` 75 张 + 质量闸门全绿（多视口 48/48、弹层 116/116、触控 76/76、可读性 1786 节点 0 低标、`ui-test` 0 红）
+  ②边界＝`restTotal` 缺省（探针只摆卡）走「有架盾就架盾」分支，不按缺省值猜数；`floorThreat` 在 `!s` / 无地图时返回 null（调用处已 `|| {}`）；
+  打不穿的怪不进 `total`（0.85 救不了破不了防的场）；1 只怪时 `canGuard` 为假 ⇒ 架盾卡根本不出现，`restTotal` 也留 0
+  ③逻辑六问＝`blockUsed()+1` 用当前层 `s.floor` 结算（战斗中不会换层）；`save` 只读不写共享；无定时器/监听新增；`autoPickTactic` 无 await
+  ④残留＝无 serve 进程（regress 自收，收尾复查 `serve.js` 归零）；APK 三处产物先挪 `_tm_apk_hold_backup/1212_1103/` 再重建（15.36MB，未虚胖）
+  ⑤代码质量＝`restTotal` 一处现算、`save` 一处算、卡面比例走 `guardModel.pct`；无空 catch 新增
+  ⑥上轮改动复核＝09:1x 的 `TIER_PX`/`tierForPx`/`paintIcon` 补档与战前卡归属全在，`code-test` 对应钉全绿
+  ⑦文案与代码一致＝架盾卡「此后 N 场每场 −15%」与实际结算同源（`gm.pct`）；版本说明与本次改动一致
+  ⑧引导四问＝这一条改的是系统侧判断，不新增玩家可见文案，没有说话人缺口；玩家自己看牌时两卡仍是「这一场 −45% / 此后 N 场 −15%」原样
+- **两端**：`sync-publish` build **`fc1ca234af`** → APK **15.36MB**（`apk-sync-check` 同源 ✓）；小游戏 `version.json` 0.5.37 → **0.5.39**
+  （0.5.38 已传但版本说明还是旧字面量，改完 note 重传），bundle 1126KB，冒烟四段 OK，UPLOAD_OK（__APP__ 3.45MB / FULL 10.97MB）。
+- **下轮**：加练 **美术**（四向 游戏性→美术）；变体最久＝**6 节奏审计**（12-12 07:0x）/ **4 自检**（本轮已做）；首项候选＝`ui-test` 剪影探针（P2 量具）/
+  首层「我认输，重来！」位置（低，动它要过元素预算）/ 战前卡「−12 剩 8」缺单位（低）。
+- push 结果见下。

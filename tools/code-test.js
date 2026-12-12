@@ -1750,6 +1750,19 @@ ok(prep[1].sub.indexOf('本层一次') >= 0 && prep[1].sub.indexOf('55%') >= 0, 
 ok(prep[2].sub.indexOf('此后 4 场') >= 0 && prep[2].sub.indexOf('−15%') >= 0, '架盾卡写清「此后 N 场」与比例');
 ok(prep[3].sub.indexOf('多掉 40 血 · 经验 12→24') >= 0,
   `缠斗卡写清多掉多少、换到多少经验（实测「${prep[3].sub}」）`);
+// 2026-12-12 10:1x（加练·游戏性焦点C）：两张格挡卡各自带 `save` ＝「这张卡一共省多少血」，
+// 自动战备只比这个数。架盾的账里含本层余下场次（引擎 floorThreat 的 total，已排除正在打的这只），
+// 单场挡的账里只有这一场——两张卡同一口径，玩家与系统读的是同一笔。
+ok(prep[1].save === 144 && prep[2].save === 48,
+  `格挡卡省白打−格挡(320−176=144)、架盾卡没给余下合计时只报这一场(320−272=48)（实测 ${prep[1].save} / ${prep[2].save}）`);
+const prepRest = V.prepOptions(Object.assign({}, prepF, { restTotal: 900 }));
+ok(Math.round(prepRest[2].save) === 183,
+  `架盾卡把余下 4 只（合计 900 白打）的账也算进来：48 + 0.15×900 = 183（实测 ${Math.round(prepRest[2].save)}）`);
+ok(prepRest[2].sub === prep[2].sub,
+  '把余下合计喂进来也不改卡面字数（账进 save，卡面仍只写「此后 N 场 · 每场 −15%」）');
+ok(/guardModel\(\{[^}]*spreadScale:\s*o\.guard\.scale/.test(stripComments(viewSrc))
+  && /每场 −\$\{gm\.pct\}%/.test(stripComments(viewSrc)),
+  '卡面上的架盾比例只有一个来源（guardModel 的 pct，喂的是引擎 blockSpreadScale）——不许在卡面再算一遍');
 // 2026-11-30 05:xx 加练·游戏性焦点C：只给「×2」不够——倍数没有绝对量，玩家比不出这一场值不值
 // （实测兑换率跨层 0.20 → 3.46 经验/血，17 倍）。卡面必须同时给两端绝对值，纯倍数写法判红。
 ok(prep[3].sub.indexOf('×') < 0, '缠斗卡不再只给倍数（要 A→B 的绝对经验）');
@@ -1862,22 +1875,44 @@ ok(prep[1].dmg < prep[0].dmg && prep[2].dmg < prep[0].dmg,
 // ---------- 自动战备（2026-11-28，用户口径：撞怪直接打，买了罗盘才自动挑） ----------
 // 这组测的是「系统替你按哪一张卡」：额度（每层 1–2 次）比血量更稀缺，见怪就挡等于浪费；
 // 缠斗明确要多掉血，自动策略不碰它。所有入参 dmg 都是 View.prepOptions 已算好的数（同源）。
+//
+// 2026-12-12 10:1x 加练·游戏性焦点C：**「架盾 vs 单场挡」改成比账，不再比场次**。
+// 旧断言背的是「本层余下 ≥ 4 场就架盾」，那个 4 是照 0.55 档凑的硬编码，错两处：
+//   ①盾谱把单场挡压到 0.42（临界变余 3 场）、断刃之环压到 0.32（临界变余 4 场）⇒ 同一常数在三个档里错两档；
+//   ②它只数场次、不看每场多贵 ⇒ **Boss 层也架盾**：碑魔白打 792 时架盾省 0.15×(792+160)=143，
+//     而集中挡省 0.45×792=356，自动战备把整层唯一那次额度花在了最不该摊平的一层。
+// 现在两张卡各自带 `save`（这张卡一共省多少血，View.prepOptions 现算），这里只比两个数。
 {
-  const mk = (arr) => arr.map(([id, dmg, rest]) => ({ id, dmg, rest: rest || 0 }));
+  const mk = (arr) => arr.map(([id, dmg, save, rest]) => ({ id, dmg, save, rest: rest || 0 }));
   const pick = (arr, f) => V.autoPickTactic(mk(arr), f || { maxHp: 1000 });
-  ok(pick([['none', 40], ['block', 22]]) === 'none',
+  ok(pick([['none', 40], ['block', 22, 18]]) === 'none',
     '承伤不到生命上限 8% 的杂兵战不花格挡额度（额度留给硬仗）');
-  ok(pick([['none', 300], ['block', 165]]) === 'block',
-    '承伤 ≥8% 上限的硬仗自动格挡（单场挡 0.55，比架盾 0.85 省）');
-  ok(pick([['none', 300], ['block', 165], ['guard', 255, 5]]) === 'guard',
-    '本层余下 ≥4 场时自动架盾——0.15×5 场比 0.45×1 场省');
-  ok(pick([['none', 300], ['block', 165], ['guard', 255, 2]]) === 'block',
-    '余下不到 4 场时仍用单场格挡（架盾 0.85 只盖两场，不如挡这一场）');
-  ok(pick([['block', 165], ['guard', 255, 5]], { blockSave: true, maxHp: 1000 }) === 'block',
+  ok(pick([['none', 300], ['block', 165, 135]]) === 'block',
+    '没有架盾可用时用单场挡（0.55 比白打省）');
+  ok(pick([['none', 300], ['block', 165, 135], ['guard', 255, 180, 5]]) === 'guard',
+    '本层余下一屋子杂兵（合计 900 白打）时架盾更省：省 180 > 单场 135');
+  ok(pick([['none', 300], ['block', 165, 135], ['guard', 255, 67, 2]]) === 'block',
+    '余下只有 2 只便宜货时仍用单场挡：架盾只省 67，比 135 少——按账比就不必再背「几场」');
+  // 这条是本轮修的 bug 本身：Boss 白打 792、本层余 4 只杂兵（合计 160）——
+  // 旧规则（rest=4 ≥ 4）在这里选架盾，正确的账是集中挡多省 213。
+  ok(pick([['none', 792], ['block', 435, 356], ['guard', 673, 143, 4]], { boss: true, maxHp: 1000 }) === 'block',
+    '★Boss 层不许自动架盾：最贵那一场集中挡省 356，摊平整层只省 143');
+  ok(pick([['none', 300], ['block', 165, 135], ['guard', 255, 135, 3]]) === 'block',
+    '两张卡省得一样多时选单场挡（架盾会把额度烧在没算到的场次上，打平就选窄的那张）');
+  ok(pick([['block', 165, 135], ['guard', 255, 180, 5]], { blockSave: true, maxHp: 1000 }) === 'block',
     '「只有格挡能活」的那一场必须挡——架盾 0.85 可能撑不住，不许拿命省额度');
   ok(pick([['none', 300]]) === 'none', '没有格挡/架盾可用时直接开打（不摆空决定）');
-  ok(pick([['none', 300], ['block', 165], ['tangle', 380]]) === 'block',
+  ok(pick([['none', 300], ['block', 165, 135], ['tangle', 380]]) === 'block',
     '缠斗不进自动策略（多掉血换经验是「赌」，替玩家赌、输了算谁的）');
+  // 卡片上没有 save（探针只摆卡）时退回「有架盾就架盾」——不再有一枚写死的场次阈值
+  ok(V.autoPickTactic([{ id: 'none', dmg: 300 }, { id: 'block', dmg: 165 }, { id: 'guard', dmg: 255 }],
+    { maxHp: 1000 }) === 'guard',
+  '卡上没带账时仍能挑（退回「有架盾就架盾」，架盾本身就要求本层余 ≥ 2 只）');
+  const vs = stripComments(viewSrc);
+  ok(vs.indexOf('AUTO_GUARD_REST') < 0 && !/rest\s*\|\|\s*0\)\s*>=\s*\d/.test(vs),
+    '自动战备里不再有「余下 ≥ N 场」的硬编码阈值（阈值随盾谱/断刃变，写死必错一档）');
+  ok(/guard\.save\s*>\s*block\.save/.test(vs),
+    '架盾与单场挡按各自省的血压比较（不按场次）');
   const ms = stripComments(mainSrc);
   ok(/autoPrep:\s*true/.test(ms) && /get autoPrep\(\)\s*\{\s*return data\.autoPrep !== false/.test(ms),
     '开关默认开、存在设置里（买了罗盘的人要的就是「别再问我」）');
