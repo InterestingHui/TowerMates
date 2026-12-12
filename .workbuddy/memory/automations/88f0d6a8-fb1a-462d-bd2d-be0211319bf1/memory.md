@@ -866,3 +866,15 @@
 - 回归：check ✓ / code-test 1635→**1639** / engine-test **809** / smoke 四段 ✓ / regress 77 图全出 + 1 项附加红（backdrop-luma intro1，**本轮前就在红**）。
 - 两端：build **`9927bf51a0`** / APK **15,474,237**（同源 ✓，旧产物 `_tm_hold_backup/1212_2308/`）/ 小游戏 **0.5.61** UPLOAD_OK。零残留进程。
 - 下轮：加练 **叙事**；变体最久＝3 收敛（12-12 07:0x）；首项候选＝`selfCompare` 接线（中）或 `intro1` 暗部重出（中）——都要占两端窗口，别塞同一轮。
+
+## 12-13 00:0x 自动轮：**全力** · ~22 分钟 · **两端已发** · commit `a126866`+`40524a7`
+- 判定：`PROGRESS.md` 40 分钟前、`js/**` 全 clean、脏树只剩 `.workbuddy/*` 与生成物 ⇒ 全力。
+- **收了 23:0x 的前置决策**：「上一局」不新增语义、只在覆盖最近一局前挪旧那份 ⇒ 新键 `towermates_prevrun` + 纯函数 `View.prevRunToStore`（同一次结算写两遍不挪，否则「上一局」＝「这一局」）+ 刻度迁移收进 `migrateRun` 一处（`myCodeRun` 与榜面板共用）。
+- 上屏：H5 `#boardSelf`（`hidden` + 空串＝第一局闭嘴）+ 小游戏 `paintBoardScreen` 自 `measureText` 截断。间距 5→9px（320 截图里贴最后一行像注脚）。
+- **量具**：`shot.html?scene=board` 预置 lastrun(20)/prevrun(14) 并 push `bself=`；`regress` 新增 `okBself` 进合取（读数 `bself=in`，320/430 两档手动复跑也是 in）。
+- 加练 叙事：两条主线闭环复核成立（盾谱 5 tip→32 层 v→名字空着；南镇 tip→手记 7 句，悬念由 candle3/5 先种）；结案 `story.js` 注释假层号。
+- 变体 3 收敛：三轮无超阶段、G-14 成立、收半成品 1 件。
+- 验证：code-test 1639→**1646** / engine-test 808 全绿（23:0x 记 809，差 1 已在待办）/ sim 通关 / smoke 四段 / regress 77 张 + 唯一附加红＝backdrop-luma `intro1(19)`（既有 P1）。
+- 两端：build **`9cae409feb`** / APK **15,475,748**（旧产物 `_tm_apk_hold_backup/1213_0026/`）/ 小游戏 **0.5.62** UPLOAD_OK。
+- 教训：合并两处实现（`migrateRun`）时**静态钉钉的是旧写法** ⇒ 当场假红。凡「把两份并成一处」，先找钉实现形式的断言，改钉语义。
+- 下轮：加练 **游戏性**；变体最久＝5 扩展（从未跑，不满足触发）／2 阶段（12-12 13:0x）；首项候选＝`intro1` 暗部重出（中，美术轮 + 两端）。
