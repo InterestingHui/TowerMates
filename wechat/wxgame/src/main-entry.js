@@ -3311,10 +3311,10 @@ function plainTextOf(el) {
 }
 // 11.5px 正文的行高：提示条 / 卡关条 / 日志三块同一条字线，写三遍迟早有一处跟不上（改字号时只改一处）
 const UI_LINE_H = 15;
-let _warnPill = { on: false, lines: [], x: 0, y: 0, w: 0, h: 0 };
-globalThis.__TM_WARN__ = () => ({ on: _warnPill.on, lines: _warnPill.lines.slice(), x: _warnPill.x, y: _warnPill.y, w: _warnPill.w, h: _warnPill.h });
+let _warnPill = { on: false, lines: [], x: 0, y: 0, w: 0, h: 0, place: 'top' };
+globalThis.__TM_WARN__ = () => ({ on: _warnPill.on, lines: _warnPill.lines.slice(), x: _warnPill.x, y: _warnPill.y, w: _warnPill.w, h: _warnPill.h, place: _warnPill.place });
 function paintWarnPill(ctx, w) {
-  _warnPill = { on: false, lines: [], x: 0, y: 0, w: 0, h: 0 };
+  _warnPill = { on: false, lines: [], x: 0, y: 0, w: 0, h: 0, place: 'top' };
   let pill = null;
   try { pill = _ov('warnPill'); } catch (e) { pill = null; }
   if (!pill) return;
@@ -3334,7 +3334,30 @@ function paintWarnPill(ctx, w) {
   const bw = Math.min(maxW, Math.max(96, Math.ceil(tw) + 28));
   const bh = lines.length * lh + 14;
   const x = (w - bw) / 2;
-  const y = bb.y + 2;
+  // 落点三选一（2026-12-14 02:0x）：①棋盘上沿——原来的家，卡关条不在时才归它；②棋盘下沿——
+  // 卡关条占了上沿就挪到这里（它是 1.6 秒的回执，让位比消失好）；③照 H5 盖顶栏——
+  // H5 的 `#warnPill` 本来就是 `position:fixed; top:12px` 压着 HUD 的，两处都腾不出来时才回到它。
+  // 判 guide 用的是上一帧的读数（它每帧都在，6.5 秒里差一帧无妨）。
+  const br = _boardRect;
+  const fitsTop = (yy) => !(br && br.h > 0) || yy + bh <= br.top - 2;
+  const botY = bb.y + bb.h - bh - 2;
+  const botFree = !(_stuckBar.on && _stuckBar.place === 'bottom')
+    && botY > (br && br.h > 0 ? br.top + br.h + 2 : 0)
+    && botY + bh <= (_guideState.on ? _guideState.y - 2 : Infinity);
+  let y = bb.y + 2;
+  let slot = 'top';
+  if (_stuckBar.on && _stuckBar.place === 'top' && fitsTop(_stuckBar.y + _stuckBar.h + 3)) {
+    y = _stuckBar.y + _stuckBar.h + 3; slot = 'belowtop';   // 竖排：紧贴卡关条下面（同屏的第一选择）
+  } else if (!(_stuckBar.on && _stuckBar.place === 'top') && fitsTop(bb.y + 2)) {
+    y = bb.y + 2; slot = 'top';
+  } else if (!(_stuckBar.on && _stuckBar.place === 'top') && (br.top - bh - 2) >= bb.y - 4) {
+    // 差几像素装不下（320 档棋盘上沿只有 30px）：往上挪进顶栏下沿那几像素，也别把金币遮掉
+    y = br.top - bh - 2; slot = 'top';
+  } else if (botFree) {
+    y = botY; slot = 'bottom';
+  } else {
+    y = 4; slot = 'hud';      // 最后一条路：H5 本来就是 `top:12px` 压顶栏
+  }
   // 配色照 H5：普通告警是暗红条 + 粉字，`.info` 是暗金条 + 金字
   let info = false;
   try { info = !!(pill.classList && pill.classList.contains('info')); } catch (e) { info = false; }
@@ -3348,7 +3371,7 @@ function paintWarnPill(ctx, w) {
   ctx.textBaseline = 'middle';
   for (let i = 0; i < lines.length; i++) ctx.fillText(lines[i], w / 2, y + 7 + lh * i + lh / 2);
   ctx.restore();
-  _warnPill = { on: true, lines, x, y, w: bw, h: bh };
+  _warnPill = { on: true, lines, x, y, w: bw, h: bh, place: slot };
 }
 
 // ---------- 卡关条（2026-12-14 00:0x）----------
@@ -3360,10 +3383,10 @@ function paintWarnPill(ctx, w) {
 // 字仍然只有 main.js 那一份（`renderRich` 写进 #stuckText），这边一个字不写。
 // 位置与 warnPill 同一块留白（棋盘上沿，第 1 行基本是墙），两条同时出现时竖排错开——
 // 卡关条常驻、提示条闪现，压在一起等于让「金币不够」把「差 4 点防御」盖掉。
-let _stuckBar = { on: false, lines: [], x: 0, y: 0, w: 0, h: 0 };
-globalThis.__TM_STUCKBAR__ = () => ({ on: _stuckBar.on, lines: _stuckBar.lines.slice(), x: _stuckBar.x, y: _stuckBar.y, w: _stuckBar.w, h: _stuckBar.h });
+let _stuckBar = { on: false, lines: [], x: 0, y: 0, w: 0, h: 0, place: 'top' };
+globalThis.__TM_STUCKBAR__ = () => ({ on: _stuckBar.on, lines: _stuckBar.lines.slice(), x: _stuckBar.x, y: _stuckBar.y, w: _stuckBar.w, h: _stuckBar.h, place: _stuckBar.place });
 function paintStuckBar(ctx, w) {
-  _stuckBar = { on: false, lines: [], x: 0, y: 0, w: 0, h: 0 };
+  _stuckBar = { on: false, lines: [], x: 0, y: 0, w: 0, h: 0, place: 'top' };
   let bar = null;
   try { bar = _ov('stuckBar'); } catch (e) { bar = null; }
   if (!bar) return;
@@ -3387,13 +3410,22 @@ function paintStuckBar(ctx, w) {
   // 画布这边反过来——没有鼠标悬停，不说一句「能点」玩家不会去点（触屏死句那条账）。
   const hintW = Math.min(46, Math.round(bw * 0.16));
   const lh = UI_LINE_H;
-  let y = bb.y + 2;
-  if (_warnPill.on) y = _warnPill.y + _warnPill.h + 3;   // 提示条刚弹出来：往下让，别叠在一起
-  // 行数按「棋盘上沿还剩多少」定：H5 是文档流，条子长高会把棋盘推移；画布没有重排，
-  // 所以这里反过来——宁可少一行（末行补「…」，点一下能读全文），也不许压住格子。
+  // 落点由本条**自己先占**（2026-12-14 02:0x）：以前是「提示条在就让到它下面」，而打不过的那一刻
+  // warn 与卡关条**必然同时出现**（`resolveBattle` 先 `warn(...)` 再 `showStuck(...)`）——360/320 上
+  // 棋盘上沿只剩 30px，让开一条 29px 的提示条之后一行都放不下 ⇒ 卡关条整条不画：玩家最需要
+  // 「差 4 点防御」的那一秒，屏幕上没有这个数。现在反过来：常驻 · 带数字 · 可点的这条先占上沿，
+  // 提示条（1.6 秒一闪）让位。
   const br0 = _boardRect;
-  const room = (br0 && br0.h > 0) ? Math.max(0, br0.top - y - 2) : (lh * 2 + 10);
-  const maxLines = room >= lh * 2 + 10 ? 2 : (room >= lh + 10 ? 1 : 0);
+  let y = bb.y + 2;
+  let place = 'top';
+  let room = (br0 && br0.h > 0) ? Math.max(0, br0.top - y - 2) : (lh * 2 + 10);
+  let maxLines = room >= lh * 2 + 10 ? 2 : (room >= lh + 10 ? 1 : 0);
+  // 上沿一行都放不下（超矮屏）：退到棋盘下沿那块留白；日志在 paintLogLines 里按 place 让位
+  if (!maxLines && br0 && br0.h > 0) {
+    const botTop = br0.top + br0.h + 5;
+    const botRoom = (bb.y + bb.h - 3) - botTop;
+    if (botRoom >= lh + 10) { y = botTop; room = botRoom; place = 'bottom'; maxLines = botRoom >= lh * 2 + 10 ? 2 : 1; }
+  }
   if (!maxLines) { ctx.restore(); return; }
   const lines = wrapText(ctx, t, Math.max(80, bw - padL - padR - hintW), maxLines);
   const bh = lines.length * lh + 10;
@@ -3414,7 +3446,7 @@ function paintStuckBar(ctx, w) {
   ctx.font = '10.5px sans-serif';
   ctx.fillText('查看 ›', x + bw - padR, y + bh / 2 + 0.5);
   ctx.restore();
-  _stuckBar = { on: true, lines, x, y, w: bw, h: bh };
+  _stuckBar = { on: true, lines, x, y, w: bw, h: bh, place };
 }
 
 // ---------- 成就解锁卡（2026-12-14 00:0x 第 2 段）----------
@@ -3438,6 +3470,7 @@ function paintToast(ctx, w) {
   const title = pick('toastTitle'), name = pick('toastName'), desc = pick('toastDesc');
   if (!title && !name && !desc) return;
   const bb = layoutBox();
+  const br = _boardRect;
   ctx.save();
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
@@ -3448,12 +3481,25 @@ function paintToast(ctx, w) {
   if (title) rows.push({ t: title, f: '11px sans-serif', c: '#e8c46a', h: 15 });
   if (name) rows.push({ t: name, f: '700 13px sans-serif', c: '#ffffff', h: 19 });
   if (desc) rows.push({ t: desc, f: '11px sans-serif', c: 'rgba(170,180,196,0.95)', h: 15 });
-  let y0 = 4;
-  if (_warnPill.on) y0 = _warnPill.y + _warnPill.h + 3;
-  // 与前面两条不同，成就卡**有意盖住顶栏**：H5 那张卡就是 `position:fixed; top:12px`，压的正是 HUD。
+  // 与前面两条不同，成就卡**有权盖住顶栏**：H5 那张卡就是 `position:fixed; top:12px`，压的正是 HUD。
   // 它是「解锁的那一刻」的回报，只在屏幕上待 2.4–3.2 秒；而卡关条/提示条是玩家要照着做事的读数，
   // 那两条才必须让开血攻金。这里不做留白减行，只把卡宽按屏宽夹住。
+  // 让位顺序（2026-12-14 02:0x）：卡关条 > 提示条 > 成就卡。注释原先写「三条竖排」，代码却只让开了
+  // 提示条 ⇒ 卡关条在时两张卡同位（实拍：两块的 y 都是 187，成就卡把它整个盖住 2.4 秒）。
   const bh0 = rows.reduce((a, r) => a + r.h, 0) + 14;
+  const fitsTop = (yy) => !(br && br.h > 0) || yy + bh0 <= br.top - 2;
+  // 只让「棋盘上方那两块」（top / belowtop）里最低的一条决定 y0——竖排的第三格
+  let low = 0;
+  if (_stuckBar.on && (_stuckBar.place === 'top' || _stuckBar.place === 'belowtop')) low = Math.max(low, _stuckBar.y + _stuckBar.h + 3);
+  if (_warnPill.on && (_warnPill.place === 'top' || _warnPill.place === 'belowtop')) low = Math.max(low, _warnPill.y + _warnPill.h + 3);
+  let y0 = 4;
+  if (low && fitsTop(low)) y0 = low;
+  // 提示条退到顶栏（y=4）时，成就卡从它下面开始——两行字叠一起谁都读不出
+  if (_warnPill.on && _warnPill.place === 'hud'
+    && y0 < _warnPill.y + _warnPill.h && y0 + bh0 > _warnPill.y) {
+    const cand = _warnPill.y + _warnPill.h + 3;
+    if (fitsTop(cand)) y0 = cand;
+  }
   if (y0 + bh0 > bb.y + bb.h) { ctx.restore(); return; }   // 极窄横屏兜底：装不下就不画，别画半张
   let tw = 0;
   for (const r of rows) { ctx.font = r.f; tw = Math.max(tw, ctx.measureText(r.t).width); }
@@ -3592,9 +3638,15 @@ function paintLogLines(ctx, w) {
   }
   // 教学横幅（#guide）压着棋盘下沿留白的最下面 ⇒ 日志往上让，别让 6.5 秒的那句教学
   // 把「刚捡到什么」盖掉
-  const bottomLimit = _guideState.on ? _guideState.y - 4 : (bb.y + bb.h - 6);
+  // 棋盘下沿这块留白按「谁先占」排序（2026-12-14 02:0x）：教学横幅贴 bb 底、卡关条/提示条
+  // 被挤到这儿时也在这一条带上——日志是流水，永远最后拿剩下的那几行。
+  let bottomLimit = _guideState.on ? _guideState.y - 4 : (bb.y + bb.h - 6);
+  if (_warnPill.on && _warnPill.place === 'bottom') bottomLimit = Math.min(bottomLimit, _warnPill.y - 3);
+  if (_stuckBar.on && _stuckBar.place === 'bottom') bottomLimit = Math.min(bottomLimit, _stuckBar.y - 3);
   const room = bottomLimit - (br.top + br.h + 6);
-  const n = Math.max(1, Math.min(stack.length, Math.floor(room / lh)));
+  // 一行都放不下就不画（以前 max(1) 会硬塞一行，越界时把棋盘最下一行盖掉）
+  const n = Math.min(stack.length, Math.floor(room / lh));
+  if (n <= 0) { ctx.restore(); return; }
   const blockH = n * lh;
   let top = br.top + br.h + 6;
   if (top + blockH > bottomLimit) top = Math.max(bb.y + 4, bottomLimit - blockH);
@@ -3644,8 +3696,10 @@ function paintGameFrame() {
   paintHud(realCtx, w, h);
   paintPips(realCtx, w);
   paintPipTip(realCtx, w, h);
-  paintWarnPill(realCtx, w);
+  // 顺序即让位优先级（2026-12-14 02:0x）：卡关条先占棋盘上沿（常驻 · 带数字 · 可点），
+  // 提示条再挑落点（上沿被占就退到下沿），成就卡最后排；三条都排完，日志才拿剩下的行。
   paintStuckBar(realCtx, w);
+  paintWarnPill(realCtx, w);
   paintToast(realCtx, w);
   paintGuide(realCtx, w);
   paintLogLines(realCtx, w);

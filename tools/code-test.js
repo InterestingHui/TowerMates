@@ -7497,8 +7497,12 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
   const frameSeg = fr >= 0 ? e.slice(fr, fr + 2000) : '';
   ok(/paintPipTip\(realCtx, w, h\)[\s\S]{0,200}paintWarnPill\(realCtx, w\)/.test(frameSeg),
     '每帧合成里真的调了 paintWarnPill（画了不合成＝微信里照样静默）');
-  ok(/const y = bb\.y \+ 2/.test(seg) && !/top: 12/.test(seg),
-    '落点在棋盘上沿（H5 的 fixed top:12px 会盖住烘焙顶栏的血/攻/金，被告知「金币不够」时正好把金币遮住）');
+  ok(/let y = bb\.y \+ 2/.test(seg) && !/top: 12/.test(seg) && /const fitsTop = /.test(seg),
+    '落点先选棋盘上沿、并按 fitsTop 判「装得下」（H5 的 fixed top:12px 会盖住烘焙顶栏的血/攻/金）');
+  ok(/br\.top - bh - 2/.test(seg) && />= bb\.y - 4/.test(seg),
+    '差几像素装不下时先往上挪进顶栏下沿（320 档棋盘上沿 30px 挡不住一条 29px 的提示条，但也不许因此去遮金币）');
+  ok(/'belowtop'[\s\S]{0,600}'bottom'[\s\S]{0,240}'hud'/.test(seg),
+    '落点四档：上沿 → 紧贴卡关条下面 → 棋盘下沿 → 照 H5 盖顶栏（2026-12-14 02:0x：打不过时两条必然同屏，只会「让到下面」的旧版在 360/320 上把卡关条挤没了）');
 }
 
 // ---------- 日志：微信里层文案/拾取/战斗行一份字都没读（2026-12-13 23:0x）----------
@@ -7517,7 +7521,7 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
   ok(/className/.test(seg), '颜色档按行上的 className 判（good/warn/gold 与 H5 同一份，不另配色表）');
   ok(!/来到第|拾起|墙上那行字/.test(seg), '画布端不许写死日志文案（文案只有 main.js 那份）');
   ok(/const br = _boardRect/.test(seg) && /let top = br\.top \+ br\.h \+ \d+/.test(seg)
-    && /const bottomLimit = [\s\S]{0,80}bb\.y \+ bb\.h - 6/.test(seg) && /top \+ blockH > bottomLimit/.test(seg),
+    && /let bottomLimit = [\s\S]{0,80}bb\.y \+ bb\.h - 6/.test(seg) && /top \+ blockH > bottomLimit/.test(seg),
     '位置由棋盘矩形算并夹在「棋盘下沿」与「下沿上限」之间（默认 bb 底边；教学横幅在时让到它上边——写死「屏底 −N」在 320 上会压住最下一行格子）');
   ok(/anyOverlayShown\(\) \|\| _battleOpen\(\)/.test(seg), '浮层/战斗面板开着时不画（H5 的 #log 在 .overlay 之下，那几屏本来就看不见）');
   const fr = e.indexOf('function paintGameFrame');
@@ -7541,7 +7545,8 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
 {
   const e = stripComments(readSrc('wechat/wxgame/src/main-entry.js'));
   const i1 = e.indexOf('function paintStuckBar');
-  const i2 = i1 >= 0 ? e.indexOf('function paintLogLines', i1) : -1;
+  // 切到 paintToast 为止（它就在卡关条后面）：卡关条与日志之间还夹着成就卡，它引用 _warnPill 是对的
+  const i2 = i1 >= 0 ? e.indexOf('function paintToast', i1) : -1;
   const seg = i1 >= 0 ? e.slice(i1, i2 > i1 ? i2 : e.length) : '';
   ok(i1 >= 0 && i2 > i1, '找得到卡关条那一段（找不到＝这条判据本身失效，别当绿）');
   ok(/_ov\('stuckBar'\)/.test(seg) && /_ov\('stuckText'\)/.test(seg),
@@ -7552,17 +7557,50 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
     '画布端不许写死文案、也不许自己念一遍台词（文案与台词只有 main.js 那一份）');
   ok(/br0\.top - y/.test(seg) && /maxLines/.test(seg),
     '行数按棋盘上沿剩余空间减（H5 是文档流会把棋盘推移，画布没有重排 ⇒ 减行，宁可少一行也不压格子）');
-  ok(/if \(_warnPill\.on\) y = _warnPill\.y \+ _warnPill\.h \+ 3/.test(seg),
-    '与提示条竖排错开（两个都落棋盘上沿，叠在一起＝「金币不够」把「差 4 点防御」盖掉）');
+  ok(/br0\.top - y/.test(seg) && /maxLines/.test(seg) && !/_warnPill/.test(seg),
+    '落点由卡关条自己先占、不读提示条的位置（打不过那一刻两条必然同屏：让位会让到一行都放不下 ⇒ 整条不画）');
+  ok(/place = 'bottom'/.test(seg) && /place \};/.test(seg),
+    '上沿一行都放不下时退到棋盘下沿，并且把落点记进 place（提示条与日志都按它让位）');
   const fr = e.indexOf('function paintGameFrame');
   const frameSeg = fr >= 0 ? e.slice(fr, fr + 2000) : '';
-  ok(/paintWarnPill\(realCtx, w\)[\s\S]{0,120}paintStuckBar\(realCtx, w\)[\s\S]{0,120}paintLogLines\(realCtx, w\)/.test(frameSeg),
-    '每帧合成里真的调了 paintStuckBar（画了不合成＝微信里照样没有这条）');
+  ok(/paintStuckBar\(realCtx, w\)[\s\S]{0,80}paintWarnPill\(realCtx, w\)[\s\S]{0,160}paintLogLines\(realCtx, w\)/.test(frameSeg),
+    '每帧合成顺序＝让位优先级：卡关条（常驻·带数字）→ 提示条（1.6 秒）→ 日志（最后拿剩下的行）');
   ok(/getElementById\('stuckBar'\)[\s\S]{0,80}\.click\(\)/.test(e),
     '点卡关条派发 H5 那颗 #stuckBar 的 click（不另写一份 sayHint 调用——两份台词迟早只修一份）');
   const sm = readSrc('wechat/ci/smoke-game.js');
   ok(/function stuckCheck/.test(sm) && /__TM_STUCKBAR__/.test(sm),
     '冒烟里有卡关条这一段（空态不画 / 有内容读到那句 / 点一下要有反应 / 收起后消失）');
+}
+
+// ---------- 同屏挤压：单块全绿，同屏全没（2026-12-14 02:0x）----------
+// ⑪–⑮ 各自造一块、各自都绿；而真实路径里「打不过」那一刻 warn 与 stuckBar **必然一起出现**
+// （`resolveBattle`：先 `warn(...)` 再 `showStuck(...)`）。旧版画布按「提示条在就让到它下面」排，
+// 360/320 上棋盘上沿只有 30px、让开 29px 之后一行都放不下 ⇒ 卡关条整条不画；390 上则与成就卡同位叠。
+// 这一段守的是三条规则，不是三块画法：①常驻 · 带数字的那块先占上沿 ②其余按 place 往下排
+// ③日志最后拿剩下的行（拿不到就不画，别硬塞进棋盘最下一行）。
+{
+  const e = stripComments(readSrc('wechat/wxgame/src/main-entry.js'));
+  const ip = e.indexOf('function paintWarnPill');
+  const is2 = e.indexOf('function paintStuckBar');
+  const it = e.indexOf('function paintToast');
+  ok(ip >= 0 && is2 > ip && it > is2, '三段顺序可切（找不到＝判据本身失效，别当绿）');
+  const wSeg = ip >= 0 ? e.slice(ip, is2 > ip ? is2 : e.length) : '';
+  ok(/place: _warnPill\.place/.test(e) && /place: _stuckBar\.place/.test(e),
+    '提示条探针带 place（落点下移后「它去了哪」必须能被量具看见，不然只能靠人眼）');
+  const tSeg = it >= 0 ? e.slice(it, it + 3200) : '';
+  ok(/fitsTop/.test(tSeg) && /'top' \|\| [\s\S]{0,40}'belowtop'/.test(tSeg),
+    '成就卡按「棋盘上方那两块」里最低的一条往下排（旧注释写着「三条竖排」，代码只让开了提示条 ⇒ 与卡关条同位）');
+  ok(/place === 'hud'[\s\S]{0,200}fitsTop\(cand\)/.test(tSeg),
+    '提示条退到顶栏时成就卡从它下面开始（两行字叠一起谁都读不出）');
+  const lg = e.indexOf('function paintLogLines');
+  const lgSeg = lg >= 0 ? e.slice(lg, lg + 3000) : '';
+  ok(/_warnPill\.place === 'bottom'/.test(lgSeg) && /_stuckBar\.place === 'bottom'/.test(lgSeg),
+    '日志按「被挤到下沿的那两块」收行（谁在下沿谁先占，日志是流水，最后拿剩下的）');
+  ok(/const n = Math\.min\(stack\.length, Math\.floor\(room \/ lh\)\)/.test(lgSeg) && /if \(n <= 0\)/.test(lgSeg),
+    '一行都放不下就不画（以前的 max(1) 会硬塞一行，越界时把棋盘最下一行盖掉）');
+  const sm = readSrc('wechat/ci/smoke-game.js');
+  ok(/function stackCheck/.test(sm) && /同屏挤压/.test(sm),
+    '冒烟里有同屏这一段（探针实测：改动前 360/320 上卡关条整条不画、390 上成就卡与卡关条 y 都是 187）');
 }
 
 // ---------- 成就解锁卡：微信里成就静默（2026-12-14 00:0x 第 2 段）----------

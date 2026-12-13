@@ -532,6 +532,76 @@ function guideCheck() {
   return bad;
 }
 
+// ---------- ⑯ 同屏挤压（2026-12-14 02:0x）----------
+// ⑪⑫⑬⑭⑮ 各自单独造一块、各自都绿；但真实路径里「打不过」那一刻 warn 与 stuckBar **必然同时出现**
+// （`js/main.js` 的 resolveBattle：先 `warn(...)` 再 `showStuck(...)`）。此前画布按「提示条在就让到它下面」
+// 排，360/320 上棋盘上沿只有 30px、让开一条 29px 的提示条之后一行都放不下 ⇒ **卡关条整条不画**：
+// 玩家最需要「防御再加 4」的那一秒，屏幕上没有这个数（探针实测 stuck off）。这一段量的是「同屏」，
+// 单块全绿的地方正是它漏掉的地方。
+function stackCheck() {
+  const bad = [];
+  const d = doc();
+  const p = d.getElementById('warnPill');
+  const bar = d.getElementById('stuckBar');
+  const txt = d.getElementById('stuckText');
+  if (!p || !bar || !txt) return ['shim 里缺 #warnPill / #stuckBar（同屏检查无从造场景）'];
+  if (!globalThis.__TM_WARN__ || !globalThis.__TM_STUCKBAR__ || !globalThis.__TM_TOAST__) {
+    return ['缺 __TM_WARN__ / __TM_STUCKBAR__ / __TM_TOAST__ 探针'];
+  }
+  const lim = (r) => (r && r.on ? r.y + r.h : 0);
+  // 照真实那一刻造：提示条 + 卡关条一起上（文案仍由 main.js 那份决定，这里只造内容）
+  p.textContent = '';
+  p.appendChild(d.createTextNode('精灵：这一战会要你的命，先变强吧'));
+  if (p.classList) p.classList.add('show');
+  txt.textContent = '';
+  txt.appendChild(d.createTextNode('掌柜 · 这一战预计掉 148 血，你只有 96 · 防御再加 4 就能扛住'));
+  bar.hidden = false;
+  // 画两帧：真机 60fps 上「上一块的位置」总是上一帧的读数，一帧的滞后不该让判据失真
+  globalThis.__TM_PAINT__();
+  globalThis.__TM_PAINT__();
+  const W = globalThis.__TM_WARN__();
+  const S = globalThis.__TM_STUCKBAR__();
+  if (!S.on) bad.push('提示条在时卡关条整条没画（打不过那一刻屏幕上没有「差多少」这个数）');
+  if (!W.on) bad.push('卡关条在时提示条被挤掉了（点买货/点祭坛零回执 = 点了没反应）');
+  if (W.on && S.on && W.y < S.y + S.h && S.y < W.y + W.h) bad.push('提示条与卡关条竖叠（y=' + W.y + ' / ' + S.y + '）');
+  for (const [n, r] of [['提示条', W], ['卡关条', S]]) {
+    if (!r || !r.on) continue;
+    if (r.y < 0 || r.y + r.h > SH - 52) bad.push(n + '越过舞台边界（y=' + r.y + ' 底=' + (r.y + r.h) + ' 底栏顶=' + (SH - 52) + '）');
+  }
+  // 再盖上成就卡：三块两两不许叠（此前卡关条与成就卡的 y 都是 187，成就卡把它整个盖了 2.4 秒）
+  const t = d.getElementById('toast');
+  const put = (id, s2) => {
+    const e = d.getElementById(id);
+    if (!e) return null;
+    e.textContent = '';
+    e.appendChild(d.createTextNode(s2));
+    return e;
+  };
+  put('toastTitle', '成就解锁 · 3/12');
+  put('toastName', '初鸣');
+  put('toastDesc', '击败第一只怪物');
+  if (t && t.classList) t.classList.add('show');
+  globalThis.__TM_PAINT__();
+  globalThis.__TM_PAINT__();
+  const W2 = globalThis.__TM_WARN__(), S2 = globalThis.__TM_STUCKBAR__(), T2 = globalThis.__TM_TOAST__();
+  if (!T2.on) bad.push('成就卡在三块同屏时没画出来（解锁的那一刻屏幕什么都不发生）');
+  if (T2.on) {
+    for (const [n, r] of [['提示条', W2], ['卡关条', S2]]) {
+      if (r && r.on && r.y < T2.y + T2.h && T2.y < r.y + r.h) bad.push('成就卡与' + n + '竖叠（y=' + T2.y + ' / ' + r.y + '）');
+    }
+    if (T2.y + T2.h > SH - 52) bad.push('成就卡越过底栏（底=' + (T2.y + T2.h) + '）');
+  }
+  // 顺序也要守住：三块同时在时不许出现「常驻的那条被一闪而过的那条压住」
+  if (S2.on && W2.on && S2.y > W2.y && S2.y < W2.y + W2.h) bad.push('卡关条被排在提示条下面（常驻的该占上沿）');
+  // 清场：别给后面的检查留脏
+  if (p.classList) p.classList.remove('show');
+  bar.hidden = true;
+  txt.textContent = '';
+  if (t && t.classList) t.classList.remove('show');
+  globalThis.__TM_PAINT__();
+  return bad;
+}
+
 setTimeout(() => {
   // 烘焙 rect 的换算探针（2026-12-13 18:0x）：390×844 是设计稿那块屏，系数必须恰好 1:1——
   // 不等于 1 说明 applyAll 被重复调用/用了错的基准，那会把所有实拍与热区一起缩偏。
@@ -557,6 +627,7 @@ setTimeout(() => {
         const stuckBad = stuckCheck();
         const toastBad = toastCheck();
         const guideBad = guideCheck();
+        const stackBad = stackCheck();
         const shareBad = shareCheck();
         console.log('选塔页:', towerOk ? 'OK' : 'FAIL',
           '| 立誓页:', vowOk ? 'OK' : 'FAIL',
@@ -568,8 +639,9 @@ setTimeout(() => {
           '| 日志:', logBad.length ? 'FAIL ' + logBad.join('；') : 'OK',
           '| 卡关条:', stuckBad.length ? 'FAIL ' + stuckBad.join('；') : 'OK',
           '| 成就卡:', toastBad.length ? 'FAIL ' + toastBad.join('；') : 'OK',
-          '| 教学横幅:', guideBad.length ? 'FAIL ' + guideBad.join('；') : 'OK');
-        process.exit(towerOk && vowOk && s && !shopBad.length && !shareBad.length && !pipBad.length && !warnBad.length && !logBad.length && !stuckBad.length && !toastBad.length && !guideBad.length ? 0 : 1);
+          '| 教学横幅:', guideBad.length ? 'FAIL ' + guideBad.join('；') : 'OK',
+          '| 同屏挤压:', stackBad.length ? 'FAIL ' + stackBad.join('；') : 'OK');
+        process.exit(towerOk && vowOk && s && !shopBad.length && !shareBad.length && !pipBad.length && !warnBad.length && !logBad.length && !stuckBad.length && !toastBad.length && !guideBad.length && !stackBad.length ? 0 : 1);
       }, 600);
     }, 500);
   }, 600);
