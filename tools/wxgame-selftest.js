@@ -10,7 +10,7 @@ const os = require('os');
 const net = require('net');
 const http = require('http');
 const path = require('path');
-const { spawn } = require('child_process');
+const { spawn, spawnSync } = require('child_process');
 
 const ROOT = path.resolve(__dirname, '..');
 const OUT = path.join(ROOT, '.workbuddy/selftest');
@@ -33,6 +33,25 @@ const freePort = () => new Promise((res) => {
 const getJSON = (u) => new Promise((res, rej) => {
   http.get(u, (r) => { let b = ''; r.on('data', (c) => (b += c)); r.on('end', () => { try { res(JSON.parse(b)); } catch (e) { rej(e); } }); }).on('error', rej);
 });
+
+// 量具自对齐（2026-12-13 14:3x）：本页跑的是 tools/wxgame-shot/wxgame.bundle.js 那份**打包副本**，
+// 它不会自己跟着源码变。副本停在 11:54 那版时，新导出的 `__tm.shopBuy` 在自测里根本不存在，
+// 于是「买货没扣钱」假红了一次——量具量的是旧代码，比没有量具更坏。开跑前先比 mtime。
+function newestMs(dir, out) {
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) out = newestMs(p, out);
+    else { const m = fs.statSync(p).mtimeMs; if (m > out) out = m; }
+  }
+  return out;
+}
+const SHOT_BUNDLE = path.join(ROOT, 'tools/wxgame-shot/wxgame.bundle.js');
+const srcNewest = Math.max(newestMs(path.join(ROOT, 'js'), 0), newestMs(path.join(ROOT, 'wechat/wxgame/src'), 0));
+if (!fs.existsSync(SHOT_BUNDLE) || fs.statSync(SHOT_BUNDLE).mtimeMs < srcNewest) {
+  console.log('[selftest] 截图副本落后源码，先重打（--build-only）');
+  const r = spawnSync(process.execPath, [path.join(ROOT, 'tools/wxgame-shot.js'), '--build-only'], { stdio: 'inherit', cwd: ROOT });
+  if (r.status !== 0) console.log('! 重打失败：本轮量到的是旧代码，结论不可信');
+}
 
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
@@ -233,12 +252,19 @@ const getJSON = (u) => new Promise((res, rej) => {
       chk('商店可打开', await shown('shopOverlay'));
       await shot('screen-shop');
       const buy = await E(`(function(){try{
-        var d=window.__DOMSHIM__.document, host=d.getElementById('shopList');
-        var btns=host?host.querySelectorAll('.si-buy'):[], btn=null;
-        for(var i=0;i<btns.length;i++){ if(!btns[i].disabled){btn=btns[i];break} }
-        if(!btn) return 'no-enabled-btn n='+btns.length;
-        var g0=Engine.state().gold; btn.click();
-        return 'gold '+g0+'->'+Engine.state().gold
+        // 2026-12-13 14:0x：货架行改成「真节点 + data-row」之后，shim 里
+        // querySelector('.si-buy') 只剩空壳、children 是 innerHTML 快照的副本（dataset 不跟随），
+        // 自测原先点空壳 ⇒ gold 500->500 的假红。货架**画没画出来**由冒烟那边的画布探针
+        // (__TM_SHOP_ROWS__) 守；这里只验玩家真正的结果：走 __tm.shopBuy 下单，钱是不是真少了。
+        var st=Engine.state(), stock=Engine.shopStock()||[], pick=null;
+        for(var i=0;i<stock.length;i++){
+          var it=stock[i], pr=(typeof Engine.priceOf==='function')?Engine.priceOf(it):it.price;
+          if(pr!=null && pr<=st.gold){ pick=it; break }
+        }
+        if(!pick) return 'no-affordable stock='+stock.length+' gold='+st.gold;
+        var g0=st.gold;
+        __tm.shopBuy(pick.id);
+        return 'gold '+g0+'->'+Engine.state().gold+' id='+pick.id+' n='+stock.length
       }catch(e){return 'ERR '+e.message}})()`);
       await sleep(500);
       const m = /gold (\d+)->(\d+)/.exec(String(buy || ''));
