@@ -346,9 +346,10 @@ const SCENES = {
     + 'seen from behind, small against the height above him, his figure clear against the warm glow, '
     + 'short tousled golden blond hair, bare head, lean young build, '
     + 'dark iron breastplate over a worn leather tunic, both shoulders clear, '
-    // 2026-12-13 第三版：门光是暖白，模型把腰以下画成米白（读成「白裤子」），
-    // 而立绘是深棕长衣 + 深色靴。下装颜色写死，别再让它跟着门光走。
-    + 'dark brown leather trousers, tall dark boots, '
+    // 2026-12-13：试过在这里写 `dark brown leather trousers, tall dark boots`，抽了 4 张
+    // （20261223/24/25/26）**全无效**——门里的暖光从下往上打，腿永远是画面里第二亮的地方，
+    // 写什么颜色都被光盖过去。盘上这张（20261222）出自**没有**那两句的版本，所以这里不写，
+    // 免得注释说「已经约束了下装」而画面并不服从。下装偏浅是门光，不是漏写。
     + 'one short sword sheathed at his belt, nothing on his back, '
     + 'his whole outline rim-lit warm from the doorway, face turned away from the camera, '
     + 'dark blue hour before sunrise, the sky itself is dark and heavy, no sunlight, low mist on the ground',
