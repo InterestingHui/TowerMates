@@ -321,6 +321,37 @@ function pipCheck() {
   return bad;
 }
 
+// ---------- ⑪ 提示条（2026-12-13 22:0x 自检）----------
+// H5 的 `#warnPill` 是 DOM+CSS（fixed 顶端、暗红圆角条、最多三行），画布端此前**一份字都没读**
+// （探针：置好文案画一帧，fillText 里一条都没有）⇒ 微信里所有 warn 静默，玩家点买货/点祭坛没反应。
+// 判据按玩家的那条路：H5 写好内容 → 画一帧 → 画布读到的行就是那句 → 收起后不许留着。
+function warnCheck() {
+  const bad = [];
+  const d = doc();
+  const p = d.getElementById('warnPill');
+  if (!p) return ['shim 里没有 #warnPill（提示条无从读起）'];
+  if (!globalThis.__TM_WARN__) return ['没有 __TM_WARN__ 探针（画布有没有画提示条无从断言）'];
+  // 空态：没弹提示时不许画
+  if (p.classList) p.classList.remove('show');
+  globalThis.__TM_PAINT__();
+  let r = globalThis.__TM_WARN__();
+  if (r && r.on) bad.push('没弹提示时画布也画了提示条');
+  // 有内容：仿 renderRich 的写法（清子树 + 追加文本节点；textContent 读不到正是当初漏掉的根因）
+  p.textContent = '';
+  p.appendChild(d.createTextNode('金币不够'));
+  if (p.classList) p.classList.add('show');
+  globalThis.__TM_PAINT__();
+  r = globalThis.__TM_WARN__();
+  if (!r || !r.on) bad.push('提示条没画出来（微信里「金币不够」这类回执全是静默）');
+  else if (r.lines.join('').indexOf('金币不够') < 0) bad.push('画出来的不是提示条那句（' + r.lines.join('/') + '）');
+  // 收起后必须跟着消失（否则屏幕上常驻一条早就过期的红字）
+  if (p.classList) p.classList.remove('show');
+  globalThis.__TM_PAINT__();
+  r = globalThis.__TM_WARN__();
+  if (r && r.on) bad.push('提示收起后画布还留着');
+  return bad;
+}
+
 setTimeout(() => {
   // 烘焙 rect 的换算探针（2026-12-13 18:0x）：390×844 是本管子唯一的 mock 屏，
   // 系数必须恰好 1:1——不等于 1 说明 applyAll 被重复调用/用了错的基准，那会把所有实拍与热区一起缩偏。
@@ -339,14 +370,16 @@ setTimeout(() => {
         const s = globalThis.window.Engine && globalThis.window.Engine.state && globalThis.window.Engine.state();
         const shopBad = shopCheck();
         const pipBad = pipCheck();
+        const warnBad = warnCheck();
         const shareBad = shareCheck();
         console.log('选塔页:', towerOk ? 'OK' : 'FAIL',
           '| 立誓页:', vowOk ? 'OK' : 'FAIL',
           '| 开局:', s ? 'OK floor=' + s.floor : 'FAIL',
           '| 货架:', shopBad.length ? 'FAIL ' + shopBad.join('；') : 'OK',
           '| 转发:', shareBad.length ? 'FAIL ' + shareBad.join('；') : 'OK',
-          '| 徽记:', pipBad.length ? 'FAIL ' + pipBad.join('；') : 'OK');
-        process.exit(towerOk && vowOk && s && !shopBad.length && !shareBad.length && !pipBad.length ? 0 : 1);
+          '| 徽记:', pipBad.length ? 'FAIL ' + pipBad.join('；') : 'OK',
+          '| 提示条:', warnBad.length ? 'FAIL ' + warnBad.join('；') : 'OK');
+        process.exit(towerOk && vowOk && s && !shopBad.length && !shareBad.length && !pipBad.length && !warnBad.length ? 0 : 1);
       }, 600);
     }, 500);
   }, 600);

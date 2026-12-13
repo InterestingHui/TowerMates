@@ -7474,6 +7474,33 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
     `三档各 ≥2 块 '?'（a=${byTier.a} / b=${byTier.b} / c=${byTier.c}）`);
 }
 
+// ---------- 提示条：微信里所有 warn 静默（2026-12-13 22:0x 自检 · 六面之「错误处理」）----------
+// H5 的 `#warnPill` 是 DOM + CSS（fixed 顶端、暗红圆角条、最多三行）。画布端此前**一份字都没读它**
+// （`textOf` 名单里没有 warnPill；探针实测画一帧的 fillText 里一条都没有）⇒ 「金币不够」
+// 「这一堆已经拿过了」这类回执在微信里完全不出现＝点了没反应。钉五条：
+// ①内容是 H5 那份（读 #warnPill 子树，画布端不写任何文案）②收起时跟着消失 ③真的进每帧合成
+// ④不压在 HUD 上（那一刻玩家最想看的就是金币）⑤shim 的 textContent 读不到子树，必须递归取字
+{
+  const e = stripComments(readSrc('wechat/wxgame/src/main-entry.js'));
+  const i0 = e.indexOf('function plainTextOf');
+  const i1 = e.indexOf('function paintWarnPill', i0 >= 0 ? i0 : 0);
+  const i2 = e.indexOf('globalThis.__TM_PAINT__', i1 >= 0 ? i1 : 0);
+  const seg = i0 >= 0 ? e.slice(i0, i2 > i1 ? i2 : e.length) : '';
+  ok(i0 >= 0 && i1 > i0 && i2 > i1, '找得到提示条那一段（找不到＝这条判据本身失效，别当绿）');
+  ok(/children/.test(seg) && /_text/.test(seg),
+    '取字要递归子树（shim 的 textContent 只回 _text，renderRich 写的是子节点——只读 textContent 会永远读空）');
+  ok(/_ov\('warnPill'\)/.test(seg), '内容与显隐都从 H5 的 #warnPill 读（不另立一份判据）');
+  ok(/classList\.contains\('show'\)/.test(seg), '显隐按 H5 的 .show 判（不自己记一个计时器）');
+  ok(!/金币不够|打不过|已经拿过|存档读不出来/.test(seg),
+    '画布端不许写死告警文案（文案只有 main.js 那份，这里再抄一遍＝第二份措辞）');
+  const fr = e.indexOf('function paintGameFrame');
+  const frameSeg = fr >= 0 ? e.slice(fr, fr + 2000) : '';
+  ok(/paintPipTip\(realCtx, w, h\)[\s\S]{0,200}paintWarnPill\(realCtx, w\)/.test(frameSeg),
+    '每帧合成里真的调了 paintWarnPill（画了不合成＝微信里照样静默）');
+  ok(/const y = bb\.y \+ 2/.test(seg) && !/top: 12/.test(seg),
+    '落点在棋盘上沿（H5 的 fixed top:12px 会盖住烘焙顶栏的血/攻/金，被告知「金币不够」时正好把金币遮住）');
+}
+
 console.log(`挑战码 / 触控 / 桥接 / 视图模型单测：${pass} 项通过${bad ? `，${bad} 项失败` : ''}`);
 process.exit(bad ? 1 : 0);
 

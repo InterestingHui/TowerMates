@@ -3285,6 +3285,60 @@ function paintErrorBadge(ctx, w) {
   ctx.textAlign = 'left';
 }
 
+// ---------- 提示条（2026-12-13 22:0x 自检 · 六面之「错误处理」）----------
+// H5 的 `#warnPill` 是 DOM + CSS：`position:fixed; top:12px`，红色圆角条，最多三行。画布端
+// **一份字都没读它**（`textOf` 的名单里没有 warnPill，探针实测 fillText 一条都没有）⇒ 微信里所有
+// warn 全是静默的：「金币不够」「这一堆已经拿过了」「打不过，别硬闯」「存档读不出来」。玩家点买货、
+// 点祭坛，屏幕上什么也不发生——正是 P0 定义里的「点了没反应」。
+// 这里按 H5 的同一份内容补画（字仍然只有 main.js 那一份，这边不写任何文案）。
+// 位置跟 H5 的 top:12px 不同：H5 盖住顶栏，画布顶栏是烘焙图、盖掉的是血/攻/防/金——而「金币不够」
+// 那一刻玩家最想看的就是金币。所以落到棋盘上沿（第 1 行基本是墙），HUD 一个数都不遮。
+function plainTextOf(el) {
+  if (!el) return '';
+  const kids = el.children || [];
+  if (!kids.length) return String(el._text || '');
+  return String(el._text || '') + kids.map(plainTextOf).join('');
+}
+let _warnPill = { on: false, lines: [], x: 0, y: 0, w: 0, h: 0 };
+globalThis.__TM_WARN__ = () => ({ on: _warnPill.on, lines: _warnPill.lines.slice(), x: _warnPill.x, y: _warnPill.y, w: _warnPill.w, h: _warnPill.h });
+function paintWarnPill(ctx, w) {
+  _warnPill = { on: false, lines: [], x: 0, y: 0, w: 0, h: 0 };
+  let pill = null;
+  try { pill = _ov('warnPill'); } catch (e) { pill = null; }
+  if (!pill) return;
+  let on = false;
+  try { on = !!(pill.classList && pill.classList.contains('show')); } catch (e) { on = false; }
+  if (!on) return;
+  const t = plainTextOf(pill).replace(/\s+/g, ' ').trim();
+  if (!t) return;
+  const bb = layoutBox();
+  ctx.save();
+  ctx.font = '11.5px sans-serif';
+  const maxW = Math.min(w - 24, Math.round(bb.w - 24), 420);
+  const lines = wrapText(ctx, t, Math.max(80, maxW - 28), 3);
+  const lh = 15;
+  let tw = 0;
+  for (const ln of lines) tw = Math.max(tw, ctx.measureText(ln).width);
+  const bw = Math.min(maxW, Math.max(96, Math.ceil(tw) + 28));
+  const bh = lines.length * lh + 14;
+  const x = (w - bw) / 2;
+  const y = bb.y + 2;
+  // 配色照 H5：普通告警是暗红条 + 粉字，`.info` 是暗金条 + 金字
+  let info = false;
+  try { info = !!(pill.classList && pill.classList.contains('info')); } catch (e) { info = false; }
+  ctx.fillStyle = info ? 'rgba(24,20,12,0.96)' : 'rgba(88,21,25,0.96)';
+  _roundRect(ctx, x, y, bw, bh, Math.min(16, bh / 2)); ctx.fill();
+  ctx.strokeStyle = info ? 'rgba(232,196,106,0.5)' : 'rgba(255,107,107,0.5)';
+  ctx.lineWidth = 1;
+  _roundRect(ctx, x + 0.5, y + 0.5, bw - 1, bh - 1, Math.min(16, bh / 2)); ctx.stroke();
+  ctx.fillStyle = info ? '#e8c46a' : '#ffb3b3';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  for (let i = 0; i < lines.length; i++) ctx.fillText(lines[i], w / 2, y + 7 + lh * i + lh / 2);
+  ctx.restore();
+  _warnPill = { on: true, lines, x, y, w: bw, h: bh };
+}
+
 globalThis.__TM_PAINT__ = () => paintGameFrame();
 globalThis.__TM_WALK__ = (x, y) => startWalkWx(x, y);
 globalThis.__TM_WALKSTATE__ = () => ({ goal: _walkGoal, walking: !!_walkTimer, left: _walkQueue ? _walkQueue.length : 0, why: _walkWhy });
@@ -3315,6 +3369,7 @@ function paintGameFrame() {
   paintHud(realCtx, w, h);
   paintPips(realCtx, w);
   paintPipTip(realCtx, w, h);
+  paintWarnPill(realCtx, w);
   paintWalkStop(realCtx);
   paintGiveUp(realCtx, _walkBtn.on);
   paintStuckAid(realCtx, _walkBtn.on);

@@ -47,6 +47,7 @@
 ═══ 并行占用表（多会话必读 · 见手册【多会话并行协议】）═══
 | 会话 | 认领事项 | 时间 | 涉及文件 |
 |---|---|---|---|
+| 自动@22:0x | [已收·全力·单轮 ~70 分钟·**仅小游戏一期**（0.5.92 UPLOAD_OK，H5/APK 零改动）] **变体 4 自检（隔 8 轮 ⇒ 六面审计）抓到「微信里所有 warn 静默」**：`#warnPill` 是 DOM+CSS、画布端从没读过它（探针实测一帧 fillText 一条都没有）⇒ 「金币不够」「这一堆已经拿过了」＝点了没反应。补 `paintWarnPill`（读 H5 的 `.show` + 子树文本，三行 + 「…」，落棋盘上沿不遮 HUD），`smoke-game` 第 ⑪ 段 + `code-test` 1816→1823（七钉，两刀变异验红）。六面其余五面正结论（附依据）；加练 美术焦点A＝资产三方核对干净（附实测），顺带量新提示条对比度 8.19:1 / 10.98:1 | 22:5x | wechat/wxgame/src/main-entry.js、wechat/wxgame/version.json、wechat/ci/smoke-game.js、tools/code-test.js、PROGRESS.md / .workbuddy/memory（**未碰** js/**、css、index.html、publish/**、assets、android、bundle.js、tools/{check,shot,regress,sim}.js） |
 | 自动@21:0x | [已收·全力·单轮 ~55 分钟·**两端已发**（APK 15,669,214 `384bae69a4` / 小游戏 0.5.91）] **定向扩展·深塔终段五层各写各的**——进度 41–45（灰廊·再/窄廊/空堂/广厅/暗厅）原先把同一段 99 字雾话念了四遍、41 层还借 `TIP_BLADE2`（盾谱后半的砖在 32 层，走到这儿的人早就有了或永远拿不到）；那段话在 43 层「怪越密」当场是假话（空堂零怪零道具，全图唯一的空层）。五句全部按本层地图重写（几只怪/几瓶药/有没有秤/岔口在哪个墙洞/碑魔脚边几排），`code-test` 1798→**1816**（闸门不背文案：文案里报的数逐条与地图现算对账，三刀变异验红）；顺手给 `shot.html?scene=floorcard` 加 `&f=` 与卡面读数 | 21:5x | js/data.js、tools/{code-test.js,shot.html}、publish/**、index.html、version.json、wechat/wxgame/{version.json,bundle.js,src/_gen-ver.js}、PROGRESS.md / .workbuddy/memory（**未碰** js/{main,engine,view,render,story}.js、css、assets、android 源码）
 | 自动@20:0x | [已收·全力·~25 分钟·**两端已发**（APK 1.1.3 `0ef35bbf93` / 小游戏 0.5.90）] **定向扩展·路遇投放 3→7 处**（接 19:0x 的账：25 条事件只靠 3 块 `?` 投放，一局最多撞见 3 条、无名塔 18 层零内容）——新砖 4 块全在非主路：灰塔 1 层 / 钟塔 12 层 / 无名塔 4 层 / 无名塔 18 层，三档 a2·b3·c2；顺手修掉 `sim.js` 留着的绝对层号旧分档尺子（整座灰塔被算成 c 档，读数偏）⇒ `D.eventTierOf` 单源，`code-test` 1789→**1798**（两刀变异验红）。sim 承伤 2679 / 终局 2203.5%；check·engine-test 836·map-smoke·fuzz 全绿 | 20:22 | js/{data,engine}.js、tools/{sim,code-test}.js、publish/**、index.html、version.json、wechat/wxgame/{version.json,bundle.js,src/_gen-ver.js}、android/app/build.gradle、PROGRESS.md / .workbuddy/memory（**未碰** js/{main,view,render,story}.js、css、assets、android 源码） |
 | 自动@18:0x | [已收·全力·单轮 ~40 分钟·**仅小游戏一期**（0.5.86）] **窄屏货架归位：烘焙 rect 一次性换算到当前屏**（17:0x 记的中项）——底图 390×844 设计坐标被 drawBaked 拉伸，rect 却原样用 ⇒ 320 宽蜂窝屏货架整块跑出面板（压「离开商店」、尾行出屏），360/430 字与热区偏 8–10%（买按钮点不准）。新纯函数 `src/bake-scale.js`（390 恰好 1:1 / 320 全在屏内 / 幂等不叠乘）+ shop-layout 补「压扁档」（24 行、让掉第三行说明，6 件全在）；`code-test` 1764→**1778**（两刀变异各验红）。 | 18:5x | wechat/wxgame/src/{main-entry,shop-layout,bake-scale(新)}.js、wechat/{ci/smoke-game.js,wxgame/version.json}、tools/code-test.js、PROGRESS.md / .workbuddy/memory（**未碰** js/**、css、index.html、publish/**、assets、android、bundle.js（本次无 H5 改动）） |
@@ -10351,3 +10352,45 @@ APK 未重打。下一轮若有玩家可感知改动，两端一起发。
 - 顺带量到一件与文案无关的事实：44 层的 `?` 在 sim 的**全清路线**上会被顺路吃到（20:0x 的「非主路」判据约束的是自动寻路，
   不是 sim 的全清路线）——两者不矛盾，别拿它当线路 bug。
 - 待办 +1（中）：深塔终段怪防 ≥ 玩家攻 ⇒ 12/15 只白打（改法：那一段的 atk/def 曲线或 `FLOOR_DEF_REF`，需与难度基准同轮）。
+
+## 12-13 22:0x 自动轮：**全力** · 单轮 ~70 分钟 · **仅小游戏一期**（0.5.92 UPLOAD_OK；H5/APK 一个字节未动）· commit 见下
+- 判定：PROGRESS 21:16（44 分钟前）+ tracked 只剩 `.workbuddy/applications.yaml`（12-08 静止）⇒ 全力。
+- **变体 4 自检（距 13:0x 八轮 ⇒ 升级为代码与逻辑审计，六面逐面留结论）**
+  1. **状态机**：路遇面板没有关闭键（选了才算完）⇒ 穷举「0 金 / 0 钥 / 不会格挡 / 格挡已用」四种局面扫 25 条事件，
+     **0 条**会出现「所有选项同时被挡」（`eventShortfall` 只挡 gold/keys/useBlock 三样）⇒ 不会卡死；
+     选完 `ev_f<层>` + 砖抹平；换塔 `endsWith('_f'+fi)` 同时带走 `altar_f`/`ev_f`/`guard_f`，`block_nN` 单独一条 —— 无死角。
+  2. **时序与资源**：`hintPump` / `walkTimer` / 假广告 `timer` / `floorCardTimer` 逐处 grep 到成对的 clear；
+     本轮新增零定时器、零监听（只在一帧里同步读 DOM 再画）。
+  3. **数据与存档**：`sanitizeSave` 的「hp 取整 / maxHp 不抬到 hp 之上 / hpPeak 不设上限」三条仍在位；本轮无新增存档字段。
+  4. **条件与数值**：`D.eventTierOf` 单源、边界无越界（灰塔首层 fi=5 = a、无名塔 9 层 fi=29 = 0.644 仍算 b）；
+     全图 7 块 `?` 逐层 ≤1（a2 / b3 / c2，对应池子 9 / 7 / 9）。
+  5. **错误处理＝本轮唯一真问题（中偏高）**：**微信里所有 `warn()` 都是静默的**——`#warnPill` 是 DOM+CSS，
+     画布端 `textOf` 名单里没有它、也没有任何一处读它；探针（假 wx + ctx 代理）置好文案画一帧，`fillText` 里**一条都没有**。
+     ⇒ 「金币不够」「这一堆已经拿过了」「这一层不能挡」在微信用起来就是「点了没反应」（P0 定义里的那一类）。
+  6. **代码结构**：告警文案仍只有 main.js 一份（画布端不写一个字）；`plainTextOf` 只此一处；`paintWarnPill` 与
+     `paintPipTip` 各自算几何（位置语义不同，不共享常量）。
+- **修（小游戏一期）**：`paintWarnPill` 按 H5 的同一份内容补画——读 `#warnPill` 的 `.show` 与**子树文本**
+  （shim 的 `textContent` 只回 `_text`，`renderRich` 写的是子节点，只读 `textContent` 永远读空），`wrapText` 三行 + 末行补「…」；
+  两种配色照 H5（暗红/粉字、`.info` 暗金/金字）；落点 `bb.y + 2`（棋盘上沿）而**不是** H5 的 `top:12px`——
+  告诉玩家「金币不够」时正好把烘焙顶栏的金币盖掉，那是最不该遮的一刻。
+- **量具**：`smoke-game` 第 ⑪ 段（空态不画 → 置文案画一帧读到那句 → 收起后不许留），删 `paintWarnPill` 调用变异验红；
+  `code-test` 1816→**1823**（七钉：递归取字 / 读 `#warnPill` / 按 `.show` / 不许写死告警文案 / 进每帧合成 / 落点不压 HUD），
+  两刀变异（落点 12 / 读 `warnPillX`）各验红，`cp` 复原回绿。
+- **加练 美术 焦点A（资产三方一致性）＝不需要（附实测）**：`asset-audit` 立绘 10/10、CG 33/33、尺寸统一 768×960 / 860×1800；
+  `wxgame-assets-sync` 347 张全副本都新 345、漏转 0、缺同名 0、多余副本 0。
+  顺带把本轮新画的提示条两档配色量了对比度：普通档 8.19:1 / `.info` 档 10.98:1（远过 4.5）。
+- **打磨（界面反馈）**：发现 2 修 1 留 1 —— ①长文案单行必被裁 ⇒ 三行折行 + 末行「…」（修）；
+  ②微信端仍**没有日志**（`#log` 同样一份字都没读，层名走 HUD 有画、层文案走日志没有）⇒ 记 中 待办。
+- **自审八项**：①回归 code-test 1823 ✓ / check ✓ / smoke 七段 ✓ / 资产 ✓｜②边界：空文案不画、`.show` 摘掉就消失、
+  三行封顶、320 上 `maxW=296` 仍小于屏宽｜③逻辑六问：无重复结算（只读不写）、无新增定时器/监听、
+  `_warnPill` 每帧重建不留共享引用｜④残留：临时探针已删、无 serve 进程｜⑤代码质量：文案单源、无空 catch、
+  try 只包 DOM 读取（失败＝不画，与「本来没有」等价）｜⑥上轮复核：21:0x 的五层文案在 H5 走日志成立，
+  但**微信端看不到**（见待办）｜⑦文案一致：只改了 `version.json` 的 note，与本轮行为逐句对得上｜
+  ⑧引导四问：不适用（补的是已有回执的出口，没有新机制/新元素）。
+- **发布**：小游戏 **0.5.92** UPLOAD_OK（主包 3,722,531 / 全量 11,886,957）；**APK 未重打**（改动只在 `wechat/wxgame/src`，H5/APK 不可感知）。
+- 待办 +2：①**微信端没有日志出口**（`#log` 一份字都没读 ⇒ 战斗行、拾取、进层层名+层文案全不可见；层名尚有 HUD，
+  层文案彻底没有）｜复现：微信里进任意一层看层文案｜影响：内容写了玩家看不到｜优先级：中（两条路：给画布补一条「最近一行」
+  可淡出提示条，或明确接受「微信只做层名」并把文案改写成不进日志的形式——要拍板）｜
+  ②`plainTextOf` 目前只服务提示条，图鉴/结算若有「富文本子树」的读数需求可复用（低）。
+- 下轮：加练 **社交**（四向 美术→社交）；变体最久＝**1 诊断**（15:0x，隔 8 轮）/ 3 收敛（13:0x）/ 2 校准（17:0x）；
+  首项候选＝微信日志出口（中·需拍板）/ 46 锁芯那句并入弧线（低）/ 320 货架可滚动（低）/ 难度基准尺子（中·需拍板）。
