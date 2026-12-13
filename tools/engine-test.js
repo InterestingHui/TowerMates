@@ -3299,9 +3299,20 @@ ok(Array.isArray(E.load().flags.rings), 'rings 不是数组：归一成空列表
   if (up) {
     const r1 = step(up[0], up[1]);
     ok(r1 && r1.type && !r1.at, '迈出门砖是普通一步（站在门上不会自己触发退塔）');
-    // 回到门上：这一步＝退出这座塔
+    // 回到门上：2026-12-13 起**不再当场退塔**。
+    // 用户报障：玩到第 3 层、走回第 1 层，这一格长得跟下楼楼梯一样，一步误触 ⇒ 退出这座塔
+    // ⇒ enterTower 重建整座塔，进度全归零。现在 tryMove 只回 towerDoor（人不动、不存档），
+    // UI 先问一句，点头才走 throughTowerDoor 真退。
+    const beforeBack = { floor: E.state().floor, x: E.state().x, y: E.state().y, gold: E.state().gold };
+    E.state().gold += 7;          // 进度记号：问这一句不许把它搞丢
     const back = step(-up[0], -up[1]);
-    ok(!!(back && back.at && back.at.towerExit === t0.id), '走回门砖 = 退出这座塔（towerExit 事件可达）');
+    ok(!!(back && back.type === 'towerDoor'), '走回门砖＝先问一句（towerDoor），不当场退塔');
+    s = E.state();
+    ok(s.floor === beforeBack.floor && s.x === beforeBack.x && s.y === beforeBack.y,
+      '问这一句时人没动（取消＝原地什么也没发生）');
+    ok(s.gold === beforeBack.gold + 7, '问这一句不动进度（金币、地图都还在）');
+    const real = E.throughTowerDoor(-up[0], -up[1]);
+    ok(!!(real && real.at && real.at.towerExit === t0.id), '点头之后 throughTowerDoor 才退出这座塔（towerExit 可达）');
     // 退出后重进：门照样在，人照样站在门上（两条路径共用 standAtEntry）
     E.towerExit();
     const re = E.enterTower(t0.id);

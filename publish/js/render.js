@@ -3153,6 +3153,10 @@
   }
 
   function updateAmbient(dt) {
+    // 2026-12-13 自检：7e0d852 把棋盘从 11×11 改成竖屏长方形时，其余函数里的
+    // `const S = TILE * SIZE` 都换成了 SW/SH，唯独这里漏了 —— `S` 成了未定义变量，
+    // 每帧抛 ReferenceError 被 layer('ambient') 兜住，等于**整套氛围小生物从来没能跑起来**。
+    const SW = TILE * COLS, SH = TILE * ROWS;
     // 出生节奏：比旧余烬慢一个量级——约 11~15s 一只，同屏上限 2~3
     if (crittersEnabled()) {
       const rate = ambient.mode === 'boss' ? 15000 : ambient.mode === 'mist' ? 13000 : ambient.mode === 'core' ? 16000 : 11000;
@@ -3199,12 +3203,12 @@
         const sp = c.speed * 1.6;
         c.x += c.vx * sp * s;
         c.y += c.vy * sp * s;
-        const inner = c.x > TILE && c.x < S - TILE && c.y > TILE && c.y < S - TILE;
+        const inner = c.x > TILE && c.x < SW - TILE && c.y > TILE && c.y < SH - TILE;
         if (inner) {
           if (c.hoverDur > 0) { c.state = 'hover'; c.hoverT = 0; }
           else { const [dx2, dy2] = pickEdgeTarget(c.x, c.y); c.vx = dx2; c.vy = dy2; c.state = 'leave'; }
         }
-        if (c.x < -TILE * 1.5 || c.x > S + TILE * 1.5 || c.y < -TILE * 1.5 || c.y > S + TILE * 1.5) {
+        if (c.x < -TILE * 1.5 || c.x > SW + TILE * 1.5 || c.y < -TILE * 1.5 || c.y > SH + TILE * 1.5) {
           ambient.critters.splice(i, 1); continue;
         }
       } else if (c.state === 'hover') {
@@ -3217,7 +3221,7 @@
         c.x += c.vx * sp * s;
         c.y += c.vy * sp * s;
         // 停留时间到或漂到屏幕边缘 → 离场
-        if (c.hoverT > c.hoverDur * 1000 || c.x < TILE * 0.4 || c.x > S - TILE * 0.4 || c.y < TILE * 0.4 || c.y > S - TILE * 0.4) {
+        if (c.hoverT > c.hoverDur * 1000 || c.x < TILE * 0.4 || c.x > SW - TILE * 0.4 || c.y < TILE * 0.4 || c.y > SH - TILE * 0.4) {
           const [dx2, dy2] = pickEdgeTarget(c.x, c.y);
           c.vx = dx2; c.vy = dy2; c.state = 'leave';
         }
@@ -3227,7 +3231,7 @@
         const sp = c.speed * (c.kind === 'bat' ? 1.4 : 2.2) * boost;
         c.x += c.vx * sp * s;
         c.y += c.vy * sp * s;
-        if (c.x < -TILE * 1.5 || c.x > S + TILE * 1.5 || c.y < -TILE * 1.5 || c.y > S + TILE * 1.5) {
+        if (c.x < -TILE * 1.5 || c.x > SW + TILE * 1.5 || c.y < -TILE * 1.5 || c.y > SH + TILE * 1.5) {
           ambient.critters.splice(i, 1); continue;
         }
       }

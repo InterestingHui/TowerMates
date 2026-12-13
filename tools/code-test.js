@@ -5036,7 +5036,7 @@ ok(/busyState: \(\) => \(\{ battle: battleBusy/.test(mainSrc),
   //   ②UI 只有确认回调里才调 throughTowerDoor（先问、后走，顺序不能反）；
   //   ③「哪一层是塔门」只许一处源（D.isTowerDoor），引擎与渲染同读。
   {
-    const tm = eng.slice(eng.indexOf('function tryMove'), eng.indexOf('function fight'));
+    const tm = eng.slice(eng.indexOf('function tryMove('), eng.indexOf('function fight('));
     const guardAt = tm.indexOf("if (dir < 0 && isTowerDoor(nx, ny)) return { type: 'towerDoor', dx, dy };");
     const changeAt = tm.indexOf('changeFloor(dir)');
     ok(guardAt > -1, 'tryMove 撞见塔门先返回 towerDoor（不再踩上即退塔）');
