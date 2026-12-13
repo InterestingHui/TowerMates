@@ -169,10 +169,13 @@ function audit(tag, doc, win) {
     const cx = Math.min(vw2 - 1, Math.max(0, x.r.left + x.r.width / 2));
     const cy = Math.min(vh2 - 1, Math.max(0, x.r.top + x.r.height / 2));
     const h = doc.elementFromPoint(cx, cy);
+    x.thief = h ? label(h) : '(无)';
     return !!h && h !== x.el && !x.el.contains(h) && visible(h, win);
   });
+  // 2026-12-13：报出「被谁抢走」——只说某个按钮被抢，定位还得再开一次浏览器，
+  // 而线上这类回归全部是同一个形态（贴底工具条 / 新加的一行盖住上面那行）。
   check(tag + ' 没有控件的点击被别人抢走', shadowed.length === 0,
-    shadowed.map((x) => label(x.el)).join(' / ') || '—');
+    shadowed.map((x) => label(x.el) + ' ← ' + x.thief).join(' / ') || '—');
 
   // G4 · 串点检查：一个控件的命中区不许吃掉邻居的视觉矩形（否则点邻居会点错）
   let steal = [];
