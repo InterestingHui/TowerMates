@@ -31,6 +31,7 @@
   - 小怪/主角/长公主/精灵：`minion-vector.js`（族色+FLUX 扁平矢量，品红底）→ `minion-bake.js`（品红抠图 → 128/64/32 + deep）。**名字用字符给源图、用码点出 webp**。
   - Boss：`boss-cg.js` → `boss-bake.py` 厚涂 webp（链式容差 BFS 抠底，**alpha 域必须 0..255**）。
   - 地形/道具：`render.js` 渐变砖面 + 描边墙 + emoji 道具。`pxBegin/pxFill/pxBlit/ITEM_SPRITES` 已删，别加回来。
+  - **地板上不许撒点（12-13）**：地面散点（12-12 的锈塔铆钉、更早的齿轮圆、`drawFloorTile` 的磨损点）用户一律读成「脏东西」⇒ 锈塔 `motif: 'none'`，磨损点已删；地纹只许成「结构」（灰塔铁栅、钟面、主塔刻痕）。查「某颗小点是什么」先量色相尺寸（截图取色），再回代码猜。
   - 像素管线（`minion-pixel.js` 等）只是历史；`pixel-shot.js` 仍可当截图工具。
   - 撤画风标准做法：回退到引入提交的前一版（地形 `46b2b46^`、位图 `157df21^`），排除期间换过人的文件（ELDER）。
   - 换图必查：`wxgame-img-convert.js` 的 `JOBS`（bosses 12-11 才补）+ CG 重装箱后的 cg1/cg2 孤儿；核具 `tools/wxgame-assets-sync.js` 必须 0 漏转。
@@ -66,6 +67,7 @@
 - **git 铁律**：同一 index 多会话共用 ⇒ 一律 `git commit <path> -m`，禁裸 commit/禁 `-a`；`git add publish/` 会卷走他人未跟踪资产。发版前逐文件比 HEAD。push 常被 `198.18.0.64:443` 掐断（代理），重试；不成就记 ahead 数留待下轮。
 
 ## 五 代码坑（动手前扫一眼）
+- **高频动作的界面刷新三禁（12-13）**：①禁每次都 `innerHTML=''` 整表重建（节点换掉＝按压反馈/滚动位置/字形缓存全废，用户读成「闪一下」）——按行 id 序列判结构，变了才重建，其余只贴变了的字块（`buildShopRow`/`patchShopRow`）；②禁在点击回调里 `void el.offsetWidth` 强制回流（整页重排＝「卡一下」），要重播动画就 rAF 隔一帧；③面板开着时别播顶栏那种「存档回执」小点动画。量具 `tools/_shop-buy-probe.js`（点击 sync 耗时／两帧延迟／childList 变更／longtask／货架读数 vs 引擎真值）。
 - 他人未提交 ≠ 一律谨慎：零交集的长期静止改动按全力做（静止本身就是归属线索：真在改的会持续落盘）。
 - **判据先问「量的是不是渲染分支」**：图鉴剪影近黑假红六轮 ⇒ 判据须与管线无关（alpha≥200 覆盖率）。
 - 「某地点在第几层」只许一处源。**层号/进度号/层索引三种刻度别混**（12-12 又踩一次：`floorLabel` 吃进度号）。
