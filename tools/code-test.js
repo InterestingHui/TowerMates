@@ -2515,6 +2515,26 @@ ok(/eventModel\(\{ event: e, shorts: e\.options\.map\(\(o\) => Engine\.eventShor
   ok(lies.length === 0, `路遇每个选项都写明码（effect 的每个数都在 tip 里；不符：${lies.join(',') || '无'}）`);
 }
 
+// 后段「锁梁」档的新事件（2026-12-13 18:0x 定向扩展）：壁龛里那五处行李堆让玩家一路看见
+// 「八个人的行李」，却从没遇上一个真属于某个人的包——这条补那一格。钉三件：还在册、
+// 两个选项都写全（动作名/明码/回执）、价码不越出同档区间（不然它就成了后段唯一值得抽的事件）。
+{
+  const e = GD.events.find((x) => x.id === 'packs');
+  ok(!!e && e.tier === 'c', 'c 档（锁梁之后才抽得到）确有「空了的包」这条路遇');
+  ok(!!e && e.options.length === 2 && e.options.every((o) => o.label && o.tip && o.msg),
+    '两个选项都有动作名 / 明码 / 回执（缺一样玩家就只看见半个选择）');
+  const cBand = GD.events.filter((x) => x.tier === 'c');
+  ok(cBand.length >= 8, `c 档仍有 ≥8 条（实得 ${cBand.length}；少了＝后段反复抽到同一条）`);
+  const over = [];
+  cBand.forEach((ev) => ev.options.forEach((o) => {
+    const ef = o.effect || {};
+    if (ef.gold > 40) over.push(ev.id + ' gold=' + ef.gold);
+    if (ef.hpPct && ef.hpPct < -0.14) over.push(ev.id + ' hpPct=' + ef.hpPct);
+    if (ef.ember > 4) over.push(ev.id + ' ember=' + ef.ember);
+  }));
+  ok(over.length === 0, 'c 档价码都在既有区间内（gold ≤40 / hpPct ≥ −14% / ember ≤4）：' + (over.join(',') || 'ok'));
+}
+
 // 源码契约：这三块不许在 main.js 里再手写一份
 const evCalls = ['View.altarModel', 'View.echoModel', 'View.eventModel'];
 ok(evCalls.every((w) => mainSrc.indexOf(w) >= 0), 'main.js 必须走这三个入口（不许绕过）');
