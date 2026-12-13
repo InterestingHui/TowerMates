@@ -16,6 +16,21 @@ const storySrcTop = readSrc('js/story.js');
 function ok(cond, label) {
   if (cond) { pass++; } else { bad++; console.log('✗ ' + label); }
 }
+// JPEG 的宽高藏在 SOFn 段里（0xFFC0–0xFFCF，除掉 C4/C8/CC 那三段不是 SOF）。
+// PNG 那边（分享卡那组）读 IHDR 是定长偏移，两种容器不共用一段字节解析。
+function jpegSize(buf) {
+  if (!buf || buf[0] !== 0xFF || buf[1] !== 0xD8) return null;
+  let i = 2;
+  while (i + 9 < buf.length) {
+    if (buf[i] !== 0xFF) { i++; continue; }
+    const m = buf[i + 1];
+    if (m >= 0xC0 && m <= 0xCF && m !== 0xC4 && m !== 0xC8 && m !== 0xCC) {
+      return { h: buf.readUInt16BE(i + 5), w: buf.readUInt16BE(i + 7) };
+    }
+    i += 2 + buf.readUInt16BE(i + 2);
+  }
+  return null;
+}
 
 const sum = { ending: 'true', vow: 'ascetic', floor: 13, level: 18, steps: 640, time: 512, seal: 'clear', goals: 13, margin: 'A' };
 const code = C.encode(sum);
@@ -7073,13 +7088,31 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
   const h5c = stripComments(mainSrc);
   ok(/wx\.onShareAppMessage\(\(\) => sharePayload\(\)\)/.test(MEc),
     '小游戏注册了转发监听，且内容来自 sharePayload（不写死一份文案）');
-  // 图：从源码里取那个路径，再按包根去盘上找——写错文件名只有真机上才看得出来
-  const img = (MEc.match(/const SHARE_IMG = '([^']+)'/) || [])[1] || '';
-  const imgAbs = p.join(__dirname, '..', 'wechat', 'wxgame', img);
-  ok(!!img && rfs.existsSync(imgAbs) && rfs.statSync(imgAbs).size > 20000,
-    `转发图的路径在包内真实存在（${img || '缺'} → ${img && rfs.existsSync(imgAbs) ? Math.round(rfs.statSync(imgAbs).size / 1024) + 'KB' : '找不到'}——路径错＝微信静默用截图，无报错）`);
-  ok(img.indexOf('share-card') < 0,
-    '转发图不是 share-card.png（那张印着「扫码即玩」的二维码，扫码去的是已停维护的网页版）');
+  // 图：从源码里取那个源名，经改名表落到包内的真实文件——写错文件名只有真机上才看得出来。
+  // 2026-12-14 改口径：原来是 `const SHARE_IMG = 'pkg/cg2/gate.jpg'` 的一句字面量，两处都错——
+  //   ①构图：CG 全是 860×1800（1:2.09），微信转发卡按 5:4 裁中间 38%，塔门那张裁完只剩栏杆纹理（无主体）；
+  //   ②路径：`pkg/cg1`/`pkg/cg2` 是转码时按体积均分**装箱算出来的**，写死一个 bin，
+  //     下次哪张 CG 变大变小都可能把它挪走 ⇒ 静默指到不存在的文件（微信回落截图，真机看不出来）。
+  // 现在：源名 → assets-ext.js（每次转码重写）→ 包内文件，并量 5:4。
+  const shareSrc = (MEc.match(/const SHARE_SRC = '([^']+)'/) || [])[1] || '';
+  ok(!!shareSrc && shareSrc.indexOf('share-card') < 0,
+    `转发图取自专用卡（现 ${shareSrc || '缺'}；share-card.png 印着二维码，扫码去的是已停维护的网页版）`);
+  ok(/const hit = map && map\[SHARE_SRC\]/.test(MEc) && /require\('\.\.\/assets-ext\.js'\)/.test(MEc),
+    '转发图的路径从改名表查（不写死 pkg/cgN，装箱一变就静默失配）');
+  ok(!/pkg\/cg[12]\//.test(MEc), '转发段里没有写死的 cg 分包路径');
+  let shareMap = {};
+  try { shareMap = require(p.join(__dirname, '..', 'wechat', 'wxgame', 'assets-ext.js')); } catch (e) { shareMap = {}; }
+  const shareUrl = shareMap[shareSrc] || '';
+  const shareAbs = shareUrl ? p.join(__dirname, '..', 'wechat', 'wxgame', shareUrl) : '';
+  const shareOnDisk = !!shareAbs && rfs.existsSync(shareAbs);
+  ok(!!shareUrl && shareOnDisk && rfs.statSync(shareAbs).size > 20000,
+    `转发图在包内真实存在（${shareUrl || '缺'} → ${shareOnDisk ? Math.round(rfs.statSync(shareAbs).size / 1024) + 'KB' : '找不到'}——路径错＝微信静默用截图，无报错）`);
+  // 5:4 是这个坑的本体：不是 5:4 就等于把构图交给微信去裁（裁完还剩什么，没人知道）
+  const shareDim = shareOnDisk ? jpegSize(rfs.readFileSync(shareAbs)) : null;
+  ok(!!shareDim && Math.abs(shareDim.w / shareDim.h - 5 / 4) < 0.02,
+    `转发卡是 5:4（实测 ${shareDim ? shareDim.w + '×' + shareDim.h : '读不出'}——微信按 5:4 裁中间那块）`);
+  ok(rfs.existsSync(p.join(__dirname, '..', 'assets', 'share', 'wxcard.webp')),
+    '转发卡的源图在 assets/share/wxcard.webp（转码产物不入库，源丢了换机器就重出不来）');
   // 占位符不许被当成码发出去（H5 复制按钮按同一个前缀判）
   ok(/t\.indexOf\('——'\) !== 0/.test(MEc) && /——/.test(MEc),
     '分享码取数挡掉了「—— 未达结局 ——」这类占位符');

@@ -551,10 +551,26 @@ try {
 // ---------- 3.2 转发（微信端此前零分享出口，2026-12-12 补） ----------
 // 口径与 H5 一致：码只从**已经打完的那一局**来（`#myCode` / `#endCode` 由 main.js 写入），
 // 本文件不另编一遍码——两套编码器分叉那天，「这链接是谁的那一局」就说不清了。
-// imageUrl 用塔门 CG：相对代码包根目录的路径（官方文档：imageUrl 可填本地/代码包相对路径，
-// 显示 5:4）。**不用 share-card.png**——那张卡印着「扫码即玩」的二维码，扫码去的是网页版，
-// 网页版 12-11 起停止维护，发在微信里等于把玩家导去一个旧入口；而 gate.jpg 就是那张卡的底图。
-const SHARE_IMG = 'pkg/cg2/gate.jpg';
+// imageUrl 用一张**专门按 5:4 裁过的卡**（assets/share/wxcard.webp → 转码成 jpg）。
+// 2026-12-14：原先指向 `pkg/cg2/gate.jpg`，两处都不对——
+//   ①构图：整批 CG 都是 860×1800（1:2.09），微信转发卡按 5:4 裁**中间 38%**，塔门那张裁完只剩一片栏杆纹理
+//     （没有主体、缩略图里认不出是什么），等于每次转发都在替游戏发一张「铁栅栏照片」；
+//   ②路径：`pkg/cg1` / `pkg/cg2` 是转码时**按体积均分算出来的**（`split:true` 的装箱结果），
+//     写死一个 bin，下次任何一张 CG 变大变小都可能把它挪到另一个分包 ⇒ 静默指到不存在的文件，
+//     微信回落成游戏截图且不报错（真机上完全看不出来）。
+// 所以：图从改名表（assets-ext.js，转码器每次都重写）里查，查不到才退回空串。
+// **不用 share-card.png**——那张卡印着「扫码即玩」的二维码，扫码去的是网页版，
+// 网页版 12-11 起停止维护，发在微信里等于把玩家导去一个旧入口。
+const SHARE_SRC = 'wxcard.webp';
+function shareImage() {
+  try {
+    const map = require('../assets-ext.js');
+    const hit = map && map[SHARE_SRC];
+    if (hit) return hit;
+    globalThis.__TM_ERR__ = 'share: 改名表里没有 ' + SHARE_SRC + '（跑 tools/wxgame-img-convert.js --only=share）';
+  } catch (e) { globalThis.__TM_ERR__ = 'share: 读不到 assets-ext.js：' + String((e && e.message) || e); }
+  return '';
+}
 const SHARE_TAGLINE = '第九十九位勇者，从今夜开始';
 function shareCode() {
   for (const id of ['myCode', 'endCode']) {
@@ -589,7 +605,7 @@ function sharePayload() {
       if (r && D && typeof D.floorLabel === 'function') title = `我爬到${D.floorLabel(r.floor)}了，来追我`;
     } catch (e) {}
   }
-  return { title, imageUrl: SHARE_IMG, query: q };
+  return { title, imageUrl: shareImage(), query: q };
 }
 try {
   if (typeof wx.onShareAppMessage === 'function') wx.onShareAppMessage(() => sharePayload());

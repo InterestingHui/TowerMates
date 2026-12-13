@@ -35,7 +35,7 @@ const arg = (n, d) => {
   const h = process.argv.find((a) => a.indexOf(pre) === 0);
   return h ? h.slice(pre.length) : d;
 };
-const ONLY = arg('only', 'minions,portraits,cg');
+const ONLY = arg('only', 'minions,portraits,share,cg');
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const freePort = () => new Promise((res) => {
@@ -54,6 +54,10 @@ const JOBS = {
   bosses: { dir: 'bosses', out: 'assets/bosses', mime: 'image/png', maxW: 192 },
   // 立绘体积大（10 张 ~1.8MB），放主包会把 4MB 撑破 ⇒ 单独一个「界面」分包，开对白时才用
   portraits: { dir: 'portraits', out: 'pkg/ui', mime: 'image/png', maxW: 280, subpkg: 'ui' },
+  // 转发卡（2026-12-14）：CG 全是 860×1800（1:2.09），微信转发卡按 **5:4 裁中间 38%**——
+  // 整批 CG 里没有一张是按 5:4 构图的（竖屏给 CG 播放器用的），于是另裁一张 5:4 的卡。
+  // 这张卡是「分享出去的第一眼」，所以跟着 CG 一起走转码，别让它成为下一个手工漏转。
+  share: { dir: 'share', out: 'assets/share', mime: 'image/jpeg', maxW: 800, quality: 0.9 },
   cg: { dir: 'cg', out: 'pkg', mime: 'image/jpeg', maxW: 800, quality: 0.58, split: true },
 };
 

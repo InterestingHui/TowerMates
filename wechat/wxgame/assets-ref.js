@@ -308,6 +308,7 @@ module.exports = function noop() {
   if (false) { var __a = __mk(); __a.src = 'assets/minions/SISTER_deep_128.png'; }
   if (false) { var __a = __mk(); __a.src = 'assets/minions/SISTER_deep_32.png'; }
   if (false) { var __a = __mk(); __a.src = 'assets/minions/SISTER_deep_64.png'; }
+  if (false) { var __a = __mk(); __a.src = 'assets/share/wxcard.jpg'; }
   if (false) { var __a = __mk(); __a.src = 'assets/title/one-ember.jpg'; }
   if (false) { var __a = __mk(); __a.src = 'pkg/cg1/bell.jpg'; }
   if (false) { var __a = __mk(); __a.src = 'pkg/cg1/carve.jpg'; }

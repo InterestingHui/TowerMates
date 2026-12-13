@@ -126,7 +126,21 @@ function shareCheck() {
   if (!myEl || !endEl) return ['myCode / endCode 元素不在 shim 注册表里（码从这两处读）'];
   const p0 = h();
   if (!p0 || typeof p0 !== 'object') return ['回调没返回对象'];
-  if (p0.imageUrl !== 'pkg/cg2/gate.jpg') bad.push('imageUrl 不是包内那张塔门 CG（' + p0.imageUrl + '）');
+  // 转发图（2026-12-14）：要的是「包里真有一张 5:4 的卡」，不是「等于某句写死的路径」。
+  // 旧断言背死 'pkg/cg2/gate.jpg'，等于把装箱结果当契约；而且那张图 1:2.09，
+  // 被微信按 5:4 裁完只剩栏杆纹理。
+  const imgUrl = String(p0.imageUrl || '');
+  if (!imgUrl) bad.push('imageUrl 为空（微信会回落到游戏截图）');
+  else {
+    const fs = require('fs');
+    const abs = path.join(path.resolve(__dirname, '..', 'wxgame'), imgUrl);
+    if (!fs.existsSync(abs)) bad.push('imageUrl 指的文件不在包里（' + imgUrl + '）');
+    else if (fs.statSync(abs).size < 20000) bad.push('imageUrl 指向的图太小（' + Math.round(fs.statSync(abs).size / 1024) + 'KB，像是空图）');
+    // 改名表里查得到 ⇒ 这条路径不是手写的
+    let map = {};
+    try { map = require(path.join(path.resolve(__dirname, '..', 'wxgame'), 'assets-ext.js')); } catch (e) { map = {}; }
+    if (!Object.keys(map).some((k) => map[k] === imgUrl)) bad.push('imageUrl 不在改名表里（像是写死的路径，转码一装箱就失配）');
+  }
   if (!p0.title) bad.push('title 为空');
   // ① 占位符态（开局那屏两个码就是 `——`）：不许拼出一条 rival=—— 的消息
   myEl.textContent = '——'; endEl.textContent = '——';
