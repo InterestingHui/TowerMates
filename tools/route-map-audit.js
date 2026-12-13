@@ -10,7 +10,10 @@
 global.window = global;
 require('../js/data.js');
 const D = global.GAME_DATA;
-const SIZE = 11;
+// 2026-12-13：原来写死 11 —— 地图迁到 13×13 后，find() 只扫左上 11×11，
+// 边带里的砖一律看不见（无名塔第 1 层起点 '@' 在 (1,1) 之外的可能情形直接崩）。
+// 现在按当层实算，见 forEach 开头。
+let SIZE = 11;
 const JSON_OUT = process.argv.includes('--json');
 
 const PASS = (ch) => ch !== '#';
@@ -169,8 +172,12 @@ const rows = [];
 
 D.floors.forEach((f, fi) => {
   const map = f.map.map((r) => r.split(''));
-  const entryCh = fi === 0 ? '@' : 'n';
-  const entry = find(f, entryCh);
+  SIZE = Math.max(map.length, map[0] ? map[0].length : 0);
+  // 入口砖与引擎 standAtEntry 同口径：'n'（上一层走下来的落点）→ '@'（主塔起点）
+  // → 'u'（隐藏层/收不回的层只能从楼上走下来）。2026-12-13：西堡只有 '@'，
+  // 原来按「fi===0 才认 '@'」判，这一层直接找不到入口、门那一段崩掉。
+  const entry = find(f, 'n') || find(f, '@') || find(f, 'u');
+  const entryCh = entry ? map[entry[1]][entry[0]] : 'n';
   const up = find(f, 'u');
   const exit = up || find(f, 'T') || find(f, 'K');
   const exitName = up ? 'u' : (find(f, 'T') ? 'T' : 'K');
@@ -210,10 +217,11 @@ D.floors.forEach((f, fi) => {
   for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) {
     const ch = map[y][x];
     if (!DOOR[ch]) continue;
-    const d = bfsDist(map, entry[0], entry[1], { x, y });
-    const onPath = exit ? d[exit[1]][exit[0]] < 0 : false;
+    // 没有入口砖的层（缺图的异常情形）不判可达性，也不崩 —— 门照样列出来，标成未知
+    const d = entry ? bfsDist(map, entry[0], entry[1], { x, y }) : null;
+    const onPath = d && exit ? d[exit[1]][exit[0]] < 0 : false;
     let loot = 0, mons = 0, cells = 0, items = [];
-    for (let yy = 0; yy < SIZE; yy++) for (let xx = 0; xx < SIZE; xx++) {
+    if (d) for (let yy = 0; yy < SIZE; yy++) for (let xx = 0; xx < SIZE; xx++) {
       if (d[yy][xx] >= 0 || map[yy][xx] === '#' || (xx === x && yy === y)) continue;
       const c = map[yy][xx];
       cells++;
