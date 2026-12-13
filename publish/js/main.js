@@ -4863,6 +4863,21 @@
     if (sig.gap !== gapTxt) { sig.gap = gapTxt; c.gap.textContent = gapTxt; }
     const denyTxt = r.disabled ? (r.deny || '这件现在买不了') : '';
     const stateSig = `${r.owned}|${r.disabled}|${r.label}|${denyTxt}`;
+    // 画布端（小游戏）读货架的唯一通道（2026-12-13 14:0x）：shim 的 `innerHTML` 只回放
+    // 最后一次赋的字符串，而这里的行是**真节点**、pached 后的值只挂在活节点上 ⇒ 画布端
+    // 起正则 / 走子节点都读不稳（拿到的是一颗 querySelector 造的空壳）。所以由这一处
+    // 把「画布要画的那几个字段」写成一个 JSON 挂在行上——H5 照样按 DOM 渲染，两边同源。
+    const rowData = JSON.stringify({
+      e: r.emoji || '',
+      n: `${r.name}${(r.tags || []).length ? ' ' + r.tags.map((t) => t.text).join(' ') : ''}`,
+      t: String(r.tip || '').replace(/\*\*/g, ''),
+      p: String(r.price),
+      id: r.id,
+      l: r.label,
+      off: r.disabled ? 1 : 0,
+      deny: denyTxt,
+    });
+    if (c.el.dataset.row !== rowData) c.el.dataset.row = rowData;
     if (sig.state !== stateSig) {
       sig.state = stateSig;
       c.el.className = 'shop-item' + (r.owned ? ' owned' : '');
@@ -4990,71 +5005,90 @@
       more.className = 'shop-more';
       more.id = 'shopMore';
       more.innerHTML = `更多货 · ${m.more.count} 件 <small>含${m.more.names}</small> ▾`;
-      more.addEventListener('click', () => {
-        s.flags.shopExpanded = true;
-        Sound.play('door');
-        renderShop();
-        const first = list.querySelector('.shop-item');
-        if (first) first.scrollIntoView({ block: 'nearest' });
-      });
+      more.addEventListener('click', () => expandShop());
       list.appendChild(more);
     }
     // 监听器只挂在新建出来的按钮上：节点复用后仍指向同一颗 node，`data-deny` 读的是实时属性，
     // 所以买完一次再点同一颗按钮走的还是这段回调（原先每次购买都要重绑一遍全部按钮）。
     if (rebuilt) {
-      list.querySelectorAll('.si-buy').forEach((b) => {
-      b.addEventListener('click', () => {
-        // 灰卡（买不起 / 已拥有 / 誓约禁挡）：走统一回执就结束，不许落到 Engine.buy 那条路
-        if (b.dataset.deny) { denyHit(b); return; }
-        const before = Engine.state();
-        const res = Engine.buy(b.dataset.id);
-        if (res.type === 'buy') {
-          Sound.play(res.item.relic ? 'relic' : 'buy');
-          if (res.item.hp) Sound.play('heal');
-          log(res.msg, 'good');
-          if (res.item.codex) {
-            Renderer.ring(before.x, before.y, 'rgba(180,160,255,0.9)', TN() * 2.4, 600);
-            sayHint('codex');
-          }
-          if (res.item.block) {
-            Renderer.ring(before.x, before.y, 'rgba(159,216,255,0.9)', TN() * 2.4, 600);
-            Tips.show('block', { compass: blockCompassText(before.floor) });
-            // 2026-12-11 起各摊货不同：罗盘与盾谱不一定同摊（灰塔 8 层只卖盾谱），
-            // 原来那句「这台秤上就有罗盘」在那里会变成假话 ⇒ 改成现算本摊有没有罗盘。
-            const hasTacticHere = Engine.shopStock().some((x) => x.id === 'tactic');
-            warn(hasTacticHere
-              ? `**格挡已学会**：每层一次。这台秤上就有**战备罗盘**（${shopPriceOf('tactic')} 金）——买了撞怪就自动挡。`
-              : `**格挡已学会**：每层一次。别的商店里有**战备罗盘**（${shopPriceOf('tactic')} 金）——买了撞怪就自动挡。`, null, 'info');
-          }
-          if (res.item.heartShard) {
-            Renderer.ring(before.x, before.y, 'rgba(255,180,200,0.9)', TN() * 2.6, 620);
-            warn('**塔心碎片**已收好——结算时化为 **余烬 +8**。', null, 'info');
-          }
-          if (res.item.relic) {
-            Renderer.ring(before.x, before.y, 'rgba(255,225,150,0.9)', TN() * 2.6, 620);
-            Renderer.burst(before.x * TN() + TN() / 2, before.y * TN() + TN() / 2, { count: 14, colors: ['#ffe6a8', '#ffd27d'], speed: 110, life: [400, 800] });
-            // 战备罗盘：买完必须当场说清两件事——开关在右边、以及「还没学格挡就挡不了」。
-            // 否则玩家会以为这件 160 金的货坏了（它的效果要等盾谱到手才看得见）。
-            if (res.item.relic === 'tactic') {
-              warn(before.flags.hasBlock
-                ? '**战备罗盘**已收好：右侧开关开着，撞怪会自动用格挡/架盾。'
-                : `**战备罗盘**已收好：右侧开关已出现——但你还不会格挡，这台秤上就有半部盾谱（${shopPriceOf('blockbook')} 金），先买它。`, null, 'info');
-            } else {
-              warn(res.msg, null, 'info');
-            }
-            Tips.show('relic');
-          }
-          refreshHud();
-          renderShop();
-          Achievements.evaluate('buy', Engine.state(), notifyAchievement);
-        } else {
-          Sound.play('lock');
-          log(res.msg, 'warn');
-        }
-      });
-    });
+      list.querySelectorAll('.si-buy').forEach((b) => b.addEventListener('click', () => buyFromShop(b)));
     }
     renderShopAd(); // 广告槽跟着货架一起重画：买完一件后次数/状态必须是新的
+  }
+
+  // 买货的**唯一入口**（2026-12-13 14:0x）：H5 的行按钮、小游戏画布的货架热区（`__tm.shopBuy`）
+  // 都走这一份——画布端不能下发 DOM click：shim 里 `querySelector('.si-buy')` 给的是一颗空壳，
+  // 真正挂监听的 node 只存在 H5 的 `shopRowCache` 里，点了也到不了这段逻辑。
+  function buyFromShop(b) {
+    // 灰卡（买不起 / 已拥有 / 誓约禁挡）：走统一回执就结束，不许落到 Engine.buy 那条路
+    if (b.dataset.deny) {
+      // 画布端传的是 `{ dataset }` 影子对象（没有真 DOM 可以抖）——照同样的话说清即可
+      if (b.classList) denyHit(b);
+      else { Sound.play('lock'); warn(b.dataset.deny, 2600, 'info'); log(b.dataset.deny, 'warn'); }
+      return;
+    }
+    const before = Engine.state();
+    const res = Engine.buy(b.dataset.id);
+    if (res.type === 'buy') {
+      Sound.play(res.item.relic ? 'relic' : 'buy');
+      if (res.item.hp) Sound.play('heal');
+      log(res.msg, 'good');
+      if (res.item.codex) {
+        Renderer.ring(before.x, before.y, 'rgba(180,160,255,0.9)', TN() * 2.4, 600);
+        sayHint('codex');
+      }
+      if (res.item.block) {
+        Renderer.ring(before.x, before.y, 'rgba(159,216,255,0.9)', TN() * 2.4, 600);
+        Tips.show('block', { compass: blockCompassText(before.floor) });
+        // 2026-12-11 起各摊货不同：罗盘与盾谱不一定同摊（灰塔 8 层只卖盾谱），
+        // 原来那句「这台秤上就有罗盘」在那里会变成假话 ⇒ 改成现算本摊有没有罗盘。
+        const hasTacticHere = Engine.shopStock().some((x) => x.id === 'tactic');
+        warn(hasTacticHere
+          ? `**格挡已学会**：每层一次。这台秤上就有**战备罗盘**（${shopPriceOf('tactic')} 金）——买了撞怪就自动挡。`
+          : `**格挡已学会**：每层一次。别的商店里有**战备罗盘**（${shopPriceOf('tactic')} 金）——买了撞怪就自动挡。`, null, 'info');
+      }
+      if (res.item.heartShard) {
+        Renderer.ring(before.x, before.y, 'rgba(255,180,200,0.9)', TN() * 2.6, 620);
+        warn('**塔心碎片**已收好——结算时化为 **余烬 +8**。', null, 'info');
+      }
+      if (res.item.relic) {
+        Renderer.ring(before.x, before.y, 'rgba(255,225,150,0.9)', TN() * 2.6, 620);
+        Renderer.burst(before.x * TN() + TN() / 2, before.y * TN() + TN() / 2, { count: 14, colors: ['#ffe6a8', '#ffd27d'], speed: 110, life: [400, 800] });
+        // 战备罗盘：买完必须当场说清两件事——开关在右边、以及「还没学格挡就挡不了」。
+        // 否则玩家会以为这件 160 金的货坏了（它的效果要等盾谱到手才看得见）。
+        if (res.item.relic === 'tactic') {
+          warn(before.flags.hasBlock
+            ? '**战备罗盘**已收好：右侧开关开着，撞怪会自动用格挡/架盾。'
+            : `**战备罗盘**已收好：右侧开关已出现——但你还不会格挡，这台秤上就有半部盾谱（${shopPriceOf('blockbook')} 金），先买它。`, null, 'info');
+        } else {
+          warn(res.msg, null, 'info');
+        }
+        Tips.show('relic');
+      }
+      refreshHud();
+      renderShop();
+      Achievements.evaluate('buy', Engine.state(), notifyAchievement);
+    } else {
+      Sound.play('lock');
+      log(res.msg, 'warn');
+    }
+  }
+
+  // 画布热区调这一个口（不是 DOM click）：`b.classList` 为空 ⇒ buyFromShop 走「说清但别抖」那支
+  function shopBuyFromCanvas(id, deny) {
+    return buyFromShop({ dataset: { id: id || '', deny: deny || '' } });
+  }
+
+  // 「更多货」展开：H5 那颗按钮与画布折叠行（`__tm.shopExpand`）共用这一个入口，
+  // 免得「展开」这条路上出现两份 `shopExpanded = true`。
+  function expandShop() {
+    const st = Engine.state();
+    if (!st || st.flags.shopExpanded) return;
+    st.flags.shopExpanded = true;
+    Sound.play('door');
+    renderShop();
+    const first = $('shopList').querySelector('.shop-item');
+    if (first && first.scrollIntoView) first.scrollIntoView({ block: 'nearest' });
   }
 
   // ---------- 祭坛：三选一 ----------
@@ -8341,6 +8375,9 @@
     // 断供预告的三句合成（截图/探针用，2026-12-12 07:0x）：与 `at('main', 14)` 锚点同一份实现。
     // 探针只许「取这一份」再播，不许在 tools 里照抄三行——照抄的副本改文案时必然分叉。
     dryWarnScript: (st) => dryWarnScript(st),
+    // 小游戏画布的货架热区（2026-12-13 14:0x）：买 /「更多货」都走 H5 这同一个入口——
+    // 画布端不下发 DOM click，因为 shim 的 `.si-buy` 是空壳，真监听的 node 在 shopRowCache 里。
+    shopBuy: shopBuyFromCanvas, shopExpand: expandShop,
     showFloorCard, showEndingChoice, completeEnding, setChoiceFocus, openHeart, chooseHeart, setHeartFocus, openVow, chooseVow, openEvent, chooseEvent, openGate, jumpTo: (i) => doJump(i), Meta,
     // 塔群（headless 探针用）：openTower 传 {fresh:true} 即新局选塔页，
     // pickTower 等同玩家点卡片（新局模式会顺手打开那座塔的立誓页）。

@@ -7116,10 +7116,18 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
   const i1 = e.indexOf('function paintGenericOverlay', i0 >= 0 ? i0 : 0);
   const shopSeg = i0 >= 0 ? e.slice(i0, i1 > i0 ? i1 : e.length) : '';
   ok(shopSeg.length > 400, '找得到 paintShopBaked 那一段（找不到＝这条判据本身失效，别当绿）');
-  ok(!/<span class="' \+ cls/.test(shopSeg),
-    '货架段的 grab 不许把标签名写死成 span：`si-tip` 是 `<small>`，写死就会静默漏掉整整一类标签');
-  ok(/grab\(inner, 'si-tip'\)/.test(shopSeg),
-    '画布货架行解析了 `si-tip`（缺它就是「微信里买货看不到效果」，焦点C 的那一刀又白切）');
+  // 2026-12-13 14:0x（P0 收口）：行数据改由 H5 `patchShopRow` 写在行上的 `data-row`（JSON）承载，
+  // 画布端只认这一份。原因：04:1x 把行从 innerHTML 字符串改成了真节点，而 shim 的
+  // `querySelector('.si-buy')` 给的是空壳、pached 后的值只在 H5 缓存节点上 ⇒ 按 html / 按节点
+  // 读都只能读到空串（微信里整排货架是「一行空白 + 一颗灰按钮」）。
+  ok(/JSON\.parse\(String\(\(row\.dataset \|\| \{\}\)\.row/.test(e),
+    '画布货架行从 `data-row` 取数（不从 innerHTML / 空壳节点里捞文字）');
+  ok(/dataset\.row = rowData/.test(h5) && /t: String\(r\.tip/.test(h5),
+    'H5 把 `tip` 一并写进 `data-row`（缺它就是「微信里买货看不到效果」，焦点C 的那一刀又白切）');
+  ok(!/listEl\.innerHTML|innerHTML \|\| ''/.test(shopSeg),
+    '货架段不许再读 `innerHTML`：那一份永远只剩最后一次赋的字符串（重建时是空串）');
+  ok(/shopBuy: shopBuyFromCanvas/.test(h5) && /function shopBuyFromCanvas/.test(h5),
+    '画布热区走 H5 那一个买货入口（`__tm.shopBuy`）——派发 DOM click 到空壳按钮上是石沉大海');
   ok(/fillText\(fit\(r\.tip/.test(e), '效果说明真的画到屏上（读到却不用＝信息还是没到玩家眼前）');
   ok(/const fit = \(t, maxW\) =>[\s\S]{0,240}measureText/.test(e),
     '那句说明按 measureText 实宽截断（按字数截会在中英混排的 320 档截错：要么压到买按钮，要么白白丢字）');

@@ -323,6 +323,20 @@ function routeOverlayTap(x, y) {
     // 进烘焙屏先重建一次热区：有些屏（设置/图鉴）不是走 paintBakedGeneric 画的，
     // 只在那里登记会让它们「没有热区」⇒ 玩家点关闭没反应。
     try { _collectBakedHitboxes(bakeOf(cur)); } catch (e) {}
+    // 货架：买 /「更多货」。热区是 paintShopBaked 按**这一帧的排版**登记的（`_shopHitboxes`），
+    // 不走下面那个 `_ovHitboxes` 循环——那个数组在 `paintOverlays` 结尾就被清空，
+    // 登记进去等于每帧归零（微信里点「买」一直静默，根在这里）。
+    if (cur === 'shopOverlay' && (_shopHitboxes || []).length) {
+      const tm = globalThis.window && globalThis.window.__tm;
+      for (const hb of _shopHitboxes) {
+        if (x < hb.x || x > hb.x + hb.w || y < hb.y || y > hb.y + hb.h) continue;
+        // 不下发 DOM click：shim 里那两颗 `.si-buy` 是空壳，真监听的 node 在 H5 的
+        // `shopRowCache` 里，派发过去也是石沉大海。直接走 H5 那一个入口（同一份逻辑）。
+        if (hb.more) { if (tm && tm.shopExpand) tm.shopExpand(); }
+        else if (tm && tm.shopBuy) tm.shopBuy(hb.dynId, hb.deny);
+        return true;
+      }
+    }
     // 商店的「买」：按 data-id 找回真实的按钮元素
     for (const hb of _ovHitboxes) {
       if (!hb.dynId) continue;
@@ -2621,6 +2635,63 @@ function routeBaked(x, y, b) {
   return false;
 }
 
+// ---------- 货架取数：直接读 shim 的活节点（画布端唯一一份解析） ----------
+// 2026-12-13 14:0x（P0）：12-13 04:1x 为了「买同一件不再整表重建」把货架行从
+// 「innerHTML 里的一段字符串」改成了**真实子节点**（buildShopRow/patchShopRow）。
+// 可 shim 的 `innerHTML` getter 只回放最后一次赋进去的字符串（重建时赋的正是 `''`），
+// 而 patch 之后的真值（价格 / 效果说明 / 按钮态 / data-id）只落在 `_dynChildren` 那些
+// **活节点**上，压根不在任何字符串里 ⇒ 画布端起正则一行都读不到：微信里每台秤只剩标题、
+// 让价和「这一层没有货」，买货热区也取不到 data-id（点了不买）。
+// 修法：不再把子树拼回 html，直接按 class 从活节点取字段——同一份数据也就不会再分裂成
+// 「字符串里的旧模板」和「节点上的新值」两套。
+function _clsOf(el) {
+  const a = String((el && el.className) || '').split(/\s+/);
+  const b = el && el._classList ? String(el._classList).split(/\s+/) : [];
+  return [...new Set([...a, ...b].filter(Boolean))].join(' ');
+}
+// 货架行：[{emoji,name,tip,price,id,label,disabled,deny}]，行数上限 12（一屏放不下更多）。
+// 字段来自 H5 `patchShopRow` 写在行上的 `data-row`（JSON），**不从节点里捞文字**：
+// shim 的 `querySelector('.si-buy')` 给的是一颗空壳，pached 后的值只挂在 H5 自己那份
+// 缓存节点上 ⇒ 按节点读只会读到空字符串（而画布也就画出「一行空白 + 一颗灰按钮」）。
+function parseShopRows(listEl) {
+  const out = [];
+  for (const row of (listEl && listEl.children) || []) {
+    if (out.length >= 12) break;
+    if (!/\bshop-item\b/.test(_clsOf(row))) continue;
+    let d = null;
+    try { d = JSON.parse(String((row.dataset || {}).row || '')); } catch (e) { d = null; }
+    if (!d) continue;
+    out.push({
+      emoji: d.e || '',
+      name: d.n || '',
+      tip: d.t || '',
+      price: d.p || '',
+      id: d.id || '',
+      label: d.l || '买',
+      disabled: !!d.off,
+      deny: d.deny || '',
+    });
+  }
+  return out;
+}
+// 「更多货」那颗折叠按钮（H5 里是 append 进 #shopList 的真节点，id 是 shopMore）
+function _shopMoreOf(listEl) {
+  const kids = (listEl && listEl.children) || [];
+  for (const c of kids) {
+    if (c.id === 'shopMore' || /\bshop-more\b/.test(_clsOf(c))) {
+      const txt = String(elemText(c) || '').replace(/\s+/g, ' ').trim();
+      return { el: c, text: txt };
+    }
+  }
+  return null;
+}
+// 货架热区自管一份：`paintOverlays` 结尾会把 `_ovHitboxes` 清空（那是「点一下就重画」的
+// 通用按钮用的），货架的买/折叠热区放进去等于每帧都被抹掉 —— 微信里点「买」静默的根。
+let _shopHitboxes = [];
+// 探针出口：画布端「读到的货架」原样吐出来（冒烟据此判「货架到底画没画出来」，
+// 不看 `_ovHitboxes` 那种每帧会被清的中转数组）。
+globalThis.__TM_SHOP_ROWS__ = () => parseShopRows(_ov('shopList'));
+
 // 商店：底图用 APK 的（面板/边框/按钮都是原样），货架自己画（每次货不同）
 function paintShopBaked(ctx, w, h, b) {
   if (!drawBaked(ctx, b, w, h)) return false;
@@ -2643,7 +2714,7 @@ function paintShopBaked(ctx, w, h, b) {
     ctx.textAlign = 'left';
   }
 
-  // 货架：从 shopList 的 innerHTML 里取每一行，按拍下来的内容区排版
+  // 货架：从 shopList 的**真实子节点**里取每一行，按拍下来的内容区排版。
   const listEl = _ov('shopList');
   const lr = (b.rects || []).find((x) => x.id === 'shopList');
   const areaX = lr ? lr.x : 34;
@@ -2651,30 +2722,9 @@ function paintShopBaked(ctx, w, h, b) {
   const areaY = lr ? lr.y : 250;
   const areaH = lr ? lr.h : 400;
 
-  const rows = [];
-  const html = String((listEl && listEl.innerHTML) || '');
-  const re = /<div class="shop-item[^"]*">([\s\S]*?)<\/div>/g;
-  let m;
-  // 标签名不写死：`si-tip` 是 `<small>`、其余是 `<span>`（2026-12-13 11:0x）。
-  // 写成「只认 span」时 `.si-tip` 永远抓不到 ⇒ 货架上「攻击 +1」「回复 30 生命」这条
-  // 决策信息在画布端整条丢失，而 H5/APK 一直在显示（焦点C：买前得看得见买的是什么）。
-  const grab = (s2, cls) => {
-    const mm = s2.match(new RegExp('<([a-z]+)[^>]*class="' + cls + '[^"]*"[^>]*>([\\s\\S]*?)<\\/\\1>'));
-    return mm ? String(mm[2]).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim() : '';
-  };
-  while ((m = re.exec(html)) && rows.length < 12) {
-    const inner = m[1];
-    const btn = inner.match(/<button class="si-buy"[^>]*data-id="([^"]+)"[^>]*>([^<]*)<\/button>/);
-    rows.push({
-      emoji: grab(inner, 'si-emoji'),
-      name: grab(inner, 'si-name'),
-      tip: grab(inner, 'si-tip'),
-      price: grab(inner, 'si-price'),
-      id: btn ? btn[1] : '',
-      label: btn ? btn[2] : '',
-      disabled: btn ? /disabled/.test(btn[0]) : true,
-    });
-  }
+  const rows = parseShopRows(listEl);
+  const moreBtn = _shopMoreOf(listEl);
+  _shopHitboxes = [];
   // 一行能放多宽就截多宽：按 measureText 现算，不按字数（320 档中英混排的字宽差一倍）
   const fit = (t, maxW) => {
     if (!t) return '';
@@ -2684,7 +2734,8 @@ function paintShopBaked(ctx, w, h, b) {
     return s + '…';
   };
 
-  const rowH = Math.min(58, Math.max(44, Math.floor((areaH - 8) / Math.max(1, rows.length))));
+  const moreH = moreBtn ? 26 : 0;
+  const rowH = Math.min(58, Math.max(42, Math.floor((areaH - 8 - moreH) / Math.max(1, rows.length))));
   let y = areaY + 14;
   for (const r of rows) {
     if (y + rowH > areaY + areaH) break;
@@ -2720,8 +2771,29 @@ function paintShopBaked(ctx, w, h, b) {
     ctx.font = '11.5px sans-serif';
     ctx.fillText(r.label || '买', bx2 + bw2 / 2, y + 6 + (rowH - 20) / 2);
     ctx.textAlign = 'left';
-    if (!r.disabled) _ovHitboxes.push({ dynId: r.id, x: bx2, y: y + 6, w: bw2, h: rowH - 20 });
+    // 灰按钮也要能点：H5 给买不了的货挂了 `data-deny`（「还差 20 金 · 本层还剩 3 只怪可刷」），
+    // 点一下就抖 + 顶部说清。画布端此前**不给灰行热区** ⇒ 玩家点灰卡全场静默，
+    // 连「为什么买不了」都问不出来（2026-12-13 14:0x 顺手补上）。
+    if (r.id) _shopHitboxes.push({ dynId: r.id, deny: r.disabled ? r.deny : '', x: bx2, y: y + 6, w: bw2, h: rowH - 20 });
     y += rowH;
+  }
+  // 「更多货」折叠行（H5 的 `#shopMore`）：画布端此前从不画它 ⇒ 首屏折起来的那几件货
+  // 在微信里既看不见也点不开（主塔第一台秤折进去的正是红钥匙）。文案直接用 H5 那份摘要，
+  // 不在这里另拼一件「N 件」——两处拼数必然分叉。
+  if (moreBtn) {
+    const my = Math.min(y, areaY + areaH - 26);
+    if (my >= areaY + 4) {
+      ctx.strokeStyle = 'rgba(232,196,106,0.26)';
+      if (ctx.setLineDash) ctx.setLineDash([3, 3]);
+      ctx.beginPath(); ctx.moveTo(areaX + 8, my + 1); ctx.lineTo(areaX + areaW - 8, my + 1); ctx.stroke();
+      if (ctx.setLineDash) ctx.setLineDash([]);
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#e0c580';
+      ctx.font = '11.5px sans-serif';
+      ctx.fillText(fit(moreBtn.text, areaW - 20), areaX + areaW / 2, my + 14);
+      ctx.textAlign = 'left';
+      _shopHitboxes.push({ more: 1, x: areaX, y: my, w: areaW, h: 26 });
+    }
   }
   if (!rows.length) {
     ctx.fillStyle = '#6b7180';

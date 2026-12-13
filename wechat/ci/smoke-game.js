@@ -234,6 +234,35 @@ function shareCheck() {
   return bad;
 }
 
+// ---------- ⑨ 货架（2026-12-13 14:0x P0 收口）----------
+// 12-13 04:1x 把货架行从 innerHTML 字符串改成真节点后，画布端的正则读到的是空串 ⇒
+// 微信里每台秤只剩标题、让价和「这一层没有货」，连买都点不动（买货热区取不到 data-id）。
+// 判据走玩家的那条路：开秤 → 画布**读到的行**＝本摊件数 → 每件都能在行里找到名字价格 →
+// 点一件（`__tm.shopBuy`，画布热区调的正是它）钱真的少了。
+function shopCheck() {
+  const bad = [];
+  const tm = globalThis.window && globalThis.window.__tm;
+  const st = globalThis.window.Engine.state();
+  if (!tm || typeof tm.shopBuy !== 'function') return ['__tm.shopBuy 没导出（画布买货无路）'];
+  const stock = globalThis.window.Engine.shopStock();
+  tm.openShop();
+  tap(4, 4);
+  const rows = globalThis.__TM_SHOP_ROWS__ ? globalThis.__TM_SHOP_ROWS__() : [];
+  if (rows.length !== stock.length) {
+    bad.push('货架行数 ' + rows.length + ' ≠ 本摊件数 ' + stock.length + '（读不到行＝微信里货架是空的）');
+  }
+  const names = rows.map((r) => r.name).join(',');
+  stock.forEach((it) => { if (names.indexOf(it.name) < 0) bad.push('行里没有「' + it.name + '」'); });
+  if (rows.some((r) => !r.name || !r.price)) bad.push('有行缺名字或价格（画出来是一行空白）');
+  st.gold = Math.max(st.gold, 500);
+  const before = st.gold;
+  tm.shopBuy('potion');
+  if (globalThis.window.Engine.state().gold >= before) bad.push('买红药水没扣钱（买货入口没通）');
+  const ov = doc().getElementById('shopOverlay');
+  if (ov) ov.classList.remove('show');
+  return bad;
+}
+
 setTimeout(() => {
   if (!tapBox('title')) { console.error('SMOKE_FAIL 标题屏没有热区（paintTitle 没跑？）'); process.exit(1); }
   setTimeout(() => {
@@ -244,12 +273,14 @@ setTimeout(() => {
       tapBox('vow', 0);   // 立誓页第一条誓约
       setTimeout(() => {
         const s = globalThis.window.Engine && globalThis.window.Engine.state && globalThis.window.Engine.state();
+        const shopBad = shopCheck();
         const shareBad = shareCheck();
         console.log('选塔页:', towerOk ? 'OK' : 'FAIL',
           '| 立誓页:', vowOk ? 'OK' : 'FAIL',
           '| 开局:', s ? 'OK floor=' + s.floor : 'FAIL',
+          '| 货架:', shopBad.length ? 'FAIL ' + shopBad.join('；') : 'OK',
           '| 转发:', shareBad.length ? 'FAIL ' + shareBad.join('；') : 'OK');
-        process.exit(towerOk && vowOk && s && !shareBad.length ? 0 : 1);
+        process.exit(towerOk && vowOk && s && !shopBad.length && !shareBad.length ? 0 : 1);
       }, 600);
     }, 500);
   }, 600);
