@@ -1434,7 +1434,15 @@
     }
     // 开局三路的难度乘区（利刃 +10% / 重压 +20%）：只加怪物伤害，同样写进基础承伤
     const vd = D.vows[vow()];
-    if (vd && vd.dmgMul && vd.dmgMul !== 1) v = Math.max(1, Math.round(v * vd.dmgMul));
+    if (vd && vd.dmgMul && vd.dmgMul !== 1) {
+      const from = v;
+      v = Math.max(1, Math.round(v * vd.dmgMul));
+      // 2026-12-13 13:1x 自检：这一步原来不记账 ⇒ 盾账的链尾停在难度乘区**之前**，
+      // 同一屏上「这一场承伤 33 → 29」与真扣的 32（利刃）/ 35（重压）打架，
+      // 而且下一段格挡的 from 是 32、上一段的 to 是 29，链里那两格箭头根本接不上。
+      // 记成 k:'diff'，pct 沿用「减伤百分比」的符号 ⇒ 加伤是负数（利刃 −10）。
+      if (mulLog) mulLog.push({ k: 'diff', n: 1, pct: Math.round((1 - vd.dmgMul) * 100), from, to: v });
+    }
     // 承伤一律落成整数（2026-12-11 用户报「0 血还能战斗」）：
     // 连击的 ×1.7 会算出 20.4 这种小数，`hp -= 20.4` 就把血留在 0.4 —— 状态里还活着，
     // HUD 走 Math.round 显示成 0，玩家看到「0 血」却还能继续打零伤的怪；存档时

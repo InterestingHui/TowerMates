@@ -6540,6 +6540,20 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
   ok(shieldLedger({ muls: [{ k: 'zeal', n: 1, pct: 36, from: 10, to: 6 }] }) === null,
     '只有战意/誓约时不出现（这一块只给盾）');
   ok(shieldLedger(null) === null && shieldLedger({}) === null, '没有账就不出现');
+  // 难度乘区（利刃 +10% / 重压 +20%）也要进链：引擎那边若不记 k:'diff'，链尾就停在乘区之前，
+  // 同一屏上「这一场承伤 33 → 29」与真扣的 32 打架（2026-12-13 13:1x 自检，engine-test 有端到端那条）。
+  ok(/k: 'diff'/.test(engineSrc), 'applyTakeMuls 把难度乘区也记进减伤链（链尾才能等于真扣的血）');
+  const withDiff = shieldLedger({ muls: [
+    { k: 'ward', n: 1, pct: 12, from: 33, to: 29 },
+    { k: 'diff', n: 1, pct: -10, from: 29, to: 32 },
+    { k: 'block', n: 1, pct: 45, from: 32, to: 18 },
+  ] });
+  ok(!!withDiff && withDiff.html.indexOf('33 → 29 → 32 → 18') >= 0,
+    '链把难度那一档也摆出来（上跳的一段不藏着）');
+  ok(!!withDiff && withDiff.title.indexOf('塔的难度 +10%') >= 0,
+    '难度那一步印成「+10%」而不是「−−10%」（符号只由 pct 正负决定）');
+  ok(!!withDiff && withDiff.saved === 15 && withDiff.html.indexOf('守誓之盾 −12%') >= 0,
+    `挡下仍＝链首 − 链尾（33−18＝15，实得 ${withDiff && withDiff.saved}）`);
   // 两端同源（小游戏 CSS 不生效，靠 screens.js 的清单把字画出来）
   const wxScreens = readSrc('wechat/wxgame/screens.js');
   ok(/id="bsShield"/.test(htmlSrc) && /"id": "bsShield"/.test(wxScreens) && /el\.bsShield/.test(mainSrc),

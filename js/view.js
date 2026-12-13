@@ -905,18 +905,21 @@
   // 只给**盾**挂牌（守誓之盾 / 格挡 / 架盾）——铁壁誓约、锁环、战意是他自己立过的构筑，
   // 誓约页与战前卡都读得到；把它们也塞进这一行，这一场「我刚按下的那面盾」就被稀释了。
   // 链上的中间值一个不少（含誓约那一档），因为它必须能被他一步步验算出来。
-  const MUL_NAME = { ward: '守誓之盾', block: '格挡', spread: '架盾', vow: '铁壁之誓', ward2: '旧誓之环', bell: '钟之环', zeal: '战意' };
+  const MUL_NAME = { ward: '守誓之盾', block: '格挡', spread: '架盾', vow: '铁壁之誓', ward2: '旧誓之环', bell: '钟之环', zeal: '战意', diff: '塔的难度' };
+  // 符号只有一个来源：`pct` 沿用引擎「减伤百分比」的口径 ⇒ 减伤是正数、加伤（利刃/重压）是负数。
+  // 以前两处都写死 `−${pct}%`，难度那一档会印成「−−10%」。
+  const pctText = (pct) => (pct >= 0 ? `−${pct}%` : `+${-pct}%`);
   function shieldLedger(detail) {
     const muls = (detail && Array.isArray(detail.muls)) ? detail.muls : [];
     const shields = muls.filter((x) => x.k === 'ward' || x.k === 'block' || x.k === 'spread');
     if (!shields.length) return null;
     const tag = shields.map((x) => {
       const name = MUL_NAME[x.k] + (x.k === 'ward' && x.n > 1 ? `×${x.n}` : '');
-      return `🛡 ${name} −${x.pct}%`;
+      return `🛡 ${name} ${pctText(x.pct)}`;
     }).join(' · ');
     const chain = [muls[0].from].concat(muls.map((x) => x.to)).map(hpInt).join(' → ');
     const saved = Math.max(0, Math.round(muls[0].from - muls[muls.length - 1].to));
-    const whole = muls.map((x) => `${MUL_NAME[x.k] || x.k} −${x.pct}%：${hpInt(x.from)} → ${hpInt(x.to)}`).join('\n');
+    const whole = muls.map((x) => `${MUL_NAME[x.k] || x.k} ${pctText(x.pct)}：${hpInt(x.from)} → ${hpInt(x.to)}`).join('\n');
     return {
       html: `<b>${tag}</b> <span>这一场承伤 ${chain} · 挡下 ${hpInt(saved)}</span>`,
       title: `这一场每一步减伤（按结算顺序）：\n${whole}`,

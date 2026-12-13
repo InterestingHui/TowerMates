@@ -3696,5 +3696,50 @@ ok(Array.isArray(E.load().flags.rings), 'rings 不是数组：归一成空列表
   }
 }
 
+// ---------- 盾账：链尾必须等于真扣的血（2026-12-13 13:1x 自检） ----------
+// 病根：`applyTakeMuls` 的难度乘区（利刃 +10% / 重压 +20%）只乘不记账 ⇒ 盾账的链尾停在乘区**之前**，
+// 同一屏上「这一场承伤 33 → 29」与真扣的 32 打架；再叠格挡时下一段的 from(32) 与上一段的 to(29)
+// 也接不上（链里那两格箭头是假的）。这一组守两件事：链尾＝承伤、相邻两段首尾相接。
+{
+  const combos = [
+    { vow: 'none', block: false },
+    { vow: 'dmg10', block: false },
+    { vow: 'dmg20', block: false },
+    { vow: 'dmg10', block: true },
+    { vow: 'guard', block: false },
+  ];
+  let seen = 0;
+  for (const c of combos) {
+    E.newGame(c.vow, { tower: 'main' });
+    E.pickRelic('ward');
+    const st = E.state();
+    if (c.block) st.flags.hasBlock = true;
+    let plan = null;
+    outer:
+    for (let f = st.floor; f < st.maps.length; f++) {
+      st.floor = f;
+      for (const row of st.maps[f]) {
+        for (const ch of row) {
+          if (!D.monsters[ch] || D.monsters[ch].ghost) continue;
+          const p = E.fightPlan(ch, c.block ? { block: true } : undefined);
+          // 门槛 12：承伤太小的时候 ×1.1 会被 round 吃掉（2×1.1→2），
+          // 那样「难度乘区没记账」也能过，钉就白钉了。找一只够疼的怪。
+          if (p && p.detail && p.detail.muls && p.detail.muls.length && p.damage >= 12) { plan = p; break outer; }
+        }
+      }
+    }
+    const label = c.vow + (c.block ? '+格挡' : '');
+    if (!plan) { ok(false, `${label}：找不到有盾账的怪（量具失效）`); continue; }
+    const muls = plan.detail.muls;
+    const tail = muls[muls.length - 1].to;
+    seen++;
+    ok(tail === plan.damage, `盾账链尾＝真扣的血（${label}：链尾 ${tail} / 承伤 ${plan.damage}）`);
+    let joined = true;
+    for (let i = 1; i < muls.length; i++) if (muls[i].from !== muls[i - 1].to) joined = false;
+    ok(joined, `盾账每段首尾相接（${label}）`);
+  }
+  ok(seen >= 4, `盾账端到端至少跑 4 种组合（实跑 ${seen}）`);
+}
+
 console.log(fail === 0 ? '\n✓ 全部通过' : `\n✗ ${fail} 项失败`);
 process.exit(fail ? 1 : 0);
