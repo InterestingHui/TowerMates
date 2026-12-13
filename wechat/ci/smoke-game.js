@@ -404,6 +404,51 @@ function logCheck() {
   return bad;
 }
 
+// ---------- ⑬ 卡关条（2026-12-14 00:0x）----------
+// H5 的 `#stuckBar` 是顶栏里那条常驻的「打不过」指引（带差多少攻/防的数字），画布端此前一次没读过
+// ⇒ 微信里撞上打不过的怪只看见自己弹回来，屏幕上没有任何一个数告诉他差多少。
+// 判据同 ⑪⑫：写内容 → 画一帧 → 画布读到的就是它 → 收起后不许留着；再加一条**点了要有反应**
+// （条子本身可点，点开听掌柜说完办法——这里只验「点中会走到 H5 那颗条子上」，不验台词）。
+function stuckCheck() {
+  const bad = [];
+  const d = doc();
+  const bar = d.getElementById('stuckBar');
+  const txt = d.getElementById('stuckText');
+  if (!bar || !txt) return ['shim 里没有 #stuckBar / #stuckText（卡关条无从读起）'];
+  if (!globalThis.__TM_STUCKBAR__) return ['没有 __TM_STUCKBAR__ 探针（画布有没有画卡关条无从断言）'];
+  const br = globalThis.__TM_BOARD__ ? globalThis.__TM_BOARD__() : null;
+  // 空态：没卡关时条子是 hidden，画布也不许画
+  bar.hidden = true;
+  txt.textContent = '';
+  globalThis.__TM_PAINT__();
+  let r = globalThis.__TM_STUCKBAR__();
+  if (r && r.on) bad.push('没卡关时画布也画了卡关条');
+  // 有内容：仿 renderRich 的写法（子节点文本；textContent 读不到子树正是 22:0x 漏掉的根因）
+  txt.textContent = '';
+  txt.appendChild(d.createTextNode('掌柜 · 这一战预计掉 148 血，你只有 96'));
+  bar.hidden = false;
+  globalThis.__TM_PAINT__();
+  r = globalThis.__TM_STUCKBAR__();
+  if (!r || !r.on) bad.push('卡关条没画出来（微信里「差多少」一直是静默的）');
+  else {
+    if (r.lines.join('').indexOf('这一战预计掉') < 0) bad.push('画出来的不是条子那句（' + r.lines.join('/') + '）');
+    // 不许压格子：条子在棋盘上沿那块留白里（H5 是文档流会把棋盘推移，画布没有重排 ⇒ 减行）
+    if (br && br.h > 0 && r.y + r.h > br.top + 0.5) bad.push('卡关条压住了棋盘（底=' + (r.y + r.h) + ' 棋盘顶=' + br.top + '）');
+  }
+  // 点一下：热区必须把点击送到 H5 那颗条子上（这边不另写一份台词）
+  let hits = 0;
+  if (bar.addEventListener) bar.addEventListener('click', () => { hits++; });
+  if (r && r.on) tap(r.x + Math.min(40, r.w / 2), r.y + r.h / 2);
+  if (!hits) bad.push('点卡关条没有反应（热区没送到 #stuckBar）');
+  // 收起后必须跟着消失（打赢了还挂着「差 4 点防御」是假读数）
+  bar.hidden = true;
+  txt.textContent = '';
+  globalThis.__TM_PAINT__();
+  r = globalThis.__TM_STUCKBAR__();
+  if (r && r.on) bad.push('卡关收起后画布还留着');
+  return bad;
+}
+
 setTimeout(() => {
   // 烘焙 rect 的换算探针（2026-12-13 18:0x）：390×844 是设计稿那块屏，系数必须恰好 1:1——
   // 不等于 1 说明 applyAll 被重复调用/用了错的基准，那会把所有实拍与热区一起缩偏。
@@ -426,6 +471,7 @@ setTimeout(() => {
         const pipBad = pipCheck();
         const warnBad = warnCheck();
         const logBad = logCheck();
+        const stuckBad = stuckCheck();
         const shareBad = shareCheck();
         console.log('选塔页:', towerOk ? 'OK' : 'FAIL',
           '| 立誓页:', vowOk ? 'OK' : 'FAIL',
@@ -434,8 +480,9 @@ setTimeout(() => {
           '| 转发:', shareBad.length ? 'FAIL ' + shareBad.join('；') : 'OK',
           '| 徽记:', pipBad.length ? 'FAIL ' + pipBad.join('；') : 'OK',
           '| 提示条:', warnBad.length ? 'FAIL ' + warnBad.join('；') : 'OK',
-          '| 日志:', logBad.length ? 'FAIL ' + logBad.join('；') : 'OK');
-        process.exit(towerOk && vowOk && s && !shopBad.length && !shareBad.length && !pipBad.length && !warnBad.length && !logBad.length ? 0 : 1);
+          '| 日志:', logBad.length ? 'FAIL ' + logBad.join('；') : 'OK',
+          '| 卡关条:', stuckBad.length ? 'FAIL ' + stuckBad.join('；') : 'OK');
+        process.exit(towerOk && vowOk && s && !shopBad.length && !shareBad.length && !pipBad.length && !warnBad.length && !logBad.length && !stuckBad.length ? 0 : 1);
       }, 600);
     }, 500);
   }, 600);

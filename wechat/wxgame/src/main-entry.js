@@ -494,6 +494,16 @@ wx.onTouchEnd((ev) => {
       if (tmA && tmA.openAidSheet) { tmA.openAidSheet(); repaintScreens(); return; }
     } catch (e) { globalThis.__TM_ERR__ = String((e && e.stack) || e); }
   }
+  // 卡关条（2026-12-14 00:0x）：条子是 DOM，热区是 paintStuckBar 记下的矩形。命中就派发 H5 那颗
+  // #stuckBar 的 click——main.js 那一份监听器会念出「差 4 点防御」的完整办法，这里不另写一遍台词。
+  if (_stuckBar.on && !anyOverlayShown()
+      && x >= _stuckBar.x && x <= _stuckBar.x + _stuckBar.w
+      && y >= _stuckBar.y && y <= _stuckBar.y + _stuckBar.h) {
+    try {
+      const sb = shim.document.getElementById('stuckBar');
+      if (sb && sb.click) { sb.click(); try { paintGameFrame(); } catch (e) {} return; }
+    } catch (e) { globalThis.__TM_ERR__ = String((e && e.stack) || e); }
+  }
   // 顶栏五枚徽记（2026-12-13 16:0x）：点一下念含义。H5 那五颗各自绑了 click → warn，
   // 这里不重写句子，只把它们的 `title` 抄出来画两行（`pipTap` 里那一句）。
   if (!anyOverlayShown() && pipTap(x, y)) { try { paintGameFrame(); } catch (e) {} return; }
@@ -3299,6 +3309,8 @@ function plainTextOf(el) {
   if (!kids.length) return String(el._text || '');
   return String(el._text || '') + kids.map(plainTextOf).join('');
 }
+// 11.5px 正文的行高：提示条 / 卡关条 / 日志三块同一条字线，写三遍迟早有一处跟不上（改字号时只改一处）
+const UI_LINE_H = 15;
 let _warnPill = { on: false, lines: [], x: 0, y: 0, w: 0, h: 0 };
 globalThis.__TM_WARN__ = () => ({ on: _warnPill.on, lines: _warnPill.lines.slice(), x: _warnPill.x, y: _warnPill.y, w: _warnPill.w, h: _warnPill.h });
 function paintWarnPill(ctx, w) {
@@ -3316,7 +3328,7 @@ function paintWarnPill(ctx, w) {
   ctx.font = '11.5px sans-serif';
   const maxW = Math.min(w - 24, Math.round(bb.w - 24), 420);
   const lines = wrapText(ctx, t, Math.max(80, maxW - 28), 3);
-  const lh = 15;
+  const lh = UI_LINE_H;
   let tw = 0;
   for (const ln of lines) tw = Math.max(tw, ctx.measureText(ln).width);
   const bw = Math.min(maxW, Math.max(96, Math.ceil(tw) + 28));
@@ -3337,6 +3349,72 @@ function paintWarnPill(ctx, w) {
   for (let i = 0; i < lines.length; i++) ctx.fillText(lines[i], w / 2, y + 7 + lh * i + lh / 2);
   ctx.restore();
   _warnPill = { on: true, lines, x, y, w: bw, h: bh };
+}
+
+// ---------- 卡关条（2026-12-14 00:0x）----------
+// H5 的 `#stuckBar` 是 DOM+CSS：打不过的那一刻挂在顶栏里一直不撤，写着
+// 「掌柜 · 这一战预计掉 148 血，你只有 96 · 防御再加 4 就能扛住」，点条子听掌柜把办法说完。
+// 画布端此前**一次都没读过它**——22:0x 补的是 `#warnPill`（一闪而过的回执），23:0x 补的是 `#log`
+// （流水），这条是第三种：**常驻、带数字、可点**。微信里打到打不过，玩家只看见自己被弹回来，
+// 屏幕上没有任何一个数告诉他差多少 ⇒「打不过」变成了「不知道该怎么办」。
+// 字仍然只有 main.js 那一份（`renderRich` 写进 #stuckText），这边一个字不写。
+// 位置与 warnPill 同一块留白（棋盘上沿，第 1 行基本是墙），两条同时出现时竖排错开——
+// 卡关条常驻、提示条闪现，压在一起等于让「金币不够」把「差 4 点防御」盖掉。
+let _stuckBar = { on: false, lines: [], x: 0, y: 0, w: 0, h: 0 };
+globalThis.__TM_STUCKBAR__ = () => ({ on: _stuckBar.on, lines: _stuckBar.lines.slice(), x: _stuckBar.x, y: _stuckBar.y, w: _stuckBar.w, h: _stuckBar.h });
+function paintStuckBar(ctx, w) {
+  _stuckBar = { on: false, lines: [], x: 0, y: 0, w: 0, h: 0 };
+  let bar = null;
+  try { bar = _ov('stuckBar'); } catch (e) { bar = null; }
+  if (!bar) return;
+  // 显隐照 H5 那份：main.js 用 `.hidden = false/true` 开关，别这边自己记一个计时器
+  let hidden = false;
+  try { hidden = !!bar.hidden; } catch (e) { hidden = false; }
+  if (hidden) return;
+  let txtEl = null;
+  try { txtEl = _ov('stuckText'); } catch (e) { txtEl = null; }
+  // 取字只取 #stuckText：条子里还有 ⚠ 图标 / 「借一把力」/「点开看办法 ›」，
+  // 整棵子树一起抄会把按钮上的字也读进正文。
+  const t = plainTextOf(txtEl || null).replace(/\s+/g, ' ').trim();
+  if (!t) return;
+  const bb = layoutBox();
+  ctx.save();
+  ctx.font = '11.5px sans-serif';
+  const bw = Math.min(Math.max(200, Math.round(bb.w - 16)), 460);
+  const x = bb.x + Math.round((bb.w - bw) / 2);
+  const padL = 12, padR = 10;
+  // 右边留 46px 给「查看 ›」：H5 那句「点开看办法 ›」在 380 以下是 display:none，
+  // 画布这边反过来——没有鼠标悬停，不说一句「能点」玩家不会去点（触屏死句那条账）。
+  const hintW = Math.min(46, Math.round(bw * 0.16));
+  const lh = UI_LINE_H;
+  let y = bb.y + 2;
+  if (_warnPill.on) y = _warnPill.y + _warnPill.h + 3;   // 提示条刚弹出来：往下让，别叠在一起
+  // 行数按「棋盘上沿还剩多少」定：H5 是文档流，条子长高会把棋盘推移；画布没有重排，
+  // 所以这里反过来——宁可少一行（末行补「…」，点一下能读全文），也不许压住格子。
+  const br0 = _boardRect;
+  const room = (br0 && br0.h > 0) ? Math.max(0, br0.top - y - 2) : (lh * 2 + 10);
+  const maxLines = room >= lh * 2 + 10 ? 2 : (room >= lh + 10 ? 1 : 0);
+  if (!maxLines) { ctx.restore(); return; }
+  const lines = wrapText(ctx, t, Math.max(80, bw - padL - padR - hintW), maxLines);
+  const bh = lines.length * lh + 10;
+  ctx.fillStyle = 'rgba(46,19,21,0.95)';
+  _roundRect(ctx, x, y, bw, bh, 9); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,138,128,0.34)';
+  ctx.lineWidth = 1;
+  _roundRect(ctx, x + 0.5, y + 0.5, bw - 1, bh - 1, 9); ctx.stroke();
+  // 左侧那道 3px 竖条代替 ⚠：canvas 不认彩色 emoji（📺 会画成一块色），⚠ 在部分机型上是方框
+  ctx.fillStyle = '#ff9a8f';
+  _roundRect(ctx, x + 5, y + 5, 3, bh - 10, 1.5); ctx.fill();
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#ffc4bd';
+  for (let i = 0; i < lines.length; i++) ctx.fillText(lines[i], x + padL, y + 5 + lh * i + lh / 2);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = 'rgba(232,196,106,0.85)';
+  ctx.font = '10.5px sans-serif';
+  ctx.fillText('查看 ›', x + bw - padR, y + bh / 2 + 0.5);
+  ctx.restore();
+  _stuckBar = { on: true, lines, x, y, w: bw, h: bh };
 }
 
 // ---------- 日志（2026-12-13 23:0x）----------
@@ -3375,7 +3453,7 @@ function paintLogLines(ctx, w) {
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
   const maxW = Math.max(120, Math.min(w - 32, Math.round(bb.w - 28), 520));
-  const lh = 15;
+  const lh = UI_LINE_H;
   // 自新到旧折行：stack[0] 是最新那条的第一行
   const stack = [];
   for (let i = items.length - 1; i >= 0; i--) {
@@ -3434,6 +3512,7 @@ function paintGameFrame() {
   paintPips(realCtx, w);
   paintPipTip(realCtx, w, h);
   paintWarnPill(realCtx, w);
+  paintStuckBar(realCtx, w);
   paintLogLines(realCtx, w);
   paintWalkStop(realCtx);
   paintGiveUp(realCtx, _walkBtn.on);

@@ -7529,6 +7529,41 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
   ok(/TM_SMOKE_W/.test(sm), '冒烟屏尺寸可换（窄屏 320 这条路径要能真跑，不是只在 390 上绿）');
 }
 
+// ---------- 卡关条：微信里「打不过」只有弹回，没有一个数字（2026-12-14 00:0x）----------
+// H5 的 `#stuckBar` 是顶栏里那条常驻指引（`#stuckText` 由 renderRich 写：「这一战预计掉 148 血，
+// 你只有 96 · 防御再加 4 就能扛住」），点条子听掌柜把办法说完。画布端此前一次没读过它
+// ⇒ 22:0x 补了提示条（一闪而过的回执）、23:0x 补了日志（流水），这条是第三种形态：
+// **常驻 + 带数字 + 可点**，正是「打不过却不知道差多少」的直接来源。钉七条：
+// ①读 H5 的 #stuckBar/#stuckText ②取字复用递归版 ③显隐按 bar.hidden（不自己记计时器）
+// ④画布端不写文案也不另写台词 ⑤行数按棋盘上沿剩余空间减（H5 是文档流会推移棋盘，画布没有重排）
+// ⑥真的进每帧合成（且在提示条之后、日志之前）⑦点击派发 H5 那颗条子（不重写一份 sayHint）
+{
+  const e = stripComments(readSrc('wechat/wxgame/src/main-entry.js'));
+  const i1 = e.indexOf('function paintStuckBar');
+  const i2 = i1 >= 0 ? e.indexOf('function paintLogLines', i1) : -1;
+  const seg = i1 >= 0 ? e.slice(i1, i2 > i1 ? i2 : e.length) : '';
+  ok(i1 >= 0 && i2 > i1, '找得到卡关条那一段（找不到＝这条判据本身失效，别当绿）');
+  ok(/_ov\('stuckBar'\)/.test(seg) && /_ov\('stuckText'\)/.test(seg),
+    '内容与显隐都从 H5 的 #stuckBar / #stuckText 读（只读条子整棵子树会把按钮上的字也抄进正文）');
+  ok(/plainTextOf/.test(seg), '取字复用提示条那份递归取字（shim 的 textContent 读不到子树）');
+  ok(/bar\.hidden/.test(seg), '显隐按 main.js 写的 .hidden 判（别这边自己记一个计时器）');
+  ok(!/这一战预计掉|攻击还差|防御再加|格挡|sayHint/.test(seg),
+    '画布端不许写死文案、也不许自己念一遍台词（文案与台词只有 main.js 那一份）');
+  ok(/br0\.top - y/.test(seg) && /maxLines/.test(seg),
+    '行数按棋盘上沿剩余空间减（H5 是文档流会把棋盘推移，画布没有重排 ⇒ 减行，宁可少一行也不压格子）');
+  ok(/if \(_warnPill\.on\) y = _warnPill\.y \+ _warnPill\.h \+ 3/.test(seg),
+    '与提示条竖排错开（两个都落棋盘上沿，叠在一起＝「金币不够」把「差 4 点防御」盖掉）');
+  const fr = e.indexOf('function paintGameFrame');
+  const frameSeg = fr >= 0 ? e.slice(fr, fr + 2000) : '';
+  ok(/paintWarnPill\(realCtx, w\)[\s\S]{0,120}paintStuckBar\(realCtx, w\)[\s\S]{0,120}paintLogLines\(realCtx, w\)/.test(frameSeg),
+    '每帧合成里真的调了 paintStuckBar（画了不合成＝微信里照样没有这条）');
+  ok(/getElementById\('stuckBar'\)[\s\S]{0,80}\.click\(\)/.test(e),
+    '点卡关条派发 H5 那颗 #stuckBar 的 click（不另写一份 sayHint 调用——两份台词迟早只修一份）');
+  const sm = readSrc('wechat/ci/smoke-game.js');
+  ok(/function stuckCheck/.test(sm) && /__TM_STUCKBAR__/.test(sm),
+    '冒烟里有卡关条这一段（空态不画 / 有内容读到那句 / 点一下要有反应 / 收起后消失）');
+}
+
 console.log(`挑战码 / 触控 / 桥接 / 视图模型单测：${pass} 项通过${bad ? `，${bad} 项失败` : ''}`);
 process.exit(bad ? 1 : 0);
 
