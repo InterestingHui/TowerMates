@@ -44,7 +44,21 @@ const SCREENS = [
   { id: 'altarOverlay', open: '__tm.openAltar()', needsRun: true },
   { id: 'echoOverlay', open: '', needsRun: true },
   { id: 'tabOverlay', open: "__tm.openTabPanel('takeover', { name: '另一页' }, function() {})", needsRun: true },
-  { id: 'battleScene', open: '', needsRun: true },
+  // 盾账（2026-12-13）：bsShield 默认 hidden（没有盾的战斗一块都不占屏），
+  // 烘焙时必须**先给它内容再量矩形**——否则 textIds 里没有它 ⇒ 小游戏端画不出来，
+  // 变成「APK 有、小游戏没有」的两端分叉（这类分叉只有人眼能发现）。
+  { id: 'battleScene', needsRun: true, forceReshoot: true, open: `(function(){
+      var s = window.Engine && Engine.state && Engine.state();
+      if (s) { s.flags.hasBlock = true; s.flags.relic_ward = 2; }
+      var e = document.getElementById('battleScene');
+      if (e) e.classList.add('show');
+      var sh = document.getElementById('bsShield');
+      if (sh) {
+        sh.hidden = false;
+        sh.innerHTML = '<b>🛡 守誓之盾×2 −24% · 🛡 格挡 −45%</b> <span>这一场承伤 40 → 31 → 17 · 挡下 23</span>';
+      }
+      return 'ok';
+    })()` },
   { id: 'prepOverlay', open: '', needsRun: true },
 ];
 

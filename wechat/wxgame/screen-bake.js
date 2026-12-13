@@ -1313,99 +1313,119 @@ module.exports = {
   ]
  },
  "battleScene": {
-  "img": "pkg/ui2/screen-battleScene.jpg",
+  "img": "pkg/ui2/screen-battleScene.png",
   "w": 390,
   "h": 844,
   "rects": [
    {
     "id": "bsRounds",
-    "x": 303,
-    "y": 339,
-    "w": 46,
+    "x": 317,
+    "y": 322,
+    "w": 32,
     "h": 15,
     "tag": "SPAN",
-    "cls": "bs-rounds"
+    "cls": "bs-rounds",
+    "text": "3 回合"
    },
    {
     "id": "bsHero",
-    "x": 87,
-    "y": 365,
-    "w": 48,
-    "h": 48,
+    "x": 86,
+    "y": 348,
+    "w": 50,
+    "h": 50,
     "tag": "CANVAS",
-    "cls": "bs-avatar"
+    "cls": "bs-avatar",
+    "text": ""
    },
    {
     "id": "bsHeroBar",
     "x": 54,
-    "y": 418,
-    "w": 86,
+    "y": 403,
+    "w": 114,
     "h": 5,
     "tag": "I",
-    "cls": ""
+    "cls": "",
+    "text": ""
    },
    {
     "id": "bsHeroHp",
-    "x": 108,
-    "y": 428,
-    "w": 6,
+    "x": 105,
+    "y": 413,
+    "w": 13,
     "h": 15,
     "tag": "DIV",
-    "cls": "bs-num"
+    "cls": "bs-num",
+    "text": "10"
    },
    {
     "id": "bsFoe",
-    "x": 255,
-    "y": 365,
-    "w": 48,
-    "h": 48,
+    "x": 254,
+    "y": 348,
+    "w": 50,
+    "h": 50,
     "tag": "CANVAS",
-    "cls": "bs-avatar hit"
+    "cls": "bs-avatar",
+    "text": ""
    },
    {
     "id": "bsFoeBar",
     "x": 222,
-    "y": 418,
-    "w": 14,
+    "y": 403,
+    "w": 114,
     "h": 5,
     "tag": "I",
-    "cls": ""
+    "cls": "",
+    "text": ""
    },
    {
     "id": "bsFoeHp",
     "x": 275,
-    "y": 428,
+    "y": 413,
     "w": 6,
     "h": 15,
     "tag": "DIV",
-    "cls": "bs-num"
+    "cls": "bs-num",
+    "text": "3"
    },
    {
     "id": "bsName",
     "x": 41,
-    "y": 450,
+    "y": 435,
     "w": 308,
-    "h": 35,
+    "h": 16,
     "tag": "DIV",
-    "cls": "bs-name"
+    "cls": "bs-name",
+    "text": "蝙蝠"
+   },
+   {
+    "id": "bsShield",
+    "x": 41,
+    "y": 456,
+    "w": 308,
+    "h": 46,
+    "tag": "DIV",
+    "cls": "bs-shield",
+    "text": "🛡 守誓之盾×2 −24% · 🛡 格挡 −"
    },
    {
     "id": "bsHint",
     "x": 41,
-    "y": 492,
+    "y": 509,
     "w": 308,
     "h": 15,
     "tag": "DIV",
-    "cls": "bs-hint"
+    "cls": "bs-hint",
+    "text": "自动战斗中 · 点击跳过"
    },
    {
     "id": "bsPhase",
     "x": 24,
-    "y": 326,
+    "y": 309,
     "w": 342,
-    "h": 192,
+    "h": 226,
     "tag": "DIV",
-    "cls": "bs-phase"
+    "cls": "bs-phase",
+    "text": ""
    },
    {
     "id": "bsNumbers",
@@ -1414,7 +1434,8 @@ module.exports = {
     "w": 390,
     "h": 844,
     "tag": "DIV",
-    "cls": "bs-numbers"
+    "cls": "bs-numbers",
+    "text": ""
    }
   ],
   "forced": false,
@@ -1427,13 +1448,13 @@ module.exports = {
    "bsName",
    "bsZeal",
    "bsThreat",
+   "bsShield",
    "bsHint",
    "bsPhase",
    "bsPhaseTitle",
    "bsPhaseText",
    "bsNumbers"
-  ],
-  "live": true
+  ]
  },
  "prepOverlay": {
   "img": "pkg/ui2/screen-prepOverlay.jpg",

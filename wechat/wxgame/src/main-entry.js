@@ -2188,16 +2188,31 @@ function paintConfirmScreen(ctx, w, h) {
   ctx.translate(cx + cw / 2, cy + 42);
   ctx.strokeStyle = '#e8c46a';
   ctx.fillStyle = '#e8c46a';
-  ctx.lineWidth = 2.4;
-  ctx.beginPath();
-  ctx.arc(0, 0, 12, Math.PI * 0.35, Math.PI * 1.85);
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(9.5, -10.5);
-  ctx.lineTo(15.5, -4.5);
-  ctx.lineTo(7.5, -2);
-  ctx.closePath();
-  ctx.fill();
+  if (/🚪/.test(emoji)) {
+    // 塔门确认（2026-12-13）：这张卡不再只服务「重置这一局」——矮塔第 1 层的门砖退出前也走它。
+    // 图标跟着 `.rc-emoji` 走：门就画一道拱门，别让玩家在「走出这座塔？」上面看见一个重置箭头。
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(-11, 13);
+    ctx.lineTo(-11, -4);
+    ctx.quadraticCurveTo(0, -17, 11, -4);
+    ctx.lineTo(11, 13);
+    ctx.closePath();
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(232,196,106,0.4)';
+    ctx.fillRect(-1.1, -3, 2.2, 16);
+  } else {
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.arc(0, 0, 12, Math.PI * 0.35, Math.PI * 1.85);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(9.5, -10.5);
+    ctx.lineTo(15.5, -4.5);
+    ctx.lineTo(7.5, -2);
+    ctx.closePath();
+    ctx.fill();
+  }
   ctx.restore();
 
   ctx.font = '700 16px sans-serif';
