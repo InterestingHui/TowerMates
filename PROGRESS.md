@@ -47,6 +47,7 @@
 ═══ 并行占用表（多会话必读 · 见手册【多会话并行协议】）═══
 | 会话 | 认领事项 | 时间 | 涉及文件 |
 |---|---|---|---|
+| 自动@01:00 | [已收·全力·单轮 ~50 分钟·**仅小游戏一期**（0.5.98 UPLOAD_OK，H5/APK 零改动）] **`#guide` 教学横幅补画**（同族文本出口第六处＝最后一处）：微信里新玩家从没被告知「点格子人会自己走过去」——`paintGuide` 读 `.show` + `#guideText`，贴 `bb` 底边绝不进底栏，日志块让位；`code-test` 1852→**1860**（六钉，三刀变异验红）、`smoke-game` 第 ⑮ 段、320/360/390 三档全绿 | 01:5x | wechat/wxgame/{src/main-entry.js,bundle.js,version.json,src/_gen-ver.js}、wechat/ci/smoke-game.js、tools/code-test.js、PROGRESS.md / .workbuddy/memory（**未碰** js/**、css、index.html、publish/**、assets、android） |
 | 自动@22:0x | [已收·全力·单轮 ~70 分钟·**仅小游戏一期**（0.5.92 UPLOAD_OK，H5/APK 零改动）] **变体 4 自检（隔 8 轮 ⇒ 六面审计）抓到「微信里所有 warn 静默」**：`#warnPill` 是 DOM+CSS、画布端从没读过它（探针实测一帧 fillText 一条都没有）⇒ 「金币不够」「这一堆已经拿过了」＝点了没反应。补 `paintWarnPill`（读 H5 的 `.show` + 子树文本，三行 + 「…」，落棋盘上沿不遮 HUD），`smoke-game` 第 ⑪ 段 + `code-test` 1816→1823（七钉，两刀变异验红）。六面其余五面正结论（附依据）；加练 美术焦点A＝资产三方核对干净（附实测），顺带量新提示条对比度 8.19:1 / 10.98:1 | 22:5x | wechat/wxgame/src/main-entry.js、wechat/wxgame/version.json、wechat/ci/smoke-game.js、tools/code-test.js、PROGRESS.md / .workbuddy/memory（**未碰** js/**、css、index.html、publish/**、assets、android、bundle.js、tools/{check,shot,regress,sim}.js） |
 | 自动@21:0x | [已收·全力·单轮 ~55 分钟·**两端已发**（APK 15,669,214 `384bae69a4` / 小游戏 0.5.91）] **定向扩展·深塔终段五层各写各的**——进度 41–45（灰廊·再/窄廊/空堂/广厅/暗厅）原先把同一段 99 字雾话念了四遍、41 层还借 `TIP_BLADE2`（盾谱后半的砖在 32 层，走到这儿的人早就有了或永远拿不到）；那段话在 43 层「怪越密」当场是假话（空堂零怪零道具，全图唯一的空层）。五句全部按本层地图重写（几只怪/几瓶药/有没有秤/岔口在哪个墙洞/碑魔脚边几排），`code-test` 1798→**1816**（闸门不背文案：文案里报的数逐条与地图现算对账，三刀变异验红）；顺手给 `shot.html?scene=floorcard` 加 `&f=` 与卡面读数 | 21:5x | js/data.js、tools/{code-test.js,shot.html}、publish/**、index.html、version.json、wechat/wxgame/{version.json,bundle.js,src/_gen-ver.js}、PROGRESS.md / .workbuddy/memory（**未碰** js/{main,engine,view,render,story}.js、css、assets、android 源码）
 | 自动@20:0x | [已收·全力·~25 分钟·**两端已发**（APK 1.1.3 `0ef35bbf93` / 小游戏 0.5.90）] **定向扩展·路遇投放 3→7 处**（接 19:0x 的账：25 条事件只靠 3 块 `?` 投放，一局最多撞见 3 条、无名塔 18 层零内容）——新砖 4 块全在非主路：灰塔 1 层 / 钟塔 12 层 / 无名塔 4 层 / 无名塔 18 层，三档 a2·b3·c2；顺手修掉 `sim.js` 留着的绝对层号旧分档尺子（整座灰塔被算成 c 档，读数偏）⇒ `D.eventTierOf` 单源，`code-test` 1789→**1798**（两刀变异验红）。sim 承伤 2679 / 终局 2203.5%；check·engine-test 836·map-smoke·fuzz 全绿 | 20:22 | js/{data,engine}.js、tools/{sim,code-test}.js、publish/**、index.html、version.json、wechat/wxgame/{version.json,bundle.js,src/_gen-ver.js}、android/app/build.gradle、PROGRESS.md / .workbuddy/memory（**未碰** js/{main,view,render,story}.js、css、assets、android 源码） |
@@ -10518,3 +10519,48 @@ APK 未重打。下一轮若有玩家可感知改动，两端一起发。
 - 闸门：`code-test` 1843→**1852**（七钉，三刀变异各验红：删每帧调用 / 写死标题 / 标题改回短句）。
   `smoke-game` 第 ⑭ 段（空态不画 → 三块都读到 → 不压棋盘 → 收起后消失），320/360/390 三档全 OK。
 - 收尾发现：`check` ✓ / `regress --no-shot` 七段 ✓（fuzz 6×12000 违规 0）/ `code-test` 1852 ✓。
+
+---
+
+## 2026-12-14 01:0x 自动轮（**全力** · 单轮 ~50 分钟 · **仅小游戏一期** 0.5.98 UPLOAD_OK）
+
+- 判定：`js/` 最新 00:19（41 分钟前）、`PROGRESS.md` 00:20（40 分钟前）、tracked 只剩 12-08 静止的
+  `applications.yaml` 与本会话记忆 ⇒ **全力**；占用表空；ahead 0（开轮 push 干净）。
+- **主活＝同族文本出口的第六处、也是最后一处：`#guide` 教学横幅。**
+  H5 的 `#guide` 是贴底那颗带 ✦ 的胶囊（`bottom:12px`，`hintMs(6500)` 后淡出），全游戏只有三条一次性教学走它：
+  `walk`「点你想去的格子，会自动寻路过去」/ `pad1`「圆盘只亮一边＝只有一条路」/
+  `chain`「拦路的怪会一只一只打过去，不想打完按中断行径」。`main.js:6150` 的注释写着
+  「『怎么走』教学改为底部横幅：它以前是全屏对白」—— 而画布端**一颗字都没读过它**
+  ⇒ 微信里新玩家从没被告知「点格子人会自己走过去」，只能靠试。
+  补 `paintGuide`：读 `#guide` 的 `.show`、字从 `#guideText` 递归取（shim 的 `textContent` 读不到子树，
+  22:0x 踩过）；配色照 H5（暗底 0.95 + 淡青边 + 冷白字 + ✦）；落点＝**贴 `bb` 底边**，
+  绝不越过它进底栏（那儿是徽记与「认输」的热区——一句话盖住一颗按钮 6.5 秒，比压两行格子糟得多）。
+- 联动一处：日志块原夹在「棋盘下沿 ↔ bb 底边」之间，横幅占了这同一块留白的下沿 ⇒ `paintLogLines`
+  的 `bottomLimit` 改成「横幅在就让到它上边」，6.5 秒里最新那行不被教学句盖掉（少一行也认）。
+- 闸门：`code-test` 1852→**1860**（六钉，三刀变异各验红：删每帧调用 → 1879 行红 + 冒烟红／
+  让位写死 `false` → 红／定位改「屏底 −4」→ 红 + 冒烟报「压到底栏了（底=840 底栏顶=792）」）。
+  `smoke-game` 第 ⑮ 段（空态不画 → 画出的是那句 → 不越底栏 → 收起后消失），320/360/390 三档全 OK。
+- **加练 游戏性 焦点D（信息可得性）＝已优化，并顺手核了「画了，内容会不会来」**：
+  ①`walk` 的触发点是 `clickMove()` 第一行（`Tips.showWalkBanner()`，`seen.walk` 只出一次）——
+  微信里点格子的同一条路，**这条修完真会上屏**；②`chain` 在沿路开打时由 `clickMonster` 那条路触发，
+  与点格子共用同一批 H5 处理器，同样可达；③`pad1` 走 `window.__tmRouteHooks.only`，那是 H5 的寻路圆盘
+  ⇒ 小游戏端**根本没有圆盘这个对象**，这条教学在微信里没对象可讲，不算缺漏（记在下面一条以免下轮重查）。
+- **打磨（维度＝UI：可点区可辨 + 空态交代，只动本轮触及的地方）**：发现 3 处 / 修 2 处 / 留待办 1 处。
+  ①日志与横幅抢同一块留白 → 加让位（P1）；②横幅贴 `bb` 底边而不是「屏底 −N」——写死在 320/高图上
+  会盖住「认输」（P1，变异实测 840 vs 792）；③留白被高图占满时横幅会压棋盘最下一两行（有意取舍，
+  等真机看过再定，P2 记待办）。
+- **自审八项**：①回归 ✓（code 1860 / smoke 三档 / check 未触及的数据面不重跑）②边界 ✓（无内容不画、
+  `.show` 撤掉即消失、`maxLines=2` 折行、`bb.w` 极窄时 `bw` 落 120 下限、`.show` 但文字空 → 不画）
+  ③逻辑六问 ✓（`overBoard` 是读数不是判据，不参与分支；无计时器——6.5 秒的 timer 仍只有 main.js 那一个，
+  画布侧只读 `.show`；无监听器新增）④残留 ✓（无新全局泄漏，探针前缀 `__TM_`）⑤代码质量 ✓
+  （行高复用 `UI_LINE_H`，配色无第二份色表；文案仍只在 `main.js`，闸门钉「画布端不许写死文案」）
+  ⑥上轮自动改动复核 ✓（00:0x 的卡关条/成就卡在冒烟里仍全绿）⑦文案与行为一致 ✓（「点格子会自己走过去」
+  与 `clickMove` 实际行为一致）⑧引导四问 ✓（说这句话的是**精灵**，与 `S.hints.walk` 的说话人一致，
+  不是新造的角色）。
+- 待办 +2（均低）：
+  - [ ] `wxgame-shot --eval` 够不到 shim 的 DOM（`document` 是真 DOM、`$()` 未暴露）⇒ 「补画文本」这一类改动无法实拍复核 | 复现：`node tools/wxgame-shot.js --stage=game --eval="(function(){return globalThis.$?1:0})()"` → `0` | 影响：可读性只能靠算对比度 | 优先级：低（改法：shot 里暴露 `__TM_DOM__ = () => shim.window.document`）
+  - [ ] 教学横幅在 9×15 高图 + 320 窄屏会压棋盘最下 1–2 行 | 复现：`TM_SMOKE_W=320 TM_SMOKE_H=568` 档看 `__TM_GUIDE__().overBoard` | 影响：6.5 秒里最下两行格子被胶囊盖住（不误触，热区不动）| 优先级：低（等真机看一眼再定是否缩成「贴顶栏那条留白」）
+- 本轮**未跑变体**（主活 + 三档冒烟 + 三刀变异已到预算）；下轮首项＝**变体 2 校准**（12-13 17:0x，隔 9 轮，
+  五变体里最久）/ 次＝变体 1 诊断（23:0x）/ 变体 5 扩展（21:0x）。
+- 发布：小游戏 **0.5.98** UPLOAD_OK（主包 3,728,545 / 全量 11,892,971）。**APK 未重打**：
+  本轮所有改动都在 `wechat/**`，H5/`publish/` 一个字节未动 ⇒ 玩家侧 APK 无可见差异（`apk-sync-check` 口径不变）。

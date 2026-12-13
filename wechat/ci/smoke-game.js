@@ -493,6 +493,45 @@ function toastCheck() {
   return bad;
 }
 
+// ---------- ⑮ 教学/剧情横幅（2026-12-14 01:0x）----------
+// H5 的 `#guide` 是贴底那颗胶囊，全游戏只有三条一次性教学走它（walk「点格子会自己走过去」/
+// pad1「圆盘只亮一边」/ chain「拦路的怪一只一只打」），而那三条正是**首分钟的核心操作说明**。
+// 画布端此前一份字都没读（同族第六处），⇒ 微信里新玩家从没被告知「点格子会走」。
+// 判据同 ⑪⑫⑬⑭：写内容 → 画一帧 → 画布读到的就是它 → 收起后不许留着；另加一条几何：
+// 胶囊底下就是底栏（徽记 + 认输的热区），一句话绝不许盖到那儿去。
+function guideCheck() {
+  const bad = [];
+  const d = doc();
+  const gl = d.getElementById('guide');
+  const gt = d.getElementById('guideText');
+  if (!gl || !gt) return ['shim 里没有 #guide / #guideText（横幅无从读起）'];
+  if (!globalThis.__TM_GUIDE__) return ['没有 __TM_GUIDE__ 探针（画布有没有画横幅无从断言）'];
+  // 空态：没有 .show 时不许画
+  if (gl.classList) gl.classList.remove('show');
+  globalThis.__TM_PAINT__();
+  let r = globalThis.__TM_GUIDE__();
+  if (r && r.on) bad.push('没有 .show 时画布也画了横幅');
+  // 有内容：仿 renderRich（子节点文本，textContent 读不到子树）
+  gt.textContent = '';
+  gt.appendChild(d.createTextNode('点你想去的格子，人会自己绕路走过去。'));
+  if (gl.classList) gl.classList.add('show');
+  globalThis.__TM_PAINT__();
+  r = globalThis.__TM_GUIDE__();
+  if (!r || !r.on) bad.push('横幅没画出来（微信里「点格子会走」这句一直是静默的）');
+  else {
+    if (r.lines.join('').indexOf('绕路走过去') < 0) bad.push('画出来的不是横幅那句（' + r.lines.join('/') + '）');
+    // 底栏高 52（HUD_H 可变，FOOT_H 不会）：胶囊必须整颗留在底栏之上
+    if (r.y + r.h > SH - 52 - 4 + 0.5) bad.push('横幅压到底栏了（底=' + (r.y + r.h) + ' 底栏顶=' + (SH - 52) + '）');
+    if (!(r.w > 0 && r.h > 0)) bad.push('横幅尺寸异常（' + r.w + '×' + r.h + '）');
+  }
+  // 收起后必须跟着消失（6.5 秒的临时句不许变常驻）
+  if (gl.classList) gl.classList.remove('show');
+  globalThis.__TM_PAINT__();
+  r = globalThis.__TM_GUIDE__();
+  if (r && r.on) bad.push('横幅收起后画布还留着');
+  return bad;
+}
+
 setTimeout(() => {
   // 烘焙 rect 的换算探针（2026-12-13 18:0x）：390×844 是设计稿那块屏，系数必须恰好 1:1——
   // 不等于 1 说明 applyAll 被重复调用/用了错的基准，那会把所有实拍与热区一起缩偏。
@@ -517,6 +556,7 @@ setTimeout(() => {
         const logBad = logCheck();
         const stuckBad = stuckCheck();
         const toastBad = toastCheck();
+        const guideBad = guideCheck();
         const shareBad = shareCheck();
         console.log('选塔页:', towerOk ? 'OK' : 'FAIL',
           '| 立誓页:', vowOk ? 'OK' : 'FAIL',
@@ -527,8 +567,9 @@ setTimeout(() => {
           '| 提示条:', warnBad.length ? 'FAIL ' + warnBad.join('；') : 'OK',
           '| 日志:', logBad.length ? 'FAIL ' + logBad.join('；') : 'OK',
           '| 卡关条:', stuckBad.length ? 'FAIL ' + stuckBad.join('；') : 'OK',
-          '| 成就卡:', toastBad.length ? 'FAIL ' + toastBad.join('；') : 'OK');
-        process.exit(towerOk && vowOk && s && !shopBad.length && !shareBad.length && !pipBad.length && !warnBad.length && !logBad.length && !stuckBad.length && !toastBad.length ? 0 : 1);
+          '| 成就卡:', toastBad.length ? 'FAIL ' + toastBad.join('；') : 'OK',
+          '| 教学横幅:', guideBad.length ? 'FAIL ' + guideBad.join('；') : 'OK');
+        process.exit(towerOk && vowOk && s && !shopBad.length && !shareBad.length && !pipBad.length && !warnBad.length && !logBad.length && !stuckBad.length && !toastBad.length && !guideBad.length ? 0 : 1);
       }, 600);
     }, 500);
   }, 600);

@@ -7516,8 +7516,9 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
   ok(/plainTextOf/.test(seg), '取字复用提示条那份递归取字（shim 的 textContent 读不到子树）');
   ok(/className/.test(seg), '颜色档按行上的 className 判（good/warn/gold 与 H5 同一份，不另配色表）');
   ok(!/来到第|拾起|墙上那行字/.test(seg), '画布端不许写死日志文案（文案只有 main.js 那份）');
-  ok(/const br = _boardRect/.test(seg) && /let top = br\.top \+ br\.h \+ \d+/.test(seg) && /top \+ blockH > bb\.y \+ bb\.h/.test(seg),
-    '位置由棋盘矩形算并夹在「棋盘下沿」与「底栏上沿」之间（写死「屏底 −N」在 320 上会压住最下一行格子）');
+  ok(/const br = _boardRect/.test(seg) && /let top = br\.top \+ br\.h \+ \d+/.test(seg)
+    && /const bottomLimit = [\s\S]{0,80}bb\.y \+ bb\.h - 6/.test(seg) && /top \+ blockH > bottomLimit/.test(seg),
+    '位置由棋盘矩形算并夹在「棋盘下沿」与「下沿上限」之间（默认 bb 底边；教学横幅在时让到它上边——写死「屏底 −N」在 320 上会压住最下一行格子）');
   ok(/anyOverlayShown\(\) \|\| _battleOpen\(\)/.test(seg), '浮层/战斗面板开着时不画（H5 的 #log 在 .overlay 之下，那几屏本来就看不见）');
   const fr = e.indexOf('function paintGameFrame');
   const frameSeg = fr >= 0 ? e.slice(fr, fr + 2000) : '';
@@ -7596,6 +7597,38 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
   const sm = readSrc('wechat/ci/smoke-game.js');
   ok(/function toastCheck/.test(sm) && /__TM_TOAST__/.test(sm),
     '冒烟里有成就卡这一段（空态不画 / 三块都读到 / 不压棋盘 / 收起后消失）');
+}
+
+// H5 的 `#guide` 是贴底那颗胶囊（`bottom:12px` + ✦ + 一行字，6.5 秒淡出），全游戏只有三条一次性
+// 教学走它：walk / pad1 / chain——**首分钟的核心操作说明**。画布端此前一份字都没读（同族第六处、
+// 也是最后一处）。钉六条：①读 #guide 的 .show ②字只从 #guideText 取（递归，shim 的 textContent
+// 读不到子树）③画布端不写文案 ④真的进每帧合成（在成就卡之后、日志之前——日志要让位）
+// ⑤胶囊底下是底栏（徽记/认输的热区），代码里不许往 FOOT 里放 ⑥冒烟有这一段。
+{
+  const e = stripComments(readSrc('wechat/wxgame/src/main-entry.js'));
+  const i1 = e.indexOf('function paintGuide');
+  const i2 = i1 >= 0 ? e.indexOf('function paintLogLines', i1) : -1;
+  const seg = i1 >= 0 ? e.slice(i1, i2 > i1 ? i2 : e.length) : '';
+  ok(i1 >= 0 && i2 > i1, '找得到教学横幅那一段（找不到＝这条判据本身失效，别当绿）');
+  ok(/_ov\('guide'\)/.test(seg) && /classList\.contains\('show'\)/.test(seg),
+    '显隐按 H5 的 #guide.show 判（不自己记一个计时器）');
+  ok(/_ov\('guideText'\)/.test(seg) && /plainTextOf/.test(seg),
+    '正文从 H5 的 #guideText 读（shim 的 textContent 读不到子树，必须递归取字）');
+  ok(!/绕路走过去|圆盘只亮一边|一只一只打/.test(seg), '画布端不许写死文案（文案只有 main.js 那一份）');
+  ok(!/g2\.h - FOOT_H|\[inFoot\]/.test(seg) && /bb\.y \+ bb\.h - bh - 2/.test(seg),
+    '贴 bb 底边、绝不越过它进底栏（那儿是徽记与「认输」的热区）');
+  const fr = e.indexOf('function paintGameFrame');
+  const frameSeg = fr >= 0 ? e.slice(fr, fr + 2200) : '';
+  ok(/paintToast\(realCtx, w\)[\s\S]{0,120}paintGuide\(realCtx, w\)[\s\S]{0,120}paintLogLines\(realCtx, w\)/.test(frameSeg),
+    '每帧合成里真的调了 paintGuide（画了不合成＝微信里教学还是静默的）');
+  // 日志要让位：横幅画在棋盘下沿同一块留白里，日志块必须按它上边收行
+  const lg = e.indexOf('function paintLogLines');
+  const lgSeg = lg >= 0 ? e.slice(lg, lg + 2600) : '';
+  ok(/_guideState\.on[\s\S]{0,80}_guideState\.y - 4/.test(lgSeg),
+    '日志按横幅上沿收行（不让位＝6.5 秒里最新那行被教学句盖住）');
+  const sm = readSrc('wechat/ci/smoke-game.js');
+  ok(/function guideCheck/.test(sm) && /__TM_GUIDE__/.test(sm),
+    '冒烟里有教学横幅这一段（空态不画 / 画出的是那句 / 不越底栏 / 收起后消失）');
 }
 
 console.log(`挑战码 / 触控 / 桥接 / 视图模型单测：${pass} 项通过${bad ? `，${bad} 项失败` : ''}`);

@@ -3482,6 +3482,71 @@ function paintToast(ctx, w) {
   _toast = { on: true, lines: rows.map((r) => r.t), x, y: y0, w: bw, h: bh };
 }
 
+// ---------- 剧情/教学横幅（#guide，2026-12-14 01:0x）----------
+// H5 的 `#guide` 是贴底那颗胶囊（`bottom:12px` + ✦ + 一行字，6.5 秒后淡出），全游戏只有三条走它：
+// `walk`「点你想去的格子，会自动寻路过去」/ `pad1`「圆盘只亮一边＝这格只有一条路」/
+// `chain`「拦路的怪会一只一只打过去，不想打完按中断行径」。**这三条就是首分钟的核心操作说明**
+// （12-13 的注释写着「『怎么走』教学改为底部横幅：它以前是全屏对白」）——画布端一份字都没读
+// （同族第六处、也是最后一处：徽记/提示条/日志/卡关条/成就卡之后）⇒ 微信里新玩家从没被告知
+// 「点格子人会自己走过去」。字仍然只有 main.js 那一份（`Tips.banner()` 用 renderRich 写进
+// #guideText），这边一个字不写。
+// 位置：棋盘下沿那块留白的**最下面**（H5 就是贴底）。留白被高图占满时（9×15 的窄屏）它会
+// 压到棋盘最下面那一两行——这是有意的取舍：绝不许往下越过 `bb` 底边（那条线以下是底栏，
+// 徽记与「认输」的热区在那里，一句话盖住一颗按钮 6.5 秒比压两行格子糟得多）。
+let _guideState = { on: false, lines: [], x: 0, y: 0, w: 0, h: 0, overBoard: false };
+globalThis.__TM_GUIDE__ = () => ({
+  on: _guideState.on, lines: _guideState.lines.slice(), x: _guideState.x, y: _guideState.y,
+  w: _guideState.w, h: _guideState.h, overBoard: _guideState.overBoard,
+});
+function paintGuide(ctx, w) {
+  _guideState = { on: false, lines: [], x: 0, y: 0, w: 0, h: 0, inFoot: false };
+  let el = null;
+  try { el = _ov('guide'); } catch (e) { el = null; }
+  if (!el) return;
+  let on = false;
+  try { on = !!(el.classList && el.classList.contains('show')); } catch (e) { on = false; }
+  if (!on) return;
+  // 浮层/战斗面板开着时不画：H5 的 #guide 在 .overlay(z-index 20) 之下，那几屏里它本来就看不见
+  try { if (anyOverlayShown() || _battleOpen()) return; } catch (e) { return; }
+  let txtEl = null;
+  try { txtEl = _ov('guideText'); } catch (e) { txtEl = null; }
+  const t = plainTextOf(txtEl || el).replace(/\s+/g, ' ').trim();
+  if (!t) return;
+  const bb = layoutBox();
+  const br = _boardRect;
+  const lh = UI_LINE_H;
+  const iconW = 16, padX = 14;
+  const maxW = Math.min(w - 24, Math.round(bb.w - 16), 460);
+  ctx.save();
+  ctx.font = '12px sans-serif';
+  const lines = wrapText(ctx, t, Math.max(80, maxW - padX * 2 - iconW), 2);
+  let tw = 0;
+  for (const ln of lines) tw = Math.max(tw, ctx.measureText(ln).width);
+  const bw = Math.min(maxW, Math.max(120, Math.ceil(tw) + padX * 2 + iconW));
+  const bh = lines.length * lh + 12;
+  const r = Math.min(bh / 2, 18);
+  const x = Math.round((w - bw) / 2);
+  // 永远贴 bb 底边：底下就是底栏（徽记 + 认输），一句话不许盖到那儿去
+  const y = bb.y + bb.h - bh - 2;
+  const overBoard = !!(br && br.h > 0 && (br.top + br.h) > y);
+  // 配色照 H5：暗底 + 淡青边 + 冷白字，图标是一颗闪着的 ✦（canvas 不认彩色 emoji，✦ 同一符号）
+  ctx.fillStyle = 'rgba(10,14,22,0.95)';
+  _roundRect(ctx, x, y, bw, bh, r); ctx.fill();
+  ctx.strokeStyle = 'rgba(159,216,255,0.28)';
+  ctx.lineWidth = 1;
+  _roundRect(ctx, x + 0.5, y + 0.5, bw - 1, bh - 1, r); ctx.stroke();
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#9fd8ff';
+  ctx.font = '11px sans-serif';
+  ctx.fillText('✦', x + padX, y + bh / 2);
+  ctx.fillStyle = '#cfe6ff';
+  ctx.font = '12px sans-serif';
+  for (let i = 0; i < lines.length; i++) ctx.fillText(lines[i], x + padX + iconW, y + 6 + lh * i + lh / 2);
+  ctx.restore();
+  _guideState = { on: true, lines, x, y, w: bw, h: bh, overBoard };
+}
+
 // ---------- 日志（2026-12-13 23:0x）----------
 // H5 的 `#log` 在底栏（`flex:1; height:92px`，最多 7 行，最新一行满对比度、上面几行 0.42）。
 // 画布端**一份字都没读它**：进层层文案（41–45 那五句是 21:0x 专门写的）、拾取回执、战斗行
@@ -3525,11 +3590,14 @@ function paintLogLines(ctx, w) {
     const ws = wrapText(ctx, items[i].t, maxW, 2);
     for (const s of ws) stack.push({ t: s, cls: items[i].cls });
   }
-  const room = (bb.y + bb.h - 6) - (br.top + br.h + 6);
+  // 教学横幅（#guide）压着棋盘下沿留白的最下面 ⇒ 日志往上让，别让 6.5 秒的那句教学
+  // 把「刚捡到什么」盖掉
+  const bottomLimit = _guideState.on ? _guideState.y - 4 : (bb.y + bb.h - 6);
+  const room = bottomLimit - (br.top + br.h + 6);
   const n = Math.max(1, Math.min(stack.length, Math.floor(room / lh)));
   const blockH = n * lh;
   let top = br.top + br.h + 6;
-  if (top + blockH > bb.y + bb.h - 6) top = Math.max(bb.y + 4, bb.y + bb.h - 6 - blockH);
+  if (top + blockH > bottomLimit) top = Math.max(bb.y + 4, bottomLimit - blockH);
   const x = bb.x + 14;
   const COLOR = { good: '#8fe6a6', warn: '#ff9b9b', gold: '#e8c46a' };
   for (let j = 0; j < n; j++) {
@@ -3579,6 +3647,7 @@ function paintGameFrame() {
   paintWarnPill(realCtx, w);
   paintStuckBar(realCtx, w);
   paintToast(realCtx, w);
+  paintGuide(realCtx, w);
   paintLogLines(realCtx, w);
   paintWalkStop(realCtx);
   paintGiveUp(realCtx, _walkBtn.on);
