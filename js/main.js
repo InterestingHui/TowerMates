@@ -618,6 +618,24 @@
       if (!Settings.sfx && !Settings.music) return null;
       return ctxOnly();
     }
+    // 首次手势预热音频（见导出处的来由）：建上下文 + 播一个 1 帧的静音 buffer。
+    // 只做一次；开关全关时不做（不该为不用的东西建上下文）。
+    let primed = false;
+    function prime() {
+      if (primed) return false;
+      if (!Settings.sfx && !Settings.music) return false;
+      primed = true;
+      try {
+        const c = ctxOnly();
+        if (!c) return false;
+        const buf = c.createBuffer(1, 1, c.sampleRate || 44100);
+        const src = c.createBufferSource();
+        src.buffer = buf;
+        src.connect(c.destination);
+        src.start(0);
+        return true;
+      } catch (e) { return false; }
+    }
     // tanh 软限幅曲线：±1 之内近似线性，超过就压平。音乐与音效两条总线共用同一套，
     // 免得两边「削波」的判定各不相同。
     function softCurve(k) {
@@ -996,6 +1014,11 @@
       // 玩家路径不会调用它（无 UI 入口）。
       reset() { stopTune(); stopMusic(); bus = null; actx = null; },
       startMusic, stopMusic, setPad, setMotif, stopMotif, duck,
+      // 首次手势里把 AudioContext 建起来（2026-12-13）：
+      // 它原来是在**第一次 play** 时建的，而第一次 play 正好是「第一只怪倒下」那一拍
+      // （startMusic 只在 Boss 层跑）。手机上建上下文 + 起动第一个音源是 100ms 量级，
+      // 落在战斗帧上就是可感知的停顿。这里借玩家第一次点屏幕把它先建好，播一个静音 buffer。
+      prime,
     };
   })();
 
@@ -4677,7 +4700,7 @@
     // 层号兜 0：`stallFloorInTower` 在「本塔没有卖这件货的秤」时给 0，别让 HUD 说出「第 0 层」。
     const tb = stallFloorInTower(s.floor, 'tactic');
     const stall = !brief && tb && D.towerOf(s.floor).main
-      ? `：有战备罗盘（第 ${tb} 层摊上卖）时撞怪会自动用` : '';
+      ? `：有战备罗盘（第 ${tb} 层商店卖）时撞怪会自动用` : '';
     return `本层还剩 ${left} 次格挡${stall}，承伤降到 ${pct}%${s.flags.hasBlock2 ? ' · 卸伤三成化为经验' : ''}`;
   }
   // 货价只从 `D.shop` 一处取（涨价阶梯在 engine，这里只说标价，别抄第二个数字）
@@ -4696,9 +4719,9 @@
       // （2026-12-12 同族病）：这时说「第 N 层的摊上有」等于叫他去一个现在到不了的地方。
       const fi = (D.towerOf(floor).floors || [])[b.floor - 1];
       if (fi == null || !stallReachableAt(fi)) {
-        return `卖半部盾谱的那台摊在第 ${b.floor} 层${price}——现在还隔着路，走不过去`;
+        return `卖半部盾谱的商店在第 ${b.floor} 层${price}——现在还隔着路，走不过去`;
       }
-      return `${here ? '这一层' : `第 ${b.floor} 层`}的摊上有半部盾谱${price}`;
+      return `${here ? '这一层' : `第 ${b.floor} 层`}的商店里有半部盾谱${price}`;
     }
     return '';
   }
@@ -4716,7 +4739,7 @@
   function blockCompassText(floor) {
     if (!D.towerOf(floor).main) return '这座塔里没有罗盘，也没有第二本盾谱——省着用';
     const b2 = blockbook2Where();
-    return `想让它自动开，摊上有**战备罗盘**（第 ${stallFloorInTower(floor, 'tactic')} 层，${shopPriceOf('tactic')} 金）${b2 ? `；后半部盾谱在${b2}` : ''}`;
+    return `想让它自动开，商店里有**战备罗盘**（第 ${stallFloorInTower(floor, 'tactic')} 层，${shopPriceOf('tactic')} 金）${b2 ? `；后半部盾谱在${b2}` : ''}`;
   }
   function openShop() {
     shopOpen = true;
@@ -4869,7 +4892,7 @@
             const hasTacticHere = Engine.shopStock().some((x) => x.id === 'tactic');
             warn(hasTacticHere
               ? `**格挡已学会**：每层一次。这台秤上就有**战备罗盘**（${shopPriceOf('tactic')} 金）——买了撞怪就自动挡。`
-              : `**格挡已学会**：每层一次。别的摊上摆着**战备罗盘**（${shopPriceOf('tactic')} 金）——买了撞怪就自动挡。`, null, 'info');
+              : `**格挡已学会**：每层一次。别的商店里有**战备罗盘**（${shopPriceOf('tactic')} 金）——买了撞怪就自动挡。`, null, 'info');
           }
           if (res.item.heartShard) {
             Renderer.ring(before.x, before.y, 'rgba(255,180,200,0.9)', TN() * 2.6, 620);
