@@ -3696,6 +3696,52 @@ ok(Array.isArray(E.load().flags.rings), 'rings 不是数组：归一成空列表
   }
 }
 
+// ---------- 路遇砖补砖（2026-12-14 07:0x）----------
+// `?` 与遗物砖同族，但「拿过没有」不能看旗标：`resolveEvent()` 结算后 `setTile('?','.')` 会把砖抹掉，
+// 所以老档里那格同样是空地。「这层用过没有」只能看引擎自己写的 `ev_f<层索引>`。
+// 三次投放（原 3 块 + 12-13 20:0x 4 块 + 12-14 06:0x 3 块 = 现役全图 7 块）之前开的档，
+// 砖一块都补不回来的话，`D.pinnedEvents` 那条三段链在老玩家那儿等于没上线。
+{
+  const baseSave = () => ({
+    ver: 5, wd: 2, hp: 100, maxHp: 160, atk: 10, def: 2, floor: 0, x: 1, y: 1,
+    gold: 0, exp: 0, level: 1, steps: 0, keys: { y: 3, r: 1 }, flags: {},
+    maps: D.floors.map((f) => f.map.map((row) => row.split(''))),
+  });
+  const spots = findAll('?');
+  ok(spots.length >= 3, `测试地图上有 ${spots.length} 块路遇砖（够跑「补回 / 用过不补 / 被占不抢」）`);
+  // ① 全部补回：模拟「这几块砖还不存在」那一版开的档
+  const wiped = () => { const p = baseSave(); spots.forEach((s) => { p.maps[s.floor][s.y][s.x] = '.'; }); return p; };
+  const p1 = wiped();
+  const c1 = E.sanitizeSave(p1);
+  const back = spots.filter((s) => c1.maps[s.floor][s.y][s.x] === '?');
+  ok(back.length === spots.length, `老档缺 ${spots.length} 块「?」→ 全部补回（实际 ${back.length}）`);
+  // ② 这层用过路遇 → 不补（不给第二份收益）
+  const s0 = spots[0];
+  const p2 = wiped(); p2.flags['ev_f' + s0.floor] = true;
+  ok(E.sanitizeSave(p2).maps[s0.floor][s0.y][s0.x] === '.', `第 ${s0.floor + 1} 层已用过路遇 → 不补第二次`);
+  // ③ 那格被别的东西占着 → 不抢
+  const p3 = baseSave(); p3.maps[s0.floor][s0.y][s0.x] = '#';
+  ok(E.sanitizeSave(p3).maps[s0.floor][s0.y][s0.x] === '#', '路遇砖那格是墙 → 不盖上去');
+  // ④ 幂等
+  ok(E.sanitizeSave(c1).maps[s0.floor][s0.y][s0.x] === '?', '路遇砖补砖幂等（再洗一遍还是同一格）');
+  // ⑤ 三段链的三块砖必须落在补回来的那一批里（钉的是「新内容老档也读得到」这件事）。
+  // 这一段要现役 46 层（钉在进度 36/38/39，22 层老图里没有），用完复原。
+  const keepWorld = D.floors.slice();
+  D.floors.length = 0; REAL_FLOORS.forEach((f) => D.floors.push(f));
+  try {
+    const keys = Object.keys(D.pinnedEvents).map(Number);
+    const at = (f) => scan(D.floors[f].map, (c) => c === '?');
+    ok(keys.every((f) => !!at(f)), `三段链钉住的 ${keys.length} 层每层都真有一块「?」`);
+    const p4 = baseSave();
+    keys.forEach((f) => { const h = at(f); if (h) p4.maps[f][h.y][h.x] = '.'; });
+    const c4 = E.sanitizeSave(p4);
+    ok(keys.every((f) => { const h = at(f); return h && c4.maps[f][h.y][h.x] === '?'; }),
+      '三段链的三块砖老档都补得回来（补不回来＝这条链对老玩家没上线）');
+  } finally {
+    D.floors.length = 0; keepWorld.forEach((f) => D.floors.push(f));
+  }
+}
+
 // ---------- 盾账：链尾必须等于真扣的血（2026-12-13 13:1x 自检） ----------
 // 病根：`applyTakeMuls` 的难度乘区（利刃 +10% / 重压 +20%）只乘不记账 ⇒ 盾账的链尾停在乘区**之前**，
 // 同一屏上「这一场承伤 33 → 29」与真扣的 32 打架；再叠格挡时下一段的 from(32) 与上一段的 to(29)

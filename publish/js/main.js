@@ -5231,7 +5231,8 @@
     const res = Engine.resolveEvent(curEvent.id, idx);
     if (res.type !== 'event') { warn(res.msg || '做不了'); return; }
     // 内容点埋点（2026-12-13 工程健康轮·可观测性）：新内容上线后要能回答「有人遇到吗 / 选了哪边」。
-    // 只在**结算成功之后**记（拒绝分支玩家没真的做选择）；一次路遇一条，一局 3–6 条，200 条上限够。
+    // 只在**结算成功之后**记（拒绝分支玩家没真的做选择）；一次路遇一条；全图 10 块 `?`（2026-12-14 实测），
+    // 一局顶格十条出头的量级，200 条上限够用。
     try { Funnel.push('ev_pick', { id: evId, i: idx, f: D.progressNo(Engine.state().floor) }); } catch (e) {}
     el.eventOverlay.classList.remove('show');
     curEvent = null;

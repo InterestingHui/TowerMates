@@ -524,10 +524,18 @@
   //   ① 这一格在本版标准图里是「一次性遗留物」；② 老档这一格是空地 `.`（被怪/门/道具/楼梯占着就不抢）；
   //   ③ 这件东西**确实没被拿过**（拿过的判据逐件写死在下表）。
   // 故意不补的：药水/宝石/钥匙/金币袋/干粮（拿过不留痕，补了就白送一份）、`X` 行李堆（祭坛用过那格也变 `.`）、
-  // `T`/`M`/`?`/`!`（不消耗，原来在哪现在还在哪；缺了是别的问题，不该由补砖盖住）。
+  // `T`/`M`/`!`（不消耗，原来在哪现在还在哪；缺了是别的问题，不该由补砖盖住）。
+  //
+  // 2026-12-14 07:0x：`?`（路遇砖）也从这份「不补」名单里移出来了 —— 原注释把它并进「不消耗」是**写错了**：
+  // `resolveEvent()` 结尾就是 `setTile(s.x, s.y, '.')`，**路遇结算后砖会消失**，`?` 和遗物砖一样是消耗品。
+  // 而 12-13 20:0x（4 块）+ 12-14 06:0x（3 块）两次投放一共新加了 7 块 `?`：在那儿之前开的档**一块也见不到**，
+  // 更糟的是 `D.pinnedEvents` 那条三段链正好钉在其中的三层 ⇒ 老玩家走到底一段也读不到，还以为链不存在。
+  // 「拿过没有」按层判（一层一块 `?`，由 check 钉住）：`ev_f<层索引>` 是 `resolveEvent()` 结算时写的，
+  // 它 true ⇔ 这层的路遇已经用掉、砖早变 `.` 了 ⇒ 不能再补一次（否则等于白送第二份收益）。
   const STAMP_FLAG = { J: 'journal', j: 'hasBlock', v: 'hasBlock2' };   // 布尔旗标判「拿过没有」
   const STAMP_RELIC = { O: 'ward', S: 'edge', Q: 'gate' };             // 遗物砖：按层数判（老档 true 当 1 层）
-  function stampTaken(f, ch) {
+  function stampTaken(f, ch, i) {
+    if (ch === '?') return !!f['ev_f' + i];           // 路遇：这层用过就没有第二次
     if (ch === 'K') return !!f.heart;                 // 塔心石：做过「带还是留」的决定就不再立一块
     if (ch in STAMP_FLAG) return !!f[STAMP_FLAG[ch]];
     const v = f['relic_' + STAMP_RELIC[ch]];
@@ -546,9 +554,9 @@
           if (!Array.isArray(row) || typeof line !== 'string') continue;
           for (let x = 0; x < line.length && x < row.length; x++) {
             const ch = line[x];
-            if (!(ch in STAMP_FLAG) && !(ch in STAMP_RELIC) && ch !== 'K') continue;
+            if (ch !== '?' && !(ch in STAMP_FLAG) && !(ch in STAMP_RELIC) && ch !== 'K') continue;
             if (row[x] !== '.') continue;               // 已经在 / 被别的东西占着
-            if (stampTaken(p.flags, ch)) continue;      // 这件早拿过了
+            if (stampTaken(p.flags, ch, i)) continue;   // 这件早拿过了
             row[x] = ch; n++;
           }
         }
