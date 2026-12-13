@@ -1112,7 +1112,7 @@
     bsHeroHp: $('bsHeroHp'), bsFoeHp: $('bsFoeHp'),
     bsName: $('bsName'), bsRounds: $('bsRounds'), bsNumbers: $('bsNumbers'),
     bsPhase: $('bsPhase'), bsPhaseTitle: $('bsPhaseTitle'), bsPhaseText: $('bsPhaseText'),
-    bsThreat: $('bsThreat'), bsHint: $('bsHint'), blockPip: $('blockPip'), compassPip: $('compassPip'), scopePip: $('scopePip'), zealPip: $('zealPip'), finalPip: $('finalPip'),
+    bsThreat: $('bsThreat'), bsShield: $('bsShield'), bsHint: $('bsHint'), blockPip: $('blockPip'), compassPip: $('compassPip'), scopePip: $('scopePip'), zealPip: $('zealPip'), finalPip: $('finalPip'),
     bsPanel: document.querySelector('.bs-panel'),
     guide: $('guide'),
     stuckBar: $('stuckBar'), stuckText: $('stuckText'), sbAdBtn: $('sbAdBtn'),
@@ -1496,15 +1496,22 @@
   let savedAt = 0, savedTold = false;
   function saveDot() {
     try {
+      // 商店面板开着时这颗点本来就看不见（遮罩 0.88 盖住顶栏），而购买是能**反复点**的
+      // （药水 / 训练 / 能叠的遗物）：每 1.2 秒亮一次，玩家只会读成「屏幕闪了一下」。
+      // 买的什么由 log 与提示条说，不靠这颗点。同理也不再为它强制回流（见下）。
+      if (shopOpen) return;
       const now = performance.now();
       if (now - savedAt < 1200) return;
       savedAt = now;
       const b = document.body;
       if (!b) return;
       b.classList.remove('saved');
-      void b.offsetWidth;            // 强制回流：同一类再加回去才会重播
-      b.classList.add('saved');
-      setTimeout(() => b.classList.remove('saved'), 700);
+      // 原先这里是 `void b.offsetWidth` 强制同步回流一次，只为让上面那句 remove 真正落盘成样式，
+      // 好让下面 add 时重播动画。代价是整页（画布 + 面板）在点击回调里同步重排一遍——
+      // 低端机上就是几十毫秒的白帧，而每次购买/每一步移动都会走到这里。
+      // 中间隔一帧（rAF）同样能把动画重播开，且不逼浏览器在回调里做布局。
+      requestAnimationFrame(() => { try { b.classList.add('saved'); } catch (e) {} });
+      setTimeout(() => b.classList.remove('saved'), 760);
       if (!savedTold) {
         savedTold = true;
         log('进度会自动记下——右上角那颗点就是它。', 'good');
@@ -3299,6 +3306,8 @@
     let heroHp = s.hp;
     let foeHp = foeMax;
     let skipped = false;
+    // 盾弹起只演一次（第一记挨打）：见 dmgNum 的 shieldPop 参数
+    let shieldPopped = false;
     // 演出链是否已把控制权交回结算。兜底靠它区分「还没打」与「已经打完」——
     // 已打完还抛错只该记一笔，不能把这一战重新算成「没打」。
     let sceneDone = false;
@@ -3390,6 +3399,19 @@
       if (z < 1) zealEl.textContent = `🗡️ 战意 −${Math.round((1 - z) * 100)}% · 已击败 ${Engine.state().flags.killCount || 0} 只`;
     }
 
+    // 盾账（2026-12-13 用户「格挡没有实感」）：这一场有谁在替你挡、各减几成、从几压到几。
+    // 数字取引擎 `fightPlan().detail.muls`——扣血那一趟顺手记的 from/to，main 不重算，
+    // 所以这行链尾与结算真扣的血必然同一个数（「我算得出、它真按这个数扣」就是实感的全部）。
+    // 没有盾就 hidden：大多数战斗这一块根本不出现，不占屏。
+    const shield = View.shieldLedger(info.dmgUsed && info.dmgUsed.detail);
+    if (el.bsShield) {
+      el.bsShield.hidden = !shield;
+      if (shield) {
+        el.bsShield.innerHTML = shield.html;
+        el.bsShield.title = shield.title || '';
+      }
+    }
+
     // 本层威胁读数（第 6 层起）：还剩几只、最贵的那只白打要掉多少血。
     // 「先打谁、要不要绕过去」是在战斗外决定的——这一行把它从心里的估数变成屏幕上的数。
     // 只有一行字、不加按钮，数字取引擎同源（与面板上的「承伤 −N」同一个口径）。
@@ -3442,8 +3464,19 @@
       el.bsHeroHp.textContent = Math.max(0, Math.round(heroHp));
       el.bsFoeHp.textContent = Math.max(0, Math.round(foeHp));
     }
-    function dmgNum(anchor, text, color) {
+    function dmgNum(anchor, text, color, shieldPop) {
       const r = anchor.getBoundingClientRect();
+      // 盾弹起：只在这一场的第一记挨打时出现（每一刀都弹会把「盾」演成噪声，
+      // 而第一记才是「盾先替你接了这一下」的那一拍）。
+      if (shieldPop) {
+        const p = document.createElement('div');
+        p.className = 'bs-shieldpop';
+        p.textContent = '🛡';
+        p.style.left = r.left + r.width / 2 + 'px';
+        p.style.top = r.top + r.height * 0.42 + 'px';
+        el.bsNumbers.appendChild(p);
+        setTimeout(() => p.remove(), 560 * speed);
+      }
       const d = document.createElement('div');
       d.className = 'bs-dmg';
       d.textContent = text;
@@ -3521,7 +3554,11 @@
           heroDamageLeft -= take;
           heroHp = Math.max(0, heroHp - take);
           bars();
-          if (take > 0) dmgNum(el.bsHero, '-' + take, (blockOn || guardOn || spreadActive) ? '#9fd8ff' : '#ff8f8f');
+          // 有盾的那一场：第一记挨打先让盾弹一下，数字也换成盾的冷蓝——
+          // 「这一下是盾接的」得先在眼睛上立住，数字小一点才读得出意义（2026-12-13）。
+          const shielded = blockOn || guardOn || spreadActive;
+          if (take > 0) dmgNum(el.bsHero, '-' + take, shielded ? '#9fd8ff' : '#ff8f8f', shielded && !shieldPopped);
+          if (shielded) shieldPopped = true;
           el.bsHero.classList.add('hit');
           vibrate(12);
           await wait(95);
@@ -4763,6 +4800,76 @@
     shopOpen = false;
     el.shopOverlay.classList.remove('show');
   }
+  // ---------- 商店货架：增量贴字（2026-12-13 用户报障「买同一件会卡顿或闪一下」） ----------
+  // 病因：原先每次购买都 `list.innerHTML = ''` 再逐行 append。一次点击要拆掉 3–6 个行节点、
+  // 再建一模一样的 3–6 个——按钮上的按压反馈、滚动位置、emoji 字形的栅格化缓存全部作废，
+  // 真机上就是「闪一下、卡半拍」。能反复点的货（药水 / 训练 / 能叠的遗物）才点得出这个毛病，
+  // 与用户说的「买同一件」正好对上。
+  // 现在按「行 id 序列」判结构：序列变了才重建（换摊、展开更多货），否则只把变了的字块贴上去。
+  // 行内结构与原来的内联 HTML 等价——小游戏端 `paintShopBaked` 是拿正则从 shopList.innerHTML 取行的。
+  let shopListKey = '';
+  let shopRowCache = [];
+  function buildShopRow(r) {
+    const el = document.createElement('div');
+    el.innerHTML = '<span class="si-emoji"></span>'
+      + '<span class="si-name"><b></b><small class="si-tip"></small></span>'
+      + '<span class="si-price"><small class="si-gap"></small></span>'
+      + '<button class="si-buy"></button>';
+    const c = {
+      id: r.id,
+      el,
+      emoji: el.querySelector('.si-emoji'),
+      nameB: el.querySelector('.si-name b'),
+      tip: el.querySelector('.si-tip'),
+      price: el.querySelector('.si-price'),
+      gap: el.querySelector('.si-gap'),
+      btn: el.querySelector('.si-buy'),
+      sig: {},
+    };
+    c.btn.dataset.id = r.id;
+    patchShopRow(c, r);
+    return c;
+  }
+  // 只改变了的那一块：名字/标签、价、差额、按钮态各有一份签名，签不出来就一个字都不碰。
+  function patchShopRow(c, r) {
+    const sig = c.sig;
+    const tagsHtml = (r.tags || []).map((t) => `<small class="si-tag${t.cls ? ' ' + t.cls : ''}">${t.text}</small>`).join('');
+    if (sig.name !== r.name || sig.tags !== tagsHtml) {
+      sig.name = r.name;
+      sig.tags = tagsHtml;
+      c.nameB.innerHTML = `${r.name}${tagsHtml}`;
+    }
+    if (sig.emoji !== r.emoji) { sig.emoji = r.emoji; c.emoji.textContent = r.emoji || ''; }
+    // 提示里的 **重点** 走 rich 渲染：直接拼 innerHTML 会把星号原样显示出来
+    if (sig.tip !== r.tip) { sig.tip = r.tip; renderRich(c.tip, r.tip); }
+    const priceTxt = String(r.price);
+    if (sig.price !== priceTxt) {
+      sig.price = priceTxt;
+      // 价格是 `.si-price` 里的裸文本节点（与旧内联结构一致）：改值不换节点
+      const first = c.price.firstChild;
+      if (first && first.nodeType === 3) first.nodeValue = priceTxt;
+      else c.price.insertBefore(document.createTextNode(priceTxt), first || null);
+    }
+    const gapTxt = r.gap ? `还差 ${r.gap}` : '';
+    if (sig.gap !== gapTxt) { sig.gap = gapTxt; c.gap.textContent = gapTxt; }
+    const denyTxt = r.disabled ? (r.deny || '这件现在买不了') : '';
+    const stateSig = `${r.owned}|${r.disabled}|${r.label}|${denyTxt}`;
+    if (sig.state !== stateSig) {
+      sig.state = stateSig;
+      c.el.className = 'shop-item' + (r.owned ? ' owned' : '');
+      c.btn.className = 'si-buy' + (r.disabled ? ' off' : '');
+      // 标签只在地址变化时写回：反复写同一个 textContent 也会让那格重排
+      if (c.btn.textContent !== r.label) c.btn.textContent = r.label;
+      if (r.disabled) {
+        c.btn.setAttribute('aria-disabled', 'true');
+        c.btn.dataset.deny = denyTxt;
+      } else {
+        c.btn.removeAttribute('aria-disabled');
+        delete c.btn.dataset.deny;
+      }
+    }
+  }
+
   function renderShop() {
     const s = Engine.state();
     // 新局之前把面板开出来（探针路径 `__tm.openShop()`）会崩在 s.gold 上——面板只由踩 M 唤出时够不着，
@@ -4831,31 +4938,44 @@
           ? `旧秤上压着半张价目：${priceHtml}`
           : `掌柜今天松了口：${priceHtml}`)
         : '';
-      dealEl.innerHTML = signHtml + dealHtml;
+      // 招牌/让价这一行同理：内容没变就不重设 innerHTML（重设会让那行文字整块重新排版一次）
+      const dealSig = signHtml + '|' + dealHtml;
+      if (dealEl.dataset.sig !== dealSig) {
+        dealEl.dataset.sig = dealSig;
+        dealEl.innerHTML = signHtml + dealHtml;
+      }
     }
     const list = $('shopList');
-    list.innerHTML = '';
-    m.rows.forEach((r) => {
-      const row = document.createElement('div');
-      row.className = 'shop-item' + (r.owned ? ' owned' : '');
-      row.innerHTML = `
-        <span class="si-emoji">${r.emoji}</span>
-        <span class="si-name"><b>${r.name}${r.tags.map((t) => `<small class="si-tag${t.cls ? ' ' + t.cls : ''}">${t.text}</small>`).join('')}</b><small class="si-tip"></small></span>
-        <span class="si-price">${r.price}<small class="si-gap">${r.gap ? `还差 ${r.gap}` : ''}</small></span>
-        <button class="si-buy${r.disabled ? ' off' : ''}" data-id="${r.id}"${r.disabled ? ` aria-disabled="true" data-deny="${r.deny || '这件现在买不了'}"` : ''}>${r.label}</button>
-      `;
-      // 提示里的 **重点** 走 rich 渲染：直接拼 innerHTML 会把星号原样显示出来
-      renderRich(row.querySelector('.si-tip'), r.tip);
-      list.appendChild(row);
-    });
+    // 结构判据＝行 id 序列（+ 有没有「更多货」）。序列不变就只贴字，节点一个都不换——
+    // 这就是「买同一件不再闪」的那一条：按钮还是玩家手指按住的那颗。
+    const listKey = m.rows.map((r) => r.id).join('|') + (m.more ? '|more' : '');
+    const rebuilt = listKey !== shopListKey;
+    if (rebuilt) {
+      shopListKey = listKey;
+      list.innerHTML = '';
+      shopRowCache = m.rows.map((r) => {
+        const c = buildShopRow(r);
+        list.appendChild(c.el);
+        return c;
+      });
+    } else {
+      m.rows.forEach((r, i) => {
+        const c = shopRowCache[i];
+        if (c && c.id === r.id) patchShopRow(c, r);
+      });
+    }
     // 缺钱时的刷钱指引：一行，放在货架上方（列表会滚，放在列表末尾等于让人滚到底才看得见）。
     // 此前是每件货的副标题里各念一遍，把副标题撑成三四行、关键数字被省略号吃掉
     const farmEl = $('shopFarm');
     if (farmEl) {
-      farmEl.hidden = !m.farm;
-      if (m.farm) renderRich(farmEl, m.farm.text);
+      const farmSig = m.farm ? m.farm.text : '';
+      if (farmEl.dataset.sig !== farmSig) {
+        farmEl.dataset.sig = farmSig;
+        farmEl.hidden = !m.farm;
+        if (m.farm) renderRich(farmEl, m.farm.text);
+      }
     }
-    if (m.more) {
+    if (rebuilt && m.more) {
       const more = document.createElement('button');
       more.type = 'button';
       more.className = 'shop-more';
@@ -4870,7 +4990,10 @@
       });
       list.appendChild(more);
     }
-    list.querySelectorAll('.si-buy').forEach((b) => {
+    // 监听器只挂在新建出来的按钮上：节点复用后仍指向同一颗 node，`data-deny` 读的是实时属性，
+    // 所以买完一次再点同一颗按钮走的还是这段回调（原先每次购买都要重绑一遍全部按钮）。
+    if (rebuilt) {
+      list.querySelectorAll('.si-buy').forEach((b) => {
       b.addEventListener('click', () => {
         // 灰卡（买不起 / 已拥有 / 誓约禁挡）：走统一回执就结束，不许落到 Engine.buy 那条路
         if (b.dataset.deny) { denyHit(b); return; }
@@ -4921,6 +5044,7 @@
         }
       });
     });
+    }
     renderShopAd(); // 广告槽跟着货架一起重画：买完一件后次数/状态必须是新的
   }
 
@@ -5537,7 +5661,15 @@
     if (!box) return;
     box.querySelector('.rc-emoji').textContent = opt.emoji || CONFIRM_DEFAULT.emoji;
     box.querySelector('.rc-title').textContent = opt.title || CONFIRM_DEFAULT.title;
-    box.querySelector('.rc-text').innerHTML = opt.text || CONFIRM_DEFAULT.text;
+    const html = opt.text || CONFIRM_DEFAULT.text;
+    const txtEl = box.querySelector('.rc-text');
+    // 两份写法都是有主的，顺序不能换（2026-12-13）：
+    // 小游戏没有 CSS，它的确认卡是 paintConfirmScreen 按 `textContent` 排版的（main-entry.js），
+    // 而 H5 这边要 `<br>` 换行——只写 innerHTML 时 shim 的 textContent 恒为空 ⇒ 小程序读到的是
+    // 默认的那句「放弃当前进度，从立誓重新开始」。于是先给纯文本（清子树），再用 innerHTML 覆盖成
+    // 带换行的版本：H5 显示后者，shim 留前者。
+    txtEl.textContent = String(html).replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]*>/g, '');
+    txtEl.innerHTML = html;
     $('resetConfirm').textContent = opt.ok || CONFIRM_DEFAULT.ok;
     confirmCb = opt.cb || null;
     box.classList.add('show');
@@ -6324,6 +6456,26 @@
       case 'battle':
         resolveBattle(dx, dy);
         return;
+      // 塔门（矮塔第 1 层的 `n`）：踩上去＝退出这座塔，而退出会让 `enterTower` 重建整座塔
+      // ——属性回塔起点、地图/钥匙/金币/拾取全部复原。这一格和下楼楼梯画的是同一张 ▼，
+      // 玩家从第 2 层走回门厅时分不出来，一步误触就烧掉一整座塔（2026-12-13 用户报障）。
+      // 引擎（tryMove）已经不再当场退塔，这里问一句；点头才走 throughTowerDoor，取消＝原地不动。
+      case 'towerDoor': {
+        const tw = D.towerOf(s.floor);
+        const nm = tw ? tw.name : '这座塔';
+        Sound.play('choose');
+        askConfirm({
+          emoji: '🚪',
+          title: `走出「${nm}」？`,
+          text: `再进来时，这座塔从门厅重来：怪、钥匙、塔里捡到的一概归位。<br>塔外的进度（印记、赏金、别的塔）不受影响。`,
+          ok: '走出这座塔',
+          cb: () => {
+            const r = Engine.throughTowerDoor(dx, dy);
+            if (r && r.type === 'floor') handleFloorEvent(r);
+          },
+        });
+        return;
+      }
       case 'locked': {
         Sound.play('lock');
         Renderer.flashTile(s.x + dx, s.y + dy, 'rgba(255,255,255,0.25)', 200);
@@ -8041,6 +8193,13 @@
     $('btnContinue').addEventListener('click', continueGame);
     $('btnDaily').addEventListener('click', enterDaily);
 
+    // 首次手势预热音频（2026-12-13）：每次只建一次，见 Sound.prime 的来由。
+    // 三个入口都挂，任一下先到就先建；重复调用在 prime() 里直接返回。
+    const primeAudioOnce = () => { try { Sound.prime(); } catch (e) {} };
+    ['pointerdown', 'keydown', 'touchstart'].forEach((ev) => {
+      try { document.addEventListener(ev, primeAudioOnce, { once: true, passive: true }); } catch (e) {}
+    });
+
     // 开发用：index.html#demo=楼层,x,y[,种子] 直接进游戏（不播序章）
     // 带第 4 段种子＝可复现布局（截图套件要看「第 2–3 层换位后的样子」，不能每次随机）
     // 只认本地预览（js/devgate.js）：上线域名上这个 hash 不再能把人一步送到任意楼层。
@@ -8114,6 +8273,14 @@
     let frameAt = performance.now();
     let dayTick = 0;
     window.__tmRenderErrors = [];
+    // 画布字模暖机只排一次（2026-12-13，见 Renderer.warmText 的来由）：
+    // 首杀的卡顿里有一半是「第一次画 emoji 现建字模」，把它挪到开局读卡的空档里。
+    let warmTextScheduled = false;
+    function scheduleWarmText() {
+      if (warmTextScheduled || !Renderer.warmText) return;
+      warmTextScheduled = true;
+      setTimeout(() => { try { Renderer.warmText(); } catch (e) {} }, 1200);
+    }
     function loop() {
       try {
         const s = Engine.state();
@@ -8133,6 +8300,9 @@
         // 遮罩完全盖住画布时不重绘：省电，也避免后台空转掉帧
         const force = Renderer.needsDraw && Renderer.needsDraw();
         if (s && !document.hidden && (!covered() || force)) Renderer.drawSafe(s);
+        // 第一次真画出棋盘之后，把画布字模暖起来（见 Renderer.warmText 的来由）。
+        // 延后 1.2 秒：开场卡/楼层卡先就位，空闲片用来暖字比用来掉帧划算。
+        if (s) scheduleWarmText();
       } catch (err) {
         const now = performance.now();
         if (now - lastRenderErrAt > 1000) {
@@ -8154,6 +8324,9 @@
   window.__tm = {
     // 重画一帧（探针用）：无头虚拟时间下 rAF 会停，位图加载完不会自动补帧
     redraw: () => { const st = Engine.state(); if (st) Renderer.drawSafe(st); },
+    // 字模暖机（量具用）：sync 立刻把所有字号画一遍，用来确认「暖过之后首杀不再现建字模」；
+    // 不传则走正常的空闲分片。返回还没暖的字号数。
+    warmText: (o) => (Renderer.warmText ? Renderer.warmText(o) : 0),
     typingInfo: () => (typing ? { key: typing.key, idx: typing.idx, floor: typing.floor, inmap: typing.inmap, bid: typing.sceneBid, lines: typing.lines.length } : null),
     playStory, showEnd, openShop, openCodex, openBoard, openCfg, closeCfg, openTabPanel,
     // 断供预告的三句合成（截图/探针用，2026-12-12 07:0x）：与 `at('main', 14)` 锚点同一份实现。

@@ -73,6 +73,9 @@
   // 看完回调 → 发奖」这条链路。这里放一个明确写着「演示」的假播放器，2 秒倒计时后发奖，
   // 中途关掉则按「没看完」走（与真实广告的回调口径一致）。
   // 接真 SDK 之后，整个 mock 分支连同这段一起删掉即可。
+  // 演示播放器是否正在播：小游戏里假播放器是 DOM 节点（CSS 不生效，画不出来），
+  // 由 main-entry 用这条读数自己在 canvas 上画一行「演示播放中」。真 SDK 下恒 false。
+  let mockPlaying = false;
   function mockPlay(slot, cb) {
     if (!w || !w.document) { cb(true, 'ok'); return; }
     const doc = w.document;
@@ -92,9 +95,11 @@
     let left = 2;
     let done = false;
     let timer = null;
+    mockPlaying = true;
     const finish = (ok) => {
       if (done) return;
       done = true;
+      mockPlaying = false;
       if (timer) clearInterval(timer);
       box.remove();
       cb(ok, ok ? 'ok' : 'closed');
@@ -192,6 +197,8 @@
     },
     provider() { return mock ? 'mock' : provider; },
     demo() { return demoMode; },
+    // 演示播放中（小游戏用它自绘「演示播放中」，因为假播放器是 DOM，canvas 里看不见）
+    mockBusy() { return mockPlaying; },
     // 真广告有没有：与 available() 分开——available() 在演示模式下也是 true，
     // 而设置页那一行要判的是「有没有真 SDK」（有真广告就不该再给演示口）
     realAvailable() { return provider !== 'none'; },
