@@ -1026,6 +1026,10 @@ function paintOverlays() {
     _towerHitboxes = []; _vowHitboxes = [];
     paintGenericOverlay(ctx, w, h, cur);
   }
+  // 演示广告的播放态：假播放器是 DOM 节点（canvas 里看不见），画在**浮层之上**——
+  // 五个卡点全在浮层里触发，画在棋盘那一层会被浮层整块盖掉（第一版就是这样，
+  // 玩家只看到「点了没反应、两秒后奖却到账」）。
+  paintAdMock(ctx, cw, chh);
 }
 
 // 中文按字折行（canvas 没有 text-wrap，H5 的 balance 也做不到——这里只保证不超宽）
@@ -3051,6 +3055,36 @@ function paintGameFrame() {
   paintWalkStop(realCtx);
   paintGiveUp(realCtx, _walkBtn.on);
   paintStuckAid(realCtx, _walkBtn.on);
+}
+
+// ---------- 演示广告播放中（2026-12-13）----------
+// 演示模式（设置页那颗开关 / ?adsdemo=1）的假播放器是 DOM 节点：H5 里它是个居中卡片，
+// 但小游戏的 canvas 只画自己画的东西 ⇒ 玩家点了选项以后屏幕上什么都没发生，两秒后奖却到账，
+// 看着像「点了没反应」。这里把那两秒如实画出来（真 SDK 下 Ads.mockBusy() 恒 false，不会出现）。
+function paintAdMock(ctx, w, h) {
+  let on = false;
+  try { const A = g.Ads || (shim.window && shim.window.Ads); on = !!(A && A.mockBusy && A.mockBusy()); } catch (e) { on = false; }
+  if (!on) return;
+  const bw = Math.min(300, w - 40), bh = 92;
+  const x = (w - bw) / 2, y = (h - bh) / 2;
+  ctx.save();
+  ctx.fillStyle = 'rgba(8,10,16,0.94)';
+  _roundRect(ctx, x, y, bw, bh, 12); ctx.fill();
+  ctx.strokeStyle = 'rgba(232,196,106,0.55)';
+  ctx.lineWidth = 1;
+  _roundRect(ctx, x + 0.5, y + 0.5, bw - 1, bh - 1, 12); ctx.stroke();
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#e8c46a';
+  ctx.font = '700 13px sans-serif';
+  ctx.fillText('演 示 广 告', w / 2, y + 26);
+  ctx.fillStyle = 'rgba(205,214,228,0.85)';
+  ctx.font = '12px sans-serif';
+  ctx.fillText('真实广告接入后这里是一段激励视频', w / 2, y + 50);
+  ctx.fillStyle = 'rgba(160,170,186,0.9)';
+  ctx.font = '11px sans-serif';
+  ctx.fillText('演示只看「点按钮 → 播放 → 看完发奖」，2 秒后自动发奖', w / 2, y + 72);
+  ctx.restore();
 }
 
 // ---------- 中断行径（2026-12-11）----------

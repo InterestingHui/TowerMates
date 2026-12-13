@@ -146,6 +146,7 @@ module.exports = [
   "bsName",
   "bsZeal",
   "bsThreat",
+  "bsShield",
   "bsHint",
   "bsPhase",
   "bsPhaseTitle",

@@ -589,6 +589,11 @@
   }
 
   // ---------- 安装 ----------
+  // windowShim.document 的「后填」：上面第 390 行写着 `document: null, // 后填`，
+  // 但这行从来没真的填过 —— 凡是「先拿 window.document 再干活」的代码在小游戏里都静默短路。
+  // 2026-12-13 就是它让广告演示直接发了奖（js/ads.js 的 mockPlay 第一句 `if (!w.document) return`）。
+  windowShim.document = documentShim;
+
   const shim = {
     Elem, registry, ensureElem, buildTree, gameScreen, LAYOUT,
     document: documentShim, window: windowShim,

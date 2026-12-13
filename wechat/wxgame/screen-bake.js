@@ -100,14 +100,34 @@ module.exports = {
   "textIds": []
  },
  "cfgOverlay": {
-  "img": "pkg/ui2/screen-cfgOverlay.jpg",
+  "img": "pkg/ui2/screen-cfgOverlay.png",
   "w": 390,
   "h": 844,
   "rects": [
    {
-    "id": "cfgFx",
+    "id": "cfgAdsDemo",
     "x": 37,
     "y": 85,
+    "w": 316,
+    "h": 38,
+    "tag": "BUTTON",
+    "cls": "cfg-row",
+    "text": "广告位演示"
+   },
+   {
+    "id": "cfgAdsDemoVal",
+    "x": 329,
+    "y": 96,
+    "w": 12,
+    "h": 16,
+    "tag": "B",
+    "cls": "off",
+    "text": "关"
+   },
+   {
+    "id": "cfgFx",
+    "x": 37,
+    "y": 128,
     "w": 316,
     "h": 38,
     "tag": "BUTTON",
@@ -117,7 +137,7 @@ module.exports = {
    {
     "id": "cfgFxVal",
     "x": 317,
-    "y": 96,
+    "y": 139,
     "w": 24,
     "h": 16,
     "tag": "B",
@@ -127,7 +147,7 @@ module.exports = {
    {
     "id": "cfgSfx",
     "x": 37,
-    "y": 128,
+    "y": 171,
     "w": 316,
     "h": 38,
     "tag": "BUTTON",
@@ -137,7 +157,7 @@ module.exports = {
    {
     "id": "cfgSfxVal",
     "x": 329,
-    "y": 139,
+    "y": 182,
     "w": 12,
     "h": 16,
     "tag": "B",
@@ -147,7 +167,7 @@ module.exports = {
    {
     "id": "cfgMusic",
     "x": 37,
-    "y": 171,
+    "y": 214,
     "w": 316,
     "h": 38,
     "tag": "BUTTON",
@@ -157,7 +177,7 @@ module.exports = {
    {
     "id": "cfgMusicVal",
     "x": 329,
-    "y": 182,
+    "y": 225,
     "w": 12,
     "h": 16,
     "tag": "B",
@@ -167,7 +187,7 @@ module.exports = {
    {
     "id": "cfgVib",
     "x": 37,
-    "y": 214,
+    "y": 257,
     "w": 316,
     "h": 38,
     "tag": "BUTTON",
@@ -177,7 +197,7 @@ module.exports = {
    {
     "id": "cfgVibVal",
     "x": 329,
-    "y": 225,
+    "y": 268,
     "w": 12,
     "h": 16,
     "tag": "B",
@@ -187,7 +207,7 @@ module.exports = {
    {
     "id": "cfgCritters",
     "x": 37,
-    "y": 257,
+    "y": 300,
     "w": 316,
     "h": 38,
     "tag": "BUTTON",
@@ -197,7 +217,7 @@ module.exports = {
    {
     "id": "cfgCrittersVal",
     "x": 329,
-    "y": 268,
+    "y": 311,
     "w": 12,
     "h": 16,
     "tag": "B",
@@ -207,7 +227,7 @@ module.exports = {
    {
     "id": "cfgFast",
     "x": 37,
-    "y": 300,
+    "y": 343,
     "w": 316,
     "h": 38,
     "tag": "BUTTON",
@@ -217,7 +237,7 @@ module.exports = {
    {
     "id": "cfgFastVal",
     "x": 329,
-    "y": 311,
+    "y": 354,
     "w": 12,
     "h": 16,
     "tag": "B",
@@ -227,7 +247,7 @@ module.exports = {
    {
     "id": "cfgChain",
     "x": 37,
-    "y": 343,
+    "y": 386,
     "w": 316,
     "h": 38,
     "tag": "BUTTON",
@@ -237,7 +257,7 @@ module.exports = {
    {
     "id": "cfgChainVal",
     "x": 245,
-    "y": 354,
+    "y": 397,
     "w": 96,
     "h": 16,
     "tag": "B",
@@ -247,7 +267,7 @@ module.exports = {
    {
     "id": "cfgBattleSpeed",
     "x": 37,
-    "y": 386,
+    "y": 429,
     "w": 316,
     "h": 38,
     "tag": "BUTTON",
@@ -257,7 +277,7 @@ module.exports = {
    {
     "id": "cfgBattleSpeedVal",
     "x": 317,
-    "y": 397,
+    "y": 440,
     "w": 24,
     "h": 16,
     "tag": "B",
@@ -267,7 +287,7 @@ module.exports = {
    {
     "id": "cfgFullRounds",
     "x": 37,
-    "y": 429,
+    "y": 472,
     "w": 316,
     "h": 38,
     "tag": "BUTTON",
@@ -277,7 +297,7 @@ module.exports = {
    {
     "id": "cfgFullRoundsVal",
     "x": 329,
-    "y": 440,
+    "y": 483,
     "w": 12,
     "h": 16,
     "tag": "B",
@@ -287,7 +307,7 @@ module.exports = {
    {
     "id": "cfgHintSpeed",
     "x": 37,
-    "y": 472,
+    "y": 515,
     "w": 316,
     "h": 38,
     "tag": "BUTTON",
@@ -297,7 +317,7 @@ module.exports = {
    {
     "id": "cfgHintSpeedVal",
     "x": 317,
-    "y": 483,
+    "y": 526,
     "w": 24,
     "h": 16,
     "tag": "B",
@@ -307,7 +327,7 @@ module.exports = {
    {
     "id": "cfgHintBook",
     "x": 37,
-    "y": 515,
+    "y": 558,
     "w": 316,
     "h": 38,
     "tag": "BUTTON",
@@ -317,17 +337,17 @@ module.exports = {
    {
     "id": "cfgHintBookVal",
     "x": 275,
-    "y": 526,
+    "y": 569,
     "w": 66,
     "h": 16,
     "tag": "B",
     "cls": "",
-    "text": "全部 19 条 ›"
+    "text": "全部 21 条 ›"
    },
    {
     "id": "cfgStory",
     "x": 37,
-    "y": 558,
+    "y": 601,
     "w": 316,
     "h": 38,
     "tag": "BUTTON",
@@ -337,7 +357,7 @@ module.exports = {
    {
     "id": "cfgDev",
     "x": 37,
-    "y": 601,
+    "y": 644,
     "w": 316,
     "h": 38,
     "tag": "BUTTON",
@@ -347,7 +367,7 @@ module.exports = {
    {
     "id": "cfgCollection",
     "x": 37,
-    "y": 644,
+    "y": 687,
     "w": 316,
     "h": 38,
     "tag": "BUTTON",
@@ -357,7 +377,7 @@ module.exports = {
    {
     "id": "cfgCollectionVal",
     "x": 210,
-    "y": 655,
+    "y": 698,
     "w": 131,
     "h": 16,
     "tag": "B",
@@ -367,7 +387,7 @@ module.exports = {
    {
     "id": "cfgUpdate",
     "x": 37,
-    "y": 687,
+    "y": 730,
     "w": 316,
     "h": 38,
     "tag": "BUTTON",
@@ -376,18 +396,18 @@ module.exports = {
    },
    {
     "id": "cfgUpdateVal",
-    "x": 236,
-    "y": 698,
-    "w": 105,
+    "x": 238,
+    "y": 741,
+    "w": 103,
     "h": 16,
     "tag": "B",
     "cls": "",
-    "text": "已是最新 · b777a4"
+    "text": "已是最新 · 59beca"
    },
    {
     "id": "cfgRelics",
     "x": 37,
-    "y": 757,
+    "y": 800,
     "w": 316,
     "h": 236,
     "tag": "DIV",
@@ -397,9 +417,9 @@ module.exports = {
    {
     "id": "howtoText",
     "x": 37,
-    "y": 1025,
+    "y": 1068,
     "w": 316,
-    "h": 612,
+    "h": 632,
     "tag": "P",
     "cls": "",
     "text": "点远处自动寻路，触屏上在地图上滑一下走一格、连续"
@@ -417,7 +437,7 @@ module.exports = {
    {
     "id": "cfgClearSave",
     "x": 37,
-    "y": 1710,
+    "y": 1774,
     "w": 316,
     "h": 40,
     "tag": "BUTTON",
@@ -427,7 +447,7 @@ module.exports = {
    {
     "id": "cfgWipe",
     "x": 37,
-    "y": 1758,
+    "y": 1822,
     "w": 316,
     "h": 40,
     "tag": "BUTTON",
@@ -437,16 +457,17 @@ module.exports = {
    {
     "id": "buildTag",
     "x": 37,
-    "y": 1808,
+    "y": 1872,
     "w": 316,
     "h": 14,
     "tag": "DIV",
     "cls": "build-tag",
-    "text": "build b777a438b7 · 四塔 46"
+    "text": "build 59beca2f2f · 四塔 46"
    }
   ],
   "forced": false,
   "textIds": [
+   "cfgAdsDemoVal",
    "cfgFxVal",
    "cfgSfxVal",
    "cfgMusicVal",

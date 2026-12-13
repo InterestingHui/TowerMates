@@ -2121,7 +2121,12 @@ html.fx-low .bd-shot { animation: sceneIn var(--scene-in) ease-out both; }
   background-image: var(--bg);
   background-size: cover;
   background-position: center;
-  filter: blur(5px) saturate(0.85) brightness(0.9);
+  /* 不用 blur()（2026-12-13）：这一层是**每次开战**都要合成一次的全屏背景，
+     而 WebView 上 filter: blur(5px) 是慢在软件光栅里的——和本文件第 109 行那条
+     「手机 blur 是性能杀手」是同一个理由，只是这处漏了。用户报「打死第一只怪卡几秒」。
+     现在柔化交给源头：快照在 render.js 里先缩到 1/4 再放大回来，本身就是一层柔化，
+     视觉上等价于 blur(5px)，而合成不再需要滤镜通道。亮度/饱和度也一并去掉——
+     它本来只留 20% 不透明度，这两项在画面上读不出差别。 */
   opacity: 0.2;
   transform: scale(1.04);
 }
@@ -2196,6 +2201,41 @@ html.fx-low .bd-shot { animation: sceneIn var(--scene-in) ease-out both; }
 }
 .bs-threat b { color: var(--text); font-weight: 700; }
 .bs-threat[hidden] { display: none; }
+/* 盾账（2026-12-13 用户「格挡没有实感」）：这一场有谁在挡、各减几成、从几压到几。
+   它是**读数**不是按钮（与威胁读数同一档），默认 hidden——没有盾的战斗一块都不出现。
+   冷蓝是「盾」的家族色（与挨打飘字的 #9fd8ff 同一个），金是面板的主色，两色分得清「谁在减伤」。 */
+.bs-shield {
+  margin-top: 5px;
+  padding: 5px 9px 4px;
+  border: 1px solid rgba(159, 216, 255, 0.26);
+  border-radius: 9px;
+  background: linear-gradient(180deg, rgba(70, 128, 182, 0.18), rgba(26, 44, 68, 0.2));
+  text-align: center;
+  font-size: var(--fs-tag);
+  line-height: 1.6;
+  color: #a8cdee;
+  letter-spacing: 0.2px;
+  animation: shieldIn 0.34s ease-out;
+}
+.bs-shield b { display: block; color: #e2f2ff; font-weight: 700; text-shadow: 0 0 12px rgba(120, 190, 255, 0.45); }
+.bs-shield span { font-variant-numeric: tabular-nums; color: #93bfe0; }
+.bs-shield[hidden] { display: none; }
+@keyframes shieldIn { from { opacity: 0; transform: translateY(-4px) scale(0.97); } }
+/* 挨打那一下盾牌弹起：H5 端专用（小游戏由 bs-shield 那一行字承担），
+   落在 .bs-numbers 里所以不吃面板布局。 */
+.bs-shieldpop {
+  position: absolute;
+  font-size: 30px;
+  transform: translate(-50%, -50%);
+  animation: shieldPop 0.54s ease-out forwards;
+  filter: drop-shadow(0 0 14px rgba(120, 190, 255, 0.85));
+  pointer-events: none;
+}
+@keyframes shieldPop {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.55) rotate(-10deg); }
+  32% { opacity: 1; transform: translate(-50%, -64%) scale(1.22) rotate(4deg); }
+  100% { opacity: 0; transform: translate(-50%, -86%) scale(1) rotate(0deg); }
+}
 /* 首遇特性：规则念在面板里（原来只用 log 投到被战斗遮罩盖住的日志底缘）。
    折在名字那一块里，不新增一块——战斗面板块数已到顶（首章 5 块、第 5 层 8 块，
    regress 的「首章预算 / 缠斗预算」两条断言盯着），加一块当场红。 */

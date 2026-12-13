@@ -139,6 +139,12 @@ module.exports = {
   },
   {
    "k": "text",
+   "id": "towerBounty",
+   "t": "",
+   "cls": "tower-bounty"
+  },
+  {
+   "k": "text",
    "id": "towerHint",
    "t": "点一座塔进去 · 每座塔从第 1 层重新开始",
    "cls": "tower-hint"
@@ -274,6 +280,12 @@ module.exports = {
   },
   {
    "k": "text",
+   "id": "boardSelf",
+   "t": "",
+   "cls": "bd-self"
+  },
+  {
+   "k": "text",
    "id": "myNameRow",
    "t": "落款",
    "cls": "code-row"
@@ -283,6 +295,12 @@ module.exports = {
    "id": "myName",
    "t": "",
    "cls": "code-input"
+  },
+  {
+   "k": "text",
+   "id": "myCodeLabel",
+   "t": "我的挑战码",
+   "cls": "code-label"
   },
   {
    "k": "text",
@@ -410,6 +428,12 @@ module.exports = {
   },
   {
    "k": "text",
+   "id": "bsShield",
+   "t": "",
+   "cls": "bs-shield"
+  },
+  {
+   "k": "text",
    "id": "bsHint",
    "t": "自动战斗中 · 点击跳过",
    "cls": "bs-hint"
@@ -468,6 +492,18 @@ module.exports = {
   }
  ],
  "cfgOverlay": [
+  {
+   "k": "btn",
+   "id": "cfgAdsDemo",
+   "t": "广告位演示 关",
+   "cls": "cfg-row"
+  },
+  {
+   "k": "text",
+   "id": "cfgAdsDemoVal",
+   "t": "关",
+   "cls": ""
+  },
   {
    "k": "btn",
    "id": "cfgFx",
@@ -737,6 +773,26 @@ module.exports = {
    "cls": "btn primary"
   }
  ],
+ "adAidOverlay": [
+  {
+   "k": "text",
+   "id": "adAidLede",
+   "t": "看一段视频，换一样东西。借来的东西只在这一层管用。",
+   "cls": "ad-aid-lede"
+  },
+  {
+   "k": "text",
+   "id": "adAidOpts",
+   "t": "",
+   "cls": "ad-aid-opts"
+  },
+  {
+   "k": "btn",
+   "id": "adAidClose",
+   "t": "算了，我自己想办法",
+   "cls": "btn ghost"
+  }
+ ],
  "resetConfirmOverlay": [
   {
    "k": "btn",
@@ -873,7 +929,7 @@ module.exports = {
   {
    "k": "btn",
    "id": "heartTake",
-   "t": "💗 带走 生命 +3 塔里从此没有心跳",
+   "t": "💗 带走 生命 +3 塔里从此没有心跳 点它 ",
    "cls": "choice-card take"
   },
   {

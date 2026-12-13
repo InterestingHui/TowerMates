@@ -618,6 +618,24 @@
       if (!Settings.sfx && !Settings.music) return null;
       return ctxOnly();
     }
+    // 首次手势预热音频（见导出处的来由）：建上下文 + 播一个 1 帧的静音 buffer。
+    // 只做一次；开关全关时不做（不该为不用的东西建上下文）。
+    let primed = false;
+    function prime() {
+      if (primed) return false;
+      if (!Settings.sfx && !Settings.music) return false;
+      primed = true;
+      try {
+        const c = ctxOnly();
+        if (!c) return false;
+        const buf = c.createBuffer(1, 1, c.sampleRate || 44100);
+        const src = c.createBufferSource();
+        src.buffer = buf;
+        src.connect(c.destination);
+        src.start(0);
+        return true;
+      } catch (e) { return false; }
+    }
     // tanh 软限幅曲线：±1 之内近似线性，超过就压平。音乐与音效两条总线共用同一套，
     // 免得两边「削波」的判定各不相同。
     function softCurve(k) {
@@ -996,6 +1014,11 @@
       // 玩家路径不会调用它（无 UI 入口）。
       reset() { stopTune(); stopMusic(); bus = null; actx = null; },
       startMusic, stopMusic, setPad, setMotif, stopMotif, duck,
+      // 首次手势里把 AudioContext 建起来（2026-12-13）：
+      // 它原来是在**第一次 play** 时建的，而第一次 play 正好是「第一只怪倒下」那一拍
+      // （startMusic 只在 Boss 层跑）。手机上建上下文 + 起动第一个音源是 100ms 量级，
+      // 落在战斗帧上就是可感知的停顿。这里借玩家第一次点屏幕把它先建好，播一个静音 buffer。
+      prime,
     };
   })();
 
@@ -1089,7 +1112,7 @@
     bsHeroHp: $('bsHeroHp'), bsFoeHp: $('bsFoeHp'),
     bsName: $('bsName'), bsRounds: $('bsRounds'), bsNumbers: $('bsNumbers'),
     bsPhase: $('bsPhase'), bsPhaseTitle: $('bsPhaseTitle'), bsPhaseText: $('bsPhaseText'),
-    bsThreat: $('bsThreat'), bsHint: $('bsHint'), blockPip: $('blockPip'), compassPip: $('compassPip'), scopePip: $('scopePip'), zealPip: $('zealPip'), finalPip: $('finalPip'),
+    bsThreat: $('bsThreat'), bsShield: $('bsShield'), bsHint: $('bsHint'), blockPip: $('blockPip'), compassPip: $('compassPip'), scopePip: $('scopePip'), zealPip: $('zealPip'), finalPip: $('finalPip'),
     bsPanel: document.querySelector('.bs-panel'),
     guide: $('guide'),
     stuckBar: $('stuckBar'), stuckText: $('stuckText'), sbAdBtn: $('sbAdBtn'),
@@ -3276,6 +3299,8 @@
     let heroHp = s.hp;
     let foeHp = foeMax;
     let skipped = false;
+    // 盾弹起只演一次（第一记挨打）：见 dmgNum 的 shieldPop 参数
+    let shieldPopped = false;
     // 演出链是否已把控制权交回结算。兜底靠它区分「还没打」与「已经打完」——
     // 已打完还抛错只该记一笔，不能把这一战重新算成「没打」。
     let sceneDone = false;
@@ -3367,6 +3392,19 @@
       if (z < 1) zealEl.textContent = `🗡️ 战意 −${Math.round((1 - z) * 100)}% · 已击败 ${Engine.state().flags.killCount || 0} 只`;
     }
 
+    // 盾账（2026-12-13 用户「格挡没有实感」）：这一场有谁在替你挡、各减几成、从几压到几。
+    // 数字取引擎 `fightPlan().detail.muls`——扣血那一趟顺手记的 from/to，main 不重算，
+    // 所以这行链尾与结算真扣的血必然同一个数（「我算得出、它真按这个数扣」就是实感的全部）。
+    // 没有盾就 hidden：大多数战斗这一块根本不出现，不占屏。
+    const shield = View.shieldLedger(info.dmgUsed && info.dmgUsed.detail);
+    if (el.bsShield) {
+      el.bsShield.hidden = !shield;
+      if (shield) {
+        el.bsShield.innerHTML = shield.html;
+        el.bsShield.title = shield.title || '';
+      }
+    }
+
     // 本层威胁读数（第 6 层起）：还剩几只、最贵的那只白打要掉多少血。
     // 「先打谁、要不要绕过去」是在战斗外决定的——这一行把它从心里的估数变成屏幕上的数。
     // 只有一行字、不加按钮，数字取引擎同源（与面板上的「承伤 −N」同一个口径）。
@@ -3419,8 +3457,19 @@
       el.bsHeroHp.textContent = Math.max(0, Math.round(heroHp));
       el.bsFoeHp.textContent = Math.max(0, Math.round(foeHp));
     }
-    function dmgNum(anchor, text, color) {
+    function dmgNum(anchor, text, color, shieldPop) {
       const r = anchor.getBoundingClientRect();
+      // 盾弹起：只在这一场的第一记挨打时出现（每一刀都弹会把「盾」演成噪声，
+      // 而第一记才是「盾先替你接了这一下」的那一拍）。
+      if (shieldPop) {
+        const p = document.createElement('div');
+        p.className = 'bs-shieldpop';
+        p.textContent = '🛡';
+        p.style.left = r.left + r.width / 2 + 'px';
+        p.style.top = r.top + r.height * 0.42 + 'px';
+        el.bsNumbers.appendChild(p);
+        setTimeout(() => p.remove(), 560 * speed);
+      }
       const d = document.createElement('div');
       d.className = 'bs-dmg';
       d.textContent = text;
@@ -3498,7 +3547,11 @@
           heroDamageLeft -= take;
           heroHp = Math.max(0, heroHp - take);
           bars();
-          if (take > 0) dmgNum(el.bsHero, '-' + take, (blockOn || guardOn || spreadActive) ? '#9fd8ff' : '#ff8f8f');
+          // 有盾的那一场：第一记挨打先让盾弹一下，数字也换成盾的冷蓝——
+          // 「这一下是盾接的」得先在眼睛上立住，数字小一点才读得出意义（2026-12-13）。
+          const shielded = blockOn || guardOn || spreadActive;
+          if (take > 0) dmgNum(el.bsHero, '-' + take, shielded ? '#9fd8ff' : '#ff8f8f', shielded && !shieldPopped);
+          if (shielded) shieldPopped = true;
           el.bsHero.classList.add('hit');
           vibrate(12);
           await wait(95);
@@ -4134,11 +4187,15 @@
     });
   }
 
-  // ---------- 广告演示条（?adsdemo=1） ----------
-  // 验收用的「这是假的」标记：放一条细带在屏幕底部，四个卡点在演示模式下还会多一个「演示」角标。
+  // ---------- 广告演示条（?adsdemo=1 / 设置页「广告位演示」） ----------
+  // 验收用的「这是假的」标记：放一条细带在屏幕底部，五个卡点在演示模式下还会多一个「演示」角标。
   // 验收最容易卡住的是「今日次数用完了 → 按钮不见了、以为坏了」，所以带一个当场重置额度的出口。
-  function mountAdDemo() {
-    if (!window.Ads || typeof Ads.demo !== 'function' || !Ads.demo()) return;
+  // force=true：从设置页刚打开演示模式，此时 Ads.demo() 已是 true，但这条带子还没挂。
+  function mountAdDemo(force) {
+    if (!window.Ads || typeof Ads.demo !== 'function') return;
+    if (!force && !Ads.demo()) return;
+    // 已挂过就不重复挂：设置页反复点开关会叠出好几条演示带
+    if (document.querySelector('.ad-demo-bar')) return;
     document.body.classList.add('ad-demo');
     const bar = document.createElement('div');
     bar.className = 'ad-demo-bar';
@@ -4148,8 +4205,17 @@
     const reset = bar.querySelector('#adDemoReset');
     if (reset) reset.addEventListener('click', () => {
       Ads.resetQuota();
-      warn('演示：今日额度已重置，四个卡点都回来了。', null, 'info');
+      warn('演示：今日额度已重置，五个卡点都回来了。', null, 'info');
     });
+  }
+
+  // 关掉演示：带子、角标、还没关的假播放器一起收（否则关了开关，屏幕上还挂着「演示广告」）
+  function unmountAdDemo() {
+    document.body.classList.remove('ad-demo');
+    const bar = document.querySelector('.ad-demo-bar');
+    if (bar) bar.remove();
+    const fake = document.getElementById('adFake');
+    if (fake) fake.remove();
   }
 
   // ---------- 章末回响：击败章末锁匠 → 锁环三选一 ----------
@@ -4664,7 +4730,7 @@
     // 层号兜 0：`stallFloorInTower` 在「本塔没有卖这件货的秤」时给 0，别让 HUD 说出「第 0 层」。
     const tb = stallFloorInTower(s.floor, 'tactic');
     const stall = !brief && tb && D.towerOf(s.floor).main
-      ? `：有战备罗盘（第 ${tb} 层摊上卖）时撞怪会自动用` : '';
+      ? `：有战备罗盘（第 ${tb} 层商店卖）时撞怪会自动用` : '';
     return `本层还剩 ${left} 次格挡${stall}，承伤降到 ${pct}%${s.flags.hasBlock2 ? ' · 卸伤三成化为经验' : ''}`;
   }
   // 货价只从 `D.shop` 一处取（涨价阶梯在 engine，这里只说标价，别抄第二个数字）
@@ -4683,9 +4749,9 @@
       // （2026-12-12 同族病）：这时说「第 N 层的摊上有」等于叫他去一个现在到不了的地方。
       const fi = (D.towerOf(floor).floors || [])[b.floor - 1];
       if (fi == null || !stallReachableAt(fi)) {
-        return `卖半部盾谱的那台摊在第 ${b.floor} 层${price}——现在还隔着路，走不过去`;
+        return `卖半部盾谱的商店在第 ${b.floor} 层${price}——现在还隔着路，走不过去`;
       }
-      return `${here ? '这一层' : `第 ${b.floor} 层`}的摊上有半部盾谱${price}`;
+      return `${here ? '这一层' : `第 ${b.floor} 层`}的商店里有半部盾谱${price}`;
     }
     return '';
   }
@@ -4703,7 +4769,7 @@
   function blockCompassText(floor) {
     if (!D.towerOf(floor).main) return '这座塔里没有罗盘，也没有第二本盾谱——省着用';
     const b2 = blockbook2Where();
-    return `想让它自动开，摊上有**战备罗盘**（第 ${stallFloorInTower(floor, 'tactic')} 层，${shopPriceOf('tactic')} 金）${b2 ? `；后半部盾谱在${b2}` : ''}`;
+    return `想让它自动开，商店里有**战备罗盘**（第 ${stallFloorInTower(floor, 'tactic')} 层，${shopPriceOf('tactic')} 金）${b2 ? `；后半部盾谱在${b2}` : ''}`;
   }
   function openShop() {
     shopOpen = true;
@@ -4856,7 +4922,7 @@
             const hasTacticHere = Engine.shopStock().some((x) => x.id === 'tactic');
             warn(hasTacticHere
               ? `**格挡已学会**：每层一次。这台秤上就有**战备罗盘**（${shopPriceOf('tactic')} 金）——买了撞怪就自动挡。`
-              : `**格挡已学会**：每层一次。别的摊上摆着**战备罗盘**（${shopPriceOf('tactic')} 金）——买了撞怪就自动挡。`, null, 'info');
+              : `**格挡已学会**：每层一次。别的商店里有**战备罗盘**（${shopPriceOf('tactic')} 金）——买了撞怪就自动挡。`, null, 'info');
           }
           if (res.item.heartShard) {
             Renderer.ring(before.x, before.y, 'rgba(255,180,200,0.9)', TN() * 2.6, 620);
@@ -6845,6 +6911,8 @@
           unmountAdDemo();
           warn('演示广告已关闭，卡点按钮恢复隐藏。', 4000, 'info');
         }
+        // 卡关条那一格是常驻在屏上的：开关一变就要立刻重算（否则要在下一只怪才更新）
+        renderStuckAd();
         refreshCfg();
       });
     }
@@ -7152,6 +7220,20 @@
     $('cfgHintSpeedVal').textContent = HINT_SPEED_NAME[Settings.hintSpeed];
     $('cfgHintBookVal').textContent = `全部 ${Object.keys(S.hints || {}).length + Object.keys(S.keyHints || {}).length} 条 ›`;
     $('cfgCollectionVal').textContent = collectionText() + ' ›';
+    // 广告位演示（2026-12-13）：只有「没接真广告」时才露这一行——配了 adUnitId 它自己消失。
+    const adDemoRow = $('cfgAdsDemo');
+    if (adDemoRow) {
+      const show = !!(window.Ads && typeof Ads.realAvailable === 'function' && !Ads.realAvailable());
+      adDemoRow.hidden = !show;
+      const v = $('cfgAdsDemoVal');
+      if (v) {
+        const on = !!(window.Ads && Ads.demoOn && Ads.demoOn());
+        // 与其余行同一个口径：只报状态（整行本来就点得到）。原先写「关 · 点一下开」，
+        // 一行两段话在 320 档会把右侧挤出去，而「点一下」这件事每个玩家都懂。
+        v.textContent = on ? '演示中' : '关';
+        v.className = on ? '' : 'off';
+      }
+    }
     const s = Engine.state();
     $('cfgRelics').innerHTML = RELIC_ORDER.map((id) => {
       const r = D.relics[id];
@@ -7989,6 +8071,13 @@
     $('btnContinue').addEventListener('click', continueGame);
     $('btnDaily').addEventListener('click', enterDaily);
 
+    // 首次手势预热音频（2026-12-13）：每次只建一次，见 Sound.prime 的来由。
+    // 三个入口都挂，任一下先到就先建；重复调用在 prime() 里直接返回。
+    const primeAudioOnce = () => { try { Sound.prime(); } catch (e) {} };
+    ['pointerdown', 'keydown', 'touchstart'].forEach((ev) => {
+      try { document.addEventListener(ev, primeAudioOnce, { once: true, passive: true }); } catch (e) {}
+    });
+
     // 开发用：index.html#demo=楼层,x,y[,种子] 直接进游戏（不播序章）
     // 带第 4 段种子＝可复现布局（截图套件要看「第 2–3 层换位后的样子」，不能每次随机）
     // 只认本地预览（js/devgate.js）：上线域名上这个 hash 不再能把人一步送到任意楼层。
@@ -8062,6 +8151,14 @@
     let frameAt = performance.now();
     let dayTick = 0;
     window.__tmRenderErrors = [];
+    // 画布字模暖机只排一次（2026-12-13，见 Renderer.warmText 的来由）：
+    // 首杀的卡顿里有一半是「第一次画 emoji 现建字模」，把它挪到开局读卡的空档里。
+    let warmTextScheduled = false;
+    function scheduleWarmText() {
+      if (warmTextScheduled || !Renderer.warmText) return;
+      warmTextScheduled = true;
+      setTimeout(() => { try { Renderer.warmText(); } catch (e) {} }, 1200);
+    }
     function loop() {
       try {
         const s = Engine.state();
@@ -8081,6 +8178,9 @@
         // 遮罩完全盖住画布时不重绘：省电，也避免后台空转掉帧
         const force = Renderer.needsDraw && Renderer.needsDraw();
         if (s && !document.hidden && (!covered() || force)) Renderer.drawSafe(s);
+        // 第一次真画出棋盘之后，把画布字模暖起来（见 Renderer.warmText 的来由）。
+        // 延后 1.2 秒：开场卡/楼层卡先就位，空闲片用来暖字比用来掉帧划算。
+        if (s) scheduleWarmText();
       } catch (err) {
         const now = performance.now();
         if (now - lastRenderErrAt > 1000) {
@@ -8102,6 +8202,9 @@
   window.__tm = {
     // 重画一帧（探针用）：无头虚拟时间下 rAF 会停，位图加载完不会自动补帧
     redraw: () => { const st = Engine.state(); if (st) Renderer.drawSafe(st); },
+    // 字模暖机（量具用）：sync 立刻把所有字号画一遍，用来确认「暖过之后首杀不再现建字模」；
+    // 不传则走正常的空闲分片。返回还没暖的字号数。
+    warmText: (o) => (Renderer.warmText ? Renderer.warmText(o) : 0),
     typingInfo: () => (typing ? { key: typing.key, idx: typing.idx, floor: typing.floor, inmap: typing.inmap, bid: typing.sceneBid, lines: typing.lines.length } : null),
     playStory, showEnd, openShop, openCodex, openBoard, openCfg, closeCfg, openTabPanel,
     // 断供预告的三句合成（截图/探针用，2026-12-12 07:0x）：与 `at('main', 14)` 锚点同一份实现。
@@ -8167,6 +8270,8 @@
     openAltar, chooseAltar, adOfferSupply: renderShopAd, adOfferReroll: renderAltarAd,
     // 借一把力（aid）：探针要能读「此刻有哪几样可借」并按玩家路径走一遍（打开 → 领 → 关）
     aidOffers: () => aidOffers(), openAidSheet, closeAidSheet, renderStuckAd,
+    // 演示模式（?adsdemo=1 / 设置页那颗）：量具要能挂/摘那条演示带，别让它自己再造一份
+    mountAdDemo, unmountAdDemo,
     // 小游戏画布上的选项没有 DOM 派发这条路（shim 的节点与监听器不是同一批）：
     // 按 data-aid 找到那颗按钮，点它——走的仍是玩家点按钮的同一条路。
     pickAid: (id) => {
