@@ -386,7 +386,10 @@ Object.keys(D.relics).forEach((id) => {
     if (!p.wall) err(`${t.name} 的 paint 缺墙材质`);
     if (!Array.isArray(p.floor) || p.floor.length !== 2) err(`${t.name} 的地砖要两种颜色`);
     if (!Array.isArray(p.lamp) || p.lamp.length !== 3) err(`${t.name} 的火光色要是 [r,g,b]`);
-    if (!p.motif) err(`${t.name} 缺地纹 motif`);
+    if (!p.motif) err(`${t.name} 缺地纹 motif（不要就写 'none'，明确表示这层不刻）`);
+    // 'none' 是显式弃用（锈塔 2026-12-13：地板散点被读成污渍），但别把 motifColor 留在配置里
+    // ——留一份没人读的颜色，下次改地纹的人会以为「有颜色就说明画了东西」。
+    if (p.motif === 'none' && p.motifColor) err(`${t.name} 的 motif 是 none，却还留着 motifColor`);
     if (!p.overlay) err(`${t.name} 缺常驻氛围色`);
   });
   const sig = nonMain.map((t) => JSON.stringify(t.paint || null));
