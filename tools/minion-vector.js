@@ -79,9 +79,9 @@ const M = {
     + 'opening wide, six short splayed legs, deep rust pitting, cracks through the shell'],
   '(': ['亡', 'a silent bell-monk, a wide heavy robe of stacked cracked bell segments, no face under the hood, '
     + 'a deep split across the chest bell, two bronze clappers hanging where hands should be'],
-  '<': ['构', 'a heavy iron wheel idol, a squat blocky body with one huge cog wheel embedded in the chest, '
+  '±': ['构', 'a heavy iron wheel idol, a squat blocky body with one huge cog wheel embedded in the chest, '
     + 'a second gear as one shoulder, riveted plates, no legs, cut flat at the base'],
-  '>': ['构', 'a broken spring hound, lean long body, exposed coil spring instead of hind legs, '
+  '§': ['构', 'a broken spring hound, lean long body, exposed coil spring instead of hind legs, '
     + 'one rusted gear socket in the shoulder, bladed tail, head low and thrust forward'],
   i: ['异', 'an iron shaving worm, four twisted metal curls in an S shape, two small pincers, three stub legs'],
   z: ['构', 'a broken gear tooth, wedge shaped, a row of biting notches along the bottom edge'],

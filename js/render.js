@@ -206,17 +206,85 @@
     }
   }
 
-  // 战斗演出的背景：把当前画面缩成一张小图给 CSS 用
-  function snapshot() {
+  // 战斗演出的背景：把当前画面缩成一张小图给 CSS 用。
+  // 2026-12-13（用户报「打死第一只怪卡了几秒」）：这一笔在**每一战**开场都会跑。
+  // 原来是整张画布 toDataURL('image/jpeg')：900² 起步的 GPU 回读 ＋ JPEG 编码 ＋
+  // 十几万字符的 base64 塞进 CSS 变量，再被 CSS 那头 blur(5px) / opacity .2 盖住。
+  // 手机上回读是同步的、按像素算钱，这就是那几秒的来源。
+  // 现在先把画布缩到 1/4 再编码——1/16 的像素、1/16 的字符串、1/16 的贴图上传。
+  // 外观代价为零：它本来就被模糊 5px、只留 20% 不透明度，缩下去肉眼看不出。
+  // 小游戏端（shim 的假元素）没人读这个 CSS 变量，没有 toDataURL 就直接返回空，
+  // 省掉一次纯浪费的全屏编码。
+  let snapCanvas = null;
+  function snapshot(scale) {
     try {
-      return canvas.toDataURL('image/jpeg', 0.55);
+      if (!canvas || typeof canvas.toDataURL !== 'function') return '';
+      const k = scale > 0 ? Math.min(1, scale) : 0.28;
+      const w = Math.max(32, Math.round(canvas.width * k));
+      const h = Math.max(32, Math.round(canvas.height * k));
+      if (!snapCanvas) snapCanvas = document.createElement('canvas');
+      if (!snapCanvas || typeof snapCanvas.getContext !== 'function') return '';
+      if (snapCanvas.width !== w || snapCanvas.height !== h) { snapCanvas.width = w; snapCanvas.height = h; }
+      const g = snapCanvas.getContext('2d');
+      if (!g || typeof snapCanvas.toDataURL !== 'function') return '';
+      // JPEG 没有透明通道：先铺一层与遮幕同色的底，缩图边缘不会出黑框
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.fillStyle = '#05070c';
+      g.fillRect(0, 0, w, h);
+      g.drawImage(canvas, 0, 0, w, h);
+      return snapCanvas.toDataURL('image/jpeg', 0.5);
     } catch (e) {
       return '';
     }
   }
 
-  // ---------- 楼层配置 ----------
-  // 每层的「看」＝光暗 / 墙材 / 地砖底色。
+  // 文字暖机（2026-12-13）：画布上每个「字串 × 字号」第一次画都要现建字模，emoji 尤其贵
+  // （实测 bold 12px 的 `+1💰` 单次 55.8ms，相邻字号各 11ms；手机上按 CPU 倍率再放大）。
+  // 而它第一次出现的位置恰好是「第一只怪倒下」那一帧——飘字 +金币/经验/回血。
+  // 这里在空闲时把这些字模提前画一遍：一次只 Warm 一个字号，摊进几个空闲片，
+  // 玩家读开场卡/走路的空档就暖完了，战斗那一帧不再现建。
+  // 字号表必须和飘字那行的取整规则同源（那里是偶数 px + pop 区间），改那边要一起改。
+  let warmCtx = null, warmQueue = null, warmDone = false;
+  function warmSizes() {
+    const b = Math.max(8, Math.round(TILE * 0.36 * 2) / 2), g = Math.max(8, Math.round(TILE * 0.5 * 2) / 2);
+    const set = [];
+    for (let s = Math.round(b) - 4; s <= Math.round(b) + 6; s += 2) if (s >= 8) set.push(s);
+    for (let s = Math.round(g) - 2; s <= Math.round(g) + 8; s += 2) if (s >= 8) set.push(s);
+    return [...new Set(set)].sort((x, y) => x - y);
+  }
+  function warmText(opts) {
+    if (warmDone) return 0;
+    if (!warmQueue) {
+      warmQueue = warmSizes();
+      try {
+        const c = document.createElement('canvas');
+        c.width = 8; c.height = 8;
+        warmCtx = (c.getContext && c.getContext('2d')) || null;
+      } catch (e) { warmCtx = null; }
+      if (!warmCtx) { warmDone = true; warmQueue = []; return 0; }
+    }
+    // 飘字真正会用到的字串：金币/经验/回血/钥匙 + 升级飘字 + 属性短标
+    const strs = ['+1💰', '+1✨', '+1❤', '-1', '+🔑', 'LEVEL UP', '攻+', '防+'];
+    const one = () => {
+      const s = warmQueue.shift();
+      if (s == null) { warmDone = true; return; }
+      try {
+        warmCtx.font = `700 ${s}px "Microsoft YaHei",sans-serif`;
+        for (const t of strs) warmCtx.fillText(t, 2, 6);
+      } catch (e) {}
+    };
+    if (opts && opts.sync) { while (warmQueue.length) one(); return 0; }
+    const tick = () => { one(); if (warmQueue.length && !warmDone) warmText(); };
+    if (warmQueue.length) {
+      try {
+        if (typeof requestIdleCallback === 'function') requestIdleCallback(tick, { timeout: 900 });
+        else setTimeout(tick, 16);
+      } catch (e) { setTimeout(tick, 16); }
+    }
+    return warmQueue.length;
+  }
+
+  // ---------- 楼层配置 ----------  // 每层的「看」＝光暗 / 墙材 / 地砖底色。
   // 这三样原本是三张按层号排的字面量（22 条，对应 13 主塔 + 9 齿塔的旧世界）。
   // 2026-11-29 重排成 46 层后整体错位：灰塔（第 6–13 层）分到 0.28–0.44，成了全程最深的一段；
   // 无名塔 20 层全落在 `|| 0.24` 兜底上——同亮、同墙材、同地色，最后 43% 的「越爬越深」断线。
@@ -1133,8 +1201,8 @@
     // 2026-12-13 第二刀的同族强化种（换塔/换层时换脸）：位图各一张，这里只定没图时的回退轮廓
     ')': { c: '构', f: gearToothShape, idle: ['shudder', 'hop'] },   // 锈螯：咬铁的强化种
     '(': { c: '亡', f: monkShape, idle: ['drift'] },                  // 哑钟僧：钟妖僧的无名塔版
-    '<': { c: '构', f: idolShape, idle: ['shudder', 'sink'] },        // 铁轮俑：齿轮人的无名塔版
-    '>': { c: '构', f: beastShape },                                  // 断簧犬：发条犬的无名塔版
+    '±': { c: '构', f: idolShape, idle: ['shudder', 'sink'] },        // 铁轮俑：齿轮人的无名塔版
+    '§': { c: '构', f: beastShape },                                  // 断簧犬：发条犬的无名塔版
   };
   function batShape(c, s, L) {
     c.beginPath();
@@ -1924,7 +1992,7 @@
   // 位图指纹（2026-12-01）：换成 bitmap 之后，`assets/minions/*.webp` 是**裸路径**——
   // 换一张主角图标，老玩家浏览器照用缓存里的旧图，等于没换。这个值由 tools/sync-publish.js
   // 按目录内容指纹重写，源码里是 'dev'（与 PT_V / ASSET_V 同一套路）。
-  const MIN_V = 'b170a2ff';  // 2026-12-11 撤像素风、全量换回赛璐璐位图（含精灵），换指纹强刷缓存
+  const MIN_V = '73038b76';  // 2026-12-11 撤像素风、全量换回赛璐璐位图（含精灵），换指纹强刷缓存
   const MINION_BMP = {};
   // 只加载「这一档」的位图（2026-12-01 性能）：原来一次 new Image() 150 张（25 只 × 3 档 × 深浅），
   // 而 `pickMinionBmp` 只按当前档位取图；档位由 `bmpTier()` 按**设备像素**（TILE×dpr）算——
@@ -3072,17 +3140,24 @@
       c.wing += dt * (c.kind === 'bat' ? 0.012 : c.kind === 'moth' ? 0.01 : 0.004);
       if (c.kind === 'wisp') c.spin += dt / 1400;
 
-      // 玩家靠近 1.7 格、或正在移动且在 2.2 格内 → 受惊飞走（蝙蝠/火星不停留，不受惊）
+      // 受惊＝「你动了它才跑」：只有玩家**移动中**才惊飞、才留一圈涟漪（2026-12-13 用户报障改）
+      // 旧条件是 dd<1.7 格不看 moving ⇒ 玩家站着不动、生物自己飘过来就把自己吓飞了：
+      // 屏幕上凭空冒一个黄圈又消失，没有可读的因果，还容易和打击/遗物的金色冲击环混淆。
+      // 现在静止时只做极轻的避让：贴到脸上（<0.9 格）就缓缓飘开 —— 不出圈、不加速、不响。
+      // 蝙蝠/火星不停留（hoverDur=0），永远不受惊。
       if (c.state === 'fly' || c.state === 'hover') {
         const dd = Math.hypot(px - c.x, py - c.y);
-        const near = dd < TILE * 1.7 || (moving && dd < TILE * 2.2);
-        if (near && (c.state === 'hover' || c.hoverDur > 0)) {
+        if (moving && dd < TILE * 2.2 && (c.state === 'hover' || c.hoverDur > 0)) {
           const d = Math.max(1, dd);
           c.vx = (c.x - px) / d; c.vy = (c.y - py) / d;
           c.state = 'scare';
           // 受惊瞬间一圈同色涟漪：让「飞走」有可见的起跳点
           ringPx(c.x, c.y, scareColor(c.kind));
           if (scareCb) scareCb();
+        } else if (!moving && c.state === 'hover' && dd < TILE * 0.9) {
+          // 贴脸避让：只把朝向改成远离玩家，速度仍是 hover 的慢速 —— 读作「它没注意到你」
+          const d = Math.max(1, dd);
+          c.vx = (c.x - px) / d; c.vy = (c.y - py) / d;
         }
       }
 
@@ -3367,7 +3442,12 @@
       const pop = e.big ? 1 + 0.5 * Math.pow(1 - Math.min(1, p * 3.4), 2) * Math.exp(-p * 4) : 1 + 0.22 * Math.pow(1 - Math.min(1, p * 4), 2);
       ctx.globalAlpha = p < 0.75 ? 1 : 1 - (p - 0.75) / 0.25;
       ctx.fillStyle = e.color;
-      ctx.font = `700 ${Math.floor(TILE * (e.big ? 0.5 : 0.36) * pop)}px "Microsoft YaHei",sans-serif`;
+      // 字号只取偶数（2026-12-13）：pop 是连续动画 ⇒ 原来每一帧都换一个字号，
+      // 而画布上「每个字号」都要单独建一份字模；emoji 建一次是几十毫秒的量级，
+      // 实测 `+1💰` 第一次画用了 55.8ms、相邻字号各 11ms——首杀的卡顿有一半在这儿。
+      // 半个像素的字号差肉眼看不出来，字模表却能少一半以上（暖机也只暖这几个字号）。
+      const fs = Math.max(8, Math.round(TILE * (e.big ? 0.5 : 0.36) * pop / 2) * 2);
+      ctx.font = `700 ${fs}px "Microsoft YaHei",sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(e.text, e.x, e.y - rise);
@@ -4710,7 +4790,7 @@
 
   window.Renderer = {
     onScare(fn) { scareCb = typeof fn === 'function' ? fn : null; },
-    init, layout, ensureLayout, draw, drawSafe, snapshot, paintIcon, paintHeroIcon,
+    init, layout, ensureLayout, draw, drawSafe, snapshot, warmText, paintIcon, paintHeroIcon,
     addFloat, levelUpFx, shake, fade, freeze, pulse, flashTile, ring, ringPx, burst, relicBeamFx,
     setAmbient, setTarget, setRoutePreview,
     // 量具用（2026-12-11）：换层后画面上还留着上一层路线点串那一类 bug，
