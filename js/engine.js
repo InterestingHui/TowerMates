@@ -2017,8 +2017,9 @@
   // 于是 a、b 两档共 16 条事件从来没被抽到过（24 条里三分之二是死内容）。
   // 现在按「走了整座塔的几成」切，以后再加层也不会失配。
   function eventTier(floor) {
-    const t = floor / Math.max(1, D.floors.length - 1);
-    return t < 0.3 ? 'a' : t < 0.65 ? 'b' : 'c';
+    // 尺子本身在 data.js（`D.eventTierOf`）——sim / map-smoke 读的是同一份，
+    // 别再在这里写字面量比例（2026-12-13：sim 留了一份绝对层号的旧尺子，两套口径差出一整档）。
+    return D.eventTierOf(floor === undefined ? (s ? s.floor : 0) : floor);
   }
   function eventPool(floor) {
     const tier = eventTier(floor);

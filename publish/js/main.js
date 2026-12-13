@@ -5134,6 +5134,8 @@
     if (s.flags['altar_f' + s.floor]) return;
     const res = Engine.pickRelic(id);
     if (res.type !== 'relic') { warn(res.msg || '拿不了'); return; }
+    // 祭坛三选一也记（同上）：图鉴 12 件遗物里哪几件真被拿过，是「祭坛权重」唯一的实测来源
+    try { Funnel.push('altar_pick', { id: id, f: D.progressNo(s.floor) }); } catch (e) {}
     // 拿起过渡：选中的卡上提发光，其余两张沉暗退后，260ms 后再收面板放高光
     const cards = el.altarCards.querySelectorAll('.altar-card');
     cards.forEach((c) => {
@@ -5222,8 +5224,12 @@
 
   function chooseEvent(idx) {
     if (!curEvent) return;
+    const evId = curEvent.id;   // 收面板时 curEvent 会被清空，记账要赶在结算前拿 id
     const res = Engine.resolveEvent(curEvent.id, idx);
     if (res.type !== 'event') { warn(res.msg || '做不了'); return; }
+    // 内容点埋点（2026-12-13 工程健康轮·可观测性）：新内容上线后要能回答「有人遇到吗 / 选了哪边」。
+    // 只在**结算成功之后**记（拒绝分支玩家没真的做选择）；一次路遇一条，一局 3–6 条，200 条上限够。
+    try { Funnel.push('ev_pick', { id: evId, i: idx, f: D.progressNo(Engine.state().floor) }); } catch (e) {}
     el.eventOverlay.classList.remove('show');
     curEvent = null;
     Sound.play('relic');
@@ -8041,6 +8047,31 @@
     const decLine = (picked || decCnt.f)
       ? `格挡 <b>${decCnt.b}</b> · 架盾 <b>${decCnt.g}</b> · 缠斗 <b>${decCnt.t}</b> · 直接打 <b>${decCnt.n}</b>${decCnt.f ? ` · 只有格挡才能活时的自动挡 <b>${decCnt.f}</b>` : ''}`
       : '还没有打完的局，攒一局就能看。';
+    // 内容点：路遇 / 祭坛真被选了几次（2026-12-13 工程健康轮·可观测性）。
+    // 新事件、新遗物上线后，唯一能回答「有人遇到吗、选了哪边」的就是这一节；
+    // 分母取全池（D.events / D.altarPool），不是「出现过的 id」——那会永远 100%。
+    const evPicks = rows.filter((x) => x.ev === 'ev_pick');
+    const altPicks = rows.filter((x) => x.ev === 'altar_pick');
+    const tallyBy = (arr) => {
+      const o = Object.create(null);
+      arr.forEach((x) => { o[x.id] = (o[x.id] || 0) + 1; });
+      return o;
+    };
+    const evTally = tallyBy(evPicks);
+    const altTally = tallyBy(altPicks);
+    const optTally = Object.create(null);
+    evPicks.forEach((x) => { const k = x.id + '|' + x.i; optTally[k] = (optTally[k] || 0) + 1; });
+    const evPickRows = Object.keys(evTally).sort((a, b) => evTally[b] - evTally[a]).slice(0, 6).map((id) => {
+      const e = D.events.find((x) => x.id === id);
+      const l = optTally[id + '|0'] || 0;
+      const r = optTally[id + '|1'] || 0;
+      return `<div class="fv-run"><b>${e ? e.name : id}</b><span>${evTally[id]} 次 · 左 ${l} / 右 ${r}</span></div>`;
+    }).join('');
+    const altPickRows = Object.keys(altTally).sort((a, b) => altTally[b] - altTally[a]).slice(0, 6).map((id) => {
+      const r = D.relics[id];
+      return `<div class="fv-run"><b>${r ? r.name : id}</b><span>${altTally[id]} 次</span></div>`;
+    }).join('');
+    const contentLine = `路遇 <b>${Object.keys(evTally).length}/${D.events.length}</b> 种 · 祭坛 <b>${Object.keys(altTally).length}/${D.altarPool.length}</b> 件`;
     // 「关键」＝漏斗主干（开局 / 首战 / 结算）。计数与实际筛出来的行必须同一份口径：
     // 之前徽标按 starts+ends 数、列表却把 first_fight 也算进去，一有首战就对不上（实测 8/7）。
     // 页面异常：这三类（脚本 / 未处理拒绝 / 资源）此前一条都不留，玩家侧等于哑巴。
@@ -8064,6 +8095,9 @@
       + `<div class="fv-depth">${depthRows.length ? depthRows.join('') : '<p class="fv-empty">还没有进过塔。</p>'}</div>`
       + `<h3>打法使用 <small>按结算局累计</small></h3>`
       + `<p class="fv-sum">${decLine}</p>`
+      + `<h3>内容点 <small>路遇 / 祭坛真被选了几次（分母＝全池）</small></h3>`
+      + `<p class="fv-sum">${contentLine}${(evPicks.length + altPicks.length) ? '' : ' · 还没有人在这一台上做过选择'}</p>`
+      + `<div class="fv-runs">${(evPickRows + altPickRows) || '<p class="fv-empty">还没有路遇或祭坛的选择记录。</p>'}</div>`
       + `<h3>页面异常 <small>接 SDK 后这一节直接转发</small></h3>`
       + `<p class="fv-sum">${errLine}</p>`
       + `<div class="fv-runs">${runCards || '<p class="fv-empty">还没有完整的一局。</p>'}</div>`

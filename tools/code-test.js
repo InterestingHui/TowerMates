@@ -7358,6 +7358,37 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
   ok(/ringPx\(c\.x, c\.y, scareColor\(c\.kind\)\)/.test(seg), '受惊仍留一圈同色涟漪（移动时这条反馈不许被整个关掉）');
 }
 
+// ---------- 路遇投放：一档一块 '?' 等于三分之二的池子永远抽不到（2026-12-13 20:0x）----------
+// 25 条事件（a9 / b7 / c9）先前只靠 3 块 '?' 投放（进度 4 / 19 / 35，每档恰好一处）——
+// 池子写着 25 条，玩家一局只看得到 3 条，而且还是三次刷新里同样那三条的位置。
+// 四条钉：①分档尺子只有一处（引擎/sim 都读 data）；②同层最多一块（`ev_f<层>` 是按层记账）；
+// ③三档各 ≥2 块；④灰塔第 1 层是 a 档（sim 旧写法把它算成 b/c，整套读数偏）
+{
+  ok(typeof GD.eventTierOf === 'function', '分档尺子在 data.js（D.eventTierOf）');
+  ok(GD.eventTierOf(0) === 'a' && GD.eventTierOf(GD.floors.length - 1) === 'c', '分档两端：首层 a / 末层 c');
+  // 这一条钉的正是 sim 旧口径的错处：灰塔第 1 层（索引 5）在引擎里是温和档
+  ok(GD.eventTierOf(5) === 'a', '灰塔第 1 层是 a 档（sim 旧写法按绝对层号把它算成 b）');
+  ok(GD.eventTierOf(6) === 'a' && GD.eventTierOf(9) === 'a', '灰塔前几层同为 a 档（整座灰塔都不该落到 c）');
+  const simSrc = stripComments(readSrc('tools/sim.js'));
+  ok(simSrc.indexOf('D.eventTierOf(fi)') >= 0, 'sim 的路遇分档读 data 那一份');
+  ok(!/fi >= 6 \? 'c'/.test(simSrc), 'sim 里不许再有绝对层号的旧尺子（fi >= 6 ? c）');
+  ok(!/t < 0\.3 \? 'a'/.test(stripComments(engineSrc)), '引擎里也不许再写字面量比例（改成调用 data）');
+
+  // ② 同层最多一块 '?'：`ev_f<层>` 是按层记的，第二块踩上去只回 move、砖还留在图上不消失
+  const multi = [];
+  GD.floors.forEach((f, i) => {
+    const n = (f.map.join('').match(/\?/g) || []).length;
+    if (n > 1) multi.push(`第 ${i + 1} 层 ×${n}`);
+  });
+  ok(multi.length === 0, `没有一层放两块 '?'（${multi.join('、') || '逐层都 ≤1'}）`);
+
+  // ③ 每档至少两块落点（一块＝池子里其余几条永远抽不到）
+  const byTier = { a: 0, b: 0, c: 0 };
+  GD.floors.forEach((f, i) => { if (f.map.join('').indexOf('?') >= 0) byTier[GD.eventTierOf(i)]++; });
+  ok(byTier.a >= 2 && byTier.b >= 2 && byTier.c >= 2,
+    `三档各 ≥2 块 '?'（a=${byTier.a} / b=${byTier.b} / c=${byTier.c}）`);
+}
+
 console.log(`挑战码 / 触控 / 桥接 / 视图模型单测：${pass} 项通过${bad ? `，${bad} 项失败` : ''}`);
 process.exit(bad ? 1 : 0);
 

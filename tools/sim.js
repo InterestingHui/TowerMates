@@ -501,7 +501,9 @@ function floorLoop(fi) {
       if (ch === '?') {
         if (NO_EVENT) { s.maps[s.floor][y][x] = '.'; picked++; continue; }
         // 模拟固定走"选项 0"（按层分池后轮换，保证可复现）
-        const pool = D.events.filter((e) => (e.tier || 'a') === (fi >= 6 ? 'c' : fi >= 3 ? 'b' : 'a'));
+        // 分档尺子与引擎同源（`D.eventTierOf`）：2026-12-13 前这里是 `fi >= 6 ? 'c' : ...`，
+        // 把灰塔前几层的 a 档温和事件当成 c 档锁梁事件结算——读数偏悲观，却没人看得出来。
+        const pool = D.events.filter((e) => (e.tier || 'a') === D.eventTierOf(fi));
         const e = pool[fi % pool.length];
         const o = e.options[0];
         const cost = o.effect.gold && o.effect.gold < 0 ? -o.effect.gold : 0;

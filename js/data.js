@@ -949,7 +949,7 @@ window.GAME_DATA = (function () {
         '#.###########',
         '#.#eye.....##',
         '#.#y#y####.##',
-        '#.#e#..##..##',
+        '#.#e#..##?.##',
         '#...#u....n##',
         '#############',
       ],
@@ -1335,7 +1335,7 @@ window.GAME_DATA = (function () {
         '#############',
         '#$k.###...#k#',
         '#k._y...#.y`#',
-        '##y##.###.#k#',
+        '##y##.###?#k#',
         '#...#.#...#k#',
         '#...r.#n#.#p#',
         '##y##.###.###',
@@ -1445,7 +1445,7 @@ window.GAME_DATA = (function () {
         '#*(#.#k#.#(§#',
         '##y#.#p#.#y##',
         '#k...#p#...k#',
-        '####.###.####',
+        '####?###.####',
         '#l*y**±**y*f#',
         '######y######',
         '#u.........n#',
@@ -1740,7 +1740,7 @@ window.GAME_DATA = (function () {
         '#`#§yM#*#f#l#',
         '#.#####.#.#l#',
         '#.`.#...§.#l#',
-        '###.#P#####.#',
+        '###?#P#####.#',
         '#n..y.u#$+y.#',
         '#############',
       ],
@@ -1899,6 +1899,14 @@ window.GAME_DATA = (function () {
   };
 
   // 路遇：每局从池子里随机抽，踩到 '?' 才出现——这是「每局不一样」的主要来源
+  // 落点（2026-12-13 20:0x）：25 条事件先前只靠 3 块 '?' 投放（进度 4 / 19 / 35，每档恰好一处），
+  // 一局最多只撞见 3 条、三次刷新还全是同一批——池子写着 25 条，玩家实际看到的是 3 条。
+  // 现在补到 7 处（进度 4·a / 6·a / 19·b / 25·b / 30·b / 35·c / 44·c）：三档各 2 处以上，无名塔从 1 处变 3 处
+  // （19:0x 查出的「名墙之后没东西」里，18 层那一层现在有东西了）。
+  // 两条硬约束，改落点前先看：
+  //   ①**一层最多一个 '?'**——`ev_f<层号>` 是按层记账的，同层第二块踩上去只回 move、砖还赖在图上不消失；
+  //   ②都摆在**非最短路上**（要绕 1–10 步才踩得到）——自动寻路/量具走主路时不会顺路触发，
+  //     要不要吃这口由玩家自己决定（'?' 是踩上去就弹面板的强制触发，放主路等于替玩家做了决定）。
   const events = [
     {
       id: 'smith', tier: 'a', name: '流浪铁匠', emoji: '🔨',
@@ -2358,5 +2366,19 @@ window.GAME_DATA = (function () {
     return Math.min(GOLD_DEPTH_MAX, Math.floor(i / GOLD_DEPTH_STEP));
   }
 
-  return { LEGEND, PALETTE, kindColor, TRAITS, monsters, monAt, items, relics, relicLayerMax, altarPool, rings, ringPools, levelExp, growth, floors, chapters, towers, towerOf, isTowerDoor, floorNo, progressNo, depthText, floorLabel, howtoText, vows, vowBountyOf, events, shop, stallGoods, stallSign, stallKeyOf, npcs, npcOn, hpLowShare, trail, stallFloors, bookFloors, stallInTower, stallsInTower, nearestStall, blockSourceInTower, goldBonus };
+  // 路遇分档（2026-12-13 20:0x）：口径只有这一处。
+  // 引擎 2026-12-01 就把「绝对层号」换成了「走了整座塔的几成」（t<0.3 温和 / t<0.65 换命 / 其余锁梁），
+  // 但 `tools/sim.js` 一直留着旧写法 `fi >= 6 ? 'c' : fi >= 3 ? 'b' : 'a'`——两套尺子同时活着：
+  // 灰塔第 1 层（进度 6）在引擎里抽 a 档（磨刃 +1 攻、干果 +2 血这类小账），
+  // 在 sim 里却被当成 c 档锁梁事件结算。于是「sim 说这版能过」这条路上，
+  // 玩家真正会拿到的金币/血和模拟值不是同一个东西（差值小到骗过眼睛，正是最坏的一类偏乐观）。
+  // 现在引擎（`Engine.eventTier`）、sim、map-smoke 三处都读这一份，层数再变也不会失配。
+  const EVENT_TIER_A = 0.3;   // 前 30%：温和（磨刃、分酒、供桌）
+  const EVENT_TIER_B = 0.65;  // 30–65%：换命（拿东西就要付一样）
+  function eventTierOf(fi) {
+    const t = (fi || 0) / Math.max(1, floors.length - 1);
+    return t < EVENT_TIER_A ? 'a' : t < EVENT_TIER_B ? 'b' : 'c';
+  }
+
+  return { LEGEND, PALETTE, kindColor, TRAITS, monsters, monAt, items, relics, relicLayerMax, altarPool, rings, ringPools, levelExp, growth, floors, chapters, towers, towerOf, isTowerDoor, floorNo, progressNo, depthText, floorLabel, howtoText, vows, vowBountyOf, events, eventTierOf, shop, stallGoods, stallSign, stallKeyOf, npcs, npcOn, hpLowShare, trail, stallFloors, bookFloors, stallInTower, stallsInTower, nearestStall, blockSourceInTower, goldBonus };
 })();
