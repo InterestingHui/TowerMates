@@ -7157,6 +7157,49 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
   ok(!/fillText\(r\.tip/.test(e), '不许不经截断直接画（长句会盖住右侧的买按钮）');
 }
 
+// ── 小游戏顶栏五枚徽记（2026-12-13 16:0x 加练 游戏性）──
+// H5 的 `#pipRow` 是 DOM：🛡 格挡剩几次 / 🧭 本层还剩几件 / 🗡️ 本层还剩几只 / 🎯 战意 / 💀 决战。
+// 小游戏顶栏是烘焙图 + 手画数字 ⇒ 这五颗**从来没画过**，其中三颗是罗盘/窥探/明镜三件环的
+// 唯一报酬（微信里买了这三件＝白买）。钉六条：五颗都在册 / 文本不另写一份 / 显隐按 H5 /
+// 解释句只读 `title` / 浮层时让位 / 真的进了每帧合成。
+{
+  const e = stripComments(readSrc('wechat/wxgame/src/main-entry.js'));
+  const idx = stripComments(readSrc('index.html'));
+  for (const id of ['blockPip', 'compassPip', 'scopePip', 'zealPip', 'finalPip']) {
+    ok(new RegExp(`id="${id}"`).test(idx), `H5 顶栏确有 #${id}（判据的来处）`);
+  }
+  const i0 = e.indexOf('const PIP_IDS');
+  const i1 = e.indexOf('function pipTap', i0 >= 0 ? i0 : 0);
+  const seg = i0 >= 0 ? e.slice(i0, i1 > i0 ? i1 : e.length) : '';
+  ok(seg.length > 800, '找得到徽记那一段（找不到＝这条判据本身失效，别当绿）');
+  ok(/const PIP_IDS = \['blockPip', 'compassPip', 'scopePip', 'zealPip', 'finalPip'\]/.test(seg),
+    '五颗徽记逐一在册（漏一颗＝那一件遗物在微信里继续白买）');
+  // 文本只能来自 H5 的 textContent：这里再拼一遍「🛡」「🧭」就等于第二份措辞
+  ok(!/🛡|🧭|🗡|🎯|💀/.test(seg),
+    '徽记文字不许在画布端另拼（表情/数字都读 H5 的 textContent，两套措辞迟早分叉）');
+  ok(/el\.textContent/.test(seg) && /el\.classList/.test(seg),
+    '文本、压暗（`.used`）都从 H5 那颗上读');
+  ok(/el\.hidden === true/.test(seg) && /style\.display === 'none'/.test(seg),
+    '显隐两种写法都要认（🛡 用 style.display，其余四颗用 hidden——只认一种就会多画一颗不存在的）');
+  const tip0 = e.indexOf('function paintPipTip');
+  const tipSeg = tip0 >= 0 ? e.slice(tip0, tip0 + 1400) : '';
+  ok(tipSeg.length > 300, '找得到徽记的解释句那一段');
+  ok(/it\.title/.test(e.slice(i0, e.indexOf('// 棋盘在主画布上的真实矩形'))) && /_pipTip\.text/.test(tipSeg),
+    '点开那句解释只抄 H5 的 `title`（不在这里另写「🛡2 是什么意思」）');
+  const fr = e.indexOf('function paintGameFrame');
+  const frameSeg = fr >= 0 ? e.slice(fr, fr + 1600) : '';
+  ok(/paintHud\(realCtx, w, h\)[\s\S]{0,120}paintPips\(realCtx, w\)/.test(frameSeg),
+    '每帧合成里真的调了 paintPips（画了不合成＝还是看不见）');
+  ok(/anyOverlayShown\(\) \|\| _battleOpen\(\)/.test(seg),
+    '浮层/战斗面板开着时让位（否则会画在商店面板上方）');
+  // 位置：底栏那颗「我认输，重来！」左边。顶栏两行（统计 85–101 / 钥匙 114–129）占满，
+  // 五颗挤进缝里会贴着「红 0」——320 档实拍三轮才认。这条钉住「别再往顶栏搬」。
+  ok(/bb\.w - 8 - btnW - 10/.test(seg) && /FOOT_H \+ Math\.round\(FOOT_H \/ 2\)/.test(seg),
+    '徽记行排在底栏（让出右侧那颗按钮），不挤顶栏');
+  ok(/_aidBtn\.on/.test(seg) && /HUD_H - 29/.test(seg),
+    '卡关有「借力」按钮时退回顶栏那条缝（不许盖住那颗）');
+}
+
 // 氛围层：受惊涟漪只在玩家**移动中**才出（2026-12-13 用户报「站着不动，某处突然冒黄圈又消失」）
 // 旧条件 `dd < TILE*1.7 || (moving && dd < TILE*2.2)` 不看 moving：萤火虫自己飘到玩家近旁
 // 就把自己吓飞、画一圈淡金描边圆——玩家没动，这圈没有可读因果，还和打击/遗物的金色冲击环撞色。

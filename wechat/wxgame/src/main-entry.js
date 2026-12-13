@@ -138,6 +138,9 @@ boardElem.getBoundingClientRect = function () {
 };
 
 // 版面分区：顶栏要画楼层/属性，底部留一行日志，中间是棋盘
+// 底栏那颗的宽度：借用按钮（paintStuckAid）与徽记行（paintPips）都要按它让位，
+// 三处各写一遍 92 那天，改宽度就只改一处（同族坑：同一阈值多处硬编码）。
+const GIVE_BTN_W = 92;
 let HUD_H = 159, FOOT_H = 52;   // 159 = H5 顶栏实测高度（tools/wxgame-bake.js 拍下来的）
 function layoutBox() {
   const g2 = shim.gameScreen();
@@ -490,6 +493,9 @@ wx.onTouchEnd((ev) => {
       if (tmA && tmA.openAidSheet) { tmA.openAidSheet(); repaintScreens(); return; }
     } catch (e) { globalThis.__TM_ERR__ = String((e && e.stack) || e); }
   }
+  // 顶栏五枚徽记（2026-12-13 16:0x）：点一下念含义。H5 那五颗各自绑了 click → warn，
+  // 这里不重写句子，只把它们的 `title` 抄出来画两行（`pipTap` 里那一句）。
+  if (!anyOverlayShown() && pipTap(x, y)) { try { paintGameFrame(); } catch (e) {} return; }
   // 浮层屏（标题/选塔/立誓/其余 16 屏）优先
   if (routeOverlayTap(x, y)) return;
   if (feedBoard('pointerup', x, y) && feedBoard('click', x, y)) return;
@@ -3088,6 +3094,148 @@ function paintHud(ctx, w, h) {
   ctx.textAlign = 'left';
 }
 
+// ---------- 顶栏五枚徽记（2026-12-13 16:0x）----------
+// H5 的 `#pipRow` 是 DOM：🛡 格挡剩几次 / 🧭 本层还剩几件 / 🗡️ 本层还剩几只怪 /
+// 🎯 战意还差几只 / 💀 塔顶的账。小游戏顶栏是烘焙图 + 手画数字 ⇒ **这五颗从来没画过**，
+// 而其中三颗是遗物的唯一报酬（罗盘之环 / 窥探之环 / 明镜之环给的就是这几个数）——
+// 微信里买了这三件的人花的是真金，收益一格都看不见。这是「两端分叉只有人眼能发现」里最贵的一类。
+//
+// 这里不另算一份：**文本、显隐、含义全读 H5 那五颗**（`textContent` / `hidden` / `title`），
+// 与 `#myCode` / `#myCodeLabel` 同一条路子。两份判据迟早只有一份被修，这颗按钮的语义在 main.js 里。
+const PIP_IDS = ['blockPip', 'compassPip', 'scopePip', 'zealPip', 'finalPip'];
+const _pipRow = { x: 0, y: 0, w: 0, h: 0, on: false };
+const _pipTip = { text: '', until: 0 };
+
+function pipItems() {
+  const out = [];
+  for (const id of PIP_IDS) {
+    const el = _ov(id);
+    if (!el) continue;
+    // main.js 给 🛡 用的是 `style.display`（没有盾时整颗不存在），其余四颗用 `hidden`
+    if (el.hidden === true || (el.style && el.style.display === 'none')) continue;
+    const t = String(el.textContent || '').replace(/\s+/g, ' ').trim();
+    if (!t) continue;
+    // H5 用 `.used`（格挡用光）把徽记压暗：这里照同一个类名走，不自己判 left<=0
+    const used = !!(el.classList && el.classList.contains && el.classList.contains('used'));
+    out.push({ id, text: t, used, title: String(el.title || '').trim() });
+  }
+  return out;
+}
+globalThis.__TM_PIPS__ = () => ({ items: pipItems(), row: _pipRow });
+// 探针：按坐标点一下徽记行（量具要知道「点了会不会出那句解释」；真机上就是 pipTap 那条路）
+globalThis.__TM_PIPTAP__ = (x, y) => ({ hit: pipTap(x, y), tip: _pipTip.text, until: _pipTip.until });
+
+function paintPips(ctx, w) {
+  _pipRow.on = false;
+  const all = pipItems();
+  if (!all.length) return;
+  // 浮层/战斗面板开着时不画：H5 里这些浮层压住顶栏，画布上顶栏是常驻的，
+  // 不挡就会出现在商店面板上方（分层错了）
+  try { if (anyOverlayShown() || _battleOpen()) return; } catch (e) { return; }
+  const gap = 9;
+  // 位置：**底栏**，紧挨「我认输，重来！」左侧。顶栏不是没地方，是没缝：paintHud 画数字用的是
+  // 烘焙图里的原始坐标（没按 HUD_H 缩放），统计行 85–101 / 钥匙行 114–129 两行占满，
+  // 五颗挤进缝里会贴着「红 0」读成「0 🛡」（320 档实拍三轮才认这件事）。
+  // 底栏那条只有两颗条件按钮（认输恒在右、借用只在卡关时出现在左），中间这段是空的。
+  const bb = layoutBox();
+  const g2 = shim.gameScreen();
+  const btnW = _giveBtn.w || GIVE_BTN_W;
+  // 卡关时底栏左边会冒出「看广告 · 借力」（104 宽）——那颗优先，徽记退回顶栏那条缝。
+  // 用上一帧的 `_aidBtn.on`：它就在同一帧末尾由 paintStuckAid 置位，差 16ms 看不出来，
+  // 比自己再算一遍「这层借过没有」只剩一份判据。
+  const aidOn = !!_aidBtn.on;
+  const rightEdge = aidOn ? (w - 16) : (bb.x + bb.w - 8 - btnW - 10);
+  const y = aidOn ? Math.max(HUD_H - 29, 20) : (g2.h - FOOT_H + Math.round(FOOT_H / 2));
+  const leftMin = aidOn ? Math.round(w * 0.33) : 16;
+  const maxW = Math.max(60, rightEdge - leftMin);
+  // 放不下时砍哪颗：决战 > 格挡 > 战意 > 罗盘 > 明镜（前三颗是「决定这一场怎么打」的）
+  const PRI = { finalPip: 5, blockPip: 4, zealPip: 3, compassPip: 2, scopePip: 1 };
+  const items = all.slice();
+  const widthAt = (list, fs2) => {
+    ctx.font = fs2 + 'px sans-serif';
+    return list.reduce((a, it) => a + ctx.measureText(it.text).width, 0) + gap * (list.length - 1);
+  };
+  let fs = 11;
+  while (fs > 9 && widthAt(items, fs) > maxW) fs -= 0.5;
+  let dropped = 0;
+  // 砍掉的不是「悄悄消失」：行尾补一个 `+N`，点一下那行会把每颗的含义全念出来。
+  // 注意 tail 只在真砍了之后才算宽度——否则一颗没砍也会为「+1」预留位置、白砍一颗。
+  const wTail = () => (dropped ? gap + ctx.measureText('+' + dropped).width : 0);
+  while (items.length > 1 && widthAt(items, fs) + wTail() > maxW) {
+    let wi = 0;
+    items.forEach((it, i) => { if ((PRI[it.id] || 0) < (PRI[items[wi].id] || 0)) wi = i; });
+    items.splice(wi, 1);
+    dropped++;
+  }
+  const tail = dropped ? '+' + dropped : '';
+  const tw = widthAt(items, fs) + (tail ? gap + ctx.measureText(tail).width : 0);
+  const x0 = rightEdge - tw;
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'left';
+  let x = x0;
+  for (const it of items) {
+    ctx.font = fs + 'px sans-serif';
+    ctx.fillStyle = it.used ? 'rgba(154,162,178,0.55)' : 'rgba(226,214,178,0.92)';
+    ctx.fillText(it.text, x, y);
+    x += ctx.measureText(it.text).width + gap;
+  }
+  if (tail) {
+    ctx.font = fs + 'px sans-serif';
+    ctx.fillStyle = 'rgba(154,162,178,0.75)';
+    ctx.fillText(tail, x, y);
+  }
+  _pipRow.x = x0 - 6; _pipRow.y = y - 11; _pipRow.w = tw + 12; _pipRow.h = 22; _pipRow.on = true;
+}
+
+// 点徽记念含义（H5 每颗都绑了 click → warn 一行）。那句解释只有一份，在 H5 的 `title` 上，
+// 这里只把它抄出来画成两行——不在这里另写「🛡2 是什么意思」。
+function paintPipTip(ctx, w, h) {
+  if (!_pipTip.text || Date.now() > _pipTip.until) return;
+  const maxW = Math.min(360, w - 28);
+  ctx.font = '11.5px sans-serif';
+  const lines = [];
+  let cur = '';
+  let cut = false;
+  // 五行上限：五颗徽记的解释全念一遍可能上百字（320 档一行约 26 字），压到三行会静默吞掉
+  // 后半句——那正是 15:0x 修过的「到上限补 … 然后什么都不说」。到顶就明说「还有」。
+  for (const ch of _pipTip.text) {
+    if (ctx.measureText(cur + ch).width > maxW - 24 && cur) {
+      if (lines.length >= 4) { cut = true; break; }
+      lines.push(cur); cur = ch;
+    } else cur += ch;
+  }
+  if (cur) { if (cut) lines.push(cur + '…'); else lines.push(cur); }
+  const lh = 16;
+  const ph = Math.max(30, lines.length * lh + 16);
+  // 贴着底栏放（H5 的提示条就在底栏上方那条）：压在棋盘顶上会盖住玩家正要看的那几行
+  const py = Math.max(HUD_H + 4, h - FOOT_H - ph - 8);
+  const px = (w - Math.min(w - 16, maxW)) / 2;
+  const pw = Math.min(w - 16, maxW);
+  ctx.save();
+  ctx.fillStyle = 'rgba(12,15,22,0.94)';
+  _roundRect(ctx, px, py, pw, ph, 10); ctx.fill();
+  ctx.strokeStyle = 'rgba(232,196,106,0.4)';
+  ctx.lineWidth = 1;
+  _roundRect(ctx, px + 0.5, py + 0.5, pw - 1, ph - 1, 10); ctx.stroke();
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#e6e9f0';
+  ctx.font = '11.5px sans-serif';
+  lines.forEach((t, i) => ctx.fillText(t, px + 12, py + 8 + lh / 2 + i * lh));
+  ctx.restore();
+}
+
+function pipTap(x, y) {
+  if (!_pipRow.on) return false;
+  if (x < _pipRow.x || x > _pipRow.x + _pipRow.w) return false;
+  if (y < _pipRow.y || y > _pipRow.y + _pipRow.h) return false;
+  const say = pipItems().map((it) => it.title).filter(Boolean).join('　');
+  if (!say) return false;
+  _pipTip.text = say;
+  _pipTip.until = Date.now() + 4500;
+  return true;
+}
+
 // 棋盘在主画布上的真实矩形（CSS 像素）。触摸要按它换算格子，否则点哪儿都偏。
 let _boardRect = { left: 0, top: 0, w: 0, h: 0 };
 function boardRect() { return _boardRect; }
@@ -3144,6 +3292,8 @@ function paintGameFrame() {
 
   realCtx.setTransform(DPR, 0, 0, DPR, 0, 0);
   paintHud(realCtx, w, h);
+  paintPips(realCtx, w);
+  paintPipTip(realCtx, w, h);
   paintWalkStop(realCtx);
   paintGiveUp(realCtx, _walkBtn.on);
   paintStuckAid(realCtx, _walkBtn.on);
@@ -3227,7 +3377,7 @@ function paintGiveUp(ctx, walkOn) {
   if (blocked) return;
   const bb = layoutBox();
   const g2 = shim.gameScreen();
-  const bw = 92, bh = 28;
+  const bw = GIVE_BTN_W, bh = 28;
   const x = bb.x + bb.w - 8 - bw;
   const y = Math.max(bb.y + bb.h + 2, g2.h - FOOT_H + Math.round((FOOT_H - bh) / 2));
   _giveBtn.x = x; _giveBtn.y = y; _giveBtn.w = bw; _giveBtn.h = bh; _giveBtn.on = true;
@@ -3271,7 +3421,7 @@ function paintStuckAid(ctx, walkOn) {
   const g2 = shim.gameScreen();
   const bw = 104, bh = 28;
   // 认输那颗是 92 宽、贴右 8px（见 paintGiveUp）⇒ 这颗排在它左边，中间留 8px
-  const gx = bb.x + bb.w - 8 - 92;
+  const gx = bb.x + bb.w - 8 - GIVE_BTN_W;
   const x = gx - 8 - bw;
   if (x < bb.x + 4) return;                  // 320 档挤不下就干脆不画：宁可没有，也不压住日志
   const y = Math.max(bb.y + bb.h + 2, g2.h - FOOT_H + Math.round((FOOT_H - bh) / 2));

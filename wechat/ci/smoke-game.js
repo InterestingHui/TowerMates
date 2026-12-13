@@ -263,6 +263,53 @@ function shopCheck() {
   return bad;
 }
 
+// ---------- ⑩ 顶栏徽记（2026-12-13 16:0x）----------
+// H5 的 `#pipRow` 五颗是 DOM，画布端从来不画 ⇒ 罗盘/窥探/明镜三件环在微信里没有任何可见收益。
+// 判据走玩家的那条路：H5 写好文字后画一帧，画布**读到的行**＝那几颗 → 点一下出解释。
+// 不钉措辞、不钉表情（那些都在 main.js），只钉「读到了 / 画了 / 点了有反应」。
+function pipCheck() {
+  const bad = [];
+  const doc0 = doc();
+  const eng = globalThis.window && globalThis.window.Engine;
+  if (!eng) return ['引擎没起来，徽记判不了'];
+  // 先把这一局的浮层（进层对白）收掉：H5 里它们压住顶栏，画布端也让位
+  ['dialogOverlay', 'prepOverlay', 'battleScene', 'shopOverlay', 'boardOverlay'].forEach((id) => {
+    const el = doc0.getElementById(id);
+    if (el && el.classList) el.classList.remove('show');
+  });
+  // 空态：一颗都不该画（没盾没环的新人屏幕上不该有这行）
+  if (globalThis.__TM_PIPS__) {
+    const zero = globalThis.__TM_PIPS__();
+    if (zero && zero.row && zero.row.on) bad.push('没有任何徽记时却画出了徽记行');
+  }
+  // 造两颗（模拟 H5 的 refreshHud 写好之后）：文本/显隐/标题都按 H5 那套写法置
+  const b = doc0.getElementById('blockPip');
+  const c = doc0.getElementById('compassPip');
+  if (!b || !c) return ['shim 里没有 #blockPip / #compassPip（ids.js 缺项 ⇒ 画布端永远读不到）'];
+  b.style.display = '';
+  b.textContent = '🛡2';
+  b.title = '本层还能挡 2 次';
+  c.hidden = false;
+  c.textContent = '🧭 3';
+  c.title = '本层还有 3 件东西没捡';
+  if (!globalThis.__TM_PAINT__) return ['没有 __TM_PAINT__，徽记画不出来'];
+  globalThis.__TM_PAINT__();
+  const got = globalThis.__TM_PIPS__ ? globalThis.__TM_PIPS__() : null;
+  if (!got || !got.row || !got.row.on) bad.push('徽记行没画出来（row.on=false）');
+  else if (got.items.length !== 2) bad.push('画出来的徽记数 ' + got.items.length + ' ≠ 2');
+  else if (got.items[0].text !== '🛡2' || got.items[1].text !== '🧭 3') bad.push('画出来的不是 H5 那两颗');
+  if (globalThis.__TM_PIPTAP__ && got && got.row) {
+    const t = globalThis.__TM_PIPTAP__(got.row.x + 6, got.row.y + got.row.h / 2);
+    if (!t || !t.hit) bad.push('点徽记行没有命中（玩家点不出「这是什么」）');
+    else if (String(t.tip).indexOf('挡') < 0) bad.push('点开那句解释里没有 H5 的 title（' + t.tip + '）');
+  } else bad.push('没有 __TM_PIPTAP__ 探针');
+  b.style.display = 'none';
+  b.textContent = '';
+  c.hidden = true;
+  c.textContent = '';
+  return bad;
+}
+
 setTimeout(() => {
   if (!tapBox('title')) { console.error('SMOKE_FAIL 标题屏没有热区（paintTitle 没跑？）'); process.exit(1); }
   setTimeout(() => {
@@ -274,13 +321,15 @@ setTimeout(() => {
       setTimeout(() => {
         const s = globalThis.window.Engine && globalThis.window.Engine.state && globalThis.window.Engine.state();
         const shopBad = shopCheck();
+        const pipBad = pipCheck();
         const shareBad = shareCheck();
         console.log('选塔页:', towerOk ? 'OK' : 'FAIL',
           '| 立誓页:', vowOk ? 'OK' : 'FAIL',
           '| 开局:', s ? 'OK floor=' + s.floor : 'FAIL',
           '| 货架:', shopBad.length ? 'FAIL ' + shopBad.join('；') : 'OK',
-          '| 转发:', shareBad.length ? 'FAIL ' + shareBad.join('；') : 'OK');
-        process.exit(towerOk && vowOk && s && !shopBad.length && !shareBad.length ? 0 : 1);
+          '| 转发:', shareBad.length ? 'FAIL ' + shareBad.join('；') : 'OK',
+          '| 徽记:', pipBad.length ? 'FAIL ' + pipBad.join('；') : 'OK');
+        process.exit(towerOk && vowOk && s && !shopBad.length && !shareBad.length && !pipBad.length ? 0 : 1);
       }, 600);
     }, 500);
   }, 600);
