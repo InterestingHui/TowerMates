@@ -90,6 +90,10 @@ const COMMON = { bundle: true, format: 'iife', target: 'es2019', platform: 'brow
     '(function(document, window){\n' + code +
     '\n})(window.__DOMSHIM__.document, window.__DOMSHIM__.window);\n');
   console.log('[shot] bundle:', (code.length / 1024).toFixed(0) + 'KB');
+  // 2026-12-13 14:3x：只重打、不截图。自测/冒烟这类量具跑的是这份副本，
+  // 副本 11:54 之后就没再重打过 ⇒ 新导出的 `__tm.shopBuy` 在自测里读不到，
+  // 报成「买货没扣钱」的假红。任何量具开跑前先用它把副本对齐源码。
+  if (process.argv.includes('--build-only')) { console.log('[shot] build-only：只重打，不进 Chrome'); process.exit(0); }
 
   // 3) 起 Chrome（CDP）
   const CDP = await freePort();
