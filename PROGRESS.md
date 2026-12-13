@@ -365,6 +365,10 @@
 
 ### 12-14 02:0x 自动轮（全力 · 加练 美术 焦点B）新增 2 条
 
+- [x] ~~低 · `wxgame-ship` 一键流水线红在 API 差异审计（5 个 wx API 量具没模拟）~~ —— 2026-12-14 02:0x 第 2 段做掉：
+  `tools/wxgame-shot/mock.js` 补 `onShow` / `onShareAppMessage` / `showShareMenu` / `getLaunchOptionsSync` / `setClipboardData`，
+  契约与 `wechat/ci/smoke-game.js` 的 SHIELD 同一套（只登记、不伪造结果）；`wxgame-api-audit --strict` 转绿（25 用 / 0 缺）。
+
 - [ ] **低 · 提示条退到顶栏时会盖住 HUD 的血/攻/金**（2026-12-14 02:0x · 低 · 布局）
   ｜复现：`TM_SMOKE_W=320 TM_SMOKE_H=568` + 卡关条与教学横幅同时占位 ⇒ `__TM_WARN__().place === 'hud'`（y=4..33）。
   ｜影响：1.6 秒里看不到金币/攻防（H5 的 `#warnPill` 本来也是 `top:12px` 压顶栏，所以这是「照原样」而非新坑）。

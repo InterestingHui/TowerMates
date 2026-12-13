@@ -14,7 +14,7 @@
     if (qw > 0 && qh > 0) DESIGN = { w: qw, h: qh, dpr: 2 };
   } catch (e) {}
   var canvases = [];
-  var handlers = { start: [], move: [], end: [] };
+  var handlers = { start: [], move: [], end: [], show: [], share: null, clip: '' };
 
   // 真机的 wx canvas 对「非图片」的 drawImage 参数是静默画不出来，Chrome 会直接抛错。
   // 量具按真机行为对齐，否则 shim 造出来的假 canvas 元素（余烬光点等）会把整包打挂。
@@ -105,6 +105,20 @@
     onTouchStart: function (f) { handlers.start.push(f); },
     onTouchMove: function (f) { handlers.move.push(f); },
     onTouchEnd: function (f) { handlers.end.push(f); },
+    // 前台回归 / 转发 / 剪贴板 / 启动参数（2026-12-14 02:0x）：这五个 API 入口里真的在用，
+    // 量具里却一个都没有 ⇒ 量具上「什么都不发生」，真机上有行为（最典型的「本地全绿、真机坏」温床；
+    // `tools/wxgame-api-audit.js` 一直为此报红，`wxgame-ship` 因此走不到一键）。这里给与
+    // `wechat/ci/smoke-game.js` 的 SHIELD 同一套契约：只登记、不伪造结果（回调照真机语义调用）。
+    onShow: function (f) { handlers.show.push(f); },
+    onShareAppMessage: function (f) { handlers.share = f; },
+    showShareMenu: function () {},
+    getLaunchOptionsSync: function () { return { query: {}, scene: 1001 }; },
+    setClipboardData: function (o) {
+      var s = o && o.data != null ? String(o.data) : '';
+      handlers.clip = s;
+      try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(s); } catch (e) {}
+      if (o && typeof o.success === 'function') o.success({});
+    },
     getStorageSync: function (k) { try { return localStorage.getItem('wx:' + k) || ''; } catch (e) { return ''; } },
     setStorageSync: function (k, v) { try { localStorage.setItem('wx:' + k, v); } catch (e) {} },
     removeStorageSync: function (k) { try { localStorage.removeItem('wx:' + k); } catch (e) {} },
