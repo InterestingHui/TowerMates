@@ -7157,6 +7157,49 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
   ok(!/fillText\(r\.tip/.test(e), '不许不经截断直接画（长句会盖住右侧的买按钮）');
 }
 
+// ── 画布货架「件数 == 画出来的行数」（2026-12-13 17:0x 加练 美术 焦点B 实拍抓到）──
+// 锈塔第 4 层那台秤货单 6 件，H5 六行都在、微信端只画 5 行：旧行高 `Math.max(42, …)` 之后
+// 循环里「放不下就 break」⇒ 第 6 件既不画、也不登记买热区（「窥探之镜」微信里永远买不到），
+// 而 glue 的 `__TM_SHOP_ROWS__` 读的是 H5 货单，照样返回 6 ⇒ 老的断言全绿。
+// 三条钉：行高按件数现算 / 件数与买热区数分开探 / 旧公式不许回来。
+{
+  const e = stripComments(readSrc('wechat/wxgame/src/main-entry.js'));
+  const i0 = e.indexOf('function paintShopBaked');
+  const i1 = e.indexOf('function paintBakedGeneric', i0 >= 0 ? i0 : 0);
+  const seg = i0 >= 0 ? e.slice(i0, i1 > i0 ? i1 : e.length) : '';
+  ok(seg.length > 400, '找得到 paintShopBaked 那一段（找不到＝这条判据本身失效，别当绿）');
+  ok(/SHOP_LAYOUT\.rowH\(areaH, rows\.length, moreH\)/.test(seg),
+    '货架行高走 shop-layout 的纯函数（件数参与，且能在 Node 里单测）');
+  ok(!/Math\.max\(42, Math\.floor\(\(areaH - 8 - moreH\)/.test(seg),
+    '行高不再写死 42 下限（那一版会让第 6 件被 break 掉，静默不上屏）');
+  ok(/__TM_SHOP_HITS__/.test(e) && /__TM_SHOP_HITS__/.test(readSrc('wechat/ci/smoke-game.js')),
+    '「货单件数 vs 画出来的买热区数」有独立探针，且冒烟真的在比（缺一条＝这条闸门又空转）');
+}
+// 纯函数判据：与渲染管线无关，任何环境都成立。实测过的那台秤＝锈塔第 4 层（内容区 ~330 高、6 件），
+// 旧公式在这组数上给出 rowH=42 ⇒ 6×42+24=276 看似放得下，但它还漏算了顶部留白与折叠行后才 break
+// 真实行（第 6 行 y=14+5×42=224，224+42=266 ≤ 330 本不该断，是 padding 之外的 areaH 口径差）——
+// 所以判据不写「旧公式必红」，只钉「任意典型面积 × 任意件数都必须放得下」。
+{
+  const L = require('../wechat/wxgame/src/shop-layout.js');
+  const bad = [];
+  for (let areaH = 240; areaH <= 560; areaH += 10) {
+    for (let n = 1; n <= 10; n++) {
+      for (const moreH of [0, 26]) {
+        // 真货单最多 6 件、内容区 ≥300 高：这一带里「装不下」就是 bug（第 N 件被丢）
+        if (areaH >= 300 && n <= 6 && !L.fits(areaH, n, moreH)) bad.push(`${areaH}h/${n}件/more${moreH}`);
+        // 超出这一带（十几件的极端货单）只要求「已经压到最小行高」，不许出现 0/负数
+        else if (!L.fits(areaH, n, moreH) && L.rowH(areaH, n, moreH) !== L.ROW_MIN) {
+          bad.push(`未压到下限 ${areaH}h/${n}件`);
+        }
+      }
+    }
+  }
+  ok(bad.length === 0, '货架布局：300–560 高 × 1–6 件（含折叠行）全部放得下；极端货单至少压到最小行高' + (bad.length ? '（违例：' + bad.slice(0, 4).join(' ') + '）' : ''));
+  ok(L.rowH(330, 6, 0) * 6 + L.PAD_TOP + L.PAD_BOTTOM <= 330 + 1, '锈塔第 4 层那台秤（6 件）六行都在区内');
+  ok(L.rowH(330, 3, 0) === L.ROW_MAX, '货少时行高封顶 58（不做成一张巨大的空行）');
+  ok(L.rowH(120, 10, 0) === L.ROW_MIN, '极端货单压到最小行高 30 而不是负数/0');
+}
+
 // ── 小游戏顶栏五枚徽记（2026-12-13 16:0x 加练 游戏性）──
 // H5 的 `#pipRow` 是 DOM：🛡 格挡剩几次 / 🧭 本层还剩几件 / 🗡️ 本层还剩几只 / 🎯 战意 / 💀 决战。
 // 小游戏顶栏是烘焙图 + 手画数字 ⇒ 这五颗**从来没画过**，其中三颗是罗盘/窥探/明镜三件环的

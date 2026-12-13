@@ -37,6 +37,7 @@
 ═══ 并行占用表（多会话必读 · 见手册【多会话并行协议】）═══
 | 会话 | 认领事项 | 时间 | 涉及文件 |
 |---|---|---|---|
+| 自动@17:0x | [已收·全力·单轮 ~95 分钟·**仅小游戏一期**（0.5.85）] **加练 美术 焦点B：秤上第 6 件货在微信端从没上过屏**——探针先修（`--eval` 在截图前跑，`jumpTo(3)` 才拍到有货的摊）；旧行高写死 42 + 「放不下就 break」⇒ 锈塔 4 层/无名塔 20 层那两台 6 件秤只画 5 行，最后一件既不显示也点不到；行高算式抽 `wechat/wxgame/src/shop-layout.js` 纯函数、按件数均分。`code-test` 1760→**1764**（两刀变异验红）+ `smoke-game` 新「买热区数==货单件数」段；390 重拍 `rows=6/hits=6`。新发现（中·未修）**320 宽整块货架跑出面板**（rect 是 390 设计坐标、底图被拉伸）。变体2 校准（阶段不变；新纪律「画布量具先问走哪条渲染分支」） | 18:4x | wechat/wxgame/src/{main-entry,shop-layout(新)}.js、wechat/{wxgame/version.json,ci/smoke-game.js}、tools/code-test.js、PROGRESS.md / .workbuddy/memory（**未碰** js/**、css、index.html、publish/**、assets、android、tools/{check,shot,regress}.js） |
 | 自动@13:01 | [已收·全力·单轮 ~15 分钟·**两端已发**（APK 15,593,237 `40b4793394` / 小游戏 0.5.78）] **变体 4 自检（距 05:0x 七轮）+ 加练 社交（时机未到·附条件）**：第 4 面抓到真 bug——难度乘区（利刃/重压）在 `applyTakeMuls` 里只乘不记账 ⇒ 盾账链尾停在乘区之前（`dmg=32` 而链印 `33 → 29`，叠格挡时两段箭头还接不上）；补 `k:'diff'` 记账 + `pctText()` 一处符号规则（负数原来印成「−−10%」）；`engine-test` 825→836（五种组合端到端：链尾=真扣的血 + 相邻两段首尾相接）、`code-test` 1729→1733（四钉），变异两刀验红、`cp` 复原 | 13:1x | js/{engine,view}.js、tools/{engine-test,code-test}.js、wechat/wxgame/{version.json,bundle.js,src/_gen-ver.js}、publish/**、index.html、version.json、dist、PROGRESS.md / .workbuddy/memory（**未碰** js/{data,main,render,story}.js、css、assets、android 源码、tools/{check,asset-audit}.js） |
 | 自动@12-13 12:01 | [已收·谨慎·~30 分钟·**零运行时改动、零部署**] **加练 美术 焦点A（资产三方一致性）+ 待办核销**：立绘 10/10、CG 33/33 引用与文件一一对应、尺寸统一 768×960 / 860×1800、`wxgame-assets-sync` 漏转 0；新量具 `tools/asset-audit.js`（缺图/孤儿/错尺寸三类，`--self-test` 三刀验红）；核销「0.5.71 bundle 带中途 story/backdrops 快照」（0.5.77 逐字实测已含定稿） | 12:3x | `tools/asset-audit.js`（新建）、PROGRESS.md、.workbuddy/memory（**未碰** js/**、css、publish/**、index.html、version.json、wechat/**、assets、android、tools/{check,code-test,route-map-audit,sfx-check,tap-check}.js/html） |
 | 自动@12-13 09:10 | [已收·全力·单轮 ~10 分钟·**仅小游戏一期**（H5/APK 一个字节未动，玩家可见面已由 H5 覆盖）] **加练 社交：塔友榜页脚补「我的码」+ 复制**：微信里玩家此前只能靠转发把码带走，自己看不到那串码（H5 榜面板底部一直有 `#myCode` + 「复制码」两颗）。画布版读 main.js 写好的 `#myCode`（不另编码）、标签转述 `#myCodeLabel`（「我的挑战码」/「最近一局」）、复制优先 `wx.setClipboardData`、拿不到 API 才退回派发 `#btnCopyCode`（判据仍只有一份）；满榜行数预算让出页脚 40px 防压关闭键。`smoke-game` 新增第⑦段（榜—热区—点复制—剪贴板内容比对，两刀变异验红）、`code-test` 1692→**1697**（五钉，一刀变异验红）；小游戏 **0.5.69** UPLOAD_OK（主包 3,547,151 / 全量 10,772,124） | 09:1x | wechat/wxgame/src/main-entry.js、wechat/ci/smoke-game.js、wechat/wxgame/{version.json,bundle.js,src/_gen-ver.js}、tools/code-test.js、PROGRESS.md / .workbuddy/memory（**未碰** js/**、css、publish/**、index.html、version.json（根）、assets、android、dist） |
@@ -333,8 +334,15 @@
 > 8 款共用主体、但**每款必须独立账号与 AppID（独立邮箱）**。详见方案第 7 节。
 > 日志固定加 `｜迁移：<层> <进展>`；收尾按方案第 6 节 12 条自检。
 
-
 ## 一、待办清单
+
+### 12-13 17:0x 自动轮（全力 · 加练 美术 焦点B）新增 1 条
+
+- [ ] **中 · 320 宽画布上整块货架跑到面板外（烘焙 rect 是 390 设计坐标，底图却被拉伸到画布尺寸）**（2026-12-13 17:0x 加练 美术 焦点B · 中 · 布局/三端一致）
+  ｜复现：`node tools/wxgame-shot.js --stage=game --w=320 --h=480 --eval="new Promise(r=>{__tm.openTower({fresh:true});__tm.pickTower('rust');__tm.chooseVow('none');__tm.jumpTo(3);setTimeout(()=>{__tm.openShop();setTimeout(r,700)},700)})"` → `.workbuddy/wxgame-game@320.png`：行从面板底缘往下画、压住「离开商店」、末行出屏。
+  ｜影响：体验（320 宽的窄机（iPhone SE 一代档）上商店读不了；390/430 正常）。
+  ｜改法：建**一个** rect 缩放出口（`sx = w/390, sy = h/844`，同 `drawBaked` 的拉伸口径），`paintShopBaked`／`_collectBakedHitboxes`／`paintHud` 的原始坐标一起收进去；先量 320/360/390 三档再动，别只修商店一屏。
+
 
 > **挑活前先看文件顶部【并行占用表】**：已被其它会话认领的项不碰 → 挑定即登记一行 → 本轮结束删行（同项目多会话时必做）。
 
@@ -10162,3 +10170,36 @@ APK 未重打。下一轮若有玩家可感知改动，两端一起发。
   ⑤代码质量：`92` 收成 `GIVE_BTN_W`；无第二份措辞/第二份显隐判据 ⑥上轮复核：`TOWER_RESET_LOST` 三处插值与画布
   `maxLines=7` 仍在 ⑦文案与代码一致：版本说明写「排在底栏」＝实际位置 ⑧引导四问：徽记自带 `title` + 点开解释，
   不需要塔灵/掌柜补台词。
+
+## 12-13 17:0x 自动轮：**全力** · 单轮 ~95 分钟 · **仅小游戏一期**（0.5.85 · H5/APK 一个字节未动）· commit 见下
+- 判定：PROGRESS 16:23（37 分钟）、`js/**`/`css`/`publish` 全 clean（唯一 `M` 是 12-08 静止的 `applications.yaml`；
+  `tools/cg-gen.js` 是他会话的，未碰）⇒ **全力**。
+- **主活（加练 美术 焦点B · 界面可读性）＝秤上第 6 件货在微信端从来没上过屏**：
+  实拍路径先修好——`wxgame-shot --eval` 在截图**之前**跑，所以用
+  `openTower({fresh})→pickTower('rust')→chooseVow('none')→jumpTo(3)→openShop()` 才拍得到真有货的秤
+  （11:0x 那条「货架三行没实拍过」的待办卡在探针一直开的是空摊：`__tm.openShop()` 直接开、货单为 0 行）。
+- **抓到的 P1**：锈塔第 4 层那台秤 `stock=6`，H5 六行都在，画布只画 5 行——旧行高
+  `Math.max(42, floor((areaH-8-moreH)/rows))` + 循环里「放不下就 break」⇒ 第 6 件**既不画也不登记买热区**
+  （「窥探之镜」100 金、唯一件，微信里永远看不见、点不到）。同族摊位还有无名塔 20 层（6 件）、18/19 层（5 件）。
+- 改法：行高算式抽 `wechat/wxgame/src/shop-layout.js`（纯函数：扣顶 14/底 10/折叠行后按件数均分，
+  夹 30–58 两端），`paintShopBaked` 只调 `SHOP_LAYOUT.rowH(areaH, rows.length, moreH)`；break 只留给 >12 件的极端货单。
+- **闸门（code-test 1760→1764，变异两刀各验红）**：①画布行高必须走纯函数 ②旧的 42 下限不许回来
+  ③`__TM_SHOP_HITS__`（画布真的给了几个买热区）与冒烟里的比对都在册 ④纯函数区间判据：300–560 高 × 1–6 件全部放得下、
+  极端货单至少压到最小行高。**变异**：换回旧公式 → 2 红；`ROW_MIN 30→44` → 1 红（300h/6件、310h/6件同时放不下）；`cp` 复原。
+- `smoke-game` 新增「画布买热区数 == H5 货单件数」——但本机走兜底 painter（`pkg/ui2` 底图在烟测里没加载）
+  时热区天然是 0 ⇒ 打印「跳过」并交给纯函数判据，**不静默放过**（剪影探针假红同族的坑）。
+- 实拍证据：390 重拍 `rows=6 / hits=6`，六行（含窥探之镜）全在面板内、三行文字不压买按钮。
+- **新发现（中·未修）**：**320 宽下整块货架跑到面板外**（行从面板底缘往下画、压住「离开商店」、尾行出屏）——
+  `drawBaked` 把底图拉伸到 w×h，而 `b.rects` 是 390×844 设计坐标、原样使用 ⇒ 窄机上布局整体错位。
+  修法要统一「rect → 画布」的缩放（与 12-13 16:0x 记的 `paintHud` 原始坐标同族），**属系统性改动，单开一轮**。
+- 变体 **2 校准**（距 09:1x 六轮）：阶段不变＝**上线调优＋转手机版**（排序：端间一致 > 端内打磨 > 新内容）；
+  新增一条纪律：**画布类量具先问「走的是哪条渲染分支」**——烘焙底图未加载时，探针读到的是兜底 painter
+  （本次冒烟热区 0、12-04 剪影冷热两态同族）⇒ 判据一律抽纯函数或按内容判。
+- 收尾自审八项：①回归 `code-test` 1764 ✓ / `smoke-game` 六段全 OK / `check` ✓ / `node --check` 三文件 ✓
+  ②边界：0 件（不画）／1 件（58 封顶）／6 件（44）／10 件（压 30）／areaH 极小（30 下限，不出负数）
+  ③逻辑六问：`rowH` 纯函数无状态；`y` 累加后 break 只留 1px 容差；热区与行同步 push（不会「画了但点不到」）；
+  无定时器/监听新增；`_shopHitboxes` 仍是每帧重建一次（不跨帧残留）④残留：`/tmp` 两份变异备份已删、无 serve/chrome 残留
+  ⑤代码质量：行高只有一份实现（`shop-layout.js`），`rowsN/availH` 不再内联 ⑥上轮复核：16:0x 的 `GIVE_BTN_W` 单源与
+  `paintPips` 仍在 ⑦文案与代码一致：版本说明写「六件都画得下」＝实拍 hits=6 ⑧引导四问：货架不需要新台词（缺的那件货本身就是
+  「这摊有几件」的答案）。
+- 待办 +1（中）：320 档画布 rect 缩放（上面那条）；另把「探针要 jumpTo 到有货的层」写进 `wxgame-shot` 用法注释。

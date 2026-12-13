@@ -6,6 +6,7 @@
 /* eslint-disable */
 const shim = require('./dom-shim.js');
 const { pickNote } = require('./textfit.js');
+const SHOP_LAYOUT = require('./shop-layout.js');
 
 // ids.js：index.html 扫出的 258 个元素 id，preload 用（必须在 buildTree 之前）
 let TM_IDS = [];
@@ -2702,6 +2703,9 @@ let _shopHitboxes = [];
 // 探针出口：画布端「读到的货架」原样吐出来（冒烟据此判「货架到底画没画出来」，
 // 不看 `_ovHitboxes` 那种每帧会被清的中转数组）。
 globalThis.__TM_SHOP_ROWS__ = () => parseShopRows(_ov('shopList'));
+// 「这一帧真的画了几行、给了几个买热区」——`__TM_SHOP_ROWS__` 读的是 H5 的货单（DOM 里几件），
+// 画布上少画一行它也照样是 6 ⇒ 冒烟要判「件数 == 买热区数」（2026-12-13 17:0x：6 件只画 5 行）。
+globalThis.__TM_SHOP_HITS__ = () => (_shopHitboxes || []).filter((h) => h && h.dynId).length;
 
 // 商店：底图用 APK 的（面板/边框/按钮都是原样），货架自己画（每次货不同）
 function paintShopBaked(ctx, w, h, b) {
@@ -2746,10 +2750,13 @@ function paintShopBaked(ctx, w, h, b) {
   };
 
   const moreH = moreBtn ? 26 : 0;
-  const rowH = Math.min(58, Math.max(42, Math.floor((areaH - 8 - moreH) / Math.max(1, rows.length))));
+  // 行高按「把这台秤的货全部放下」现算（算式在 src/shop-layout.js，Node 可单测）。
+  // 原先写的是 `Math.max(42, …)` + 循环里「放不下就 break」⇒ 货单一多，最后一件**静默不画也不登记热区**：
+  // 锈塔第 4 层那台秤有 6 件，微信端第 6 件「窥探之镜」从来没上过屏（2026-12-13 17:0x 320/390 实拍抓到，H5 同屏 6 行都在）。
+  const rowH = SHOP_LAYOUT.rowH(areaH, rows.length, moreH);
   let y = areaY + 14;
   for (const r of rows) {
-    if (y + rowH > areaY + areaH) break;
+    if (y + rowH > areaY + areaH + 1) break;   // 极端货单（>12 件）才可能走到：留给「更多货」兜底
     ctx.fillStyle = 'rgba(255,255,255,0.035)';
     _roundRect(ctx, areaX, y, areaW, rowH - 8, 10); ctx.fill();
     ctx.textBaseline = 'middle';

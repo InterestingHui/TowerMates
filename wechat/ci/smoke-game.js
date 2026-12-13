@@ -252,6 +252,17 @@ function shopCheck() {
     bad.push('货架行数 ' + rows.length + ' ≠ 本摊件数 ' + stock.length + '（读不到行＝微信里货架是空的）');
   }
   const names = rows.map((r) => r.name).join(',');
+  // 「H5 货单几件」≠「画布画了几行」：行高不够时旧实现直接 break，第 6 件静默不上屏也没有买热区
+  // （2026-12-13 17:0x 实拍：锈塔第 4 层 6 件只画 5 行，「窥探之镜」微信端永远买不到）。
+  // 判据只在本机真的走烘焙分支时成立（没有 pkg/ui2 的底图就落到兜底 painter，热区天然是 0）——
+  // 那种情况下不静默放过：打印「跳过」并交给 code-test 里与管线无关的纯函数判据。
+  const hits = globalThis.__TM_SHOP_HITS__ ? globalThis.__TM_SHOP_HITS__() : -1;
+  if (hits === -1) bad.push('__TM_SHOP_HITS__ 没导出（件数 vs 画出来的行数没有判据）');
+  else if (hits > 0 && hits !== rows.length) {
+    bad.push('画布只画了 ' + hits + ' 行的买热区（货单 ' + rows.length + ' 件，少画的那几件点不到）');
+  } else if (hits === 0) {
+    console.log('  · 货架画布行数：本机走兜底 painter（无烘焙底图），跳过 ⇒ 由 code-test 的 shop-layout 单测兜');
+  }
   stock.forEach((it) => { if (names.indexOf(it.name) < 0) bad.push('行里没有「' + it.name + '」'); });
   if (rows.some((r) => !r.name || !r.price)) bad.push('有行缺名字或价格（画出来是一行空白）');
   st.gold = Math.max(st.gold, 500);
