@@ -6094,9 +6094,20 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
   // 格挡那六句整条改写（`{where}` / `{compass}` 现算），静态写法在哪儿都是把地图当常数。
   const hits = [...tut.matchAll(/第 (\d+) 层[^。；\n"'`]{0,10}(?:掌柜|摊)/g)].map((x) => Number(x[1]));
   ok(hits.length === 0, `文案里没有静态层号的指路句（${hits.length} 处；有＝把地图当常数，摊子一搬就指空屋）`);
-  // 碑文那句「金币在第 N 层有处花」后面不带「掌柜/摊」，靠上面那个正则抓不住（第一版就漏了它）——
-  // 单独一条：这一句是玩家在第一层读到的**第一次**「钱在哪儿花」。
-  ok(tut.indexOf(`第 ${no} 层有处花`) >= 0, `碑文「金币在第 ${no} 层有处花」的 N 与地图一致`);
+  // 碑文那句「金币在第 N 层有处花」后面不带「掌柜/摊」，靠上面那个正则抓不住（第一版就漏了它）。
+  // 2026-12-12：那句话的数当时是对的，但它仍是**抄来的常数**——这一枚碑文哪天挪去灰塔，
+  // 「第 2 层」立刻变假话。改成不依赖层号（「金币只在一台秤上有用」），这条钉反过来守「别写回去」。
+  ok(tut.indexOf('有处花') < 0, '碑文不再写死「金币在第 N 层有处花」（层号只许一处源）');
+  ok(tut.indexOf('金币只在一台秤上有用') >= 0, '碑文改说金币唯一的出口是秤（不依赖层号）');
+  // ---------- 劝告句墓碑（2026-12-12 用户：「'碰之前先掂量掂量，掂量不清就绕'，不要说这样的废话」）----------
+  // 判据：一句话如果只是**命令玩家小心**，却既不给手段、也不给数字、也不指向任何可做的事，
+  // 它占的是玩家本来用来算账的那几秒。这一族句子已逐条删/改写（sisterTalk / candle1 / stele×2 /
+  // firstDoor / hints.opening·fight·low / dryAsh / ch4），清单在这里当墓碑——写回来就红。
+  // 注意这是「关键词命中即人工复核」，不是「一律不许」：命中后先问「删掉它玩家少了什么」，
+  // 答「什么也没少」才删（例如「别急着拔剑——看看你腰上」不算：后半句给了动作）。
+  const preach = ['掂量', '别硬闯', '先想清楚', '才有资格谈', '塔不同情', '什么都好办', '别拿命去试', '别急着回答'];
+  const back = preach.filter((w) => stripComments(storySrcTop).indexOf(w) >= 0);
+  ok(back.length === 0, `劝告式空话没有再写回剧本（命中：${back.join(' / ') || '无'}）`);
   ok(tut.indexOf('第三层') < 0, '文案里不再出现中文数字「第三层」（这一处漏过一整轮）');
   // 结局那张告别纸条：位置与落款各一条（它是全作唯一一张「纸上签名」）
   ok(stripComments(mainSrc).indexOf('第二层的货摊') >= 0, '告别纸条写的是第二层（与地图 M 砖同锚）');
@@ -7001,6 +7012,31 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
   }
   ok(renderSrc.indexOf('drawLevelCards();') > 0,
     '卡片在特效层真的被画出来（drawFx 末尾那一次；删了＝只剩 ring，卡永远不出现）');
+}
+
+// ── 小游戏货架的效果说明（2026-12-13 11:0x 焦点C 决策质量）──
+// H5/APK 的 `.si-tip` 一直写着「攻击 +1」「防御 +1 · 每回合少挨 1」「回复 N 生命」「格挡：… 承伤 −45%」，
+// 而画布货架只解析 emoji/name/price 三样 ⇒ 微信里买货**看不到买的是什么**（只能看名字猜）。
+// 这不是文案问题，是取数口漏了一类标签：`si-tip` 在 H5 里是 `<small>`，旧 grab 只认 `<span>`。
+// 钉五条：读到了 / 读得通（标签不写死）/ 画出来了 / 按实宽截断 / 不经截断不许直接画。
+{
+  const e = stripComments(readSrc('wechat/wxgame/src/main-entry.js'));
+  const h5 = stripComments(readSrc('js/main.js'));
+  ok(/<small class="si-tip"/.test(h5) || /class="si-tip"/.test(readSrc('js/view.js')),
+    'H5 的货架行确实带 `.si-tip`（判据的来处；没了就该重问「画布还缺什么」）');
+  // 判据只在「货架那一段」里看：全文件别处确实还有只认 span 的 grab 副本（别的屏各用各的）
+  const i0 = e.indexOf('function paintShopBaked');
+  const i1 = e.indexOf('function paintGenericOverlay', i0 >= 0 ? i0 : 0);
+  const shopSeg = i0 >= 0 ? e.slice(i0, i1 > i0 ? i1 : e.length) : '';
+  ok(shopSeg.length > 400, '找得到 paintShopBaked 那一段（找不到＝这条判据本身失效，别当绿）');
+  ok(!/<span class="' \+ cls/.test(shopSeg),
+    '货架段的 grab 不许把标签名写死成 span：`si-tip` 是 `<small>`，写死就会静默漏掉整整一类标签');
+  ok(/grab\(inner, 'si-tip'\)/.test(shopSeg),
+    '画布货架行解析了 `si-tip`（缺它就是「微信里买货看不到效果」，焦点C 的那一刀又白切）');
+  ok(/fillText\(fit\(r\.tip/.test(e), '效果说明真的画到屏上（读到却不用＝信息还是没到玩家眼前）');
+  ok(/const fit = \(t, maxW\) =>[\s\S]{0,240}measureText/.test(e),
+    '那句说明按 measureText 实宽截断（按字数截会在中英混排的 320 档截错：要么压到买按钮，要么白白丢字）');
+  ok(!/fillText\(r\.tip/.test(e), '不许不经截断直接画（长句会盖住右侧的买按钮）');
 }
 
 console.log(`挑战码 / 触控 / 桥接 / 视图模型单测：${pass} 项通过${bad ? `，${bad} 项失败` : ''}`);

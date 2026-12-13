@@ -2636,9 +2636,12 @@ function paintShopBaked(ctx, w, h, b) {
   const html = String((listEl && listEl.innerHTML) || '');
   const re = /<div class="shop-item[^"]*">([\s\S]*?)<\/div>/g;
   let m;
+  // 标签名不写死：`si-tip` 是 `<small>`、其余是 `<span>`（2026-12-13 11:0x）。
+  // 写成「只认 span」时 `.si-tip` 永远抓不到 ⇒ 货架上「攻击 +1」「回复 30 生命」这条
+  // 决策信息在画布端整条丢失，而 H5/APK 一直在显示（焦点C：买前得看得见买的是什么）。
   const grab = (s2, cls) => {
-    const mm = s2.match(new RegExp('<span class="' + cls + '[^"]*"[^>]*>([\\s\\S]*?)</span>'));
-    return mm ? String(mm[1]).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim() : '';
+    const mm = s2.match(new RegExp('<([a-z]+)[^>]*class="' + cls + '[^"]*"[^>]*>([\\s\\S]*?)<\\/\\1>'));
+    return mm ? String(mm[2]).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim() : '';
   };
   while ((m = re.exec(html)) && rows.length < 12) {
     const inner = m[1];
@@ -2646,12 +2649,21 @@ function paintShopBaked(ctx, w, h, b) {
     rows.push({
       emoji: grab(inner, 'si-emoji'),
       name: grab(inner, 'si-name'),
+      tip: grab(inner, 'si-tip'),
       price: grab(inner, 'si-price'),
       id: btn ? btn[1] : '',
       label: btn ? btn[2] : '',
       disabled: btn ? /disabled/.test(btn[0]) : true,
     });
   }
+  // 一行能放多宽就截多宽：按 measureText 现算，不按字数（320 档中英混排的字宽差一倍）
+  const fit = (t, maxW) => {
+    if (!t) return '';
+    if (ctx.measureText(t).width <= maxW) return t;
+    let s = t;
+    while (s.length > 1 && ctx.measureText(s + '…').width > maxW) s = s.slice(0, -1);
+    return s + '…';
+  };
 
   const rowH = Math.min(58, Math.max(44, Math.floor((areaH - 8) / Math.max(1, rows.length))));
   let y = areaY + 14;
@@ -2664,12 +2676,20 @@ function paintShopBaked(ctx, w, h, b) {
     ctx.font = '16px sans-serif';
     ctx.fillStyle = '#cfd6e2';
     ctx.fillText(r.emoji, areaX + 10, y + (rowH - 8) / 2);
+    const cy = y + (rowH - 8) / 2;
     ctx.font = '12.5px sans-serif';
     ctx.fillStyle = '#e6e9f0';
-    ctx.fillText(r.name.length > 12 ? r.name.slice(0, 12) + '…' : r.name, areaX + 34, y + (rowH - 8) / 2 - 7);
+    ctx.fillText(r.name.length > 12 ? r.name.slice(0, 12) + '…' : r.name, areaX + 34, cy - 9);
     ctx.fillStyle = '#8b93a5';
     ctx.font = '10.5px sans-serif';
-    ctx.fillText(r.price, areaX + 34, y + (rowH - 8) / 2 + 9);
+    ctx.fillText(r.price, areaX + 34, cy + 1);
+    // 第三行＝效果说明（H5 的 `.si-tip`）。买按钮右侧那块地方要留出来，
+    // 所以宽度按「货架内宽 − 左边距 − 按钮与它两侧留白」现算。
+    if (r.tip) {
+      ctx.fillStyle = '#9aa3b6';
+      ctx.font = '10px sans-serif';
+      ctx.fillText(fit(r.tip, areaW - 34 - 104), areaX + 34, cy + 11);
+    }
     // 买
     const bw2 = 54, bx2 = areaX + areaW - bw2 - 8;
     ctx.fillStyle = r.disabled ? 'rgba(255,255,255,0.05)' : 'rgba(232,196,106,0.2)';
