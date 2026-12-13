@@ -5980,6 +5980,26 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
     'migrateRun 只迁「有戳且不是这一版」（无戳的存量不许一律 +17）');
 }
 
+// ── 榜面板页脚的「我的码」（2026-12-13 09:1x 加练 社交）──
+// H5 榜面板底部有 `#myCode` + 「复制码」，画布版两样都没有 ⇒ 微信里玩家看不到自己那串码，
+// 只能靠转发带走（想手抄/贴群时无路）。钉四件事：读的是 main.js 写好的那份、标签不写死、
+// 复制走平台 API 且自己不编第三份判据、页脚位置真的从行数预算里让出来（满榜不许压到关闭键）。
+{
+  const e = stripComments(readSrc('wechat/wxgame/src/main-entry.js'));
+  const pb = (e.match(/function paintBoardScreen\(ctx, w, h\)[\s\S]*?\n\}/) || [''])[0];
+  ok(pb.length > 0 && /textOf\('myCode'\)/.test(pb) && /indexOf\('——'\)/.test(pb),
+    '榜页脚读 `#myCode` 并按占位符前缀过滤（码不在这里编，只转述 main.js 写好的那份）');
+  ok(/textOf\('myCodeLabel'\)/.test(pb),
+    '页脚标签转述 `#myCodeLabel`（写死一句会在「最近一局是败局」时说谎——那句判据在 main.js）');
+  const cp = (e.match(/function copyBoardCode\(\)[\s\S]*?\n\}/) || [''])[0];
+  ok(cp.length > 0 && /wx\.setClipboardData/.test(cp) && /_ov\('btnCopyCode'\)/.test(cp),
+    'copyBoardCode 先走 wx 剪贴板、拿不到 API 才退回 `#btnCopyCode`（小游戏没有 DOM 选择，H5 那条退路在真机上是空的）');
+  ok(!/encodeChallenge|Challenge\.encode/.test(cp),
+    'copyBoardCode 不自己拼码（复制必须是「屏上那串」，不是另编一串）');
+  ok(/hasCode \? 100 : 60/.test(pb),
+    '满榜的行数预算让出页脚那 40px（不让的话最后一行压到「我的码」上）');
+}
+
 // ── 死亡页的「血线」（2026-12-02 12:2x，结 07:01 变体 1 诊断留的缺口）──
 // 死因只说最后一击，玩家据此只会去堆攻；「血从第 N 层起就不够」才指向这一层之前的走法。
 // 三处缺一不可：引擎记账（f 用进度号、同层留最薄）、View 造句（不许自己换刻度）、main 接上。

@@ -48,6 +48,12 @@ const SHIELD = {
   showShareMenu() {},
   onShow: (h) => { SHIELD.__show = h; },
   getLaunchOptionsSync: () => ({ query: {} }),
+  // 剪贴板（2026-12-13）：榜页脚「复制码」在真机走 wx.setClipboardData，这里接住并记下内容——
+  // 不接的话 `copyBoardCode()` 会静默退回 DOM 那条路，「复制出去的是不是屏上那串」无从断言。
+  setClipboardData: (o) => {
+    SHIELD.__clip = String((o && o.data) || '');
+    if (o && typeof o.success === 'function') o.success({});
+  },
 };
 
 // 万能 canvas 上下文：任何属性/方法都返回自身，setter 吞掉。
@@ -173,6 +179,33 @@ function shareCheck() {
   const p6 = h();
   if (readFloor(p6) !== 30) {
     bad.push('旧刻度的最近一局没有迁移（解出 ' + readFloor(p6) + '层，应为 30）');
+  }
+  // ⑦ 榜面板页脚的「我的码」（2026-12-13 加练 社交）：小游戏此前没有展示位——玩家只能靠转发
+  // 把码带出去，想手抄/贴群时无路。判据走玩家那条路：打得开榜 → 热区里有「复制」→ 点下去
+  // 剪贴板收到的正是屏上那串（不钉码串本身：码是现编的，钉串会随版本假红）。
+  SHIELD.__mem.set('tm_towermates_lastrun', mkLast());
+  SHIELD.__clip = '';
+  const tm = globalThis.window && globalThis.window.__tm;
+  if (!tm || typeof tm.openBoard !== 'function') {
+    bad.push('__tm.openBoard 没导出（榜面板打不开，码也就没处看）');
+  } else {
+    tm.openBoard();
+    tap(4, 4);   // 空点一下：路由里先重画浮层，热区随之重建（不点就还是标题屏那份）
+    const ovs = globalThis.__TM_HITBOXES__().ov || [];
+    const hb = ovs.find((b) => b.id === 'boardCopyCode');
+    const close = ovs.find((b) => b.id === 'boardClose');
+    if (!hb) bad.push('榜面板里没有「复制」热区（页脚没画出来）');
+    else {
+      // 页脚是后加的：满榜时它最容易压在关闭按钮上（行数预算得跟着让位）
+      if (close && hb.y + hb.h > close.y) bad.push('「复制」压到了关闭按钮（y=' + hb.y + ' 关闭 y=' + close.y + '）');
+      tap(hb.x + hb.w / 2, hb.y + hb.h / 2);
+      const mine = String((doc().getElementById('myCode') || {}).textContent || '').trim();
+      if (!SHIELD.__clip) bad.push('点了复制，剪贴板没收到（' + SHIELD.__clip + '）');
+      else if (mine && SHIELD.__clip !== mine) bad.push('复制出去的不是屏上那串码（' + SHIELD.__clip + ' vs ' + mine + '）');
+    }
+    if (tm.openBoard && doc().getElementById('boardOverlay')) {
+      doc().getElementById('boardOverlay').classList.remove('show');
+    }
   }
   SHIELD.__mem.delete('tm_towermates_lastrun');
   return bad;

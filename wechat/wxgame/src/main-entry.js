@@ -1955,8 +1955,20 @@ function paintBoardScreen(ctx, w, h) {
     y += 15;
   }
 
+  // 页脚「我的码」（2026-12-13 09:1x 加练 社交）：H5 榜面板底部有 `#myCode` + 「复制码」两颗，
+  // 画布版此前两样都没有 ⇒ 玩家在微信里**看不到自己那串码**，只能靠转发把码带出去
+  // （想手抄给别人、或想贴进群里时无路）。码本身不在这里编：文本仍读 `#myCode`
+  // （main.js 开榜时用 `myCodeRun()` 写好），复制优先走 wx 剪贴板，拿不到 API 才退回
+  // 派发 `#btnCopyCode` 的 click —— 「占位符不复制、失败就说失败」那份判据仍只有一份。
+  // 标签照 H5 那份改口（「我的挑战码」/「最近一局」）：写死一句会在「最近一局是败局」时说谎，
+  // 而那句话的判据在 main.js（`myCodeLabel`）里——这里只转述，不另判一遍。
+  const codeTxt = String(textOf('myCode') || '').trim();
+  const hasCode = !!codeTxt && codeTxt.indexOf('——') !== 0;
+  const codeLabel = hasCode ? (String(textOf('myCodeLabel') || '').trim() || '我的码') : '';
+
   const rowH = 26;
-  const maxRows = Math.max(0, Math.floor((bottom - 60 - y) / rowH));
+  // 行数预算也要让出页脚那 40px：不让的话第 10 行会压到「我的码」那两行字上（320×480 满榜实测）
+  const maxRows = Math.max(0, Math.floor((bottom - (hasCode ? 100 : 60) - y) / rowH));
   for (const r of rows.slice(0, maxRows)) {
     if (r.mine) { ctx.fillStyle = 'rgba(232,196,106,0.08)'; ctx.fillRect(bx + 12, y - 14, bw - 24, rowH - 2); }
     ctx.font = '11px sans-serif';
@@ -1999,7 +2011,10 @@ function paintBoardScreen(ctx, w, h) {
     y += 18;
   }
 
-  const ah = Math.min(300, bottom - 58 - y);
+  // 页脚两行：第一行标签 + 「复制」，第二行整串码单独铺满内宽（9.5px）。挤在标签右边只剩 25 字，
+  // 手抄就断了；50 余字的码在 430 档两行版正好装得下，320 档收尾最多吃一个「…」。
+  const codeBandTop = bottom - 92;
+  const ah = Math.min(300, (hasCode ? bottom - 100 : bottom - 58) - y);
   if (ah > 80) {
     ctx.fillStyle = 'rgba(255,255,255,0.03)';
     _roundRect(ctx, bx + 12, y, bw - 24, ah, 10); ctx.fill();
@@ -2010,6 +2025,36 @@ function paintBoardScreen(ctx, w, h) {
       ctx.fillText(odc ? '好友榜加载中…' : '好友榜要在微信里才显示', bx + bw / 2, y + ah / 2);
       ctx.textAlign = 'left';
     }
+  }
+
+  if (hasCode) {
+    ctx.font = '11px sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#8b93a5';
+    ctx.fillText(codeLabel, bx + 14, codeBandTop + 15);
+    const cwBtn = 44, chb = 22, cyb = codeBandTop + 1;
+    const cxb = bx + bw - 14 - cwBtn;
+    ctx.fillStyle = 'rgba(232,196,106,0.14)';
+    _roundRect(ctx, cxb, cyb, cwBtn, chb, 8); ctx.fill();
+    ctx.strokeStyle = 'rgba(232,196,106,0.34)'; ctx.lineWidth = 1;
+    _roundRect(ctx, cxb + 0.5, cyb + 0.5, cwBtn - 1, chb - 1, 8); ctx.stroke();
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#ffe6b8';
+    ctx.fillText('复制', cxb + cwBtn / 2, cyb + 15);
+    ctx.textAlign = 'left';
+    // 整串码：只在小到装不下时收「…」（读不全不影响用途——这条的用处是把它交到剪贴板，
+    // 而手抄的人要的是完整一串，能不截就不截）
+    ctx.font = '9.5px sans-serif';
+    ctx.fillStyle = '#cfd6e2';
+    let t = codeTxt;
+    const room = bw - 28;
+    if (ctx.measureText(t).width > room) {
+      while (t.length > 8 && ctx.measureText(t).width > room - 9) t = t.slice(0, -1);
+      t += '…';
+    }
+    ctx.fillText(t, bx + 14, codeBandTop + 34);
+    // 热区给按钮外扩 2px（11px 字的按钮用指尖点容易差一格）
+    _ovHitboxes.push({ id: 'boardCopyCode', copyCode: 1, x: cxb - 2, y: cyb - 2, w: cwBtn + 4, h: chb + 4 });
   }
 
   const cw = Math.min(220, bw - 60);
@@ -2703,6 +2748,27 @@ function _collectBakedHitboxes(b) {
   }
 }
 
+// 榜面板页脚「复制」（2026-12-13 09:1x）：小游戏里没有 DOM 选择（shim 的 `navigator.clipboard` 是 null），
+// H5 那条 `copyText()` 在真机上会走到「请手动复制」的退路上——而画布上根本没有可选中的文字。
+// 所以真机走 wx 剪贴板（微信自己弹「内容已复制」），拿不到 API 才退回派发 `#btnCopyCode`
+// ——「占位符不许复制」这种判据只留在 main.js 那一份里，这里不重复判断第三遍。
+function copyBoardCode() {
+  const code = String(textOf('myCode') || '').trim();
+  if (!code || code.indexOf('——') === 0) return false;
+  try {
+    if (typeof wx !== 'undefined' && typeof wx.setClipboardData === 'function') {
+      wx.setClipboardData({ data: code });
+      return true;
+    }
+  } catch (e) { globalThis.__TM_ERR__ = 'copy code: ' + String((e && e.message) || e); }
+  const el = _ov('btnCopyCode');
+  if (el) {
+    try { el.dispatch('click', { target: el, preventDefault() {}, stopPropagation() {} }); } catch (e) {}
+    return true;
+  }
+  return false;
+}
+
 function routeGenericOverlay(x, y, cur) {
   // 立绘大图：任意点击关闭（与 H5 一致）。以前先匹配热区，点到图片本身就没反应 ⇒ 关不掉。
   if (cur === 'portraitOverlay') {
@@ -2718,6 +2784,8 @@ function routeGenericOverlay(x, y, cur) {
       if (tmA && tmA.pickAid) { tmA.pickAid(hb.aidId); return true; }
       return false;
     }
+    // 榜页脚「复制」：没有对应 DOM 元素可派发，直接走剪贴板（见 copyBoardCode）
+    if (hb.copyCode) { return copyBoardCode(); }
     if (hb.dyn) {
       const tm = (shim.window && shim.window.__tm) || g.__tm;
       if (hb.id2 && tm && tm.chooseAltar) { tm.chooseAltar(hb.id2); return true; }
