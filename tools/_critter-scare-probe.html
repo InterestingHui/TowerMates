@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="UTF-8"><title>critter-scare-probe</title>
+<style>html,body{margin:0;background:#05070c;color:#9ff}#out{font:15px/1.45 monospace;padding:10px;white-space:pre-wrap}iframe{width:430px;height:600px;border:0}</style>
+</head>
+<body>
+<!-- 探针：氛围小生物「受惊涟漪」只在玩家移动时出现（2026-12-13 用户报「站着不动突然冒黄圈」）。
+     用法：node tools/probe-page.js _critter-scare-probe.html   （任意可用 demo 落点）
+     输出：PASS/FAIL 行 + data-done=OK|FAIL，供 --dump-dom 抓结果。 -->
+<iframe id="f"></iframe>
+<pre id="out">RUNNING</pre>
+<script>
+const q = new URLSearchParams(location.search);
+const F = document.getElementById('f');
+const OUT = document.getElementById('out');
+F.src = '/index.html?dev=1#demo=' + (q.get('demo') || '13,5,5');
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const rows = [];
+const say = (ok, msg) => rows.push((ok ? 'PASS ' : 'FAIL ') + msg);
+const pxRings = (R) => R.__rings().filter((r) => r.px != null);
+
+(async () => {
+  try {
+    await wait(1800);
+    const w = F.contentWindow, d = F.contentDocument;
+    const R = w.Renderer, E = w.Engine;
+    if (!R || !E) throw new Error('取不到 Renderer / Engine');
+    if (!E.state()) {
+      // demo hash 这条入口没把局开起来（量具环境问题，不是被测逻辑问题）——就地补一局，
+      // 保证探针量的是「受惊判定」，而不是「开局流程」。补完仍拿不到就如实报错。
+      let why = '';
+      try { E.newGame(null); } catch (e) { why = ' · newGame 抛：' + (e && e.message); }
+      if (!E.state()) {
+        throw new Error('state 仍为空：href=' + w.location.href
+          + ' ready=' + d.readyState + ' atStart=' + d.body.classList.contains('at-start') + why);
+      }
+      d.body.classList.remove('at-start');
+      const so = d.getElementById('startOverlay');
+      if (so) so.classList.remove('show');
+      rows.push('NOTE demo 入口没开局，探针就地 newGame 兜底');
+    }
+    // demo 落点可能还挂着楼层卡 / 对白：先点掉，否则 keydown 会被 advanceDialog 吃掉
+    for (let i = 0; i < 6; i++) {
+      const ov = d.getElementById('dialogOverlay');
+      if (!ov || !ov.classList.contains('show')) break;
+      ov.dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
+      await wait(120);
+    }
+
+    const s0 = E.state();
+    // 量具自检：浏览器里跑的真是磁盘上这一版（不是缓存/别的副本）
+    const srcTxt = await (await w.fetch('/js/render.js', { cache: 'no-store' })).text();
+    rows.push('DIAG 源码 ' + (srcTxt.indexOf('你动了它才跑') >= 0 ? '新（含移动才受惊）' : '旧（未含本次改动）')
+      + ' · __critterTo=' + typeof R.__critterTo + ' · 长度 ' + srcTxt.length);
+    // ① 贴脸静止：把一只萤火虫摆在玩家脚下，什么都不做
+    // 无头 virtual-time 下 rAF 帧数极少（实测 2.9s 只有两三帧），光靠等会把「没跑到」当成「没发生」。
+    // 受惊判定不依赖 dt，只依赖 disp/state 与坐标 —— 手动推帧即可确定性地跑过那段逻辑。
+    const pump = (n) => { for (let i = 0; i < (n || 6); i++) R.draw(E.state(), false); };
+    R.__pinDisp();   // 无头 virtual-time 下 dt 极小、插值追不上 ⇒ 不钉住就会一直算「移动中」
+    R.__critterTo(s0.x, s0.y, 'firefly');
+    pump(8);
+    await wait(300);
+    const cp1 = R.__critters()[0];
+    const tr1 = R.__trail().length;
+    const sc1 = E.state();
+    await wait(900);
+    const tr2 = R.__trail().length;
+    const sc2 = E.state();
+    rows.push('DIAG 玩家 ' + sc1.x + ',' + sc1.y + ' → ' + sc2.x + ',' + sc2.y
+      + ' · 残影 ' + tr1 + '→' + tr2 + ' · 尾巴 '
+      + JSON.stringify(R.__trail().slice(-2))
+      + ' · 浮层 '
+      + Array.from(d.querySelectorAll('.overlay.show,#startOverlay.show')).map((n) => n.id).join(','));
+    const still1 = pxRings(R).length;
+    const c1 = R.__critters()[0];
+    say(still1 === 0, `静止 0.9s 无受惊涟漪（实 ${still1} 圈）`);
+    say(!!c1 && c1.state === 'hover', `静止时生物仍是悬停态（实 ${c1 && c1.state}）`);
+    // ② 静止累计 2.9s：旧实现（dd<1.7 格不看 moving）在这段时间里必然至少出一圈
+    await wait(2000);
+    const still2 = pxRings(R).length;
+    say(still2 === 0, `静止累计 2.9s 仍无涟漪（实 ${still2} 圈）`);
+    // 量具自检：这几秒里渲染循环真的在跑（生物悬停漫游会挪坐标）。
+    // 没有这条，iframe 被节流成零帧时，「0 圈」是一句假绿。
+    pump(8);
+    const cp2 = R.__critters()[0];
+    const crept = cp1 && cp2 && (cp1.x !== cp2.x || cp1.y !== cp2.y);
+    rows.push((crept ? 'PASS ' : 'FAIL ') + `渲染循环在跑：生物 2.9s 内移动 ${cp1 && cp2 ? Math.abs(cp2.x - cp1.x) + Math.abs(cp2.y - cp1.y) : '?'}px`);
+
+    // ③ 重摆贴脸 + 走一步：移动中照样受惊、照样出圈（别把这条反馈整个关掉）
+    // 走引擎的 tryMove（只挑空地），不模拟键盘——被测的是受惊判定，不是键盘路由。
+    // 落点由探针自己找：演示坐标不一定四邻可走（第 1 层出生点左边就是怪、上下是墙）。
+    const map0 = [];
+    for (let yy = 0; yy < 32; yy++) {
+      for (let xx = 0; xx < 32; xx++) {
+        const ch = E.tile(xx, yy);
+        if (ch === undefined) continue;
+        map0.push([xx, yy, ch]);
+      }
+    }
+    const spot = map0.find(([xx, yy]) => E.tile(xx, yy) === '.'
+      && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => E.tile(xx + dx, yy + dy) === '.'));
+    if (!spot) throw new Error('这一层找不到「自身与邻格都是空地」的位置');
+    const s1 = E.state();
+    s1.x = spot[0]; s1.y = spot[1];
+    // state() 返回的是引擎内部对象本身：比较必须存数值快照，不能比对象字段（同一个引用永远相等）
+    const x0 = s1.x, y0 = s1.y;
+    R.__pinDisp();
+    rows.push('NOTE 走位改到 ' + spot[0] + ',' + spot[1] + '（四邻有空地）');
+    R.__critterTo(s1.x, s1.y, 'firefly');
+    await wait(60);
+    let s2 = s1;
+    let moved = false;
+    const probe = [];
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nb = E.tile(s1.x + dx, s1.y + dy);
+      probe.push(dx + ',' + dy + '=' + JSON.stringify(nb));
+      if (nb !== '.') continue;
+      const rr = E.tryMove(dx, dy);
+      pump(3);
+      probe.push('r=' + JSON.stringify(rr && rr.type) + '/' + JSON.stringify(rr && rr.msg));
+      await wait(200);
+      s2 = E.state();
+      if (s2.x !== x0 || s2.y !== y0) { moved = true; break; }
+    }
+    rows.push('DIAG 邻格 ' + probe.join(' ') + ' · over=' + s1.over + ' hp=' + Math.round(s1.hp));
+    say(moved, `按方向键走了一步（${s1.x},${s1.y} → ${s2.x},${s2.y}）`);
+    const moveRings = pxRings(R).length;
+    const c2 = R.__critters()[0];
+    say(moveRings >= 1, `移动中受惊出圈（实 ${moveRings} 圈）`);
+    say(!!c2 && c2.state === 'scare', `移动后生物转 scare（实 ${c2 && c2.state}）`);
+  } catch (e) {
+    rows.push('FAIL 探针异常：' + (e && e.message));
+  }
+  OUT.textContent = rows.join('\n') + '\nDONE';
+  document.documentElement.dataset.done = rows.some((r) => r.indexOf('FAIL') === 0) ? 'FAIL' : 'OK';
+})();
+</script>
+</body>
+</html>
