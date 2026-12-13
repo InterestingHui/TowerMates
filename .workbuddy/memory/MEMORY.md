@@ -49,6 +49,7 @@
 - 验收 `node wechat/ci/smoke-game.js` + `node tools/wxgame-shot.js`；发版 build.js → 冒烟 → upload-game.js → preview.js。版本号单源 `wechat/wxgame/version.json`（三处曾分叉）。
 - **换资产必须全链**：`src/build.js` 只重打 bundle，**CG/立绘分包靠 `tools/wxgame-img-convert.js` 落盘**——bundle 重了不等于图换了（踩过 3 次）。核具 `tools/wxgame-assets-sync.js`（同名 basename × 全部副本比 mtime，差 >60s 报，退出码 1）。
 - 包内只认相对路径、`Image` 用 `wx.createImage()`、剥 `?v=`；主包 4MB（分包 `pkg/*` 不计）。**只许一个绘制循环**。
+- **给某屏加/改元素必须重烘那屏**（`node tools/wxgame-bake.js --only=<屏 id>`）：`screen-bake` 的 rects 只画 `textIds` 里登记过、且**量到矩形**的 id，没登记的静默不画（「APK 有、小游戏没有」只有人眼能发现）。元素默认 `hidden`（如 `bsShield`）时烘焙量不到 ⇒ 要在该屏配置的 `open` 里先填内容 + `classList.add('show')`；`live:true` 的屏还要加 `forceReshoot:true` 才不会被「保留真跑版」跳过。底图在 `pkg/ui2/`（gitignore，不入库），坐标表 `screen-bake.js` 入库。
 
 ## 三 薇洛首屏（4 句 140 字＝上限）
 定位：守在第一层的引路人——进来找过妹妹、上不去，于是等一个能走到顶的。
