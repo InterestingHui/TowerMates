@@ -18,8 +18,12 @@
   const rings = [];
   // 升级卡（2026-12-11）：「LEVEL UP」飘字 1.25 秒就没了，长了什么只在顶部日志里滚一行——
   // 玩家看见「升级」却不知道自己长了什么，爽感和信息全漏在动画尾端。
-  // 改成一张停得住的卡：等级 + 三项增量，3.2 秒（含入场与淡出），走 canvas 画，
+  // 改成一张停得住的卡：等级 + 三项增量，走 canvas 画，
   // HTML 与微信小游戏同一套代码，不必两边各写一份弹窗。
+  // 时长**只在这里写一次**（12-13 08:0x 焦点C）：此前这个数在四处各说一套（3.2 / 2.3 / 3 秒），
+  // 而真值是 3800ms（全亮到 82% ≈3.1 秒 + 0.68 秒淡出）。要改就改这一行，别在注释里再抄一遍秒数。
+  const LEVEL_CARD_MS = 3800;
+  const LEVEL_CARD_FADE_AT = 0.82;   // 从这一刻开始淡出；停留 = LEVEL_CARD_MS × 这个比例
   const levelCards = [];
   let shakeUntil = 0, shakeMag = 6, shakeDur = 200;
   let fadeUntil = 0, fadeDur = 260;
@@ -162,7 +166,7 @@
   // 一次连升多级时 rows 给的是累计增量（由调用方算好，卡不自己算账）。
   function levelUpFx(tx, ty, info) {
     if (!info) return;
-    levelCards.push({ tx, ty, info, start: simT, dur: 3800 });
+    levelCards.push({ tx, ty, info, start: simT, dur: LEVEL_CARD_MS });
     if (levelCards.length > 3) levelCards.shift();
   }
   function flashTile(tx, ty, color, dur) {
@@ -3298,9 +3302,8 @@
       if (top < 4) top = c.ty * TILE + TILE + 6;
       if (top + H > ROWS * TILE - 2) top = Math.max(4, ROWS * TILE - H - 2);
       const x = cx - W / 2;
-      // 入场 6% 轻微放大，末 22% 淡出——整卡停留 ≈ 2.3 秒，够读完再消失
-      // 停留 ≈3 秒（3800ms 的 4%–82%），淡出 0.7 秒：读完三行还留在屏上，不是「闪一下」
-      const a = p < 0.04 ? p / 0.04 : p > 0.82 ? 1 - (p - 0.82) / 0.18 : 1;
+      // 入场 4% 轻微放大，末 18% 淡出（秒数见 LEVEL_CARD_MS / LEVEL_CARD_FADE_AT，别在这儿再写一遍）
+      const a = p < 0.04 ? p / 0.04 : p > LEVEL_CARD_FADE_AT ? 1 - (p - LEVEL_CARD_FADE_AT) / (1 - LEVEL_CARD_FADE_AT) : 1;
       const pop = p < 0.04 ? 0.92 + 0.08 * (p / 0.04) : 1;
       ctx.save();
       ctx.globalAlpha = Math.max(0, Math.min(1, a));

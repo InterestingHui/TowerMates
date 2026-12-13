@@ -6946,6 +6946,31 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
   ok(eh.indexOf("if (ch === 'K')") >= 0, '塔心石在 tryMove 里仍有入口（ch === K）');
 }
 
+// 升级卡时长（2026-12-13 08:0x 焦点C）：这张卡是「升了这一级我变强了什么」的唯一一处，
+// 而它的时长此前在四处各说一套（3.2 / 2.3 / 3 秒），真值 3800ms。判据按语义给，不钉注释文字：
+//   ①时长只许有一个数字来源（常量），别再有 `dur: 3800` 这种第二份；
+//   ②「全亮停留」要够读完三行（≈0.85 秒/行 ⇒ ≥2600ms），又不许过第二个给人跳过的线（≤3400ms）；
+//   ③淡出 ≤0.9 秒、整卡 ≤5 秒（焦点C：拖沓的演出）——两条都从常量现算，改数即被这条秤量一遍。
+{
+  const msM = /const LEVEL_CARD_MS = (\d+);/.exec(renderSrc);
+  const fadeM = /const LEVEL_CARD_FADE_AT = ([0-9.]+);/.exec(renderSrc);
+  ok(!!msM && !!fadeM, '升级卡时长与淡出点各有一个命名常量（读不到＝又散回字面量了）');
+  if (msM && fadeM) {
+    const ms = Number(msM[1]);
+    const fadeAt = Number(fadeM[1]);
+    ok(/levelCards\.push\(\{[^}]*dur: LEVEL_CARD_MS/.test(renderSrc),
+      '`levelUpFx` 的 dur 引用 LEVEL_CARD_MS（不引用＝两处时长会各走各的）');
+    ok(!/dur:\s*3800/.test(renderSrc), '升级卡不再有 `dur: 3800` 字面量（同一阈值只许一处）');
+    const stay = Math.round(ms * fadeAt);
+    ok(stay >= 2600 && stay <= 3400,
+      '升级卡全亮停留落在 2600–3400ms（实得 ' + stay + 'ms＝三行文本读完的窗口）');
+    ok(ms - stay <= 900, '淡出 ≤0.9 秒（实得 ' + (ms - stay) + 'ms——淡出太久像卡住）');
+    ok(ms <= 5000, '整卡 ≤5 秒（实得 ' + ms + 'ms——超过就该给跳过）');
+  }
+  ok(renderSrc.indexOf('drawLevelCards();') > 0,
+    '卡片在特效层真的被画出来（drawFx 末尾那一次；删了＝只剩 ring，卡永远不出现）');
+}
+
 console.log(`挑战码 / 触控 / 桥接 / 视图模型单测：${pass} 项通过${bad ? `，${bad} 项失败` : ''}`);
 process.exit(bad ? 1 : 0);
 
