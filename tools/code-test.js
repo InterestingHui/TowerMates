@@ -3495,37 +3495,105 @@ ok(mainSrc.indexOf("searchParams.set('rival'") < 0, 'main.js 不许自己拼链�
 
 // 37–41 层的入场卡（2026-12-13 03:0x · 加练叙事）
 // 病：同一段 99 字的「盾谱后半」战术说明在 4 层里各抄一份（第 5 层是空走廊也跟着念）。
-// 三重代价：改一处要改五处（现已抽出 `TIP_BLADE2`）／连读五层像卡住了／
+// 三重代价：改一处要改五处（当时抽成常量 `TIP_BLADE2`）／连读五层像卡住了／
 // 40 层其实是一条空走廊（地图上除楼梯外全是空地），却在该层念「第一道锁后面有…」。
+// 2026-12-14 05:0x：37–39 三层按本层实况重写后，`TIP_BLADE2` 引用归零 ⇒ 常量连同那段话一起删；
+// 那两句「五成半／四成二」仍在 `story.js` 的 `blockLore`（捡到书那一刻讲），不靠层文案重复四遍。
+// 另记一笔：那段话末句「碑魔比前面四把锁加起来还硬」是假话——碑魔 560 血，
+// 其余三把锁（守炉 220 ＋ 抄名 130 ＋ 看钟 330 ＝ 680）加起来比它硬；连同这句一起下架。
 {
   const p = require('path');
   const rfs = require('fs');
   const src = rfs.readFileSync(p.join(__dirname, '..', 'js', 'data.js'), 'utf8');
-  const LIT = '第一道锁后面有一本盾谱的后半';
-  const hits = src.split(LIT).length - 1;
-  ok(hits === 1, `「盾谱后半」那段入场卡在 data.js 里只有一份字面量（实际 ${hits} 份——抄成 5 份就会改一处漏四处）`);
-  ok((src.match(/tip:\s*TIP_BLADE2/g) || []).length === 3,
-    `TIP_BLADE2 被 3 层引用（实际 ${(src.match(/tip:\s*TIP_BLADE2/g) || []).length} 层）`);
+  ok(!/TIP_BLADE2/.test(src.replace(/^\s*\/\/.*$/gm, '')),
+    '`TIP_BLADE2` 常量与引用一并删除（留一个没人引用的死常量＝后来的人改它屏上什么都不会变）');
+  ok(src.split('第一道锁后面有一本盾谱的后半').length - 1 === 0,
+    '那段 99 字盾谱说明不再出现在层文案里（盾谱的落点句只在 story.js 的 blockLore2）');
+  ok(!/碑魔比前面四把锁加起来还硬/.test(src), '「碑魔比四把锁加起来还硬」这句假话已下架（实测 560 < 680）');
   delete require.cache[require.resolve('../js/data.js')];
   const w = {}; global.window = w; require('../js/data.js');
   const F = (w.GAME_DATA || global.window.GAME_DATA).floors;
   const tips = F.slice(36, 41).map((f) => f.tip);
-  ok(new Set(tips).size >= 2, '37–41 五层的入场卡不全相同（连读五层同一句＝玩家以为卡住了）');
+  ok(new Set(tips).size === 5, `37–41 五层的入场卡两两不同（实际 ${new Set(tips).size} 种）`);
   const corridor = F[39];
   const chars = [...new Set(corridor.map.join('').replace(/[.#]/g, '').split(''))].sort().join('');
   ok(chars === '`nu' && corridor.tip !== tips[0],
     `第 40 层是一条只有一只怪的直走廊（除楼梯外只有 \` 一种砖：实测「${chars}」），入场卡必须与 37 层那句不同`);
-  // 2026-12-13 06:0x：这句里的两个数必须与引擎同源。原话「从一半压到四成」，
-  // 而 BLOCK_BASE/BLOCK_BASE2 是 0.55/0.42，格挡卡与图鉴都写 55% / 42% ⇒ 玩家会以为面板错了。
-  // 判据不钉字面（「五成半」怎么念随人写），只钉「这两个土说法换回小数 == 引擎的两个常数」。
-  const CN = { 一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9, 半: 5 };
-  const asTenths = (s) => CN[s[0]] * 10 + (s[1] ? CN[s[1]] : 0);   // 「五成半」→55，「四成二」→42
-  const nums = [...String(tips[0]).matchAll(/([一二三四五六七八九])成(半|[一二三四五六七八九])?/g)].map((m) => asTenths([m[1], m[2] || '']));
-  const eng = rfs.readFileSync(p.join(__dirname, '..', 'js', 'engine.js'), 'utf8');
-  const base = parseFloat((eng.match(/const BLOCK_BASE = ([\d.]+)/) || [])[1]);
-  const base2 = parseFloat((eng.match(/const BLOCK_BASE2 = ([\d.]+)/) || [])[1]);
-  ok(nums.length === 2 && nums[0] === Math.round(base * 100) && nums[1] === Math.round(base2 * 100),
-    `入场卡里的格挡数字与引擎同源（卡里 ${nums.join('/')} 成，引擎 ${Math.round(base * 100)}/${Math.round(base2 * 100)}）`);
+}
+
+// 剩余 18 层共用文案（2026-12-14 05:0x）
+// 旧状：全图 46 层只有 34 条不同文案，**18 层与邻居共用一句**，重复全落在同一座塔的连续楼层
+// （灰塔 1–2／3–4／5–6 层两两同句；无名塔 1／3／4／5 层同念 17 字、6–10 层同念 73 字、
+// 11–13 层同念那段 103 字盾谱）。连读同句＝玩家以为卡住；更糟的是其中两处是**假话**：
+//   ①「他们的行李、断剑、旧十字架……散在这一塔的各层」——断剑（断裂佩剑）在灰塔 5 层、
+//     旧十字架（守誓之盾）在锈塔 3 层，无名塔一层都没有；
+//   ②「碑魔比前面四把锁加起来还硬」——560 < 220＋130＋330。
+// 判据：①全图 46 层两两不同 ②文案里报的数 == 这一层地图上的数 ③那两处假话不许再出现。
+{
+  const w = {};
+  delete require.cache[require.resolve('../js/data.js')];
+  global.window = w;
+  require('../js/data.js');
+  const D4 = w.GAME_DATA || global.window.GAME_DATA;
+  const all = D4.floors.map((f) => f.tip);
+  ok(new Set(all).size === D4.floors.length,
+    `全图 ${D4.floors.length} 层的入场卡两两不同（实际 ${new Set(all).size} 种——一句话只服务一层）`);
+  ok(all.every((t2) => typeof t2 === 'string' && t2.length > 0), '没有空入场卡');
+  const g4 = (f) => { const m = {}; f.map.forEach((row, y) => [...row].forEach((c, x) => { (m[c] = m[c] || []).push([x, y]); })); return m; };
+  const nT = (p, set) => { const g = g4(D4.floors[p - 1]); return Object.keys(g).filter((c) => set.indexOf(c) >= 0).reduce((a, c) => a + g[c].length, 0); };
+  const nM = (p) => { const g = g4(D4.floors[p - 1]); return Object.keys(g).filter((c) => D4.monsters[c]).reduce((a, c) => a + g[c].length, 0); };
+  const byName = (p, name) => { const g = g4(D4.floors[p - 1]); return Object.keys(g).filter((c) => D4.monsters[c] && D4.monsters[c].name === name).reduce((a, c) => a + g[c].length, 0); };
+  const TT = (p) => D4.floors[p - 1].tip;
+
+  // 灰塔 1–6 层：每个数都是这一层的实况
+  ok(byName(6, '炉壳') === 7 && /七只炉壳/.test(TT(6)) && nT(6, 'k') === 9 && /九把钥匙/.test(TT(6)) && nT(6, 'y') === 6 && /六扇门/.test(TT(6)),
+    `6 层「七只炉壳／九把钥匙／六扇门」与地图一致（实测 ${byName(6, '炉壳')}/${nT(6, 'k')}/${nT(6, 'y')}）`);
+  ok(nT(7, 'y') === 9 && nT(7, 'k') === 6 && /九扇黄门只配六把钥匙/.test(TT(7)) && nT(7, 'p') === 4 && /四瓶红药/.test(TT(7)),
+    '7 层「九扇黄门只配六把钥匙／四瓶红药」与地图一致');
+  ok(nT(8, 'yr') === 0 && /一扇门都没有/.test(TT(8)), '8 层地图上确实没有门才许写「一扇门都没有」');
+  ok(nM(8) === 18 && /十八只怪/.test(TT(8)) && byName(8, '灰壳') === 5 && /灰壳十二点防/.test(TT(8)),
+    `8 层「十八只怪／灰壳十二点防」与地图一致（实测 ${nM(8)} 只 / 灰壳 ${byName(8, '灰壳')} 只）`);
+  ok(nT(9, 'k') === 11 && nT(9, 'y') === 9 && /十一把黄钥匙对九扇黄门/.test(TT(9)) && nT(9, 'a') === 1 && /精钢剑/.test(TT(9)),
+    '9 层「十一把钥匙对九扇黄门／精钢剑」与地图一致');
+  ok(nT(10, 'p') === 4 && nT(10, 'f') === 4 && nT(10, 'l') === 4 && /四瓶红药、四颗红宝石、四颗蓝宝石/.test(TT(10)) && nT(10, 'X') === 1 && /八个人的行李/.test(TT(10)),
+    '10 层「四瓶红药／红蓝宝石各四颗／行李堆」与地图一致');
+  ok(nT(11, 'M') === 1 && /掌柜/.test(TT(11)) && byName(11, '锈牙') === 1 && /五十二点攻/.test(TT(11)) && nT(11, 'L') === 2 && nT(11, 'r') === 2 && /两把红钥匙对两扇红门/.test(TT(11)),
+    '11 层「掌柜／锈牙五十二点攻／两把红钥匙对两扇红门」与地图一致');
+
+  // 无名塔 1–13 层
+  ok(byName(27, '铁轮俑') === 4 && /铁轮俑一百三十点防/.test(TT(27)) && byName(27, '石俑') === 4 && /石俑七点血十六点防/.test(TT(27)),
+    '27 层「铁轮俑一百三十点防／石俑七点血十六点防」与怪物表一致');
+  ok(nT(29, 'y') === 9 && nT(29, 'k') === 6 && /九扇黄门、六把钥匙/.test(TT(29)) && nT(29, 'M') === 1 && /掌柜/.test(TT(29)) && byName(29, '锁鼠') === 5 && /三点防/.test(TT(29)),
+    '29 层「九扇黄门六把钥匙／掌柜／锁鼠三点防」与地图一致');
+  ok(byName(30, '断簧犬') === 2 && /一百二十二点攻、六十六点防、六百三十血/.test(TT(30)) && byName(30, '锁鼠') === 8 && /八只锁鼠/.test(TT(30)),
+    '30 层「两头断簧犬 122/66/630／八只锁鼠」与怪物表一致');
+  ok(byName(31, '墨妖') === 1 && /一道锁/.test(TT(31)) && nT(31, 'P') === 2 && /两瓶大药/.test(TT(31)) && nT(31, 'p') === 2 && /两瓶红药/.test(TT(31)),
+    '31 层「一道锁／两瓶大药两瓶红药」与地图一致');
+  ok(nT(32, 'pPhM') === 0 && /一瓶药都没有/.test(TT(31)) && /一瓶药都没有/.test(TT(32)),
+    '31 层说「锁后那段钟牢一瓶药都没有」——32 层确实零药零秤');
+  ok(byName(32, '铁蜂') === 13 && /十三只铁蜂/.test(TT(32)) && nT(32, 'v') === 1 && /盾谱后半/.test(TT(32)),
+    '32 层「十三只铁蜂／盾谱后半」与地图一致');
+  ok(nT(33, 'p') === 8 && nT(33, 'P') === 4 && nT(33, 'f') === 4 && nT(33, 'l') === 4 && /八瓶红药、四瓶大药、红蓝宝石各四颗/.test(TT(33)),
+    '33 层「八瓶红药四瓶大药红蓝各四」与地图一致');
+  ok(byName(33, '香灰僧') === 8 && /三点攻/.test(TT(33)) && byName(33, '铁轮俑') === 8 && /一百三十点防/.test(TT(33)),
+    '33 层「香灰僧三点攻／铁轮俑一百三十点防」与怪物表一致');
+  ok(nM(34) === 3 && /两只铁蜂、一只刻痕兽/.test(TT(34)) && nT(34, 'k') === 2 && /两把黄钥匙/.test(TT(34)),
+    `34 层「两只铁蜂一只刻痕兽／两把黄钥匙」与地图一致（实测 ${nM(34)} 只）`);
+  ok(nT(35, 'y') === 24 && /二十四扇黄门/.test(TT(35)) && nT(35, 'k') === 1 && /只配一把钥匙/.test(TT(35)) && nT(35, 'o') === 4 && /四袋金币/.test(TT(35)),
+    '35 层「二十四扇黄门只配一把钥匙／四袋金币」与地图一致');
+  ok(byName(36, '魔王') === 1 && /一百三十八点攻、七十三点防/.test(TT(36)) && byName(36, '铁轮俑') === 7 && /七只铁轮俑/.test(TT(36)),
+    '36 层「守炉的 138/73／七只铁轮俑」与怪物表一致');
+  ok(nT(37, 'X') === 1 && /八个人的行李/.test(TT(37)) && nT(37, 'M') === 1 && /掌柜/.test(TT(37)) && nT(37, 'd') === 1 && /铁盾/.test(TT(37)),
+    '37 层「行李堆／掌柜／铁盾」与地图一致');
+  ok(nT(38, 'k') === 11 && nT(38, 'y') === 9 && /十一把钥匙对九扇黄门/.test(TT(38)) && byName(38, '哑钟僧') === 3 && /五十七点防、三百九十血/.test(TT(38)),
+    '38 层「十一把钥匙对九扇黄门／哑钟僧 57 防 390 血」与地图一致');
+  ok(nT(39, 'k') === 8 && nT(39, 'y') === 7 && /八把黄钥匙对七扇黄门/.test(TT(39)) && nT(39, 'L') === 1 && /一把红钥匙/.test(TT(39)) && byName(39, '断簧犬') === 2 && /两只断簧犬/.test(TT(39)),
+    '39 层「八把钥匙对七扇门／一把红钥匙／两只断簧犬」与地图一致');
+
+  // 两处假话的下架判据：断剑与旧十字架根本不在无名塔（灰塔 5 层的 a、锈塔 3 层的 O）
+  const inn = [32, 33, 34, 35, 36].map(TT).join('');
+  ok(!/断剑/.test(inn) && !/旧十字架/.test(inn),
+    '无名塔中段的文案不再写「断剑／旧十字架」（断剑在灰塔 5 层、旧十字架在锈塔 3 层，这塔一层都没有）');
 }
 
 // 深塔终段五层（41–45）的入场卡：文案里报的数必须等于这一层地图上的数（2026-12-13 21:0x）

@@ -811,13 +811,11 @@ window.GAME_DATA = (function () {
   // 每级成长（引擎与 sim 同读一份，别再各写一个 +3/+2/130）
   const growth = { atk: 1, def: 1, defEvery: 2, maxHp: 3 };
 
-  // 盾谱后半的入场卡（2026-12-13 03:0x）：同一段话原先在 37–41 层各抄一份（5 份字面量），
-  // 改一处就要改五处；抽成常量后「说法」只有一个源。40 层另给一句——那一层地图上
-  // 除楼梯外只有一只守直路的怪、既无岔口也无秤，照念盾谱那段等于让它说一件这层没有的事。
-  // 2026-12-13 06:0x：数字对齐面板——引擎 BLOCK_BASE 0.55 / BLOCK_BASE2 0.42，格挡卡与
-  // 图鉴写的是 55% / 42%，而这句原写「从一半压到四成」（两个数都偏低，玩家会以为面板写错）。
-  // 五成半 / 四成二 是同一句话的土说法，读得顺、数对得上。
-  const TIP_BLADE2 = '第一道锁后面有一本盾谱的后半：格挡挨的打会从五成半减到四成二，卸掉的那部分还能化成经验。学会格挡的层数越多，这本后半越值钱——路上省下的每一滴血，都是决战前的底气。决战在最顶上，碑魔比前面四把锁加起来还硬。';
+  // 盾谱后半的入场卡：2026-12-13 03:0x 曾把它抽成常量 `TIP_BLADE2`（原在 37–41 层各抄一份），
+  // 2026-12-14 05:0x 那三层按本层实况重写后**引用归零**，常量随之删除（留一个没人引用的死常量
+  // 比留三份抄件更坏：后来的人改它不会改变任何屏上的字）。
+  // 那两句「五成半 / 四成二」的土说法仍在，只是搬回了它该在的地方——`story.js` 的 `blockLore` /
+  // `blockLore2`（捡到书那一刻讲），以及图鉴与格挡卡的 55% / 42%。
   const floors = [
     {
       // 经典 MT1 布局（照搬成型魔塔，数值重配；怪映射 greenSlime→t redSlime→t bat→t skeleton→t skeletonSoilder→i bluePriest→i blackSlime→i zombie→i）
@@ -937,7 +935,7 @@ window.GAME_DATA = (function () {
     {
       // 经典 MT6 布局（照搬成型魔塔，数值重配；怪映射 bigBat→e skeletonCaptain→e redPriest→q rock→q yellowGuard→q redBat→q slimelord→, redWizard→,）
       name: '灰廊', chapter: 2,
-      tip: '布局是老塔的样子，账是新的。',
+      tip: '灰廊：七只炉壳十四点防、只有三十血，用攻破它，别拿血换。九把钥匙六扇门都在这层。',
       map: [
         '#############',
         '#$e#l#k,o#PP#',
@@ -957,7 +955,7 @@ window.GAME_DATA = (function () {
     {
       // 经典 MT7 布局（照搬成型魔塔，数值重配；怪映射 skeletonCaptain→e redBat→q whiteKing→,）
       name: '卫房', chapter: 2,
-      tip: '布局是老塔的样子，账是新的。',
+      tip: '卫房把门堆成迷宫：九扇黄门只配六把钥匙，开错一扇就得绕回来。四瓶红药是这层的补给。',
       map: [
         '#############',
         '#u.......####',
@@ -977,7 +975,7 @@ window.GAME_DATA = (function () {
     {
       // 经典 MT8 布局（照搬成型魔塔，数值重配；怪映射 blackSlime→e bigBat→e brownWizard→: skeletonCaptain→: yellowGuard→q redBat→q slimelord→, whiteKing→,）
       name: '粮仓', chapter: 2,
-      tip: '红门从这一塔开始出现。红钥匙比黄钥匙金贵得多——开错了门，后面必经的那道就真的开不了。',
+      tip: '粮仓一扇门都没有：十八只怪堵在路上，灰壳十二点防、只有十二血。这层只补一把黄钥匙。',
       map: [
         '#############',
         '#n#....#.k:.#',
@@ -997,7 +995,7 @@ window.GAME_DATA = (function () {
     {
       // 经典 MT9 布局（照搬成型魔塔，数值重配；怪映射 brownWizard→e skeletonCaptain→: rock→q redWizard→q zombieKnight→,）
       name: '剑房', chapter: 2,
-      tip: '红门从这一塔开始出现。红钥匙比黄钥匙金贵得多——开错了门，后面必经的那道就真的开不了。',
+      tip: '剑房有十一把黄钥匙对九扇黄门，还留着一柄精钢剑——攻不够的时候，它比药实在。',
       map: [
         '#############',
         '#$k.###...#k#',
@@ -1017,7 +1015,7 @@ window.GAME_DATA = (function () {
     {
       // 经典 MT10 布局（照搬成型魔塔，数值重配；怪映射 bigBat→e brownWizard→: redBat→q redWizard→q zombieKnight→,）
       name: '南厅', chapter: 2,
-      tip: '同一种形出现两次时，先算清楚再动手。图鉴里那面镜子照得出每只怪的白打伤害；镜子上没写的，用战斗面板自己算。这一层的路绕得远，绕路时顺手把路上能捡的都捡了再回头开打，血和金币就都够了。',
+      tip: '南厅摊着四瓶红药、四颗红宝石、四颗蓝宝石；这层还堆着八个人的行李，一件一件拿。',
       // S 补种（本项目叙事物件）
       // 行李堆 X 补种（2026-12-12）：灰塔第 5 层，(7,11) 底行死口袋（只有右侧一个出口）——不在 n→u 主路上。
       map: [
@@ -1039,7 +1037,7 @@ window.GAME_DATA = (function () {
     {
       // 经典 MT11 布局（照搬成型魔塔，数值重配；怪映射 zombieKnight→e blueGuard→q swordsman→, redGuard→}）
       name: '十字牢', chapter: 2,
-      tip: '同一种形出现两次时，先算清楚再动手。图鉴里那面镜子照得出每只怪的白打伤害；镜子上没写的，用战斗面板自己算。这一层的路绕得远，绕路时顺手把路上能捡的都捡了再回头开打，血和金币就都够了。',
+      tip: '十字牢：掌柜坐中间，五只炉壳散在里间。锈牙五十二点攻，防压不住就先绕；两把红钥匙对两扇红门。',
       map: [
         '#############',
         '#p#k#k#L#PbP#',
@@ -1372,7 +1370,7 @@ window.GAME_DATA = (function () {
     {
       // 经典 MT8 布局（照搬成型魔塔，数值重配；怪映射 blackSlime→` bigBat→* brownWizard→* skeletonCaptain→^ yellowGuard→^ redBat→% slimelord→% whiteKing→]）
       name: '西堡', chapter: 4,
-      tip: '锁芯之前，塔把最老的题都摆出来了。',
+      tip: '西堡一进门就是老题：铁轮俑一百三十点防，攻不够就是零伤，绕开；石俑七点血十六点防，留给剑。',
       map: [
         '#############',
         '#@#....#.k±.#',
@@ -1415,7 +1413,7 @@ window.GAME_DATA = (function () {
     {
       // 经典 MT11 布局（照搬成型魔塔，数值重配；怪映射 zombieKnight→` blueGuard→* swordsman→% redGuard→]）
       name: '十字牢', chapter: 4,
-      tip: '锁芯之前，塔把最老的题都摆出来了。',
+      tip: '又一个十字牢：九扇黄门、六把钥匙，掌柜在中间。锁鼠只有三点防，五只一起上也不过几十点血。',
       map: [
         '#############',
         '#p#k#k#L#PbP#',
@@ -1435,7 +1433,7 @@ window.GAME_DATA = (function () {
     {
       // 经典 MT12 布局（照搬成型魔塔，数值重配；怪映射 yellowKnight→` blueGuard→* swordsman→* redGuard→^ redKnight→% soldier→] blackMagician→] darkKnight→_）
       name: '王座前', chapter: 4,
-      tip: '锁芯之前，塔把最老的题都摆出来了。',
+      tip: '王座前有两头断簧犬：一百二十二点攻、六十六点防、六百三十血——要全清，先算它；八只锁鼠只是陪衬。',
       map: [
         '#############',
         '#Ml#.`%`.#P$#',
@@ -1455,7 +1453,7 @@ window.GAME_DATA = (function () {
     {
       // 经典 MT14 布局（照搬成型魔塔，数值重配；怪映射 blueGuard→` redGuard→^ soldier→% darkKnight→_ ghostSkeleton→+）
       name: '回廊', chapter: 4,
-      tip: '锁芯之前，塔把最老的题都摆出来了。',
+      tip: '回廊里有一道锁。锁后那段钟牢一瓶药都没有——先把这层的两瓶大药、两瓶红药喝够再上去。',
       // 名册之锁 N 补种
       boss: 'N', ambient: 'boss',
       map: [
@@ -1480,7 +1478,7 @@ window.GAME_DATA = (function () {
       // 盾谱·后半 v 补种（2026-12-12 21:xx）：同上，`v` 从未上过图 ⇒ 格挡 42% / `blockRiposte` /
       // 名册签名彩蛋全不可达。落 (10,1)：上侧走廊尽头，入口 (11,1) 是 `` ` `` 铁蜂（守着，不挡主路）。
       // 为什么是这一层而不是锁芯：锁芯在碑魔之后，42% 格挡在那儿一场仗也用不上。
-      tip: '四把锁守在四段楼层的中腰。每把锁后面站着一位工匠的名字——他们的行李、断剑、旧十字架和幸运金币散在这一塔的各层，捡齐了再上锁前，比空手硬闯稳得多。',
+      tip: '钟牢是段空走廊：十三只铁蜂、两只刻痕兽，一瓶药都没有。地上那本盾谱后半，是这层唯一的好处。',
       map: [
         '#############',
         '##`%......v`#',
@@ -1500,7 +1498,7 @@ window.GAME_DATA = (function () {
     {
       // 经典 MT20 布局（照搬成型魔塔，数值重配；怪映射 whiteKing→` darkKnight→^ ghostSkeleton→- slimeMan→+）
       name: '回环', chapter: 4,
-      tip: '四把锁守在四段楼层的中腰。每把锁后面站着一位工匠的名字——他们的行李、断剑、旧十字架和幸运金币散在这一塔的各层，捡齐了再上锁前，比空手硬闯稳得多。',
+      tip: '回环最肥：八瓶红药、四瓶大药、红蓝宝石各四颗。香灰僧只有三点攻不疼人，铁轮俑一百三十点防才是墙。',
       map: [
         '#############',
         '#+f`p-L-p`f+#',
@@ -1520,7 +1518,7 @@ window.GAME_DATA = (function () {
     {
       // 经典 MT21 布局（照搬成型魔塔，数值重配；怪映射 blackMagician→` vampire2→+）
       name: '冥厅', chapter: 4,
-      tip: '四把锁守在四段楼层的中腰。每把锁后面站着一位工匠的名字——他们的行李、断剑、旧十字架和幸运金币散在这一塔的各层，捡齐了再上锁前，比空手硬闯稳得多。',
+      tip: '冥厅几乎是空的：两只铁蜂、一只刻痕兽，只补两把黄钥匙。往上那格梯子在正中。',
       map: [
         '#############',
         '######u######',
@@ -1540,7 +1538,7 @@ window.GAME_DATA = (function () {
     {
       // 经典 MT22 布局（照搬成型魔塔，数值重配；怪映射 darkKnight→`）
       name: '蓝门阵', chapter: 4,
-      tip: '四把锁守在四段楼层的中腰。每把锁后面站着一位工匠的名字——他们的行李、断剑、旧十字架和幸运金币散在这一塔的各层，捡齐了再上锁前，比空手硬闯稳得多。',
+      tip: '蓝门阵：二十四扇黄门只配一把钥匙。门后五颗红宝石、五颗蓝宝石、五瓶大药、四袋金币——开哪扇就是这层的题。',
       map: [
         '#############',
         '######n######',
@@ -1560,7 +1558,7 @@ window.GAME_DATA = (function () {
     {
       // 经典 MT3 布局（照搬成型魔塔，数值重配；怪映射 greenSlime→` redSlime→^ bat→- skeleton→+）
       name: '王座', chapter: 4,
-      tip: '四把锁守在四段楼层的中腰。每把锁后面站着一位工匠的名字——他们的行李、断剑、旧十字架和幸运金币散在这一塔的各层，捡齐了再上锁前，比空手硬闯稳得多。',
+      tip: '王座里坐着守炉的：一百三十八点攻、七十三点防，只二百二十血；七只铁轮俑一百三十点防，那才是墙。',
       // 名册之锁 Z 补种
       boss: 'Z', ambient: 'boss',
       map: [
@@ -1582,7 +1580,7 @@ window.GAME_DATA = (function () {
     {
       // 经典 MT5 布局（照搬成型魔塔，数值重配；怪映射 bat→` skeleton→* skeletonSoilder→^ bluePriest→% blackSlime→] bigBat→- zombie→_ yellowGuard→+）
       name: '锁前', chapter: 4,
-      tip: TIP_BLADE2,
+      tip: '锁前这层怪最杂，八个人的行李也堆在这儿。掌柜和铁盾都在——补给齐了再往上，下一道锁在前面等着。',
       // X 补种（本项目叙事物件）
       // 重复商人 1 处改金币袋（经典两商人卖不同货，本作单一货架）
       map: [
@@ -1604,7 +1602,7 @@ window.GAME_DATA = (function () {
     {
       // 经典 MT9 布局（照搬成型魔塔，数值重配；怪映射 brownWizard→` skeletonCaptain→^ rock→] redWizard→- zombieKnight→+）
       name: '岔梯·再', chapter: 4,
-      tip: TIP_BLADE2,
+      tip: '岔梯又是一层钥匙题：十一把钥匙对九扇黄门，尽头一柄精钢剑。哑钟僧五十七点防、三百九十血，能绕就绕。',
       map: [
         '#############',
         '#$k.###...#k#',
@@ -1624,7 +1622,7 @@ window.GAME_DATA = (function () {
     {
       // 经典 MT6 布局（照搬成型魔塔，数值重配；怪映射 bigBat→` skeletonCaptain→* redPriest→^ rock→% yellowGuard→] redBat→- slimelord→_ redWizard→+）
       name: '秤房·再', chapter: 4,
-      tip: TIP_BLADE2,
+      tip: '秤房：八把黄钥匙对七扇黄门，另有一把红钥匙。两只断簧犬一百二十二点攻，八个人的行李也在这儿。',
       // 行李堆 X 补种（2026-12-12）：无名塔第 13 层，(11,4) 右列壁龛（上是石俑、下是黄门，只走左）——不在 n→u 主路上。
       map: [
         '#############',
@@ -1666,7 +1664,7 @@ window.GAME_DATA = (function () {
       // 经典 MT15 布局（照搬成型魔塔，数值重配；怪映射 ）
       name: '灰廊·再', chapter: 4,
       // 2026-12-13 21:0x 深塔终段五层各写各的（41–45）：这一层是钟妖守的回廊。
-      // 旧文案借 TIP_BLADE2（盾谱后半的战术说明），可盾谱后半的砖在进度 32 的钟牢，
+      // 旧文案借那段盾谱战术说明（`TIP_BLADE2`，2026-12-14 05:0x 已随 37–39 层重写一并删除），可盾谱后半的砖在进度 32 的钟牢，
       // 走到这里的人要么已经拿了、要么这辈子拿不到——再念一遍只是把同一段话念第五次。
       tip: '回廊绕着一整块实心的墙转下来，钟妖蹲在最外头。红宝石、蓝宝石各两枚摆在廊边，秤也在这一圈上——走完这一圈才拿得全。',
       // 名册之锁 Y 补种
