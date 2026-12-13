@@ -6499,7 +6499,10 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
     '棋盘档按设备像素算（TILE × dpr），且不再自己重算一遍阈值');
   ok(/const want = bmpTier\(\);/.test(r),
     'pickMinionBmp 读 bmpTier（不许自己再算一遍）');
-  ok(!/warmMid|requestIdleCallback/.test(r),
+  // 2026-12-13 收窄：原来连 `requestIdleCallback` 一起禁，把**别的**空闲任务也连坐了——
+  // 现在 `warmText`（飘字字体预热）就合法地用 requestIdleCallback 排队，它量的对象是字体不是棋盘档。
+  // 钉要守的是「棋盘档不再被空闲补一档」这一件事，所以只认那个函数名（`warmMid`）。
+  ok(!/warmMid/.test(r),
     '不再有「空闲再补一档」的空转预热（它调的就是棋盘档，棋盘首帧已载过）');
   ok(/const TIER_PX = \{ sm: 32, mid: 64, big: 128 \}/.test(r) && !/tier === 'big' \? '128'/.test(r),
     '三档原生像素只在 TIER_PX 一处（loadMinionTier 以前又写了一遍三元）');
