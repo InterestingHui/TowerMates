@@ -158,6 +158,8 @@ module.exports = [
   "devBody",
   "devClose",
   "cfgOverlay",
+  "cfgAdsDemo",
+  "cfgAdsDemoVal",
   "cfgFx",
   "cfgFxVal",
   "cfgSfx",

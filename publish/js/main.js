@@ -6831,6 +6831,23 @@
     $('cfgClose').addEventListener('click', closeCfg);
     $('btnDev').addEventListener('click', openDev);
     $('cfgDev').addEventListener('click', () => { closeCfg(); openDev(); });
+    // 广告位演示：没接 SDK 时唯一看得见卡点的地方（APK / 小游戏都没有地址栏可以加 ?adsdemo=1）。
+    // 打开后：五个卡点的按钮全部出现，视频是假的 2 秒倒计时，但领奖走的是真代码。
+    if ($('cfgAdsDemo')) {
+      $('cfgAdsDemo').addEventListener('click', () => {
+        if (!window.Ads || typeof Ads.setDemo !== 'function') return;
+        if (Ads.realAvailable()) { warn('广告位已经接上了，不需要演示。', 4000, 'info'); return; }
+        const on = Ads.setDemo(!Ads.demoOn());
+        if (on) {
+          mountAdDemo(true);
+          warn('演示广告已打开：五个卡点都出现，视频是假的（2 秒倒计时），**领到的奖励会正常入账**。', 6500, 'info');
+        } else {
+          unmountAdDemo();
+          warn('演示广告已关闭，卡点按钮恢复隐藏。', 4000, 'info');
+        }
+        refreshCfg();
+      });
+    }
     $('devClose').addEventListener('click', closeDev);
     el.devBody.addEventListener('click', (e) => {
       const b = e.target.closest && e.target.closest('.dev-floor');

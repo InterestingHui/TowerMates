@@ -4134,11 +4134,15 @@
     });
   }
 
-  // ---------- 广告演示条（?adsdemo=1） ----------
-  // 验收用的「这是假的」标记：放一条细带在屏幕底部，四个卡点在演示模式下还会多一个「演示」角标。
+  // ---------- 广告演示条（?adsdemo=1 / 设置页「广告位演示」） ----------
+  // 验收用的「这是假的」标记：放一条细带在屏幕底部，五个卡点在演示模式下还会多一个「演示」角标。
   // 验收最容易卡住的是「今日次数用完了 → 按钮不见了、以为坏了」，所以带一个当场重置额度的出口。
-  function mountAdDemo() {
-    if (!window.Ads || typeof Ads.demo !== 'function' || !Ads.demo()) return;
+  // force=true：从设置页刚打开演示模式，此时 Ads.demo() 已是 true，但这条带子还没挂。
+  function mountAdDemo(force) {
+    if (!window.Ads || typeof Ads.demo !== 'function') return;
+    if (!force && !Ads.demo()) return;
+    // 已挂过就不重复挂：设置页反复点开关会叠出好几条演示带
+    if (document.querySelector('.ad-demo-bar')) return;
     document.body.classList.add('ad-demo');
     const bar = document.createElement('div');
     bar.className = 'ad-demo-bar';
@@ -4148,8 +4152,17 @@
     const reset = bar.querySelector('#adDemoReset');
     if (reset) reset.addEventListener('click', () => {
       Ads.resetQuota();
-      warn('演示：今日额度已重置，四个卡点都回来了。', null, 'info');
+      warn('演示：今日额度已重置，五个卡点都回来了。', null, 'info');
     });
+  }
+
+  // 关掉演示：带子、角标、还没关的假播放器一起收（否则关了开关，屏幕上还挂着「演示广告」）
+  function unmountAdDemo() {
+    document.body.classList.remove('ad-demo');
+    const bar = document.querySelector('.ad-demo-bar');
+    if (bar) bar.remove();
+    const fake = document.getElementById('adFake');
+    if (fake) fake.remove();
   }
 
   // ---------- 章末回响：击败章末锁匠 → 锁环三选一 ----------
@@ -6831,6 +6844,25 @@
     $('cfgClose').addEventListener('click', closeCfg);
     $('btnDev').addEventListener('click', openDev);
     $('cfgDev').addEventListener('click', () => { closeCfg(); openDev(); });
+    // 广告位演示：没接 SDK 时唯一看得见卡点的地方（APK / 小游戏都没有地址栏可以加 ?adsdemo=1）。
+    // 打开后：五个卡点的按钮全部出现，视频是假的 2 秒倒计时，但领奖走的是真代码。
+    if ($('cfgAdsDemo')) {
+      $('cfgAdsDemo').addEventListener('click', () => {
+        if (!window.Ads || typeof Ads.setDemo !== 'function') return;
+        if (Ads.realAvailable()) { warn('广告位已经接上了，不需要演示。', 4000, 'info'); return; }
+        const on = Ads.setDemo(!Ads.demoOn());
+        if (on) {
+          mountAdDemo(true);
+          warn('演示广告已打开：五个卡点都出现，视频是假的（2 秒倒计时），**领到的奖励会正常入账**。', 6500, 'info');
+        } else {
+          unmountAdDemo();
+          warn('演示广告已关闭，卡点按钮恢复隐藏。', 4000, 'info');
+        }
+        // 卡关条那一格是常驻在屏上的：开关一变就要立刻重算（否则要在下一只怪才更新）
+        renderStuckAd();
+        refreshCfg();
+      });
+    }
     $('devClose').addEventListener('click', closeDev);
     el.devBody.addEventListener('click', (e) => {
       const b = e.target.closest && e.target.closest('.dev-floor');
@@ -7135,6 +7167,20 @@
     $('cfgHintSpeedVal').textContent = HINT_SPEED_NAME[Settings.hintSpeed];
     $('cfgHintBookVal').textContent = `全部 ${Object.keys(S.hints || {}).length + Object.keys(S.keyHints || {}).length} 条 ›`;
     $('cfgCollectionVal').textContent = collectionText() + ' ›';
+    // 广告位演示（2026-12-13）：只有「没接真广告」时才露这一行——配了 adUnitId 它自己消失。
+    const adDemoRow = $('cfgAdsDemo');
+    if (adDemoRow) {
+      const show = !!(window.Ads && typeof Ads.realAvailable === 'function' && !Ads.realAvailable());
+      adDemoRow.hidden = !show;
+      const v = $('cfgAdsDemoVal');
+      if (v) {
+        const on = !!(window.Ads && Ads.demoOn && Ads.demoOn());
+        // 与其余行同一个口径：只报状态（整行本来就点得到）。原先写「关 · 点一下开」，
+        // 一行两段话在 320 档会把右侧挤出去，而「点一下」这件事每个玩家都懂。
+        v.textContent = on ? '演示中' : '关';
+        v.className = on ? '' : 'off';
+      }
+    }
     const s = Engine.state();
     $('cfgRelics').innerHTML = RELIC_ORDER.map((id) => {
       const r = D.relics[id];
@@ -8150,6 +8196,8 @@
     openAltar, chooseAltar, adOfferSupply: renderShopAd, adOfferReroll: renderAltarAd,
     // 借一把力（aid）：探针要能读「此刻有哪几样可借」并按玩家路径走一遍（打开 → 领 → 关）
     aidOffers: () => aidOffers(), openAidSheet, closeAidSheet, renderStuckAd,
+    // 演示模式（?adsdemo=1 / 设置页那颗）：量具要能挂/摘那条演示带，别让它自己再造一份
+    mountAdDemo, unmountAdDemo,
     // 小游戏画布上的选项没有 DOM 派发这条路（shim 的节点与监听器不是同一批）：
     // 按 data-aid 找到那颗按钮，点它——走的仍是玩家点按钮的同一条路。
     pickAid: (id) => {

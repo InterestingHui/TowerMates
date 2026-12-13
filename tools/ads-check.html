@@ -402,6 +402,54 @@ function clickEl(el) { el.dispatchEvent(new MouseEvent('click', { bubbles: true,
       }
     }
 
+    // ---------- M. 设置页「广告位演示」：没有真广告时唯一能看见卡点的地方 ----------
+    // 背景（2026-12-13 用户报障「APK 里看不到广告位在哪」）：五个卡点的按钮在没接 SDK 时
+    // 一个都不出现，而 APK 没有地址栏、小游戏也没有 ⇒ `?adsdemo=1` 这条路在交付包里走不通。
+    // 这一行就是替代入口。它必须满足两条：没真广告时在、点了能开、关了能收干净。
+    {
+      f.style.width = '430px'; f.style.height = '640px';
+      await load('/index.html?dev=1&p=m#demo=0,2,5');   // 注意：**不带 ads=1**，走的就是没接 SDK 的正常人路径
+      w = f.contentWindow; d = f.contentDocument;
+      await waitFor(() => w.__tm && w.Engine && w.Engine.state());
+      await wait(400);
+      rec('M1 没接 SDK 时实体卡点确实不存在', w.Ads.available() === false && w.Ads.realAvailable() === false,
+        'available=' + w.Ads.available());
+      w.__tm.openCfg && w.__tm.openCfg();
+      await wait(300);
+      const row = d.getElementById('cfgAdsDemo');
+      rec('M2 设置页出现「广告位演示」这一行', !!row && !row.hidden, row ? row.textContent.trim() : '没有');
+      if (row) {
+        clickEl(row);
+        await wait(300);
+        rec('M3 点开后进入演示模式', w.Ads.demoOn() === true, 'demoOn=' + w.Ads.demoOn());
+        rec('M4 演示条挂上了', !!d.querySelector('.ad-demo-bar'), '');
+        rec('M5 行上的读数变成「演示中」', /演示中/.test(d.getElementById('cfgAdsDemoVal').textContent),
+          d.getElementById('cfgAdsDemoVal').textContent);
+        // 真正的目的：卡点能看见了。拿死亡页那颗最直观的验。
+        d.getElementById('cfgOverlay').classList.remove('show');
+        const st = w.Engine.state();
+        st.over = true; st.hp = 0; st.floor = 4; st.flags.killCount = 12;
+        w.__tm.showDeath({ name: '测试怪' }, 99);
+        await wait(300);
+        rec('M6 演示打开后死亡页长出复活按钮', !!d.querySelector('#btnAdRevive'), '');
+        d.getElementById('endOverlay').classList.remove('show', 'death-mode');
+        st.over = false; st.hp = st.maxHp || 1000;
+        // 再关一次：按钮、条子、标记都得收干净（不然玩家关了开关还看得到「演示广告」）
+        w.__tm.openCfg && w.__tm.openCfg();
+        await wait(250);
+        clickEl(d.getElementById('cfgAdsDemo'));
+        await wait(300);
+        rec('M7 关掉后退出演示模式', w.Ads.demoOn() === false, 'demoOn=' + w.Ads.demoOn());
+        rec('M8 演示条已收', !d.querySelector('.ad-demo-bar'), '');
+        rec('M9 关掉后卡点又藏回去了', w.Ads.available() === false, 'available=' + w.Ads.available());
+        d.getElementById('cfgOverlay').classList.remove('show');
+      }
+      // 契约：有真广告时必须拒绝开演示（源码判据；浏览器里造不出真 wx，只能钉住那一行）
+      let adsSrc2 = '';
+      try { adsSrc2 = await fetch('/js/ads.js').then((r) => r.text()); } catch (e) {}
+      rec('M10 有真广告时 setDemo 拒绝', /if \(on && provider !== 'none'\) return false;/.test(adsSrc2), '');
+    }
+
     // ---------- E. 调试入口总门：?ads=1 只在本地预览生效 ----------
     // 背景：此前 ads.js 裸判查询串，上线域名上带 ?ads=1 就能把门面切到桩模式，
     // 死亡页出现「看视频复活」、桩 200ms 后直接发奖 → 免费无限复活 + 余烬翻倍。

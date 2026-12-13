@@ -1150,6 +1150,11 @@
     '`': { c: '异', f: waspShape, idle: ['flutter'] },
     // 锁鼠沿用锈鼠的轮廓——它本来就是同一族
     '*': { c: '兽', f: ratShape },
+    // 2026-12-13 第二刀的同族强化种（换塔/换层时换脸）：位图各一张，这里只定没图时的回退轮廓
+    ')': { c: '构', f: gearToothShape, idle: ['shudder', 'hop'] },   // 锈螯：咬铁的强化种
+    '(': { c: '亡', f: monkShape, idle: ['drift'] },                  // 哑钟僧：钟妖僧的无名塔版
+    '<': { c: '构', f: idolShape, idle: ['shudder', 'sink'] },        // 铁轮俑：齿轮人的无名塔版
+    '>': { c: '构', f: beastShape },                                  // 断簧犬：发条犬的无名塔版
   };
   function batShape(c, s, L) {
     c.beginPath();

@@ -164,6 +164,21 @@
     return provider;
   }
 
+  // ---------- 演示开关（设置页那一行，2026-12-13）----------
+  // 为什么要它：没接 SDK 时五个卡点的按钮**一个都不出现**，而 APK 没有地址栏、小游戏也没有
+  // ⇒ 「?adsdemo=1」这条验收路在交付出去的那两个包里都走不通，验收只能看到「什么都没有」。
+  // 这一行就是那条路的替代：**只在没有真广告时出现**，接上 adUnitId 之后自己消失
+  // （真广告在跑的时候不该再留一个「看假视频领奖」的后门）。
+  // 与 ?adsdemo=1 同一套实现（mock + demoMode），只是入口从 URL 挪到设置页。
+  const DKEY = 'towermates_ads_demo_v1';
+  function demoFlag() {
+    try { return !!(w && w.localStorage.getItem(DKEY) === '1'); } catch (e) { return false; }
+  }
+  function applyDemo(on) {
+    demoMode = !!on;
+    mock = !!on;
+  }
+
   // ---------- 五、对外门面 ----------
   const api = {
     SLOTS,
@@ -177,6 +192,17 @@
     },
     provider() { return mock ? 'mock' : provider; },
     demo() { return demoMode; },
+    // 真广告有没有：与 available() 分开——available() 在演示模式下也是 true，
+    // 而设置页那一行要判的是「有没有真 SDK」（有真广告就不该再给演示口）
+    realAvailable() { return provider !== 'none'; },
+    demoOn() { return demoMode; },
+    // 打开/关闭演示：真广告已经配上的话直接拒（返回 false），别让后门留在线上
+    setDemo(on) {
+      if (on && provider !== 'none') return false;
+      applyDemo(!!on);
+      try { if (on) w.localStorage.setItem(DKEY, '1'); else w.localStorage.removeItem(DKEY); } catch (e) {}
+      return demoMode;
+    },
     left(slot) {
       const S = SLOTS[slot];
       if (!S || !api.available()) return 0;
@@ -242,6 +268,10 @@
       demoMode = true;
     }
   } catch (e) {}
+
+  // 设置页那颗「广告位演示」的持久态：只有**没配真广告**时才认它。
+  // 顺序必须在 configure(TM_AD_UNITS) 之后——那时 provider 才知道是不是 'wx'。
+  try { if (demoFlag() && provider === 'none') applyDemo(true); } catch (e) {}
 
   if (typeof module === 'object' && module.exports) module.exports = api;
 })();

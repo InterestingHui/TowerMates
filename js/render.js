@@ -333,17 +333,10 @@
     ctx.lineTo(px + (h % 2 ? TILE * 0.25 : TILE * 0.5), py + TILE);
     ctx.stroke();
 
-    // 磨损点
-    if (h % 7 === 0) {
-      ctx.fillStyle = 'rgba(255,255,255,0.035)';
-      ctx.fillRect(px + TILE * (0.3 + (h % 5) * 0.08), py + TILE * 0.62, 2, 2);
-    }
-    if (h % 11 === 0) {
-      ctx.fillStyle = 'rgba(0,0,0,0.22)';
-      ctx.beginPath();
-      ctx.ellipse(px + TILE * 0.66, py + TILE * 0.36, TILE * 0.11, TILE * 0.06, 0.4, 0, Math.PI * 2);
-      ctx.fill();
-    }
+    // 2026-12-13 11:1x 用户：「这个小点是干嘛的，类似的去除掉，否则地图感觉有脏东西一点」。
+    // 原来这里按 hash 撒两种「磨损点」（h%7 一颗 2×2 亮点、h%11 一片 0.22 暗椭圆）。
+    // 它们每格都随机、又不指任何东西 ⇒ 玩家读成地板上的污渍/脏点，而不是「这层被走过」。
+    // 地板现在只剩砖缝（上一条），质地靠砖缝与 4.2 的 AO 撑，不再撒点。
   }
 
   // ---------- 墙 ----------
@@ -598,26 +591,13 @@
     ctx.fillStyle = col;
     ctx.lineWidth = Math.max(1, TILE * 0.05);
 
-    if (paint.motif === 'rivet') {
-      // 铁板拼起来的塔：接缝上一颗一颗的铆钉。
-      // 2026-12-12 20:2x 用户：「每一层地图中央的圆圈，像法阵，很奇怪」——原先这里是
-      // **两圈同心圆 + 16 颗齿**，圆心钉死在棋盘正中；一层一拓扑，圆有一半落在墙后，
-      // 剩下几段孤弧横穿中庭，读起来就是「地上铺了一圈法阵」，跟这层怎么走毫无关系。
-      // 改法：**不依赖任何中心点**，铆钉按格子确定性散在可走地面上——没有圆心，就没有圈；
-      // 「锈」仍然读得出来（铁板 + 螺栓头），但它只配当质地，不抢怪、道具与数字。
-      for (let y = 0; y < ROWS; y++) {
-        for (let x = 0; x < COLS; x++) {
-          if (map[y][x] === '#' || map[y][x] === 'x') continue;
-          const h = (x * 37 + y * 91 + ((x * y) % 13) * 7) % 100;
-          if (h % 3 !== 0) continue;
-          const bx = x * TILE + TILE * (0.16 + (h % 4) * 0.22);
-          const by = y * TILE + TILE * (0.18 + ((h >> 2) % 4) * 0.21);
-          const r = Math.max(1, TILE * 0.062);        // 钉头
-          ctx.fillRect(bx - r, by - r, r * 2, r * 2);
-          // 一字槽：钉头上那道横口，比圆点更像「上过扳手的螺栓」
-          ctx.fillRect(bx - r * 1.9, by - r * 0.2, r * 3.8, Math.max(1, r * 0.4));
-        }
-      }
+    // 锈塔的地纹 'rivet'（散在格子里的铆钉）2026-12-13 11:1x 撤掉：用户圈出地板上一颗
+    // 「浅橙色短横点」问「这个小点是干嘛的，类似的去除掉，否则地图感觉有脏东西一点」。
+    // 铆钉占 1/3 的格子、每颗又都是钉头 + 一字槽的一道短横 ⇒ 满图散点，读成污渍。
+    // 塔的身份靠铁板墙（`mat === 'iron'` 的层缝铆钉还在墙上）+ 炉火橙，不靠地板撒点。
+    // 想恢复：`data.js` 里把锈塔 `motif` 改回 'rivet' 并从这里恢复那段 for 循环。
+    if (paint.motif === 'none') {
+      // 明确「这层不刻地纹」：什么都不画，也不进下面的分支。
     } else if (paint.motif === 'grate') {
       for (let i = 0; i < 9; i++) {
         ctx.fillRect(TILE, TILE * (1 + i), TILE * 9, Math.max(1, TILE * 0.05));
@@ -1150,6 +1130,11 @@
     '`': { c: '异', f: waspShape, idle: ['flutter'] },
     // 锁鼠沿用锈鼠的轮廓——它本来就是同一族
     '*': { c: '兽', f: ratShape },
+    // 2026-12-13 第二刀的同族强化种（换塔/换层时换脸）：位图各一张，这里只定没图时的回退轮廓
+    ')': { c: '构', f: gearToothShape, idle: ['shudder', 'hop'] },   // 锈螯：咬铁的强化种
+    '(': { c: '亡', f: monkShape, idle: ['drift'] },                  // 哑钟僧：钟妖僧的无名塔版
+    '<': { c: '构', f: idolShape, idle: ['shudder', 'sink'] },        // 铁轮俑：齿轮人的无名塔版
+    '>': { c: '构', f: beastShape },                                  // 断簧犬：发条犬的无名塔版
   };
   function batShape(c, s, L) {
     c.beginPath();

@@ -7,7 +7,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="build" content="cef662ea8a">
+<meta name="build" content="59beca2f2f">
 <title>再生魔塔 · TowerMates</title>
 <!-- 稳定链接自更新 v2（2026-12-03 重写）。
      病根：服务器不给 Cache-Control，手机浏览器（尤其微信内置 webview）按启发式规则
@@ -100,7 +100,7 @@
 <meta property="og:image:height" content="1200">
 <meta property="og:url" content="https://towermates.app.workbuddy.host/?sharecode=U7XMLC2NKJ">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="css/style.css?v=cef662ea8a">
+<link rel="stylesheet" href="css/style.css?v=59beca2f2f">
 <script>
 // 首屏就绪态的兜底（2026-12-11 反馈审计）：`booting` 正常由 main.js 的 boot() 摘掉。
 // 脚本报错 / 资源缺失时按钮会永久停在 pending（灰 + 不可点）——8 秒后无条件解除：
@@ -225,8 +225,8 @@ setTimeout(function () { try { document.body.classList.remove('booting'); } catc
     <div class="ts-photo">
       <!-- 竖屏与桌面是同一张画的两套构图：宽屏用 16:9 那张，塔才不会顶到天花板 -->
       <picture>
-        <source media="(min-width: 700px)" srcset="assets/title/one-ember-wide.jpg?v=cef662ea8a">
-        <img src="assets/title/one-ember.jpg?v=cef662ea8a" alt="" decoding="async" fetchpriority="high">
+        <source media="(min-width: 700px)" srcset="assets/title/one-ember-wide.jpg?v=59beca2f2f">
+        <img src="assets/title/one-ember.jpg?v=59beca2f2f" alt="" decoding="async" fetchpriority="high">
       </picture>
     </div>
     <div class="ts-vignette"></div>
@@ -540,6 +540,11 @@ setTimeout(function () { try { document.body.classList.remove('booting'); } catc
       <button class="cfg-row" id="cfgHintSpeed"><span>提示停留</span><b id="cfgHintSpeedVal">标准</b></button>
       <button class="cfg-row" id="cfgHintBook"><span>重看提示</span><b id="cfgHintBookVal">全部台词 ›</b></button>
       <button class="cfg-row" id="cfgStory"><span>重看序章</span><b>4 段 ›</b></button>
+      <!-- 广告位演示（2026-12-13）：没接广告 SDK 时五个卡点的按钮一个都不出现，
+           而 APK 没有地址栏、小游戏也没有 ⇒ 验收只能看到「什么都没有」。
+           这一行就是那条路：打开后视频是假的（2 秒倒计时），但**领奖走的是真代码**。
+           配了真广告位 ID 之后它自己消失（真广告在跑时不该留一个看假视频领奖的后门）。 -->
+      <button class="cfg-row" id="cfgAdsDemo" hidden><span>广告位演示</span><b id="cfgAdsDemoVal">关</b></button>
       <button class="cfg-row" id="cfgDev"><span>测试版 · 跳层</span><b>打开 ›</b></button>
       <button class="cfg-row" id="cfgCollection"><span>收藏图鉴</span><b id="cfgCollectionVal">遗物 —/— · 锁环 —/— ›</b></button>
       <!-- 手动救命按钮：自动更新万一被某个 webview 拦住，这里能当场验一次并拉新版 -->
@@ -796,26 +801,26 @@ setTimeout(function () { try { document.body.classList.remove('booting'); } catc
 
 </div>
 
-<script src="js/data.js?v=cef662ea8a"></script>
-<script src="js/score.js?v=cef662ea8a"></script>
-<script src="js/vow-icons.js?v=cef662ea8a"></script>
-<script src="js/story.js?v=cef662ea8a"></script>
-<script src="js/portraits.js?v=cef662ea8a"></script>
-<script src="js/backdrops.js?v=cef662ea8a"></script>
-<script src="js/scenes.js?v=cef662ea8a"></script>
-<script src="js/achievements.js?v=cef662ea8a"></script>
-<script src="js/daily.js?v=cef662ea8a"></script>
-<script src="js/view.js?v=cef662ea8a"></script>
-<script src="js/engine.js?v=cef662ea8a"></script>
-<script src="js/render.js?v=cef662ea8a"></script>
-<script src="js/devgate.js?v=cef662ea8a"></script>
-<script src="js/ads.js?v=cef662ea8a"></script>
-<script src="js/main.js?v=cef662ea8a"></script>
-<script src="js/title.js?v=cef662ea8a"></script>
-<script src="js/challenge.js?v=cef662ea8a"></script>
-<script src="js/wxbridge.js?v=cef662ea8a"></script>
-<script src="js/touch.js?v=cef662ea8a"></script>
-<script src="js/gate-forth.js?v=cef662ea8a"></script>
-<script src="js/wxwire.js?v=cef662ea8a"></script>
+<script src="js/data.js?v=59beca2f2f"></script>
+<script src="js/score.js?v=59beca2f2f"></script>
+<script src="js/vow-icons.js?v=59beca2f2f"></script>
+<script src="js/story.js?v=59beca2f2f"></script>
+<script src="js/portraits.js?v=59beca2f2f"></script>
+<script src="js/backdrops.js?v=59beca2f2f"></script>
+<script src="js/scenes.js?v=59beca2f2f"></script>
+<script src="js/achievements.js?v=59beca2f2f"></script>
+<script src="js/daily.js?v=59beca2f2f"></script>
+<script src="js/view.js?v=59beca2f2f"></script>
+<script src="js/engine.js?v=59beca2f2f"></script>
+<script src="js/render.js?v=59beca2f2f"></script>
+<script src="js/devgate.js?v=59beca2f2f"></script>
+<script src="js/ads.js?v=59beca2f2f"></script>
+<script src="js/main.js?v=59beca2f2f"></script>
+<script src="js/title.js?v=59beca2f2f"></script>
+<script src="js/challenge.js?v=59beca2f2f"></script>
+<script src="js/wxbridge.js?v=59beca2f2f"></script>
+<script src="js/touch.js?v=59beca2f2f"></script>
+<script src="js/gate-forth.js?v=59beca2f2f"></script>
+<script src="js/wxwire.js?v=59beca2f2f"></script>
 </body>
 </html>
