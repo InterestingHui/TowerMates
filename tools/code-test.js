@@ -3489,8 +3489,8 @@ ok(mainSrc.indexOf("searchParams.set('rival'") < 0, 'main.js 不许自己拼链�
   const LIT = '第一道锁后面有一本盾谱的后半';
   const hits = src.split(LIT).length - 1;
   ok(hits === 1, `「盾谱后半」那段入场卡在 data.js 里只有一份字面量（实际 ${hits} 份——抄成 5 份就会改一处漏四处）`);
-  ok((src.match(/tip:\s*TIP_BLADE2/g) || []).length === 4,
-    `TIP_BLADE2 被 4 层引用（实际 ${(src.match(/tip:\s*TIP_BLADE2/g) || []).length} 层）`);
+  ok((src.match(/tip:\s*TIP_BLADE2/g) || []).length === 3,
+    `TIP_BLADE2 被 3 层引用（实际 ${(src.match(/tip:\s*TIP_BLADE2/g) || []).length} 层）`);
   delete require.cache[require.resolve('../js/data.js')];
   const w = {}; global.window = w; require('../js/data.js');
   const F = (w.GAME_DATA || global.window.GAME_DATA).floors;
@@ -3511,6 +3511,91 @@ ok(mainSrc.indexOf("searchParams.set('rival'") < 0, 'main.js 不许自己拼链�
   const base2 = parseFloat((eng.match(/const BLOCK_BASE2 = ([\d.]+)/) || [])[1]);
   ok(nums.length === 2 && nums[0] === Math.round(base * 100) && nums[1] === Math.round(base2 * 100),
     `入场卡里的格挡数字与引擎同源（卡里 ${nums.join('/')} 成，引擎 ${Math.round(base * 100)}/${Math.round(base2 * 100)}）`);
+}
+
+// 深塔终段五层（41–45）的入场卡：文案里报的数必须等于这一层地图上的数（2026-12-13 21:0x）
+// 旧状：42–45 四层共念同一段 99 字雾话、41 层借 TIP_BLADE2 ⇒ 五层连读像卡住；
+// 而且那段话在 43 层「怪越密」当场是假话（空堂零怪，全图唯一的空层）。
+// 新文案把每层实况写进去（几只怪 / 几瓶药 / 有没有秤 / 岔口在哪），所以判据不是背文案，
+// 而是「文案里的数 == 地图上的数」——改地图不改文案会当场红。
+{
+  const p = require('path');
+  const rfs = require('fs');
+  const w2 = {};
+  delete require.cache[require.resolve('../js/data.js')];
+  global.window = w2;
+  require('../js/data.js');
+  const D2 = w2.GAME_DATA || global.window.GAME_DATA;
+  const seg = D2.floors.slice(40, 45);                 // 进度 41–45
+  const tips2 = seg.map((f) => f.tip);
+  ok(new Set(tips2).size === 5, `41–45 五层的入场卡两两不同（实际 ${new Set(tips2).size} 种）`);
+  // 不钉「以层名开头」：进层日志上一行已经写着「来到第 N 层 · 层名」，tip 再念一遍名字就是同一句说两次。
+  const ds2 = rfs.readFileSync(p.join(__dirname, '..', 'js', 'data.js'), 'utf8');
+  ok(!/越往上雾越浓/.test(ds2), '旧雾话「越往上雾越浓」已从 data.js 清掉（连读四层同一句＝玩家以为卡住）');
+
+  const grid = (f) => {
+    const m = {};
+    f.map.forEach((row, y) => [...row].forEach((c, x) => { (m[c] = m[c] || []).push([x, y]); }));
+    return m;
+  };
+  const monBy = (f, name) => {
+    const g = grid(f);
+    return Object.keys(g).filter((c) => D2.monsters[c] && D2.monsters[c].name === name)
+      .reduce((a, c) => a + g[c].length, 0);
+  };
+  const nMons = (f) => {
+    const g = grid(f);
+    return Object.keys(g).filter((c) => D2.monsters[c]).reduce((a, c) => a + g[c].length, 0);
+  };
+  const nTile = (f, set) => {
+    const g = grid(f);
+    return Object.keys(g).filter((c) => set.indexOf(c) >= 0).reduce((a, c) => a + g[c].length, 0);
+  };
+
+  // 41 灰廊·再：钟妖 + 红蓝宝石各两枚 + 一台秤
+  ok(monBy(seg[0], '钟妖') === 1 && /钟妖/.test(tips2[0]), '41 层入场卡点名钟妖，地图上正好一只');
+  ok(nTile(seg[0], 'f') === 2 && nTile(seg[0], 'l') === 2 && /各两枚/.test(tips2[0]),
+    `41 层「红蓝宝石各两枚」与地图一致（红 ${nTile(seg[0], 'f')} / 蓝 ${nTile(seg[0], 'l')}）`);
+  ok(nTile(seg[0], 'M') === 1 && /秤/.test(tips2[0]), '41 层有秤（`M` 砖）时文案才许提秤');
+
+  // 42 窄廊：两只铁蜂 / 两枚力量宝石 / 没秤没药
+  ok(monBy(seg[1], '铁蜂') === 2 && /两只铁蜂/.test(tips2[1]), '42 层「两只铁蜂」与地图一致');
+  ok(nTile(seg[1], 'm') === 2 && /两枚力量宝石/.test(tips2[1]), '42 层「两枚力量宝石」与地图一致');
+  ok(nTile(seg[1], 'M') === 0 && /没有秤/.test(tips2[1]), '42 层地图上没有秤（`M`）才许写「没有秤」');
+  ok(nTile(seg[1], 'pPh') === 0 && /没有药/.test(tips2[1]), '42 层地图上没有药水才许写「没有药」');
+
+  // 43 空堂：零怪零秤——旧文案「怪越密」正是在这层被证伪
+  ok(nMons(seg[2]) === 0 && /没有怪/.test(tips2[2]), '43 层「没有怪」与地图一致（全图唯一的空层）');
+  ok(nTile(seg[2], 'M') === 0 && /没有秤/.test(tips2[2]), '43 层地图上没有秤才许写「没有秤」');
+
+  // 44 广厅：十五只怪 + 左下角墙洞里的岔口与大血瓶
+  {
+    const g = grid(seg[3]);
+    const nq = g['?'] || [];
+    const H = seg[3].map.length, W = seg[3].map[0].length;
+    const q = nq[0] || [-1, -1];
+    const nearP = !!(g.P || []).find(([x, y]) => Math.abs(x - q[0]) + Math.abs(y - q[1]) <= 2);
+    ok(nMons(seg[3]) === 15 && /十五只怪/.test(tips2[3]), `44 层「十五只怪」与地图一致（实测 ${nMons(seg[3])}）`);
+    ok(nq.length === 1 && q[0] < W / 2 && q[1] > H / 2 && /左下角/.test(tips2[3]),
+      `44 层的岔口（问号砖）确实在左下角（实测 ${q[0]},${q[1]}，图 ${W}×${H}）`);
+    ok(nearP && /那两个墙洞/.test(tips2[3]), '岔口与大血瓶确实在同一处墙洞（两格之内）');
+  }
+
+  // 45 暗厅：药水三排并着 + 半路一瓶 + 秤上五件货 + 碑魔
+  {
+    const g = grid(seg[4]);
+    const H = seg[4].map.length;
+    const pot = [...(g.p || []), ...(g.P || [])];
+    const byRow = {};
+    pot.forEach(([, y]) => { byRow[y] = (byRow[y] || 0) + 1; });
+    const rows2 = Object.values(byRow).filter((n) => n >= 2).length;
+    const upper = pot.filter(([, y]) => y < H / 2).length;
+    const goods = D2.stallGoods[D2.stallKeyOf(44)] || [];
+    ok(rows2 === 3 && /并排三排/.test(tips2[4]), `45 层药水确实并着三排（实测 ${rows2} 排有两只以上）`);
+    ok(upper >= 1 && /半路上/.test(tips2[4]), `45 层半路上另有一瓶（上半段实测 ${upper} 瓶）`);
+    ok(goods.length === 5 && /五件货/.test(tips2[4]), `45 层秤上是 ${goods.length} 件货，文案报的数必须相等`);
+    ok(monBy(seg[4], '碑魔') === 1 && /碑魔/.test(tips2[4]), '45 层碑魔在场（`U`）时文案才许点名');
+  }
 }
 
 // 路遇选项小字的宽度适配（2026-12-11 23:0x）

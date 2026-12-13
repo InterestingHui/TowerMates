@@ -734,7 +734,10 @@
         // 病根是 `.floor-card` 没声明 z-index，被 z-index:1 的画布整块压住（375×667 上整张消失）。
         // 这里钉住「已展示」态：虚拟时间会把 0.45s 淡入冻在第一帧，定时器又会把卡收掉，
         // 不钉的话拍到的永远是 opacity:0 或已经收场的那一帧。
-        T.showFloorCard(5);
+        // 2026-12-13 21:0x：`&f=<层索引>` 拍任意一层（深塔入场卡那五句比旧雾话短，
+        // 但卡上还有层号/层名三行，得实拍确认没被 `.floor-card` 的固定高度裁掉）。
+        const fcFloor = Math.max(0, Math.min(45, Number(q.get('f') || 5)));
+        T.showFloorCard(fcFloor);
         await wait(200);
         {
           const stC = d.createElement('style');
@@ -743,6 +746,16 @@
           d.getElementById('floorCard').classList.add('show');
         }
         await wait(120);
+        {
+          const card = d.getElementById('floorCard');
+          const tip = d.getElementById('fcTip');
+          const r = card.getBoundingClientRect();
+          q2push('FC=floor' + fcFloor + ' tip=' + (tip ? [...tip.textContent].length : -1) + 'chars'
+            + ' cardH=' + Math.round(r.height) + '@' + Math.round(r.top) + '-' + Math.round(r.bottom)
+            + ' vh=' + d.defaultView.innerHeight
+            + ' tipCut=' + (tip && tip.scrollHeight > tip.clientHeight + 1 ? 'YES' : 'no')
+            + ' cardOver=' + (r.bottom > d.defaultView.innerHeight + 1 ? 'YES' : 'no'));
+        }
       } else if (scene === 'dialog') {
         await startRun();
         await wait(200);
