@@ -1014,8 +1014,12 @@ ok(require('fs').readFileSync(require('path').join(__dirname, '..', 'js', 'main.
 ok(/\{defCost\}/.test(readSrc('js/story.js')) && /Engine\.trainCost\('def'/.test(mainSrc),
   '「防御加 N 点≈多少金」必须现算（story 用 {defCost}、main 走 Engine.trainCost，别手抄 price+step）');
 // 差额行常驻：按「买不买得起」出现/消失会让行高在玩家按下购买的那一瞬改变（目标从手指下挪走）
-ok(/class="si-gap">\$\{r\.gap \?/.test(mainSrc) && /\.si-price \.si-gap \{[^}]*min-height/.test(cssSrc),
-  '「还差 N」必须常驻占位（main 无条件渲染 + css 给 min-height），不许按需出现在价格列里');
+// 2026-12-13：货架改成「建行时就摆一个空的 si-gap 节点，patchShopRow 无条件把 '还差 N'/空串写进去」
+// （原来是模板里 `${r.gap ? …}` 条件渲染）——常驻的保证从「插值表达式」挪到了「节点的有无」，
+// 所以断言跟着读数：DOM 里恒有这个节点 + 每行都写 + css 有 min-height。
+ok(/<small class="si-gap"><\/small>/.test(mainSrc) && /sig\.gap !== gapTxt/.test(mainSrc)
+  && /\.si-price \.si-gap \{[^}]*min-height/.test(cssSrc),
+  '「还差 N」必须常驻占位（DOM 恒有 si-gap 节点 + 无条件写入 + css 给 min-height），不许按需出现在价格列里');
 
 // 源码契约：这一层的存在意义就是「纯」——出现 DOM / 引擎 / 时钟 / 随机就把边界又揉回去了
 const banned = ['document', 'localStorage', 'innerHTML', 'addEventListener', 'Math.random', 'Date.now', 'Renderer', 'Engine'];
@@ -5025,6 +5029,32 @@ ok(/busyState: \(\) => \(\{ battle: battleBusy/.test(mainSrc),
       'check.js 对隐藏门层有硬断言：窄梯口可绕过 = 红');
   }
   const mn = require('fs').readFileSync(require('path').join(__dirname, '..', 'js', 'main.js'), 'utf8');
+  // 2026-12-13 用户报障：玩到第 3 层、走回第 1 层，这一步踩进塔门 ⇒ 退出这座塔 ⇒ enterTower
+  // 重建整座塔，进度全丢。病根是「塔门与下楼楼梯同一张画」，处置是「踩上不再当场生效，先问一句」。
+  // 钉三件事，任何一条被改回去都会让误触重新烧掉一座塔：
+  //   ①引擎 tryMove 在换层之前就返回 towerDoor（不移动、不 save）；
+  //   ②UI 只有确认回调里才调 throughTowerDoor（先问、后走，顺序不能反）；
+  //   ③「哪一层是塔门」只许一处源（D.isTowerDoor），引擎与渲染同读。
+  {
+    const tm = eng.slice(eng.indexOf('function tryMove'), eng.indexOf('function fight'));
+    const guardAt = tm.indexOf("if (dir < 0 && isTowerDoor(nx, ny)) return { type: 'towerDoor', dx, dy };");
+    const changeAt = tm.indexOf('changeFloor(dir)');
+    ok(guardAt > -1, 'tryMove 撞见塔门先返回 towerDoor（不再踩上即退塔）');
+    ok(guardAt > -1 && changeAt > guardAt, '拦截排在 changeFloor 之前（否则已经换了层，问也晚了）');
+    const dcase = mn.slice(mn.indexOf("case 'towerDoor'"), mn.indexOf("case 'locked'"));
+    ok(/askConfirm\(/.test(dcase) && /Engine\.throughTowerDoor/.test(dcase),
+      "act 有 towerDoor 分支：先问一句，点头才走 throughTowerDoor");
+    ok(dcase.indexOf('askConfirm') > -1 && dcase.indexOf('Engine.throughTowerDoor') > dcase.indexOf('askConfirm'),
+      '顺序是「先问、后走」——confirmCb 里才真退塔');
+    const dataSrc = readSrc('js/data.js');
+    ok(/const isTowerDoor = \(floor\) =>/.test(dataSrc) && /towerOf, isTowerDoor,/.test(dataSrc),
+      'D.isTowerDoor 一处判据且导出');
+    ok(/D\.isTowerDoor\(s\.floor\)/.test(eng) && /D\.isTowerDoor\(state\.floor\)/.test(renderSrc),
+      '引擎与渲染同读 D.isTowerDoor（各写一遍判据 = 一边认门一边不认）');
+    // 小游戏的确认卡读 `.rc-emoji` 决定画门还是画重置箭头：askConfirm 不许只写 title/text
+    ok(/querySelector\('\.rc-emoji'\)\.textContent = opt\.emoji/.test(mn),
+      'askConfirm 把 emoji 也交给面板（小游戏按它选图标）');
+  }
   ok(/塔门就在你脚下/.test(mn) && /你退出了「/.test(mn),
     '进出这道门各有一句话（进塔 log + 出塔 banner），不作静默处理');
   // 2026-11-29 焦点A：这两个分支原先「静默」与「全给」都反了——
@@ -6470,7 +6500,10 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
 // 但读的是**基础**那一支（不含锁环与战意）⇒ 玩家照着图鉴算，撞上去发现不是这个数。
 // 单源 = `Engine.takeMuls`（锁环/钟/架盾/战意）+ `predictReal`（展示口径）。
 {
-  ok(/const dmg = takeMuls\(p\.damage, m, bs\);/.test(engineSrc),
+  // 2026-12-13：takeMuls 多了个**只记不改**的第 4 参 mulLog（战斗演出要写「盾账」：
+  // 每一档减伤叫什么、从几压到几）。`mulLog` 为 undefined 时这条链一字不差，
+  // 「只有一条实现」仍然成立——所以断言放宽到允许它，但不许再出现第二种乘区写法。
+  ok(/const dmg = takeMuls\(p\.damage, m, bs(?:, mulLog)?\);/.test(engineSrc),
     '实战承伤走 takeMuls（锁环/钟/战意只有这一条实现）');
   ok(/return takeMuls\(applyTakeMuls\(hits \* per\), m, 1\);/.test(engineSrc),
     '图鉴边际走同一条 takeMuls（不再自己乘一遍）');
@@ -6481,6 +6514,38 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
     '棋盘徽记（窥探之镜）读 predictReal，不读基础预测');
   ok(mainSrc.indexOf('predict: Engine.predictReal') > 0, '图鉴承伤列读 predictReal');
   ok(mainSrc.indexOf('const pred = Engine.predictReal(ch);') > 0, '怪物速查卡读 predictReal');
+}
+
+// ---------- 盾账：战斗里「谁在挡、减几成、从几压到几」（2026-12-13 用户「格挡没有实感」） ----------
+// 病根不是缺一块 UI，是**盾在演出里没有痕迹**：格挡只把挨打的数字染蓝，守誓之盾连颜色都没有。
+// 修法是把引擎已经算过的那条乘法链原样摆出来（applyTakeMuls/takeMuls 顺手记的 from/to），
+// 玩家自己按 40 ×0.76 ×0.55 算得出 17 ⇒ 「我算对了」，这才是实感的来源。
+// 所以这三条守的是「端到端的同一份数」，不是「有一块好看的卡片」：
+//   ① 只列盾（守誓之盾/格挡/架盾），誓约锁环战意不挤进来；
+//   ② 链与挡下的数由引擎给的 from/to 拼出，view 不许自己再乘一遍；
+//   ③ H5 节点 / 小游戏屏幕清单 / main 渲染入口三处同时存在（漏一处＝有一端看不到）。
+{
+  const { shieldLedger } = require('../js/view.js');
+  const two = shieldLedger({ muls: [
+    { k: 'ward', n: 2, pct: 24, from: 40, to: 31 },
+    { k: 'block', n: 1, pct: 45, from: 31, to: 17 },
+  ] });
+  ok(!!two && two.html.indexOf('守誓之盾×2') >= 0 && two.html.indexOf('格挡') >= 0,
+    '盾账把两件盾都写出来（叠了几层进名字）');
+  ok(two.html.indexOf('40 → 31 → 17') >= 0,
+    '链按引擎给的 from/to 逐段拼（view 不重算乘区）');
+  ok(two.saved === 23, `挡下 = 链首 − 链尾（实得 ${two && two.saved}）`);
+  ok(!!two.title && two.title.indexOf('40 → 31') >= 0 && two.title.indexOf('31 → 17') >= 0,
+    '悬停里能读到每一步（哪件盾、几成、从几到几）');
+  ok(shieldLedger({ muls: [{ k: 'zeal', n: 1, pct: 36, from: 10, to: 6 }] }) === null,
+    '只有战意/誓约时不出现（这一块只给盾）');
+  ok(shieldLedger(null) === null && shieldLedger({}) === null, '没有账就不出现');
+  // 两端同源（小游戏 CSS 不生效，靠 screens.js 的清单把字画出来）
+  const wxScreens = readSrc('wechat/wxgame/screens.js');
+  ok(/id="bsShield"/.test(htmlSrc) && /"id": "bsShield"/.test(wxScreens) && /el\.bsShield/.test(mainSrc),
+    '盾账两端落地（H5 节点 / 小游戏屏幕清单 / main 渲染入口）');
+  ok(/const muls = \[\];[\s\S]{0,200}detail: Object\.assign\(\{\}, fd, \{ muls \}\)/.test(engineSrc),
+    '引擎 fightPlan 把 muls 挂在 detail 上（演出不自己算一遍）');
 }
 
 // ---------- 位图档位按「设备像素」选（2026-12-04 18:1x 用户报「手机上图标很糊」） ----------
@@ -7045,6 +7110,21 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
   ok(/const fit = \(t, maxW\) =>[\s\S]{0,240}measureText/.test(e),
     '那句说明按 measureText 实宽截断（按字数截会在中英混排的 320 档截错：要么压到买按钮，要么白白丢字）');
   ok(!/fillText\(r\.tip/.test(e), '不许不经截断直接画（长句会盖住右侧的买按钮）');
+}
+
+// 氛围层：受惊涟漪只在玩家**移动中**才出（2026-12-13 用户报「站着不动，某处突然冒黄圈又消失」）
+// 旧条件 `dd < TILE*1.7 || (moving && dd < TILE*2.2)` 不看 moving：萤火虫自己飘到玩家近旁
+// 就把自己吓飞、画一圈淡金描边圆——玩家没动，这圈没有可读因果，还和打击/遗物的金色冲击环撞色。
+// 量具：tools/_critter-scare-probe.html（静止 0 圈 / 走一步 1 圈，旧逻辑实测会红）。
+{
+  const i0 = renderSrc.indexOf('function updateAmbient');
+  const i1 = renderSrc.indexOf('function drawAmbientOverlay', i0 >= 0 ? i0 : 0);
+  const seg = i0 >= 0 ? renderSrc.slice(i0, i1 > i0 ? i1 : renderSrc.length) : '';
+  ok(seg.length > 600, '找得到 updateAmbient 那一段（找不到＝这条判据本身失效，别当绿）');
+  ok(seg.indexOf('dd < TILE * 1.7') < 0,
+    '小生物受惊不许不看 moving（旧近距条件会让玩家站着不动也冒黄圈）');
+  ok(/moving && dd < TILE \* 2\.2/.test(seg), '受惊的前置条件必须是「玩家正在移动」');
+  ok(/ringPx\(c\.x, c\.y, scareColor\(c\.kind\)\)/.test(seg), '受惊仍留一圈同色涟漪（移动时这条反馈不许被整个关掉）');
 }
 
 console.log(`挑战码 / 触控 / 桥接 / 视图模型单测：${pass} 项通过${bad ? `，${bad} 项失败` : ''}`);
