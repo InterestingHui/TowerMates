@@ -3339,6 +3339,70 @@ function paintWarnPill(ctx, w) {
   _warnPill = { on: true, lines, x, y, w: bw, h: bh };
 }
 
+// ---------- 日志（2026-12-13 23:0x）----------
+// H5 的 `#log` 在底栏（`flex:1; height:92px`，最多 7 行，最新一行满对比度、上面几行 0.42）。
+// 画布端**一份字都没读它**：进层层文案（41–45 那五句是 21:0x 专门写的）、拾取回执、战斗行
+// 在微信里全都不存在。22:0x 修的 `#warnPill` 是同一族的上一例（点买货没反应），这一处更宽：
+// 内容写进 DOM 就再没有人接手。字仍然只有 main.js 那一份，这边一个字不写。
+// 位置与 H5 不同：H5 的底栏给日志留了 92px，画布的底栏只有 52px（徽记 + 认输），
+// 而棋盘在舞台里居中——13 行图上下会留出大片留白。所以落到**棋盘下沿与底栏之间**，
+// 一行都不盖格子；留白不足（更高的图 / 更窄的屏）就按可用高度减行，宁可少一行也不压棋盘。
+let _logState = { on: false, lines: [], x: 0, y: 0, w: 0, h: 0 };
+globalThis.__TM_LOG__ = () => ({ on: _logState.on, lines: _logState.lines.slice(), x: _logState.x, y: _logState.y, w: _logState.w, h: _logState.h });
+function paintLogLines(ctx, w) {
+  _logState = { on: false, lines: [], x: 0, y: 0, w: 0, h: 0 };
+  const br = _boardRect;
+  if (!br || !(br.h > 0)) return;
+  // 浮层/战斗面板开着时不画：H5 的 #log 在 .overlay(z-index 20) 之下，那几屏里它本来就看不见
+  try { if (anyOverlayShown() || _battleOpen()) return; } catch (e) { return; }
+  let logEl = null;
+  try { logEl = _ov('log'); } catch (e) { return; }
+  const kids = (logEl && logEl.children) || [];
+  if (!kids.length) return;
+  // 只取最近 3 条：H5 摆 7 行，画布这块地方放不下 7 行——最新那条才是玩家刚才做的事
+  const items = [];
+  for (const k of kids.slice(-3)) {
+    const t = plainTextOf(k).replace(/\s+/g, ' ').trim();
+    if (!t) continue;
+    let cls = '';
+    try { cls = String(k.className || (k.classList ? k.classList.toString() : '')); } catch (e) { cls = ''; }
+    items.push({ t, cls });
+  }
+  if (!items.length) return;
+  const bb = layoutBox();
+  ctx.save();
+  ctx.font = '11.5px sans-serif';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  const maxW = Math.max(120, Math.min(w - 32, Math.round(bb.w - 28), 520));
+  const lh = 15;
+  // 自新到旧折行：stack[0] 是最新那条的第一行
+  const stack = [];
+  for (let i = items.length - 1; i >= 0; i--) {
+    const ws = wrapText(ctx, items[i].t, maxW, 2);
+    for (const s of ws) stack.push({ t: s, cls: items[i].cls });
+  }
+  const room = (bb.y + bb.h - 6) - (br.top + br.h + 6);
+  const n = Math.max(1, Math.min(stack.length, Math.floor(room / lh)));
+  const blockH = n * lh;
+  let top = br.top + br.h + 6;
+  if (top + blockH > bb.y + bb.h - 6) top = Math.max(bb.y + 4, bb.y + bb.h - 6 - blockH);
+  const x = bb.x + 14;
+  const COLOR = { good: '#8fe6a6', warn: '#ff9b9b', gold: '#e8c46a' };
+  for (let j = 0; j < n; j++) {
+    const it = stack[n - 1 - j];             // 从新到旧往上堆：最新的落在最下面
+    const newest = j === n - 1;
+    const key = it.cls.indexOf('good') >= 0 ? 'good' : it.cls.indexOf('warn') >= 0 ? 'warn' : it.cls.indexOf('gold') >= 0 ? 'gold' : '';
+    ctx.globalAlpha = newest ? 1 : 0.55;     // 与 H5 的 .line:nth-last-child(1) 同一档差；
+    // 0.42 是 H5 那档，但画布底色是 rgba(9,11,17,.92)、字 11.5px ⇒ 实测对比度只有 3.68:1（低于 4.5）；
+    // 0.55 时 5.55:1，读得出「旧」又读得清。
+    ctx.fillStyle = COLOR[key] || (newest ? '#e9eef8' : '#c7cede');
+    ctx.fillText(it.t, x, top + lh * j + lh / 2);
+  }
+  ctx.restore();
+  _logState = { on: true, lines: stack.slice(0, n).map((s) => s.t), x, y: top, w: maxW, h: blockH };
+}
+
 globalThis.__TM_PAINT__ = () => paintGameFrame();
 globalThis.__TM_WALK__ = (x, y) => startWalkWx(x, y);
 globalThis.__TM_WALKSTATE__ = () => ({ goal: _walkGoal, walking: !!_walkTimer, left: _walkQueue ? _walkQueue.length : 0, why: _walkWhy });
@@ -3370,6 +3434,7 @@ function paintGameFrame() {
   paintPips(realCtx, w);
   paintPipTip(realCtx, w, h);
   paintWarnPill(realCtx, w);
+  paintLogLines(realCtx, w);
   paintWalkStop(realCtx);
   paintGiveUp(realCtx, _walkBtn.on);
   paintStuckAid(realCtx, _walkBtn.on);

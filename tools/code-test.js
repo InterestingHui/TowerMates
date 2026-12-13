@@ -7501,6 +7501,34 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
     '落点在棋盘上沿（H5 的 fixed top:12px 会盖住烘焙顶栏的血/攻/金，被告知「金币不够」时正好把金币遮住）');
 }
 
+// ---------- 日志：微信里层文案/拾取/战斗行一份字都没读（2026-12-13 23:0x）----------
+// H5 的 `#log` 在底栏（92px、最多 7 行）。画布端此前**一份字都没读它** ⇒ 21:0x 专为 41–45 层写的
+// 五句层文案在微信里等于没上线，拾取回执与战斗行也全不可见。钉七条：
+// ①读 H5 的 #log ②取字复用递归版 ③颜色档按 className（与 H5 同一份）④画布端不写文案
+// ⑤位置由棋盘矩形算（写死「屏底 −N」在 320 上会压格子）⑥真的进每帧合成 ⑦浮层/战斗时不画
+{
+  const e = stripComments(readSrc('wechat/wxgame/src/main-entry.js'));
+  const i1 = e.indexOf('function paintLogLines');
+  const i2 = i1 >= 0 ? e.indexOf('globalThis.__TM_PAINT__', i1) : -1;
+  const seg = i1 >= 0 ? e.slice(i1, i2 > i1 ? i2 : e.length) : '';
+  ok(i1 >= 0 && i2 > i1, '找得到日志那一段（找不到＝这条判据本身失效，别当绿）');
+  ok(/_ov\('log'\)/.test(seg), '日志内容从 H5 的 #log 读（不另立一份判据）');
+  ok(/plainTextOf/.test(seg), '取字复用提示条那份递归取字（shim 的 textContent 读不到子树）');
+  ok(/className/.test(seg), '颜色档按行上的 className 判（good/warn/gold 与 H5 同一份，不另配色表）');
+  ok(!/来到第|拾起|墙上那行字/.test(seg), '画布端不许写死日志文案（文案只有 main.js 那份）');
+  ok(/const br = _boardRect/.test(seg) && /let top = br\.top \+ br\.h \+ \d+/.test(seg) && /top \+ blockH > bb\.y \+ bb\.h/.test(seg),
+    '位置由棋盘矩形算并夹在「棋盘下沿」与「底栏上沿」之间（写死「屏底 −N」在 320 上会压住最下一行格子）');
+  ok(/anyOverlayShown\(\) \|\| _battleOpen\(\)/.test(seg), '浮层/战斗面板开着时不画（H5 的 #log 在 .overlay 之下，那几屏本来就看不见）');
+  const fr = e.indexOf('function paintGameFrame');
+  const frameSeg = fr >= 0 ? e.slice(fr, fr + 2000) : '';
+  ok(/paintWarnPill\(realCtx, w\)[\s\S]{0,120}paintLogLines\(realCtx, w\)/.test(frameSeg),
+    '每帧合成里真的调了 paintLogLines（画了不合成＝微信里照样看不见）');
+  const sm = readSrc('wechat/ci/smoke-game.js');
+  ok(/function logCheck/.test(sm) && /__TM_LOG__/.test(sm),
+    '冒烟里有日志这一段（空态不画 / 有内容读到那句 / 清空后消失 / 不压棋盘）');
+  ok(/TM_SMOKE_W/.test(sm), '冒烟屏尺寸可换（窄屏 320 这条路径要能真跑，不是只在 390 上绿）');
+}
+
 console.log(`挑战码 / 触控 / 桥接 / 视图模型单测：${pass} 项通过${bad ? `，${bad} 项失败` : ''}`);
 process.exit(bad ? 1 : 0);
 

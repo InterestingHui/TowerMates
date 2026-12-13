@@ -5,6 +5,11 @@
 'use strict';
 const path = require('path');
 
+// 冒烟用哪块屏：默认 390×844（= 烘焙 rects 的设计稿）。窄屏回归用 TM_SMOKE_W=320 TM_SMOKE_H=568。
+const SW = Number(process.env.TM_SMOKE_W) || 390;
+const SH = Number(process.env.TM_SMOKE_H) || 844;
+const DESIGN_SCREEN = SW === 390 && SH === 844;
+
 const SHIELD = {
   __mem: new Map(),
   __share: null,
@@ -17,7 +22,10 @@ const SHIELD = {
       getContext: () => chain,
     };
   },
-  getSystemInfoSync: () => ({ screenWidth: 390, screenHeight: 844, pixelRatio: 2 }),
+  // 屏尺寸（2026-12-13 23:0x）：长期以来写死 390×844，于是「320 档窄屏」这条路径
+  // 在本管子里一次也没跑过——画布几何全是按宽算的，窄屏才是压板/裁字的高发区。
+  // 现在可用 TM_SMOKE_W / TM_SMOKE_H 换一块屏（默认仍是 390×844，与烧进 rects 的设计稿对齐）。
+  getSystemInfoSync: () => ({ screenWidth: SW, screenHeight: SH, pixelRatio: 2 }),
   onTouchStart() {}, onTouchMove() {}, onTouchEnd() {},
   // 存档：内存真表（2026-12-12 18:0x）。此前三个方法都是空实现 ⇒ 冒烟里**永远读不到上一局**，
   // 「没开过榜面板时转发有没有码」这一类存档驱动的分支根本测不出来（本轮修的就是它）。
@@ -352,11 +360,57 @@ function warnCheck() {
   return bad;
 }
 
+// ---------- ⑫ 日志（2026-12-13 23:0x）----------
+// H5 的 `#log` 是底栏那一摞行（层文案 / 拾取 / 战斗行都写在那儿），画布端此前**一份字都没读**
+// ⇒ 微信里 41–45 那五句层文案等于没上线。判据同 ⑪：写内容 → 画一帧 → 画布读到的就是它 →
+// 清空后不许留着；另加一条几何：不许压棋盘（棋盘下沿那条留白才是它的位置）。
+function logCheck() {
+  const bad = [];
+  const d = doc();
+  const lg = d.getElementById('log');
+  if (!lg) return ['shim 里没有 #log（日志无从读起）'];
+  if (!globalThis.__TM_LOG__) return ['没有 __TM_LOG__ 探针（画布有没有画日志无从断言）'];
+  const br = globalThis.__TM_BOARD__ ? globalThis.__TM_BOARD__() : null;
+  // 空态：没有日志行时不许画
+  lg.textContent = '';
+  globalThis.__TM_PAINT__();
+  let r = globalThis.__TM_LOG__();
+  if (r && r.on) bad.push('日志为空时画布也画了字');
+  // 有内容：仿 main.js 的 log()（一个 div.line + 文本节点；className 决定颜色档）
+  const mk = (txt, cls) => {
+    const e = d.createElement('div');
+    e.className = 'line' + (cls ? ' ' + cls : '');
+    e.appendChild(d.createTextNode(txt));
+    lg.appendChild(e);
+  };
+  mk('拾起 黄钥匙', 'good');
+  mk('这一层没有怪，也没有东西——只有墙上那行字。');
+  globalThis.__TM_PAINT__();
+  r = globalThis.__TM_LOG__();
+  if (!r || !r.on) bad.push('日志没画出来（微信里层文案/拾取回执全不可见）');
+  else {
+    const all = r.lines.join('');
+    if (all.indexOf('墙上那行字') < 0) bad.push('最新那条没画出来（画出来的是：' + all + '）');
+    // 上一条只在「留白够两行」时求（320 档棋盘下面的缝只有 12px，按可用高度减行是有意为之：
+    // 少的永远是旧的那条，最新那条必须在）
+    if (r.lines.length >= 2 && all.indexOf('拾起 黄钥匙') < 0) bad.push('上一条没画出来（画出来的是：' + all + '）');
+    if (br && br.h > 0 && r.y < br.top + br.h) bad.push('日志压住了棋盘（y=' + r.y + ' 棋盘底=' + (br.top + br.h) + '）');
+  }
+  // 清空后必须跟着消失（否则层文案会一直挂在那儿冒充当前状态）
+  lg.textContent = '';
+  globalThis.__TM_PAINT__();
+  r = globalThis.__TM_LOG__();
+  if (r && r.on) bad.push('日志清空后画布还留着');
+  return bad;
+}
+
 setTimeout(() => {
-  // 烘焙 rect 的换算探针（2026-12-13 18:0x）：390×844 是本管子唯一的 mock 屏，
-  // 系数必须恰好 1:1——不等于 1 说明 applyAll 被重复调用/用了错的基准，那会把所有实拍与热区一起缩偏。
+  // 烘焙 rect 的换算探针（2026-12-13 18:0x）：390×844 是设计稿那块屏，系数必须恰好 1:1——
+  // 不等于 1 说明 applyAll 被重复调用/用了错的基准，那会把所有实拍与热区一起缩偏。
+  // 换成别的屏（TM_SMOKE_W/H）时这条不适用：那时系数本来就该不是 1。
   const k = globalThis.__TM_BAKE_K__ ? globalThis.__TM_BAKE_K__() : null;
-  const kBad = !k ? ['没有 __TM_BAKE_K__ 探针（换算没接上）']
+  const kBad = !DESIGN_SCREEN ? []
+    : !k ? ['没有 __TM_BAKE_K__ 探针（换算没接上）']
     : (Math.abs(k.kx - 1) > 1e-9 || Math.abs(k.ky - 1) > 1e-9) ? ['390×844 上系数不是 1:1（' + k.kx.toFixed(3) + ',' + k.ky.toFixed(3) + '）'] : [];
   if (kBad.length) { console.error('SMOKE_FAIL ' + kBad.join('；')); process.exit(1); }
   if (!tapBox('title')) { console.error('SMOKE_FAIL 标题屏没有热区（paintTitle 没跑？）'); process.exit(1); }
@@ -371,6 +425,7 @@ setTimeout(() => {
         const shopBad = shopCheck();
         const pipBad = pipCheck();
         const warnBad = warnCheck();
+        const logBad = logCheck();
         const shareBad = shareCheck();
         console.log('选塔页:', towerOk ? 'OK' : 'FAIL',
           '| 立誓页:', vowOk ? 'OK' : 'FAIL',
@@ -378,8 +433,9 @@ setTimeout(() => {
           '| 货架:', shopBad.length ? 'FAIL ' + shopBad.join('；') : 'OK',
           '| 转发:', shareBad.length ? 'FAIL ' + shareBad.join('；') : 'OK',
           '| 徽记:', pipBad.length ? 'FAIL ' + pipBad.join('；') : 'OK',
-          '| 提示条:', warnBad.length ? 'FAIL ' + warnBad.join('；') : 'OK');
-        process.exit(towerOk && vowOk && s && !shopBad.length && !shareBad.length && !pipBad.length && !warnBad.length ? 0 : 1);
+          '| 提示条:', warnBad.length ? 'FAIL ' + warnBad.join('；') : 'OK',
+          '| 日志:', logBad.length ? 'FAIL ' + logBad.join('；') : 'OK');
+        process.exit(towerOk && vowOk && s && !shopBad.length && !shareBad.length && !pipBad.length && !warnBad.length && !logBad.length ? 0 : 1);
       }, 600);
     }, 500);
   }, 600);
