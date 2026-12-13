@@ -3335,8 +3335,17 @@
       skipWaiter = finish;
     });
 
-    const bg = Renderer.snapshot();
-    if (bg) el.battleScene.style.setProperty('--bg', `url(${bg})`);
+    // 战斗遮幕背后的那张「缩小的棋盘」走 CSS `background-image: var(--bg)`。
+    // 小游戏（DOM shim）没有样式引擎，`style` 只是个记账对象 ⇒ 在那儿做全屏快照纯属白花时间，
+    // 而画布 toDataURL 是**同步回读 + 编码**，全屏尺寸在真机上能到几百毫秒（2026-12-13 用户报
+    // 「打死第一只怪卡几秒」）。判据只用「这个元素有没有真的 CSS」——真 DOM 的
+    // `style.backgroundImage` 是空串（已定义），shim 的那份是 undefined。
+    const hasCssBg = !!(el.battleScene && el.battleScene.style
+      && typeof el.battleScene.style.backgroundImage !== 'undefined');
+    if (hasCssBg) {
+      const bg = Renderer.snapshot();
+      if (bg) el.battleScene.style.setProperty('--bg', `url(${bg})`);
+    }
 
     // 双方形象与棋盘同源：emoji 头像（🧙 / 🦇）在剪影化的塔里像另一个游戏
     Renderer.paintHeroIcon(el.bsHero, 48);
