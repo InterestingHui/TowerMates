@@ -2028,7 +2028,14 @@
   }
 
   function pickEvent(floor) {
-    const pool = eventPool(floor === undefined ? (s ? s.floor : 0) : floor);
+    const fi = floor === undefined ? (s ? s.floor : 0) : floor;
+    // 定向路遇（2026-12-14 06:0x）：`D.pinnedEvents` 把某条事件钉在某一层的 '?' 上。
+    // 这是「三段连着读」唯一可行的落法——按档随机抽一次，同档九条的池子会把三段打散，
+    // 一局最多见一段（散在三次刷新里，谁也读不出它们是一件事）。键是 0 基层索引。
+    // 钉的 id 若不在表里就退回随机（数据写错时不至于开不了面板）；闸门另有两条钉住数据本身。
+    const pin = D.pinnedEvents && D.pinnedEvents[fi];
+    if (pin && D.events.some((e) => e.id === pin)) return pin;
+    const pool = eventPool(fi);
     return pool[(nextRand() * pool.length) | 0].id;
   }
 

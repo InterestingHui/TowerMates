@@ -504,7 +504,10 @@ function floorLoop(fi) {
         // 分档尺子与引擎同源（`D.eventTierOf`）：2026-12-13 前这里是 `fi >= 6 ? 'c' : ...`，
         // 把灰塔前几层的 a 档温和事件当成 c 档锁梁事件结算——读数偏悲观，却没人看得出来。
         const pool = D.events.filter((e) => (e.tier || 'a') === D.eventTierOf(fi));
-        const e = pool[fi % pool.length];
+        // 定向路遇（2026-12-14 06:0x）：被钉住的层出的是固定那条，sim 若照旧 `pool[fi % len]` 抽，
+        // 读的就是「玩家遇不到的那条」——钉住的三段里有防御 +1 与生命 +8，量级不大但口径必须同源。
+        const pinId = D.pinnedEvents && D.pinnedEvents[fi];
+        const e = (pinId && D.events.find((x) => x.id === pinId)) || pool[fi % pool.length];
         const o = e.options[0];
         const cost = o.effect.gold && o.effect.gold < 0 ? -o.effect.gold : 0;
         const keyCost = o.effect.keys && o.effect.keys.y < 0 ? -o.effect.keys.y : 0;

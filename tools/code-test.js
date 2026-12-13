@@ -2490,7 +2490,8 @@ ok(V.healPctNote('生命 −10%，通关余烬 +2', 1000) === '生命 −10%，�
 ok(V.healPctNote('每上一层回复 5% 生命', 1000) === '每上一层回复 5% 生命',
   '规则类「每上一层 / 每击杀」不换算（底数随成长涨，钉死会撒谎）');
 {
-  // 12 个带回血的选项逐个走一遍：文案里印的数必须等于引擎会加的数（1000 血下现算）
+  // 14 个带回血的选项逐个走一遍：文案里印的数必须等于引擎会加的数（1000 血下现算）
+  // 2026-12-14 06:0x：定向路遇三段各带一条 % 回血（站着看一会儿 / 空手离开 / 替人读信之外的），12 → 14。
   const healOpts = [];
   GD.events.forEach((e) => e.options.forEach((o, i) => {
     if (o.effect && o.effect.healPct) healOpts.push({ id: e.id, i, o });
@@ -2499,8 +2500,8 @@ ok(V.healPctNote('每上一层回复 5% 生命', 1000) === '每上一层回复 5
     const note = V.healPctNote(o.tip, 1000);
     return note.indexOf(String(Math.round(1000 * o.effect.healPct))) < 0 || note.indexOf('%') < 0;
   });
-  ok(healOpts.length === 12 && wrong.length === 0,
-    `12 个回血选项的报价都能现算（实得 ${healOpts.length} 个，不符：${wrong.map((w) => w.id).join(',') || '无'}）`);
+  ok(healOpts.length === 14 && wrong.length === 0,
+    `14 个回血选项的报价都能现算（实得 ${healOpts.length} 个，不符：${wrong.map((w) => w.id).join(',') || '无'}）`);
   // 再过一遍真面板：模型层拿到的必须是同一句（不许只在函数里换、模型还吐原句）
   const hp1000 = GD.events.find((e) => e.id === 'herbalist');
   const nm = V.eventModel({ event: hp1000, shorts: [null, null, null], maxHp: 1000 });
@@ -7679,6 +7680,47 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
   GD.floors.forEach((f, i) => { if (f.map.join('').indexOf('?') >= 0) byTier[GD.eventTierOf(i)]++; });
   ok(byTier.a >= 2 && byTier.b >= 2 && byTier.c >= 2,
     `三档各 ≥2 块 '?'（a=${byTier.a} / b=${byTier.b} / c=${byTier.c}）`);
+}
+
+// ---------- 定向路遇：一条三段连着读的路遇（2026-12-14 06:0x）----------
+// 25 条事件各自独立，一局最多见 3 条、彼此无关。本轮加了一条**连着读**的三段（信 → 半笔名字 → 往上的风口），
+// 靠 `D.pinnedEvents` 钉在固定的三层——否则按档随机抽，同档十二条的池子会把三段打散，
+// 玩家一局最多见一段，谁也读不出它们说的是同一件事。
+// 钉六条：①表存在且恰好三条 ②每个 key 的层上真的有一块 '?'（写错刻度＝静默退回随机）③id 在 events 里
+// ④档位与该层一致 ⑤三层升序（顺序是这条链唯一的信息）⑥每段 effect 的键都在引擎 `applyEffect` 认得的那几个里
+// （多写一个键不报错，只会「选了没反应」——比乱码更坏）。
+{
+  const P = GD.pinnedEvents || {};
+  const keys = Object.keys(P);
+  ok(keys.length === 3, `定向路遇恰好三段（实得 ${keys.length}）`);
+  const allowed = ['gold', 'atk', 'def', 'maxHp', 'healPct', 'hpPct', 'hp', 'keys', 'ember', 'block', 'useBlock'];
+  const bad = [];
+  keys.forEach((k) => {
+    const fi = Number(k);
+    const f = GD.floors[fi];
+    if (!f) { bad.push(`索引 ${k} 没有这一层`); return; }
+    const nq = (f.map.join('').match(/\?/g) || []).length;
+    if (nq !== 1) bad.push(`第 ${fi + 1} 层 '?' 有 ${nq} 块（须恰好一块）`);
+    const ev = GD.events.find((e) => e.id === P[k]);
+    if (!ev) { bad.push(`${k} → ${P[k]} 不在 events 里`); return; }
+    if ((ev.tier || 'a') !== GD.eventTierOf(fi)) bad.push(`${P[k]} 档位 ${ev.tier} ≠ 该层 ${GD.eventTierOf(fi)}`);
+    ev.options.forEach((o, i) => {
+      Object.keys(o.effect || {}).forEach((key) => {
+        if (allowed.indexOf(key) < 0) bad.push(`${P[k]} 选项 ${i} 的 effect.${key} 引擎不认`);
+      });
+    });
+  });
+  ok(bad.length === 0, `定向路遇落点/档位/效果键全部成立（${bad.join('；') || `第 ${keys.map((k) => Number(k) + 1).join('→')} 层`}）`);
+  const order = keys.map(Number).slice().sort((a, b) => a - b);
+  ok(order.join(',') === keys.map(Number).join(','), '三段按楼层升序登记（链的顺序只由楼层保证）');
+  // 三段真的在池子里（被钉住的那三层之外，仍有同档事件可抽）
+  ok(GD.events.length >= 28 && GD.events.filter((e) => e.tier === 'c').length >= 12,
+    `事件池扩容后仍按档分布（全 ${GD.events.length} 条 / c 档 ${GD.events.filter((e) => e.tier === 'c').length} 条）`);
+  const evSrc = stripComments(engineSrc);
+  ok(/D\.pinnedEvents && D\.pinnedEvents\[fi\]/.test(evSrc), '引擎 pickEvent 真的读这张表（登记了不读＝三段仍被打散）');
+  const simSrc = stripComments(readSrc('tools/sim.js'));
+  ok(/D\.pinnedEvents && D\.pinnedEvents\[fi\]/.test(simSrc),
+    'sim 也读同一张表（否则模拟走的路遇是「玩家遇不到的那条」，读数与实战不同源）');
 }
 
 // ---------- 提示条：微信里所有 warn 静默（2026-12-13 22:0x 自检 · 六面之「错误处理」）----------

@@ -1566,7 +1566,7 @@ window.GAME_DATA = (function () {
         '#s±k#ZM.#####',
         '#±k.#...#.-.#',
         '#k+.##y##.#.#',
-        '##y##k+.#k#±#',
+        '##y##k+?#k#±#',
         '#...###.#.#-#',
         '#`#.-±-.#.#±#',
         '#`#####...#.#',
@@ -1608,7 +1608,7 @@ window.GAME_DATA = (function () {
         '#$k.###...#k#',
         '#k.+y...#.y±#',
         '##y##.###.#k#',
-        '#...#.#...#k#',
+        '#?..#.#...#k#',
         '#...r.#n#.#p#',
         '##y##.###.###',
         '#l-f#`#u#.#p#',
@@ -1634,7 +1634,7 @@ window.GAME_DATA = (function () {
         '#..±.kkk.±.L#',
         '#.###########',
         '#.#`y`.....##',
-        '#.#y#.####.##',
+        '#?#y#.####.##',
         '#.#`#..##..##',
         '#...#u.yy.n##',
         '#############',
@@ -2133,7 +2133,48 @@ window.GAME_DATA = (function () {
         { label: '把扣都一只只扣好', tip: '通关余烬 +3', effect: { ember: 3 }, msg: '你一只一只扣上。扣到第七只时，手停了停。' },
       ],
     },
+    // 2026-12-14 06:0x 定向扩展：一条**连着读的三段**路遇（信 → 半笔名字 → 往上的风口）。
+    // 此前 25 条同档事件全是「一人一摊」的孤件，玩家一局最多见 3 条、彼此无关；
+    // 这三条共用同一个画面（有人走到一半就停了手），落点固定在三层（见下面的 `pinnedEvents`），
+    // 因此**读得到顺序**。刻意不互相依赖：`?` 是踩上去才弹的砖，玩家可以绕开任意一段，
+    // 所以每段都单独读得通（第二段只说「刻了一半的名字」，不假定你身上有信）。
+    {
+      id: 'letter', tier: 'c', name: '砖下的信', emoji: '✉️',
+      text: '碎砖下压着一只信封，封蜡没碎。收信人那栏空着，寄信那栏写着「第八十七位」。',
+      options: [
+        { label: '拆开读', tip: '生命 +8', effect: { hp: 8 }, msg: '信里只有一句：走到这儿，我就当自己回去了。' },
+        { label: '原样揣起来', tip: '通关余烬 +2', effect: { ember: 2 }, msg: '你把它贴着胸口放好。纸角硌人。' },
+        { label: '搬开砖，把信压回去', tip: '金币 +10', effect: { gold: 10 }, msg: '砖下还压着两枚旧币。你把信按回原处，币收进袋里。' },
+      ],
+    },
+    {
+      id: 'halfname', tier: 'c', name: '刻了一半的名字', emoji: '🪨',
+      text: '墙根刻着一排名字，最末一个只刻了一横。刀口很浅，像是在这儿停了手。',
+      options: [
+        { label: '替他描完这一笔', tip: '防御 +1', effect: { def: 1 }, msg: '石头咬住刀口。指节磨破了，名字却立住了。' },
+        { label: '压一块碎石在那半笔上', tip: '通关余烬 +2', effect: { ember: 2 }, msg: '碎石不大不小，正好压住那一横。' },
+        { label: '站着看一会儿', tip: '回复 10% 生命', effect: { healPct: 0.1 }, msg: '风从笔画里过去。你听见的其实是自己的呼吸。' },
+      ],
+    },
+    {
+      id: 'chute', tier: 'c', name: '往上的风口', emoji: '🌬️',
+      text: '塔壁裂出一道朝上的缝，宽得刚好塞进一只信封。缝口的灰是新的。',
+      options: [
+        { label: '往缝里塞一张纸', tip: '通关余烬 +3', effect: { ember: 3 }, msg: '纸竖直着落进去，很久才听见一声轻响。' },
+        { label: '先写一句再塞', tip: '通关余烬 +2、生命 +10', effect: { ember: 2, hp: 10 }, msg: '你写：有人看见了。墨没干就被风带走，手上留了一点黑。' },
+        { label: '空手离开', tip: '回复 8% 生命', effect: { healPct: 0.08 }, msg: '风口照样往里灌，凉得人清醒。' },
+      ],
+    },
   ];
+
+  // 定向路遇（2026-12-14 06:0x）：把某条事件**钉在**某一层的 '?' 上。
+  // 为什么需要这张表：`pickEvent` 原本只按档位从池子里随机抽，25 条的池子抽一次
+  // ⇒ 任何「三段连着读」的设计都会被打散（一局最多见一段）。钉住之后这三层各只出一段，
+  // 顺序由楼层保证（12 → 13 → 15）。
+  // **键是 0 基层索引**（与 `eventTierOf(fi)` / `s.floor` 同一套刻度），不是进度号；
+  // 写错刻度不会报错，只会静默抽到随机事件 ⇒ 闸门（code-test「定向路遇」段）按
+  // 「该层真的有一块 '?'」+「id 真的在 events 里」两条钉住。
+  const pinnedEvents = { 35: 'letter', 37: 'halfname', 38: 'chute' };
 
   // 价格：repeat 商「每次买完下一次更贵」（step = 涨价幅度），_once 商（盾谱/镜/灯芯）固定价
   // atk/def 20、药 6、红钥匙 8——买得越多单份越贵，逼中后期把钱花在刀刃上
@@ -2389,5 +2430,5 @@ window.GAME_DATA = (function () {
     return t < EVENT_TIER_A ? 'a' : t < EVENT_TIER_B ? 'b' : 'c';
   }
 
-  return { LEGEND, PALETTE, kindColor, TRAITS, monsters, monAt, items, relics, relicLayerMax, altarPool, rings, ringPools, levelExp, growth, floors, chapters, towers, towerOf, isTowerDoor, floorNo, progressNo, depthText, floorLabel, howtoText, vows, vowBountyOf, events, eventTierOf, shop, stallGoods, stallSign, stallKeyOf, npcs, npcOn, hpLowShare, trail, stallFloors, bookFloors, stallInTower, stallsInTower, nearestStall, blockSourceInTower, goldBonus };
+  return { LEGEND, PALETTE, kindColor, TRAITS, monsters, monAt, items, relics, relicLayerMax, altarPool, rings, ringPools, levelExp, growth, floors, chapters, towers, towerOf, isTowerDoor, floorNo, progressNo, depthText, floorLabel, howtoText, vows, vowBountyOf, events, pinnedEvents, eventTierOf, shop, stallGoods, stallSign, stallKeyOf, npcs, npcOn, hpLowShare, trail, stallFloors, bookFloors, stallInTower, stallsInTower, nearestStall, blockSourceInTower, goldBonus };
 })();
