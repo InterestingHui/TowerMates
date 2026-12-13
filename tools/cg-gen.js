@@ -318,14 +318,40 @@ const SCENES = {
   // 2026-12-04 用户：「这个根本不是魔塔呀，感觉是城门呀，要重新绘制」。
   // 上一版只写了 `the gate of a black tower` —— 模型照字面画了一扇巨大的城门，塔身只在画面上缘露出一点。
   // 魔塔的读法必须是「整座塔入画、底下的门只有一个人高」。
-  intro4: 'a colossal black tower standing alone at dawn, the entire tower visible in one frame from base to summit, '
-    + 'the camera far back and slightly below, the tower fills the centre of the frame and tapers as it rises, '
-    + 'its silhouette is narrow and impossibly tall, dozens of small arched windows in irregular rows up the shaft, '
-    + 'iron bands, buttresses and a few jutting balconies break the outline, '
-    + 'at its foot a single small doorway only one person tall, dwarfed by the height above it, '
-    + 'one tiny hooded figure rendered as a pure black silhouette standing at that doorway, '
-    + 'pale cold dawn sky behind the tower, low mist on the ground, no city wall, no castle gate, '
-    + 'no battlements at the base',
+  //
+  // 2026-12-13 用户第二次报障（**同一处，12-04 没修好**）：「当前这个塔不高，感觉像城门；
+  // 男主在画面里是带斗篷的，但实际进去后是没有带斗篷的，人物一致性还是要做好」。
+  // 复盘 12-04 为什么白改：改的是**正文**，而「城门族」一个词都没进负向——
+  // `no city wall` 这种自然语言对 FLUX 是软请求，模型照样给正面一座带雉堞的城门楼，
+  // 塔只剩门后露出半截 ⇒ 读起来就是「城墙 + 一座矮塔」。这次三处一起掐：
+  //   ① 塔高靠**裁切**证明：不只写「整座塔」，而是让塔从塔基一直长到**画面上缘之外**
+  //      （summit never seen）——「高到看不见顶」比「整座入画」更能读出魔塔；
+  //   ② 门与塔的关系写死：the doorway is cut straight into the tower itself（门是塔身上开的口，
+  //      不是门楼的门洞），城门/雉堞/门楼/吊桥/护城河整族进 SCENE_NEG.intro4；
+  //   ③ 人物按 `PORTRAITS.hero` 的官方描述写：**金发、裸头、敞肩、无披风**，背面视角、
+  //      只有轮廓被门里的暖光勾边（不给脸 ⇒ 不会崩脸，金发+肩线+腰间短剑是识别点）。
+  // 注意：正文里**不写** hood / cloak 的否定句（FLUX 见到那个词就画），只写正面特征，
+  // 「不许斗篷」全部交给负向。
+  intro4: 'a single colossal black tower filling the centre of the frame, the tower rises out of its own stone base '
+    + 'and keeps climbing past the top edge of the picture, its summit never seen, '
+    + 'the shaft is narrow and impossibly tall, tapering as it climbs, seen from a low camera close to the ground, '
+    + 'rows of small arched windows, iron bands, buttresses and a few jutting balconies up the shaft, '
+    + 'the only light in the scene comes from inside the tower: a small doorway at its foot, one person tall, '
+    + 'cut straight into the tower itself, warm glow spilling down a long flight of broad steps, '
+    // 2026-12-13 第二版构图：第一版门贴着画幅下缘 ⇒ 人只能站在最底下一级，上屏后被对白框整个吃掉
+    // （实屏只剩一颗金发脑袋露在框上面）。这一幕的钱在「人有多小、塔有多高」，
+    // 所以把人**抬到台阶上半段**：门在画幅六成高，台阶从门下铺到画面底，人物站门下第一二级。
+    + 'the doorway stands well above the bottom edge, its steps descending toward the viewer, '
+    + 'one lone young man standing on the upper part of those steps just below the doorway, '
+    + 'seen from behind, small against the height above him, his figure clear against the warm glow, '
+    + 'short tousled golden blond hair, bare head, lean young build, '
+    + 'dark iron breastplate over a worn leather tunic, both shoulders clear, '
+    // 2026-12-13 第三版：门光是暖白，模型把腰以下画成米白（读成「白裤子」），
+    // 而立绘是深棕长衣 + 深色靴。下装颜色写死，别再让它跟着门光走。
+    + 'dark brown leather trousers, tall dark boots, '
+    + 'one short sword sheathed at his belt, nothing on his back, '
+    + 'his whole outline rim-lit warm from the doorway, face turned away from the camera, '
+    + 'dark blue hour before sunrise, the sky itself is dark and heavy, no sunlight, low mist on the ground',
 
   // ---------- 2026-12-04 场景扩容（用户：都是这个背景，看腻了） ----------
   // 目标不是「再来几张走廊」，而是给每一类**对话发生的房间**一张自己的图：
@@ -874,6 +900,26 @@ const FIG_SCENES = new Set(['intro1', 'intro2', 'intro3', 'intro4']);
 // intro1 上一版 prompt 写 frozen and watching，模型照字面画了一排站军姿的卫兵；
 // 魔王在设定里没有翅膀（他是锁里的工匠，不是有翼恶魔），「飞」靠的是黑烟与魔法。
 const SCENE_NEG = {
+  // 2026-12-13：intro4 的城门族。12-04 只改了正文、负向留空 ⇒ 模型照样出一座带雉堞的城门楼，
+  // 塔缩在门后面。这一族必须整片堵死（含「门楼/拱券/吊桥/护城河/城墙」），
+  // 再把「斗篷/兜帽/背盾」堵掉——与 `PORTRAITS.hero` 的「裸头、敞肩、无披风」对齐，
+  // 否则第一幕进塔的人穿着斗篷、进去之后立绘没有，人物一致性直接断。
+  // 顺带堵 close-up / portrait：这一幕的信息量在「人有多小、塔有多高」，拉近就没塔了。
+  intro4: ', city wall, castle wall, fortress wall, rampart, parapet, curtain wall, '
+    + 'gatehouse, gate tower, barbican, keep, castle gate, double doors, giant doors, wooden gates, '
+    + 'battlements, crenellations, machicolations, archway, stone arch, arched gateway, '
+    + 'portcullis, drawbridge, moat, courtyard, banner, pennant, flags, '
+    + 'hood, hooded, hood up, pointed hood, cloak, cape, long cloak, flowing cape, '
+    + 'shield, round shield, shield on back, large shield, backpack, helmet, face mask, '
+    + 'crowd, crowd of people, multiple figures, two people, second person, extra person, soldiers, army, '
+    + 'face visible, looking at camera, frontal view, three-quarter view, portrait, close-up, '
+    + 'giant door, cathedral doors, entrance hall, interior, '
+    // 序章第四幕的旁白是「**天没亮**，我…一个人推开了塔门」——
+    // 12-13 第一版出了个粉蓝黎明 + 满天天光，比文案亮一个时辰；天空那一片还占六成面积，
+    // 直接把整张顶到 meanL 41.7（cg-post 的压暗系数被 0.30 下限卡住，压不下来）。
+    // 光柱也一并堵：那是「照亮主角」的语法，这一幕的光只该从门里出来。
+    + 'sunlight, sunrise, bright sky, daylight, golden hour, sun, sunbeams, god rays, light shafts from sky, '
+    + 'photorealistic, painted in a soft focus',
   // 2026-11-30：intro2 / intro3 改成静物（悬赏木牌 / 桌面），必须把「人」堵回去——
   // 这两幕挂在 FIG_SCENES 里（走 ANIME_SCENE_NEG，那份负向为了能画人物把 people 摘掉了），
   // 不补这一句，FLUX 很容易给一张空桌添一个坐着的人、或一只搭在纸上的手。

@@ -318,22 +318,29 @@ module.exports = function noop() {
   if (false) { var __a = __mk(); __a.src = 'pkg/cg1/forge.jpg'; }
   if (false) { var __a = __mk(); __a.src = 'pkg/cg1/gearhall.jpg'; }
   if (false) { var __a = __mk(); __a.src = 'pkg/cg1/intro1.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/cg1/intro4.jpg'; }
+  if (false) { var __a = __mk(); __a.src = 'pkg/cg1/intro2.jpg'; }
+  if (false) { var __a = __mk(); __a.src = 'pkg/cg1/intro3.jpg'; }
   if (false) { var __a = __mk(); __a.src = 'pkg/cg1/ledger.jpg'; }
   if (false) { var __a = __mk(); __a.src = 'pkg/cg1/library.jpg'; }
+  if (false) { var __a = __mk(); __a.src = 'pkg/cg1/market.jpg'; }
   if (false) { var __a = __mk(); __a.src = 'pkg/cg1/mirrorhall.jpg'; }
   if (false) { var __a = __mk(); __a.src = 'pkg/cg1/ossuary.jpg'; }
   if (false) { var __a = __mk(); __a.src = 'pkg/cg1/ridge.jpg'; }
+  if (false) { var __a = __mk(); __a.src = 'pkg/cg1/tome.jpg'; }
   if (false) { var __a = __mk(); __a.src = 'pkg/cg1/town.jpg'; }
   if (false) { var __a = __mk(); __a.src = 'pkg/cg1/wolfhall.jpg'; }
   if (false) { var __a = __mk(); __a.src = 'pkg/cg2/cell.jpg'; }
   if (false) { var __a = __mk(); __a.src = 'pkg/cg2/chapel.jpg'; }
+  if (false) { var __a = __mk(); __a.src = 'pkg/cg2/cistern.jpg'; }
   if (false) { var __a = __mk(); __a.src = 'pkg/cg2/core.jpg'; }
   if (false) { var __a = __mk(); __a.src = 'pkg/cg2/corridor.jpg'; }
+  if (false) { var __a = __mk(); __a.src = 'pkg/cg2/corridor2.jpg'; }
   if (false) { var __a = __mk(); __a.src = 'pkg/cg2/dawn.jpg'; }
   if (false) { var __a = __mk(); __a.src = 'pkg/cg2/gate.jpg'; }
+  if (false) { var __a = __mk(); __a.src = 'pkg/cg2/intro1.jpg'; }
   if (false) { var __a = __mk(); __a.src = 'pkg/cg2/intro2.jpg'; }
   if (false) { var __a = __mk(); __a.src = 'pkg/cg2/intro3.jpg'; }
+  if (false) { var __a = __mk(); __a.src = 'pkg/cg2/intro4.jpg'; }
   if (false) { var __a = __mk(); __a.src = 'pkg/cg2/market.jpg'; }
   if (false) { var __a = __mk(); __a.src = 'pkg/cg2/namewall.jpg'; }
   if (false) { var __a = __mk(); __a.src = 'pkg/cg2/passage.jpg'; }

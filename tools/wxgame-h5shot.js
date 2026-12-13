@@ -42,6 +42,9 @@ const SCENES = {
   // 序章第一幕（2026-12-12 加）：intro1 换图后要看「上屏那张」——
   // 单看 webp 会误判，.bd-shot 是 cover + 38% 取景，服不服帖只有整屏能看出来。
   intro: ['__tm.playStory("intro")'],
+  // 序章第四幕（2026-12-13 加）：进门那幕的人物会被底部对白框压住多少，只能整屏看。
+  // 三次点击跳过前三段（每次点击按游戏自己的「先补完打字、再进下一段」走），停在推门那幕。
+  intro4: ['__tm.playStory("intro")', '__tmNextDlg()', '__tmNextDlg()', '__tmNextDlg()'],
   cfg: ['__closeDialog()', '__tm.openCfg(true)'],
   shop: ['__closeDialog()', '__tm.openShop()'],
   codex: ['__closeDialog()', '__tm.openCodex()'],
@@ -98,6 +101,8 @@ const SCENES = {
       }
       if (!ready) { console.log('! H5 没起来，跳过', sc); continue; }
       await E(`window.__closeDialog = function(){ try { document.getElementById('dialogOverlay').classList.remove('show'); if (window.Scenes) Scenes.hide(); } catch(e){} };`);
+      // 推进一段对白（点遮罩本身）：只在这一页注入，别进产品代码。
+      await E(`window.__tmNextDlg = function(){ var d = document.getElementById('dialogOverlay'); if (d) d.dispatchEvent(new MouseEvent('click', { bubbles: true })); };`);
       for (const st of steps) {
         await E(st);
         await sleep(500);
