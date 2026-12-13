@@ -5084,9 +5084,32 @@ ok(/busyState: \(\) => \(\{ battle: battleBusy/.test(mainSrc),
       'openTower 往 #towerBounty 填明细（空清单整块隐藏，不占位）');
     ok(/id="towerBounty"/.test(htmlSrc) && /\.tower-bounty\[hidden\]/.test(cssSrc),
       '#towerBounty 标记在 index.html，CSS 有 hidden 兜底');
-    // 退塔横幅原先只说「怪也都回来了」，而 enterTower 归零的是四样：怪物 / 钥匙 / 塔里捡的（relic_、buy_）/ 金币。
-    ok(/怪、钥匙、塔里捡的和金币都归位/.test(mn),
-      '退塔横幅把四样账都说清（怪 / 钥匙 / 塔里捡的 / 金币——与 enterTower 的归零范围同一份清单）');
+    // 退塔横幅 / 踩塔门确认框 / 塔门预告知——三处说的都是同一件事（这一座塔整个重建），
+    // 必须是同一份清单。2026-12-13 抓到确认框只写「怪、钥匙、塔里捡到的一概归位」，
+    // 最疼的三项（金币、练出来的攻防、等级）一个字没提 ⇒ 收成 `TOWER_RESET_LOST` 一个常量。
+    const resetConst = (mn.match(/const TOWER_RESET_LOST = '([^']+)'/) || [])[1] || '';
+    ok(resetConst.length > 0, '出塔损失清单收成一个常量 TOWER_RESET_LOST（一句话三个副本，改一处必漏两处）');
+    ok(['怪', '钥匙', '金币', '攻防', '等级'].every((w) => resetConst.includes(w)),
+      `清单列全了玩家真会丢的东西（怪/钥匙/金币/攻防/等级），现值「${resetConst}」`);
+    ok((mn.match(/\$\{TOWER_RESET_LOST\}/g) || []).length >= 3,
+      '三处文案都插这份清单（踩塔门预告知 / 退塔横幅 / 确认框），不许各写一份');
+    const doorAsk = (mn.match(/title: `走出「\$\{nm\}」？`,([\s\S]{0,400}?)\n\s*ok: '走出这座塔'/) || [])[1] || '';
+    ok(/\$\{TOWER_RESET_LOST\}/.test(doorAsk) && !/钥匙|金币/.test(doorAsk),
+      '确认框用清单插值、不另抄一遍（抄一遍就会与清单漂开）');
+    ok(/塔外的进度（印记、赏金、别的塔）不受影响/.test(doorAsk),
+      '确认框仍说明「塔外的进度不受影响」（这句话才是玩家敢点下去的理由）');
+    // 两端行数预算：H5 那句是 DOM，换行随便折；画布确认卡只有 `wrapText(..., maxLines)`，
+    // 到上限就补「…」——多出来的字**静默消失**，玩家读到半句还以为本来就短。
+    // 320 档 cw = min(340, 320−56) = 264、可用宽 224、12.5px 中文 ≈ 16~17 字/行——按 16 估（保守），按这个近似估行数，
+    // 再跟画布的预算比。以前两端各算各的（画布 4 行、H5 无上限），改一句长文案就会两边分叉。
+    const doorText = (doorAsk.match(/text: `([\s\S]*?)`/) || [])[1] || '';
+    const doorPlain = doorText.replace(/\$\{TOWER_RESET_LOST\}/g, resetConst)
+      .replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]*>/g, '');
+    const doorLines = doorPlain.split('\n').reduce((n, seg) => n + Math.max(1, Math.ceil(seg.length / 16)), 0);
+    const canvasMax = Number((readSrc('wechat/wxgame/src/main-entry.js')
+      .match(/wrapText\(ctx, text, cw - 40, (\d+)\)/) || [])[1] || 0);
+    ok(canvasMax >= doorLines,
+      `画布确认卡的行数预算装得下塔门这句（估 ${doorLines} 行 / maxLines=${canvasMax}）——装不下就是微信里读到半句`);
   }
 
   const lockRule = (cssSrc.match(/\.tw-card\.locked \{[^}]*\}/) || [''])[0];

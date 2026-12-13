@@ -178,6 +178,7 @@
 | 自动@15:00（12-12） | [已收·含两端] **加练美术 焦点A**：地图上的行李堆（遗物砖 X）在 320 档读不出来——墙上火把（半径 1.75 格、lighter 叠加）比玩家要拿的东西亮，无名塔暗底上近黑石台几乎贴进地板 ⇒ 石台加 1px 黄铜台沿 + 台面高光 0.30 + 三灯 alpha 0.62/半径 0.055（**不提光半径**：一大就成了事件格）。取景补 `shot.html?scene=at&p=<进度号>`（接 `?at=` 开发入口，缺省 4）并进 `regress`（82 张）。**变体3 收敛**：三轮无超阶段 / G-14 复核成立 / 收半成品 2 件（`?at=` 取景、`healPctNote` 护栏）+ 核销 5 条过期待办。`code-test` 1602→1603 | 15:2x | js/render.js / tools/{shot.html,regress.js,code-test.js} / wechat/wxgame/{src,bundle.js,version.json} / publish/** / PROGRESS.md |
 | 自动@10:1x | [已收·含两端·小游戏 0.5.70 / APK `cef662ea8a` 已发] ①榜面板无码空态（页脚恒画一行、字读 H5 占位、`footH` 单源、320/390 实拍修掉压行与 3.8:1）+ smoke 第⑧段（ctx 代理记 fillText）+ 3 条语义钉 ②加练叙事：占位句「通关后生成」→「打完一局就有」（死一局也有码）全仓四处换齐 ③变体3 收敛：核销 4 条过期待办 + `story.js` 旧经济注释 + `c` 结案保留 | 10:3x | js/{main,story}.js / tools/{code-test.js,ui-check.html} / wechat/ci/smoke-game.js / wechat/wxgame/{src/main-entry.js,screen-bake.js,bundle.js,version.json} / index.html / version.json / publish/** / PROGRESS.md |
 | 自动@22:00 | [已收·两段·小游戏 0.5.24→0.5.25 / APK `99610a7ec0` 已发] ①小游戏首屏补 `brokenSaveHint`（押后两轮的 P1，含 320 折行/孤字回收/避开版本号）+ 抓到「灰字折行按元素在判并存」的假提示 + 版本号三处各写一遍收成 `version.json` 单源 ②APK「复制挑战链接」复制出 `https://localhost/`（对方打不开且缺 sharecode）⇒ 宿主不能发链接就改发码 | 22:2x | wechat/wxgame/src/{main-entry.js,version.json,_gen-ver.js} / wechat/wxgame/bundle.js / wechat/ci/upload-game.js / js/{main,view}.js / tools/{code-test.js,wxgame-shot.js,wxgame-shot.html,wxgame-shot/mock.js} / publish/** / PROGRESS.md |
+| 自动@15:00 | [已收·含两端·小游戏 0.5.80 / APK `bef322a8fe`] 加练 叙事·P1：踩塔门确认框只列「怪/钥匙/塔里捡的」，真正归位的金币·等级·攻防一个字没提（另两处文案各漏一项）⇒ `TOWER_RESET_LOST` 一个常量 + 三处插值；画布确认卡 `maxLines 4→7`（4 行会把「塔外进度不受影响」静默吞掉）；`code-test` 1733→1740（含跨端行数契约）。叙事体检：誓约 8/8 · 锁环 40/40 · 遗物 12/12（lore+note 零重叠） | 15:5x | js/main.js / tools/code-test.js / wechat/wxgame/{src/main-entry.js,bundle.js,version.json} / index.html / version.json / publish/** / PROGRESS.md |
 
 
 
@@ -10093,3 +10094,38 @@ APK 未重打。下一轮若有玩家可感知改动，两端一起发。
     ｜改法：真要加（比如把「战意」也摆进来）就得先把链改成「首尾两段 + 中间折叠」，别硬塞。
 - **下轮**：加练 **叙事**（四向：游戏性→美术→社交→叙事，本轮社交已发）；变体最久＝**1 诊断（08:1x，隔 4 轮）**／次之 5 扩展（待办非空不触发）；
   首项候选＝画布「更多货」折叠口（低）/ `asset-audit` 并入 `check.js`（低）/ 货架三行 320 实拍（低）/ 难度基准尺子（中·需拍板）。
+
+## 12-13 15:0x 自动轮：**谨慎（交集为空即放行）** · 单轮 ~45 分钟 · **两端已发**
+- 判定：`js/**` 全 clean、`PROGRESS.md` 13:14（106 分钟）；树上未提交全在 `tools/`
+  （`tap-check.html` 15:00:35 还在写 + `wxgame-{shot,selftest}` 14:47–14:48 + 一串未跟踪调参脚本）⇒ **谨慎**；
+  但与本轮目标（`js/main.js` / `tools/code-test.js` / `wechat/wxgame/src/main-entry.js`）**零交集** ⇒ 按「交集为空即放行」落码并两端发。
+- **主活（加练 叙事 · P1 文案说谎）**：踩塔门那道确认框（玩家点「走出这座塔」前的唯一关口）只写
+  「怪、钥匙、塔里捡到的一概归位」，而 `engine.enterTower` 真正归位的是六样：怪 / 钥匙 / **金币** /
+  经验（**等级回 1**）/ **攻防回塔起点** / `relic_*`（塔里捡的遗物、药水、宝石）。**最疼的三项一个字没提**。
+  同族第二、三处：退塔横幅（有金币没属性）、「塔门就在你脚下」预告（有金币属性没等级）⇒ 三处各列一份、各漏一项。
+  改法＝`TOWER_RESET_LOST`（`怪、钥匙、金币、塔里捡的东西、练出来的攻防和等级`）+「血随身带走」
+  （引擎事实 `hp = max(1, hp, 塔起点血)`，血真的不丢），三处全插值。
+- **两端才看见的第二刀**：画布确认卡 `wrapText(ctx, text, cw - 40, 4)` —— 到 4 行补「…」，多出来的**静默消失**；
+  塔门这句 320 档 = 49 + 21 字 ≈ 5 行 ⇒ 微信里「塔外的进度不受影响」整句被吞，而 H5 无行数上限 ⇒ 两端各算一套。
+  改 `maxLines 4 → 7`（卡高按行数长：7 行 = 305px，320×568 装得下）。
+- **量具**：`code-test` 1733→**1740**（五钉 + 一条**跨端契约**：按 16 字/行保守估塔门那句行数，必须 ≤ 画布 `maxLines`）。
+  两刀变异各验红（确认框退回旧文案 → 2 红；`maxLines` 退回 4 → 1 红），`cp` 复原回绿。
+- **叙事体检（碎片可读性 / 有没有形成悬念）**：誓约 8 条 echo **8/8**（零数字零百分比，数值只在 `desc`）；
+  锁环 40 枚 ringNote **40/40**（字数 30–53、中位 38，一屏读得完）；遗物 12 件 = `relicLore` 7 + `relicNote` 5 = **12/12，两表零重叠**
+  ⇒ 判 **「已达标，不新增」**（附实测）。悬念链：鸦/川/岩三件小传与 `shadowRivals`／榜单同源，真结局的第六个名字仍由手记那条线兜住。
+- **变体 1 诊断**（距 08:1x 五轮，换视角＝第一次踩塔门那 30 秒）：本轮修掉的正是这屏唯一的窟窿；其余三面成立
+  （门砖画成门 / 取消＝原地不动 / 塔外进度不受影响）⇒ 不新增。
+- 打磨（本轮触及面：叙事/文案与代码行为一致）：发现 3 处 / 修 3 处 / 留 1 处（`#shopNote` 那句「买在塔里、出塔归位」
+  只说强化、不说等级，接力到 `TOWER_RESET_LOST` 已在注释里点名，文案本身不动）。
+- **收尾自审八项**：①回归 `check` ✓ / `code-test` 1740 ✓ / `engine-test` ✓ / `node --check` 三个改动文件 ✓
+  ②边界：常量空串时钉会红（`resetConst.length > 0`）；`<br>` 剥除后按 `\n` 分行、空段按 1 行算；老档不受影响（纯文案）
+  ③逻辑六问：无定时器/监听/await 变化；插值只在渲染时求值；`askConfirm` 的 `textContent` 先写纯文本再 `innerHTML` 的
+  顺序没动（小游戏读前者）④残留：临时脚本 `.workbuddy/_loremeasure.js` 等三个已删；`/tmp` 备份三份在系统临时目录；
+  APK 旧产物移进 `_tm_apk_hold_backup/1213_1540/` ⑤代码质量：清单**只有一个副本**（新增钉守着「三处都插值、确认框不另抄」）
+  ⑥上轮复核：13:0x 的 `k:'diff'` 记账与 `pctText` 仍在、`asset-audit` 未并 `check.js`（旧待办照旧）
+  ⑦文案与代码一致：本轮修的就是这条——清单与 `enterTower` 的六样逐项对得上 ⑧引导四问：确认框说话人是**塔/面板自己**
+  （与「我的挑战码」「重置这一局」同一类系统口吻），不新增角色，不记 `缺引导`。
+- 两端：`sync-publish` build **`bef322a8fe`** / APK **15,593,802**（`apk-sync-check` 双端同源 ✓）/
+  小游戏 0.5.78 → **0.5.80** UPLOAD_OK（主包 3,715,627 / 全量 11,312,369）。
+  （先按他留下的 0.5.79 传了一次，见 note 只写了他的货架修复 ⇒ 升 0.5.80 把这句补进 note 重传。）
+- 待办 +1（低）：塔门确认框**没有取景路径**（`shot.html` 无对应 scene）⇒ 320 实拍要么补 scene、要么并入 regress。

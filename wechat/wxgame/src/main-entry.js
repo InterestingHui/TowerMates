@@ -2184,7 +2184,12 @@ function paintConfirmScreen(ctx, w, h) {
   const cw = Math.min(340, w - 56);
   const textLines = (function () {
     ctx.font = '12.5px sans-serif';
-    return wrapText(ctx, text, cw - 40, 4);
+    // 行数预算 4 → 7（2026-12-13）：这张卡不只服务「重置这一局」，塔门确认也走它，
+    // 而塔门那句要说清会丢什么（金币/塔里捡的/练出来的攻防和等级）＋「塔外的进度不受影响」，
+    // 320 档 = 49 + 21 字，按 17 字/行要 5 行。原来的 4 行会把「塔外的进度不受影响」整句吞掉
+    // （wrapText 只在末行补「…」——玩家读到的是半句），而 H5 那边没有行数上限 ⇒ 两端不一致。
+    // 卡高按行数长（ch = 118 + n*19 + 54），7 行 = 305px，320×568 装得下。
+    return wrapText(ctx, text, cw - 40, 7);
   })();
   const ch = 118 + textLines.length * 19 + 54;
   const cx = (w - cw) / 2;
