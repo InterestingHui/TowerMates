@@ -1297,13 +1297,40 @@ ok(pasteWarn.length === 1 && !/名录满|evictTag/.test(pasteWarn[0]), '贴码�
 // 2026-12-01 加 `render_degrade`：渲染降级（安全帧/兜底/单格坏）在手机上是隐形的，
 // 只有漏斗能事后看出「这一版到底在哪儿降过级」。它不是逐场事件——main 里同一 kind+stage
 // 10 秒最多一条，且只在真出事时触发，正常一局是 0 条。
-const FUNNEL_EVENTS = ['run_start', 'run_end', 'first_fight', 'floor_reach', 'page_hide', 'vow_open', 'tab_split', 'err', 'render_degrade'];
+// 2026-12-13 加 `ev_pick` / `altar_pick`：新事件与新遗物上线后，唯一能回答「有人遇到吗、选了哪边」
+// 的读数。频次与 `floor_reach` 同量级（一局 3–6 次路遇 + 0–2 次祭坛），不是逐场事件（全清一局 50+ 场）。
+const FUNNEL_EVENTS = ['run_start', 'run_end', 'first_fight', 'floor_reach', 'page_hide', 'vow_open', 'tab_split', 'err', 'render_degrade', 'ev_pick', 'altar_pick'];
 const funnelPushes = (stripComments(mainSrc).match(/Funnel\.push\('([a-z_]+)'/g) || [])
   .map((x) => x.replace(/.*'([a-z_]+)'/, '$1'));
 ok(funnelPushes.length >= 6, '漏斗写点解析得到（源码写法变了要回来改这条闸门）');
 ok(funnelPushes.every((n) => FUNNEL_EVENTS.indexOf(n) >= 0),
   '漏斗只写关键节点（逐场事件会把 200 条缓冲从头挤空）：' + funnelPushes.filter((n) => FUNNEL_EVENTS.indexOf(n) < 0).join(','));
 ok(funnelPushes.indexOf('prep_open') < 0, '战前面板不逐场写漏斗（打法次数已由 run_end.dec 汇总）');
+
+// ---------- 内容点埋点：路遇 / 祭坛「有人遇到吗、选了哪边」（2026-12-13 工程健康轮·可观测性） ----------
+// 12-13 起连续上了新事件与新怪物，而漏斗只有宏观节点 ⇒ 上线后没人能回答「这条内容被碰到过吗」。
+// 三条判据：①写点在结算分支之后（写在前面的「付不起被拒」也会被算成一次选择，读数偏乐观）；
+// ②id 要在 curEvent 清空前取（清空后记的就是 undefined）；③面板分母取全池（取「出现过的 id」永远 100%）。
+{
+  const evFn = /function chooseEvent\(idx\)[\s\S]*?\n  \}/.exec(stripComments(mainSrc));
+  const evSeg = evFn ? evFn[0] : '';
+  ok(evSeg.length > 200 && /res\.type !== 'event'/.test(evSeg), '找得到 chooseEvent 的结算分支');
+  ok(evSeg.indexOf("Funnel.push('ev_pick'") > evSeg.indexOf("res.type !== 'event'"),
+    'ev_pick 只记结算成功的路遇（记在拒绝分支前＝「付不起」也算选过）');
+  ok(/Funnel\.push\('ev_pick',\s*\{[^}]*id:\s*evId/.test(evSeg) && /i:\s*idx/.test(evSeg),
+    'ev_pick 带事件 id 与选项序号（id 必须在 curEvent 清空前取）');
+  const altFn = /function chooseAltar\(id\)[\s\S]*?\n  \}/.exec(stripComments(mainSrc));
+  const altSeg = altFn ? altFn[0] : '';
+  ok(altSeg.length > 200 && /res\.type !== 'relic'/.test(altSeg), '找得到 chooseAltar 的结算分支');
+  ok(altSeg.indexOf("Funnel.push('altar_pick'") > altSeg.indexOf("res.type !== 'relic'"),
+    'altar_pick 只记真拿到的那一件（叠满/点名的拒绝分支不许记）');
+  const fvFn = /function showFunnelView[\s\S]*?\n  \}/.exec(stripComments(mainSrc));
+  const fvSeg = fvFn ? fvFn[0] : '';
+  ok(fvSeg.length > 800 && /ev === 'ev_pick'/.test(fvSeg) && /ev === 'altar_pick'/.test(fvSeg),
+    '漏斗页真的读了这两类记录（只写不读＝白记）');
+  ok(/D\.events\.length/.test(fvSeg) && /D\.altarPool\.length/.test(fvSeg),
+    '覆盖率分母取全池（取「出现过的 id」会永远 100%）');
+}
 
 // ---------- 战前面板装配必须有兜底（2026-11-24 自检：battleBusy 死角） ----------
 // battleBusy 在开面板前置真、在选完之后才放开；中间这段（画怪、拼卡、挂监听）此前没有 catch。
