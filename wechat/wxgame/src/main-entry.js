@@ -3417,6 +3417,71 @@ function paintStuckBar(ctx, w) {
   _stuckBar = { on: true, lines, x, y, w: bw, h: bh };
 }
 
+// ---------- 成就解锁卡（2026-12-14 00:0x 第 2 段）----------
+// H5 的 `#toast` 是 DOM+CSS：居中浮在顶栏上，「成就解锁 · 3/12 / 初鸣 / 击败第一只怪物」，2.4–3.2 秒。
+// 画布端此前**一份字都没读**（同族的第五处：徽记 / 提示条 / 日志 / 卡关条之后）⇒ 成就存在，但微信里
+// 解锁的那一刻屏幕上什么都不会发生，玩家看不到任何回报。字仍然只有 main.js 那一份
+// （`toastTitle` / `toastName` / `toastDesc` 三块都由它写）。
+// 位置：与提示条、卡关条同一块留白（棋盘上沿），三条同时出现时按 warn → 卡关 → 吐司 竖排；
+// 留白不够就先减行（先丢描述、再丢名字），宁可少一行也不许压格子。
+let _toast = { on: false, lines: [], x: 0, y: 0, w: 0, h: 0 };
+globalThis.__TM_TOAST__ = () => ({ on: _toast.on, lines: _toast.lines.slice(), x: _toast.x, y: _toast.y, w: _toast.w, h: _toast.h });
+function paintToast(ctx, w) {
+  _toast = { on: false, lines: [], x: 0, y: 0, w: 0, h: 0 };
+  let el2 = null;
+  try { el2 = _ov('toast'); } catch (e) { el2 = null; }
+  if (!el2) return;
+  let on = false;
+  try { on = !!(el2.classList && el2.classList.contains('show')); } catch (e) { on = false; }
+  if (!on) return;
+  const pick = (id) => { try { return plainTextOf(_ov(id)).replace(/\s+/g, ' ').trim(); } catch (e) { return ''; } };
+  const title = pick('toastTitle'), name = pick('toastName'), desc = pick('toastDesc');
+  if (!title && !name && !desc) return;
+  const bb = layoutBox();
+  ctx.save();
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  const maxW = Math.min(w - 40, Math.round(bb.w - 32), 420);
+  const padX = 14, starW = 20;
+  // 行序：标题（小字金）/ 名字（13px 粗）/ 描述（11px 灰）——与 H5 的三行同一顺序
+  const rows = [];
+  if (title) rows.push({ t: title, f: '11px sans-serif', c: '#e8c46a', h: 15 });
+  if (name) rows.push({ t: name, f: '700 13px sans-serif', c: '#ffffff', h: 19 });
+  if (desc) rows.push({ t: desc, f: '11px sans-serif', c: 'rgba(170,180,196,0.95)', h: 15 });
+  let y0 = 4;
+  if (_warnPill.on) y0 = _warnPill.y + _warnPill.h + 3;
+  // 与前面两条不同，成就卡**有意盖住顶栏**：H5 那张卡就是 `position:fixed; top:12px`，压的正是 HUD。
+  // 它是「解锁的那一刻」的回报，只在屏幕上待 2.4–3.2 秒；而卡关条/提示条是玩家要照着做事的读数，
+  // 那两条才必须让开血攻金。这里不做留白减行，只把卡宽按屏宽夹住。
+  const bh0 = rows.reduce((a, r) => a + r.h, 0) + 14;
+  if (y0 + bh0 > bb.y + bb.h) { ctx.restore(); return; }   // 极窄横屏兜底：装不下就不画，别画半张
+  let tw = 0;
+  for (const r of rows) { ctx.font = r.f; tw = Math.max(tw, ctx.measureText(r.t).width); }
+  const bw = Math.min(maxW, Math.max(150, Math.ceil(tw) + padX * 2 + starW));
+  const bh = bh0;
+  const x = bb.x + Math.round((bb.w - bw) / 2);
+  ctx.fillStyle = 'rgba(20,25,36,0.96)';
+  _roundRect(ctx, x, y0, bw, bh, 12); ctx.fill();
+  ctx.strokeStyle = 'rgba(232,196,106,0.45)';
+  ctx.lineWidth = 1;
+  _roundRect(ctx, x + 0.5, y0 + 0.5, bw - 1, bh - 1, 12); ctx.stroke();
+  // 左侧那颗星代替 H5 的 24px emoji：canvas 不认彩色 emoji（会画成一块色），✦ 与余烬同一符号
+  ctx.fillStyle = '#e8c46a';
+  ctx.font = '13px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('✦', x + padX + 6, y0 + bh / 2);
+  ctx.textAlign = 'left';
+  let cy = y0 + 7;
+  for (const r of rows) {
+    ctx.font = r.f;
+    ctx.fillStyle = r.c;
+    ctx.fillText(r.t, x + padX + starW, cy + r.h / 2);
+    cy += r.h;
+  }
+  ctx.restore();
+  _toast = { on: true, lines: rows.map((r) => r.t), x, y: y0, w: bw, h: bh };
+}
+
 // ---------- 日志（2026-12-13 23:0x）----------
 // H5 的 `#log` 在底栏（`flex:1; height:92px`，最多 7 行，最新一行满对比度、上面几行 0.42）。
 // 画布端**一份字都没读它**：进层层文案（41–45 那五句是 21:0x 专门写的）、拾取回执、战斗行
@@ -3513,6 +3578,7 @@ function paintGameFrame() {
   paintPipTip(realCtx, w, h);
   paintWarnPill(realCtx, w);
   paintStuckBar(realCtx, w);
+  paintToast(realCtx, w);
   paintLogLines(realCtx, w);
   paintWalkStop(realCtx);
   paintGiveUp(realCtx, _walkBtn.on);

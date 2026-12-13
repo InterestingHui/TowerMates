@@ -219,7 +219,7 @@ module.exports = [
   "warnPill",
   "toast",
   "toastEmoji",
-  "toastCount",
+  "toastTitle",
   "toastName",
   "toastDesc",
   "altarOverlay",

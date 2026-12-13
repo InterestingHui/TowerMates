@@ -7564,6 +7564,40 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
     '冒烟里有卡关条这一段（空态不画 / 有内容读到那句 / 点一下要有反应 / 收起后消失）');
 }
 
+// ---------- 成就解锁卡：微信里成就静默（2026-12-14 00:0x 第 2 段）----------
+// H5 的 `#toast` 是 DOM+CSS（`position:fixed; top:12px`，三行：成就解锁 · N/M / 名字 / 描述）。
+// 画布端此前一份字都没读（同族第五处）⇒ 成就在微信里存在、解锁那一刻屏幕什么都不发生。钉七条：
+// ①读 #toast 的 .show ②三块文本各自由 main.js 写、画布只读 ③画布端不写文案
+// ④整句标题由 main.js 写进 #toastTitle（shim 是空壳、没有 HTML 里那段前缀，前缀留在 HTML 就只有画布端能抄）
+// ⑤真的进每帧合成（在卡关条之后、日志之前）⑥「有意盖顶栏」是决定，不是漏了让位 ⑦冒烟有这一段
+{
+  const e = stripComments(readSrc('wechat/wxgame/src/main-entry.js'));
+  const i1 = e.indexOf('function paintToast');
+  const i2 = i1 >= 0 ? e.indexOf('function paintLogLines', i1) : -1;
+  const seg = i1 >= 0 ? e.slice(i1, i2 > i1 ? i2 : e.length) : '';
+  ok(i1 >= 0 && i2 > i1, '找得到成就卡那一段（找不到＝这条判据本身失效，别当绿）');
+  ok(/_ov\('toast'\)/.test(seg) && /classList\.contains\('show'\)/.test(seg),
+    '显隐按 H5 的 #toast.show 判（不自己记一个计时器）');
+  ok(/'toastTitle'/.test(seg) && /'toastName'/.test(seg) && /'toastDesc'/.test(seg) && /plainTextOf/.test(seg),
+    '三块文本都从 H5 的 id 读（shim 的 textContent 读不到子树，必须递归取字）');
+  ok(!/成就解锁|初鸣|击败第一只/.test(seg), '画布端不许写死文案（文案只有 main.js 那一份）');
+  ok(/let y0 = 4/.test(seg), '落点在屏幕顶端（H5 那张卡就是 fixed top:12px 盖住顶栏——有意为之，别按「让开血攻金」改）');
+  const fr = e.indexOf('function paintGameFrame');
+  const frameSeg = fr >= 0 ? e.slice(fr, fr + 2200) : '';
+  ok(/paintStuckBar\(realCtx, w\)[\s\S]{0,120}paintToast\(realCtx, w\)[\s\S]{0,120}paintLogLines\(realCtx, w\)/.test(frameSeg),
+    '每帧合成里真的调了 paintToast（画了不合成＝微信里成就还是静默）');
+  // 标题整句的写者：main.js。前缀「成就解锁 · 」若只留在 index.html，shim 的空壳读不到，
+  // 画布端就只能再抄一份（两边各自一份措辞）——所以整句必须由 pumpToast 写进 #toastTitle。
+  const mj = readSrc('js/main.js');
+  ok(/\$\('toastTitle'\)\.textContent = `成就解锁 · \$\{Achievements\.count\(\)\}\/\$\{Achievements\.DEFS\.length\}`/.test(mj),
+    '整句标题由 main.js 写进 #toastTitle（含计数与前缀，一处造句）');
+  ok(readSrc('index.html').indexOf('toastCount') < 0 && readSrc('wechat/wxgame/ids.js').indexOf('toastCount') < 0,
+    '旧的 #toastCount 已经没人写、也不该还留在 HTML/ids 里（留着就是「元素在、字永不来」的坑）');
+  const sm = readSrc('wechat/ci/smoke-game.js');
+  ok(/function toastCheck/.test(sm) && /__TM_TOAST__/.test(sm),
+    '冒烟里有成就卡这一段（空态不画 / 三块都读到 / 不压棋盘 / 收起后消失）');
+}
+
 console.log(`挑战码 / 触控 / 桥接 / 视图模型单测：${pass} 项通过${bad ? `，${bad} 项失败` : ''}`);
 process.exit(bad ? 1 : 0);
 

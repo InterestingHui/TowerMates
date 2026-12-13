@@ -449,6 +449,50 @@ function stuckCheck() {
   return bad;
 }
 
+// ---------- ⑭ 成就解锁卡（2026-12-14 00:0x 第 2 段）----------
+// H5 的 `#toast` 是 DOM+CSS（居中三行、2.4–3.2 秒），画布端此前一份字都没读 ⇒ 微信里解锁成就
+// 屏幕上什么都不会发生。判据同 ⑪⑫⑬：写内容 → 画一帧 → 画布读到的就是它 → 收起后不许留着。
+function toastCheck() {
+  const bad = [];
+  const d = doc();
+  const t = d.getElementById('toast');
+  if (!t) return ['shim 里没有 #toast（成就卡无从读起）'];
+  if (!globalThis.__TM_TOAST__) return ['没有 __TM_TOAST__ 探针（画布有没有画成就卡无从断言）'];
+  const br = globalThis.__TM_BOARD__ ? globalThis.__TM_BOARD__() : null;
+  // 空态：没有 .show 时不许画
+  if (t.classList) t.classList.remove('show');
+  globalThis.__TM_PAINT__();
+  let r = globalThis.__TM_TOAST__();
+  if (r && r.on) bad.push('没解锁成就时画布也画了成就卡');
+  // 有内容：仿 pumpToast 的三块（标题整句由 main.js 写，前缀在那边）
+  const put = (id, s) => {
+    const e = d.getElementById(id);
+    if (!e) return null;
+    e.textContent = '';
+    e.appendChild(d.createTextNode(s));
+    return e;
+  };
+  if (!put('toastTitle', '成就解锁 · 3/12') || !put('toastName', '初鸣') || !put('toastDesc', '击败第一只怪物')) {
+    return ['shim 里缺 toastTitle / toastName / toastDesc 之一（ids.js 漏登记 ⇒ 画布永远读空）'];
+  }
+  if (t.classList) t.classList.add('show');
+  globalThis.__TM_PAINT__();
+  r = globalThis.__TM_TOAST__();
+  if (!r || !r.on) bad.push('成就卡没画出来（微信里成就等于没解锁）');
+  else {
+    const all = r.lines.join('|');
+    if (all.indexOf('3/12') < 0) bad.push('标题没画出来（画出来的是：' + all + '）');
+    if (all.indexOf('初鸣') < 0) bad.push('成就名没画出来（画出来的是：' + all + '）');
+    if (br && br.h > 0 && r.y + r.h > br.top + 0.5) bad.push('成就卡压住了棋盘（底=' + (r.y + r.h) + ' 棋盘顶=' + br.top + '）');
+  }
+  // 收起后必须跟着消失
+  if (t.classList) t.classList.remove('show');
+  globalThis.__TM_PAINT__();
+  r = globalThis.__TM_TOAST__();
+  if (r && r.on) bad.push('成就卡收起后画布还留着');
+  return bad;
+}
+
 setTimeout(() => {
   // 烘焙 rect 的换算探针（2026-12-13 18:0x）：390×844 是设计稿那块屏，系数必须恰好 1:1——
   // 不等于 1 说明 applyAll 被重复调用/用了错的基准，那会把所有实拍与热区一起缩偏。
@@ -472,6 +516,7 @@ setTimeout(() => {
         const warnBad = warnCheck();
         const logBad = logCheck();
         const stuckBad = stuckCheck();
+        const toastBad = toastCheck();
         const shareBad = shareCheck();
         console.log('选塔页:', towerOk ? 'OK' : 'FAIL',
           '| 立誓页:', vowOk ? 'OK' : 'FAIL',
@@ -481,8 +526,9 @@ setTimeout(() => {
           '| 徽记:', pipBad.length ? 'FAIL ' + pipBad.join('；') : 'OK',
           '| 提示条:', warnBad.length ? 'FAIL ' + warnBad.join('；') : 'OK',
           '| 日志:', logBad.length ? 'FAIL ' + logBad.join('；') : 'OK',
-          '| 卡关条:', stuckBad.length ? 'FAIL ' + stuckBad.join('；') : 'OK');
-        process.exit(towerOk && vowOk && s && !shopBad.length && !shareBad.length && !pipBad.length && !warnBad.length && !logBad.length && !stuckBad.length ? 0 : 1);
+          '| 卡关条:', stuckBad.length ? 'FAIL ' + stuckBad.join('；') : 'OK',
+          '| 成就卡:', toastBad.length ? 'FAIL ' + toastBad.join('；') : 'OK');
+        process.exit(towerOk && vowOk && s && !shopBad.length && !shareBad.length && !pipBad.length && !warnBad.length && !logBad.length && !stuckBad.length && !toastBad.length ? 0 : 1);
       }, 600);
     }, 500);
   }, 600);
