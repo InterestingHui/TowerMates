@@ -1623,7 +1623,10 @@
     $('toastEmoji').textContent = def.emoji;
     $('toastName').textContent = def.name;
     $('toastDesc').textContent = def.desc;
-    $('toastCount').textContent = `${Achievements.count()}/${Achievements.DEFS.length}`;
+    // 标题（含章节计数）整句由这里写进 #toastTitle：小游戏的画布要读这一句，
+    // 而 shim 的元素是空壳、没有 index.html 的「成就解锁 · 」那段前缀 ⇒
+    // 前缀若只写在 HTML 里，微信端就只能靠画布端再抄一份措辞（两边各自的第二份）。
+    $('toastTitle').textContent = `成就解锁 · ${Achievements.count()}/${Achievements.DEFS.length}`;
     el.toast.classList.add('show');
     Sound.play('ach');
     setTimeout(() => {
