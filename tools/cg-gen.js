@@ -342,10 +342,20 @@ const SCENES = {
     // （实屏只剩一颗金发脑袋露在框上面）。这一幕的钱在「人有多小、塔有多高」，
     // 所以把人**抬到台阶上半段**：门在画幅六成高，台阶从门下铺到画面底，人物站门下第一二级。
     + 'the doorway stands well above the bottom edge, its steps descending toward the viewer, '
+    + 'the lower third of the picture is the lit flight of steps, the man stands at the top of that flight '
+    + 'directly below the doorway, the whole flight separates him from the bottom edge, '
     + 'one lone young man standing on the upper part of those steps just below the doorway, '
     + 'seen from behind, small against the height above him, his figure clear against the warm glow, '
+    // 2026-12-13 第四版（用户：「这个主人公这幅图感觉身形怪怪的」）。
+    // 放大 2 倍看到的真凶不是「哪只手画崩了」，是**倒三角**：胸甲被横向撑到肩宽的两倍、
+    // 双臂比腿还粗，而两条腿细得像铁丝，上宽下窄到不成人；肩甲上还自己长了两根小尖刺
+    //（立绘没有，`PORTRAITS.hero` 写的是 smooth / 敞肩）。这一类修不了像素，只能：
+    //   ① 把比例写成可执行约束（adult male proportions / natural shoulder width / sturdy legs）；
+    //   ② 把「夸张盔甲 + Q 版 + 粗臂细腿」整族塞进 SCENE_NEG.intro4。
+    + 'adult male proportions, natural shoulder width, upright relaxed stance, '
+    + 'arms hanging loosely at his sides, normal-sized hands, sturdy legs, '
     + 'short tousled golden blond hair, bare head, lean young build, '
-    + 'dark iron breastplate over a worn leather tunic, both shoulders clear, '
+    + 'plain dark iron breastplate with smooth rounded pauldrons, snug leather tunic, both shoulders clear, '
     // 2026-12-13：试过在这里写 `dark brown leather trousers, tall dark boots`，抽了 4 张
     // （20261223/24/25/26）**全无效**——门里的暖光从下往上打，腿永远是画面里第二亮的地方，
     // 写什么颜色都被光盖过去。盘上这张（20261222）出自**没有**那两句的版本，所以这里不写，
@@ -920,7 +930,17 @@ const SCENE_NEG = {
     // 直接把整张顶到 meanL 41.7（cg-post 的压暗系数被 0.30 下限卡住，压不下来）。
     // 光柱也一并堵：那是「照亮主角」的语法，这一幕的光只该从门里出来。
     + 'sunlight, sunrise, bright sky, daylight, golden hour, sun, sunbeams, god rays, light shafts from sky, '
-    + 'photorealistic, painted in a soft focus',
+    + 'photorealistic, painted in a soft focus, '
+    // 2026-12-13 第四版：身形的「怪」是比例问题，不是遮挡问题。这一族堵的是
+    // 「倒三角身形」与「Q 版小人」——模型在远景小人上默认滑向这两头。
+    + 'spikes, shoulder spikes, spiked pauldrons, spiked armor, oversized armor, bulky armor, '
+    + 'exaggerated shoulders, huge shoulders, wide silhouette, bodybuilder, huge muscles, '
+    + 'thick arms, thin legs, skinny legs, stick legs, bandy legs, elongated arms, floating arms, '
+    + 'chibi, big head, tiny body, doll proportions, short legs, dwarf proportions, '
+    // 2026-12-13：抽 27/29/30 三张都出了**两个小人**（门内一个发光的、台阶上一个）——
+    // 「one lone young man」压不住 `doorway with warm glow`，模型把光里又补了一个人形。
+    + 'figure inside the doorway, silhouette in the doorway, person in the light, glowing figure, '
+    + 'two figures, second person, reflection, shadow person, ',
   // 2026-11-30：intro2 / intro3 改成静物（悬赏木牌 / 桌面），必须把「人」堵回去——
   // 这两幕挂在 FIG_SCENES 里（走 ANIME_SCENE_NEG，那份负向为了能画人物把 people 摘掉了），
   // 不补这一句，FLUX 很容易给一张空桌添一个坐着的人、或一只搭在纸上的手。
