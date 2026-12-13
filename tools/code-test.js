@@ -7197,7 +7197,60 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
   ok(bad.length === 0, '货架布局：300–560 高 × 1–6 件（含折叠行）全部放得下；极端货单至少压到最小行高' + (bad.length ? '（违例：' + bad.slice(0, 4).join(' ') + '）' : ''));
   ok(L.rowH(330, 6, 0) * 6 + L.PAD_TOP + L.PAD_BOTTOM <= 330 + 1, '锈塔第 4 层那台秤（6 件）六行都在区内');
   ok(L.rowH(330, 3, 0) === L.ROW_MAX, '货少时行高封顶 58（不做成一张巨大的空行）');
-  ok(L.rowH(120, 10, 0) === L.ROW_MIN, '极端货单压到最小行高 30 而不是负数/0');
+  ok(L.rowH(120, 10, 0) === L.ROW_MIN, '极端货单压到最小行高 24 而不是负数/0');
+  // 压扁档（2026-12-13 18:0x）：底图从 390×844 拉到 320×568 ⇒ shopList 内容区只剩 168px，
+  // 30 的行高要 204px ⇒ 第 6 件又会被 break 掉。24 + 只排两行（compact）才装得下。
+  ok(L.fits(168, 6, 0), '320×568 被压扁后的内容区（168px）6 件全放得下（否则第 6 件静默丢失又回来了）');
+  ok(L.rowH(168, 6, 0) === L.ROW_MIN && L.compact(L.rowH(168, 6, 0)), '压扁档触发 compact（让掉第三行，换六件都在）');
+  ok(!L.compact(L.rowH(250, 6, 0)), '390 正常档不压缩（三行字与效果说明照旧）');
+  // 画布端真的照它排：少一行说明靠 `compact`，不是靠「行高恰好」的巧合（判据钉在语义上）
+  {
+    const e = stripComments(readSrc('wechat/wxgame/src/main-entry.js'));
+    ok(/SHOP_LAYOUT\.compact\(rowH\)/.test(e), '画布货架的行距按 shop-layout.compact 分档（别处再算一遍＝两份实现）');
+    ok(/\bcompact\s*&&\s*!r\.tip|!r\.tip[^;]*compact|if \(r\.tip && !compact\)/.test(e), '压扁档真的让掉第三行说明（否则 24 高的行里三行字叠在一起）');
+  }
+}
+
+// ── 烘焙底图 rect 必须换算到当前屏（2026-12-13 18:0x 自动轮）──
+// 底图拍的是 390×844 设计坐标、drawBaked 又把它拉伸到当前画布 ⇒ rect 若照设计坐标原样用，
+// 只有 390 宽的机器是对的：320×568 上货架整块从面板底缘往下画（压住「离开商店」、尾行出屏，
+// 17:0x 实拍），360/430 上字与热区相对画出来的边框偏 8%–10%（按钮点不准）。
+// 判据全落在纯函数上（与渲染分支无关）：390 恰好 1:1 / 320 全部落在屏内 / 幂等不叠乘。
+{
+  const S = require('../wechat/wxgame/src/bake-scale.js');
+  const mk = () => ({
+    shopOverlay: { img: 'x', w: 390, h: 844, rects: [
+      { id: 'shopTitle', x: 34, y: 200, w: 322, h: 24 },
+      { id: 'shopList', x: 34, y: 250, w: 322, h: 330 },
+      { id: 'shopClose', x: 120, y: 700, w: 150, h: 44 },
+    ] },
+    hudStrip: { img: 'y', w: 390, h: 147, rects: [{ id: 'floorName', x: 23, y: 39, w: 80, h: 16 }] },
+  });
+  // ①390×844：系数恰好 1，rect 一个像素都不该动（现状基线，改坏了所有实拍/回归一起假红）
+  const a = mk(); S.applyAll(a, 390, 844, 147);
+  ok(S.factors(390, 844, 390, 844).kx === 1, '390 宽时横向系数必须是 1（否则 390 机上也被缩放＝全体错位）');
+  ok(a.shopOverlay.rects[1].y === 250 && a.shopOverlay.rects[1].h === 330, '390 机上 shopList 的 rect 保持设计值');
+  ok(a.hudStrip.ky === 1, '顶栏纵向系数用 HUD_H 而不是整屏高（底图按 w × HUD_H 画）');
+  // ②320×568：所有 rect 必须落在屏内（这就是 17:0x 那条 bug 的判据：尾行 y+h 超出 h）
+  const b = mk(); S.applyAll(b, 320, 568, 147);
+  const out = [];
+  for (const id of Object.keys(b)) {
+    for (const r of b[id].rects) {
+      const bottom = id === 'hudStrip' ? 147 : 568;
+      if (r.x + r.w > 320 + 0.5 || r.y + r.h > bottom + 0.5) out.push(`${id}.${r.id}(${Math.round(r.x)},${Math.round(r.y)},${Math.round(r.w)},${Math.round(r.h)})`);
+    }
+  }
+  ok(out.length === 0, '320×568：整份 bake 表的 rect 全落在屏内（跑出去＝货架压住离开键/尾行出屏）' + (out.length ? '（越界：' + out.slice(0, 4).join(' ') + '）' : ''));
+  ok(Math.abs(b.shopOverlay.kx - 320 / 390) < 1e-9 && Math.abs(b.shopOverlay.ky - 568 / 844) < 1e-9, '320 宽：横纵系数分别是 320/390、568/844（两轴不同，因为底图是被拉伸的）');
+  // ③幂等：换屏宽再算一遍不许叠乘（applyAll 从 s.design 重算，不是就地乘）
+  S.applyAll(b, 320, 568, 147);
+  ok(b.shopOverlay.rects[1].y === a.shopOverlay.rects[1].y * (568 / 844), '重复调用不叠乘（第二遍仍等于设计值 × 系数）');
+  // ④接得上：main-entry 真的调了它，且不许在别处再手乘一遍（两份实现＝迟早各说各话）
+  const e = stripComments(readSrc('wechat/wxgame/src/main-entry.js'));
+  ok(/BAKE_SCALE\.applyAll\(SCREEN_BAKE,/.test(e), 'main-entry 开屏就把 bake 表换算到当前屏');
+  ok(!/r\.x \* kx|rect\.x \* kx/.test(e), 'main-entry 里不再手乘系数（换算只在 bake-scale 一处）');
+  const sm = readSrc('wechat/ci/smoke-game.js');
+  ok(/__TM_BAKE_K__/.test(sm), '冒烟读一次系数探针（390 上必须 1:1，防止整表被误缩）');
 }
 
 // ── 小游戏顶栏五枚徽记（2026-12-13 16:0x 加练 游戏性）──

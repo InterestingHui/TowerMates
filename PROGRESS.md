@@ -37,6 +37,7 @@
 ═══ 并行占用表（多会话必读 · 见手册【多会话并行协议】）═══
 | 会话 | 认领事项 | 时间 | 涉及文件 |
 |---|---|---|---|
+| 自动@18:0x | [已收·全力·单轮 ~40 分钟·**仅小游戏一期**（0.5.86）] **窄屏货架归位：烘焙 rect 一次性换算到当前屏**（17:0x 记的中项）——底图 390×844 设计坐标被 drawBaked 拉伸，rect 却原样用 ⇒ 320 宽蜂窝屏货架整块跑出面板（压「离开商店」、尾行出屏），360/430 字与热区偏 8–10%（买按钮点不准）。新纯函数 `src/bake-scale.js`（390 恰好 1:1 / 320 全在屏内 / 幂等不叠乘）+ shop-layout 补「压扁档」（24 行、让掉第三行说明，6 件全在）；`code-test` 1764→**1778**（两刀变异各验红）。 | 18:5x | wechat/wxgame/src/{main-entry,shop-layout,bake-scale(新)}.js、wechat/{ci/smoke-game.js,wxgame/version.json}、tools/code-test.js、PROGRESS.md / .workbuddy/memory（**未碰** js/**、css、index.html、publish/**、assets、android、bundle.js（本次无 H5 改动）） |
 | 自动@17:0x | [已收·全力·单轮 ~95 分钟·**仅小游戏一期**（0.5.85）] **加练 美术 焦点B：秤上第 6 件货在微信端从没上过屏**——探针先修（`--eval` 在截图前跑，`jumpTo(3)` 才拍到有货的摊）；旧行高写死 42 + 「放不下就 break」⇒ 锈塔 4 层/无名塔 20 层那两台 6 件秤只画 5 行，最后一件既不显示也点不到；行高算式抽 `wechat/wxgame/src/shop-layout.js` 纯函数、按件数均分。`code-test` 1760→**1764**（两刀变异验红）+ `smoke-game` 新「买热区数==货单件数」段；390 重拍 `rows=6/hits=6`。新发现（中·未修）**320 宽整块货架跑出面板**（rect 是 390 设计坐标、底图被拉伸）。变体2 校准（阶段不变；新纪律「画布量具先问走哪条渲染分支」） | 18:4x | wechat/wxgame/src/{main-entry,shop-layout(新)}.js、wechat/{wxgame/version.json,ci/smoke-game.js}、tools/code-test.js、PROGRESS.md / .workbuddy/memory（**未碰** js/**、css、index.html、publish/**、assets、android、tools/{check,shot,regress}.js） |
 | 自动@13:01 | [已收·全力·单轮 ~15 分钟·**两端已发**（APK 15,593,237 `40b4793394` / 小游戏 0.5.78）] **变体 4 自检（距 05:0x 七轮）+ 加练 社交（时机未到·附条件）**：第 4 面抓到真 bug——难度乘区（利刃/重压）在 `applyTakeMuls` 里只乘不记账 ⇒ 盾账链尾停在乘区之前（`dmg=32` 而链印 `33 → 29`，叠格挡时两段箭头还接不上）；补 `k:'diff'` 记账 + `pctText()` 一处符号规则（负数原来印成「−−10%」）；`engine-test` 825→836（五种组合端到端：链尾=真扣的血 + 相邻两段首尾相接）、`code-test` 1729→1733（四钉），变异两刀验红、`cp` 复原 | 13:1x | js/{engine,view}.js、tools/{engine-test,code-test}.js、wechat/wxgame/{version.json,bundle.js,src/_gen-ver.js}、publish/**、index.html、version.json、dist、PROGRESS.md / .workbuddy/memory（**未碰** js/{data,main,render,story}.js、css、assets、android 源码、tools/{check,asset-audit}.js） |
 | 自动@12-13 12:01 | [已收·谨慎·~30 分钟·**零运行时改动、零部署**] **加练 美术 焦点A（资产三方一致性）+ 待办核销**：立绘 10/10、CG 33/33 引用与文件一一对应、尺寸统一 768×960 / 860×1800、`wxgame-assets-sync` 漏转 0；新量具 `tools/asset-audit.js`（缺图/孤儿/错尺寸三类，`--self-test` 三刀验红）；核销「0.5.71 bundle 带中途 story/backdrops 快照」（0.5.77 逐字实测已含定稿） | 12:3x | `tools/asset-audit.js`（新建）、PROGRESS.md、.workbuddy/memory（**未碰** js/**、css、publish/**、index.html、version.json、wechat/**、assets、android、tools/{check,code-test,route-map-audit,sfx-check,tap-check}.js/html） |
@@ -10203,3 +10204,44 @@ APK 未重打。下一轮若有玩家可感知改动，两端一起发。
   `paintPips` 仍在 ⑦文案与代码一致：版本说明写「六件都画得下」＝实拍 hits=6 ⑧引导四问：货架不需要新台词（缺的那件货本身就是
   「这摊有几件」的答案）。
 - 待办 +1（中）：320 档画布 rect 缩放（上面那条）；另把「探针要 jumpTo 到有货的层」写进 `wxgame-shot` 用法注释。
+
+## 12-13 18:0x 自动轮：**全力** · 单轮 ~40 分钟 · **仅小游戏一期**（0.5.86）· 未重打 APK（本轮零 H5 改动）
+- 判定：PROGRESS 17:13（47 分钟）、`js/**`/`css`/`publish` 全 clean（唯一 `M` 仍是 12-08 静止的 `applications.yaml`）⇒ **全力**。
+- **主活（收 17:0x 记的中项）：烘焙屏的 rect 从来没换算过。** `drawBaked` 把 390×844 的设计底图**拉伸**到当前画布，
+  而 `screen-bake.js` 里的控件矩形照设计坐标原样用 ⇒ 只有正好 390×844 的机器是对的：
+  320×568 上货架整块从面板底缘往下画、压住「离开商店」、尾行出屏（17:0x 实拍），360/430 上字与买热区相对
+  画出来的边框偏 8–10%（点按钮点不准）。这不是货架一家的事，是**所有烘焙屏**共用的坐标系。
+- 改法：新增纯函数 `wechat/wxgame/src/bake-scale.js`（`factors`/`scaleRects`/`applyAll`，设计坐标另存 `s.design`，
+  每次从它重算 ⇒ 幂等不叠乘）；`main-entry` 开屏 `applyAll(SCREEN_BAKE, w, h, HUD_H)` 一次，
+  下游（绘制/热区登记/点击派发/探针）读同一份 rects，谁都不必再乘系数（两份实现＝迟早各说各话）。
+  顶栏纵向系数用 `HUD_H/设计高`（=1）而不是整屏高——底图是按 `w × HUD_H` 画的。
+- **落地时发现第二层问题**：rect 归位后 320 上内容区只剩 168px，6 件按 30 的行高要 204px ⇒
+  17:0x 修掉的「第 6 件静默丢失」在小屏上又回来了。`shop-layout` 补**压扁档**：行高下限 24，
+  `compact(rowH)` 判「排不排第三行（效果说明）」；320 上六件全在、都能买（四档实测：320/360/390/430 全部 `fits`）。
+- 闸门：`code-test` 1764→**1778**（14 钉：390 必须 1:1 / 320 全份 bake 表在屏内 / 两轴系数各算 /
+  重复调用不叠乘 / main-entry 真的调了且别处不再手乘 / 168px 6 件放得下 / compact 分档语义）。
+  两刀变异各验红：去掉 `applyAll` 调用（1 红）、`ky` 用错基准 `dw`（5 红）、`compact→false`（1 红），`cp` 复原。
+  `smoke-game` 加「390 上系数必须 1:1」段（防整表被误缩，那会连带所有实拍假绿）；`check` ✓ 全绿。
+- **实拍缺口（记待办）**：本机 `wxgame-shot` 这次拍到的货架是兜底 painter（`hits=0`，`pkg/ui2` 底图没加载）
+  ⇒ 视觉证据只到「六件显示、都能买」，落在纯函数与四档数值上，没有 320 真机截图。判据本身与渲染分支无关。
+- 变体：本轮未跑（距上次 2 校准 17:0x 仅 1 轮；最久＝3 收敛 13:0x 隔 5 轮，下轮补）。
+- 打磨（维度：可点区可辨 + 空态交代，本轮改的是面板几何）：①320 上「买」热区与画出来的按钮同心
+  （同一个 rect 派生出绘制与热区，不再两套坐标）②窄屏行高 24 时名字/价钱各收半行、第三行让位，
+  避免三行叠字 ③`compact` 判据挂行高不挂屏宽（屏宽不是原因）④空态「这一层没有货」仍在区内。
+  修 2 处（rect 换算、压扁档），留 1 条待办（320 档货架要不要改成可滚动）。
+- 收尾自审八项：①回归 code-test 1778 ✓ / smoke 六段 OK（含新系数探针）/ check ✓ / node --check 三文件 ✓
+  ②边界：390 恒等 / 320 最窄 / 360 / 430 / 0 件（不画）/ 6 件 / areaH 极小（24 下限）/ 幂等二次调用
+  ③逻辑六问：`applyAll` 只在该模块改 rects，别处没有第二份乘算；`s.design` 首调才建（不会把已乘过的当设计值）；
+  无定时器/监听新增；`compact` 由 `rowH` 派生，不与绘制各算一遍；无 await；无共享引用被当副本
+  （`scaleRects` 返回新对象，`design` 不被改）④残留：`/tmp` 三份变异备份已删、无 serve/chrome 起过
+  ⑤代码质量：换算单源 `bake-scale.js`、行高分档单源 `shop-layout.js`；`HUD_H` 仍是唯一定义
+  ⑥上轮自动复核：17:0x 的 `SHOP_LAYOUT.rowH` 调用点仍在、`__TM_SHOP_HITS__` 探针仍在
+  ⑦文案与代码一致：版本说明写「六件都画得下 / 小屏两行字」，与 compact 分支一致
+  ⑧引导四问：不新增元素、不需要新台词（同一件货、同一个位置，只是不再出屏）。
+- 两端：小游戏 0.5.85→**0.5.86** UPLOAD_OK（主包 3,719,670 / 全量 11,883,582）；APK 未重打（`js/**`、`css`、
+  `index.html` 一个字节未动，H5 端从来没有这个坐标系问题）。
+- 待办增删：+1（低）320 档货架可滚动（现在靠压扁档，六件塞得下，七件以上仍会折叠）；+1（低）`wxgame-shot`
+  拍烘焙屏时要先确认底图加载（否则拍到的是兜底 painter，`hits=0` 会被读成「画不出来」）；
+  核销 17:0x 的「320 档 rect 缩放（中）」。
+- 下轮：加练 **社交**（四向 美术→社交）；变体最久＝**3 收敛**（13:0x，隔 5 轮）；首项候选＝「更多货」折叠口（低）/
+  `asset-audit` 并入 `check.js`（低）/ 难度基准尺子（中·需拍板）/ 玩法新内容（v3.16 定向扩展：本轮仍是修，下轮该出「新东西」）。

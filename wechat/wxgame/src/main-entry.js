@@ -2285,6 +2285,16 @@ let SCREEN_BAKE = {};
 try { SCREEN_BAKE = require('../screen-bake.js'); } catch (e) { SCREEN_BAKE = {}; }
 // 顶栏真实高度（H5 拍下来的），布局分界跟着它走
 try { if (SCREEN_BAKE.hudStrip && SCREEN_BAKE.hudStrip.h) HUD_H = SCREEN_BAKE.hudStrip.h; } catch (e) {}
+// 底图是 390×844 的设计坐标、又被 drawBaked 拉伸到当前屏 ⇒ rects 一次性换算到当前屏。
+// 不做这一步，只有 390 宽的机器是对的：320 宽货架整块跑出面板（压住「离开商店」、尾行出屏），
+// 360/430 上字与热区相对画出来的边框偏 8%–10%（按钮点不准）。算式在 src/bake-scale.js（可单测）。
+const BAKE_SCALE = require('./bake-scale.js');
+const _scr0 = shim.gameScreen();
+try {
+  BAKE_SCALE.applyAll(SCREEN_BAKE, _scr0.w, _scr0.h, HUD_H);
+  // 探针：真机/冒烟读一次就知道这一帧用的是哪套系数（390 上必须恰好 1:1）
+  globalThis.__TM_BAKE_K__ = () => ({ kx: _scr0.w / BAKE_SCALE.DESIGN_W, ky: _scr0.h / BAKE_SCALE.DESIGN_H, w: _scr0.w, h: _scr0.h });
+} catch (e) { globalThis.__TM_ERR__ = String((e && e.stack) || e); }
 
 function bakeOf(id) {
   const b = SCREEN_BAKE[id];
@@ -2754,6 +2764,9 @@ function paintShopBaked(ctx, w, h, b) {
   // 原先写的是 `Math.max(42, …)` + 循环里「放不下就 break」⇒ 货单一多，最后一件**静默不画也不登记热区**：
   // 锈塔第 4 层那台秤有 6 件，微信端第 6 件「窥探之镜」从来没上过屏（2026-12-13 17:0x 320/390 实拍抓到，H5 同屏 6 行都在）。
   const rowH = SHOP_LAYOUT.rowH(areaH, rows.length, moreH);
+  // 压扁档（320×568 这类窄屏：底图纵向被拉到 0.67）：行高只剩 24，三行字会叠在一起 ⇒
+  // 让掉第三行（效果说明），换「六件都在、都能买」。判据在 shop-layout.compact（纯函数）。
+  const compact = SHOP_LAYOUT.compact(rowH);
   let y = areaY + 14;
   for (const r of rows) {
     if (y + rowH > areaY + areaH + 1) break;   // 极端货单（>12 件）才可能走到：留给「更多货」兜底
@@ -2767,13 +2780,14 @@ function paintShopBaked(ctx, w, h, b) {
     const cy = y + (rowH - 8) / 2;
     ctx.font = '12.5px sans-serif';
     ctx.fillStyle = '#e6e9f0';
-    ctx.fillText(r.name.length > 12 ? r.name.slice(0, 12) + '…' : r.name, areaX + 34, cy - 9);
+    // 压扁档把名字与价钱各挪半行、往行中收（24 的行放不下「-9/+1/+11」那套三行间距）
+    ctx.fillText(r.name.length > 12 ? r.name.slice(0, 12) + '…' : r.name, areaX + 34, compact ? cy - 5 : cy - 9);
     ctx.fillStyle = '#8b93a5';
     ctx.font = '10.5px sans-serif';
-    ctx.fillText(r.price, areaX + 34, cy + 1);
+    ctx.fillText(r.price, areaX + 34, compact ? cy + 5 : cy + 1);
     // 第三行＝效果说明（H5 的 `.si-tip`）。买按钮右侧那块地方要留出来，
     // 所以宽度按「货架内宽 − 左边距 − 按钮与它两侧留白」现算。
-    if (r.tip) {
+    if (r.tip && !compact) {
       ctx.fillStyle = '#9aa3b6';
       ctx.font = '10px sans-serif';
       ctx.fillText(fit(r.tip, areaW - 34 - 104), areaX + 34, cy + 11);

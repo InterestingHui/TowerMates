@@ -322,6 +322,12 @@ function pipCheck() {
 }
 
 setTimeout(() => {
+  // 烘焙 rect 的换算探针（2026-12-13 18:0x）：390×844 是本管子唯一的 mock 屏，
+  // 系数必须恰好 1:1——不等于 1 说明 applyAll 被重复调用/用了错的基准，那会把所有实拍与热区一起缩偏。
+  const k = globalThis.__TM_BAKE_K__ ? globalThis.__TM_BAKE_K__() : null;
+  const kBad = !k ? ['没有 __TM_BAKE_K__ 探针（换算没接上）']
+    : (Math.abs(k.kx - 1) > 1e-9 || Math.abs(k.ky - 1) > 1e-9) ? ['390×844 上系数不是 1:1（' + k.kx.toFixed(3) + ',' + k.ky.toFixed(3) + '）'] : [];
+  if (kBad.length) { console.error('SMOKE_FAIL ' + kBad.join('；')); process.exit(1); }
   if (!tapBox('title')) { console.error('SMOKE_FAIL 标题屏没有热区（paintTitle 没跑？）'); process.exit(1); }
   setTimeout(() => {
     const towerOk = show('towerOverlay');
