@@ -907,8 +907,8 @@
   // blocked：false（白打）｜true（单场格挡）｜'all'（架盾的那一场）。
   // 架盾一旦在某层生效，本层此后每一场都自动吃 0.85；若这层还剩格挡次数，
   // 同一场可以再补一记单场格挡（0.85 × 0.55）——双挡之环的第二种用法。
-  function fightDamage(ch, blocked, tangle) {
-    const p = predictBase(ch, tangle);
+  function fightDamage(ch, blocked, tangle, mulLog) {
+    const p = predictBase(ch, tangle, undefined, mulLog);
     if (!p || p.damage === null) return null;
     const m = D.monsters[ch];
     const spread = blockSpreadActive();
@@ -916,7 +916,7 @@
     if (blocked === 'all') bs = blockSpreadScale();
     else if (blocked) bs = (spread ? blockSpreadScale() : 1) * ringBlockScale();
     const zeal = zealScale(m);
-    const dmg = takeMuls(p.damage, m, bs);
+    const dmg = takeMuls(p.damage, m, bs, mulLog);
     return { damage: dmg, raw: p.damage, per: p.per, rounds: p.rounds, out: p.out, blockScale: bs, zeal, tangled: !!tangle };
   }
 
@@ -935,9 +935,12 @@
       const td = fightDamage(ch, false, true);
       tangled = !!(td && td.damage !== null && s.hp > td.damage);
     }
-    const fd = fightDamage(ch, mode, tangled);
+    // muls：这一场到底被哪些「盾」减过、各自减了几成、从几压到几（演出照着它写账）。
+    // 与 fightDamage 同一次调用顺手记下，不另算一遍——两套算法就是两套谎话的开头。
+    const muls = [];
+    const fd = fightDamage(ch, mode, tangled, muls);
     if (!fd || fd.damage === null) return null;
-    return { block: mode, tangle: tangled, damage: fd.damage, detail: fd };
+    return { block: mode, tangle: tangled, damage: fd.damage, detail: Object.assign({}, fd, { muls }) };
   }
 
   // 缠斗的账：多挨多少血 / 换来多少经验。
@@ -1229,6 +1232,32 @@
     return f - 1;
   }
 
+  // 矮塔第 1 层的 `n` 是**塔门**（进塔的门厅，也是打不动守门的轮时唯一的退路），不是下楼楼梯。
+  // 它与普通楼梯共用一张画（drawStairs 都画 ▼），玩家从第 2 层走回门厅时根本分不出来，
+  // 而踩上去的后果是「退出这座塔」⇒ `enterTower` 重建整座塔（属性回塔起点、地图/钥匙/金币/拾取全部复原）
+  // ⇒ 一步误触烧掉一整座塔的进度。2026-12-13 用户报障：玩到第 3 层、回到第 1 层点了这格，
+  // 回塔群再进来就从头开始了。
+  // 所以引擎不再「踩上即退」：tryMove 撞见塔门只返回 towerDoor（人不动、不存档），
+  // 由 main.js 的 act 问一句「走出这座塔？」，点头后才走 throughTowerDoor 真退。
+  // 塔门「走通结算」（changeFloor 的 towerClear）与别的楼梯一律不受影响。
+  function isTowerDoor(x, y) {
+    if (!s || tile(x, y) !== 'n') return false;
+    return D.isTowerDoor(s.floor);
+  }
+  // 玩家在确认框里点头之后的真退塔：走到门格上，再走 changeFloor(-1) 的 towerExit 分支。
+  // 单独一个入口是给 main.js 用的——tryMove 那条路已经被 isTowerDoor 拦下了。
+  function throughTowerDoor(dx, dy) {
+    if (!s || s.over || s.won) return { type: 'idle' };
+    const nx = s.x + dx, ny = s.y + dy;
+    if (!D.isTowerDoor(s.floor)) return { type: 'idle' };
+    if (nx < 0 || ny < 0 || nx >= MW || ny >= MH || tile(nx, ny) !== 'n') return { type: 'blocked' };
+    moveTo(nx, ny);
+    const tw = D.towerOf(s.floor);
+    const r = changeFloor(-1);
+    save();
+    return { type: 'floor', msg: `走出「${tw.name}」`, dir: -1, at: r };
+  }
+
   // 站在楼梯格上直接换层（探针 / 旧调用方用）。玩家路径走 tryMove，不再经过这里。
   function stairGo() {
     if (!s || s.over || s.won) return null;
@@ -1379,7 +1408,11 @@
   // 盾是「先挡掉一成二」（向下取整），誓约与难度是「在剩下的上面再加成」（四舍五入）。
   // 同样只写一处——`predictBase` 与 `margin` 都从这儿拿数，图鉴的「攻 +1 省 N 血」
   // 才能与战前面板上的「这一战掉 N 血」对上（2026-12-04 收单源）。
-  function applyTakeMuls(dmg) {
+  // mulLog（可选）：把**这一档减伤叫什么、减了多少、从几压到几**记进调用方给的数组。
+  // 战斗演出用它把「盾」写成一条能对账的乘法链（2026-12-13 用户「格挡没有实感」）：
+  // 屏幕上有「守誓之盾×2 −24% 40→31 · 格挡 −45% 31→17」，玩家自己就能算出 31→17 是怎么来的。
+  // 只记不改——不传 mulLog 时行为一字不差（图鉴 / sim / 战前卡都不记账）。
+  function applyTakeMuls(dmg, mulLog) {
     if (dmg <= 0) return dmg;
     let v = dmg;
     // 守誓之盾可叠：一层 −12%，封顶 −60%（2026-12-11 用户「遗物可以叠加」）。
@@ -1388,10 +1421,17 @@
     const wardN = relicCount('ward');
     if (wardN) {
       const mul = Math.max(D.relics.ward.takeFloor, 1 - D.relics.ward.takeStep * wardN);
+      const from = v;
       v = Math.max(1, Math.floor(v * mul));
+      if (mulLog) mulLog.push({ k: 'ward', n: wardN, pct: Math.round((1 - mul) * 100), from, to: v });
     }
     // 铁壁之誓：每场承伤 −12%。写进基础承伤，预测 / 实战 / 缠斗账读的是同一个数
-    if (vow() === 'guard') v = Math.max(1, Math.round(v * D.vows.guard.takeMul));
+    if (vow() === 'guard') {
+      const gm = D.vows.guard.takeMul;      // 只有这一处读它（契约钉着出现次数）
+      const from = v;
+      v = Math.max(1, Math.round(v * gm));
+      if (mulLog) mulLog.push({ k: 'vow', n: 1, pct: Math.round((1 - gm) * 100), from, to: v });
+    }
     // 开局三路的难度乘区（利刃 +10% / 重压 +20%）：只加怪物伤害，同样写进基础承伤
     const vd = D.vows[vow()];
     if (vd && vd.dmgMul && vd.dmgMul !== 1) v = Math.max(1, Math.round(v * vd.dmgMul));
@@ -1411,14 +1451,32 @@
   // `bs` 是格挡/架盾的乘区，1 表示白打；架盾**不**进图鉴（见 `predictReal` 的注释）。
   const RING_WARD2_MUL = 0.94;
   const RING_BELL_MUL = 0.85;
-  function takeMuls(dmg, m, bs) {
+  function takeMuls(dmg, m, bs, mulLog) {
     if (dmg == null || dmg <= 0) return dmg;
     let v = dmg;
-    if (hasRing('ward2')) v = Math.round(v * RING_WARD2_MUL);
-    if (hasRing('bell') && m && m.boss) v = Math.round(v * RING_BELL_MUL);
-    if (bs != null && bs !== 1) v = Math.round(v * bs);
+    if (hasRing('ward2')) {
+      const from = v;
+      v = Math.round(v * RING_WARD2_MUL);
+      if (mulLog) mulLog.push({ k: 'ward2', n: 1, pct: Math.round((1 - RING_WARD2_MUL) * 100), from, to: v });
+    }
+    if (hasRing('bell') && m && m.boss) {
+      const from = v;
+      v = Math.round(v * RING_BELL_MUL);
+      if (mulLog) mulLog.push({ k: 'bell', n: 1, pct: Math.round((1 - RING_BELL_MUL) * 100), from, to: v });
+    }
+    // 格挡 / 架盾是**这一场**的手艺，单独记一档：演出要把「盾谱那一次」说成它自己的减伤，
+    // 不能让玩家以为守誓之盾多挡了一截（两件盾的账混在一起就不可心算了）。
+    if (bs != null && bs !== 1) {
+      const from = v;
+      v = Math.round(v * bs);
+      if (mulLog) mulLog.push({ k: bs === BLOCK_SPREAD ? 'spread' : 'block', n: 1, pct: Math.round((1 - bs) * 100), from, to: v });
+    }
     const z = zealScale(m);
-    if (z < 1) v = Math.round(v * z);
+    if (z < 1) {
+      const from = v;
+      v = Math.round(v * z);
+      if (mulLog) mulLog.push({ k: 'zeal', n: 1, pct: Math.round((1 - z) * 100), from, to: v });
+    }
     return v;
   }
 
@@ -1427,7 +1485,7 @@
   // 这四种属性决定「该加攻还是该加防」——魔塔数值解谜的核心
   // tangle=true 是「缠斗」视角：不急着收招，一个回合来回多磨一轮——
   // 多挨一轮（先攻怪也一样），换来这一战看得更清：经验翻倍（TANGLE_EXP）。
-  function predictBase(ch, tangle, atFloor) {
+  function predictBase(ch, tangle, atFloor, mulLog) {
     // atFloor：按那一层的怪算（`walkReach` 问的是「下面第 N 层挡路的这只打得过吗」）。
     // 其余调用方不传，仍然是脚下的层——行为一字不差。
     const m = D.monAt(ch, atFloor == null ? s.floor : atFloor);
@@ -1445,7 +1503,7 @@
     const hitsBase = tr === 'first' ? rounds : Math.max(0, rounds - 1);
     // 缠斗：故意拖长这一场，让对方多一次出手机会（多挨一轮）
     const hits = tangle ? hitsBase + 1 : hitsBase;
-    const damage = applyTakeMuls(hits * per);
+    const damage = applyTakeMuls(hits * per, mulLog);
     return {
       win: s.hp > damage,
       reason: s.hp > damage ? '' : '生命不足，这场战斗会要你的命',
@@ -1682,6 +1740,9 @@
 
     if (ch === 'u' || ch === 'n') {
       const dir = ch === 'u' ? 1 : -1;
+      // 塔门先问一句（见 isTowerDoor 的注释）：这一格长得和下楼楼梯一样，踩上即退＝整座塔重建。
+      // 人不动、地图不动、不存档——取消就是「原地什么也没发生」。
+      if (dir < 0 && isTowerDoor(nx, ny)) return { type: 'towerDoor', dx, dy };
       // 踩上去就换层（2026-12-04 用户：「不要每次进新一层都弹窗问，点了就直接进」）。
       // 上一版在「楼梯同时是过道」时弹一次确认，实测 89 个楼梯里 80 个都满足，
       // 等于每上一层都要多点一下——为了 9 处割点让 71 个正常楼梯陪绑，不值。
@@ -3035,7 +3096,7 @@
     tryMove, fight, stairGo, lastTactic, canBlock, canGuard, blockLimit, blockLeft, blockUsedAt, grantBlock, blockSpreadAt, blockSpreadActive, blockSpreadScale, BLOCK_SPREAD, BLOCK_BASE, BLOCK_BASE2, buy, priceOf, trainCost, shopStock, stallSign, dealOf, openShopAt, floorMonsterCount, floorPickupCount, floorThreat, battleMargin, potionHeal, finish, altarChoices, pickRelic, pathTo, pathChain, pathThrough, pathToNear, pathsTo, walkReach,
     nextLevelExp, margin, predictReal, keyName, summary, accrueActive, ACTIVE_CAP, hasRelic, relicCount, ownedRelics, beginFloor, restoreFloor, npcStepAside, revealCore, heartState, heartTake, heartLeave, vow, pickEvent, eventPool, eventTier, eventCost, eventShortfall, resolveEvent, applyEffect, jumpTo, visitedMax, gateForth, sealPlan,
     borrowStat, clearBorrow,
-    enterTower, canEnterTower, towerClear, towerExit, marks, markBonus, towerById, nextFloorOf, prevFloorOf, devJump,
+    enterTower, canEnterTower, towerClear, towerExit, throughTowerDoor, marks, markBonus, towerById, nextFloorOf, prevFloorOf, devJump,
     rings, hasRing, ringBlockScale, zealScale, zealNext, zealNeed, finalLedger, cleanEmber, fightDamage, fightPlan, tangleInfo, bossLine, settleChapter, ringChoices, pendingRing, pickRing,
     // 存档清洗（2026-12-01）：旧世界存档（22 层 × 11×11）要能救回来、真坏档要拒收——
     // 这两条只有跑过才知道，所以把这个纯函数开给闸门用（它不改 s，只吃一个对象）。

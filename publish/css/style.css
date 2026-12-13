@@ -2203,7 +2203,7 @@ html.fx-low .bd-shot { animation: sceneIn var(--scene-in) ease-out both; }
 .bs-threat[hidden] { display: none; }
 /* 盾账（2026-12-13 用户「格挡没有实感」）：这一场有谁在挡、各减几成、从几压到几。
    它是**读数**不是按钮（与威胁读数同一档），默认 hidden——没有盾的战斗一块都不出现。
-   冷蓝是「盾」的家族色（与挨打飘字的 #9fd8ff 同一个），金是面板的主色，两色分得清「谁在减伤」。 */
+   冷蓝是「盾」的家族色（挨打飘字用的是同一个 --info），金是面板的主色，两色分得清「谁在减伤」。 */
 .bs-shield {
   margin-top: 5px;
   padding: 5px 9px 4px;

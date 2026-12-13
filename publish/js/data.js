@@ -581,6 +581,14 @@ window.GAME_DATA = (function () {
   ];
   const towerOf = (floor) => towers.find((t) => t.floors.indexOf(floor) >= 0) || towers[towers.length - 1];
 
+  // 塔门：矮塔第 1 层的 `n` 既是进门的路，也是这座塔唯一的出口（踩上去＝退出、进来时整座塔重建）。
+  // 判据只许写这一处——engine 的 tryMove（要不要先问一句）与 render 的楼梯绘制（画门还是画楼梯）
+  // 各写一遍就会分叉：地图换了、塔段改了，一边认门一边不认，玩家看到的是「长得像楼梯、踩上去退塔」。
+  const isTowerDoor = (floor) => {
+    const t = towerOf(floor);
+    return !!t && !t.main && floor === t.floors[0];
+  };
+
   // ---------- 跨塔同族怪的塔级缩放（2026-12-11 难度重做） ----------
   // ` ^ ] _（铁蜂/齿轮人/钟妖僧/发条犬）在钟塔与主塔都落砖，但数值必须两套：
   // 钟塔值对接钟塔曲线，主塔值对接主塔曲线（≈血×3 / 攻×1.9 / 防×2.2，取整到 5）。
@@ -2328,5 +2336,5 @@ window.GAME_DATA = (function () {
     return Math.min(GOLD_DEPTH_MAX, Math.floor(i / GOLD_DEPTH_STEP));
   }
 
-  return { LEGEND, PALETTE, kindColor, TRAITS, monsters, monAt, items, relics, relicLayerMax, altarPool, rings, ringPools, levelExp, growth, floors, chapters, towers, towerOf, floorNo, progressNo, depthText, floorLabel, howtoText, vows, vowBountyOf, events, shop, stallGoods, stallSign, stallKeyOf, npcs, npcOn, hpLowShare, trail, stallFloors, bookFloors, stallInTower, stallsInTower, nearestStall, blockSourceInTower, goldBonus };
+  return { LEGEND, PALETTE, kindColor, TRAITS, monsters, monAt, items, relics, relicLayerMax, altarPool, rings, ringPools, levelExp, growth, floors, chapters, towers, towerOf, isTowerDoor, floorNo, progressNo, depthText, floorLabel, howtoText, vows, vowBountyOf, events, shop, stallGoods, stallSign, stallKeyOf, npcs, npcOn, hpLowShare, trail, stallFloors, bookFloors, stallInTower, stallsInTower, nearestStall, blockSourceInTower, goldBonus };
 })();

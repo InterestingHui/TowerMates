@@ -897,6 +897,33 @@
     };
   }
 
+  // 盾账（2026-12-13 用户「格挡没有实感」）：战斗一开始就把「这一场有谁在替你挡」写成一行对账。
+  // 数字全部来自引擎 `fightPlan().detail.muls`——那是 applyTakeMuls / takeMuls 在扣血那次调用里
+  // 顺手记下的 from/to，不是这里再算一遍，所以屏幕上的链尾与结算扣的血必然同一个数。
+  // 这是「让他验证」而不是「替他算」：他自己按 40 ×0.76 ×0.55 算，然后看这行对不对得上。
+  //
+  // 只给**盾**挂牌（守誓之盾 / 格挡 / 架盾）——铁壁誓约、锁环、战意是他自己立过的构筑，
+  // 誓约页与战前卡都读得到；把它们也塞进这一行，这一场「我刚按下的那面盾」就被稀释了。
+  // 链上的中间值一个不少（含誓约那一档），因为它必须能被他一步步验算出来。
+  const MUL_NAME = { ward: '守誓之盾', block: '格挡', spread: '架盾', vow: '铁壁之誓', ward2: '旧誓之环', bell: '钟之环', zeal: '战意' };
+  function shieldLedger(detail) {
+    const muls = (detail && Array.isArray(detail.muls)) ? detail.muls : [];
+    const shields = muls.filter((x) => x.k === 'ward' || x.k === 'block' || x.k === 'spread');
+    if (!shields.length) return null;
+    const tag = shields.map((x) => {
+      const name = MUL_NAME[x.k] + (x.k === 'ward' && x.n > 1 ? `×${x.n}` : '');
+      return `🛡 ${name} −${x.pct}%`;
+    }).join(' · ');
+    const chain = [muls[0].from].concat(muls.map((x) => x.to)).map(hpInt).join(' → ');
+    const saved = Math.max(0, Math.round(muls[0].from - muls[muls.length - 1].to));
+    const whole = muls.map((x) => `${MUL_NAME[x.k] || x.k} −${x.pct}%：${hpInt(x.from)} → ${hpInt(x.to)}`).join('\n');
+    return {
+      html: `<b>${tag}</b> <span>这一场承伤 ${chain} · 挡下 ${hpInt(saved)}</span>`,
+      title: `这一场每一步减伤（按结算顺序）：\n${whole}`,
+      saved,
+    };
+  }
+
   // 战前卡的四枚线刻图标（黄铜单色，currentColor）：与誓约徽记同一套语言，
   // 不用 emoji——彩色卡通贴在暗面板上会跳出来抢「这一屏只有一个焦点」的规矩。
   const PREP_ICON = {
@@ -1947,7 +1974,7 @@
     cmpBoard, fmtTime, endName, marginRank, sameRun, isMine, RUN_KEYS, rivalVerdict, VERDICT_NONE, NAME_FALLBACK,
     FLOOR_SCALE, migrateFloorRecs, WORLD_UNTAGGED,
     deathStatsModel, winStatsModel, memModel, migrateFloors,
-    foeName, traitNote, shapeNote, shapeTicket, threatModel, blockModel, guardModel, tangleModel, prepOptions, lastTacticLine, coreRingLine, PREP_FIRST, PREP_HINT,
+    foeName, traitNote, shapeNote, shapeTicket, threatModel, blockModel, guardModel, tangleModel, shieldLedger, prepOptions, lastTacticLine, coreRingLine, PREP_FIRST, PREP_HINT,
     autoPickTactic, AUTO_PREP_NAME, AUTO_PREP_ON, AUTO_PREP_OFF, AUTO_PREP_TIP,
     hintPicked, HINT_PICK, HINT_AUTO, HINT_AUTO_BLOCK, HINT_WIN,
     BOARD_TABS, BOARD_CAP, SHOP_CORE, SEALS, CHAPTERS, isAid,

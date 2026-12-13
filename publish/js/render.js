@@ -977,10 +977,43 @@
     ctx.globalAlpha = 1;
   }
 
-  function drawStairs(ch, px, py) {
+  // 矮塔第 1 层的 `n` 是**塔门**，不是下楼楼梯（引擎 isTowerDoor 同一条判据）。
+  // 以前两者共用一张 ▼：玩家走回门厅时看不出来，一步踩上去就退出整座塔（进度归零）——
+  // 2026-12-13 用户就是在这里误触丢了一座塔。渲染层把它画成门（拱洞 + 一条门缝的光），
+  // 与楼梯分开说两种话；退出前还会先问一句（main.js 的 towerDoor 分支）。
+  function isTowerDoorCell(ch, state) {
+    if (ch !== 'n' || !state || !D.isTowerDoor) return false;
+    return D.isTowerDoor(state.floor);
+  }
+
+  function drawStairs(ch, px, py, towerDoor) {
     const up = ch === 'u';
     ctx.fillStyle = up ? 'rgba(120,200,255,0.09)' : 'rgba(255,190,90,0.08)';
     ctx.fillRect(px + 1, py + 1, TILE - 2, TILE - 2);
+    if (towerDoor) {
+      // 拱门：门洞压暗、门框勾暖边、中间留一条门缝的光——
+      // 30px 的格子上「门」只能靠这三件事读出来，别再往里面塞箭头（会和楼梯的 ▲▼ 打架）。
+      const dw = TILE * 0.44, dh = TILE * 0.56;
+      const x = px + (TILE - dw) / 2, y = py + TILE * 0.32;
+      ctx.fillStyle = 'rgba(10,8,6,0.72)';
+      ctx.beginPath();
+      ctx.moveTo(x, y + dh);
+      ctx.lineTo(x, y + dh * 0.32);
+      ctx.quadraticCurveTo(x + dw / 2, y - dh * 0.2, x + dw, y + dh * 0.32);
+      ctx.lineTo(x + dw, y + dh);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,200,126,0.55)';
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(255,214,150,0.5)';
+      ctx.fillRect(px + TILE * 0.485, y + dh * 0.3, Math.max(1, TILE * 0.035), dh * 0.64);
+      // 门框两柱：比门缝暗一档，让「门开着一条缝」这件事有实体
+      ctx.fillStyle = 'rgba(255,196,110,0.22)';
+      ctx.fillRect(x - 1.2, y + dh * 0.32, 1.2, dh * 0.68);
+      ctx.fillRect(x + dw, y + dh * 0.32, 1.2, dh * 0.68);
+      return;
+    }
     // 三级台阶
     ctx.fillStyle = up ? 'rgba(140,210,255,0.2)' : 'rgba(255,196,107,0.18)';
     for (let i = 0; i < 3; i++) {
@@ -4230,7 +4263,7 @@
           ctx.stroke();
         }
         if (ch === 'y' || ch === 'r') safeCell(ch, () => drawDoor(ch, px, py));
-        else if (ch === 'u' || ch === 'n') safeCell(ch, () => drawStairs(ch, px, py));
+        else if (ch === 'u' || ch === 'n') safeCell(ch, () => drawStairs(ch, px, py, isTowerDoorCell(ch, state)));
         else if (ch === 'M') safeCell(ch, () => drawMerchant(px, py, simT));
         else if (ch === '&') {
           // 2026-12-04 用户：「公主姐姐进去后为什么背景是亮的格子，跟其他空地格不一样」。
@@ -4871,6 +4904,33 @@
       mk('moth', 0.62, 0.42);
       mk('bat', 0.42, 0.68);
       return 'placed 3';
+    },
+    // 量具用（2026-12-13）：把主角显示坐标钉到引擎格上，`_moving` 一并归零。
+    // 无头浏览器 + virtual-time 下每帧 dt 极小，插值系数 k≈0 ⇒ disp 追不上目标格，
+    // `_moving` 会长时间为 true —— 那正是受惊判定的前置条件，量「静止该不该出圈」时会被这个
+    // 环境噪声污染（实测 disp 停在 4.63 而引擎已在 5,5）。真机 83ms 就收敛，本接口只服务量具。
+    __pinDisp() {
+      const st = window.Engine && window.Engine.state && window.Engine.state();
+      if (!st) return false;
+      disp.x = st.x; disp.y = st.y;
+      disp._tx = st.x; disp._ty = st.y;
+      disp._moving = false;
+      return true;
+    },
+    // 量具用（2026-12-13）：把一只悬停生物摆到指定格，专测「玩家静止/移动时会不会受惊出圈」。
+    // `__placeCritters` 的位置是写死的三分点，量不到「贴脸」这一档（那正是报障的现场）。
+    __critterTo(tx, ty, kind) {
+      ambient.critters.length = 0;
+      ambient.spawnAcc = -99999;
+      const c = {
+        kind: kind || 'firefly',
+        x: tx * TILE + TILE / 2, y: ty * TILE + TILE / 2,
+        vx: 0.7, vy: -0.3,
+        born: simT, seed: 42, state: 'hover', hoverT: 0,
+        hoverDur: 999, wing: 1.2, glowT: 0.8, speed: 24,
+      };
+      ambient.critters.push(c);
+      return { x: c.x, y: c.y };
     },
   };
 })();
