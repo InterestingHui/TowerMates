@@ -529,7 +529,7 @@ function shareCode() {
   for (const id of ['myCode', 'endCode']) {
     let t = '';
     try { const el = _ov(id); t = String((el && el.textContent) || '').trim(); } catch (e) { t = ''; }
-    // 「—— 未达结局 ——」「—— 通关后生成 ——」是占位符不是码（H5 的复制按钮也按这个前缀判）
+    // 「—— 未达结局 ——」「—— 打完一局就有 ——」是占位符不是码（H5 的复制按钮也按这个前缀判）
     if (t && t.indexOf('——') !== 0) return t;
   }
   // 两处都没码 ≠ 玩家没打过：`#myCode` 只在**开过榜面板**时才写（`main.js` 写码那段的触发条件），
@@ -1963,12 +1963,18 @@ function paintBoardScreen(ctx, w, h) {
   // 标签照 H5 那份改口（「我的挑战码」/「最近一局」）：写死一句会在「最近一局是败局」时说谎，
   // 而那句话的判据在 main.js（`myCodeLabel`）里——这里只转述，不另判一遍。
   const codeTxt = String(textOf('myCode') || '').trim();
-  const hasCode = !!codeTxt && codeTxt.indexOf('——') !== 0;
+  // 「——」开头的是 H5 那句占位（`main.js` 写「—— 打完一局就有 ——」），不是码。
+  const codeIsPlaceholder = !!codeTxt && codeTxt.indexOf('——') === 0;
+  const hasCode = !!codeTxt && !codeIsPlaceholder;
   const codeLabel = hasCode ? (String(textOf('myCodeLabel') || '').trim() || '我的码') : '';
+  // 页脚预算（2026-12-13 10:1x）：无码时不再整块让给列表 —— 空态也要占一行，否则玩家不知道
+  // 这屏有「码」这回事（待办 9149）。68 是「一行 10.5px 字 + 与关闭键的呼吸」实拍量出来的：
+  // 320×480 那档再多吃 10px，好友榜带就会把第三行切成半行（首版 90 就是这么踩的）。
+  const footH = hasCode ? 100 : 72;
 
   const rowH = 26;
   // 行数预算也要让出页脚那 40px：不让的话第 10 行会压到「我的码」那两行字上（320×480 满榜实测）
-  const maxRows = Math.max(0, Math.floor((bottom - (hasCode ? 100 : 60) - y) / rowH));
+  const maxRows = Math.max(0, Math.floor((bottom - footH - y) / rowH));
   for (const r of rows.slice(0, maxRows)) {
     if (r.mine) { ctx.fillStyle = 'rgba(232,196,106,0.08)'; ctx.fillRect(bx + 12, y - 14, bw - 24, rowH - 2); }
     ctx.font = '11px sans-serif';
@@ -2014,7 +2020,7 @@ function paintBoardScreen(ctx, w, h) {
   // 页脚两行：第一行标签 + 「复制」，第二行整串码单独铺满内宽（9.5px）。挤在标签右边只剩 25 字，
   // 手抄就断了；50 余字的码在 430 档两行版正好装得下，320 档收尾最多吃一个「…」。
   const codeBandTop = bottom - 92;
-  const ah = Math.min(300, (hasCode ? bottom - 100 : bottom - 58) - y);
+  const ah = Math.min(300, bottom - footH - y);
   if (ah > 80) {
     ctx.fillStyle = 'rgba(255,255,255,0.03)';
     _roundRect(ctx, bx + 12, y, bw - 24, ah, 10); ctx.fill();
@@ -2055,6 +2061,25 @@ function paintBoardScreen(ctx, w, h) {
     ctx.fillText(t, bx + 14, codeBandTop + 34);
     // 热区给按钮外扩 2px（11px 字的按钮用指尖点容易差一格）
     _ovHitboxes.push({ id: 'boardCopyCode', copyCode: 1, x: cxb - 2, y: cyb - 2, w: cwBtn + 4, h: chb + 4 });
+  } else {
+    // 无码（第一局还没打完）：页脚画一行交代，别整块消失——H5 那边一直有这一行
+    // （`.code-row` 里 `#myCode` 的占位「—— 打完一局就有 ——」），画布版此前只在有码时才画，
+    // 于是这一屏对「码」这件事一个字都不说（待办 9149）。字不在这里写第二份：读 `#myCode` 的
+    // 现成占位，读不到就退成与 `index.html` 初值同一个「——」（判据仍只有 main.js 一份）。
+    // 基线比有码那版低一行（`bottom-58`＝原来好友榜带的下沿）：那 8px 原本就是空着的呼吸。
+    const hint = codeTxt || '——';
+    ctx.font = '10.5px sans-serif';
+    ctx.textAlign = 'left';
+    // 用与「我的码」标签同一个灰（#8b93a5）：#6b7180 在 10.5px 上只有 3.8:1，
+    // 而这行是这一屏唯一一句「这里有码」的话，暗过列表的辅助字就本末倒置了。
+    ctx.fillStyle = '#8b93a5';
+    let ht = hint;
+    const hRoom = bw - 28;
+    if (ctx.measureText(ht).width > hRoom) {
+      while (ht.length > 4 && ctx.measureText(ht).width > hRoom - 8) ht = ht.slice(0, -1);
+      ht += '…';
+    }
+    ctx.fillText(ht, bx + 14, bottom - 57);
   }
 
   const cw = Math.min(220, bw - 60);

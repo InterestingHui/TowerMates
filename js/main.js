@@ -2883,7 +2883,7 @@
   // 「我这串码取哪一局」的唯一判据（2026-12-12 12:0x 加练 社交）：
   // 名录里最好的那局优先（名录只收走到塔顶的局，榜按它排），没有就退到**最近一局**。
   // 病根：11-29 给死亡页开了码（「我死在第 N 层」是最想发出去的一句），但那一屏的码是**一次性的**——
-  // 玩家没当场复制、点「重来」回到榜上，`我的挑战码` 仍是「—— 通关后生成 ——」，复制按钮还会说
+  // 玩家没当场复制、点「重来」回到榜上，`我的挑战码` 还是那句占位（「—— …」），复制按钮还会说
   // 「先打完一局才有码」。他手里明明有过一串码，只是被屏幕带走了。`towermates_lastrun` 本来就存着
   // 最近一局（胜败都存、逐字段与 decodeChallenge 同形），把它接上来即可，不新增任何存货字段。
   function myCodeRun() {
@@ -3059,7 +3059,7 @@
       selfEl.hidden = !selfLine;
     }
     const codeEl = $('myCode');
-    codeEl.textContent = codeRun ? encodeChallenge(codeRun) : '—— 通关后生成 ——';
+    codeEl.textContent = codeRun ? encodeChallenge(codeRun) : '—— 打完一局就有 ——';
     // 标签跟着码的来源改口：写「我的挑战码」而底下是倒在半路那一局，玩家会以为这串码代表最好成绩
     const codeLabel = $('myCodeLabel');
     if (codeLabel) {
@@ -6755,7 +6755,7 @@
     function copyText(selEl, text, okMsg, btn) {
       const t = text || '';
       if (!t) { warn('这个码还没生成，先打完一局'); flashBtn(btn, '还没码'); return; }
-      // 「—— 通关后生成 ——」是占位符，不是码：真复制出去只会发一条读不出来的链接
+      // 「—— 打完一局就有 ——」是占位符，不是码：真复制出去只会发一条读不出来的链接
       if (t.indexOf('——') === 0) { warn('先打完一局才有挑战码'); flashBtn(btn, '还没码'); return; }
       const ok = () => {
         log(okMsg, 'good');
@@ -6783,7 +6783,7 @@
     // 榜单面板与结算页共用这一条出口——两处的差别只是「从哪个元素读码」。
     function copyLinkOf(codeEl, btn) {
       const raw = (codeEl.textContent || '').trim();
-      // 「—— 通关后生成 ——」/「—— 未达结局 ——」都是占位符：不拦的话会拼出一条 rival=—— 的链接发出去
+      // 「—— 打完一局就有 ——」/「—— 未达结局 ——」都是占位符：不拦的话会拼出一条 rival=—— 的链接发出去
       if (raw.indexOf('——') === 0) { warn('先打完一局才有挑战链接'); flashBtn(btn, '还没码'); return; }
       // APK（capacitor 的 androidScheme）里 `location.href` 是 `https://localhost/`：拼出来的
       // 链接只有自己手机能开、还缺 sharecode（网关 403）——发出去等于给对方一串打不开的地址。

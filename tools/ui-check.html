@@ -204,8 +204,8 @@ async function run() {
       await new Promise(function (r) { setTimeout(r, 20); });
       out.rivalCodeCopied = copied === code;
       out.rivalCodeBtnDone = codeBtn.textContent.indexOf('已复制') >= 0;
-      // 还没通关时点它：占位符「—— 通关后生成 ——」不该被拼成一条垃圾链接发出去
-      myCodeEl.textContent = '—— 通关后生成 ——';
+      // 还没通关时点它：占位符「—— 打完一局就有 ——」不该被拼成一条垃圾链接发出去
+      myCodeEl.textContent = '—— 打完一局就有 ——';
       copied = null;
       linkBtn.click();
       await new Promise(function (r) { setTimeout(r, 20); });
@@ -216,7 +216,7 @@ async function run() {
       out.rivalNoCodeBtn = linkBtn.textContent.indexOf('还没码') >= 0;
       // 败局码不该只活一屏（2026-12-12 12:0x 加练 社交）：
       // 11-29 给死亡页开了码，但「我的挑战码」只读名录，而名录只收走到塔顶的局 ⇒
-      // 玩家没当场复制、点「重来」回到榜上，那一格仍是「—— 通关后生成 ——」，
+      // 玩家没当场复制、点「重来」回到榜上，那一格仍是「—— 打完一局就有 ——」，
       // 复制按钮还说「先打完一局才有码」——他手里明明有过一串码，被屏幕带走了。
       // 这一段造「名录空 + 最近一局是败局」，看榜上给的是不是那一串、标签有没有改口。
       var codeLabelEl = d.getElementById('myCodeLabel');

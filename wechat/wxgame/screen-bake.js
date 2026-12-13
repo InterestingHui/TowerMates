@@ -624,7 +624,7 @@ module.exports = {
     "h": 15,
     "tag": "SPAN",
     "cls": "code-val",
-    "text": "—— 通关后生成 ——"
+    "text": "—— 打完一局就有 ——"
    },
    {
     "id": "btnCopyCode",

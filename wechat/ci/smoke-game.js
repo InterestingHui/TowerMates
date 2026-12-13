@@ -8,6 +8,9 @@ const path = require('path');
 const SHIELD = {
   __mem: new Map(),
   __share: null,
+  // 画到屏上的字（2026-12-13）：代理 ctx 把所有绘制都吞掉了 ⇒ 「有没有画这句」无从断言。
+  // 只记 fillText 的文本，够做「空态有没有交代」这一类检查，不记坐标（改布局不该让它假红）。
+  __texts: [],
   createCanvas() {
     return {
       width: 100, height: 100, style: {},
@@ -62,6 +65,8 @@ const chain = new Proxy(function () {}, {
   get: (t, p) => {
     if (typeof p === 'symbol') return undefined;
     if (p === 'measureText') return () => ({ width: 8 });
+    // 记字不记位置：判据是「这句有没有上屏」，布局怎么排不该让它红。
+    if (p === 'fillText') return (s) => { SHIELD.__texts.push(String(s)); return chain; };
     return chain;
   },
   set: () => true,
@@ -206,6 +211,24 @@ function shareCheck() {
     if (tm.openBoard && doc().getElementById('boardOverlay')) {
       doc().getElementById('boardOverlay').classList.remove('show');
     }
+  }
+  // ⑧ 无码时的页脚空态（2026-12-13 10:1x，待办 9149）：页脚此前整块不画 ⇒ 第一局还没打完的人
+  // 打开榜，这一屏对「码」一个字都不说（H5 那边一直有那行占位）。判据走屏幕：清掉最近一局、重开榜，
+  // 画出来的字里得有一句以「——」开头的占位。不钉措辞（措辞在 main.js，改口不该让它红）。
+  if (tm && typeof tm.openBoard === 'function') {
+    SHIELD.__mem.delete('tm_towermates_lastrun');
+    const codeEl2 = doc().getElementById('myCode');
+    SHIELD.__texts.length = 0;
+    tm.openBoard();
+    tap(4, 4);   // 空点重画浮层（与 ⑦ 同一条路）
+    const placeholder = String((codeEl2 || {}).textContent || '').trim();
+    const drawnLines = SHIELD.__texts.map((s) => String(s).trim());
+    if (placeholder.indexOf('——') !== 0) {
+      bad.push('无码时 #myCode 不是占位句（' + placeholder + '）——空态判据没得读');
+    } else if (drawnLines.indexOf(placeholder) < 0 && !drawnLines.some((s) => s.indexOf('——') === 0)) {
+      bad.push('无码时页脚整块不画（空态没交代）');
+    }
+    if (doc().getElementById('boardOverlay')) doc().getElementById('boardOverlay').classList.remove('show');
   }
   SHIELD.__mem.delete('tm_towermates_lastrun');
   return bad;
