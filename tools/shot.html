@@ -1454,6 +1454,22 @@
         T.refreshHud();
         T.openEvent('herbalist');
         await wait(600);
+      } else if (scene === 'eventchain') {
+        // 2026-12-14 08:0x：三段链第二段「刻了一半的名字」——**3 个选项 + 40 字正文**，
+        // 是 320 档最挤的一块路遇面板（此前 `event`/`eventdeep` 都是 2–3 选项但正文只 30 字）。
+        // 待办「320 档要不要滚动才读得完第三个选项」靠这一屏量，不再靠推。
+        await startRun();
+        await wait(200);
+        const _vc4 = d.querySelector('#vowCards .vow-card[data-vow="none"]');
+        if (_vc4) _vc4.click();
+        await wait(260);
+        const dlC = d.getElementById('dialogOverlay');
+        for (let i = 0; i < 8; i++) { dlC.dispatchEvent(new MouseEvent('click', { bubbles: true })); await wait(50); }
+        const sC = E.state();
+        sC.x = 4; sC.y = 4; sC.gold = 120;
+        T.refreshHud();
+        T.openEvent('halfname');
+        await wait(600);
       } else if (scene === 'vow') {
         await startRun();
         await wait(600);

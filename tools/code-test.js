@@ -7723,6 +7723,30 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
     'sim 也读同一张表（否则模拟走的路遇是「玩家遇不到的那条」，读数与实战不同源）');
 }
 
+// ---------- 名墙闭合集：只有六个签名位（2026-12-14 08:0x 叙事体检）----------
+// 名墙从左到右＝第 1~5 位（守炉的/抄名的/打铁的/看钟的/刻碑的）+ 精灵空着的第六位
+// ＝真结局「第六个名字」；「第七位勇者」属于**勇士编号**那一套（1–99），`story.js` 顶部写着「两套别混」。
+// 本轮抓到的正是这两套被混成一句：c 档路遇面板原标题叫「第七个名字」——一个名墙上不存在的签名位。
+// 钉两条：①玩家可见文案里任何「第 N 个名字」的 N ≤ 6 ②路遇面板标题两两不同（同标题/同画面＝玩家读成同一件事）
+{
+  const files = ['js/story.js', 'js/data.js', 'js/view.js', 'js/main.js'];
+  const CN = { 一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9, 十: 10 };
+  const bad = [];
+  files.forEach((f) => {
+    const src = stripComments(readSrc(f));
+    const re = /第\s*([0-9]+|[一二三四五六七八九十])\s*个名字/g;
+    let m;
+    while ((m = re.exec(src))) {
+      const n = /^[0-9]+$/.test(m[1]) ? Number(m[1]) : CN[m[1]];
+      if (!(n >= 1 && n <= 6)) bad.push(`${f}: ${m[0]}`);
+    }
+  });
+  ok(bad.length === 0, `「第 N 个名字」只许落在名墙的六个签名位里（${bad.join('、') || '全部 ≤ 6'}）`);
+  const titles = GD.events.map((e) => e.name);
+  const dup = titles.filter((t, i) => titles.indexOf(t) !== i);
+  ok(dup.length === 0, `路遇面板标题两两不同（${dup.join('、') || `${titles.length} 条唯一`}）`);
+}
+
 // ---------- 提示条：微信里所有 warn 静默（2026-12-13 22:0x 自检 · 六面之「错误处理」）----------
 // H5 的 `#warnPill` 是 DOM + CSS（fixed 顶端、暗红圆角条、最多三行）。画布端此前**一份字都没读它**
 // （`textOf` 名单里没有 warnPill；探针实测画一帧的 fillText 里一条都没有）⇒ 「金币不够」
