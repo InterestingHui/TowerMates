@@ -47,6 +47,7 @@
 ═══ 并行占用表（多会话必读 · 见手册【多会话并行协议】）═══
 | 会话 | 认领事项 | 时间 | 涉及文件 |
 |---|---|---|---|
+| 自动@03:00 | [已收·全力·单轮 ~32 分钟·**两端已发**（APK 1.1.16 `72661bff` / 小游戏 **0.5.129** UPLOAD_OK + PREVIEW_OK）] 加练 **社交**：**榜面板「距第 N 名差 X 层」**——原来 `#boardSelf` 只写「比上一局深/浅 N 层」（和自己比），知道名次却不知道离上一名多远。`View.boardModel` 新增 `gapLine` 纯函数（落后→`距第 N 名差 X 层`／同层→`与第 N 名同在第 X 层`／榜首→`目前排第一`／旧世界·无我·0 层→`''`），H5 `#boardSelf` 拼两段（selfCompare · gapLine），画布 `paintBoardScreen` 改 `wrapBalanced` 折两行（单用 wrapText 时 320 档把「层」孤零零挤到第二行）。闸门：`code-test` 2040（6 条 gapLine 钉 + 2 条 nameOf 钉）/ `check` ✓ / `probe-one board` 390 与 320 全 in / `smoke-game` 新第 ⑰ 段「榜下差距: OK」两档全绿。顺修 `Challenge.nameOf()` 按码点截 8 字（emoji 代理对不再被劈开，浏览器端 encodeURIComponent 不再抛 URIError）；顺核销 2 条过期待办（画布「更多货」1850fc78 / 18 层入场文案 6358bb39——`git log -S` 取证 + 实测 46 层 tips 两两不同）。`regress` 未跑（只动榜一行 + 纯函数，`probe-one board` 代证） | 03:2x | js/{view,main,challenge}.js、index.html、wechat/wxgame/{src/main-entry.js,src/_gen-ver.js,bundle.js,version.json}、wechat/ci/{smoke-game.js,preview-qr.png}、tools/{code-test.js,shot.html,wxgame-shot.html,_item-luma-probe.html}、version.json、publish/{index.html,version.json,js/{challenge,main,view,render}.js}、android/app/build.gradle、PROGRESS.md（**未碰** css/style.css、publish/css/style.css、tools/first-kill-profile.js、.workbuddy/memory/MEMORY.md、.workbuddy/applications.yaml ＝他会话未提交，静止、零交集；`publish/assets/cg/intro1.miora` 未跟踪未 add） |
 | 自动@02:0x | [已收·谨慎·单轮 ~10 分钟·**零运行时改动、零部署**] 加练 **美术 焦点B（可读性）**：待办「📕/📖 在无名塔暗光下对比度偏低」复量**不成立**——建像素量具 `tools/_item-luma-probe.html`（读画布 `getImageData`，问「这一格 vs 旁边空地」的明度差），四件实测：盾谱·后半（进度 32，全图唯一在暗塔的书）整格 **3.66:1** / 金边 **8.64:1**；半部盾谱（进度 1）1.83:1 / 3.98:1；断剑（进度 10）1.90:1 / 4.43:1；红药水（锈塔 1 层亮底）**1.11:1** / 高光 3.06:1 ⇒ 暗塔那两本靠金边认得出、不用改图；亮底药水只靠色相（红绿弱者读成一块褐）⇒ 新记低待办 1 条。量出的判据写进 `drawBook` 注释（零运行时、将来复量入口）。变体 **3 收敛**：待办 165→**164**，核销 9493（证据是 12-12 的旧截图 ＋ 12-04 起书已改矢量），另两条复核仍成立（`c` 魂晶在地图里 0 次＝真孤儿砖；986 三组死 CSS 仍零引用，但 `css/style.css` 被他会话占用 ⇒ 不碰、留条件）。`check` ✓ | 02:2x | js/render.js（仅注释）、tools/_item-luma-probe.html、PROGRESS.md、.workbuddy/memory/automations/**（**未碰** css/style.css、publish/css/style.css、tools/first-kill-profile.js、.workbuddy/memory/MEMORY.md、.workbuddy/applications.yaml ＝他会话未提交、静止、零交集） |
 | 自动@01:00 | [已收·全力·单轮 ~55 分钟·**两端已发**（APK 1.1.15 `a7cea88263` / 小游戏 **0.5.128** UPLOAD_OK + PREVIEW_OK）] **变体 4 自检（六面审计）**抓到「战意的减伤百分比散在七句玩家可见的话里」：`zealNext` 自己写 `cut: 36/16`，HUD 两条 tooltip / 塔顶的账两处 / 结算摘要「决战减伤 36%」/ 图鉴「拿 S」一行 / 过手之环卡面各写一遍 ⇒ 调一次乘区七句一起说谎，闸门一个字都管不到。引擎立 `ZEAL_NEED`/`ZEAL_MUL`/`zealCut`/`zealFullCut` 单源，界面全改现算，缺读数宁可不挂那句（撤掉 `: 40` 兜底默认值）；`code-test` 2023→**2032** 七钉三刀变异各验红。**闸门自己撒过的谎**：`ui-check` 的夹具手写 `fx:{zealFull:()=>33}`、压根没给减伤读数 ⇒ 那句话从来没人量过，修成从 `w.Engine` 现取。全量 `regress` 79 张 + 质量闸门全绿 | 01:5x | js/{engine,main,view}.js、tools/{code-test.js,ui-check.html}、index.html、version.json、publish/**、wechat/wxgame/{version.json,bundle.js,src/_gen-ver.js}、wechat/ci/preview-qr.png、android/app/build.gradle、dist/towermates-1.1.15-a7cea88263.apk、PROGRESS.md（**未碰** css/style.css、publish/css/style.css、tools/first-kill-profile.js、.workbuddy/memory/MEMORY.md＝他会话未提交，静止 3h+ 零交集） |
 | 自动@00:0x | [已收·全力·单轮 ~18 分钟·**两端已发**（APK 1.1.14 `5ec77e34` / 小游戏 **0.5.127** UPLOAD_OK + PREVIEW_OK）] **断剑的两个落点**：砖在灰塔 第 5 层（进度 10，`D.relics.edge.from` 由地图现算），川倒在无名塔 第 5 层（进度 31，`shadowRivals`）——原句「剑断在无名塔 第 5 层，人就是倒在这儿」把两处钉成一处，玩家站在灰塔第 5 层时 HUD / 图鉴来路 / 小传三方对不上。不搬砖（+2 攻是前段成长物），改「剑怎么到了灰塔」：掌柜从上面带下来（他原话「帮后来的人多活一层，算我还他的」）。五处改口 + 两处旧抄件注释；`code-test` 2021→**2023** 新增两条**条件契约**钉（砖真在他倒下那层就不要求「带下来」），两刀变异各验红；`engine-test` 四条 `SWORD_FLOOR` 钉一条没动。`regress` 79 张 + 质量闸门全绿 | 00:2x | js/{story.js,main.js(注释)}、tools/{code-test.js,apk-sync-check.js}、android/app/build.gradle、index.html、version.json、publish/**、wechat/wxgame/{version.json,bundle.js}、wechat/ci/preview-qr.png、dist/towermates-1.1.14-5ec77e34.apk、PROGRESS.md（**未碰** css/style.css、publish/css/style.css、tools/first-kill-profile.js、.workbuddy/memory/MEMORY.md＝他会话未提交，静止 3h+ 零交集） |
@@ -464,7 +465,7 @@
 
 ### 12-14 04:0x 自动轮（全力 · 加练 叙事 · 钟塔入场卡重写）新增 2 条
 
-- [ ] **中 · 还有 18 层在跟别层共用同一句入场文案（灰塔 6–11 / 无名塔 27–39）**（2026-12-14 04:0x · 中 · 叙事/可读性）
+- [x] **（2026-12-14 05:11 已落地 `6358bb39`；2026-12-15 03:0x 取证核销：实测 46 层 tips 两两不同）中 · 还有 18 层在跟别层共用同一句入场文案（灰塔 6–11 / 无名塔 27–39）**（2026-12-14 04:0x · 中 · 叙事/可读性）
   ｜复现：`node -e "global.window={};require('./js/data.js');const D=window.GAME_DATA;const m=new Map();D.floors.forEach((f,i)=>{const t=f.tip;m.set(t,(m.get(t)||[]).concat(i+1))});for(const [t,a] of m) if(a.length>1) console.log('x'+a.length, a.join(','))"`。
   ｜影响：46 层只剩 26 条文案——灰塔 6/7、8/9、10/11 各念两遍，无名塔 27/29/30/31 念四遍、32–36 念**五遍**、37–39 念三遍；同一座塔连续楼层连读同一段（与 12-13 21:0x 修的 41–45、12-14 04:0x 修的钟塔同族）。
   ｜改法：照本轮做法——先逐层拉地图事实（怪种/数量/药/秤/门/宝石/行李），每句只讲这层真有的事；`code-test` 里照 `seg3` 那段复制一份（`floors.slice(5,11)` / `slice(26,39)`），把「文案里的数 == 地图上的数」逐层对账，并加一条**全图 46 层两两不同**的总钉（等这 18 层全改完再上，否则先按塔分段钉）。
@@ -508,9 +509,10 @@
 
 ### 12-13 13:0x 自动轮（全力 · 变体4 自检 + 加练 社交）新增 2 条
 
-- [ ] **低 · 榜面板没有「距上一位差 N 层」**（2026-12-13 13:0x 加练 社交 · 低 · 社交）
+- [x] **（2026-12-15 03:0x 已落地 · APK 1.1.16 / 小游戏 0.5.129）低 · 榜面板没有「距上一位差 N 层」**（2026-12-13 13:0x 加练 社交 · 低 · 社交）
   ｜复现：打开塔友榜看自己那一行 ｜影响：知道名次、不知道离下一个人还有多远 ｜优先级：低
   ｜改法：`View.selfCompare`（和自己比）的横版兄弟；H5 加一行 DOM，小游戏画布按 `footH` 再让 18px，**要单开一轮量 320**。
+  ｜**落地**：`View.boardModel().gapLine` 纯函数（落后/同层/榜首/旧世界/无我/0 层 六路），H5 拼进 `#boardSelf` 第二段，画布 `wrapBalanced` 两行；320×568 与 390 实拍 + `probe-one board` 两档全 in + `smoke-game` 第 ⑰ 段。
 - [ ] **低 · 盾账一行在 320 档只剩 ~10px 余量，别再往里加档**（2026-12-13 13:0x 自检 · 低 · 界面）
   ｜复现：`#bsShield` 盒宽 283px、单行 15px；四档链（守誓之盾+难度+格挡）已占满 ｜影响：加第五段就折行、面板长高
   ｜改法：真要加（比如「战意」）先把链改成「首尾两段 + 中间折叠」，别硬塞。
@@ -535,7 +537,7 @@
 
 ### 12-13 11:0x 自动轮（全力 · 加练 游戏性焦点C 决策质量）新增 3 条
 
-- [ ] **低 · 画布版「更多货」折叠按钮从来不画**（2026-12-13 11:0x 加练 游戏性焦点C · 低 · 三端一致性）
+- [x] **（2026-12-13 14:24 已落地 `1850fc78`；2026-12-15 03:0x 取证核销）低 · 画布版「更多货」折叠按钮从来不画**（2026-12-13 11:0x 加练 游戏性焦点C · 低 · 三端一致性）
   ｜复现：主塔第 3 层（本塔第一台秤、货单 6 件 > 首屏 5 行）踩上 `M` 开秤 → H5/APK 底部有「更多货 · N 件 ▾」，微信里没有；折叠进去的那件（`rkey`，已学格挡时还有盾谱）既看不见也点不开。
   ｜影响：体验（红钥匙在 `main:4/10/15/18/19/20` 每摊都有 ⇒ 不阻断上楼，但「这层有货却没入口」是死路感）。
   ｜改法：`paintShopBaked` 里把 `#shopMore` 画成一行，热区用现成的 `dynId: 'shopMore'`（路由会派发它的 click 把 `s.flags.shopExpanded` 打开），**别新造一套展开逻辑**。
@@ -2263,7 +2265,7 @@
 - [x] **贴码进来的人没有身份，榜上一排同名「挑战·朋友」（2026-11-27 19:3x 加练·社交 · 中）→ 2026-11-28 05:4x 收口**：挑战码（v5）里只有成绩没有名字，`saveRival` 一律写死 `name: '挑战·朋友'`；`View.personKey` 对无名行按 **code** 去重 ⇒ ①三位朋友各贴一次 = 三行同名，知道谁爬得高、不知道超过的是谁（E-11 的前提是「知道超过了谁」）；②同一位朋友换一局就多一行（新 code），名录上限 12，占位比有名字的行更快。
   **收口（v6 码 + 落款）**：`challenge.js` 升 **TM6**，第 12 段是落款（`nameOf` 洗过：去空白/去点号/去标签字符/截 8 字），v5 及更老的码照常能解（落款为空 → 退回「挑战·朋友」）；落款存 `Meta.name`（跨局、清档才归零），所有出码口（开榜 / 结算 / 分享链接）都从 `encodeChallenge` 一处注入，榜面板「我的挑战码」上方新增一行「落款」输入（无码时不摆这一行）。`View.personKey` 早就认名字不认码 ⇒ 带落款的朋友换一局自动折成一行、只占一个名录位。`rivalHint` / 贴码回执 / 落地回执三处称呼同步换成人名。
   | 复现：贴三条不同好友的码（或同一好友的两局码）→ 开榜 | 影响：体验（社交榜退化成「三个一样的名字」）／名录容量 | 优先级：中。
-- [ ] **`Challenge.nameOf()` 按 UTF-16 单元截 8 字，emoji 的代理对会被劈成半个（2026-11-28 08:2x 自检 第 4 面 · 低）**：`js/challenge.js:58` 的 `slice(0, 8)`，落款里混进 emoji 且正好跨第 8 个单元时，解出的是孤立代理项；浏览器端 `btoa(unescape(encodeURIComponent(str)))` 对孤立代理项抛 `URIError` ⇒ 贴码/复制那条路整条中断（Node 端不抛，只留 `\uFFFD`）。可达性：`#myName` 的 `maxlength="8"` 已挡住输入与粘贴路径，只剩手改 localStorage 或后续把落款改成非输入框来源时才可达，故记低。改法：`Array.from(str).slice(0, 8).join('')`（按码点截），并补一条「落款含 emoji 时 encode 不抛」的用例。
+- [x] **`Challenge.nameOf()` 按 UTF-16 单元截 8 字，emoji 的代理对会被劈成半个（2026-11-28 08:2x 自检 第 4 面 · 低）**（**2026-12-15 03:0x 已修**：`Array.from(s).slice(0,8).join('')` 按码点截；`code-test` 两条钉「emoji 截后不抛 encodeURIComponent + 编解码往返」）：`js/challenge.js:58` 的 `slice(0, 8)`，落款里混进 emoji 且正好跨第 8 个单元时，解出的是孤立代理项；浏览器端 `btoa(unescape(encodeURIComponent(str)))` 对孤立代理项抛 `URIError` ⇒ 贴码/复制那条路整条中断（Node 端不抛，只留 `\uFFFD`）。可达性：`#myName` 的 `maxlength="8"` 已挡住输入与粘贴路径，只剩手改 localStorage 或后续把落款改成非输入框来源时才可达，故记低。改法：`Array.from(str).slice(0, 8).join('')`（按码点截），并补一条「落款含 emoji 时 encode 不抛」的用例。
 - [x] **`achievements.js` 的 `JSON.parse` 失败仍是静默重置**（**12-01 05:5x 收口**，见本节顶部：原串备份到 `towermates_ach_v1_bad` + `loadFail()` 导出 + 首页一行灰字 + `badKept()` 判「真备成」；engine +9 / code +4，删备份即红）：`catch (e) {}` 之后 `unlocked = {}`，玩家攒的成就无声清零，且下一次 `unlock()` 会把空表覆盖回磁盘。
 - [ ] **榜单「勇者」列在 341–390 仍把「·川 / ·岩 / ·鸦」省略掉（2026-11-28 09:5x 加练·美术焦点B 实拍 · 低）**：名字列在这档只有 41–62px，七字的「第八位勇者·川」量到 75px ⇒ 统一收成「第八位勇者…」，那一个字恰好是三位影子勇者唯一的区别（「第几位」也能区分，所以不算错，但「·川」是他自己的标签）。本轮已把 8px 从结局/层让过来 + 允许脚注折行（脚注不再硬切），名字本身仍靠省略号。改法候选：≤380 档把「步」列也丢掉（320 档已经这么干，名字能到 68px）——但那会少掉一个真实排序维度，属产品口径，等真有窄屏反馈再定。｜复现：360 宽开榜看第 2–4 行 | 影响：体验（名字被截，区别只剩位次）｜优先级：低。
 - [x] **`VERDICT_NONE` 对「死过一次的人」说「你先走一局」（2026-11-27 19:3x 加练·社交 顺带 · 低 → 同轮第 2 段收口）**：`rivalVerdict` 的 none 支判据是 `mine` 为空，而 `mine` 只收走到塔顶的那局（`saveBoard` 全库只有一处调用，在胜利结算）⇒ 死在第 5 层的玩家打开榜读到「你先走一局，才知道谁走得更远」，而他刚走完一局。
@@ -12136,3 +12138,18 @@ P0/P1：`ui-test` 三条假红是本轮唯一的阻断级，已修完才提交�
 - 候选：红药水亮底 1.11:1（低·本轮新）/ 986 三组死 CSS（低·缺条件：等 css 提交）/ `Challenge.nameOf()` 按 UTF-16
   截 8 字会劈代理对（低·P2 攒深度轮）/ `c` 魂晶孤儿砖（低·需拍板）/ 集中挡假选择（中·需拍板）/ 血条 `peakHp` 与基石三成（待拍板）。
 - 本轮注释改动**不重打包**（行为零变化）：`js/render.js` 下一次实质改动会连同它一起进 APK 与小游戏包。
+
+## 12-15 03:0x 自动轮（**全力** · 单轮 ~32 分钟 · **两端已发** APK 1.1.16 `72661bff` / 小游戏 **0.5.129** · commit 见下）
+
+- 判定：`PROGRESS.md` 02:10（50 分钟）、`js/` 最新 01:07；他人未提交＝`css/style.css` / `publish/css/style.css`（两份逐字节一致，发版前 `cmp` 已核）/ `tools/first-kill-profile.js` / `.workbuddy/*`，静止 50 分钟且与本轮零交集 ⇒ 全力。
+- 轮次性质：**加练 社交 焦点A**（四向 美术→社交）；变体：无。
+- **主活：榜面板「距第 N 名差 X 层」**——`#boardSelf` 原只写「比上一局深/浅 N 层」（和自己比），玩家看得到名次、看不到离上一名还差几步。改法：
+  - `View.boardModel` 新增 `gapLine`（纯函数，六路）：落后→`距第 N 名差 X 层`／同层→`与第 N 名同在第 X 层`／榜首→`目前排第一`／旧世界行·未上榜·0 层→`''`；只报名次不报人名（那个人就在上一行，320 档省一行）。
+  - H5 `main.js` 把 `selfCompare` 与 `gapLine` 用 ` · ` 拼进同一行；画布 `paintBoardScreen` 把 `boardSelf` 从「量宽截断 + …」改成 `wrapBalanced` 折两行（单用 `wrapText` 时 320 档把「层」孤零零挤到第三行，实拍发现），行高 15、段后 +3。
+  - 闸门：`code-test` 2040（`gapLine` 6 钉 + `nameOf` 2 钉）；`tools/shot.html` 的 board 夹具补 `fs:46,w:2`（老夹具缺世界戳会被读成旧世界、`gapLine` 按设计返回 `''` ⇒ 假 MISS），`bself` 探针从写死字面量改成从真值现算；`wechat/ci/smoke-game.js` 新第 ⑰ 段 `boardSelfCheck()`（我 15 层 / 影子 28·29·31 / 朋友 30·20 ⇒ 第 6 名、第 5 名 20 层 ⇒「距第 5 名差 5 层」，同时验 H5 DOM 与画布文本）；`tools/wxgame-shot.html` 的 `board` 阶段先垫存档，390 与 320×568 两档实拍确认。
+- 顺修：`Challenge.nameOf()` 按**码点**截 8 字（`Array.from(s).slice(0,8).join('')`）——原 `slice(0,8)` 会把 emoji 代理对劈成半个孤立代理项，浏览器端 `btoa(unescape(encodeURIComponent(str)))` 抛 `URIError` 而整条贴码/复制路中断（Node 端不抛，所以老单测是绿的）；`code-test` 两条钉（`encodeURIComponent` 不抛 + 编解码往返）。
+- 核销 2 条过期待办 + 关闭 nameOf 待办：画布「更多货」按钮（`1850fc78` 12-13 14:24 已落地）；18 层共用入场文案（`6358bb39` 12-14 05:11 已落地，实测 46 层 tips 两两不同）。
+- 打磨（维度：界面排版 + 量具判据）：发现 2 处 / 修 2 处 / 留 0 —— ①320 档画布自比行「层」字孤行 → `wrapBalanced`（P1 排版）②`shot.html` 的 `bself` 探针写死「比上一局深 6 层」且夹具缺世界戳 → 改从真值现算并补戳（P1 量具，防假绿也防假红）。侧线：`tools/_item-luma-probe.html` 选格优先挑旁边有 `.` 空地的道具（原来取同层第一件，可能卡在墙龛/门后无法与地板对照）。
+- 发布：`sync-publish` build `72661bffeb` → APK **1.1.16**（versionCode 18→19，15,737,881 字节，`apk-sync-check` 量的是 apk 本体、两个版本同源 ✓）→ 小游戏 **0.5.129**（自测 18/18、冒烟 13 段含「榜下差距: OK」、UPLOAD_OK + PREVIEW_OK）。注：先跑了一次 `wxgame-ship` 时版本仍是 0.5.128（同号重传），补 bump 后 0.5.129 为当前版。
+- 自审八项：①回归＝`code-test 2040` / `check` ✓ / `probe-one board` 两档全 in / `smoke-game` 390 与 320 两档 13 段全 OK / 全量 `regress` 79 张 + 质量闸门全绿 ②边界＝`gapLine` 逐一过了未上榜 / 榜首 / 同层 / 上一名 0 层 / 旧世界（自己与上一名各判一次）③逻辑六问＝纯函数无定时器；`pf > mf` 与同层分支互补、差 0 不写成「差 0 层」；无共享引用被改 ④残留＝`_item-luma-probe.html` 改完即止；chrome / serve 进程已随 regress 收尾、复查零残留 ⑤代码质量＝`gapLine` 只在 `View.boardModel` 一处算，H5 与画布读同一个字段，无第二份实现 ⑥上轮改动复核＝02:0x 的 `drawBook` 注释与 01:0x 的 `zealCut` 单源本轮零触碰 ⑦文案与代码一致＝新句里的名次/层数都由 `myRank` / `people` 现取，smoke 夹具同口径 ⑧引导四问＝不涉及新玩法/新角色，榜下这行是数字补充不是新动词。
+- 下轮：加练 **游戏性**（四向 社交→游戏性）；变体最久＝**1 诊断**（12-14 18:00）/ 2 校准（15:0x）/ 3 收敛（19:00）；候选＝红药水亮底 1.11:1（低）/ 986 三组死 CSS（低·等 css）/ `tools/asset-audit.js` 并进 `check.js`（低）/ 血条 `peakHp` 与基石三成（待拍板）/ 集中挡假选择（待拍板）。

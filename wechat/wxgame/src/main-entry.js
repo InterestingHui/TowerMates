@@ -2026,19 +2026,24 @@ function paintBoardScreen(ctx, w, h) {
     y += 56;
   }
 
-  // 「和自己比」（2026-12-13）：H5 把这句挂在榜下面那行小字（`#boardSelf`）；画布没有 DOM 流，
-  // 只能读文本再自己量宽截断（320 档内宽 292px，最长一句「比上一局浅 6 层 · 上一局到第 32 层」20 字，
-  // 11px 下正好压线）。没有这句（第一局）就整行不画——与 H5 的 `hidden` 同一个判据来源。
+  // 「和自己比」/「距第 N 名差 X 层」（2026-12-13 上屏 / 2026-12-15 03:0x 接上第二段）：
+  // H5 把这句挂在榜下面那行小字（`#boardSelf`）；画布没有 DOM 流，读文本再自己排。
+  // 原先只画一行、超宽就截断——接上「距第 N 名差 X 层」后最长可到 ~40 字，单行截断会把
+  // 后半句（新加的那个靶子）切没；改成 `wrapText` 折行（最多 2 行，行高 15）。
+  // 没有这句（第一局且榜上没自己）就整行不画——与 H5 的 `hidden` 同一个判据来源。
   const selfTxt = textOf('boardSelf');
   if (selfTxt) {
     ctx.font = '11px sans-serif';
     ctx.fillStyle = '#e8c46a';
-    let st = selfTxt;
     const stMax = bw - 28;
-    while (ctx.measureText(st).width > stMax && st.length > 4) st = st.slice(0, -1);
-    if (st !== selfTxt) st = st.slice(0, -1) + '…';
-    ctx.fillText(st, bx + 14, y + 2);
-    y += 18;
+    // 折行用 `wrapBalanced`（同对白正文）：两行版里单用 `wrapText` 会把收尾的「层」孤零零
+    // 留在第二行（320 实拍），平衡一次把两行折匀。
+    const slines = wrapBalanced(ctx, selfTxt, stMax, 2);
+    for (const ln of slines) {
+      ctx.fillText(ln, bx + 14, y + 2);
+      y += 15;
+    }
+    y += 3;
   }
 
   // 页脚两行：第一行标签 + 「复制」，第二行整串码单独铺满内宽（9.5px）。挤在标签右边只剩 25 字，

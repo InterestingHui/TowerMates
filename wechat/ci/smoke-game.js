@@ -256,6 +256,35 @@ function shareCheck() {
   return bad;
 }
 
+// ---------- ⑰ 榜下「距第 N 名差 X 层」（2026-12-15 03:0x 加练 社交）----------
+// 画布版把 `#boardSelf` 折成最多 2 行画出来。判据走「有我真成绩」的场景：
+// 我自己 15 层、影子勇者 28/29/31、朋友 30/20 ⇒ 我第 6 名，第 5 名是 20 层 ⇒ 差 5 层。
+function boardSelfCheck() {
+  const bad = [];
+  const tm = globalThis.window && globalThis.window.__tm;
+  if (!tm || typeof tm.openBoard !== 'function') return ['__tm.openBoard 没导出'];
+  const D0 = doc();
+  const wNow = globalThis.window.Challenge.WORLD;
+  const mk = (name, floor, extra) => Object.assign({ name, floor, level: 18, steps: 500, time: 400, ending: 'plain', fs: 46, w: wNow }, extra || {});
+  SHIELD.__mem.set('tm_towermates_board', JSON.stringify([mk('你', 15, { steps: 800, time: 600 })]));
+  SHIELD.__mem.set('tm_towermates_rivals', JSON.stringify([mk('甲', 30), mk('乙', 20)]));
+  SHIELD.__mem.set('tm_towermates_lastrun', JSON.stringify(mk('你', 20, { steps: 480, time: 700 })));
+  SHIELD.__mem.set('tm_towermates_prevrun', JSON.stringify(mk('你', 14, { steps: 520, time: 900 })));
+  SHIELD.__texts.length = 0;
+  tm.openBoard();
+  tap(4, 4);
+  const selfDom = String((D0.getElementById('boardSelf') || {}).textContent || '').trim();
+  if (selfDom.indexOf('比上一局深 6 层') < 0) bad.push('榜下没写出「比自己」那段（' + selfDom + '）');
+  if (selfDom.indexOf('距第 5 名差 5 层') < 0) bad.push('榜下没写出「距第 5 名差 5 层」（' + selfDom + '）');
+  const drawn = SHIELD.__texts.map((s) => String(s).trim());
+  if (!drawn.some((s) => s.indexOf('距第 5 名差 5 层') >= 0)) bad.push('画布没把这句画出来（H5 有、微信没有）');
+  ['tm_towermates_board', 'tm_towermates_rivals', 'tm_towermates_lastrun', 'tm_towermates_prevrun']
+    .forEach((k) => SHIELD.__mem.delete(k));
+  const ov = D0.getElementById('boardOverlay');
+  if (ov && ov.classList) ov.classList.remove('show');
+  return bad;
+}
+
 // ---------- ⑨ 货架（2026-12-13 14:0x P0 收口）----------
 // 12-13 04:1x 把货架行从 innerHTML 字符串改成真节点后，画布端的正则读到的是空串 ⇒
 // 微信里每台秤只剩标题、让价和「这一层没有货」，连买都点不动（买货热区取不到 data-id）。
@@ -643,11 +672,13 @@ setTimeout(() => {
         const guideBad = guideCheck();
         const stackBad = stackCheck();
         const shareBad = shareCheck();
+        const boardBad = boardSelfCheck();
         console.log('选塔页:', towerOk ? 'OK' : 'FAIL',
           '| 立誓页:', vowOk ? 'OK' : 'FAIL',
           '| 开局:', s ? 'OK floor=' + s.floor : 'FAIL',
           '| 货架:', shopBad.length ? 'FAIL ' + shopBad.join('；') : 'OK',
           '| 转发:', shareBad.length ? 'FAIL ' + shareBad.join('；') : 'OK',
+          '| 榜下差距:', boardBad.length ? 'FAIL ' + boardBad.join('；') : 'OK',
           '| 徽记:', pipBad.length ? 'FAIL ' + pipBad.join('；') : 'OK',
           '| 提示条:', warnBad.length ? 'FAIL ' + warnBad.join('；') : 'OK',
           '| 日志:', logBad.length ? 'FAIL ' + logBad.join('；') : 'OK',
@@ -655,7 +686,7 @@ setTimeout(() => {
           '| 成就卡:', toastBad.length ? 'FAIL ' + toastBad.join('；') : 'OK',
           '| 教学横幅:', guideBad.length ? 'FAIL ' + guideBad.join('；') : 'OK',
           '| 同屏挤压:', stackBad.length ? 'FAIL ' + stackBad.join('；') : 'OK');
-        process.exit(towerOk && vowOk && s && !shopBad.length && !shareBad.length && !pipBad.length && !warnBad.length && !logBad.length && !stuckBad.length && !toastBad.length && !guideBad.length && !stackBad.length ? 0 : 1);
+        process.exit(towerOk && vowOk && s && !shopBad.length && !shareBad.length && !boardBad.length && !pipBad.length && !warnBad.length && !logBad.length && !stuckBad.length && !toastBad.length && !guideBad.length && !stackBad.length ? 0 : 1);
       }, 600);
     }, 500);
   }, 600);

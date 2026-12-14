@@ -62,6 +62,24 @@
 
   // 塔友榜：标题页那颗按钮
   if (stage === 'board') {
+    // 2026-12-15 03:0x：垫一局真成绩 + 最近/上一局，让 `#boardSelf`（和自己比 + 距第 N 名差 X 层）
+    // 这一行真的上屏可拍。不垫时这一屏永远只拍到影子勇者三行、自比/差距行零证据。
+    try {
+      var sls = window.__DOMSHIM__ && window.__DOMSHIM__.window.localStorage;
+      var seed = function (k, v) {
+        var s = JSON.stringify(v);
+        // 量具里 main.js 的裸 `localStorage` 落在真 window 上，shim 那份走 wx.getStorageSync
+        // （mock 读 `wx:` 前缀）——两边都写，哪条路读都读得到。
+        try { window.localStorage.setItem(k, s); } catch (e) {}
+        try { window.localStorage.setItem('wx:tm_' + k, s); } catch (e) {}
+        try { if (sls) sls.setItem(k, s); } catch (e) {}
+      };
+      seed('towermates_board', [{ ending: 'true', floor: 13, level: 19, steps: 520, time: 905, seal: 'clear', goals: 13, vow: 'greed', margin: 'S', fs: 46, w: 2 }]);
+      seed('towermates_lastrun', { floor: 20, steps: 480, time: 700, level: 24, vow: 'none', seal: '', goals: 0, margin: '', daily: '', ending: '', w: 2 });
+      // prevrun 故意取浅的那一档（28 > 20）：自比那句会长成「比上一局浅 8 层 · 上一局到第 28 层」，
+      // 加上「距第 3 名差 15 层」正好逼出**两行折行**——单行截断的回归一改就能在这张图上看见。
+      seed('towermates_prevrun', { floor: 28, steps: 520, time: 900, level: 18, vow: 'none', seal: '', goals: 0, margin: '', daily: '', ending: '', w: 2 });
+    } catch (e) {}
     var bt = setInterval(function () {
       var b = hb('title').filter(function (x) { return x.id === 'btnBoard2'; })[0];
       if (b) { window.__wxTap(b.x + b.w / 2, b.y + b.h / 2); clearInterval(bt); }

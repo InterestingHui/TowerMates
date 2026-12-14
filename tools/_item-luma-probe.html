@@ -38,12 +38,20 @@ const QS = new URLSearchParams(location.search);
   const map = st.maps[st.floor];
   say('progress floor idx=' + st.floor + ' map ' + map.length + 'x' + map[0].length);
 
-  let found = null;
-  for (let y = 0; y < map.length && !found; y++) {
+  // 2026-12-15 03:0x：先挑「旁边有空格」的那一格——同层第一件若卡在墙龛/门后
+  // （地图上 0 个 '.' 邻居），就没法与空地对照，探针白跑（11 层第一瓶 p 就是这样）。
+  let found = null, firstHit = null;
+  for (let y = 0; y < map.length; y++) {
     for (let x = 0; x < map[y].length; x++) {
-      if (map[y][x] === want && ITEMS.indexOf(want) >= 0) { found = { x, y, ch: want }; break; }
+      if (map[y][x] !== want || ITEMS.indexOf(want) < 0) continue;
+      if (!firstHit) firstHit = { x, y, ch: want };
+      const open = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) =>
+        map[y + dy] && map[y + dy][x + dx] === '.');
+      if (open) { found = { x, y, ch: want }; break; }
     }
+    if (found) break;
   }
+  if (!found) found = firstHit;
   say('pick ' + JSON.stringify(found));
   if (!found) { say('NOTE 本层没有 ' + want); return; }
 

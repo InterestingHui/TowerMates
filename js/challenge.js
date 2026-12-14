@@ -67,8 +67,12 @@
   // 结局三字的取值：'t' 真结局 / 'p' 铁与霜（留下王冠）/ 'd' 没走到结局（死在任何一层，含塔顶）。
   // 落款只做「够不够用来区分人」的事：去空白、去点号（点号是段分隔符）、去标签字符、截 8 字。
   function nameOf(v) {
-    return String(v == null ? '' : v).replace(/\s+/g, ' ').trim()
-      .replace(/[<>&"'`]/g, '').replace(/\./g, '').slice(0, 8);
+    const s = String(v == null ? '' : v).replace(/\s+/g, ' ').trim()
+      .replace(/[<>&"'`]/g, '').replace(/\./g, '');
+    // 2026-12-15 03:0x：按**码点**截 8 字，不按 UTF-16 单元——`slice(0, 8)` 会把 emoji 的代理对
+    // 劈成半个孤立代理项。浏览器端 `btoa(unescape(encodeURIComponent(str)))` 对它抛 URIError
+    // ⇒ 整条复制/贴码路中断（Node 的 Buffer 不抛、只留 U+FFFD，所以两边表现不同）。
+    return Array.from(s).slice(0, 8).join('');
   }
   // 三态结局只认引擎吐出来的两种确定值：'true' / 'plain'。其余（null / undefined / 空串）
   // 一律是「这一局没走到结局」——死亡链路 `sum.ending` 就是 null。

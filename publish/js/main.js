@@ -3097,8 +3097,11 @@
     const selfEl = $('boardSelf');
     if (selfEl) {
       const selfLine = View.selfCompare(migrateRun(loadLastRun()[0]), migrateRun(loadPrevRun()[0]));
-      selfEl.textContent = selfLine;
-      selfEl.hidden = !selfLine;
+      // 2026-12-15 03:0x：这行现在装两件事——「和自己比」（上一局）与「距第 N 名差 X 层」
+      // （下一局的靶子，判据在 View.boardModel 的 gapLine）。两段都可能空，空就不出这一行。
+      const line = [selfLine, m.gapLine].filter(Boolean).join(' · ');
+      selfEl.textContent = line;
+      selfEl.hidden = !line;
     }
     const codeEl = $('myCode');
     codeEl.textContent = codeRun ? encodeChallenge(codeRun) : '—— 打完一局就有 ——';

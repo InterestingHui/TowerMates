@@ -1231,13 +1231,15 @@
         const s = E.state();
         try {
           localStorage.setItem('towermates_board', JSON.stringify([
-            { ending: 'true', floor: 13, level: 19, steps: 520, time: 905, seal: 'clear', goals: 13, vow: 'greed', margin: 'S' },
-            { ending: 'plain', floor: 11, level: 16, steps: 610, time: 1100, seal: 'name', goals: 8, vow: 'guard', margin: 'A' },
+            { ending: 'true', floor: 13, level: 19, steps: 520, time: 905, seal: 'clear', goals: 13, vow: 'greed', margin: 'S', fs: 46, w: 2 },
+            { ending: 'plain', floor: 11, level: 16, steps: 610, time: 1100, seal: 'name', goals: 8, vow: 'guard', margin: 'A', fs: 46, w: 2 },
           ]));
           // 「铁与霜」那一行必须真的出现在榜上才量得到（自己的两局会被 `personKey` 折成一行，
           // 留下的是更深那局＝真结局），所以借一条好友成绩摆上去（2026-12-02 19:5x）。
+          // 2026-12-15 03:0x：补 `fs:46 / w:2`（当前刻度与当前世界）——不带会被读成老刻度/旧世界，
+          // 那行的「距第 N 名差 X 层」就会按设计静默不出声，探针白白等一个不会来的句子。
           localStorage.setItem('towermates_rivals', JSON.stringify([
-            { name: '阿辽', floor: 46, level: 20, steps: 700, time: 1230, seal: 'clear', goals: 14, vow: 'none', margin: 'A', ending: 'plain', code: 'SHOTFIXTURE' },
+            { name: '阿辽', floor: 46, level: 20, steps: 700, time: 1230, seal: 'clear', goals: 14, vow: 'none', margin: 'A', ending: 'plain', code: 'SHOTFIXTURE', fs: 46, w: 2 },
           ]));
         } catch (e) {}
         // 「和自己比」那一行（2026-12-13）：最近一局 20 层、上一局 14 层 ⇒ 措辞必须是「深 6 层」。
@@ -1342,8 +1344,22 @@
             const seR = se ? se.getBoundingClientRect() : null;
             const clR2 = d.getElementById('boardClose').getBoundingClientRect();
             const fit2 = !!seR && seR.height > 0 && seR.bottom <= clR2.top + 1;
-            q2push('bself=' + ((st2 === '比上一局深 6 层' && vis && fit2) ? 'in'
-              : 'MISS|' + st2 + '|vis' + (vis ? 1 : 0) + '|fit' + (fit2 ? 1 : 0)));
+            // 2026-12-15 03:0x：这一行现在有两段——「和自己比」（20/14 ⇒ 深 6 层）与
+            // 「距第 N 名差 X 层」。后半句的期望值从**榜上现成的两行**算（我的行与上一行），
+            // 不抄字面层号：改 35 行夹具时它会跟着算。
+            const rowsB = Array.from(d.querySelectorAll('#boardList .bd-row'));
+            const mi = rowsB.findIndex((r) => r.classList.contains('mine'));
+            const flOf = (r) => Number((/(\d+)/.exec((r.querySelector('.bd-floor') || {}).textContent || '') || [])[1] || 0);
+            let gapWant = '';
+            if (mi === 0) gapWant = '目前排第一';
+            else if (mi > 0) {
+              const pf = flOf(rowsB[mi - 1]), mf = flOf(rowsB[mi]);
+              gapWant = pf > mf ? `距第 ${mi} 名差 ${pf - mf} 层` : `与第 ${mi} 名同在第 ${mf} 层`;
+            }
+            const selfOk = st2.indexOf('比上一局深 6 层') >= 0;
+            const gapOk = !!gapWant && st2.indexOf(gapWant) >= 0;
+            q2push('bself=' + ((selfOk && gapOk && vis && fit2) ? 'in'
+              : 'MISS|' + st2 + '|vis' + (vis ? 1 : 0) + '|fit' + (fit2 ? 1 : 0) + '|gap=' + gapWant));
           }
         }
       } else if (scene === 'codex') {

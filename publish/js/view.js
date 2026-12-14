@@ -320,6 +320,24 @@
     const offBoard = myRank > cap
       ? `你在第 ${myRank} 名（共 ${people.length} 人）——这一屏只画前十。`
       : '';
+    // 「距第 N 名差 X 层」（2026-12-15 03:0x 加练 社交）：名次只说「你在第几」，不说离上一个人
+    // 还差几步——榜的用处一半是「下一局追谁」。找的是**同一档、同一把尺子**上的前一名：
+    // people 已按档筛好、按人折叠、旧世界行排最后；两行世界戳不同就不比（旧版的数不在同一条
+    // 尺子上，榜下的 NOTE_WORLD 已说过不跟这一版比）。只说名次差、不带名字：那个人就在
+    // 上面一行（或「你在第 N 名」已说过），多一个名字只会让 320 档多折一行。
+    const gapLine = (() => {
+      if (myIdx < 0) return '';
+      const me = people[myIdx];
+      if (isStale(me)) return '';
+      const mf = me.floor || 0;
+      if (!(mf > 0)) return '';
+      if (myIdx === 0) return '目前排第一';
+      const prev = people[myIdx - 1];
+      if (isStale(prev)) return '';
+      const pf = prev.floor || 0;
+      if (!(pf > 0)) return '';
+      return pf > mf ? `距第 ${myRank - 1} 名差 ${pf - mf} 层` : `与第 ${myRank - 1} 名同在第 ${mf} 层`;
+    })();
     // 「今日」档只收今天这座塔的成绩：朋友昨天贴进来的今日一塔码会整行消失，而玩家拿不到
     // 「他走的是别的日子那座」这层信息——只会以为收下的挑战丢了（同 11-26「收下了、榜上没有」那类病）。
     // 所以数一下并指明去哪还能看到；只数贴码进来的挑战行，自己的历史成绩消失是「今日」本身的意思。
@@ -434,6 +452,7 @@
       note,
       legend,
       legendWho,
+      gapLine,
       empty: rows.length ? '' : (filter === 'daily' ? dailyEmpty(o.dayLabel || '') : emptyFor(filter)),
       rows: out,
       total: people.length,

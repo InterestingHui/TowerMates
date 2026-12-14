@@ -96,6 +96,19 @@ ok(C.decode(C.encode(Object.assign({}, sum, { name: 'a.b.c' }))).name === 'abc',
 ok(C.decode(C.encode(Object.assign({}, sum, { name: '<b>岩</b>' }))).name === 'b岩/b', '落款里的标签字符被剔除');
 ok(C.nameOf('一二三四五六七八九十') === '一二三四五六七八', '落款按 8 字截断（面板一行放得下）');
 ok(C.nameOf('  林  小满 ') === '林 小满', '落款连续空白收成一个空格、首尾去空');
+// 2026-12-15 03:0x：按**码点**截 8 字。旧实现 `slice(0, 8)` 按 UTF-16 单元截——
+// 第 8 个单元正好落在 emoji 的前半时，解出孤立代理项，浏览器端 encodeURIComponent 抛 URIError，
+// 复制码/贴码整条路中断（Node 的 Buffer 不抛，所以只有浏览器炸、单测容易假绿）。
+ok(C.nameOf('一二三四五六七😀八九') === '一二三四五六七😀',
+  `emoji 跨第 8 字时按整字截（实得「${C.nameOf('一二三四五六七😀八九')}」）`);
+{
+  const emoName = C.nameOf('一二三四五六七😀八九');
+  let encOk = true;
+  try { encodeURIComponent(emoName); } catch (e) { encOk = false; }
+  const emoCode = C.encode(Object.assign({}, sum, { name: emoName }));
+  ok(encOk && C.decode(emoCode).name === emoName,
+    '落款含 emoji：encodeURIComponent 不抛（btoa 路径的同一条路），编解码往返一致');
+}
 const longest = C.encode(Object.assign({}, sum, { name: '一二三四五六七八', daily: '2026-11-28' }));
 ok(longest.length <= 96, `最长落款 + 日签的码仍在 96 字符内（320 面板折三行放得下；实测 ${longest.length}）`);
 // v7 结局三态（2026-11-29 加练 社交）：死在塔顶的人被榜写成「铁与霜」——码里结局只有两位。
@@ -253,6 +266,49 @@ const notes = { '第二位勇者·鸦': '停在第 2 层' };
 const emptyAll = V.boardModel({ mine: [], rivals: [], shadows: [], filter: 'all', todayKey: '2026-11-16', vows: VOWS });
 ok(emptyAll.rows.length === 0 && emptyAll.empty === V.EMPTY_OTHER, '空榜给「这一档还没有人」，不是空白');
 ok(emptyAll.note === '' && emptyAll.total === 0, '空榜不出脚注');
+
+// 「距第 N 名差 X 层」（2026-12-15 03:0x 加练 社交）：名次只说你在第几，不说离前一名还差几步。
+// 判据四态：落后 / 同层 / 榜首 / 旧世界不比，外加「这一档里没有我」不出声。
+{
+  const mkRow = (name, floor, extra) => Object.assign(
+    { name, floor, level: 18, steps: 500, time: 400, ending: 'plain' }, extra || {});
+  const base = { filter: 'all', todayKey: '2026-12-15', vows: VOWS };
+  const g1 = V.boardModel(Object.assign({}, base, {
+    mine: [mkRow('你', 15, { mine: true, steps: 900, time: 700 })],
+    rivals: [mkRow('甲', 30), mkRow('乙', 20)],
+    shadows: [],
+  }));
+  ok(g1.gapLine === '距第 2 名差 5 层', `落后时报名次差（实得「${g1.gapLine}」）`);
+  // 同层：cmpBoard 同层比结局/余裕/用时——乙用时 400 比我的 700 快，所以乙在前
+  const g2 = V.boardModel(Object.assign({}, base, {
+    mine: [mkRow('你', 20, { mine: true, steps: 900, time: 700 })],
+    rivals: [mkRow('甲', 30), mkRow('乙', 20)],
+    shadows: [],
+  }));
+  ok(g2.gapLine === '与第 2 名同在第 20 层', `同层说「同一层」不报差 0 层（实得「${g2.gapLine}」）`);
+  const g3 = V.boardModel(Object.assign({}, base, {
+    mine: [mkRow('你', 46, { mine: true, ending: 'true' })],
+    rivals: [mkRow('甲', 30)],
+    shadows: [],
+  }));
+  ok(g3.gapLine === '目前排第一', `榜首说「目前排第一」（实得「${g3.gapLine}」）`);
+  const g4 = V.boardModel(Object.assign({}, base, {
+    mine: [mkRow('你', 15, { mine: true, w: 1 })],
+    rivals: [mkRow('甲', 30, { w: 2 }), mkRow('乙', 20, { w: 2 })],
+    shadows: [], world: 2,
+  }));
+  ok(g4.gapLine === '', '旧世界的自己不比层差（两个数不在同一条尺子上）');
+  const g5 = V.boardModel(Object.assign({}, base, {
+    mine: [], rivals: [mkRow('甲', 30)], shadows: [], filter: 'daily',
+  }));
+  ok(g5.gapLine === '', '这一档里没有我时不出声（不拿别的档的名次瞎比）');
+  const g6 = V.boardModel(Object.assign({}, base, {
+    mine: [mkRow('你', 0, { mine: true })],
+    rivals: [mkRow('甲', 30)],
+    shadows: [],
+  }));
+  ok(g6.gapLine === '', '0 层的自己不说「差 30 层」（还没走出去，没有可比的名次）');
+}
 
 // 世界戳的排法（2026-12-04 02:xx）：旧世界的行「收下但不进同一条尺子」——排在最后、带标记、
 // 榜下一句话说明。这三点必须同时成立：只排序不说明＝玩家以为那是垫底的人（他明明写着 46 层）。
