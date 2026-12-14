@@ -361,6 +361,8 @@
       }
     }
     bgKey = '';
+    // 换层 → 本层要用的位图档位/emoji 先取回来（draw 之后隔一拍做，别挤在换层那一帧）
+    setTimeout(() => { try { prewarmFloor(floorIndex); } catch (e) {} }, 0);
   }
 
   // ---------- 基元 ----------
@@ -867,6 +869,54 @@
     }
     // 失败也钉住 key：同一层不再重试（重试由换层/改尺寸触发）
     bgKey = key;
+  }
+
+  // ---------- 战前预热（2026-12-14 用户：「战斗中有没有也要加载很久的，都先预处理不行吗」）----------
+  // 实测懒加载点：棋盘只用 32/64 档，而战前面板头像 112px、升级卡/速查卡要 `big`(128) 档 ⇒
+  // **第一次放大那一刻**才 new Image + decode；怪/道具的 emoji 也是首次用到才在 Skia 里建字形。
+  // 这两笔都落在「开打 → 敌人 0 血」这一段里。入场后按本层地图现取，取过的档位由 MINION_BMP 记住。
+  const seenEmoji = new Set();
+  const EMOJI_WARM_PX = [22, 28, 34, 44, 56];
+  function prewarmFloor(fi) {
+    try {
+      const st = window.Engine && window.Engine.state && window.Engine.state();
+      const map = (st && st.maps && st.maps[fi]) || null;
+      if (!map) return 0;
+      const seen = new Set();
+      let n = 0;
+      for (const row of map) {
+        for (const ch of String(row)) {
+          if (ch === '#' || seen.has(ch)) continue;
+          seen.add(ch);
+          const m = window.GAME_DATA && window.GAME_DATA.monsters[ch];
+          if (m && !m.ghost && MINION_ART[ch]) {
+            loadMinionTier('big', !!m.deep, ch);
+            loadMinionTier('mid', !!m.deep, ch);
+            n++;
+            continue;
+          }
+          const it = window.GAME_DATA && window.GAME_DATA.items && window.GAME_DATA.items[ch];
+          if (it && it.emoji) seenEmoji.add(it.emoji);
+          if (m && m.emoji) seenEmoji.add(m.emoji);
+        }
+      }
+      // emoji 字形：一次性在离屏画布上按常用字号画一遍（同一字号第二次就命中缓存）
+      if (seenEmoji.size) {
+        const c = document.createElement('canvas');
+        c.width = c.height = 72;
+        const g = c.getContext('2d');
+        if (g) {
+          g.textAlign = 'center';
+          g.textBaseline = 'middle';
+          for (const px of EMOJI_WARM_PX) {
+            g.font = px + 'px ' + EMOJI_FONT;
+            let i = 0;
+            for (const em of seenEmoji) g.fillText(em, 36, 36 + (i++ % 2));
+          }
+        }
+      }
+      return n;
+    } catch (e) { return 0; }
   }
 
   // 天光光柱（左右羽化 + 纵向衰减）：预渲染一次，之后只调透明度
@@ -4827,7 +4877,7 @@
 
   window.Renderer = {
     onScare(fn) { scareCb = typeof fn === 'function' ? fn : null; },
-    init, layout, ensureLayout, draw, drawSafe, snapshot, warmText, paintIcon, paintHeroIcon,
+    init, layout, ensureLayout, draw, drawSafe, snapshot, warmText, prewarmFloor, paintIcon, paintHeroIcon,
     addFloat, levelUpFx, shake, fade, freeze, pulse, flashTile, ring, ringPx, burst, relicBeamFx,
     setAmbient, setTarget, setRoutePreview,
     // 量具用（2026-12-11）：换层后画面上还留着上一层路线点串那一类 bug，
