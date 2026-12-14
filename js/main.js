@@ -7160,7 +7160,11 @@
       const tag = $('buildTag');
       const src = (document.querySelector('script[src*="main.js"]') || {}).src || '';
       const m = src.match(/[?&]v=([a-z0-9]+)/);
-      if (tag) tag.textContent = 'build ' + (m ? m[1] : 'dev') + ' · 四塔 46 层';
+      if (tag) {
+        const worst = slowFrames.length ? slowFrames.slice().sort((a, b) => b.d - a.d)[0] : null;
+        tag.textContent = 'build ' + (m ? m[1] : 'dev') + ' · 四塔 46 层'
+          + (worst ? ' · 长帧 ' + worst.d + 'ms（阻塞 ' + worst.b + ' / 样式 ' + worst.s + '）' + (worst.w ? ' ' + worst.w : '') : '');
+      }
     })();
     $('cfgWipe').addEventListener('click', () => {
       Engine.reset();
@@ -8245,6 +8249,29 @@
   // 微信小游戏（main-entry）从转发消息的 query 里收到码时调这一支；浏览器端走 location.search。
   try { window.__tmLandRival = landRival; } catch (e) {}
 
+  // 首杀长帧取证（2026-12-14）：桌面（Chrome+dpr3+CPU×6）复现不出用户手机上的「秒级」停顿，
+  // glow / hitFlash / 升级卡 / 快照 / 音频 / dpr 逐个关分支也都不动 ⇒ 不再猜。
+  // LoAF（long-animation-frame）由浏览器给出「哪个脚本函数、阻塞多久、样式/布局多少」，
+  // 真机才有的那几秒会落到这里。记最近 8 条，设置页 build 行末尾顺带显示，用户截图即回传。
+  const slowFrames = [];
+  try {
+    if (typeof PerformanceObserver === 'function') {
+      new PerformanceObserver((list) => {
+        for (const e of list.getEntries()) {
+          if (!(e.duration >= 120)) continue;
+          if (slowFrames.length >= 8) slowFrames.shift();
+          slowFrames.push({
+            d: Math.round(e.duration),
+            b: Math.round(e.blockingDuration || 0),
+            s: Math.round(e.styleAndLayoutStart ? (e.startTime + e.duration - e.styleAndLayoutStart) : 0),
+            w: (e.scripts || []).slice(0, 2).map((x) => (x.sourceFunctionName || '?') + '@' +
+              String(x.sourceURL || '').split('/').pop().split('?')[0] + ':' + (x.sourceCharPosition | 0)).join(' , '),
+          });
+        }
+      }).observe({ type: 'long-animation-frame' });
+    }
+  } catch (e) { /* 老 WebView 没有 LoAF：那一行就不显示，不影响玩法 */ }
+
   function boot() {
     // 九张立绘一次性预载：不预载的话，第一次见到某个人（比如老者/烛）都要等一张 100KB 的 webp
     if (window.Portraits && Portraits.preload) Portraits.preload();
@@ -8443,6 +8470,7 @@
     // 小游戏画布的货架热区（2026-12-13 14:0x）：买 /「更多货」都走 H5 这同一个入口——
     // 画布端不下发 DOM click，因为 shim 的 `.si-buy` 是空壳，真监听的 node 在 shopRowCache 里。
     shopBuy: shopBuyFromCanvas, shopExpand: expandShop,
+    slowFrames: () => slowFrames.map((f) => f.d),
     showFloorCard, showEndingChoice, completeEnding, setChoiceFocus, openHeart, chooseHeart, setHeartFocus, openVow, chooseVow, openEvent, chooseEvent, openGate, jumpTo: (i) => doJump(i), Meta,
     // 塔群（headless 探针用）：openTower 传 {fresh:true} 即新局选塔页，
     // pickTower 等同玩家点卡片（新局模式会顺手打开那座塔的立誓页）。
