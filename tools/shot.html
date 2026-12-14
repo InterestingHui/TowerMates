@@ -399,13 +399,32 @@
           // = 血池 20 的 5%——擦线不稳。atk6/def2：out 4 → 3 回合 → per 2 → dmg 4 = 20% ✓
           await wait(200);
           const sP = E.state();
-          sP.atk = 17; sP.def = 13; sP.hp = 20; sP.maxHp = 20;
+          // 2026-12-14：目标怪**按本层地图现算**（原先站 (8,4) 朝右撞写死的咬铁 'z'——z 已移到第 4 层，
+          // 这一格换了更强的怪，面板直接判「撑不住」不开，截图里只剩对话框 ⇒「缺 prepOverlay」）。
+          // 选法同缠斗场景：本层非 Boss、防 ≤2 的怪 + 一个可站的 '.' 邻格；站位与方向键一起现算。
+          const mapP = sP.maps[sP.floor];
+          const KEYP = { '1,0': 'ArrowRight', '-1,0': 'ArrowLeft', '0,1': 'ArrowDown', '0,-1': 'ArrowUp' };
+          let tp = null;
+          for (let y = 1; y < mapP.length && !tp; y++) {
+            for (let x = 1; x < (mapP[y] || '').length && !tp; x++) {
+              const mm = w.GAME_DATA.monsters[mapP[y][x]];
+              if (!mm || mm.ghost || mm.boss || (mm.def || 0) > 2) continue;
+              for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+                const px = x - dx, py = y - dy;
+                if (((mapP[py] || '')[px]) !== '.') continue;
+                tp = { x, y, px, py, key: KEYP[dx + ',' + dy] };
+                break;
+              }
+            }
+          }
+          if (tp) { sP.x = tp.px; sP.y = tp.py; }
+          sP.atk = 26; sP.def = 13; sP.hp = 20; sP.maxHp = 20;
           sP.flags.hasBlock = true;
           // 造一条「上次对这只用过格挡」的记忆，截图上能看到面板脚下那行
-          const above = E.tile(sP.x + 1, sP.y);
+          const above = tp ? mapP[tp.y][tp.x] : E.tile(sP.x + 1, sP.y);
           if (above && w.GAME_DATA.monsters[above]) sP.flags['tac_' + above] = { p: 'b', d: 176 };
           T.refreshHud();
-          w.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'ArrowRight' }));
+          w.dispatchEvent(new w.KeyboardEvent('keydown', { key: tp ? tp.key : 'ArrowRight' }));
           await wait(520);
           q2push('prepOpts=' + Array.prototype.slice.call(d.querySelectorAll('#prepOpts .prep-opt'))
             .map((x) => x.dataset.pick).join(',') + ' |target=' + above);
@@ -541,19 +560,39 @@
           // 缠斗：战前面板上的第三把打法。数值必须与引擎同源。
           // 2026-12-11 难度重做后重锚：回锈塔第 5 层（idx 4）——缠斗卡要 s.floor≥4，
           // 威胁读数要 s.floor≥5，节奏守门要求这一屏只有缠斗、没有威胁。
-          // 目标怪 咬铁 z (9,8)（12hp/4atk/5def），站 (8,8) 朝右。
-          // atk16/def2：out 11 → 2 回合 → 白打 2 = 血池 30 的 6.7%，缠斗 4 = 13%。
+          // 2026-12-14：目标怪**按本层地图现算**。原先写死「咬铁 'z' (9,8) 朝右」——锈塔第 5 层换脸后
+          // 'z' 已不在本层，夹具会静默读到那只格的别的怪（面板 经验 5→10 vs 引擎 2→4 的假红就是这么来的）。
+          // 选法：本层非 Boss 且防 ≤2（保证「白打」够大、面板立得住）的怪 + 一个可站的 '. ' 邻格。
           await wait(200);
           const sT = E.state();
+          const mapT = sT.maps[sT.floor];
+          const KEY = { '1,0': 'ArrowRight', '-1,0': 'ArrowLeft', '0,1': 'ArrowDown', '0,-1': 'ArrowUp' };
+          let tg = null;
+          for (let y = 1; y < mapT.length && !tg; y++) {
+            for (let x = 1; x < (mapT[y] || '').length && !tg; x++) {
+              const mm = w.GAME_DATA.monsters[mapT[y][x]];
+              if (!mm || mm.ghost || mm.boss || (mm.def || 0) > 2) continue;
+              for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+                const px = x - dx, py = y - dy;
+                const row = mapT[py] || '';
+                if (row[px] !== '.') continue;
+                tg = { x, y, px, py, key: KEY[dx + ',' + dy] };
+                break;
+              }
+            }
+          }
+          if (!tg) { q2push('bsTangle=缺（本层找不到可站的普通怪邻格）'); return; }
+          sT.x = tg.px; sT.y = tg.py;
           sT.atk = 28; sT.def = 16; sT.hp = 30; sT.maxHp = 30;
           sT.flags.hasBlock = true;   // 这一战的三把打法都得在（格挡/架盾/缠斗）
           T.refreshHud();
           // 引擎读数先取（战斗结算会改血量/经验，读数要在开打前定下来）
-          const info = E.tangleInfo('z');
-          const plain = E.fightDamage('z', false, false).damage;
-          const deep = E.fightDamage('z', false, true).damage;
+          const chT = mapT[tg.y][tg.x];
+          const info = E.tangleInfo(chT);
+          const plain = E.fightDamage(chT, false, false).damage;
+          const deep = E.fightDamage(chT, false, true).damage;
           w.__battleSpeed = 30;
-          w.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'ArrowRight' }));
+          w.dispatchEvent(new w.KeyboardEvent('keydown', { key: tg.key }));
           await wait(320);
           q2push('bsTangle=' + prepText('tangle')
             + ' info=' + JSON.stringify(info)
