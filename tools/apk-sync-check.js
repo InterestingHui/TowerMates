@@ -36,12 +36,16 @@ function apkBuild(apk) {
   } catch (e) {
     // 没有 unzip 的机器：退回读 cap sync 落下的那份（它和 APK 是同一次 sync 的产物）
     try {
+      // 2026-12-15：这一步量的**不是 apk 本体**，而是 cap sync 落盘的那份（同一次 sync、同一批文件，
+      // 但 apk 打包失败/没拷到 dist 时它照样绿）。所以记下来、打印出来——量具必须说清自己量的是什么。
+      MEASURED = 'cap-sync 副本（没装 unzip，未解剖 apk 本体）';
       return buildOf(fs.readFileSync(path.join(ROOT, 'android/app/src/main/assets/public/index.html'), 'utf8'));
     } catch (e2) {
       return '';
     }
   }
 }
+let MEASURED = 'apk 本体（unzip 解出 assets/public/index.html）';
 
 const pubPath = path.join(ROOT, 'publish/index.html');
 if (!fs.existsSync(pubPath)) {
@@ -63,6 +67,10 @@ const when = new Date(st.mtimeMs).toLocaleString('zh-CN', { hour12: false });
 console.log('  APK           : ' + path.relative(ROOT, apk.f).replace(/\\/g, '/') + '（' + when + '）');
 const apkB = apkBuild(apk.f);
 console.log('  APK 内 build  : ' + (apkB || '(读不到)'));
+console.log('  量的是        : ' + MEASURED);
+if (MEASURED.indexOf('cap-sync') >= 0) {
+  console.log('  ⚠ 这一行不算数：它只证明 cap sync 跑过，不证明 apk 里就是这批文件（apk 没重打/没拷进 dist 也绿）');
+}
 
 if (pubBuild && apkB && pubBuild === apkB) {
   console.log('✓ 两个版本同源');

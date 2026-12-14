@@ -539,10 +539,23 @@ ok(tie.rows[2].time === '1分40秒', '用时 100 秒渲染成 1分40秒');
   const orphan = noteNames.filter((n) => !RS.shadowRivals.some((r) => r.name === n));
   ok(noteNames.length === 3 && orphan.length === 0,
     `榜单脚注点名的三位都能在 shadowRivals 里查到（${noteNames.length} 个${orphan.length ? '，查不到：' + orphan.join('、') : ''}）`);
+  // 2026-12-15 加练 叙事：**断剑在哪儿 vs 川倒在哪儿**。砖在灰塔 第 5 层（进度 10，地图真源），
+  // 他倒在无名塔 第 5 层（进度 31）——原句「剑断在无名塔 第 5 层，人就是倒在这儿」把两个地方钉成一处：
+  // 玩家站在灰塔第 5 层，HUD 写「灰塔 第 5 层」，图鉴 `from` 也写灰塔，同一屏三个地名两个说法。
+  // 判据不钉字面（砖真被搬回 31 层那天，「带下来」就该消失），只问「砖是不是在他倒下的那一层」。
+  const swordFrom = String((RD.relics.edge || {}).from || '').replace(/\s*·\s*/g, ' ');
+  const deathLab = String(RD.floorLabel(want[2]));
+  const sameSpot = swordFrom.indexOf(deathLab) === 0;
+  const swLine = String(((RS.eighthSword || [])[1] || [])[1] || '');
+  ok(sameSpot || /带下来/.test(swLine),
+    `断剑砖与川倒下不是同一层（砖：${swordFrom || '缺'} / 他：${deathLab}）⇒ 拾取文案必须交代剑是谁带下来的`);
+  ok(sameSpot || /带下来/.test(String(RS.relicNote.edge || '')),
+    '图鉴里那半截剑也要交代剑怎么离开了他倒下的地方（图鉴能单独读，不靠拾取那三屏）');
 }
 
 // 图鉴「下一件」按**可达性**排（2026-12-03 04:5x）：原先按 `RELIC_ORDER` 的声明顺序取前三，
-// 新档第一眼是「守誓之盾 · 钟塔 第 8 层」「断刃之锋 · 无名塔 第 5 层」——二十层开外的东西，
+// 新档第一眼看到的是「守誓之盾 · 钟塔 第 8 层」这类二十层开外的东西（那句「断刃之锋 · 无名塔 第 5 层」
+// 的层号当时就是旧世界抄件，2026-12-15 已改成灰塔 第 5 层），
 // 而就在锈塔第 4 层摊上、10 金就能买的无名之镜排在第九位。推荐位给的是"最远"不是"最近"。
 // 现在按 `D.relics[].no` 升序（只从地图那块砖 / 第一台够格的摊现算，不许手写层号）。
 {
