@@ -47,6 +47,7 @@
 ═══ 并行占用表（多会话必读 · 见手册【多会话并行协议】）═══
 | 会话 | 认领事项 | 时间 | 涉及文件 |
 |---|---|---|---|
+ 自动@00:0x | [已收·全力·单轮 ~18 分钟·**两端已发**（APK 1.1.14 `5ec77e34` / 小游戏 **0.5.127** UPLOAD_OK + PREVIEW_OK）] **断剑的两个落点**：砖在灰塔 第 5 层（进度 10，`D.relics.edge.from` 由地图现算），川倒在无名塔 第 5 层（进度 31，`shadowRivals`）——原句「剑断在无名塔 第 5 层，人就是倒在这儿」把两处钉成一处，玩家站在灰塔第 5 层时 HUD / 图鉴来路 / 小传三方对不上。不搬砖（+2 攻是前段成长物），改「剑怎么到了灰塔」：掌柜从上面带下来（他原话「帮后来的人多活一层，算我还他的」）。五处改口 + 两处旧抄件注释；`code-test` 2021→**2023** 新增两条**条件契约**钉（砖真在他倒下那层就不要求「带下来」），两刀变异各验红；`engine-test` 四条 `SWORD_FLOOR` 钉一条没动。`regress` 79 张 + 质量闸门全绿 | 00:2x | js/{story.js,main.js(注释)}、tools/{code-test.js,apk-sync-check.js}、android/app/build.gradle、index.html、version.json、publish/**、wechat/wxgame/{version.json,bundle.js}、wechat/ci/preview-qr.png、dist/towermates-1.1.14-5ec77e34.apk、PROGRESS.md（**未碰** css/style.css、publish/css/style.css、tools/first-kill-profile.js、.workbuddy/memory/MEMORY.md＝他会话未提交，静止 3h+ 零交集） |
 | 自动@23:0x | [已收·全力·单轮 ~20 分钟·**两端已发**（APK 1.1.13 `ad78896e` / 小游戏 **0.5.126** UPLOAD_OK + PREVIEW_OK）] **图鉴「来路」的房间名改由地图现取**——根因不是两个字符串写错，是「手写的房间名＝第二份地图」：`tail` 里写着旧世界的「回声」「外圈」（46 个层名里一个都没有），12-08 照搬经典 46 层挪砖后没人跟。`siteOf()` 插 `floors[i].name`，四条 `tail` 只留位置；长度逐条比过（22/23/23/25 vs 旧 22/25/23/25）⇒ 320 档 4px 余量没被吃。**顺手抓出旧断言在替谎话站岗**（钉的是 `… · 回声 · 柱后的盾` 字面量），改成从地图现算；新三条钉（2018→**2021**）两刀变异各验红，判据取「整段相等」不取包含（层名里有「锁前」，`edge` 写的是「锁前的断剑」）。加练 社交＝不需要新增（两刻度两侧各自带词、榜行 tip 点得到）；打磨 文案与代码一致 3 发现 / 2 修 / 1 留（断剑落点三处叙事 vs 地图，需拍板）。`regress` 79 张 + 质量闸门全绿 | 23:2x | js/data.js、tools/{code-test.js,classic-import.js(注释)}、index.html、version.json、publish/{index.html,version.json,js/data.js}、wechat/wxgame/{version.json,bundle.js,src/_gen-ver.js}、wechat/ci/preview-qr.png、android/app/build.gradle、dist、PROGRESS.md（**未碰** css/style.css、publish/css/style.css、tools/first-kill-profile.js＝他会话未提交；未碰 assets、wechat/wxgame/src/main-entry.js） |
 | 自动@22:0x | [已收·全力·单轮 ~25 分钟·**仅小游戏两版**（0.5.124→**0.5.125** UPLOAD_OK + PREVIEW_OK）·两段] **画布折行：单位与截断**——0.5.123 实拍「…承伤 −45／%。这座塔里…」的根因**不是字体度量**，是「挪字只挪一个字」：断点落在「。」→ 避头尾把上一行末字（`%`）挪下来，而挪下来的那块自己就是禁则字 ⇒ 违规被平移一行。三件改法（`GLUE_UNIT`/`GLUE_PREV` 单位连读数整块带走 + `pullDown` 末尾兜「带下来那截首字也不许是禁则字」+ `NO_LINE_START` 补全角 ％‰°℃），顺手截断末行先缩字再摘破折号（实拍「盾谱——…」）。判据从「单宽度定点」改成 **381 宽度 × 47 条扫**（21:0x 的「桩复现不出」是只在 284px 一个宽度上试），`code-test` 2010→2018（第 2 段再加 2 钉），五刀变异各验红＋第 2 段一刀；`__TM_HB_ROWS__` 每行加 `l`（排出来的字）。H5 同屏截图本来就对 ⇒ H5 零改动、APK 不重打 | 22:2x | wechat/wxgame/{src/text-wrap.js, src/main-entry.js, version.json, bundle.js}、tools/code-test.js、wechat/ci/preview-qr.png、PROGRESS.md / .workbuddy/memory（**未碰** js/**、css/style.css、publish/css/style.css、tools/first-kill-profile.js＝他会话未提交，也未碰 publish/**、assets、android） |
 | 自动@21:0x | [已收·全力·单轮 ~40 分钟·**仅小游戏**（0.5.123 UPLOAD_OK + PREVIEW_OK）] **画布侧重看提示（设置 → 重看提示）从「七行大字墙」改为自绘列表**：第一次给它拍截图（新 `wxgame-shot --stage=hintbook`，走玩家那条路）就看到 21 条台词 + 三个组标题被 `paintBakedGeneric` 的 `elemText(容器)` 拍平成 5768 字塞进 316×439 的矩形——折 6 行、行距 `r.h/6≈73px`，`**强调**` 星号原样上屏，行点不动（热区只有 hbClose）。改法：`src/hint-rows.js`（新，纯函数解析，`data-text` 优先 + 剥 `**` + 行键与 dynButtons 同口径）+ `paintHintBookSelf`（组标题/小卡/未读金点/分页）+ `routeHintBook`（自绘热区，烘焙分支的 `_ovHitboxes` 每帧被清空）+ 探针 `__TM_HB_ROWS__`。390 宽 3 页、320 宽 6 页；点组标题书不关、点行书关（派生节点 `dataset.key=opening` 已核）。`code-test` 1998→**2010**（解析 8 钉 + 自绘/路由/接线各 1 + 货架段闸门终点修正 1），两刀变异验红。**推翻 20:0x 那句「行是 dynButtons 现扫、无需重烘」——假话**（有烘焙底图，`dynButtons` 分支没进）。坑：PS 5.1 `Set-Content -Encoding UTF8` 写 BOM ⇒ `version.json` 带 BOM ⇒ `ship` 打印「版本 ?」且上传了一版带 BOM 的包，node 重写后重发 | 21:4x | wechat/wxgame/{src/main-entry.js, src/hint-rows.js(新), version.json, bundle.js, src/_gen-ver.js}、tools/{wxgame-shot.js, wxgame-shot.html, code-test.js}、PROGRESS.md / .workbuddy/memory（**未碰** js/**、css/style.css（他的 WIP）、publish/**、assets、android、tools/first-kill-profile.js） |
@@ -378,7 +379,15 @@
 
 ### 12-14 23:0x 自动轮（全力 · 图鉴来路房间名现取）新增 2 条
 
-- [ ] **中 · 断剑的落点：三处叙事说「无名塔 第 5 层」，地图上的 `S` 砖在灰塔 第 5 层**（2026-12-14 23:0x · 中 · 叙事/指路 · 需拍板）
+- [x] **中 · 断剑的落点：三处叙事说「无名塔 第 5 层」，地图上的 `S` 砖在灰塔 第 5 层**（2026-12-14 23:0x · 中 · 叙事/指路）
+  ｜**2026-12-15 00:0x 结案（走②，理由见下）**：地图是真相，砖留在灰塔 第 5 层；改的是「这剑怎么到了灰塔」——
+  掌柜把剑从上面带下来（他原话就是「我就在这儿做买卖——帮后来的人多活一层，算我还他的」）。
+  五处改口：`story.js` 断剑小传 / 薇拉 `princessPlain` / 薇拉 `princessPlainSword` / 图鉴 `relicNote.edge` / 两处旧注释；
+  `main.js` 与 `code-test` 里「断刃之锋（无名塔 第 5 层）＝二十层开外」的旧抄件注释一并改。
+  ①（搬砖到 31 层）被否：+2 攻是前段成长物，搬到 31 层等于废掉一件遗物，还要动地图重测 `sim`/`route-audit`。
+  `engine-test` 四条 `SWORD_FLOOR` 钉原样保留（三处互证仍指向无名塔 第 5 层＝进度 31）；
+  `code-test` **2021→2023** 新增两条**条件契约**钉：砖若真在他倒下的那一层就不要求「带下来」，不在才要求——
+  两刀变异各验红。
   ｜复现：`node -e "global.window={};require('./js/data.js');const D=window.GAME_DATA;const i=D.floors.findIndex(f=>f.map.some(r=>r.includes('S')));console.log('进度',i+1,D.floorLabel(i+1),'|',D.relics.edge.from)"`
   ⇒ `进度 10 灰塔 第 5 层 | 灰塔 · 第 5 层 · 南厅 · 锁前的断剑`。
   同屏文本：`story.js` 断剑小传第二句「掌柜说过：他的主子没能走完。**剑断在无名塔 第 5 层**，人就是倒在这儿」，
@@ -386,9 +395,10 @@
   ｜影响：同句里「剑断在 A、人倒在 B」自相矛盾；而且**塔内层号跨塔同名**（灰塔 5 层 / 无名塔 5 层），
   玩家按叙事去无名塔第 5 层会扑空、按图鉴去灰塔第 5 层会被旁白否掉。三处互证是 12-03 特意建的（`engine-test` 四条钉），
   所以不能只改一处。
-  ｜改法（两条路，需拍板）：①把砖挪到进度 31（无名塔第 5 层）——动地图，要重跑 `sim` / `route-audit` / 全量 `regress`；
-  ②承认地图是真相，改三处文案（断剑小传 + 薇拉那句 + 榜脚注 `rivalFloor` 的锚）并换掉 `engine-test` 那四条钉。
-  倾向②：地图真源在 `js/data.js`，而「川倒在无名塔」这条叙事只活在三处文本里，动文本比动地图便宜。
+  ｜改法（两条路）：①把砖挪到进度 31（无名塔第 5 层）——动地图，要重跑 `sim` / `route-audit` / 全量 `regress`；
+  ②承认地图是真相，改文案。**2026-12-15 走②**（理由：地图真源在 `js/data.js`，动文本比动地图便宜；
+  且 +2 攻在前段才是成长物）。注意：②原写「换掉 engine-test 四条钉」，实际**一条没换**——
+  那四条守的是「三处互证都说无名塔 第 5 层」，改的只是「剑与他在同一处」这个从句。
 - [ ] **低 · 榜行可见的「39层」不带「合计」二字**（2026-12-14 23:0x · 低 · 界面）
   ｜复现：开榜 → 每行 `bd-floor` 只写 `${r.floor}层`（四塔合计进度号）；点行才读到 `data-tip` 里的
   「四塔合计第 39 层（无名塔 第 13 层）」。
@@ -11986,3 +11996,33 @@ P0/P1：`ui-test` 三条假红是本轮唯一的阻断级，已修完才提交�
   （12-11 的阻断待办也是修完没勾）⇒ 以后修完当轮就勾，别留给下一轮的人重读。
 - 顺带确认：这一屏的「压扁档」是**有意的减法**（320 档让掉第三行效果说明），不是漏画——`shop-layout.compact()` 有单测。
 - 零进程残留（`wxgame-shot` 自起自关）。
+## 12-15 00:0x 自动轮（**全力** · 单轮 ~18 分钟 · **两端已发** APK 1.1.14 `5ec77e34` / 小游戏 0.5.127 · commit 见下）
+- 判定：`js/` 最新 20:10（3h50m 前）、上提交 `25bcfab4`；他人未提交＝`css/style.css`(17:42)/`publish/css/style.css`(20:16)/
+  `tools/first-kill-profile.js`(16:41)/`.workbuddy/memory/MEMORY.md`(20:20)，全部静止 3h+ 且与本轮零交集 ⇒ 全力。
+- 主活（加练 **叙事**，四向 美术→社交→**叙事**）：**断剑的两个落点**。地图真源说砖在灰塔 第 5 层（进度 10），
+  `shadowRivals` 说川倒在无名塔 第 5 层（进度 31）——原句「剑断在无名塔 第 5 层，**人就是倒在这儿**」把两个地方
+  钉成一处：玩家站在灰塔第 5 层，HUD 写「灰塔 第 5 层」、图鉴来路写「灰塔 · 第 5 层 · 南厅」、小传写无名塔，
+  同一屏两个地名打架（图鉴那屏能单独读到，所以不是「只有拾取那三屏才看得见」）。
+- 定案（自决，记理由）：**不动地图**。①+2 攻是前段成长物，搬到进度 31 等于废掉一件遗物，还要重跑 `sim`/`route-audit`
+  与全量 `regress`；②地图是 `data.js` 真源，动文本更便宜。改成掌柜把剑从上面带下来——这是他自己那句
+  「我就在这儿做买卖——帮后来的人多活一层，算我还他的」直接推得出来的，不新增设定。
+- 五处改口：`story.js` 断剑小传 / `princessPlain` / `princessPlainSword` / `relicNote.edge` / 两处 12-03 注释；
+  `main.js:1900` 与 `code-test` 里「断刃之锋（无名塔 第 5 层）＝二十层开外」的旧抄件注释一并改（层号也是抄件）。
+  字数逐条核过（35→35 / 64→63 / 57→57 / 49→51）⇒ 对白框折行不变，`relicNote` 是段落可自由换行。
+- 闸门：`code-test` 2021→**2023**，新钉是**条件契约**（「砖在不在他倒下那一层」决定小传有没有义务交代搬运），
+  两刀变异各验红（把两句改回旧话，两条各红一次，复原后 2023 绿）；`engine-test` 四条 `SWORD_FLOOR` 钉**一条没换**
+  （它们守的是「三处互证都说无名塔 第 5 层」，本轮改的只是「剑与他在同一处」这个从句）；`check` ✓；
+  `sim`/`engine-test` 数值零变动（只改文本）；全量 `regress` 79 张 + 质量闸门全绿（可读性 1979 节点 0 低标）。
+- 发布：`sync-publish` build `5ec77e3493` → APK 1.1.14（`versionCode 16→17`，`assets/public/js/story.js` 解剖验过
+  新句在包内、旧句不在）→ 小游戏 **0.5.127**（自测 18/18、冒烟 12 项、UPLOAD_OK + PREVIEW_OK）。
+- **量具修一处（P1）**：`tools/apk-sync-check.js` 在没有 unzip 的机器上**静默退回读 cap-sync 副本**，
+  而它打印的是「APK 内 build」——即「apk 没重打/没拷进 dist」时照样绿（本轮实测就是这个假绿）。
+  现在它会打印「量的是：cap-sync 副本」并在下面多一行「⚠ 这一行不算数」。真解剖改用
+  `%SystemRoot%\System32\tar.exe -xOf <apk> assets/public/js/story.js`（Git Bash 的 GNU tar 不认 zip）。
+- 打磨（文案与代码一致）：发现 6 处 / 修 6 处 / 留 0。
+- 自审八项：①回归 79 张 + 三道闸门全绿 ②边界（空档/首档不涉及，`relicNote.edge` 与 `eighthSword[1]` 都取下标而非遍历）
+  ③逻辑六问：无状态机改动、无定时器、无共享引用 ④残留＝零（临时文件 `_apkstory.js` 已删、进程已核）
+  ⑤代码质量：新钉读现算值不抄字面量 ⑥上轮改动复核＝23:0x 的 `siteOf()` 现取层名在本轮实测仍成立
+  ⑦文案与代码一致＝本轮主活 ⑧引导四问：不涉及新玩法，无新增引导需求。
+- 下轮：加练 **游戏性**（四向 叙事→游戏性）；变体最久＝**4 自检**（12-14 17:00，已 7 轮 ⇒ 升级六面审计）/ 3 收敛（19:00）；
+  其余候选＝榜行「39层」不带合计（低）/ 画布关键字过滤（低）/ 血条 `peakHp` 与基石三成（待拍板）/ 集中挡假选择（待拍板）。
