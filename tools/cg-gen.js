@@ -606,11 +606,22 @@ const PORTRAITS = {
   // 2026-12-01 用户报障「主人公的图标是个斗篷，看着很奇怪」：旧版是压着兜帽、脸藏一半的写法，
   // 缩到 HUD 那 44px 就只剩一坨深色斗篷。现在**不戴帽子**——短发露全脸，靠金发与金瞳当识别点，
   // 甲是敞肩的硬皮甲，不带披风，肩线干净，一眼能看出是个人而不是一团布。
+  // 2026-12-14 第九版（用户：「主人公我记得身份很低，为什么会有这么完备的盔甲，这不合理」）。
+  // 查一手材料，确实不合理：序章旁白「我没有名字，在鱼市替人剖鱼…**剑是捡的，盾是拼的**」，
+  // 掌柜「**一把没开刃的铁剑**」，连护甲都是**在秤上买的**（`D.items.def` 护甲强化，24 金 +1 防），
+  // 祭坛还写「你把它塞进护甲**夹层**」——说明那是件能塞铁片的旧皮甲，不是成套板甲。
+  // 上一版写的 `dark iron breastplate` + 对称圆肩甲，画出来是佣兵/骑士，跟他这个人对不上。
+  // 这一版把装备写死成「拼的」：补丁皮甲 + 单边捡来的铁片 + 没开刃的旧剑；对称的板甲整族进负向。
   hero: 'a young man in his early twenties, short tousled golden blond hair, bare head, no hood, no helmet, '
     + 'open young face with sharp amber gold eyes catching the light, a faint old scar on one cheek, '
-    + 'determined quiet expression, dark iron breastplate over a worn leather tunic, '
-    + 'both shoulders clear, no cloak, no cape, one single short sword sheathed at his belt, nothing on his back, '
-    + 'a rough scarf at the throat, lean weathered face',
+    + 'determined quiet expression, '
+    + 'cheap pieced-together gear, no matched armour: a patched brown leather jerkin worn thin over a coarse '
+    + 'linen shirt, a single battered iron plate strapped over his left shoulder only, the right shoulder plain '
+    + 'cloth with a visible repair stitch, a plain worn leather belt, '
+    + 'no cloak, no cape, one old notched iron sword, its edge never sharpened, hanging in a cracked scabbard, '
+    // 「一身腥味」只许落在袖口/衣摆上：写成 fish-market grime 时模型把**背景**也画成了鱼市
+    // （木梁、摊架、挂灯，四张全中）——立绘要的是塔内暗石，脏只能脏在人身上。
+    + 'nothing on his back, a rough scarf at the throat, lean weathered face, faint grime on his sleeves and hem',
   // 2026-11-27 补：所有男性角色的描述都补上 male / his。上一版只写了 craftsman / scholar / merchant，
   // 模型在 beauty 语法下默认画成女性（实测 yanmo 出成亚洲老妇、candle 前面多站一个女模特）。
   // 2026-12-01 第七版（用户：「老者的脸换一下——不够衰老，太瘦，脸上还有很奇怪的红润」）。
@@ -794,6 +805,18 @@ const WAIST_SHOT = 'waist-up shot, framed from the top of the head down to the h
 // 模型看到 character portrait 会往「捧着光球的人」画（20261224/25/26 三连实测），
 // 必须把 human body / armor / hands / holding 全堵死。
 const PT_NEG_EXTRA = {
+  // 2026-12-14：主角是鱼市剖鱼的穷小子（见 PORTRAITS.hero 第九版注释），
+  // 「成套板甲 / 对称肩甲 / 骑士」这一族必须堵，否则模型一律往佣兵画。
+  hero: ', matching plate armour, full plate harness, polished armour, knight armour, paladin, '
+    + 'symmetrical pauldrons, ornate armour, heraldry, crest, tabard, cape, cloak, hood, helmet, '
+    + 'rich clothing, fine embroidery, silk, gold trim, jewellery, '
+    + 'dual wield, two swords, shield on back, '
+    // 立绘放大后他最常被挑的两处：脸太白净 / 眼神凶
+    + 'clean pristine face, porcelain skin, glowing eyes, angry glare, murderous look, '
+    + 'bodybuilder, huge shoulders, thick neck, child, teenager, girlish, feminine face, '
+    // 背景必须是塔内的暗石：写「鱼市的脏」会把场景整个搬去鱼市（20261260-63 四张全中）
+    + 'fish market, market stall, shop interior, wooden beams, shelves, hanging lantern, '
+    + 'busy background, detailed background, daylight, window, crowd, ',
   candle: ', a human person holding the wisp, a person in armor, knight armor, plate armor, '
     + 'human hands, cupped hands, holding anything, human body, human face above the light, '
     + 'a woman behind the light, a man behind the light, long human hair, shoulders of a person, '

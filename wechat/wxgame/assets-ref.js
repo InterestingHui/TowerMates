@@ -356,6 +356,7 @@ module.exports = function noop() {
   if (false) { var __a = __mk(); __a.src = 'pkg/ui/duo.png'; }
   if (false) { var __a = __mk(); __a.src = 'pkg/ui/heng.png'; }
   if (false) { var __a = __mk(); __a.src = 'pkg/ui/hero.png'; }
+  if (false) { var __a = __mk(); __a.src = 'pkg/ui/mowang.png'; }
   if (false) { var __a = __mk(); __a.src = 'pkg/ui/scene-bell.jpg'; }
   if (false) { var __a = __mk(); __a.src = 'pkg/ui/scene-carve.jpg'; }
   if (false) { var __a = __mk(); __a.src = 'pkg/ui/scene-cell.jpg'; }
@@ -392,6 +393,7 @@ module.exports = function noop() {
   if (false) { var __a = __mk(); __a.src = 'pkg/ui/vera.png'; }
   if (false) { var __a = __mk(); __a.src = 'pkg/ui/weiluo.png'; }
   if (false) { var __a = __mk(); __a.src = 'pkg/ui/yan.png'; }
+  if (false) { var __a = __mk(); __a.src = 'pkg/ui/yanmo.png'; }
   if (false) { var __a = __mk(); __a.src = 'pkg/ui2/screen-altarOverlay.jpg'; }
   if (false) { var __a = __mk(); __a.src = 'pkg/ui2/screen-battleScene.jpg'; }
   if (false) { var __a = __mk(); __a.src = 'pkg/ui2/screen-battleScene.png'; }
