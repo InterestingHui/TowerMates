@@ -68,7 +68,55 @@ function scan(D) {
   return { claims, bad: claims.filter((c) => !c.ok) };
 }
 
-module.exports = { scan, cn2n };
+// ---------- 第二类：只数 / 钥匙 / 门（2026-12-14 14:0x） ----------
+// 同一个「文案与地图脱钩」的坑还有另外两种对象：怪有几只、这层几把钥匙几扇门。
+// 判据只有一条：文案里的数 == 本层地图上该类砖的个数；**不写颜色就按该类合计**
+// （「六把钥匙」在本层另有红钥匙时就是少说了两把——要么改口「六把黄钥匙」，要么把红的说出来）。
+// 否定句「一扇门都没有」本身是「0 个」的声明，按 0 对账，否则这一族全部假红。
+const CN_NUM = '(?:[0-9]+|[零一二两三四五六七八九十百千]+)';
+function scanCounts(D) {
+  const names = Object.keys(D.monsters)
+    .map((ch) => ({ ch, name: D.monsters[ch].name }))
+    .sort((a, b) => b.name.length - a.name.length);            // 长名在前，别让「灰僧」抢先吃「灰烬僧」
+  const alt = names.map((n) => n.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+  const claims = [];
+  D.floors.forEach((f, fi) => {
+    const text = [f.tip || '', f.echo || ''].join('｜');
+    if (!text.trim()) return;
+    const chars = f.map.join('');
+    const n = (ch) => chars.split(ch).length - 1;
+    const present = [...new Set(chars.split(''))].filter((ch) => D.monsters[ch]);
+    const totMon = present.reduce((a, ch) => a + n(ch), 0);
+    const need = { 黄钥匙: n('k'), 红钥匙: n('L'), 黄门: n('y'), 红门: n('r') };
+    need['钥匙'] = need['黄钥匙'] + need['红钥匙'];
+    need['门'] = need['黄门'] + need['红门'];
+    const push = (kind, label, said, truth, m) => {
+      const after = text.slice(m.index + m[0].length, m.index + m[0].length + 3);
+      const neg = /^(都|也)?没有/.test(after);                  // 「一扇门都没有」＝声明 0 个
+      const want = neg ? 0 : said;
+      claims.push({ fi: fi + 1, floor: f.name, kind, label, said: want, truth, ok: want === truth });
+    };
+    let re = new RegExp('(?<![零一二两三四五六七八九十百千0-9])(' + CN_NUM + ')只(' + alt + ')', 'g'), m;
+    while ((m = re.exec(text))) {
+      const nm = names.find((x) => x.name === m[2]);
+      push('只数', m[2], cn2n(m[1]), n(nm.ch), m);
+    }
+    re = new RegExp('(?<![零一二两三四五六七八九十百千0-9])(' + CN_NUM + ')只怪(?!名)', 'g');
+    while ((m = re.exec(text))) push('怪总数', '怪', cn2n(m[1]), totMon, m);
+    // 正装「九把黄钥匙」「六扇门」与倒装「钥匙十一把」「黄门九扇」两种语序都要认
+    re = new RegExp('(?<![零一二两三四五六七八九十百千0-9])(' + CN_NUM + ')把(黄|红)?钥匙', 'g');
+    while ((m = re.exec(text))) push('钥匙', (m[2] || '') + '钥匙', cn2n(m[1]), need[(m[2] || '') + '钥匙'], m);
+    re = new RegExp('(黄|红)?钥匙(?:只有|只剩|只补)?(' + CN_NUM + ')把', 'g');
+    while ((m = re.exec(text))) push('钥匙', (m[1] || '') + '钥匙', cn2n(m[2]), need[(m[1] || '') + '钥匙'], m);
+    re = new RegExp('(?<![零一二两三四五六七八九十百千0-9])(' + CN_NUM + ')扇(黄|红)?门', 'g');
+    while ((m = re.exec(text))) push('门', (m[2] || '') + '门', cn2n(m[1]), need[(m[2] || '') + '门'], m);
+    re = new RegExp('(黄|红)?门(?:只有|只剩)?(' + CN_NUM + ')扇', 'g');
+    while ((m = re.exec(text))) push('门', (m[1] || '') + '门', cn2n(m[2]), need[(m[1] || '') + '门'], m);
+  });
+  return { claims, bad: claims.filter((c) => !c.ok) };
+}
+
+module.exports = { scan, scanCounts, cn2n };
 
 if (require.main === module) {
   global.window = global;
@@ -81,6 +129,13 @@ if (require.main === module) {
     const drift = c.ok ? '' : `  ← 表值 ${c.base}，本层真值 ${c.truth}（写的是 ${c.said === c.base ? '表值' : '两边都不是'}）`;
     console.log(`${tag} 第 ${c.fi} 层 ${c.floor}｜${c.mon} ${KEYNAME[c.key]}：文案 ${c.said}，本层 ${c.truth}${drift}`);
   });
-  console.log(bad.length ? `\n✗ 漂移 ${bad.length} 条` : '\n✓ 全部对得上');
-  process.exit(bad.length ? 1 : 0);
+  console.log(bad.length ? `\n✗ 漂移 ${bad.length} 条` : '\n✓ 数值全部对得上');
+
+  const C = scanCounts(D);
+  console.log(`\n扫到 ${C.claims.length} 条「只数 / 钥匙 / 门」（${new Set(C.claims.map((c) => c.fi)).size} 层）`);
+  C.claims.forEach((c) => {
+    console.log(`${c.ok ? '✓' : '✗'} 第 ${c.fi} 层 ${c.floor}｜${c.kind}「${c.said} ${c.label}」，本层 ${c.truth}`);
+  });
+  console.log(C.bad.length ? `\n✗ 数量漂移 ${C.bad.length} 条` : '\n✓ 数量全部对得上');
+  process.exit(bad.length || C.bad.length ? 1 : 0);
 }
