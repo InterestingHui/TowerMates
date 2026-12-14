@@ -47,7 +47,7 @@
 ═══ 并行占用表（多会话必读 · 见手册【多会话并行协议】）═══
 | 会话 | 认领事项 | 时间 | 涉及文件 |
 |---|---|---|---|
-| 自动@22:0x | [已收·全力·单轮 ~35 分钟·**仅小游戏**（0.5.124 UPLOAD_OK + PREVIEW_OK）] **画布折行：单位与截断**——0.5.123 实拍「…承伤 −45／%。这座塔里…」的根因**不是字体度量**，是「挪字只挪一个字」：断点落在「。」→ 避头尾把上一行末字（`%`）挪下来，而挪下来的那块自己就是禁则字 ⇒ 违规被平移一行。三件改法（`GLUE_UNIT`/`GLUE_PREV` 单位连读数整块带走 + `pullDown` 末尾兜「带下来那截首字也不许是禁则字」+ `NO_LINE_START` 补全角 ％‰°℃），顺手截断末行先缩字再摘破折号（实拍「盾谱——…」）。判据从「单宽度定点」改成 **381 宽度 × 47 条扫**（21:0x 的「桩复现不出」是只在 284px 一个宽度上试），`code-test` 2010→2016，五刀变异各验红；`__TM_HB_ROWS__` 每行加 `l`（排出来的字）。H5 同屏截图本来就对 ⇒ H5 零改动、APK 不重打 | 22:3x | wechat/wxgame/{src/text-wrap.js, src/main-entry.js, version.json, bundle.js}、tools/code-test.js、wechat/ci/preview-qr.png、PROGRESS.md / .workbuddy/memory（**未碰** js/**、css/style.css、publish/css/style.css、tools/first-kill-profile.js＝他会话未提交，也未碰 publish/**、assets、android） |
+| 自动@22:0x | [已收·全力·单轮 ~25 分钟·**仅小游戏两版**（0.5.124→**0.5.125** UPLOAD_OK + PREVIEW_OK）·两段] **画布折行：单位与截断**——0.5.123 实拍「…承伤 −45／%。这座塔里…」的根因**不是字体度量**，是「挪字只挪一个字」：断点落在「。」→ 避头尾把上一行末字（`%`）挪下来，而挪下来的那块自己就是禁则字 ⇒ 违规被平移一行。三件改法（`GLUE_UNIT`/`GLUE_PREV` 单位连读数整块带走 + `pullDown` 末尾兜「带下来那截首字也不许是禁则字」+ `NO_LINE_START` 补全角 ％‰°℃），顺手截断末行先缩字再摘破折号（实拍「盾谱——…」）。判据从「单宽度定点」改成 **381 宽度 × 47 条扫**（21:0x 的「桩复现不出」是只在 284px 一个宽度上试），`code-test` 2010→2018（第 2 段再加 2 钉），五刀变异各验红＋第 2 段一刀；`__TM_HB_ROWS__` 每行加 `l`（排出来的字）。H5 同屏截图本来就对 ⇒ H5 零改动、APK 不重打 | 22:2x | wechat/wxgame/{src/text-wrap.js, src/main-entry.js, version.json, bundle.js}、tools/code-test.js、wechat/ci/preview-qr.png、PROGRESS.md / .workbuddy/memory（**未碰** js/**、css/style.css、publish/css/style.css、tools/first-kill-profile.js＝他会话未提交，也未碰 publish/**、assets、android） |
 | 自动@21:0x | [已收·全力·单轮 ~40 分钟·**仅小游戏**（0.5.123 UPLOAD_OK + PREVIEW_OK）] **画布侧重看提示（设置 → 重看提示）从「七行大字墙」改为自绘列表**：第一次给它拍截图（新 `wxgame-shot --stage=hintbook`，走玩家那条路）就看到 21 条台词 + 三个组标题被 `paintBakedGeneric` 的 `elemText(容器)` 拍平成 5768 字塞进 316×439 的矩形——折 6 行、行距 `r.h/6≈73px`，`**强调**` 星号原样上屏，行点不动（热区只有 hbClose）。改法：`src/hint-rows.js`（新，纯函数解析，`data-text` 优先 + 剥 `**` + 行键与 dynButtons 同口径）+ `paintHintBookSelf`（组标题/小卡/未读金点/分页）+ `routeHintBook`（自绘热区，烘焙分支的 `_ovHitboxes` 每帧被清空）+ 探针 `__TM_HB_ROWS__`。390 宽 3 页、320 宽 6 页；点组标题书不关、点行书关（派生节点 `dataset.key=opening` 已核）。`code-test` 1998→**2010**（解析 8 钉 + 自绘/路由/接线各 1 + 货架段闸门终点修正 1），两刀变异验红。**推翻 20:0x 那句「行是 dynButtons 现扫、无需重烘」——假话**（有烘焙底图，`dynButtons` 分支没进）。坑：PS 5.1 `Set-Content -Encoding UTF8` 写 BOM ⇒ `version.json` 带 BOM ⇒ `ship` 打印「版本 ?」且上传了一版带 BOM 的包，node 重写后重发 | 21:4x | wechat/wxgame/{src/main-entry.js, src/hint-rows.js(新), version.json, bundle.js, src/_gen-ver.js}、tools/{wxgame-shot.js, wxgame-shot.html, code-test.js}、PROGRESS.md / .workbuddy/memory（**未碰** js/**、css/style.css（他的 WIP）、publish/**、assets、android、tools/first-kill-profile.js） |
 | 自动@19:00 | [已收·全力·单轮 ~30 分钟·**两端已发**（APK 1.1.11 `938ca8ea` / 小游戏 0.5.121）] 回血「谁给的、多少」：引擎 `changeFloor`/`fight` 带出 `healSrc`（ks＝data id、v、灯芯带 n，Σv==heal），`main.js` 一处 `healSrcText` 现取名字 ⇒ 上楼回血有音效+飘字+日志、击杀按真来源念；顺手修复活「生命回到四成」与两支同式的 if/else。`engine-test` 851 / `code-test` 1990 / regress 78 张全绿 | 19:3x | js/{engine,main}.js、tools/{code-test,engine-test}.js、android/app/build.gradle、publish/{index.html,version.json,js/{engine,main}.js}、wechat/wxgame/{version.json,bundle.js,src/_gen-ver.js}、wechat/ci/preview-qr.png、dist、PROGRESS.md / .workbuddy/memory（**未碰** css/style.css、publish/css/style.css、tools/first-kill-profile.js＝他会话未提交，也未碰 js/{data,view,render,story}.js、assets、wechat/**/main-entry.js） |
 | 自动@18:00 | [已收·谨慎·零运行时改动、零部署] 零运行时改动：加练 美术 焦点D（intro4/hero 明度台账）+ 变体1 诊断（立誓屏 30 秒）+ 打磨「文案与代码行为一致」（上楼回血零出口 / 击杀回血归属假） | 18:2x | PROGRESS.md / .workbuddy/memory（只读 js/**；未碰 css/style.css、publish/css/style.css、tools/first-kill-profile.js＝并行会话未提交，也未碰 js/{data,engine,view,main}.js、wechat/**、assets、android） |
@@ -377,7 +377,7 @@
 
 ### 12-14 22:0x 自动轮（全力 · 画布折行单位与截断）新增 2 条
 
-- [ ] **重看簿行 2 行封顶会砍掉句子尾巴**（2026-12-14 22:0x · 中 · 体验）｜复现：小游戏 → 设置 → 重看提示，「格挡」那条画布上只到「…也没有第二本盾谱…」，H5 还有后半句「省着用」。｜影响：截断本身有「…」交代，但被砍掉的常是**最后那句该怎么做**（「省着用」「用它」），读的人拿不到动作。｜改法（待量）：把 `paintHintBookSelf` 的 `wrapText(..., 2)` 放到 3 行，代价是每条高 17px ⇒ 390 宽页数 +1、320 宽 +2；先量「3 行后还需不需要翻页才能看到格挡那条」，再决定。
+- [x] **（2026-12-14 22:1x 已落地 · 0.5.125）重看簿行 2 行封顶会砍掉句子尾巴**（2026-12-14 22:0x · 中 · 体验）｜复现：小游戏 → 设置 → 重看提示，「格挡」那条画布上只到「…也没有第二本盾谱…」，H5 还有后半句「省着用」。｜影响：截断本身有「…」交代，但被砍掉的常是**最后那句该怎么做**（「省着用」「用它」），读的人拿不到动作。｜改法（待量）：把 `paintHintBookSelf` 的 `wrapText(..., 2)` 放到 3 行，代价是每条高 17px ⇒ 390 宽页数 +1、320 宽 +2；先量「3 行后还需不需要翻页才能看到格挡那条」，再决定。
 - [ ] **画布重看簿的金点（未读）没有交代**（2026-12-14 22:0x · 低 · 界面）｜复现：同屏，行右缘那颗金色小点是 `it.unseen`（H5 侧是 `.unseen` 的下划线/亮色语义）。｜影响：玩家可能当成装饰；页脚只写「上一页/下一页」，没有一句说它是「没读过」。｜改法（时机未到）：等 2 行封顶那条一起动版式时，在组标题行右端加 6 字「金点＝没读过」，别单独立一层图例。
 
 ### 12-14 21:0x 自动轮（全力 · 小游戏画布「重看提示」改自绘）新增 1 条
@@ -11890,3 +11890,19 @@ P0/P1：`ui-test` 三条假红是本轮唯一的阻断级，已修完才提交�
   ⑧引导四问 ✓（说话人仍是精灵、逐条「谁：台词」；页脚「上一页/下一页」自解释）。
 - 发布台账：`wechat/wxgame/version.json` 0.5.123→**0.5.124**；`wxgame-ship` 自测 18/18 → bundle 782KB → 冒烟 12 段 →
   UPLOAD_OK → PREVIEW_OK（`__FULL__` 11.78MB）。
+
+### 22:1x 第 2 段（收上段刚记的「2 行封顶」待办 · 仅小游戏 0.5.125）
+
+- 先量再改（上段留的「改法待量」）：把 `paintHintBookSelf` 的 `wrapText(..., 2)` 临时改 3 实拍——
+  **390 宽 3→4 页、320 宽仍 6 页**（前四行本来就只 2 行），而「格挡」那条**仍在第 1 页**；
+  被截掉的两个结尾动作都回来了：`…也没有第二本盾谱——省着用` / `…你这一层还有格挡次数，用它。`
+  ⇒ 判定「值」：玩家回到这一屏就是来拿那句该怎么做。
+- 落法：字面 2 收成命名常量 `HB_MAX_LINES = 3`（注释里写清代价与证据），`code-test` 2016→**2018**
+  （常量 ≥3 / 自绘折行必须用它且不许写回字面 2）；变异（把常量改回 2）实测红。
+- 打磨（版式）：2 行→3 行的边界逐条核过——末页最后一条不足 3 行不报错、组标题跨页重复仍只一次、
+  页脚「N/4」与可翻页方向都对（390 实拍）。留待办 1 条不变（金点没有交代）。
+- 自审（增量）：①回归 ✓（`code-test` 2018 / ship 自测 18/18 / 冒烟 12 段）②边界 ✓（1/2/3 行三种条目同页混排）
+  ③逻辑 ✓（`Math.max(1, lines.length)` 仍在，0 行条目不会算出负高；页码 clamp 未动）
+  ④残留 ✓ ⑤质量 ✓（上限只有一个常量，屏上不再出现第二个字面值）
+  ⑥上段改动复核 ✓（折行断言跨 381 个宽度仍绿，3 行只是换了上限值）⑦文案一致 ✓ ⑧引导四问 ✓。
+- 台账：`version.json` 0.5.124→**0.5.125**；UPLOAD_OK / PREVIEW_OK（`__FULL__` 11.78MB）。

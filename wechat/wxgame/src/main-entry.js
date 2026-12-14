@@ -2904,6 +2904,10 @@ function paintBakedGeneric(ctx, w, h, id, b) {
 // 组标题 + 每条一张小卡（谁 + 台词两行内）+ 分页（H5 是滚动，画布这边没有滚动条）。
 const HB_GROUP_H = 26;
 const HB_LINE_H = 16;
+// 每条台词最多折几行（2026-12-14 22:1x 从 2 改 3）：2 行时「格挡」「硬拼这一战」两条的结尾
+// （「省着用」「用它」）被截掉——那正是玩家回来查这一屏要拿的动作。实测代价：390 宽 3→4 页、
+// 320 宽仍 6 页（前四行本来就是 2 行），格挡那条仍在第 1 页 ⇒ 值。
+const HB_MAX_LINES = 3;
 const HB_FOOT_H = 30;
 let _hbPage = 0;
 let _hbSig = '';
@@ -2931,7 +2935,7 @@ function paintHintBookSelf(ctx, w, h, b) {
   for (const r of rows) {
     if (r.g != null) { items.push({ g: r.g, hh: HB_GROUP_H }); total += HB_GROUP_H; continue; }
     ctx.font = '12px sans-serif';
-    const lines = wrapText(ctx, (r.who ? r.who + '：' : '') + r.t, innerW - 20, 2);
+    const lines = wrapText(ctx, (r.who ? r.who + '：' : '') + r.t, innerW - 20, HB_MAX_LINES);
     const hh = 10 + Math.max(1, lines.length) * HB_LINE_H;
     items.push(Object.assign({}, r, { lines, hh }));
     total += hh + 6;
