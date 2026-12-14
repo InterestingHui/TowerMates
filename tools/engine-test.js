@@ -895,6 +895,43 @@ s.hp = 500;
 const evNew = step(0, -1);
 ok(evNew.type === 'floor' && evNew.at.heal === Math.round(s.maxHp * D.vows.mercy.healPct), '新的一层照常回血');
 
+// ---------- 9h++. 回血来源账（2026-12-14 19:0x）：heal == ΣhealSrc，每个 id 都有名字 ----------
+// 界面此前把**任何**一笔击杀回血都说成「余烬灯芯亮了一下」（没装灯芯的局也这么说），
+// 而上楼回血（慈悲 / 借灯类 / 基石）一个字都没说过。引擎现在把 `healSrc`
+// （ks＝遗物/锁环/誓约 id、v＝点数、n＝叠层）一起带出来，界面只负责按名字念。
+// 这里守两条：合计必须等于 heal（否则界面念的数与真到手的不一致）；每个 id 在 data 里都有名字
+// （没有名字就会把裸 id 印到屏上）。
+{
+  const sumOf = (src) => (src || []).reduce((a, p) => a + (p.v || 0), 0);
+  const named = (src) => (src || []).every((p) => (p.ks || []).every((k) => {
+    const d = D.relics[k] || D.rings[k] || D.vows[k];
+    return !!(d && d.name);
+  }));
+  E.newGame('mercy', { tower: 'main', seed: 0 });
+  s = E.state();
+  s.flags.rings = ['lamp', 'stair'];
+  s.hp = 500; s.x = 8; s.y = 8;
+  ev = step(0, 1);
+  ok(ev.type === 'floor' && ev.at.heal > 0 && sumOf(ev.at.healSrc) === ev.at.heal,
+    '上楼回血：各条来源之和 == heal');
+  ok(ev.at.healSrc.length === 2 && ev.at.healSrc[0].ks[0] === 'mercy'
+    && ev.at.healSrc[1].ks.join(',') === 'lamp,stair',
+    '上楼回血：慈悲一笔 + 两枚环合在一笔（逐枚取整会与 sim 差 ±1 点）');
+  ok(ev.at.heal === Math.round(s.maxHp * D.vows.mercy.healPct) + Math.round(s.maxHp * 0.09),
+    '上楼回血：慈悲 7% + 借灯 5% + 回廊 4% 三笔都在账上');
+  ok(named(ev.at.healSrc), '上楼回血：每个来源 id 在 data 里都有名字');
+  E.newGame(null, { tower: 'main' });
+  s = E.state();
+  s.flags.relic_ember = 2; s.flags.rings = ['cinder'];
+  s.maxHp = 1000; s.hp = 900; s.x = 2; s.y = 3;
+  const hf = E.fight(0, -1);
+  ok(hf.type === 'fight' && hf.heal === 10, '击杀回血：灯芯两层 8 + 灰烬之环 2 = 10');
+  ok(sumOf(hf.healSrc) === hf.heal && hf.healSrc.length === 2 && named(hf.healSrc),
+    '击杀回血：来源之和 == heal、id 都有名字');
+  ok(hf.healSrc[0].ks[0] === 'ember' && hf.healSrc[0].n === 2,
+    '击杀回血：灯芯那笔带叠层数（界面写「余烬灯芯×2」）');
+}
+
 // ---------- 9h+. 锁环「借灯/回廊/长明」同样受首访标记约束（防同款刷血回归） ----------
 E.newGame(null, { tower: 'main', seed: 0 });
 s = E.state();

@@ -1282,11 +1282,11 @@
     const fromTower = D.towerOf(from);
     // 矮塔的最后一层：u 是「塔门」，不是楼梯——不换层，交给 UI 结算印记并回塔群。
     if (dir > 0 && !fromTower.main && from === fromTower.floors[fromTower.floors.length - 1]) {
-      return { towerClear: fromTower.id, floor: from, x: s.x, y: s.y, heal: 0, gold: 0 };
+      return { towerClear: fromTower.id, floor: from, x: s.x, y: s.y, heal: 0, healSrc: [], gold: 0 };
     }
     // 矮塔的第一层：往下走＝退出这座塔（回塔群），进度从本塔第 1 层重来。
     if (dir < 0 && !fromTower.main && from === fromTower.floors[0]) {
-      return { towerExit: fromTower.id, floor: from, x: s.x, y: s.y, heal: 0, gold: 0 };
+      return { towerExit: fromTower.id, floor: from, x: s.x, y: s.y, heal: 0, healSrc: [], gold: 0 };
     }
     const target = dir > 0 ? nextFloorOf(from) : prevFloorOf(from);
     if (target < 0 || target >= D.floors.length) return null;
@@ -1322,19 +1322,32 @@
     // 否则残血玩家在两层楼之间来回走楼梯，每趟上楼都回一口——无限刷血。
     // 标记按楼层记录，同一层只能吃一次；跳层（jumpTo）不走这里，不受影响。
     let heal = 0;
+    // 回血的**来源**也一起带出去（2026-12-14 19:0x）：此前只有总数，界面只能瞎猜一句
+    // 「余烬灯芯亮了一下」——而同一笔回血常常是几枚环一起给的。每笔 `+v` 配一条
+    // `{ ks, v }`（ks＝data 里的遗物/誓约 id，界面拿 `D.*.name` 现取，不另抄人名），
+    // `heal` 恒等于各条 `v` 之和（engine-test 有等式守着）。
+    const healSrc = [];
     const healedKey = 'floor_healed_f' + target;
     const firstVisit = !(s.flags[healedKey]);
     if (firstVisit) s.flags[healedKey] = true;
-    const gain = (pct) => {
+    const gain = (pct, ks) => {
       // 2026-12-11 取消上限：上楼回血也照满额给，不再有「剩余空间」这回事
       const v = Math.round((s.maxHp || s.hp) * pct);
       s.hp += v; heal += v;
+      if (v > 0) healSrc.push({ ks, v });
     };
-    if (dir > 0 && firstVisit && vow() === 'mercy') gain(D.vows.mercy.healPct);
+    if (dir > 0 && firstVisit && vow() === 'mercy') gain(D.vows.mercy.healPct, ['mercy']);
     // 锁环「借灯 / 回廊 / 长明」：只在往上走时生效，跳层不回血，防止来回刷
+    // 三枚环按**合计百分比一次取整**（sim 也是这么算的，改成逐枚取整会差 ±1 点、两边开始漂），
+    // 但来源仍逐枚列名——账是合计的，说给玩家的是「哪几枚给的」。
     if (dir > 0 && firstVisit) {
-      const pct = (hasRing('lamp') ? 0.05 : 0) + (hasRing('stair') ? 0.04 : 0) + (hasRing('lamp2') ? 0.04 : 0);
-      if (pct > 0) gain(pct);
+      const rings = [];
+      if (hasRing('lamp')) rings.push('lamp');
+      if (hasRing('stair')) rings.push('stair');
+      if (hasRing('lamp2')) rings.push('lamp2');
+      const pct = (rings.indexOf('lamp') >= 0 ? 0.05 : 0) + (rings.indexOf('stair') >= 0 ? 0.04 : 0)
+        + (rings.indexOf('lamp2') >= 0 ? 0.04 : 0);
+      if (pct > 0) gain(pct, rings);
     }
     // 基石之环：残血进新层才触发（跌破三成回 15%），是「救命」不是「续航」，与借灯类不冲突。
     // 判据与回血都按 hpRef()（本局峰值），不按 maxHp：这枚环在第 3 章（钟塔 14–26），
@@ -1342,8 +1355,10 @@
     if (dir > 0 && firstVisit && hasRing('bulwark')) {
       const ref = hpRef();
       if (s.hp < ref * (D.hpLowShare || 0.3)) {
+        // 分母是峰值（hpRef），不是 maxHp——不能走 gain（那两个都是 maxHp 口径）
         const v = Math.round(ref * 0.15);
         s.hp += v; heal += v;
+        if (v > 0) healSrc.push({ ks: ['bulwark'], v });
       }
     }
     // 血线（2026-12-02 12:2x）：每上一层记一行「进门时还剩多少」，死亡页据此说清
@@ -1375,7 +1390,7 @@
       gold = SPARE_GOLD;
       s.gold += gold;
     }
-    return { floor: target, x: nx, y: ny, heal, gold };
+    return { floor: target, x: nx, y: ny, heal, healSrc, gold };
   }
 
   // 本局血量尺度（2026-12-12 17:0x）：12-11 取消生命上限之后，maxHp 只跟「这一塔的起始值 + 等级」，
@@ -2039,7 +2054,7 @@
       type: 'floor', dir: 0, jump: true, forth: !!forth,
       sealed: sealed.map((x) => x.name),
       msg: `层阶之钥：第 ${D.floorNo(target)} 层 · ${D.floors[target].name}${sealMsg}`,
-      at: { floor: target, x: s.x, y: s.y, heal: 0 },
+      at: { floor: target, x: s.x, y: s.y, heal: 0, healSrc: [] },
     };
   }
 
@@ -2342,6 +2357,9 @@
     let echo = null;
     let tomeKey = false;
     let heal = 0;
+    // 击杀回血的来源（与上楼那条同一种账）：灯芯 / 灰烬之环 / 无名之誓常常同时给，
+    // 界面此前一律念「余烬灯芯亮了一下」——没装灯芯的局也这么说（假话）。
+    const healSrc = [];
     if (m.boss) {
       s.flags['bossKilled_' + ch] = true;
       if (ch === 'Z') s.flags.bossKilled = true;
@@ -2367,6 +2385,7 @@
         s.hp += ol.maxHp;
         const h = Math.round(s.maxHp * ol.healPct);
         s.hp += h; heal += h;
+        if (h > 0) healSrc.push({ ks: ['nameless'], v: h });
       }
     }
 
@@ -2377,10 +2396,13 @@
       if (emberN) {
         const h = 4 * emberN;
         s.hp += h; heal += h;
+        // n＝几层灯芯（每层 +4）：界面写「余烬灯芯×2」，玩家自己能对上卡面
+        healSrc.push({ ks: ['ember'], v: h, n: emberN });
       }
       if (hasRing('cinder')) {
         const h = 2;
         s.hp += h; heal += h;
+        healSrc.push({ ks: ['cinder'], v: h });
       }
     }
     {
@@ -2404,7 +2426,7 @@
       type: 'fight', damage: dmg, raw: p.damage, blocked, tangled, rounds: p.rounds,
       pick,
       guard: mode === 'all', guardOn: blockSpreadActive(),
-      gold: goldGain, exp: expGain, heal, levelUps: ups, riposte,
+      gold: goldGain, exp: expGain, heal, healSrc, levelUps: ups, riposte,
       monster: m, boss: !!m.boss, chapter: m.chapter || 0,
       after: m.after || null, finalBoss: !!m.finalBoss, echo,
       tallyKey, tomeKey,

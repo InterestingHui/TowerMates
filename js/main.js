@@ -3707,7 +3707,9 @@
     if (res.exp > 0) Renderer.addFloat(`+${res.exp}✨`, tx * T + T / 2 + 14, ty * T + 16, '#9fd8ff');
     if (res.heal > 0) Renderer.addFloat(`+${res.heal}❤`, tx * T + T / 2, ty * T + 26, '#6fe3a0');
     log(`击败${res.monster.name}，损失 ${dmgShown} 生命，获得 ${res.gold} 金币 / ${res.exp} 经验`, 'good');
-    if (res.heal > 0) log(`余烬灯芯亮了一下，回复 ${res.heal} 生命`, 'good');
+    // 击杀回血那句必须按**真的给了血的来源**念：灯芯 4×层 / 灰烬之环 2 / 无名之誓 25%
+    // 常常一起结算，而旧的死句无论谁给的都说「余烬灯芯亮了一下」——没装灯芯的局也在说谎。
+    if (res.heal > 0) log(`${healSrcText(res.healSrc)}：回复 ${res.heal} 生命`, 'good');
 
     if (res.levelUps > 0) {
       Sound.play('level');
@@ -4033,16 +4035,14 @@
     // 这里先把所有 ad* 字段捞出来，恢复后原样写回，再各自 +1。
     const keep = {};
     Object.keys(s0.flags || {}).forEach((k) => { if (k.indexOf('ad') === 0) keep[k] = s0.flags[k]; });
-    const okSnap = Engine.restoreFloor();
+    // 两条路（有本层快照 / 极早期没快照）在这一步是同一件事：进度不动，血按 maxHp 的四成拉回来。
+    // 此前写成 if/else 两支、两支的算式一字不差——复制粘贴的第二份实现（把 0.4 调到 0.5 只改一支，
+    // 「有没有快照」就成了两种复活强度，而快照缺失只发生在极早期死亡，谁也不测那条路）。
+    Engine.restoreFloor();
     const s = Engine.state();
     s.over = false;
     s.won = false;
-    if (!okSnap) {
-      // 没有本层快照（极早期死亡）：原地起身，只回血不动进度
-      s.hp = Math.max(1, Math.round((s.maxHp || 1000) * 0.4));
-    } else {
-      s.hp = Math.max(1, Math.round((s.maxHp || 1000) * 0.4));
-    }
+    s.hp = Math.max(1, Math.round((s.maxHp || 1000) * 0.4));
     Object.keys(keep).forEach((k) => { s.flags[k] = keep[k]; });
     s.flags.adRevived = (keep.adRevived || 0) + 1;
     s.flags.adsUsed = (keep.adsUsed || 0) + 1;
@@ -4056,7 +4056,10 @@
     Renderer.setAmbient(s.floor);
     refreshHud();
     Sound.play('level');
-    warn(`**从第 ${D.floorNo(floor0)} 层重新站起来**：生命回到四成，这一层的怪也回来了。`, null, 'info');
+    // 「回到四成」的底数（maxHp）玩家端零显示，且换塔会缩回该塔起始值 ⇒ 这句报的是一个他看不见的
+    // 百分比（与 12-11 20:0x / 12-14 18:0x 的「回血百分比没底数」同族）。复活刚写完血，直接报那个数：
+    // 他抬头看顶栏就是同一个数，能对上，也不用知道 maxHp 是什么。
+    warn(`**从第 ${D.floorNo(floor0)} 层重新站起来**：生命回到 ${s.hp} 点，这一层的怪也回来了。`, null, 'info');
   }
 
   // 结算页「余烬翻倍」：只在通关结算用。
@@ -6456,6 +6459,18 @@
   // （金币、练出来的攻防和等级）一个字没提——玩家点「走出这座塔」才知道这一趟白走。
   // 一句话三个副本改一处必漏两处 ⇒ 收成这一个常量。
   const TOWER_RESET_LOST = '怪、钥匙、金币、塔里捡的东西、练出来的攻防和等级';
+  // 回血来源那一句（2026-12-14 19:0x）：引擎只给 id（环/誓约的 id）+ 点数 + 叠层数，
+  // 名字一律现取 `D.relics` / `D.vows`——叙事侧改过环名时这句跟着变，不用再改第二遍界面。
+  // 「价格也是刻度」那类抄件的同族：界面里写死的名字，改一次漏三处。
+  function healSrcText(src) {
+    if (!Array.isArray(src) || !src.length) return '回血';
+    const one = (p) => (p.ks || []).map((k) => {
+      const d = (D.relics && D.relics[k]) || (D.rings && D.rings[k]) || (D.vows && D.vows[k]);
+      return (d ? d.name : k) + (p.n > 1 ? `×${p.n}` : '');
+    }).join('＋');
+    return src.map(one).filter(Boolean).join('、');
+  }
+
   // 换层事件的唯一落点（2026-12-04 抽出）：正常踩楼梯走这里，UI 只有一条路。
   function handleFloorEvent(ev) {
     const T = TN();
@@ -6519,6 +6534,15 @@
     if (ev.at && ev.at.gold > 0) {
       log(`惜挡之环：这一层没动格挡，上楼时留下 ${ev.at.gold} 金币。`, 'gold');
       Renderer.addFloat(`+${ev.at.gold}💰`, Engine.state().x * T + T / 2, Engine.state().y * T - 8, '#e8c46a');
+    }
+    // 上楼回血（慈悲 / 借灯·回廊·长明 / 基石）：这一笔一直在结算，界面此前一个字没有——
+    // 隔壁惜挡之环那 9 金有飘字有日志，这边只有顶栏数字悄悄变大（玩家只会以为自己看错）。
+    // 飘字落在新层入口格上（`changeFloor` 已把 x/y 换到对面楼梯口），血条读数同一帧就对上。
+    if (ev.at && ev.at.heal > 0) {
+      const sp = Engine.state();
+      Sound.play('heal');
+      log(`${healSrcText(ev.at.healSrc)}：上楼回复 ${ev.at.heal} 生命`, 'good');
+      Renderer.addFloat(`+${ev.at.heal}❤`, sp.x * T + T / 2, sp.y * T - 6, '#6fe3a0');
     }
     enterFloor(false);
     return;

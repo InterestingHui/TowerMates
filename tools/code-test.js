@@ -6192,8 +6192,8 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
   const dm = mercy.match(/desc:\s*'每上一层回复 (\d+)% 生命'/);
   ok(!!dm && Number(dm[1]) === Math.round(pct * 100),
     `誓约卡说明的百分比与 healPct 同源（说明写 ${dm ? dm[1] : '?'}%，healPct 是 ${pct}）`);
-  ok(/vow\(\) === 'mercy'\)\s*gain\(D\.vows\.mercy\.healPct\)/.test(stripComments(engineSrcM)),
-    '引擎的回血量读 data，不写字面量');
+  ok(/vow\(\) === 'mercy'\)\s*gain\(D\.vows\.mercy\.healPct,\s*\['mercy'\]\)/.test(stripComments(engineSrcM)),
+    '引擎的回血量读 data、来源记成 mercy（不写字面量，也不许只记数不记账）');
   ok(/VOW === 'mercy'\)[\s\S]{0,90}?D\.vows\.mercy\.healPct/.test(stripComments(simSrcM)),
     'sim 的回血量同样读 data（不许在量具里再抄一份——抄了就改引擎也测不出来）');
 }
@@ -8180,6 +8180,43 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
   ok(cnt.some((c) => c.fi === 8 && c.kind === '门' && c.said === 0 && c.truth === 0)
     && cnt.some((c) => c.fi === 15 && c.kind === '怪总数' && c.said === 0 && c.truth === 0),
     '「一扇门都没有 / 一只怪也没有」按 0 个对账（把否定句读成「1 个」会让这两层永久假红）');
+}
+
+// ---------- 回血来源：界面不许再自己猜「谁给的血」（2026-12-14 19:0x） ----------
+// 病根是「一笔结算多个来源、界面只认一个」（`maxHp` 两职 → heal 三源，第三次成族）：
+// 击杀回血是 灯芯 4×层 / 灰烬之环 2 / 无名之誓 25% 之和，界面却把**任何**一笔都念成
+// 「余烬灯芯亮了一下」；上楼回血（慈悲 / 借灯·回廊·长明 / 基石）界面一个字都没说过。
+// 现在引擎把 `healSrc`（ks＝data 里的 id、v＝点数、n＝叠层）一起带出来，界面按名字念。
+{
+  const e = stripComments(engineSrc);
+  const m = stripComments(mainSrc);
+  const healAdds = e.match(/heal \+= \w+;/g) || [];
+  ok(healAdds.length >= 4, `引擎里回血仍逐笔记账（现 ${healAdds.length} 处）`);
+  // 每一处 `heal += x` 附近都要有一条来源记账：漏一处＝那笔血没人认领，界面只能漏报或报错源
+  const orphan = [];
+  const re = /heal \+= \w+;/g;
+  let mm;
+  while ((mm = re.exec(e))) {
+    const seg = e.slice(mm.index, mm.index + 260);
+    if (!/healSrc\.push/.test(seg)) orphan.push(e.slice(Math.max(0, mm.index - 50), mm.index + 30).replace(/\s+/g, ' '));
+  }
+  ok(orphan.length === 0, `每笔 heal += 旁边都记了来源（漏 ${orphan.length} 处：${orphan.join(' / ') || '无'}）`);
+  ok(/return \{ floor: target, x: nx, y: ny, heal, healSrc, gold \}/.test(e)
+    && /heal, healSrc, levelUps: ups/.test(e),
+    '换层与击杀两个出口都把 healSrc 一起返回（少一个＝那条路界面又回到瞎猜）');
+  ok(/function healSrcText\(src\)/.test(m) && /D\.relics && D\.relics\[k\]/.test(m)
+    && /D\.rings && D\.rings\[k\]/.test(m) && !/HEAL_SRC_NAME|healNames\s*=/.test(m),
+    '来源名字从 data 现取（遗物/锁环/誓约三处），main 里不另抄一张人名单');
+  ok(/healSrcText\(res\.healSrc\)/.test(m) && /healSrcText\(ev\.at\.healSrc\)/.test(m),
+    '击杀与上楼两处念的是同一份来源账');
+  ok(!/余烬灯芯亮了一下/.test(m), '「余烬灯芯亮了一下」这句死句已删（没装灯芯的局也在说谎）');
+  // 同一族的第三条：复活那句「生命回到四成」的底数（maxHp）玩家端零显示，换塔还会缩回该塔起始值。
+  // 现在直接报写完的那个数（顶栏上就是它）。同时把「有/没本层快照」两支一字不差的 if/else 收成一句
+  // ——复制粘贴的第二份实现，改 0.4 只改一支就成了两种复活强度。
+  ok(!/生命回到四成/.test(m), '复活那句不再报看不见的百分比（改为报顶上那个真数）');
+  ok(/生命回到 \$\{s\.hp\} 点/.test(m), '复活报的是真写到存档里的那个血量');
+  ok((m.match(/Math\.max\(1, Math\.round\(\(s\.maxHp \|\| 1000\) \* 0\.4\)\)/g) || []).length === 1,
+    '复活回血只有一份实现（两支 if/else 同式＝改一支漏一支）');
 }
 
 console.log(`挑战码 / 触控 / 桥接 / 视图模型单测：${pass} 项通过${bad ? `，${bad} 项失败` : ''}`);
