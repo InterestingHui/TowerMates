@@ -382,8 +382,9 @@ s.flags.relic_ember = true;
 s.maxHp = 1000; s.hp = 500;
 s.x = 2; s.y = 3;
 const healFight = E.fight(0, -1);
-ok(healFight.type === 'fight' && healFight.heal === 20, '余烬灯芯：击杀回复 2% 生命');
-ok(s.hp === 500 - healFight.damage + 20, '回血正确结算');
+// 2026-12-14：血无上限 ⇒ 不再按 maxHp 百分比（旧断言是 2%×1000=20）。现在是定值 4，与卡面同口径。
+ok(healFight.type === 'fight' && healFight.heal === 4, '余烬灯芯：击杀回复 4 点生命（定值，不看血上限）');
+ok(s.hp === 500 - healFight.damage + 4, '回血正确结算');
 
 // ---------- 9b. 祭坛三选一 ----------
 // 祭坛 X 不焊死在固定坐标：从全塔地图里找，站它旁边走上去（布局调整不用再改测试）

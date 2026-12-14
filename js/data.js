@@ -359,7 +359,7 @@ window.GAME_DATA = (function () {
     // 那是个只有一层时才成立的定值，留着就会有人拿它去乘第 2 层（−22.6% ≠ 玩家算的 −24%）。
     ward: { name: '守誓之盾', emoji: '🛡️', short: '盾', desc: '每场战斗承伤 −12%', takeStep: 0.12, takeFloor: 0.4, stack: true, at: 'O', tail: ' · 回声 · 柱后的盾' },
     edge: { name: '断刃之锋', emoji: '🗡️', short: '刃', desc: '攻击 +2（拾取时结算）', stack: true, at: 'S', tail: ' · 第一道锁 · 锁前的断剑' },
-    ember: { name: '余烬灯芯', emoji: '🔥', short: '烬', desc: '每次击杀回复 2% 生命（至少 4）', stack: true },
+    ember: { name: '余烬灯芯', emoji: '🔥', short: '烬', desc: '每次击杀回复 4 点生命；再叠一层，每层再 +4', stack: true },
     // 前八位勇者留下的行李：地图上每一处 `X` 都是一个三选一堆
     steel: { name: '鸦的铁腕', emoji: '🦾', short: '腕', desc: '攻击 +1、防御 +1', stack: true, at: 'X' },
     // 账本的步长与下限（2026-12-12 00:0x 从 `priceOf` 的内联字面量搬上来）：
@@ -418,7 +418,7 @@ window.GAME_DATA = (function () {
     keyring:  { cat: 'resource', name: '钥匙之环', emoji: '🔑', short: '钥', chapter: 1, desc: '立刻获得 2 黄钥匙、1 红钥匙' },
 
     parry:    { cat: 'rule', name: '断刃之环', emoji: '🗡️', short: '断', chapter: 2, desc: '格挡时承伤 ×0.45（原 ×0.55）' },
-    cinder:   { cat: 'heal', name: '灰烬之环', emoji: '🔥', short: '灰', chapter: 2, desc: '每次击杀回复 0.7% 生命（至少 2）' },
+    cinder:   { cat: 'heal', name: '灰烬之环', emoji: '🔥', short: '灰', chapter: 2, desc: '每次击杀回复 2 点生命' },
     thrift2:  { cat: 'rule', name: '账期之环', emoji: '📉', short: '账', chapter: 2, desc: '商店价格再 −25%' },
     vitality: { cat: 'heal', name: '灯油之环', emoji: '🏺', short: '油', chapter: 2, desc: '生命 +3' },
 

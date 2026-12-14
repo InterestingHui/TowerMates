@@ -2371,14 +2371,15 @@
     }
 
     if (!m.boss) {
-      // 灯芯可叠：一层 2%/至少 4，两层 4%/至少 8（与 desc 的「每层」同口径）
+      // 2026-12-14 用户：血没有上限了，「回复 2% 生命」既算不出来也没有对象（2% 的什么？）。
+      // 改成**定值**：灯芯每层 4 点、灰烬之环 2 点——与 desc 一字不差，玩家能自己心算。
       const emberN = relicCount('ember');
       if (emberN) {
-        const h = Math.max(4 * emberN, Math.floor((s.maxHp || s.hp) * 0.02 * emberN));
+        const h = 4 * emberN;
         s.hp += h; heal += h;
       }
       if (hasRing('cinder')) {
-        const h = Math.max(2, Math.floor((s.maxHp || s.hp) * 0.007));
+        const h = 2;
         s.hp += h; heal += h;
       }
     }

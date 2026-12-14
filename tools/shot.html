@@ -1685,10 +1685,27 @@
         const dlA = d.getElementById('dialogOverlay');
         for (let i = 0; i < 8; i++) { dlA.dispatchEvent(new MouseEvent('click', { bubbles: true })); await wait(50); }
         const sA = E.state();
-        // 2026-11-24 门禁修正后：第 3 层的行李 X 挪进右下宝库 (8,8)，站在 (9,8) 往左踩
-        sA.floor = 2; sA.x = 9; sA.y = 8; sA.gold = 180;
+        // 2026-12-14：写死「第 3 层 (9,8) 踩 (8,8)」早已失效——第 3 层现在连 X 都没有，
+        // 这张截图一直拍的是空棋盘 + 一句开门对白（闸门只量体积，绿了很多轮）。
+        // 现在**全塔找 X**，站在旁边一格朝它走；行李堆位置以后再挪也不用改夹具。
+        let fx = null;
+        for (let fi = 0; fi < sA.maps.length && !fx; fi++) {
+          const m = sA.maps[fi];
+          for (let y = 1; y < m.length && !fx; y++) {
+            for (let x = 1; x < (m[y] || '').length && !fx; x++) {
+              if (m[y][x] !== 'X') continue;
+              for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+                if (((m[y - dy] || '')[x - dx]) !== '.') continue;
+                fx = { fi, x, y, dx, dy };
+                break;
+              }
+            }
+          }
+        }
+        if (!fx) { q2push('altar=缺（全塔找不到 X）'); return; }
+        sA.floor = fx.fi; sA.x = fx.x - fx.dx; sA.y = fx.y - fx.dy; sA.gold = 180;
         T.refreshHud();
-        T.act(-1, 0);
+        T.act(fx.dx, fx.dy);
         await wait(600);
       } else if (scene === 'echo') {
         await startRun();
