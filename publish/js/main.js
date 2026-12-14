@@ -8285,13 +8285,15 @@
         for (const e of list.getEntries()) {
           if (!(e.duration >= 120)) continue;
           if (slowFrames.length >= 8) slowFrames.shift();
-          slowFrames.push({
+          const rec = {
             d: Math.round(e.duration),
             b: Math.round(e.blockingDuration || 0),
             s: Math.round(e.styleAndLayoutStart ? (e.startTime + e.duration - e.styleAndLayoutStart) : 0),
             w: (e.scripts || []).slice(0, 2).map((x) => (x.sourceFunctionName || '?') + '@' +
               String(x.sourceURL || '').split('/').pop().split('?')[0] + ':' + (x.sourceCharPosition | 0)).join(' , '),
-          });
+          };
+          slowFrames.push(rec);
+          noteSlowFrame(rec);
         }
       }).observe({ type: 'long-animation-frame' });
     }
@@ -8436,10 +8438,36 @@
     // 画布字模暖机只排一次（2026-12-13，见 Renderer.warmText 的来由）：
     // 首杀的卡顿里有一半是「第一次画 emoji 现建字模」，把它挪到开局读卡的空档里。
     let warmTextScheduled = false;
+    // 首杀「只发生一次」的几笔一次性初始化，先在开局空档里做掉（2026-12-14）：
+    // ①emoji 第一次进 canvas 要在 Skia 里建彩色字形缓存；②首次 JPEG 编码要拉起编码器；
+    // ③战斗背景快照的 GPU 回读路径。它们都不影响画面，只是把冷启动的钱提前付。
+    function warmFirstKill() {
+      if (window.__tmWarmKill) return;
+      window.__tmWarmKill = true;
+      try {
+        const c = document.createElement('canvas');
+        c.width = c.height = 64;
+        const g = c.getContext('2d');
+        if (!g) return;
+        g.fillStyle = '#000';
+        g.fillRect(0, 0, 64, 64);
+        g.textBaseline = 'middle';
+        ['🗡️', '⚔️', '💰', '✨', '❤️', '🛡️'].forEach((em, i) => {
+          g.font = (18 + (i % 3) * 8) + 'px sans-serif';
+          g.fillStyle = '#fff';
+          g.fillText(em, 6, 12 + i * 8);
+        });
+        c.toDataURL('image/jpeg', 0.5);          // JPEG 编码器首启
+        if (Renderer.snapshot) Renderer.snapshot();  // 战斗背景快照同一条路径
+      } catch (e) {}
+    }
     function scheduleWarmText() {
       if (warmTextScheduled || !Renderer.warmText) return;
       warmTextScheduled = true;
-      setTimeout(() => { try { Renderer.warmText(); } catch (e) {} }, 1200);
+      setTimeout(() => {
+        try { Renderer.warmText(); } catch (e) {}
+        try { warmFirstKill(); } catch (e) {}
+      }, 1200);
     }
     function loop() {
       try {
