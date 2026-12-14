@@ -56,11 +56,10 @@
   const HINT_SPEED_NAME = { fast: '快', normal: '标准', slow: '慢' };
   // 战斗演出速度档：0.55 慢（看得清每一刀）/ 1 标准 / 1.9 快（刷层党）
   const BATTLE_SPEED = { slow: 1.55, normal: 1, fast: 0.55 };
-  // 首遇特性那一战收层前要留够读完规则行的时间：按 120ms/字（≈8 字/秒）算，
-  // **从面板亮起算起**、按真实时钟扣掉已经过去的部分——短规则不必硬等，长规则也不许读一半。
-  // 旧写法是拍一个固定 900ms 的拍子：25 字的【先攻】规则实测只停 2.26s，读到最后半句就收层了；
-  // 而规则行只在首遇那一场出现一次，没读到就是永久漏掉（trait-check 那条红就是它）。
-  const TEACH_MS_PER_CHAR = 120;
+  // 首遇规则行的阅读时间**不再用「按住面板」实现**（2026-12-14 用户：第一只怪 0 血后等好几秒）：
+  // 旧做法按 120ms/字 从面板亮起算，没读够就把 0 血这一屏按着（370ms~2.6s，慢速档 ×1.55 真机≈4s），
+  // 而那时输入锁着——玩家读到的不是规则，是卡住。规则行在战斗进行中就在面板上，收层后日志留一行，
+  // 设置「重看提示」可回查 ⇒ 收层只留一个常规拍子，字数不再参与计时。
   const BATTLE_SPEED_NAME = { slow: '慢', normal: '标准', fast: '快' };
   // 设置写盘失败要说的话（与存档那条同一个口径：提示条 nowrap，92vw ≈ 27 汉字，《设置存不下…》够短）
   const CFG_TIPS = '设置存不下：这台设备不让写存储，刷新会回到上次的样子。';
@@ -3417,7 +3416,7 @@
     prepHandoff = false;
     el.battleScene.classList.toggle('nofade', fromPrep);
     el.battleScene.classList.add('show');
-    // 首遇特性的「阅读计时」起点：从面板真正亮起那一刻算，不按刀数推算（见 TEACH_MS_PER_CHAR）
+    // 面板亮起的时刻（探针/演出用；不再参与「补阅读时间」——那条 2026-12-14 已删）
     const panelT0 = Date.now();
     el.battleScene.classList.remove('hero-win');
     el.bsPhase.classList.remove('show');
@@ -3622,18 +3621,19 @@
       // 顶栏同步到「这一战打完」的值：面板与 HUD 不许同时说两个血量
       previewHudHp(heroHp);
       el.bsFoe.classList.add('ko');
+      window.__tmKoAt = performance.now();   // 取证：0 血那一刻 → 交还控制权
       el.battleScene.classList.add('hero-win');
       // 怪已 KO、数已结：这一屏从此在等一次点击。提示行还写「自动战斗中」就是谎话，
       // 而它有 370ms–2.6s 那么长（首遇特性那一战要等规则行读完）——正好是最容易被读到的一段。
       if (el.bsHint) el.bsHint.textContent = View.HINT_WIN;
       Sound.play(m.boss ? 'hitBig' : 'hit');
-      // 首遇特性那一战：规则行只在这一场出现，收层前补足「整行读完」的剩余时间。
-      // wait(ms) 会按战斗速度缩放，所以传进去的是「按速度折算后的拍子」，真实停留仍等于剩余时间。
-      // 点一下跳过仍然立刻收层（wait 认 skipped）。
-      const teachLeft = firstMeet
-        ? Math.max(0, Math.ceil((View.traitNote(bTrait) || '').length * TEACH_MS_PER_CHAR - (Date.now() - panelT0)))
-        : 0;
-      await wait(370 + teachLeft / speed);
+      // 首遇的规则行**不再在收层前扣阅读时间**（2026-12-14 用户：第一只怪 0 血后要等好几秒）。
+      // 旧写法按 120ms/字 从面板亮起算，没读够就把 0 血这一屏按住（370ms ~ 2.6s，慢速档 ×1.55
+      // 在真机上就是 4 秒）——而这时候输入是锁着的，玩家读到的是「卡住了」，不是「在读规则」。
+      // 规则行在**战斗进行中**本来就在面板上写着（`hintEl`），收层后日志也留一行，设置里还能重看，
+      // 所以这里只留一个常规拍子：0 血 → 交还控制权，一拍内完成。
+      // `firstMeet` 仍用于「讲一次」的记账（traitSeen_*），只是不再拿它按住画面。
+      await wait(370);
       el.battleScene.classList.remove('show');
       el.battleScene.classList.remove('hero-win', 'phasing');
       el.bsFoe.classList.remove('ko', 'hit');
@@ -3641,6 +3641,7 @@
       el.battleScene.onclick = null;
       skipWaiter = null; // 战斗结束必须清掉唤醒器，别让下一次点击去唤醒上一场的等待
       sceneDone = true;
+      window.__tmDoneAt = performance.now();
       done({ block: guardOn ? 'all' : blockOn, tangle: tangleOn });
     })().catch((e) => {
       // 演出链上没有第二个人接这个异常：不接的话 done 永不调用，battleBusy 就一直是 true。

@@ -4533,8 +4533,10 @@ ok(mainSrc.indexOf("searchParams.set('rival'") < 0, 'main.js 不许自己拼链�
   const tr7 = fs7.readFileSync(path7.join(root7, 'tools', 'trait-check.html'), 'utf8');
   const teach7 = +(/(?:TEACH_MS_PER_CHAR|READ_MS_PER_CHAR)\s*=\s*(\d+)/.exec(mj7) || [])[1];
   const read7 = +(/(?:TEACH_MS_PER_CHAR|READ_MS_PER_CHAR)\s*=\s*(\d+)/.exec(tr7) || [])[1];
-  ok(teach7 > 0 && teach7 === read7,
-    `首遇规则的读速契约两处同值（main.js ${teach7 || '缺'}ms/字 · trait-check ${read7 || '缺'}ms/字）`);
+  // 2026-12-14 契约变更：**规则行不再靠按住收层来「补阅读时间」**（真机慢速档 4 秒，输入还锁着）。
+  // 现在两侧都不许再出现「按字数计时」的常量；规则可读性由「战斗中面板显示 + 日志一行 + 设置重看」承担。
+  ok(!/TEACH_MS_PER_CHAR/.test(mj7) && !/READ_MS_PER_CHAR/.test(tr7),
+    `首遇规则不再按字数按住收层（main.js/trait-check 都不许留读速常量：${teach7 || '无'} / ${read7 || '无'}）`);
 
   // ⑥ 「说过话的人都要进得了名册」（2026-11-30 10:3x 收口 06:18 的半成品）
   //    06:18 给三枚齿补了脸，`Meta.metChar` 从此开始把 锈齿/灰齿/钟齿 写进 `metChars`，

@@ -19,9 +19,6 @@ body{margin:0;background:#05070c;color:#8ef;font:12.5px/1.6 monospace}
 const f = document.getElementById('f');
 const out = document.getElementById('out');
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-// 读一行规则要多久：与 main.js 的 TEACH_MS_PER_CHAR 是同一条契约（那边按它补停留，这边按它判够不够）。
-// 两处必须是同一个数——code-test 现算两边比对，改一处不改另一处会红。
-const READ_MS_PER_CHAR = 120;
 let shownAt = 0;
 const R = [];
 const NOTE = [];
@@ -154,12 +151,14 @@ f.onload = async () => {
     // （2026-11-30 实测 2500ms：上一轮绿、这一轮红，同一个代码）。
     // 现在两段一起算：面板亮起到这里已经过去了多久 + 从这里到收层还有多久 ≥ 字数 × 120ms。
     const tOpen = performance.now();
-    const head = Math.max(0, tOpen - shownAt);
     await waitFor(() => !bs().classList.contains('show'), 12000);
     const dur = Math.round(performance.now() - tOpen);
-    const need = txt1.length * READ_MS_PER_CHAR;
-    rec('首遇面板留够读完的时间', need >= 2000 && head + dur >= need,
-      `${txt1.length} 字需 ${need}ms · 亮起到现在 ${Math.round(head)}ms + 剩余 ${dur}ms = ${Math.round(head + dur)}ms`);
+    // 2026-12-14：规则行**不再靠「0 血后按住面板」保证读完**。旧写法按 120ms/字 从面板亮起算，
+    // 没读够就把 0 血这一屏按住（370ms ~ 2.6s；慢速档 ×1.55 在真机上就是 4 秒），而这期间输入锁着，
+    // 玩家读到的是「卡住了」。规则行在战斗进行中就在面板上（上面 ③ 已验），收层后日志还留一行，
+    // 设置里也能重看 ⇒ 这里只需要「一拍内收层」，不再要求面板停够字数。
+    rec('0 血后一拍内收层（不按住玩家）', dur <= 1200, `收层用时 ${dur}ms`);
+    rec('收层后规则仍可从日志回查', /【先攻】/.test(logTxt()), (logTxt().match(/【先攻】[^【]{0,24}/) || [''])[0]);
     await wait(250);
 
     // ---------- ④ 换一种特性：只念它自己的 ----------
