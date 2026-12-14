@@ -7,6 +7,8 @@
 const shim = require('./dom-shim.js');
 const { pickNote } = require('./textfit.js');
 const SHOP_LAYOUT = require('./shop-layout.js');
+// 中文折行单源（避头尾 + 末行补「…」+ 末行孤字再平衡），见 src/text-wrap.js 顶部说明。
+const { wrapText, wrapBalanced } = require('./text-wrap.js');
 
 // ids.js：index.html 扫出的 258 个元素 id，preload 用（必须在 buildTree 之前）
 let TM_IDS = [];
@@ -1079,47 +1081,9 @@ function paintOverlays() {
   paintAdMock(ctx, cw, chh);
 }
 
-// 中文按字折行（canvas 没有 text-wrap，H5 的 balance 也做不到——这里只保证不超宽）
-// 折行但别留孤字：320 宽实拍时「旧数值版本」那句折出第三行只剩「吧。」（两字独占一行，
-// 看着像被截断）。做法＝末行太短就把可用宽度一点点收窄重新折——只认「没吞字」且末行更长的方案，
-// 宁可孤字也不能因为收窄把字截掉。
-function wrapBalanced(ctx, text, maxW, maxLines) {
-  const t = String(text);
-  let lines = wrapText(ctx, t, maxW, maxLines);
-  if (lines.length < 2) return lines;
-  for (let k = 1; k <= 4; k++) {
-    const last = lines[lines.length - 1];
-    if (last.length > 4) break;
-    const alt = wrapText(ctx, t, Math.round(maxW * (1 - 0.07 * k)), maxLines);
-    if (alt.join('').length === t.length && alt[alt.length - 1].length > last.length) lines = alt;
-  }
-  return lines;
-}
-
-function wrapText(ctx, text, maxW, maxLines) {
-  const src = String(text);
-  const out = [];
-  let line = '';
-  let cutAt = -1;                       // 被 maxLines 叫停时，剩下的那截从这里开始
-  for (let i = 0; i < src.length; i++) {
-    const ch = src[i];
-    if (ch === '\n') { out.push(line); line = ''; continue; }
-    const t = line + ch;
-    if (ctx.measureText(t).width > maxW && line) { out.push(line); line = ch; } else line = t;
-    if (maxLines && out.length >= maxLines) { cutAt = i + 1; break; }
-  }
-  const rest = line + (cutAt >= 0 ? src.slice(cutAt) : '');
-  if (line && cutAt < 0) out.push(line);
-  // 到 maxLines 上限时**不再静默吞字**（2026-12-13）：以前多出来的字直接消失，
-  // 玩家读到的是半句而看不出被截过（`textfit.pickNote` 早改了，这条是同一族的漏网）。
-  // 末行补「…」——补不下就一个字一个字往回退，宁可少一个字的正文也不越出 maxW。
-  if (cutAt >= 0 && out.length && /\S/.test(rest)) {
-    let last = out[out.length - 1];
-    while (last.length && ctx.measureText(last + '…').width > maxW) last = last.slice(0, -1);
-    out[out.length - 1] = last + '…';
-  }
-  return out;
-}
+// 中文按字折行（canvas 没有 text-wrap）——实现搬到 `src/text-wrap.js`（2026-12-14 15:0x，顶部 require）：
+// 全项目原来有三份逐字折行（本文件一份 + 路遇面板正文 + 路遇选项说明各一份），三份都缺避头尾，
+// 序章实拍出过「，」起行。现在只留一份纯函数，Node 里可直接判。
 
 
 // 立誓页降级版式：正版绘制抛错时（真机字体/渐变差异）用它顶上，
@@ -1772,7 +1736,9 @@ function paintGenericOverlay(ctx, w, h, id, contentOnly) {
       textH += lines.length * 21 + 6;
     } else {
       ctx.font = '12px sans-serif';
-      const lines = wrapText(ctx, t.t, innerW, 12);
+      // 对白正文走 `wrapBalanced`（2026-12-14 15:0x）：序章那句折到最后只剩「收。」两字独占一行，
+      // 看着像被截断——这套「末行太短就收窄重折」的逻辑本文件早有（提示条在用），只是正文没接。
+      const lines = wrapBalanced(ctx, t.t, innerW, 12);
       blocks.push({ lines, font: '12px sans-serif', color: '#b9bfcc', lh: 19, center: false });
       textH += lines.length * 19 + 8;
     }
@@ -2383,13 +2349,13 @@ function paintEventSelf(ctx, w, h, b) {
 
   ctx.fillStyle = 'rgba(214,224,236,0.86)';
   ctx.font = '13px sans-serif';
-  let line = '';
-  for (const ch of text) {
-    if (ctx.measureText(line + ch).width > w - pad * 2) { ctx.fillText(line, pad, y); line = ch; y += 19; }
-    else line += ch;
+  // 折行走单源（2026-12-14 15:0x）：这里原是第二份内联逐字折行——同样会把「，」甩到行首，
+  // 而且超出 330 就直接 break（玩家读到半句、看不出被截过）。行数上限按可用高现算，行距不变。
+  const evMax = Math.max(1, Math.floor((330 - y) / 19) + 1);
+  for (const ln of wrapText(ctx, text, w - pad * 2, evMax)) {
     if (y > 330) break;
+    ctx.fillText(ln, pad, y); y += 19;
   }
-  if (line && y <= 330) { ctx.fillText(line, pad, y); y += 19; }
   y += 14;
 
   const host = _ov('evOpts');
@@ -2476,16 +2442,18 @@ function paintAltarSelf(ctx, w, h, b) {
     ctx.font = '600 15px sans-serif';
     ctx.fillText((emoji ? emoji + ' ' : '') + name, pad + 14, y + 26);
 
-    // 说明按真实字宽换行（最多 3 行；有层数药丸时下沿让出 22px，别压上去）
+    // 说明按真实字宽换行（行数按卡内余高现算；有层数药丸时下沿让出 22px，别压上去）
     const descBottom = have ? y + ch - 30 : y + ch - 8;
     ctx.fillStyle = 'rgba(210,220,232,0.82)';
     ctx.font = '12px sans-serif';
-    let line = '', ly = y + 46;
-    for (const ch2 of desc) {
-      if (ctx.measureText(line + ch2).width > w - pad * 2 - 28) { ctx.fillText(line, pad + 14, ly); line = ch2; ly += 16; if (ly > descBottom) break; }
-      else line += ch2;
+    // 折行走单源（2026-12-14 15:0x）：这里原是第三份内联逐字折行——同样缺避头尾，
+    // 且碰 descBottom 就 break（半句话消失且没「…」）。
+    const dMax = Math.max(1, Math.floor((descBottom - (y + 46)) / 16) + 1);
+    let ly = y + 46;
+    for (const ln of wrapText(ctx, desc, w - pad * 2 - 28, dMax)) {
+      if (ly > descBottom) break;
+      ctx.fillText(ln, pad + 14, ly); ly += 16;
     }
-    if (line && ly <= descBottom) ctx.fillText(line, pad + 14, ly);
 
     if (have) {
       ctx.font = '700 11px sans-serif';
@@ -2905,24 +2873,10 @@ function paintBakedGeneric(ctx, w, h, id, b) {
     ctx.beginPath();
     ctx.rect(r.x - 2, r.y - 2 - sy, r.w + 4, r.h + 4);
     ctx.clip();
-    const lines = [];
-    let cur = '';
-    for (const ch of t) {
-      const test = cur + ch;
-      if (ctx.measureText(test).width > r.w && cur) { lines.push(cur); cur = ch; }
-      else cur = test;
-      if (lines.length >= 6) break;
-    }
-    if (cur) lines.push(cur);
+    const lines = wrapText(ctx, t, r.w, 6);
     const lh = Math.max(fs + 3, Math.round(r.h / Math.max(1, lines.length)));
     const startY = r.y - sy + Math.min(r.h / 2, lh / 2);
-    for (let i = 0; i < lines.length && i < 6; i++) {
-      if (i === 5 && (lines.length > 5 || cur)) {
-        ctx.fillText(lines[i].slice(0, Math.max(2, lines[i].length - 1)) + '…', tx, startY + i * lh);
-        break;
-      }
-      ctx.fillText(lines[i], tx, startY + i * lh);
-    }
+    for (let i = 0; i < lines.length; i++) ctx.fillText(lines[i], tx, startY + i * lh);
     ctx.restore();
   }
   ctx.textAlign = 'left';
@@ -3240,18 +3194,10 @@ function paintPipTip(ctx, w, h) {
   if (!_pipTip.text || Date.now() > _pipTip.until) return;
   const maxW = Math.min(360, w - 28);
   ctx.font = '11.5px sans-serif';
-  const lines = [];
-  let cur = '';
-  let cut = false;
   // 五行上限：五颗徽记的解释全念一遍可能上百字（320 档一行约 26 字），压到三行会静默吞掉
-  // 后半句——那正是 15:0x 修过的「到上限补 … 然后什么都不说」。到顶就明说「还有」。
-  for (const ch of _pipTip.text) {
-    if (ctx.measureText(cur + ch).width > maxW - 24 && cur) {
-      if (lines.length >= 4) { cut = true; break; }
-      lines.push(cur); cur = ch;
-    } else cur += ch;
-  }
-  if (cur) { if (cut) lines.push(cur + '…'); else lines.push(cur); }
+  // 后半句——那正是 15:0x 修过的「到上限补 … 然后什么都不说」。到顶由 `wrapText` 补「…」。
+  // 2026-12-14 15:0x：这里原是第四份内联折行，一并并进单源（顺带补上避头尾）。
+  const lines = wrapText(ctx, _pipTip.text, maxW - 24, 5);
   const lh = 16;
   const ph = Math.max(30, lines.length * lh + 16);
   // 贴着底栏放（H5 的提示条就在底栏上方那条）：压在棋盘顶上会盖住玩家正要看的那几行

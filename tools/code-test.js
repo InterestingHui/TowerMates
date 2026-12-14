@@ -3964,35 +3964,73 @@ ok(mainSrc.indexOf("searchParams.set('rival'") < 0, 'main.js 不许自己拼链�
 
 // 小游戏折行到 maxLines 不许静默吞字（2026-12-13）：`wrapText` 是画布上所有长文案的折行器，
 // 以前第 maxLines+1 行起的字直接消失、玩家读到半句而看不出被截（同一族里 `pickNote` 早已补「…」）。
-// 判据从源码里取出函数本体，喂一个字宽表跑——函数本身依赖 canvas，但在 Node 里喂桩就能测行为。
+// 2026-12-14 15:0x：折行器从 main-entry 抽成 `wechat/wxgame/src/text-wrap.js` 纯模块
+// （此前 main-entry + 路遇面板 + 路遇选项 + 徽记提示 + 结算屏共**五份**逐字折行，五份都缺避头尾：
+// 序章实拍出过「第九十八个去救她的勇者／，昨天也死在了塔里」——逗号被甩到行首）。
+// 判据直接 require 那份纯函数，喂字宽桩跑行为，不再从源码里抠函数体。
 {
-  const fsx = require('fs');
-  const pth = require('path');
-  const srcME = fsx.readFileSync(pth.join(__dirname, '..', 'wechat', 'wxgame', 'src', 'main-entry.js'), 'utf8');
-  const mFn = srcME.match(/^function wrapText\(ctx, text, maxW, maxLines\) \{[\s\S]*?\n\}/m);
-  ok(!!mFn, '源码里找得到 wrapText 本体（折行器只有这一份，别另写第二份）');
-  let wrapText = null;
-  if (mFn) wrapText = new Function(mFn[0] + '\nreturn wrapText;')();
+  const TW = require('../wechat/wxgame/src/text-wrap.js');
   // 字宽桩：每个字符 10px（与 12px 中文字宽同量级，够判这几条）
   const ctxStub = { measureText: (t) => ({ width: [...String(t)].length * 10 }) };
-  if (wrapText) {
-    const one = wrapText(ctxStub, '短短一句', 1000, 3);
-    ok(one.length === 1 && one[0] === '短短一句',
-      `放得下的短句不添油加醋（实得「${one.join('|')}」）`);
-    const cut = wrapText(ctxStub, '一二三四五六七八九十一二三四五六七八九十', 50, 2);
-    ok(cut.length === 2 && cut[1].slice(-1) === '…',
-      `撞到 maxLines 上限时末行补省略号（实得「${cut.join('|')}」）`);
-    ok(cut.every((ln) => ctxStub.measureText(ln).width <= 50),
-      '补了省略号也不许越出可用宽度（宁可少一个字）');
-    const exact = wrapText(ctxStub, '一二三四五', 50, 2);
-    ok(exact.length === 1 && exact[0].slice(-1) !== '…',
-      '正好放得下（没被叫停）时不许出现省略号');
-    const blank = wrapText(ctxStub, '一二三四五\n\n', 50, 2);
-    ok(blank.join('').indexOf('…') < 0,
-      '被叫停后剩下的是空白时不算吞字（不补省略号）');
-    ok(srcME.indexOf("if (maxLines && out.length >= maxLines) return out;") < 0,
-      '旧的「撞上限直接 return」静默路径已撤（撤了它省略号才有机会补上）');
-  }
+  const { wrapText } = TW;
+  const one = wrapText(ctxStub, '短短一句', 1000, 3);
+  ok(one.length === 1 && one[0] === '短短一句',
+    `放得下的短句不添油加醋（实得「${one.join('|')}」）`);
+  const cut = wrapText(ctxStub, '一二三四五六七八九十一二三四五六七八九十', 50, 2);
+  ok(cut.length === 2 && cut[1].slice(-1) === '…',
+    `撞到 maxLines 上限时末行补省略号（实得「${cut.join('|')}」）`);
+  ok(cut.every((ln) => ctxStub.measureText(ln).width <= 50),
+    '补了省略号也不许越出可用宽度（宁可少一个字）');
+  const exact = wrapText(ctxStub, '一二三四五', 50, 2);
+  ok(exact.length === 1 && exact[0].slice(-1) !== '…',
+    '正好放得下（没被叫停）时不许出现省略号');
+  const blank = wrapText(ctxStub, '一二三四五\n\n', 50, 2);
+  ok(blank.join('').indexOf('…') < 0,
+    '被叫停后剩下的是空白时不算吞字（不补省略号）');
+  ok(readSrc('wechat/wxgame/src/main-entry.js').indexOf("if (maxLines && out.length >= maxLines) return out;") < 0,
+    '旧的「撞上限直接 return」静默路径已撤（撤了它省略号才有机会补上）');
+
+  // ── 避头尾（2026-12-14 15:0x）────────────────────────────────────
+  // 唯一一条玩家能一眼看见的排版谎：折行把「，」甩到行首。H5 那边是 CSS（浏览器默认做避头尾），
+  // 只有画布这版手折行 ⇒ 只有小游戏会犯。判据三条：字数守恒 / 不超宽 / 行首禁则与行尾禁则都不犯。
+  const lineErrs = (lines, maxW) => {
+    const errs = [];
+    lines.forEach((ln, i) => {
+      if (!ln.length) return;
+      if (ctxStub.measureText(ln).width > maxW + 0.01) errs.push(`第${i + 1}行超宽`);
+      if (i > 0 && TW.NO_LINE_START.indexOf(ln[0]) >= 0) errs.push(`第${i + 1}行以「${ln[0]}」起行`);
+      if (i < lines.length - 1 && TW.NO_LINE_END.indexOf(ln[ln.length - 1]) >= 0) errs.push(`第${i + 1}行以「${ln[ln.length - 1]}」收尾`);
+    });
+    return errs;
+  };
+  // 真句（序章那句的原文）：110px 宽＝十一个字一行，「…的勇者」刚好填满、逗号被推到行首
+  // ——这正是 0.5.112 实拍那一行（老实现折出「／，昨天也死在了塔里」）。
+  const prose = '第九十八个去救她的勇者，昨天也死在了塔里——他的东西还挂在告示旁边，没人敢收。';
+  const p1 = wrapText(ctxStub, prose, 110, 0);
+  ok(p1.join('') === prose, `避头尾挪字不吞字（序章那句逐字守恒，实得 ${p1.join('').length}/${prose.length} 字）`);
+  ok(lineErrs(p1, 110).length === 0,
+    `序章那句折完没有标点起行（${lineErrs(p1, 110).join('、') || '无'}；实得「${p1.join('／')}」）`);
+  // 合成句：刚好第十个字是「（」⇒ 老实现会把它压成行尾，新实现带下一个字下去
+  const brk = wrapText(ctxStub, '甲乙丙丁戊己庚辛壬（子丑寅卯辰）巳午未申酉戌亥', 100, 0);
+  ok(brk.join('') === '甲乙丙丁戊己庚辛壬（子丑寅卯辰）巳午未申酉戌亥',
+    '开括号那句同样逐字守恒');
+  ok(lineErrs(brk, 100).length === 0,
+    `开括号不压在行尾（${lineErrs(brk, 100).join('、') || '无'}；实得「${brk.join('／')}」）`);
+  // 一整串标点轮着来：逐种收尾标点都不许起行
+  const punct = '一路走，一路数：钥匙、门、怪；还有别的？——他问。';
+  const p2 = wrapText(ctxStub, punct, 60, 0);
+  ok(p2.join('') === punct && lineErrs(p2, 60).length === 0,
+    `六字宽下逐种标点都不起行（${lineErrs(p2, 60).join('、') || '无'}；实得「${p2.join('／')}」）`);
+  // 末行孤字再平衡（wrapBalanced）走的是同一份 wrapText，挪字后不许丢字
+  const bal = TW.wrapBalanced(ctxStub, '旧数值版本还在，读档会照它算吧。', 100, 3);
+  ok(bal.join('') === '旧数值版本还在，读档会照它算吧。',
+    `末行再平衡不吞字（实得「${bal.join('｜')}」）`);
+  ok(lineErrs(bal, 100).length === 0, `末行再平衡后同样不犯禁则（${lineErrs(bal, 100).join('、') || '无'}）`);
+  // 单份实现：main-entry 里不许再长出「逐字折行」那种写法（折行特有：measureText(行 + 字)）
+  ok(!/measureText\((cur|line) \+ ch/.test(readSrc('wechat/wxgame/src/main-entry.js')),
+    'main-entry 里没有第二份逐字折行（折行只许在 text-wrap.js 这一处）');
+  ok(/require\('\.\/text-wrap\.js'\)/.test(readSrc('wechat/wxgame/src/main-entry.js')),
+    'main-entry 真的 require 了 text-wrap（抽出去却没人用＝画布还在走旧折行）');
 }
 
 // 商店让价那一簇（「名 旧 → 新」）不许被折行拆开（2026-12-13 04:1x 焦点B 实拍）：

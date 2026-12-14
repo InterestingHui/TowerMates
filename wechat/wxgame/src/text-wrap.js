@@ -1,0 +1,82 @@
+// 画布中文折行（2026-12-14 15:0x 从 main-entry.js 抽成纯函数）
+//
+// 为什么单独成模块：全项目原来有**三份**逐字折行——`wrapText`（多数屏）+ 路遇面板正文
+// + 路遇选项说明各写了一遍 `for (const ch of text)`。三份都缺同一件事：**避头尾**。
+// 实拍（0.5.112 序章）：「第九十八个去救她的勇者／，昨天也死在了塔里」——逗号被甩到行首，
+// 读起来像排版坏了。H5 那边是 CSS（`pre-wrap` + `text-wrap: pretty`），浏览器默认做避头尾，
+// 只有画布这版是手折行 ⇒ 必须自己做。
+//
+// 抽出来的第二个理由：判据要能在 Node 里跑。这条规则的真身是「折完之后每一行的第一个字
+// 不许是收尾标点」，喂一个假 ctx 就能判；埋在 main-entry（要用整份 bundle + DOM shim 才加载）
+// 里就只能靠截图人眼比。
+//
+// 口径（与 CSS 默认的 `line-break: normal` 对齐）：
+// - 行首禁则：收尾类标点不许起行；
+// - 行尾禁则：开括号/开引号不许压行尾（`（` 落在行尾，下一行开头就成了正文孤悬）；
+// - 挪法：把上一行最后一个字一起带下来（单字行不动，否则会折出空行）。
+// 字数守恒、不超宽两条老约束不变；到 `maxLines` 仍补「…」（12-13 那条，别回退成静默吞字）。
+
+// 不许出现在行首（收尾标点 / 闭括号 / 百分号 / 常见半角标点）
+const NO_LINE_START = '，。、；：！？）〕】》」』”’～·%,.;:!?)]}';
+// 不许压在行尾：开括号 / 开引号，外加**破折号与省略号**——这两个是「两个码位拼一个标点」，
+// 留在行尾等于被拆到两行（实拍序列：只带一个「—」下来，第 3 行仍以「—」起行）。
+// 整对带到下一行后，行首出现「——」「……」是正常的，不算违规。
+const NO_LINE_END = '（〔【《「『“‘([{—…';
+
+// 把行尾那个字挪到下一行。行里不足两字就不动（留一个空行比标点起行更糟）。
+function pullDown(line) {
+  if (line.length < 2) return { keep: line, carry: '' };
+  return { keep: line.slice(0, -1), carry: line.slice(-1) };
+}
+
+function wrapText(ctx, text, maxW, maxLines) {
+  const src = String(text);
+  const out = [];
+  let line = '';
+  let cutAt = -1;                       // 被 maxLines 叫停时，剩下的那截从这里开始
+  for (let i = 0; i < src.length; i++) {
+    const ch = src[i];
+    if (ch === '\n') { out.push(line); line = ''; continue; }
+    const t = line + ch;
+    if (ctx.measureText(t).width > maxW && line) {
+      // 避头尾：这一行要收尾了，看它的末字与下一行的首字
+      let carry = '';
+      if (NO_LINE_START.indexOf(ch) >= 0 || NO_LINE_END.indexOf(line[line.length - 1]) >= 0) {
+        const p = pullDown(line);
+        line = p.keep;
+        carry = p.carry;
+      }
+      out.push(line);
+      line = carry + ch;
+    } else line = t;
+    if (maxLines && out.length >= maxLines) { cutAt = i + 1; break; }
+  }
+  const rest = line + (cutAt >= 0 ? src.slice(cutAt) : '');
+  if (line && cutAt < 0) out.push(line);
+  // 到 maxLines 上限时**不再静默吞字**（2026-12-13）：以前多出来的字直接消失，
+  // 玩家读到的是半句而看不出被截过。末行补「…」——补不下就一个字一个字往回退，
+  // 宁可少一个字的正文也不越出 maxW。
+  if (cutAt >= 0 && out.length && /\S/.test(rest)) {
+    let last = out[out.length - 1];
+    while (last.length && ctx.measureText(last + '…').width > maxW) last = last.slice(0, -1);
+    out[out.length - 1] = last + '…';
+  }
+  return out;
+}
+
+// 末行太短就收窄可用宽度重新折（只认「没吞字」且末行更长的那版）——
+// 320 宽实拍时「旧数值版本」那句折出第三行只剩「吧。」，看着像被截断。
+function wrapBalanced(ctx, text, maxW, maxLines) {
+  const t = String(text);
+  let lines = wrapText(ctx, t, maxW, maxLines);
+  if (lines.length < 2) return lines;
+  for (let k = 1; k <= 4; k++) {
+    const last = lines[lines.length - 1];
+    if (last.length > 4) break;
+    const alt = wrapText(ctx, t, Math.round(maxW * (1 - 0.07 * k)), maxLines);
+    if (alt.join('').length === t.length && alt[alt.length - 1].length > last.length) lines = alt;
+  }
+  return lines;
+}
+
+module.exports = { NO_LINE_START, NO_LINE_END, pullDown, wrapText, wrapBalanced };
