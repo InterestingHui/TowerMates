@@ -4042,6 +4042,22 @@ ok(mainSrc.indexOf("searchParams.set('rival'") < 0, 'main.js 不许自己拼链�
   const blank = wrapText(ctxStub, '一二三四五\n\n', 50, 2);
   ok(blank.join('').indexOf('…') < 0,
     '被叫停后剩下的是空白时不算吞字（不补省略号）');
+  // 2026-12-14 22:0x：缩字之后不许把收尾破折号和「…」叠在一起——实拍重看提示末行印成
+  // 「…也没有第二本盾谱——…」（同一句被截了两次）。判据按宽度扫真台词（maxLines=2＝重看簿那条路的原值），
+  // 因为「破折号正好落在截断点」只有某些宽度才撞得上（单点断言第一次写的就是假绿）。
+  {
+    const vm3 = require('vm'), fsx3 = require('fs'), pth3 = require('path');
+    const w3 = {};
+    vm3.runInNewContext(fsx3.readFileSync(pth3.join(__dirname, '..', 'js', 'story.js'), 'utf8'), { window: w3 });
+    const hs = (w3.STORY || {}).hints || {};
+    const txts = Object.keys(hs).map((k) => ((hs[k] || [])[0] || [])[1]).filter((t) => typeof t === 'string' && t);
+    const dbl = [];
+    for (const t of txts) for (let mw = 40; mw <= 420; mw++) {
+      const lines = wrapText(ctxStub, t, mw, 2);
+      if (/—…$/.test(lines[lines.length - 1])) dbl.push(`${mw}px「${lines[lines.length - 1].slice(-6)}」`);
+    }
+    ok(dbl.length === 0, `截断末行不叠「—…」（实得 ${dbl.length} 处：${dbl.slice(0, 3).join('、') || '无'}）`);
+  }
   ok(readSrc('wechat/wxgame/src/main-entry.js').indexOf("if (maxLines && out.length >= maxLines) return out;") < 0,
     '旧的「撞上限直接 return」静默路径已撤（撤了它省略号才有机会补上）');
 
@@ -4081,6 +4097,50 @@ ok(mainSrc.indexOf("searchParams.set('rival'") < 0, 'main.js 不许自己拼链�
   ok(bal.join('') === '旧数值版本还在，读档会照它算吧。',
     `末行再平衡不吞字（实得「${bal.join('｜')}」）`);
   ok(lineErrs(bal, 100).length === 0, `末行再平衡后同样不犯禁则（${lineErrs(bal, 100).join('、') || '无'}）`);
+  // 2026-12-14 22:0x：**挪字只挪一个字**会把违规整行平移——0.5.123 重看提示实拍：第一行收在
+  // 「…承伤 −45」，第二行以「%。这座塔里…」起行（数是 37 的 `%`，禁则表里也有它，可挪下来的是它自己）。
+  // 上面那三条合成句各只在一个宽度上判，永远撞不到「阈值刚好落在 % 后面」那个位置 ⇒
+  // 改判据：**按宽度扫描**真台词（40–420 每 1px × 提示库全部），一条也不许把禁则字甩到行首、
+  // 也不许把「45」「%」拆到两行。修前实测 50 处（60–64px 起），修后 0 —— 这条判据是行为，不是字符串。
+  {
+    const vm2 = require('vm'), fsx2 = require('fs'), pth2 = require('path');
+    const w2 = {};
+    vm2.runInNewContext(fsx2.readFileSync(pth2.join(__dirname, '..', 'js', 'story.js'), 'utf8'), { window: w2 });
+    const hints = (w2.STORY || {}).hints || {};
+    const texts = Object.keys(hints).map((k) => ((hints[k] || [])[0] || [])[1]).filter((t) => typeof t === 'string' && t);
+    ok(texts.length >= 10, `提示库台词读出来了（${texts.length} 条，判据按库现扫不手抄）`);
+    // 连着的收尾标点（「。」「」」「%）。」在引号台词结尾很常见）：只挪一个字会连环违规——
+    // 挪下来的那个自己也是禁则字，于是违规被平移一行而不是被治掉。真台词里这类串少，
+    // 所以另配 36 个两两组合一起扫（合成句只补「连着的收尾标点」这一种形状，不是第二份实现）。
+    const closers = ['。', '，', '」', '）', '…', '%'];
+    const pairs = [];
+    for (const a of closers) for (const b of closers) pairs.push('一二三四五六七八九十' + a + b + '甲乙丙丁戊己庚辛壬');
+    const all = texts.concat(pairs, ['123456789012345%，甲乙丙丁', '−123456789012345%，丁']);
+    const badStart = [], numSplit = [];
+    for (const t of all) {
+      for (let mw = 40; mw <= 420; mw++) {
+        const lines = TW.wrapText(ctxStub, t, mw, 0);
+        for (let i = 1; i < lines.length; i++) {
+          const at = `${mw}px「${lines[i - 1].slice(-3)}／${lines[i].slice(0, 3)}」`;
+          if (!lines[i].length) badStart.push(`${mw}px 空行`);       // 整行都是数字/单位时至少留一个字
+          if (TW.NO_LINE_START.indexOf(lines[i][0]) >= 0) badStart.push(at);
+          if (/[0-9]$/.test(lines[i - 1]) && /^[%％]/.test(lines[i])) numSplit.push(at);
+        }
+      }
+    }
+    ok(badStart.length === 0,
+      `381 个宽度 × ${all.length} 条（台词＋标点串），禁则字一次也不起行（实得 ${badStart.length} 处：${badStart.slice(0, 3).join('、') || '无'}）`);
+    ok(numSplit.length === 0,
+      `数字与百分号不被拆到两行（实得 ${numSplit.length} 处：${numSplit.slice(0, 3).join('、') || '无'}）`);
+    // 单位类必须也在行首禁则表里：`GLUE_UNIT` 只在「已判要挪」之后才起作用，
+    // 漏登记就等于「%」压根可以起行（挪字规则再聪明也不会被叫到）。
+    ok([...TW.GLUE_UNIT].every((c) => TW.NO_LINE_START.indexOf(c) >= 0),
+      '单位符号都登记在行首禁则表里（否则 GLUE_UNIT 永远轮不到）');
+    // 定点（意图而非只数违规）：60px 宽＝六字一行时，「−45%。」整块落到下一行开头，读数不被拆散。
+    const unitLine = TW.wrapText(ctxStub, '「格挡」每层一次，挡的是那一整场：承伤 −45%。到了这一层再说。', 60, 0);
+    ok(unitLine.some((ln) => ln.indexOf('−45%') === 0),
+      `窄宽下「−45%」整块在行首（实得「${unitLine.join('／')}」）`);
+  }
   // 单份实现：main-entry 里不许再长出「逐字折行」那种写法（折行特有：measureText(行 + 字)）
   ok(!/measureText\((cur|line) \+ ch/.test(readSrc('wechat/wxgame/src/main-entry.js')),
     'main-entry 里没有第二份逐字折行（折行只许在 text-wrap.js 这一处）');

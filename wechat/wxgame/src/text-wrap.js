@@ -17,16 +17,34 @@
 // 字数守恒、不超宽两条老约束不变；到 `maxLines` 仍补「…」（12-13 那条，别回退成静默吞字）。
 
 // 不许出现在行首（收尾标点 / 闭括号 / 百分号 / 常见半角标点）
-const NO_LINE_START = '，。、；：！？）〕】》」』”’～·%,.;:!?)]}';
+// 2026-12-14 22:0x：补全角「％」「‰」「°」「℃」——`GLUE_UNIT` 只负责「连着数字一起挪」，
+// 起不起行由这张表说了算；漏登记就等于那个符号压根可以起行，单位规则再聪明也轮不到它。
+const NO_LINE_START = '，。、；：！？）〕】》」』”’～·%,.;:!?)]}％‰°℃';
 // 不许压在行尾：开括号 / 开引号，外加**破折号与省略号**——这两个是「两个码位拼一个标点」，
 // 留在行尾等于被拆到两行（实拍序列：只带一个「—」下来，第 3 行仍以「—」起行）。
 // 整对带到下一行后，行首出现「——」「……」是正常的，不算违规。
 const NO_LINE_END = '（〔【《「『“‘([{—…';
 
-// 把行尾那个字挪到下一行。行里不足两字就不动（留一个空行比标点起行更糟）。
-function pullDown(line) {
+// 单位类符号（2026-12-14 22:0x）：它们除了不许起行，还**不许和自己前面那个数拆开**。
+// 实拍（0.5.123 重看提示·格挡那条）：第一行收在「…承伤 −45」，第二行以「%。这座塔里…」起行——
+// 挪字规则挪了**一个**字（%），把读数拆成了「45」和「%」。挪法改成「数一起走」。
+const GLUE_UNIT = '％%‰°';
+// 能与单位贴着一起走的前半截（数字、小数点、千分位、正负号）
+const GLUE_PREV = /[0-9０-９.,+\-−]/;
+
+// 把行尾那一截挪到下一行。行里至少要留一个字（留一个空行比标点起行更糟）。
+// `whole`=true 时从单位往前把整个读数（`−45%`）一起带下来；末尾再兜一条不变量：
+// **带下来那一截自己的第一个字也不许是行首禁则字**——否则「挪了一个字」只是把违规平移了一行
+// （实拍就是它：带下来的是「%」，「%。」照样起行）。
+function pullDown(line, whole) {
   if (line.length < 2) return { keep: line, carry: '' };
-  return { keep: line.slice(0, -1), carry: line.slice(-1) };
+  let n = 1;
+  if (whole) {
+    while (n < line.length && GLUE_PREV.test(line[line.length - 1 - n])) n++;
+  }
+  while (n < line.length - 1 && NO_LINE_START.indexOf(line[line.length - n]) >= 0) n++;
+  if (n >= line.length) n = line.length - 1;      // 整行都是数字（「12345」）时至少留一个字，别折出空行
+  return { keep: line.slice(0, -n), carry: line.slice(-n) };
 }
 
 function wrapText(ctx, text, maxW, maxLines) {
@@ -41,8 +59,9 @@ function wrapText(ctx, text, maxW, maxLines) {
     if (ctx.measureText(t).width > maxW && line) {
       // 避头尾：这一行要收尾了，看它的末字与下一行的首字
       let carry = '';
-      if (NO_LINE_START.indexOf(ch) >= 0 || NO_LINE_END.indexOf(line[line.length - 1]) >= 0) {
-        const p = pullDown(line);
+      const last = line[line.length - 1];
+      if (NO_LINE_START.indexOf(ch) >= 0 || NO_LINE_END.indexOf(last) >= 0) {
+        const p = pullDown(line, GLUE_UNIT.indexOf(ch) >= 0 || GLUE_UNIT.indexOf(last) >= 0);
         line = p.keep;
         carry = p.carry;
       }
@@ -59,6 +78,11 @@ function wrapText(ctx, text, maxW, maxLines) {
   if (cutAt >= 0 && out.length && /\S/.test(rest)) {
     let last = out[out.length - 1];
     while (last.length && ctx.measureText(last + '…').width > maxW) last = last.slice(0, -1);
+    // 2026-12-14 22:0x：缩完字之后**再**摘一次收尾破折号——实拍重看提示末行印成
+    // 「…也没有第二本盾谱——…」：破折号本身就是「话没说完」，后面再叠省略号＝同一句说了两次截断。
+    // 顺序不能反：先摘再缩，会把「——省」里的「省」缩掉，破折号又露回行尾（第一次就踩了这个）。
+    const trimmed = last.replace(/[—]+$/, '');
+    if (trimmed) last = trimmed;
     out[out.length - 1] = last + '…';
   }
   return out;
@@ -79,4 +103,4 @@ function wrapBalanced(ctx, text, maxW, maxLines) {
   return lines;
 }
 
-module.exports = { NO_LINE_START, NO_LINE_END, pullDown, wrapText, wrapBalanced };
+module.exports = { NO_LINE_START, NO_LINE_END, GLUE_UNIT, GLUE_PREV, pullDown, wrapText, wrapBalanced };

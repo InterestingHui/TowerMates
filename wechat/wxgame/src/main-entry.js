@@ -2719,7 +2719,7 @@ globalThis.__TM_SHOP_ROWS__ = () => parseShopRows(_ov('shopList'));
 globalThis.__TM_SHOP_HITS__ = () => (_shopHitboxes || []).filter((h) => h && h.dynId).length;
 // 重看提示这一帧真的排出了几行、哪些可点（冒烟据此按玩家路径点一条，判「点了有没有反应」）。
 // 与 `__TM_SHOP_ROWS__` 同一条理由：`_ovHitboxes` 每帧被清空，量具读它永远是空。
-globalThis.__TM_HB_ROWS__ = () => (_hbRows || []).map((r) => ({ kind: r.kind, key: r.key || '', d: r.d || 0, x: r.x, y: r.y, w: r.w, h: r.h }));
+globalThis.__TM_HB_ROWS__ = () => (_hbRows || []).map((r) => ({ kind: r.kind, key: r.key || '', d: r.d || 0, l: r.l || [], x: r.x, y: r.y, w: r.w, h: r.h }));
 
 // 商店：底图用 APK 的（面板/边框/按钮都是原样），货架自己画（每次货不同）
 function paintShopBaked(ctx, w, h, b) {
@@ -2995,7 +2995,7 @@ function paintHintBookSelf(ctx, w, h, b) {
       ctx.arc(innerX + innerW - 9, y + it.hh / 2, 2.6, 0, Math.PI * 2);
       ctx.fill();
     }
-    _hbRows.push({ kind: 'item', key: it.key, x: innerX, y, w: innerW, h: it.hh });
+    _hbRows.push({ kind: 'item', key: it.key, l: it.lines, x: innerX, y, w: innerW, h: it.hh });
     y += it.hh + 6;
   }
   ctx.restore();
