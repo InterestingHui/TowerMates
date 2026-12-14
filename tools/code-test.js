@@ -561,6 +561,27 @@ ok(tie.rows[2].time === '1分40秒', '用时 100 秒渲染成 1分40秒');
   // from 里是「塔 · 第 N 层」（点号分隔），floorLabel 吐「塔 第 N 层」——去点号再比，别让排版差异当红
   const drift = fixed.filter((id) => RD.relics[id].from.replace(/\s*·\s*/g, ' ').indexOf(RD.floorLabel(RD.relics[id].no)) < 0);
   ok(drift.length === 0, `来路里的层号与 no 同一组数（不一致：${drift.join('、') || '无'}）`);
+  // 房间名只许一个源（2026-12-14 23:0x）：`from` 的第三段必须是**那块砖所在层**的真层名。
+  // 此前房间名手写在 `tail` 里，12-08 照搬经典 46 层把砖挪走后两处还写着旧世界的
+  // 「回声」「外圈」（46 个层名里一个都没有）⇒ 图鉴把玩家支去两个不存在的房间。
+  const bricks = ids.filter((id) => RD.relics[id].at && RD.relics[id].at !== 'X');
+  const fromSegs = (id) => String(RD.relics[id].from || '').split(/\s*·\s*/);
+  const roomBad = bricks.filter((id) => {
+    const s = fromSegs(id);
+    const fi = (RD.relics[id].no || 0) - 1;
+    return s.length < 3 || s[2] !== ((RD.floors[fi] || {}).name || '');
+  });
+  ok(bricks.length >= 4 && roomBad.length === 0,
+    `地图砖遗物的来路＝「塔 · 第 N 层 · <本层真层名> · 位置」（房间名对不上：${roomBad.map((id) => id + '=' + (fromSegs(id)[2] || '缺')).join('、') || '无'}）`);
+  // 反向钉：`tail` 里不许再手写房间名（某个「·」段整段等于层名＝第二份地图回来了）。
+  // 判据取**整段相等**，不取包含：层名里有「锁前」（进度 37），而 `edge` 的位置是「锁前的断剑」——
+  // 包含判据会把一句正常的位置描述判成抄了房间名（第一版就是这么假红的）。
+  const floorNameSet = RD.floors.map((f) => f.name);
+  const tailRoom = bricks.filter((id) => String(RD.relics[id].tail || '').split(/\s*·\s*/)
+    .some((seg) => floorNameSet.indexOf(seg.trim()) >= 0));
+  ok(tailRoom.length === 0, `tail 只写位置、不写房间名（抄回来的：${tailRoom.join('、') || '无'}）`);
+  ok(/第 \$\{floorNo\(i\)\} 层 · \$\{floors\[i\]\.name\}/.test(readSrc('js/data.js')),
+    'siteOf 的房间段读 floors[i].name（不是字面量）');
   // 摊货三件的 no ＝「第一台够格的摊」：minFloor 判的是**塔内层号**，拿进度号比会把钟塔/无名塔的摊错判
   const stalls = RD.floors.map((f, i) => (f.map.some((row) => row.includes('M')) ? i : -1)).filter((i) => i >= 0);
   const shopBad = (RD.shop || []).filter((x) => x.relic).filter((x) => {
@@ -6482,9 +6503,15 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
     const i = GD.floors.findIndex((f) => f.map.some((row) => row.includes(ch)));
     return i < 0 ? null : { tower: GD.towerOf(i).name, n: GD.floorNo(i) };
   };
-  const site = realSite('O');
-  ok(!!site && GD.relics.ward.from === `${site.tower} · 第 ${site.n} 层 · 回声 · 柱后的盾`,
-    `守誓之盾的来路跟着地图走（应得「${site ? `${site.tower} · 第 ${site.n} 层` : '?'}…」，实得「${GD.relics.ward.from}」）`);
+  const site = (() => {
+    const i = GD.floors.findIndex((f) => f.map.some((row) => row.includes('O')));
+    return i < 0 ? null : { tower: GD.towerOf(i).name, n: GD.floorNo(i), room: GD.floors[i].name };
+  })();
+  // 期望值整体从地图现算（塔名 + 塔内层号 + **本层层名** + 位置），不抄房间词：
+  // 2026-12-14 23:0x 之前这里钉的是字面量「· 回声 · 柱后的盾」，等于替一句旧世界的谎话站岗，
+  // 砖早挪到岔梯了它还是绿的。
+  ok(!!site && GD.relics.ward.from === `${site.tower} · 第 ${site.n} 层 · ${site.room}${GD.relics.ward.tail || ''}`,
+    `守誓之盾的来路跟着地图走（应得「${site ? `${site.tower} · 第 ${site.n} 层 · ${site.room}` : '?'}…」，实得「${GD.relics.ward.from}」）`);
   // ③ 四条单点遗物的砖都还在（砖没了就不许编一个落点出来）
   ok(['O', 'S', 'K', 'Q'].every((ch) => realSite(ch)), '四块单点遗物砖（O/S/K/Q）都还在地图上');
   // ④ 行李堆那句覆盖全部 X 层，一层不许漏、一层不许编

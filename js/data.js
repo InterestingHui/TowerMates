@@ -357,8 +357,8 @@ window.GAME_DATA = (function () {
     // 承伤乘区（2026-12-11 改可叠之后）＝ `max(takeFloor, 1 − takeStep × 层数)`，
     // 引擎实战 / 引擎预估 / sim 三处都从这两个数现算——**别再加回 takeMul**：
     // 那是个只有一层时才成立的定值，留着就会有人拿它去乘第 2 层（−22.6% ≠ 玩家算的 −24%）。
-    ward: { name: '守誓之盾', emoji: '🛡️', short: '盾', desc: '每场战斗承伤 −12%', takeStep: 0.12, takeFloor: 0.4, stack: true, at: 'O', tail: ' · 回声 · 柱后的盾' },
-    edge: { name: '断刃之锋', emoji: '🗡️', short: '刃', desc: '攻击 +2（拾取时结算）', stack: true, at: 'S', tail: ' · 第一道锁 · 锁前的断剑' },
+    ward: { name: '守誓之盾', emoji: '🛡️', short: '盾', desc: '每场战斗承伤 −12%', takeStep: 0.12, takeFloor: 0.4, stack: true, at: 'O', tail: ' · 摊边的盾' },
+    edge: { name: '断刃之锋', emoji: '🗡️', short: '刃', desc: '攻击 +2（拾取时结算）', stack: true, at: 'S', tail: ' · 锁前的断剑' },
     ember: { name: '余烬灯芯', emoji: '🔥', short: '烬', desc: '每次击杀回复 4 点生命；再叠一层，每层再 +4', stack: true },
     // 前八位勇者留下的行李：地图上每一处 `X` 都是一个三选一堆
     steel: { name: '鸦的铁腕', emoji: '🦾', short: '腕', desc: '攻击 +1、防御 +1', stack: true, at: 'X' },
@@ -375,8 +375,8 @@ window.GAME_DATA = (function () {
     // 长度守商店货架副标题的单行预算（98px @360）：这行字直接进 .si-tip，
     // 写长一点就会被省略号吃掉——「每只怪的」四个字 2026-11-18 实测把这条断言顶红。
     scout: { name: '无名之镜', emoji: '🔍', short: '镜', desc: '解锁怪物图鉴' },
-    heart: { name: '塔心石', emoji: '💗', short: '心', desc: '生命 +3（带走时结算）', at: 'K', tail: ' · 锁芯 · 三盏灯中央' },
-    gate: { name: '层阶之钥', emoji: '🗝️', short: '钥', desc: '在走过的楼层间跳；头一次还能往前开一层，代价是那层两件最好的东西被封住', at: 'Q', tail: ' · 外圈 · 长柄旧钥匙' },
+    heart: { name: '塔心石', emoji: '💗', short: '心', desc: '生命 +3（带走时结算）', at: 'K', tail: ' · 三盏灯中央' },
+    gate: { name: '层阶之钥', emoji: '🗝️', short: '钥', desc: '在走过的楼层间跳；头一次还能往前开一层，代价是那层两件最好的东西被封住', at: 'Q', tail: ' · 长柄旧钥匙' },
     cross: { name: '旧十字架', emoji: '✝️', short: '架', desc: '对亡灵类（骷髅、僵尸、怨灵、吸血鬼…）伤害 ×1.5；每层再 +0.5', stack: true, at: 'X' },
     coin: { name: '幸运金币', emoji: '🪙', short: '币', desc: '战斗获得的金币 ×2；每层再 +1 倍', stack: true, at: 'X' },
     // 2026-11-28：撞怪不再每场弹「选打法」的面板（用户要求），战前决策收成右侧一个开关。
@@ -2324,10 +2324,14 @@ window.GAME_DATA = (function () {
   // 塔名，两种刻度同行还顶掉塔内层号 ⇒ 玩家照字面在钟塔找「第 21 层」（钟塔只有 13 层）。
   // 落点只从地图出：找那块砖在第几层，层号只从 floorNo 出。
   const floorWith = (ch) => floors.findIndex((f) => f.map.some((row) => row.includes(ch)));
+  // 房间名由**地图**现取（`floors[i].name`），`tail` 只许写「那层的什么位置」。
+  // 2026-12-14 23:0x：此前房间名是手写进 `tail` 的（` · 回声 · 柱后的盾`），12-08 照搬经典 46 层时
+  // 砖被挪到别的层、`tail` 字面没跟 ⇒ 图鉴把玩家支去两个不存在的房间（回声 / 外圈，
+  // 46 个层名里一个都没有）。手写的房间名＝第二份地图，一旦挪砖就开始说谎 ⇒ 改由这里现取。
   const siteOf = (ch, tail) => {
     const i = floorWith(ch);
     if (i < 0) return ''; // 砖被删了就不编造来路（code-test 有「每块遗物砖都还在」的断言兜着）
-    return `${towerOf(i).name} · 第 ${floorNo(i)} 层${tail || ''}`;
+    return `${towerOf(i).name} · 第 ${floorNo(i)} 层 · ${floors[i].name}${tail || ''}`;
   };
   // 行李堆：同一句要覆盖全部 `X` 层，按塔归组（实况：锈塔 4 · 灰塔 5 · 钟塔 8 · 无名塔 11/13）
   // 2026-12-12 前全图只有 1 处 X ⇒ 12-11 的「遗物可叠加」玩家一局拿不到第二层；补到 5 处后

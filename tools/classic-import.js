@@ -463,7 +463,7 @@ function emit() {
     // U 碑魔在 TOWER_LAST.MAIN=18（第 19 层）已种，不重复
   ];
   const RELIC_BY_TOWER = {
-    RUST: { floor: 2, put: { O: true } },          // 守誓之盾：锈塔第 3 层（图鉴「回声 · 柱后的盾」）
+    RUST: { floor: 2, put: { O: true } },          // 守誓之盾：锈塔第 3 层（房间名由图鉴现取＝岔梯；此处曾抄「回声」，12-14 23:0x 更正）
     ASH: { floor: 4, put: { S: true } },           // 断刃之锋：灰塔第 5 层
     BELL: { floor: 6, put: { Q: true } },          // 层阶之钥：钟塔第 7 层
     MAIN: { floor: 10, put: { X: true } },         // 行李堆：主塔第 11 层（祭坛三选一）
