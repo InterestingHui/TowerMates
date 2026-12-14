@@ -159,6 +159,10 @@ f.onload = async () => {
     // 设置里也能重看 ⇒ 这里只需要「一拍内收层」，不再要求面板停够字数。
     rec('0 血后一拍内收层（不按住玩家）', dur <= 1200, `收层用时 ${dur}ms`);
     rec('收层后规则仍可从日志回查', /【先攻】/.test(logTxt()), (logTxt().match(/【先攻】[^【]{0,24}/) || [''])[0]);
+    // 打赢才记 traitWon_（2026-12-15 04:0x 加练 游戏性 焦点A）：上面这一场自然打完是赢的，
+    // 所以「打赢过」此刻必须已落盘（输了走 res.dead 那条提前 return，永远写不到）。
+    rec('打赢后记 traitWon_（首遇结案）', w.Engine.state().flags.traitWon_first === true,
+      'traitWon_first=' + String(w.Engine.state().flags.traitWon_first));
     await wait(250);
 
     // ---------- ④ 换一种特性：只念它自己的 ----------
@@ -234,6 +238,59 @@ f.onload = async () => {
         rec('320 宽：找得到锈鼠', false);
       }
       f2.remove();
+    }
+
+    // ---------- ⑦ 只碰过没打赢：下一场还把规则再念一遍（2026-12-15 04:0x） ----------
+    // 复现旧病：`traitSeen_` 在开打那一刻就写盘（且立刻 save），首遇那一战打到一半刷新 /
+    // 被真机杀后台重进——存档里只剩「碰过」、战斗结果没落盘，重进后再撞同一只怪，
+    // 旧判据 `!traitSeen_` 已经为假 ⇒ 精灵不再开口。现在改成「打赢过（traitWon_）才算讲完」。
+    {
+      const f3 = d.createElement('iframe');
+      f3.style.cssText = 'width:430px;height:900px;border:0;display:block';
+      f3.src = '/index.html?dev=1';
+      d.body.appendChild(f3);
+      await new Promise((res) => { f3.onload = res; });
+      await wait(600);
+      const w3 = f3.contentWindow, d3 = f3.contentDocument;
+      await waitFor(() => w3.__tm && w3.__tm.act, 8000);
+      w3.Engine.newGame(null, { tower: 'rust' });
+      d3.querySelectorAll('.overlay.show').forEach(function (o) { o.classList.remove('show'); });
+      w3.__tm.refreshHud();
+      await wait(300);
+      const s3 = w3.Engine.state();
+      // 这一份存档＝「碰过但没打赢过」：seen 已写、won 没有（就是首遇那战中途刷新的盘面）
+      s3.flags.traitSeen_first = true;
+      delete s3.flags.traitWon_first;
+      s3.floor = 0;
+      const map3 = s3.maps[0];
+      let spot3 = null;
+      for (let y = 0; y < map3.length && !spot3; y++) {
+        for (let x = 0; x < map3[y].length; x++) {
+          if (map3[y][x] !== 't') continue;
+          for (const [dx, dy] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) {
+            const nx = x + dx; const ny = y + dy;
+            if (map3[ny] && map3[ny][nx] !== undefined && map3[ny][nx] !== '#') { spot3 = { x, y, dx, dy }; break; }
+          }
+          if (spot3) break;
+        }
+      }
+      if (spot3) {
+        s3.x = spot3.x + spot3.dx; s3.y = spot3.y + spot3.dy;
+        w3.__tm.refreshHud();
+        await wait(80);
+        w3.__tm.act(-spot3.dx, -spot3.dy);
+        const shown3 = await waitFor(() => d3.getElementById('battleScene').classList.contains('show'), 5000);
+        await wait(150);
+        const why3 = shown3 ? d3.querySelector('#bsName .bs-why') : null;
+        const txt3 = why3 ? (why3.textContent || '').trim() : '';
+        rec('碰过没赢过：重进后再撞仍然念规则', !!why3 && txt3.indexOf('残血时不能碰') >= 0, txt3 || '规则行没出现');
+        rec('再念时仍由精灵开口', !!why3 && /^精灵：/.test(txt3), txt3.slice(0, 12));
+        rec('碰过的记录还在（重看簿仍列）', s3.flags.traitSeen_first === true && !s3.flags.traitWon_first,
+          'seen=' + String(s3.flags.traitSeen_first) + ' won=' + String(s3.flags.traitWon_first));
+      } else {
+        rec('碰过没赢过：找得到锈鼠', false);
+      }
+      f3.remove();
     }
 
     out.textContent = R.map((r) => `${r.ok ? '✓' : '✗'} ${r.name}${r.note ? ' — ' + r.note : ''}`).join('\n')

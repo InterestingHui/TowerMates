@@ -47,6 +47,7 @@
 ═══ 并行占用表（多会话必读 · 见手册【多会话并行协议】）═══
 | 会话 | 认领事项 | 时间 | 涉及文件 |
 |---|---|---|---|
+| 自动@04:00 | [已收·全力·单轮 ~27 分钟·**两端已发**（APK 1.1.17 `eda978be45` / 小游戏 **0.5.130** UPLOAD_OK + PREVIEW_OK）] 加练 **游戏性 焦点A（手感回归）**＝已优化（01:0x 战意 / 03:0x 榜下差距同一帧上屏、无新增等待；读数不变）+ 变体 1 诊断（新玩家视角四条，两条宏观结构：今日一塔挑矮塔不进榜仍待拍板）。主活：**首遇特性规则改「赢才结案」**——17:00 待办「输了下一局不再念」经复核不成立（新局 flags 全新）；真窗口是首遇那战中途刷新/被杀后台重进（`traitSeen_` 开打即落盘、结果没落盘）⇒ 新增 `traitWon_`（赢才写，在 `res.dead` return 之后）+ `View.traitFirstMeet`（没碰过或没打赢过）；顺修战斗面板战意百分比第 8 处手算（改读 `Engine.zealCut`）、删 `panelT0` 死变量；46 层锁芯卡「留下它，余烬加三」补数。`code-test` 2050（10 钉）、`trait-check` 22 项（新 ⑦ iframe）、`regress` 79 张 + 质量闸门全绿（修 `same` 夹具 `traitWon_solid`） | 04:2x | js/{main,view,data}.js、tools/{code-test.js,trait-check.html,shot.html}、index.html、version.json、publish/{index.html,version.json,js/{main,view,data}.js}、wechat/wxgame/{version.json,bundle.js,src/_gen-ver.js}、wechat/ci/preview-qr.png、android/app/build.gradle、dist/towermates-1.1.17-eda978be45.apk、PROGRESS.md（**未碰** css/style.css、publish/css/style.css、tools/first-kill-profile.js ＝他会话未提交，静止、零交集） |
 | 自动@03:00 | [已收·全力·单轮 ~32 分钟·**两端已发**（APK 1.1.16 `72661bff` / 小游戏 **0.5.129** UPLOAD_OK + PREVIEW_OK）] 加练 **社交**：**榜面板「距第 N 名差 X 层」**——原来 `#boardSelf` 只写「比上一局深/浅 N 层」（和自己比），知道名次却不知道离上一名多远。`View.boardModel` 新增 `gapLine` 纯函数（落后→`距第 N 名差 X 层`／同层→`与第 N 名同在第 X 层`／榜首→`目前排第一`／旧世界·无我·0 层→`''`），H5 `#boardSelf` 拼两段（selfCompare · gapLine），画布 `paintBoardScreen` 改 `wrapBalanced` 折两行（单用 wrapText 时 320 档把「层」孤零零挤到第二行）。闸门：`code-test` 2040（6 条 gapLine 钉 + 2 条 nameOf 钉）/ `check` ✓ / `probe-one board` 390 与 320 全 in / `smoke-game` 新第 ⑰ 段「榜下差距: OK」两档全绿。顺修 `Challenge.nameOf()` 按码点截 8 字（emoji 代理对不再被劈开，浏览器端 encodeURIComponent 不再抛 URIError）；顺核销 2 条过期待办（画布「更多货」1850fc78 / 18 层入场文案 6358bb39——`git log -S` 取证 + 实测 46 层 tips 两两不同）。`regress` 未跑（只动榜一行 + 纯函数，`probe-one board` 代证） | 03:2x | js/{view,main,challenge}.js、index.html、wechat/wxgame/{src/main-entry.js,src/_gen-ver.js,bundle.js,version.json}、wechat/ci/{smoke-game.js,preview-qr.png}、tools/{code-test.js,shot.html,wxgame-shot.html,_item-luma-probe.html}、version.json、publish/{index.html,version.json,js/{challenge,main,view,render}.js}、android/app/build.gradle、PROGRESS.md（**未碰** css/style.css、publish/css/style.css、tools/first-kill-profile.js、.workbuddy/memory/MEMORY.md、.workbuddy/applications.yaml ＝他会话未提交，静止、零交集；`publish/assets/cg/intro1.miora` 未跟踪未 add） |
 | 自动@02:0x | [已收·谨慎·单轮 ~10 分钟·**零运行时改动、零部署**] 加练 **美术 焦点B（可读性）**：待办「📕/📖 在无名塔暗光下对比度偏低」复量**不成立**——建像素量具 `tools/_item-luma-probe.html`（读画布 `getImageData`，问「这一格 vs 旁边空地」的明度差），四件实测：盾谱·后半（进度 32，全图唯一在暗塔的书）整格 **3.66:1** / 金边 **8.64:1**；半部盾谱（进度 1）1.83:1 / 3.98:1；断剑（进度 10）1.90:1 / 4.43:1；红药水（锈塔 1 层亮底）**1.11:1** / 高光 3.06:1 ⇒ 暗塔那两本靠金边认得出、不用改图；亮底药水只靠色相（红绿弱者读成一块褐）⇒ 新记低待办 1 条。量出的判据写进 `drawBook` 注释（零运行时、将来复量入口）。变体 **3 收敛**：待办 165→**164**，核销 9493（证据是 12-12 的旧截图 ＋ 12-04 起书已改矢量），另两条复核仍成立（`c` 魂晶在地图里 0 次＝真孤儿砖；986 三组死 CSS 仍零引用，但 `css/style.css` 被他会话占用 ⇒ 不碰、留条件）。`check` ✓ | 02:2x | js/render.js（仅注释）、tools/_item-luma-probe.html、PROGRESS.md、.workbuddy/memory/automations/**（**未碰** css/style.css、publish/css/style.css、tools/first-kill-profile.js、.workbuddy/memory/MEMORY.md、.workbuddy/applications.yaml ＝他会话未提交、静止、零交集） |
 | 自动@01:00 | [已收·全力·单轮 ~55 分钟·**两端已发**（APK 1.1.15 `a7cea88263` / 小游戏 **0.5.128** UPLOAD_OK + PREVIEW_OK）] **变体 4 自检（六面审计）**抓到「战意的减伤百分比散在七句玩家可见的话里」：`zealNext` 自己写 `cut: 36/16`，HUD 两条 tooltip / 塔顶的账两处 / 结算摘要「决战减伤 36%」/ 图鉴「拿 S」一行 / 过手之环卡面各写一遍 ⇒ 调一次乘区七句一起说谎，闸门一个字都管不到。引擎立 `ZEAL_NEED`/`ZEAL_MUL`/`zealCut`/`zealFullCut` 单源，界面全改现算，缺读数宁可不挂那句（撤掉 `: 40` 兜底默认值）；`code-test` 2023→**2032** 七钉三刀变异各验红。**闸门自己撒过的谎**：`ui-check` 的夹具手写 `fx:{zealFull:()=>33}`、压根没给减伤读数 ⇒ 那句话从来没人量过，修成从 `w.Engine` 现取。全量 `regress` 79 张 + 质量闸门全绿 | 01:5x | js/{engine,main,view}.js、tools/{code-test.js,ui-check.html}、index.html、version.json、publish/**、wechat/wxgame/{version.json,bundle.js,src/_gen-ver.js}、wechat/ci/preview-qr.png、android/app/build.gradle、dist/towermates-1.1.15-a7cea88263.apk、PROGRESS.md（**未碰** css/style.css、publish/css/style.css、tools/first-kill-profile.js、.workbuddy/memory/MEMORY.md＝他会话未提交，静止 3h+ 零交集） |
@@ -379,6 +380,14 @@
 > 日志固定加 `｜迁移：<层> <进展>`；收尾按方案第 6 节 12 条自检。
 
 ## 一、待办清单
+
+### 12-15 04:0x 自动轮（全力 · 首遇特性记账改「赢才结案」+ 46 层卡报数）新增 1 条
+
+- [ ] **低 · 首遇特性规则行只在战斗面板里挂约 1 秒**（2026-12-15 04:0x 变体 1 诊断 · 低 · 体验/缺引导边缘）
+  ｜复现：首遇锈鼠（残血时最可能）自然开打不点跳过：面板亮起 → `dur` 370–1200ms 内收层（12-14 17:00 删「按住补阅读」后的既定拍子）。
+  ｜影响：新玩家刚看到名字块下面那行规则，面板就散了；第二出口太深（日志被面板压着会滚、重看簿在设置里三层）。
+  不是引导缺口（探怪卡 `pb-trait` 免费给 tip、精灵开口、赢了才结案），但「第一次讲到」的命中率偏低。
+  ｜改法（时机未到）：收层后 `bsHint`/轻提示复用同一句念一次（不进对白、不占面板 5 块预算）；动它要先看首局节奏 64s/70s 的余量，别加等待。
 
 ### 12-14 23:0x 自动轮（全力 · 图鉴来路房间名现取）新增 2 条
 
@@ -11274,15 +11283,19 @@ APK 未重打。下一轮若有玩家可感知改动，两端一起发。
 - [ ] 打不动的怪（`margin` 返回 `null`）不计入本层合计 —— 挡路那只由卡关条整行接管（「再买 N 次能打过X」），
   但**不挡路**的高防怪会让攻行读成「本层不减伤」| 复现：站在有高防怪、又不在挡路位的层上开秤 | 影响：读数偏保守（少报，不会多报）| 优先级：低
 
-- [ ] 首遇特性规则的记账早于「真的讲到」：`traitSeen_*` 在**开打那一刻**写盘（`main.js:3383`），这一场输掉/刷新回退后精灵不再念
-  | 复现：第一次遇带「先攻」的锈鼠，那一场打输（残血时最可能）→ 再战不再有规则行 | 影响：理解这怪的唯一讲解窗口白给（仍可点怪看探怪卡，但那要玩家主动）| 优先级：中
-  （改法：置位挪到 `resolveBattle` 胜利分支或 `done()` 后且 `!over`；`code-test` 加一条「traitSeen 只在胜利后置位」）
+- [x] **首遇特性规则的记账早于「真的讲到」（2026-12-15 04:0x 已落地）**：`traitSeen_*` 在**开打那一刻**写盘，这一场输掉/刷新回退后精灵不再念
+  ｜**04:0x 复核把复现路径改准了**：新局 `newGame` 的 flags 是全新的（没有 `traitSeen_*`）⇒「打输了下一局」本来就会再念；
+  真正的窗口是**首遇那一战打到一半刷新 / 真机被切后台杀进程**——`traitSeen_` 已随 `Engine.save()` 落盘、战斗结果没落盘，
+  重进后再撞同一只怪，旧判据 `!traitSeen_` 已为假。改法：新增 `traitWon_`（结算赢了才写，只在 `applyFightResult`
+  的 `res.dead` 提前 return 之后）+ `View.traitFirstMeet(flags, trait)`＝没碰过**或**没打赢过；`traitSeen_` 仍开打即写
+  （重看簿「碰过的怪」照旧收，输了也能回去看）。闸门 `code-test` 2040→**2050**（4 条纯函数 + 3 条静态）；
+  `trait-check.html` 17→**22 项**（打赢后记 `traitWon_` + ⑦ 新 iframe：只碰过没打赢 → 再撞仍念规则、仍由精灵开口），
+  顺修 `shot.html` 的 `shapesame` 夹具补 `traitWon_solid`（首遇语义改了，布景要摆成「已经打赢过」）。
 - [ ] `trait-check` 的新判据「0 血后一拍内收层（`dur <= 1200`）」**量错对象**：`dur` 从 `tOpen`（面板亮起 +150ms）量到面板移除
   ＝剩余整场战斗演出 + 370ms，不是「0 血→交还控制权」| 复现：首章锈鼠血量或刀数一变就翻面（`engage()` 只等面板出现即返回）
   | 影响：探针红绿随战斗长度漂移——11-30 那条注释正在警告同一种「写死毫秒数」的写法 | 优先级：低（量具）
   （改法：量 `bsFoe` 加 `ko` 类 → `battleScene` 摘 `show`；`__tmKoAt` / `__tmDoneAt` 埋点已就位）
-- [ ] `main.js:3420` 的 `panelT0` 成了**死变量**（删掉「按住补阅读」后全仓零读者），注释还写「探针/演出用」
-  | 复现：`grep -n panelT0 js/main.js` 只有声明那一行 | 影响：下个读的人以为有读者 | 优先级：低（删变量与注释）
+- [x] **`main.js:3420` 的 `panelT0` 成了死变量（2026-12-15 04:0x 已删）**：删掉变量与那行「探针/演出用」注释（全仓零读者，探针也没取过它）
 - [x] ~~`main.js:3633` 注释第③句「**设置里还能重看**」是假话~~ → **2026-12-14 20:0x 补成真的**：重看簿末组
   「碰过的怪 · 它们的规矩」（`View.traitBook` 按 `flags.traitSeen_*` 现推，正文仍取 `TRAITS[*].tip`，点一条重播），
   `code-test` 两条钉 + `shot.html?scene=hintbook` 截图为证。担忧的「会加面板块」不成立——它加在**设置子屏**，不进战斗面板预算。
@@ -12138,6 +12151,71 @@ P0/P1：`ui-test` 三条假红是本轮唯一的阻断级，已修完才提交�
 - 候选：红药水亮底 1.11:1（低·本轮新）/ 986 三组死 CSS（低·缺条件：等 css 提交）/ `Challenge.nameOf()` 按 UTF-16
   截 8 字会劈代理对（低·P2 攒深度轮）/ `c` 魂晶孤儿砖（低·需拍板）/ 集中挡假选择（中·需拍板）/ 血条 `peakHp` 与基石三成（待拍板）。
 - 本轮注释改动**不重打包**（行为零变化）：`js/render.js` 下一次实质改动会连同它一起进 APK 与小游戏包。
+
+## 12-15 04:0x 自动轮（**全力** · 单轮 ~27 分钟 · **两端已发** APK 1.1.17 `eda978be45` / 小游戏 **0.5.130** · commit 见下）
+
+- 判定：`PROGRESS.md` 03:29（31 分钟）、`js/` 上提交 03:2x；他人未提交＝`css/style.css`(17:42) / `publish/css/style.css`(cmp 逐字节一致) / `tools/first-kill-profile.js`(16:41) / `.workbuddy/*`，静止且与本轮零交集 ⇒ 全力。
+- 轮次性质：**加练 游戏性 焦点A（手感回归）** + **变体 1 诊断（换视角·只出结论）**。
+
+### 主活（收 17:00 那条「首遇特性记账太早」，先把复现路径改准）
+
+- 17:00 的待办写「首遇那场**打输** → 下一局精灵不再念」——**复核发现这句不成立**：新局 `newGame` 的 `flags` 是全新对象（无 `traitSeen_*`），
+  死亡→再来一局本来就会再念。真正的窗口是**首遇那一战打到一半刷新 / 真机被切后台杀进程**：`traitSeen_` 已随 `Engine.save()` 落盘、
+  战斗结果没落盘，重进后再撞同一只怪，旧判据 `!traitSeen_` 已为假 ⇒ 讲解窗口白丢（移动端杀后台是常事）。
+- 改法：新增 `traitWon_`（**打赢才写**，只在 `applyFightResult` 的 `res.dead` 提前 return 之后）+ `View.traitFirstMeet(flags, trait)`
+  ＝没碰过**或**没打赢过；`traitSeen_` 仍开打即写（重看簿「碰过的怪」照旧收，输了也能回去看）；`shapeTicket` 的 firstMeet 传参自动跟着走。
+- 顺带（同一批代码的打磨两处）：**战斗面板 bsZeal 那句是战意百分比的第 8 处**——写的是 `Math.round((1 - z) * 100)`（z＝zealMulAt），
+  01:0x 的扫描只认「数字%」所以漏了 ⇒ 改读 `Engine.zealCut(kills)`；删 `panelT0` 死变量（17:00 记的低待办）。
+- **第 46 层入场卡补数**：「带走它，生命加三；留下它，**余烬加成**」→「留下它，**余烬加三**」——前半句报数、后半句不报，
+  留塔心换几个余烬玩家算不出来（暗号：`emberModel` 的 `塔心留在原处 n:3`，带塔心之环是再多 +3，卡面同「生命加三」一样报底数）。
+- 闸门：`code-test` 2040→**2050**（10 钉：`traitFirstMeet` 纯函数 4 + 接线 1 + `traitWon_` 写点/次序 2 + 46 层卡数＝emberModel 2 + bsZeal 单源 1），
+  三刀变异各验红（去 `traitWon_` 判、tip 回退、写点改错旗）。`trait-check.html` 17→**22 项**：① 打赢后 `traitWon_first` 必须已置；
+  ⑦ 新 iframe「只见过的盘面 → 再撞仍念规则 / 仍由精灵开口 / 只碰过没赢过（seen 有 won 无）」。`shot.html` 的 `shapesame` 夹具补 `traitWon_solid`。
+- 全量 `regress` **79 张 + 质量闸门全绿**（首跑 1 项红＝`shapesame` 布景没跟新语义，修夹具复跑全绿；可读性 1972 节点 0 低标）。
+- 发布：`sync-publish` build `eda978be45` → APK **1.1.17**（versionCode 19→20，15,738,737 字节，`apk-sync-check` 量的是 apk 本体 ✓，
+  解剖 `data.js` 验到「余烬加三」/`main.js` 验到 `traitFirstMeet`）→ 小游戏 **0.5.130**（冒烟 13 段含「榜下差距: OK」、UPLOAD_OK + PREVIEW_OK）。
+
+### 加练 游戏性 焦点A（手感回归 · 最近 2-3 轮改动的功能）＝已优化，无新的迟钝点
+
+- 逐条核（对象＝01:0x 战意读数、02:0x 注释、03:0x 榜下差距/nameOf）：①榜面板 `openBoard()` 同步填 `#boardSelf` + `boardList` 再 `add('show')`，
+  两段文字同一帧上屏，没有新加的等待/动画；tab 切换重建按钮不叠监听；`bself` 探针 `bselfQ=in`。②战意 HUD `zealPip` 在 `refreshHud`
+  当次就改字与 title，点击 `warn(...)` 同步出条（本轮把它第 8 处算式也收回 `zealCut`，读数不变：20/33 只 → −16%/−36%）。
+  ③03:0x 的 `regress` 79 张、`smoke-game` 十三段全绿，没有行为变化混进来。结论：`已优化`。
+
+### 加练 焦点A 之外的实录数字（供下轮）
+
+- 首局节奏（regress 现测）：首屏 2 / HUD 隐藏 1 / 立誓 9 / 首层 4 / 可操作 3 / 教学弹窗 1 / 首战 64s（预算 2/1/≤9/4/3/≤2/≤70s）——全在上限内。
+
+### 变体 1 诊断（换视角：苛刻新玩家 + 竞品分析师 · 只出结论不修）
+
+- **微观手感**：①首遇规则行只在战斗面板里挂 ~1 秒（`dur` 实测 370–1200ms 档），新玩家还没读完就被收层——上一轮删了「按住补阅读」是对的
+  （真机慢速档 4 秒读成卡住），但规则的第二出口（日志被面板压着、重看簿在设置三层里）都太深 ⇒ 建议：把这句在面板散去后改成一次
+  轻提示（或收进 `bsHint` 下一行）——**记待办（低·体验）**，本轮不动（动面板预算要重拍）。②首屏之后立誓页 8 张卡，新玩家 0 余烬、
+  不知道「✦」是什么就看见 6 张「差 N ✦ 解锁」（对照 todo「余烬首次出现没有一句解释」——**仍在**）。
+- **宏观循环**：①「今日一塔」塔仍自选（`startDaily` 不传 tower），而 `saveBoard` 只在主塔通关的 `showEnd` 调 ⇒ **挑矮塔走通＝今日榜上没有你**
+  （12-01 记的中待办，今日复核仍成立；建议走②今日榜钉主塔）。②誓约价目倒挂（慈悲 6 恩惠最低、每余烬 0.08）仍待拍板。
+  ⇒ 这两条都属「好玩但第二天不回来」级的结构问题，不是打磨微循环能救的（EXP-01 ② A-02）。
+- 对照 EXP-01 8 条：⑤显示概率/随机本作不用；④ juice 本作克制的（每条反馈都有说法）；①设计者手感偏移——首战 64s 贴近 70s 上限，**别再往首屏加东西**。
+
+### 打磨（维度：玩法反馈 · 只磨本轮触碰面）· 发现 2 处 / 修 2 处 / 留 0
+
+- ① 首遇规则记账「开打即算讲过」→ 改 `traitWon_` 赢才结案（P1，见上）。② 战意百分比第 8 处第二份算式 → 读 `Engine.zealCut`（P1，见上）。
+
+### 收尾自审八项
+
+1. **回归**：`code-test` 2050 ✓ / `check` ✓ / `engine-test` ✓ / 全量 `regress` 79 张 + 质量闸门全绿（`trait-check` 22 项含新 ⑦；`same` 夹具已修）/ `smoke-game` 13 段 ✓。
+2. **边界**：`traitFirstMeet` 收 `null/{}`/空 traitId/只 seen/seen+won 四路全过；`traitWon_` 只在 `res.dead` return 之后、赢的那条路写（静态钉守次序）；`emberModel` 无 heart 时不写该笔、`leftPart` 取不到时判据报红不抛。
+3. **逻辑六问**：纯函数无定时器；`firstMeet` 只在开战那一刻读（`s.flags` 之后不再被本场改写）；`traitWon_` 单点写 + `Engine.save()`（与旧写法同形）；`D.TRAITS[wm.trait]` 与 `bTrait` 同一判据（不存在的特性不落旗）；无连点/共享引用风险。
+4. **残留**：`/tmp` 备份已弃；gradle `--no-daemon` 已退；regress/probe 的 server 与 chrome 已随脚本结束（复查见下）。
+5. **代码质量**：新常量/新旗名各一处；bsZeal 第二份算式已撤；`panelT0` 死变量已删；新注释不抄会飘的绝对数。
+6. **上轮自动改动复核**：03:0x 的 `gapLine` / `nameOf` 在本轮 `regress` 的 `okBself` / `bselfQ=in` 仍成立；04:0x 自己的 `traitFirstMeet` 经变异验红。
+7. **文案与代码一致**：46 层卡「余烬加三」由 `emberModel` 现算值钉；新注释里「新局 flags 重置」按 `newGame` 源码写（非按旧待办转述）。
+8. **引导四问**：不新增玩法/角色；规则再念仍是精灵（谁来说＝精灵；何时＝碰过没打赢过；说了什么＝`TRAITS[*].tip` 原文）⇒ 不记缺引导。
+
+### 未做 / 下轮
+
+- 下轮：加练 **美术**（四向 游戏性→美术）；变体最久＝**2 校准**（12-14 15:0x）；候选＝首遇规则行太短命（新·低）/ 余烬首次出现缺解释（低）/ 榜行「39层」不带合计（低）/ 986 死 CSS（等 css）/ `trait-check` dur 判据（低·量具）/ 集中挡·peakHp·慈悲 7%（均待拍板）。
+- 新记待办 1 条（见待办区 04:0x 节）。
 
 ## 12-15 03:0x 自动轮（**全力** · 单轮 ~32 分钟 · **两端已发** APK 1.1.16 `72661bff` / 小游戏 **0.5.129** · commit 见下）
 

@@ -3384,10 +3384,12 @@
     // 规则等于投递到「被自己挡住的那块面」，玩家要等面板关掉再低头去底缘找。
     // 现在同一个名字块里先念一遍（玩家正看着的地方），日志那行仍留作本局可回查的履历。
     // 不另开一块：战斗面板块数已到顶（首章 5 块、第 5 层 8 块，regress 两条预算断言盯着）。
-    const firstMeet = !!(bTrait && !s.flags['traitSeen_' + m.trait]);
+    // 2026-12-15 04:0x（加练 游戏性 焦点A）：`firstMeet` 现在读 View.traitFirstMeet ——
+    // 「碰过但没打赢过」也照样算首遇（输了再战，精灵把规则再念一遍；打赢那一刻才记 traitWon_）。
+    // `traitSeen_` 仍在这里写（＝碰过：重看簿的「碰过的怪」按它列，输了也能回去重看）。
+    const firstMeet = !!(bTrait && View.traitFirstMeet(s.flags, m.trait));
     if (firstMeet) {
-      s.flags['traitSeen_' + m.trait] = true;
-      Engine.save();
+      if (!s.flags['traitSeen_' + m.trait]) { s.flags['traitSeen_' + m.trait] = true; Engine.save(); }
       log(`【${bTrait.name}】${bTrait.tip}`, 'warn');
     }
     // 形状语言：一只都没念过时，精灵只念这一只的规则；等**同一个形**第二次出现，他来一句
@@ -3422,8 +3424,9 @@
     prepHandoff = false;
     el.battleScene.classList.toggle('nofade', fromPrep);
     el.battleScene.classList.add('show');
-    // 面板亮起的时刻（探针/演出用；不再参与「补阅读时间」——那条 2026-12-14 已删）
-    const panelT0 = Date.now();
+    // 原来这里还有一个 `const panelT0 = Date.now()`（旧「按住面板补阅读」的起算点）——
+    // 2026-12-14 删掉按住之后它全仓零读者（探针也没有取过它），2026-12-15 04:0x 一并删，
+    // 别再留一个自称「探针用」却没有探针读的变量。
     el.battleScene.classList.remove('hero-win');
     el.bsPhase.classList.remove('show');
     el.bsPanel.classList.remove('said');
@@ -3432,7 +3435,12 @@
     if (zealEl) {
       const z = info.dmgBase && info.dmgBase.zeal ? info.dmgBase.zeal : 1;
       zealEl.hidden = z >= 1;
-      if (z < 1) zealEl.textContent = `🗡️ 战意 −${Math.round((1 - z) * 100)}% · 已击败 ${Engine.state().flags.killCount || 0} 只`;
+      // 这里的百分比也读引擎的 zealCut（2026-12-15 04:0x）：01:0x 把七句读数收成单源时漏了
+      // 这一句——它自己拿倍率 z 乘回百分比（第二份算式，z 就是 zealMulAt），同源后没有第二处了。
+      if (z < 1) {
+        const zk = Engine.state().flags.killCount || 0;
+        zealEl.textContent = `🗡️ 战意 −${Engine.zealCut(zk)}% · 已击败 ${zk} 只`;
+      }
     }
 
     // 盾账（2026-12-13 用户「格挡没有实感」）：这一场有谁在替你挡、各减几成、从几压到几。
@@ -3705,6 +3713,15 @@
       if (pendingChain) { pendingChain = null; syncWalkHud(); }
       showDeath(res.monster, res.damage);
       return;
+    }
+    // 打赢了这只：它的特性算「打赢过」（首遇规则下一局不再重复念）。输掉走上面 res.dead
+    // 那条提前 return，所以这里只覆盖赢的那一局——「输了再战精灵还会再开口」的记账点。
+    {
+      const wm = res.monster;
+      if (wm && wm.trait && D.TRAITS && D.TRAITS[wm.trait] && !s2.flags['traitWon_' + wm.trait]) {
+        s2.flags['traitWon_' + wm.trait] = true;
+        Engine.save();
+      }
     }
     const T = TN();
     // 承伤飘字与日志也过同一把尺子：`heavy` 判据仍按真值（阈值不该受显示取整影响），只有字取整

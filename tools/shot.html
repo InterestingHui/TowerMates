@@ -527,11 +527,13 @@
           // 形状语言第二声（2026-12-04）：首遇某个形时精灵念的是**这一只**的规则（首遇特性），
           // 同一个形第二次出现才补一句「这个形我念过一次了」。
           // 取景：第 4 层「锈塔·第一枚齿」有两只 `{` 锈壳（同形 idolShape、同为 solid），站 (1,7) 朝下撞 (1,8)。
-          // 布景＝一只同形已经打过：traitSeen_solid 与 shapeSeen_idolShape 已置、shapeTaught 未置。
+          // 布景＝一只同形已经**打赢过**：traitSeen_solid + traitWon_solid 与 shapeSeen_idolShape 已置、shapeTaught 未置。
+          // （2026-12-15 04:0x：首遇规矩改成「碰过没打赢过仍算首遇」，只写 traitSeen_ 会被读成首遇、念成规则行。）
           // 断言走「渲染 == 模型」：DOM 里那句必须等于 View.shapeTicket 对同一组 flags 的返回，不背文案。
           await wait(260);
           const sS = E.state();
           sS.flags.traitSeen_solid = true;
+          sS.flags.traitWon_solid = true;
           sS.flags.shapeSeen_idolShape = true;
           delete sS.flags.shapeTaught_idolShape;
           // 新局默认血攻太低，撞上去会被「打不过，别硬闯」直接劝退（不开战）——给一身够打的血攻

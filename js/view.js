@@ -843,6 +843,17 @@
     return out;
   }
 
+  // 这一场要不要再念一遍特性规则（2026-12-15 04:0x 加练 游戏性 焦点A）：
+  // `traitSeen_*` 记的是「碰过」（开打那一刻写，重看簿的「碰过的怪」按它列），
+  // `traitWon_*` 记的是「打赢过」（结算赢了才写）。只碰过没打赢过的怪，下一局再撞上时
+  // 精灵把规则再念一遍——首遇那场输掉的人正是最需要再听一次的人（旧写法开打即写 seen，
+  // 输了再战精灵就不再开口，而那一场往往是最容易输的一场）。两条旗都从调用方传，纯函数。
+  function traitFirstMeet(flags, traitId) {
+    if (!traitId) return false;
+    const f = flags || {};
+    return !f['traitSeen_' + traitId] || !f['traitWon_' + traitId];
+  }
+
   // 形状语言（2026-12-04 05:xx 补，04:00 变体1 诊断的 P1 缺口）：全作**没有一句话**教过
   // 「同一个形＝同一个打法」。首遇特性只讲这一只的规则（精灵念 tip），第二只同形的怪来了，
   // 精灵一声不吭——玩家于是不知道「形状」这条线索存在，只能一只只试。
@@ -2033,7 +2044,7 @@
     cmpBoard, fmtTime, endName, marginRank, sameRun, isMine, RUN_KEYS, rivalVerdict, VERDICT_NONE, NAME_FALLBACK,
     FLOOR_SCALE, migrateFloorRecs, WORLD_UNTAGGED,
     deathStatsModel, winStatsModel, memModel, migrateFloors,
-    foeName, traitNote, traitBook, shapeNote, shapeTicket, threatModel, blockModel, guardModel, tangleModel, shieldLedger, prepOptions, lastTacticLine, coreRingLine, PREP_FIRST, PREP_HINT,
+    foeName, traitNote, traitBook, traitFirstMeet, shapeNote, shapeTicket, threatModel, blockModel, guardModel, tangleModel, shieldLedger, prepOptions, lastTacticLine, coreRingLine, PREP_FIRST, PREP_HINT,
     autoPickTactic, AUTO_PREP_NAME, AUTO_PREP_ON, AUTO_PREP_OFF, AUTO_PREP_TIP,
     hintPicked, HINT_PICK, HINT_AUTO, HINT_AUTO_BLOCK, HINT_WIN,
     BOARD_TABS, BOARD_CAP, SHOP_CORE, SEALS, CHAPTERS, isAid,

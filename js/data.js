@@ -1809,7 +1809,7 @@ window.GAME_DATA = (function () {
     {
       // 经典 MT4 布局（照搬成型魔塔，数值重配；怪映射 redSlime→` bat→* skeleton→^ blackSlime→% bigBat→] zombie→- yellowGuard→_ redBat→+）
       name: '锁芯', chapter: 4,
-      tip: '锁芯。塔心石在正中跳。带走它，生命加三；留下它，余烬加成。这就是最后一道账——算清楚，再踩上去。',
+      tip: '锁芯。塔心石在正中跳。带走它，生命加三；留下它，余烬加三。这就是最后一道账——算清楚，再踩上去。',
       // 塔心石 K 补种（锁芯中央）
       map: [
         '#############',

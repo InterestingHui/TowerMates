@@ -1828,6 +1828,46 @@ const eClean = V.emberModel({
 });
 ok(eClean.parts.some((p) => p.n === 6 && p.label.indexOf('清了 3 只') > 0), '净芯环：引擎折算 6 点、文案报锁芯层清了 3 只');
 
+// 46 层入场卡「留下它，余烬加三」（2026-12-15 04:0x）：原句只写「余烬加成」——前半句报了数
+// （生命加三）、后半句没报，玩家算不出留塔心换几个余烬。判据：卡上那个中文数必须等于
+// emberModel 真给的那笔（留住塔心 n），别让文案再跟算式脱钩。
+{
+  const vmT = require('vm'), fsT = require('fs'), pthT = require('path');
+  const wT = {};
+  vmT.runInNewContext(fsT.readFileSync(pthT.join(__dirname, '..', 'js', 'data.js'), 'utf8'), { window: wT });
+  const DT = wT.GAME_DATA || {};
+  const eLeft = V.emberModel({
+    s: { ending: 'true', flags: { heart: 'left' } }, echoDone: 4, vowDef: {}, vowId: 'none', fx: emberFx(),
+  });
+  const leftPart = eLeft.parts.find((p) => p.label === '塔心留在原处');
+  const tip46 = ((DT.floors || [])[(DT.floors || []).length - 1] || {}).tip || '';
+  const cnOf3 = ['零', '一', '二', '三', '四', '五'][leftPart ? leftPart.n : 0] || '?';
+  ok(!!leftPart && leftPart.n === 3, '塔心留在原处 = 3 余烬（emberModel 现算）');
+  ok(tip46.indexOf('留下它，余烬加' + cnOf3) > 0 && tip46.indexOf('带走它，生命加三') > 0,
+    '46 层入场卡直接报数（带走＋3 生命 / 留下＋3 余烬），与 emberModel 同一个数');
+}
+
+// 首遇特性规则「再念」的记账（2026-12-15 04:0x 加练 游戏性 焦点A）：
+// `traitSeen_*`＝碰过（开打那刻写，重看簿「碰过的怪」按它列）；`traitWon_*`＝打赢过（结算赢了才写）。
+// 旧写法开打即写 seen 就算讲完 ⇒ 首遇那一战打到一半刷新/被真机杀后台重进，重开这一局精灵不再开口。
+// 判据：只碰过没打赢仍算首遇；打赢过才闭嘴；写 traitWon_ 的那段必须在 res.dead 的提前 return 之后。
+ok(V.traitFirstMeet({}, 'first') === true && V.traitFirstMeet(null, 'first') === true, '没碰过的特性算首遇');
+ok(V.traitFirstMeet({ traitSeen_first: 1 }, 'first') === true, '碰过但还没打赢过 ⇒ 下一场仍然念规则');
+ok(V.traitFirstMeet({ traitSeen_first: 1, traitWon_first: 1 }, 'first') === false, '打赢过就不再念');
+ok(V.traitFirstMeet({ traitSeen_first: 1 }, '') === false && V.traitFirstMeet({}, '') === false, '无特性不出声');
+ok(mainSrc.indexOf('View.traitFirstMeet(s.flags, m.trait)') >= 0, 'firstMeet 必须走 View.traitFirstMeet（不自己拼两条旗）');
+{
+  const afrIdx = mainSrc.indexOf('function applyFightResult');
+  const deadIdx = mainSrc.indexOf('if (res.dead)', afrIdx);
+  const wonIdx = mainSrc.indexOf("s2.flags['traitWon_' + wm.trait] = true", afrIdx);
+  ok(afrIdx >= 0 && deadIdx > afrIdx && wonIdx > deadIdx,
+    'traitWon_ 只在赢的那条路写（在 res.dead 提前 return 之后）');
+  const wonW = "flags['traitWon_' + wm.trait] = true";
+  ok(mainSrc.slice(0, afrIdx).indexOf("flags['traitWon_") < 0
+    && mainSrc.slice(afrIdx).split(wonW).length - 1 === 1,
+    'traitWon_ 只有一处写点，且在 applyFightResult 里（开打那一侧不写）');
+}
+
 // 源码契约：判定与文案只在 view.js 一处定义——main.js 里再出现一份手写门槛就会各说各话
 ok(mainSrc.indexOf('function sealOf') < 0 && mainSrc.indexOf('const SEALS = {') < 0
   && mainSrc.indexOf('function emberModel') < 0,
@@ -8507,6 +8547,10 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
   const want = [zNeed[3], cutMid, zNeed[4], cutFull, zNeed[1], zNeed[2]].join(',');
   ok(nums === want, `过手之环卡面的数（${nums}）等于引擎现算值（${want}）：${meritDesc}`);
   ok(!/吃到 36|减伤 36/.test(mainSrc + viewSrc), '「减伤 36%」这类写死句已在界面层消失（墓碑钉）');
+  // 2026-12-15 04:0x 补：战斗面板的 bsZeal 那句是第 8 处——写的是 `Math.round((1 - z) * 100)`，
+  // 不匹配「数字%」所以上面的扫描抓不到。这里 z 正是 zealMulAt，现在也改读 Engine.zealCut。
+  ok(!/Math\.round\(\(1 - z\) \* 100\)/.test(mainSrc) && /Engine\.zealCut\(zk\)/.test(mainSrc),
+    '战斗面板的战意百分比读 Engine.zealCut（不再有第二份算式）');
 }
 
 console.log(`挑战码 / 触控 / 桥接 / 视图模型单测：${pass} 项通过${bad ? `，${bad} 项失败` : ''}`);
