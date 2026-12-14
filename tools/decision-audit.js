@@ -117,6 +117,18 @@ function dmgOf(m, atk, def) {
   return { rounds, per, dmg: hits * per, out };
 }
 
+// 这一层「这只怪到底是几点攻」——**只许走 D.monAt(ch, 层索引)**，不许直接读 `D.monsters[ch]`。
+// 2026-12-14 10:0x 修口径（本轮主活）：12-12 起引擎（`engine.js` 6 处）/ 图鉴 / `sim` 全部走 `monAt`，
+// 它会按 `FLOOR_DEF_REF[层索引] + 1` 把「比玩家当层防御还软」的怪抬起来；本文件此前直读表值 ⇒
+// 量的是 12-12 之前的世界。后果不是小数差：第 44 层铁蜂表值 64、真值 150，`per` 从 86 读成 0，
+// 09:0x 那条「零伤怪格 75% / 全层零伤 14 层」正是这份偏差读出来的（见 `zero-dmg-audit.js` 头注释）。
+// 传的是**进度号**（1 基），monAt 要 0 基层索引，故 `- 1`。
+function monOf(ch, fl) {
+  const m = D.monsters[ch];
+  if (!m) return m;
+  return (D.monAt ? D.monAt(ch, fl - 1) : m);
+}
+
 // 这一层真有几只怪（按出现次数，不是种类数——同一种怪站在三格上就是三场仗）
 function roster(fl) {
   const f = D.floors[fl - 1];
@@ -139,8 +151,8 @@ function playStyleRows(stats) {
     // `undefined !== null` 是真 ⇒ 打不动的怪混进求和，整层变成 NaN，还被印成「架盾更优」。
     // 打不动的怪用 `if (!d)` 显式挡掉，别指望 `!== null`。
     const ds = chars.map((ch) => {
-      const d = dmgOf(D.monsters[ch], st.atk, st.def);
-      return d ? { ch, name: D.monsters[ch].name, ...d } : null;
+      const d = dmgOf(monOf(ch, st.floor), st.atk, st.def);
+      return d ? { ch, name: monOf(ch, st.floor).name, ...d } : null;
     }).filter(Boolean);
     if (!ds.length) { rows.push({ floor: st.floor, name: st.name, chars, ds, note: '无可战怪' }); continue; }
     const S = ds.reduce((a, b) => a + b.dmg, 0);
@@ -162,9 +174,9 @@ function shopRows(stats) {
   const rows = [];
   for (const st of stats) {
     const chars = roster(st.floor);
-    const base = chars.reduce((a, ch) => a + (dmgOf(D.monsters[ch], st.atk, st.def)?.dmg || 0), 0);
-    const up = chars.reduce((a, ch) => a + (dmgOf(D.monsters[ch], st.atk + 2, st.def)?.dmg || 0), 0);
-    const df = chars.reduce((a, ch) => a + (dmgOf(D.monsters[ch], st.atk, st.def + 2)?.dmg || 0), 0);
+    const base = chars.reduce((a, ch) => a + (dmgOf(monOf(ch, st.floor), st.atk, st.def)?.dmg || 0), 0);
+    const up = chars.reduce((a, ch) => a + (dmgOf(monOf(ch, st.floor), st.atk + 2, st.def)?.dmg || 0), 0);
+    const df = chars.reduce((a, ch) => a + (dmgOf(monOf(ch, st.floor), st.atk, st.def + 2)?.dmg || 0), 0);
     rows.push({ floor: st.floor, name: st.name, base: Math.round(base),
       atkCut: Math.round(base - up), defCut: Math.round(base - df) });
   }
@@ -177,7 +189,7 @@ function tangleRows(stats) {
   const rows = [];
   for (const st of stats) {
     const chars = roster(st.floor);
-    const list = chars.map((ch) => ({ ch, m: D.monsters[ch] }))
+    const list = chars.map((ch) => ({ ch, m: monOf(ch, st.floor) }))
       .filter((x) => x.m.exp > 0)
       .map((x) => {
         const d = dmgOf(x.m, st.atk, st.def);
@@ -279,6 +291,6 @@ function main() {
 if (require.main === module) main();
 
 module.exports = {
-  parseSim, parseSimRaw, floorStats, dmgOf, roster, playStyleRows, shopRows, tangleRows, vowRows,
+  parseSim, parseSimRaw, floorStats, dmgOf, monOf, roster, playStyleRows, shopRows, tangleRows, vowRows,
   BLOCK, BLOCK2, SPREAD, DOUBLE_MULT, GUARD_FROM_FLOOR, GUARD_MIN_TARGETS, START,
 };

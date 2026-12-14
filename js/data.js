@@ -620,12 +620,18 @@ window.GAME_DATA = (function () {
   // **2026-12-12 起全塔生效**（原先只在锈塔开，见 monAt 里那段）：后半塔 24 层「零伤怪过半」
   // 就是只开锈塔的代价——钟塔怪 atk 停在 12–80、玩家 def 76–96，守誓之盾的 −12% 永远是 0×0.88。
   // 排除两类：magic（僧——玩家 def 视作 0，抬它只会变酷刑）、boss（章末单独调，见各自注释）。
+  //
+  // **2026-12-14 10:0x 重标（本轮主活）**：这张表在 12-12 之后就没再对过账，而玩家侧又长过
+  // （遗物叠层 / 血无上限 / 宝石），实测 **24/46 层落后 −1…−4**（后半塔整段 −4：44 层表 149、
+  // 真出口 153）⇒ `ref + 1` 排在玩家防御后面，该层所有非 magic / 非 solid 的怪静默退回零伤。
+  // 表现是「第 44 层四只怪全 0 伤」——不是数值设计，是这张表过期。现按 `tools/floor-ref-refit.js`
+  // 的 sim 出口 def 逐层重标；过期这件事本身也交由 `tools/zero-dmg-audit.js` 的「基准漂移」列盯着。
   const FLOOR_DEF_REF = [
-    4, 8, 11, 14, 19,          // 锈塔 1–5
-    23, 25, 28, 30, 31, 31, 34, 35,   // 灰塔 6–13
-    63, 63, 65, 70, 70, 76, 79, 82, 84, 88, 89, 91, 96,   // 钟塔 14–26
-    118, 120, 120, 123, 123, 124, 129, 129, 134, 136,    // 无名塔 27–36
-    140, 141, 142, 142, 144, 146, 146, 149, 153, 155,    // 无名塔 37–46
+    4, 8, 11, 17, 21,          // 锈塔 1–5
+    23, 25, 28, 30, 32, 32, 35, 39,   // 灰塔 6–13
+    63, 63, 65, 70, 70, 76, 79, 83, 85, 89, 90, 93, 98,   // 钟塔 14–26
+    118, 120, 120, 123, 123, 124, 129, 129, 135, 137,    // 无名塔 27–36
+    142, 144, 146, 146, 148, 150, 150, 153, 157, 159,    // 无名塔 37–46
   ];
   const FLOOR_ATK_GAP = 1;   // 每击至少 1 伤：够读出「这一场有代价」，不至于把每层变成血税
   // 前两层是教学期：玩家 atk 在这两层里从 2 涨到 12，任何「按层末 atk 定的血量」都会
@@ -701,13 +707,25 @@ window.GAME_DATA = (function () {
         }
       }
     }
+    // ---- Boss 的例外（2026-12-14 10:0x）----
+    // Boss 不参与上面那条按层下限（章末单独调，见各自注释），但**复刻进无名塔的章末锁匠**是例外里的例外：
+    // 墨妖（31 层，钟塔那套 atk 62）与钟妖（41 层，灰塔那套 atk 122）按各自旧塔的玩家防御设计，
+    // 到无名塔时玩家 def 已 123 / 148 ⇒ `per = max(0, atk − def)` 恒 0——**锁匠守着门，一口咬不到你**，
+    // 层里只剩「磨血条」的时间税。只修「一口都咬不到」的那两只（`atk < 当层基准` 才动），
+    // 原本够狠的不碰：碑魔 172 / 魔王 138 / 各塔本章 Boss 都在基准之上。
+    // 差值取 10（整十，可心算）：抬完每击 ≈10 伤，一场挨两三下 ≈ 20–30 血，是「这一关有代价」的量级，
+    // 不是处刑。`zero-dmg-audit` 的「全层 0 伤的层」就是这条的账。
+    const BOSS_ATK_GAP = 10;
+    const bossRef = floor == null ? null : FLOOR_DEF_REF[floor];
+    if (m.boss && bossRef != null && v.atk < bossRef) {
+      v = Object.assign({}, v, { atk: bossRef + BOSS_ATK_GAP });
+    }
     // 赏钱跟着塔内纵深走（2026-12-12 用户「不同难度的怪物掉落的金币应该不同」）：
     // 加成写在这里，图鉴、战前卡、实战、sim 读的都是**同一个数**，不至于图鉴写 2 金、实掉 3 金。
     const gb = floor == null ? 0 : goldBonus(floor);
     if (gb) v = Object.assign({}, v, { gold: (v.gold || 0) + gb });
     return v;
   }
-
   const floorNo = (floor) => {
     const t = towerOf(floor);
     return floor - t.floors[0] + 1;
@@ -2439,5 +2457,8 @@ window.GAME_DATA = (function () {
     return t < EVENT_TIER_A ? 'a' : t < EVENT_TIER_B ? 'b' : 'c';
   }
 
-  return { LEGEND, PALETTE, kindColor, TRAITS, monsters, monAt, items, relics, relicLayerMax, altarPool, rings, ringPools, levelExp, growth, floors, chapters, towers, towerOf, isTowerDoor, floorNo, progressNo, depthText, floorLabel, howtoText, vows, vowBountyOf, events, pinnedEvents, eventTierOf, shop, stallGoods, stallSign, stallKeyOf, npcs, npcOn, hpLowShare, trail, stallFloors, bookFloors, stallInTower, stallsInTower, nearestStall, blockSourceInTower, goldBonus };
+  // 两条按层基准（`FLOOR_DEF_REF` / `FLOOR_ATK_REF`）随 `monAt` 一起导出（2026-12-14 10:0x）：
+  // 量具要能回答「这张表还跟得上现在的玩家成长吗」——表过期时它自己看不见，
+  // 只有把「表里的基准」与「sim 实测的当层出口防御」并排摆出来，漂移才成为可读的数。
+  return { LEGEND, PALETTE, kindColor, TRAITS, monsters, monAt, FLOOR_DEF_REF, FLOOR_ATK_REF, FLOOR_ATK_GAP, items, relics, relicLayerMax, altarPool, rings, ringPools, levelExp, growth, floors, chapters, towers, towerOf, isTowerDoor, floorNo, progressNo, depthText, floorLabel, howtoText, vows, vowBountyOf, events, pinnedEvents, eventTierOf, shop, stallGoods, stallSign, stallKeyOf, npcs, npcOn, hpLowShare, trail, stallFloors, bookFloors, stallInTower, stallsInTower, nearestStall, blockSourceInTower, goldBonus };
 })();

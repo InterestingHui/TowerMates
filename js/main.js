@@ -3577,6 +3577,24 @@
           el.bsHero.classList.remove('hit');
         }
       }
+      // **补最后一记「没演到的」承伤**（2026-12-14 10:0x 打磨，P1）。
+      // 循环会提前 break：一刀秒（`strikesLeft === 1`）与点跳过都在 `take` 之前收尾，而 `first`（先攻）
+      // 那类的 hits = 回合数 = 1 ⇒ 引擎**确实扣了**这一下。原先只在循环里画浮字，于是这一下没有任何数字：
+      // 血条在下面按引擎真值直接落到底，玩家看到的是「莫名其妙掉了 3 点血，谁打的」。
+      // 12-14 之前这几乎不可见（后半塔普通怪零伤），重标怪攻基准后 `first` 怪恢复有伤，这条就成了常客。
+      // 这里只补浮字（血条落点本来就取引擎真值）；护盾在身时仍按冷蓝 + 盾弹一拍。
+      if (heroDamageLeft > 0) {
+        const left = Math.max(0, Math.round(heroDamageLeft));
+        if (left > 0) {
+          const shielded = blockOn || guardOn || spreadActive;
+          dmgNum(el.bsHero, '-' + left, shielded ? '#9fd8ff' : '#ff8f8f', shielded && !shieldPopped);
+          if (shielded) shieldPopped = true;
+          el.bsHero.classList.add('hit');
+          vibrate(12);
+          await wait(95);
+          el.bsHero.classList.remove('hit');
+        }
+      }
       foeHp = 0;
       heroDamageLeft = 0;
       // 血条落点直接取引擎的「真实承伤」，誓约减伤/锁环减伤/格挡/缠斗都算在内

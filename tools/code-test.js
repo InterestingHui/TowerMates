@@ -3196,6 +3196,74 @@ ok(mainSrc.indexOf("searchParams.set('rival'") < 0, 'main.js 不许自己拼链�
   ok(A.DOUBLE_MULT === dbl, `decision-audit 的连击系数必须与引擎同源（${A.DOUBLE_MULT} vs ${dbl}）`);
 }
 
+// 量具口径（2026-12-14 10:0x）：**承伤要按玩家真正遇到的那只怪算**。
+// 12-12 起引擎（6 处）/ 图鉴 / sim 全走 `D.monAt(ch, 层索引)`，它按 `FLOOR_DEF_REF + 1` 把
+// 「比玩家当层防御还软」的怪抬起来；`decision-audit.js` 当时直读 `D.monsters[ch]` ⇒ 量的是
+// 12-12 之前的世界。后果不是小数：第 44 层铁蜂表值 64 / 真值 150，`per` 从 86 读成 0，
+// 于是 09:0x 得到「零伤怪格 75%、全层零伤 14 层」——**一个被量具造出来的危机**（真值 46%/6 层，
+// 重标基准后 18%/0 层）。这类错与 12-12「层号/进度号/层索引」同族：判据量错了分支。
+{
+  const fs = require('fs'), p = require('path');
+  const src = stripComments(fs.readFileSync(p.join(__dirname, 'decision-audit.js'), 'utf8'));
+  ok(!/dmgOf\(\s*D\.monsters\[/.test(src),
+    'decision-audit 的承伤输入不许直读 D.monsters[ch]（12-12 起引擎走 monAt；直读量的是旧世界）');
+  ok(/function monOf\(/.test(src) && /D\.monAt/.test(src),
+    'decision-audit 必须有 monOf(ch, 层号) 且经 D.monAt 取当层数值');
+
+  const D3 = global.GAME_DATA || (global.window && global.window.GAME_DATA);
+  ok(Array.isArray(D3.FLOOR_DEF_REF) && D3.FLOOR_DEF_REF.length === D3.floors.length,
+    `FLOOR_DEF_REF 必须导出且与层数同长（${D3.FLOOR_DEF_REF && D3.FLOOR_DEF_REF.length} vs ${D3.floors.length}）`);
+  ok(D3.FLOOR_DEF_REF.every((v, i) => i === 0 || v >= D3.FLOOR_DEF_REF[i - 1]),
+    'FLOOR_DEF_REF 必须单调不减（防御只涨不跌；掉一格就是那一层下限排在玩家后面）');
+
+  // 逐格扫全图：普通怪（非 magic / 非 solid / 非 boss）的当层 atk 必须 ≥ 基准 + 1。
+  // 第 1 层是教学豁免（`floor < FLOOR_TEACHING` 时 atk 固定 4），不参与。
+  const bad = [];
+  for (let i = 0; i < D3.floors.length; i++) {
+    const ref = D3.FLOOR_DEF_REF[i];
+    const seen = new Set();
+    for (const row of D3.floors[i].map) for (const ch of row) {
+      const m = D3.monsters[ch];
+      if (!m || seen.has(ch)) continue;
+      seen.add(ch);
+      const tr = m.trait || '';
+      if (m.boss || tr === 'magic' || tr === 'solid') continue;
+      if (i < 1) continue;
+      const atk = D3.monAt(ch, i).atk;
+      if (atk < ref + D3.FLOOR_ATK_GAP) bad.push(`第${i + 1}层${m.name}(${atk}<${ref + D3.FLOOR_ATK_GAP})`);
+    }
+  }
+  ok(bad.length === 0,
+    `每层普通怪的 atk 必须跟得上该层基准 + ${D3.FLOOR_ATK_GAP}（违规：${bad.slice(0, 6).join('、') || '无'}）`);
+
+  // 复刻 Boss 的例外：只抬「一口都咬不到」的两只（墨妖 / 钟妖），抬到 基准 + 10；
+  // 原本够狠的（魔王 138 / 碑魔 172 / 各塔本章 Boss）一个都不许被这条改到。
+  const at = (c, i) => D3.monAt(c, i).atk;
+  ok(at('N', 30) === D3.FLOOR_DEF_REF[30] + 10,
+    `31 层墨妖是复刻锁匠，必须抬到 基准+10（读到 ${at('N', 30)}，基准 ${D3.FLOOR_DEF_REF[30]}）`);
+  ok(at('Y', 40) === D3.FLOOR_DEF_REF[40] + 10,
+    `41 层钟妖是复刻锁匠，必须抬到 基准+10（读到 ${at('Y', 40)}，基准 ${D3.FLOOR_DEF_REF[40]}）`);
+  ok(at('Z', 35) === 138, `36 层魔王本来就够狠，不许被复刻 Boss 口径动到（读到 ${at('Z', 35)}，期望 138）`);
+}
+
+// 战斗演出的「最后一记」必须有主（2026-12-14 10:0x 打磨 · 玩法反馈）：
+// 演出循环会提前 break（一刀秒 / 点跳过），而 `first`（先攻）怪 hits = 回合数 = 1 ⇒ 引擎真扣了这一下。
+// 只在循环里画浮字，这一下就**没有任何数字**：血条按引擎真值直接落，玩家看到「莫名掉血」。
+// 钉语义（补记分支在清零之前、且真的画了浮字），不钉写法。
+{
+  const fs = require('fs'), p = require('path');
+  const src = fs.readFileSync(p.join(__dirname, '..', 'js', 'main.js'), 'utf8');
+  const iSettle = src.indexOf('if (heroDamageLeft > 0)');
+  const iZero = src.indexOf('heroDamageLeft = 0;');
+  ok(iSettle > 0 && iZero > 0 && iSettle < iZero,
+    `战斗演出必须在「剩余承伤清零」之前补最后一记浮字（${iSettle > 0 ? iSettle : '没找到'} < ${iZero > 0 ? iZero : '没找到'}）`);
+  const seg = iSettle > 0 ? src.slice(iSettle, iSettle + 1200) : '';
+  ok(/dmgNum\(el\.bsHero/.test(seg),
+    '补记那一记必须真的画在主角身上（dmgNum(el.bsHero, …)）——只改 heroHp 等于没让人看见');
+  ok(/Math\.round\(heroDamageLeft\)/.test(seg),
+    '补记的数必须取 heroDamageLeft 的整数（与血条落点同口径，别另算一份）');
+}
+
 // 名墙上的每个名字都必须有戏份（2026-11-24 19:3x 加练 · 叙事）：
 // 名墙那句原本是全塔唯一提到锤魔的地方（另有两条源码注释写着他的名字）。玩家读到五个名字、
 // 塔里只遇到四个锁匠，收到的是一个永远不回收的问号——本作唯一一处「埋了钩子没收」（对照：第八位勇者川
