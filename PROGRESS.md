@@ -47,6 +47,7 @@
 ═══ 并行占用表（多会话必读 · 见手册【多会话并行协议】）═══
 | 会话 | 认领事项 | 时间 | 涉及文件 |
 |---|---|---|---|
+| 自动@21:0x | [已收·全力·单轮 ~40 分钟·**仅小游戏**（0.5.123 UPLOAD_OK + PREVIEW_OK）] **画布侧重看提示（设置 → 重看提示）从「七行大字墙」改为自绘列表**：第一次给它拍截图（新 `wxgame-shot --stage=hintbook`，走玩家那条路）就看到 21 条台词 + 三个组标题被 `paintBakedGeneric` 的 `elemText(容器)` 拍平成 5768 字塞进 316×439 的矩形——折 6 行、行距 `r.h/6≈73px`，`**强调**` 星号原样上屏，行点不动（热区只有 hbClose）。改法：`src/hint-rows.js`（新，纯函数解析，`data-text` 优先 + 剥 `**` + 行键与 dynButtons 同口径）+ `paintHintBookSelf`（组标题/小卡/未读金点/分页）+ `routeHintBook`（自绘热区，烘焙分支的 `_ovHitboxes` 每帧被清空）+ 探针 `__TM_HB_ROWS__`。390 宽 3 页、320 宽 6 页；点组标题书不关、点行书关（派生节点 `dataset.key=opening` 已核）。`code-test` 1998→**2010**（解析 8 钉 + 自绘/路由/接线各 1 + 货架段闸门终点修正 1），两刀变异验红。**推翻 20:0x 那句「行是 dynButtons 现扫、无需重烘」——假话**（有烘焙底图，`dynButtons` 分支没进）。坑：PS 5.1 `Set-Content -Encoding UTF8` 写 BOM ⇒ `version.json` 带 BOM ⇒ `ship` 打印「版本 ?」且上传了一版带 BOM 的包，node 重写后重发 | 21:4x | wechat/wxgame/{src/main-entry.js, src/hint-rows.js(新), version.json, bundle.js, src/_gen-ver.js}、tools/{wxgame-shot.js, wxgame-shot.html, code-test.js}、PROGRESS.md / .workbuddy/memory（**未碰** js/**、css/style.css（他的 WIP）、publish/**、assets、android、tools/first-kill-profile.js） |
 | 自动@19:00 | [已收·全力·单轮 ~30 分钟·**两端已发**（APK 1.1.11 `938ca8ea` / 小游戏 0.5.121）] 回血「谁给的、多少」：引擎 `changeFloor`/`fight` 带出 `healSrc`（ks＝data id、v、灯芯带 n，Σv==heal），`main.js` 一处 `healSrcText` 现取名字 ⇒ 上楼回血有音效+飘字+日志、击杀按真来源念；顺手修复活「生命回到四成」与两支同式的 if/else。`engine-test` 851 / `code-test` 1990 / regress 78 张全绿 | 19:3x | js/{engine,main}.js、tools/{code-test,engine-test}.js、android/app/build.gradle、publish/{index.html,version.json,js/{engine,main}.js}、wechat/wxgame/{version.json,bundle.js,src/_gen-ver.js}、wechat/ci/preview-qr.png、dist、PROGRESS.md / .workbuddy/memory（**未碰** css/style.css、publish/css/style.css、tools/first-kill-profile.js＝他会话未提交，也未碰 js/{data,view,render,story}.js、assets、wechat/**/main-entry.js） |
 | 自动@18:00 | [已收·谨慎·零运行时改动、零部署] 零运行时改动：加练 美术 焦点D（intro4/hero 明度台账）+ 变体1 诊断（立誓屏 30 秒）+ 打磨「文案与代码行为一致」（上楼回血零出口 / 击杀回血归属假） | 18:2x | PROGRESS.md / .workbuddy/memory（只读 js/**；未碰 css/style.css、publish/css/style.css、tools/first-kill-profile.js＝并行会话未提交，也未碰 js/{data,engine,view,main}.js、wechat/**、assets、android） |
 | 自动@16:0x | [已收·谨慎·~25 分钟·零运行时改动、零部署] **加练 叙事（图鉴「来路」地点词对账）+ 变体 6 节奏**：四条 `relics[].tail` 里 **2 条是旧世界的房间名**——12-01 世界层名是「塔 · 房间」两段式（`git show a2d935d:js/data.js`：O 在 第21层 钟塔·回声、Q 在 第16层 钟塔·外圈），12-08 照搬经典 46 层（`c05bacc`）把砖挪到 锈塔3层·岔梯 / 钟塔7层·王座、`tail` 未跟 ⇒ 图鉴现写「锈塔 · 第 3 层 · 回声 · 柱后的盾」「钟塔 · 第 7 层 · 外圈 · 长柄旧钥匙」，而 46 层层名无回声/外圈（「外圈」仅是钟塔 4 层回环 tip 的说法）；另两条核过仍成立（第一道锁＝炉心之锁在灰塔 8 层，断剑在灰塔 5 层；塔心石＝46 层锁芯，`story.js:572` 有三盏灯）。`lore-audit` 65 段 0 孤儿 0 无稿 ⇒ 问题只是「地点词假、层号真」，记 **中** 待办 1 条（两个字符串 + 「tail 房间词须在该层层名或 tip 里」的钉，凑下次 js 改动两端发）。**第 2 段（加练 叙事 续）**：`tip-num-audit.scan` 按 `key∈{hp,atk,def}` 归层实测 **10 层 12 处**层卡入场文案在免费直报敌怪血/攻/防（进度 7/9/12/28/30/31/34/37/39/40），而镜子 `desc` 就是「解锁怪物图鉴」、并行会话本轮正把速查卡/战前卡/卡关条按 `foeInfoKnown` 收口 ⇒ **层卡是第四处出口**，记中 1 条（处置三选一需拍板）。变体 6（距 13:0x 最久）：近 24h 零新增元素（折行/层卡数值现算/LoAF 取证），三窗口不变；前五层怪种实测 2/2/3/3/3，46 层·8 誓约·28 路遇 与元素登记一致。`check` ✓。纪律：本轮差点把「第一道锁＝锈齿」按 Boss 层序写死，回头查工匠条目才对——**指路判断必须查一手命名，不按层号推** | 16:2x | PROGRESS.md / .workbuddy/memory（**只读 js/**；未碰并行会话 15:58 在改的 `js/main.js`、`tools/code-test.js`，未碰 js/{data,engine,view,story,render}.js、css、index.html、publish/**、wechat/**、assets、android） |
@@ -373,6 +374,7 @@
 
 ## 一、待办清单
 
+### 12-14 21:0x 自动轮（全力 · 小游戏画布「重看提示」改自绘）新增 1 条,,- [ ] **画布版重看提示没有关键字过滤**（2026-12-14 21:0x · 低 · 体验）,  ｜复现：小游戏 → 设置 → 重看提示。H5 版有 `#hbFilter` 输入框（按台词文本过滤、空组标题一并隐藏），画布上这个 input 不出现，只能按「上一页 / 下一页」逐页翻。,  ｜影响：现在 21 条 → 390 宽 3 页 / 320 宽 6 页，翻两下能到；条数涨到 40 以上时「找那条讲格挡的」会明显变慢。,  ｜改法（时机未到）：把过滤做成一行可点的常用词（格挡 / 镜子 / 钥匙 / 罗盘 / 承伤），按 `data-text` 过滤；**等提示条数过 40 再做**，别为 21 条引入一层新交互。,
 ### 12-14 18:0x 自动轮（谨慎 · 打磨「文案与代码行为一致」· 只读）新增 3 条
 
 - [x] **（2026-12-14 19:0x 已落地）上楼回血在界面上一个字都不报**（2026-12-14 18:0x · 中（P1）· 玩法反馈）
@@ -11792,3 +11794,46 @@ P0/P1：`ui-test` 三条假红是本轮唯一的阻断级，已修完才提交�
   于是把占位符原样印出去这件事活了很久；加闸门只需一个 scene + 一条 EXPECT。
 - 下轮：加练 **游戏性**（四向 叙事→游戏性）；变体最久＝**1 诊断**（18:00）/ 2 校准（15:0x）；候选＝`wxgame-shot` 补重看簿场景（低）/
   `#colHint` 11px（低）/ 血条 `peakHp` 与基石三成（中·待拍板）/ 集中挡假选择（中·待拍板）。
+
+## 21:0x 自动轮（**全力** · 单轮 ~40 分钟 · 仅小游戏 **0.5.123** 已上传 · commit 见下）
+
+- 判定：`js/` 20:10（51 分钟）、上提交 20:19；他人未提交＝`css/style.css`(17:42) / `publish/css/style.css`(17:48) /
+  `tools/first-kill-profile.js`(16:41)，三份静止 2h+ 且与本轮目标零交集 ⇒ 全力（沿用「交集为空即放行」）。
+- **H5 侧零字节改动 ⇒ APK 未重打**：本轮只碰 `wechat/wxgame/src/**` + `tools/**`，APK 的取料口 `publish/` 内容未变，
+  重打只会产出同内容的新包（不是漏发，是没必要）。
+- 主活（收 20:0x 那条「wxgame-shot 补重看簿场景」）：**第一次给这一屏拍画布截图，屏上是一面七行大字墙**。
+  新 `node tools/wxgame-shot.js --stage=hintbook` 走玩家那条路（设置 → 设置里那行「重看提示」→ 浮层），
+  不是 `__tm.openHintBook()` 直开——否则「设置里那颗入口能不能点」照样没证据。
+- 根因：`paintBakedGeneric` 只认 `elemText(容器)`，那是**整棵子树拍平成一段话**。21 条台词 + 三个组标题
+  连成 5768 字，被塞进 `hbList` 那个 316×439 的矩形：折 6 行、行距按 `r.h/6 ≈ 73px` 摊开 ⇒
+  屏上「常规提示精灵往上走…」（组标题焊进正文）+ 73px 行距 + `**强调**` 星号原样印出；热区只有 `hbClose`，**行点不动**。
+- 改法三件：
+  ①`wechat/wxgame/src/hint-rows.js`（新，纯函数）把 `hbList.innerHTML` 按 DOM 顺序拆成「组标题 / 一条台词」，
+  优先取 `data-text`（main.js 现算过占位符那份），`**…**` 剥成纯文字，行键按 `.hb-item#n` 与 `dynButtons` 同口径；
+  ②`paintHintBookSelf()` 自绘：组标题 + 每条一张小卡（「谁：台词」两行内）+ 未读金点 + 分页（H5 是滚动，画布没滚动条）；
+  ③`routeHintBook()` 自己的点击路由（烘焙分支的 `_ovHitboxes` 每帧被清空，读它永远点不中——货架那次同族），
+  `.hb-item` 派发 / 页脚翻页；探针 `__TM_HB_ROWS__()` 给冒烟读「这一帧排出几行、哪些可点」。
+- 实测：390 宽 3 页、320 宽 6 页，星号不再上屏；行为对照——点组标题（惰性）书不关，点某一行书关
+  （只有那条 `.hb-item` 的监听会摘 `show`），派生节点 `dataset.key=opening` 确认在。
+- 闸门 `code-test` 1998→**2010**：解析器 8 条（组标题/条目/谁/标签/未读/星号/行键/空容器）+ 自绘与路由各 1 条 +
+  `require` 接线 1 条；**两刀变异各验红**（unBold 变空、路由短路）。
+- **推翻上轮判断**：20:0x 日志写「重看簿行是 `dynButtons` 现扫 `hbList.innerHTML` 画的（动态行，无需重烘）」——
+  这句是假话：这一屏有烘焙底图，走的是 `paintBakedGeneric` 那条路，`dynButtons` 分支根本没进。
+- 顺手修闸门自身：`货架段不许再读 innerHTML` 的终点写的是 `paintGenericOverlay`，而它定义在 `paintShopBaked`
+  **前面** ⇒ `indexOf(…, i0)` 永远 -1 ⇒ 这一段其实是「从货架一直到文件末尾」，本轮新代码一读 innerHTML 就假红。
+  终点改 `paintBakedGeneric` 并加一条「终点必须找得到」（否则退化成扫到 EOF 这件事没人知道）。
+- 坑（新，写进记忆）：**PowerShell 5.1 的 `Set-Content -Encoding UTF8` 会写 BOM**。用它改 `version.json` 后
+  `ship` 末行打印「版本 ?」——`require()` 会吞 BOM 而 `readFileSync+JSON.parse` 不会，两个读数不一致；
+  同一份带 BOM 的 JSON 还被上传了一版（包体差 2.3–3.0KB）。改用 `node` 重写 JSON 后重发，版本串才正常。
+- 加练 **游戏性**：结论＝**已优化**（本轮修的正是「卡关时想回看提示」这条主路径：从不可读/不可点 → 可读、可点、可分页）。
+  附一条低待办：画布版没有关键字过滤（H5 有 `hbFilter`），21 条时靠翻页够用，到 40 条以上再考虑。
+- 变体 **2 校准**：阶段推进「内容互校（世界闭合集）」→「**跨端版式互校**」；排序判据加一条
+  「凡『小游戏端不需要改』的判断，先要一张截图」——20:0x 那句自证错就是这么来的。
+- 收尾自审八项：①回归 ✓（`check` / `engine-test` / `code-test` 2010 / 冒烟 12 段 / 自测 18/18 / 四张默认画布截图重拍无损）
+  ②边界 ✓（空容器不抛错、单条超长两行加「…」、页数 clamp、换台词 sig 重置、320 档实拍）
+  ③逻辑六问 ✓（`>` 与 `>=` 逐处核过；三处 return 齐；连点翻页无副作用；无新增定时器/监听；`_hbRows` 每帧重建只读；
+  无 await）④残留 ✓（无 serve、无临时文件入库）⑤代码质量 ✓（阈值集中四个常量；解析只在 hint-rows 一处；空 catch 都写了 `__TM_ERR__`）
+  ⑥上轮改动复核 ✓（20:0x「碰过的怪」组在 H5 是对的，在画布上完全读不出来 ⇒ 本轮修的就是它）
+  ⑦文案与代码一致 ✓（底图那句「点一条重播」第一次成为真话）⑧引导四问 ✓（组标题 + 台词本人说话，页脚自解释）。
+- 发布台账：`wechat/wxgame/version.json` 0.5.122→**0.5.123**；`wxgame-ship` 自测 18/18 → bundle 782KB → 冒烟 12 段 →
+  UPLOAD_OK → PREVIEW_OK（`__FULL__` 12.36MB）。

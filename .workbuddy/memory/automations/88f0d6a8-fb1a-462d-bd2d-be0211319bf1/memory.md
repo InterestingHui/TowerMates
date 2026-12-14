@@ -1491,3 +1491,45 @@
 - 薄弱层：同一笔结算多来源、界面只认一个（`maxHp` 两职 → `heal` 三源，第二次成族）。
 - 下轮：**全力**首项＝两条 P1 落码（`js/main.js` + 一条 `healSrc`）+ 两端发；次项＝慈悲底数拍板；
   加练 **社交**（四向 美术→社交）；变体最久＝**2 校准**（15:0x）。
+
+## 19:00 自动轮（**全力** · 单轮 ~32 分钟 · **两端已发** APK 1.1.11 `938ca8ea` / 小游戏 0.5.121 · commit `d98005d` 已推）
+- 判定：`js/` 17:41（79 分钟）、ahead 0；他会话未提交＝css/style.css(17:42)+publish/css(17:48)+first-kill-profile.js(16:41)，
+  与本轮目标零交集且静止 78 分钟 ⇒ 全力。发版前 `cmp` 证实 css 两份逐字节一致（他已把祭坛 CSS 落进 publish），sync 不抄半成品。
+- 主活：**回血「谁给的、多少」**——`changeFloor`/`fight` 带出 `healSrc:[{ks,v,n?}]`（ks＝data id，Σv==heal，
+  三环仍按合计一次取整＝sim 同口径），`main.js` 一处 `healSrcText` 现取名字 ⇒ 击杀按真来源念、上楼回血首次有音效+飘字+日志。
+  闸门 engine-test 844→851、code-test 1981→1990（变异三刀全红）；regress 78 张 + 质量闸门全绿、sim 零漂移。
+- 回归教训：基石之环误走 `gain()`（分母 maxHp ≠ hpRef）⇒ 60→12 被 engine-test 抓住。抽 helper 前先问分母是否同一把尺。
+- 打磨修 2：复活「生命回到四成」改报真数；同函数两支同式 if/else 收成一句（+2 钉，变异验红）。
+- 加练 社交＝不需要新增：`encode()` 无条件写 WORLD、`sameRun` 不含 w ⇒ 最近一局缺 w 不错标，假待办当场核销。
+- 变体 3 收敛：166 条无 scope creep，两条 P1 结案，三处「百分比回血底数」并成一条。
+- 坑：regress 首跑 `bad:1`（未打印闸门）→ 重跑全绿，属已知截图 flake（第三次）；`android/assets_public_hold/` 13MB 待用户点头清。
+- 下轮：加练 **叙事**（四向 社交→叙事）；变体最久＝**1 诊断**（18:00）/ 2 校准（15:0x）；候选＝慈悲/借灯 desc 百分比底数（中·需拍板）/
+  `android/assets_public_hold` 清理（需点头）/ 77 条旧待办补优先级（低）。
+
+## 20:0x 自动轮（**全力** · 单轮 ~18 分钟 · 两端已发 APK 1.1.12 `826d23b342` / 小游戏 0.5.122 · commit `0ea7198` / `04402d1` 已推）
+- 判定：`js/` 45 分钟未动、上提交 19:32；他人未提交＝css/style.css(17:42)/publish/css(17:48)/first-kill-profile.js(16:41) 静止 2h+ 零交集 ⇒ 全力。
+- 主活：重看簿补「碰过的怪 · 它们的规矩」组（`View.traitBook` 纯函数按 `flags.traitSeen_*` 现推，正文仍取 `TRAITS[*].tip`，点一条重播），
+  把 17:00 那条「设置里还能重看」的假注释补成真的；**第一次拍这一屏**就抓到屏上原样印出的 `{compass}`（提示库唯一缺样例值的占位符）⇒ 顺手修（`BOOK_VARS` + `blockCompassText` 现算）。
+- 该屏此前零截图零闸门 ⇒ 加 `shot.html?scene=hintbook`（`?tail=1`）+ regress SCENES/EXPECT；判据改成按 story 提示库现扫（15 占位符 ⊆ BOOK_VARS）。
+- 闸门：code-test 1981→1998、check ✓、regress 79 张 + 质量闸门全绿；两刀变异各验红。坑：`require('../js/story.js')` 模块缓存把后续断言读空 ⇒ `new Function('window', src)`。
+- 加练 叙事：组名「打过的怪」是第二处假话（traitSeen 在开打那刻写盘）⇒ 改「碰过的怪」。变体6 节奏审计：三窗口与开局预算不变，元素登记 +1 行。
+- 没证的：小游戏侧重看簿没有截图场景（`wxgame-shot` 只有四档），只到静态推断；bundle 里确已含 traitBook（unicode 转义，grep 中文搜不到）。
+- 下轮：加练 游戏性；变体最久＝1 诊断（18:00）/ 2 校准（15:0x）；候选＝wxgame-shot 补重看簿场景 / 血条 peakHp 与基石三成（待拍板）/ 集中挡假选择（待拍板）。
+## 21:0x 自动轮（**全力** · 单轮 ~40 分钟 · 仅小游戏 **0.5.123** 已上传已核 · commit 见下）
+
+- 判定：`js/` 20:10（51 分钟）、上提交 20:19；他人未提交＝`css/style.css`(17:42) / `publish/css/style.css`(17:48) /
+  `tools/first-kill-profile.js`(16:41)，静止 2h+ 且零交集 ⇒ 全力。H5 侧零字节改动 ⇒ APK 未重打（`publish/` 未变，重打只产同内容包）。
+- 主活（收 20:0x 候选「wxgame-shot 补重看簿场景」）：**第一次给「重看提示」拍画布截图，屏上是一面七行大字墙**。
+  新场景走玩家那条路（设置 → 设置里那行「重看提示」→ 浮层），不经 `__tm.openHintBook()` 直开。
+  根因：`paintBakedGeneric` 只认 `elemText(容器)`＝整棵子树拍平成一段话；21 条台词 + 三组标题 = 5768 字塞进
+  316×439 矩形，折 6 行、行距 `r.h/6≈73px`；`**强调**` 星号原样上屏；行点不动（热区只有 hbClose）。
+- 改法三件：`src/hint-rows.js`（新纯函数解析，`data-text` 优先 / 剥 `**` / 行键与 dynButtons 同口径）、
+  `paintHintBookSelf`（组标题 + 小卡 + 未读金点 + 分页）、`routeHintBook`（自绘热区：烘焙分支 `_ovHitboxes` 每帧被清空）、
+  探针 `__TM_HB_ROWS__`。390 宽 3 页 / 320 宽 6 页；行为对照：点组标题书不关、点行书关。
+- **推翻 20:0x 那句「行是 dynButtons 现扫的、无需重烘」——假话**（有烘焙底图的屏不进那条分支）。
+- 闸门 1998→2010（解析 8 钉 + 自绘/路由/接线 + 货架段闸门终点修正），两刀变异验红。
+- 坑（记住）：PS 5.1 `Set-Content -Encoding UTF8` 写 BOM；`require()` 吞 BOM、`readFileSync+JSON.parse` 不吞
+  ⇒ `version.json` 带 BOM 时 `ship` 打印「版本 ?」且上传了一版带 BOM 的包（已用 node 重写并重发）。
+- 加练 游戏性＝已优化（本轮即「卡关想回看提示」主路径）；变体 2 校准：阶段 →「跨端版式互校」。
+- 下轮：加练 **社交**（四向 游戏性→社交）；变体最久＝**1 诊断**（18:00）/ 3 收敛（19:00）；
+  候选＝画布无关键字过滤（低）/ 血条 peakHp 与基石三成（待拍板）/ 集中挡假选择（待拍板）。

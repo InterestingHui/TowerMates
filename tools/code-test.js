@@ -4088,6 +4088,43 @@ ok(mainSrc.indexOf("searchParams.set('rival'") < 0, 'main.js 不许自己拼链�
     'main-entry 真的 require 了 text-wrap（抽出去却没人用＝画布还在走旧折行）');
 }
 
+// 2026-12-14 21:0x：重看提示（设置 → 重看提示）在小游戏里是一面**七行大字墙**——
+// `paintBakedGeneric` 把 `elemText(hbList)` 当一段话画：21 条台词连着三个组标题拍平成 5768 字，
+// 塞进 316×439 的列表矩形折 6 行、行距按 r.h/6≈73px 摊开，行还点不动（热区只有 hbClose）。
+// 列表解析抽成 `src/hint-rows.js` 纯函数后，判据才守得住：组标题与条目分得开、data-text 优先、
+// H5 的 `**强调**` 不许留在正文里（画布没有富文本层，第一版就是把星号画给玩家看的）、行键与 dynButtons 同口径。
+{
+  const HR = require('../wechat/wxgame/src/hint-rows.js');
+  const html = '<div class="hb-group">常规提示</div>'
+    + '<button class="hb-item unseen" data-key="opening" data-group="常规提示" data-text="往上走，怪一层比一层硬。">'
+    + '<span class="hb-who">精灵</span><span>往上走，怪一层比一层<b>硬</b>。</span></button>'
+    + '<div class="hb-group">碰过的怪 · 它们的规矩</div>'
+    + '<button class="hb-item" data-key="trait_f" data-group="碰过的怪" data-text="这东西**咬铁**不疼。">'
+    + '<span class="hb-who">精灵</span><span>这东西<strong>咬铁</strong>不疼。</span></button>';
+  const rows = HR.parseHintRows(html);
+  ok(rows.length === 4, `组标题与条目按 DOM 顺序拆开（4 段，实得 ${rows.length}）`);
+  ok(rows[0].g === '常规提示' && rows[2].g === '碰过的怪 · 它们的规矩',
+    `两个组标题都认出来了（实得「${rows[0].g}」/「${rows[2].g}」）`);
+  ok(rows[1].who === '精灵' && rows[1].t.indexOf('往上走') === 0,
+    `条目带「谁」与台词（实得 who=「${rows[1].who}」t=「${rows[1].t}」）`);
+  ok(rows[1].t.indexOf('<') < 0 && rows[1].t.indexOf('硬') > 0,
+    '台词里不留 HTML 标签（画布 fillText 会把标签当字画出来）');
+  ok(rows[1].unseen === true && rows[3].unseen === false, '未读标记按 class 读出来');
+  ok(rows[3].t.indexOf('**') < 0 && rows[3].t.indexOf('咬铁') > 0,
+    `H5 的 **强调** 不留标记在正文里（实得「${rows[3].t}」）`);
+  ok(rows[1].key === '.hb-item#0' && rows[3].key === '.hb-item#1',
+    `行键与 dynButtons 同口径（按 .hb-item 序号，实得 ${rows[1].key} / ${rows[3].key}）`);
+  ok(HR.parseHintRows('').length === 0, '空容器不抛错（刚开局一条都没碰过时这一屏是空的）');
+  // 这一屏必须走自绘：通用烘焙版式只会把整棵子树画成一段话
+  const me = readSrc('wechat/wxgame/src/main-entry.js');
+  ok(/else if \(cur === 'hintBookOverlay'\)/.test(me) && /paintHintBookSelf\(ctx, w, h, b\)/.test(me),
+    '重看提示在 paintOverlays 里走自绘（不再落进 paintBakedGeneric 的整块文本）');
+  ok(/cur === 'hintBookOverlay' && routeHintBook\(x, y\)/.test(me),
+    '重看提示的行点击有自己的路由（烘焙分支的 _ovHitboxes 每帧被清空，读它永远点不中）');
+  ok(/require\('\.\/hint-rows\.js'\)/.test(me),
+    'main-entry 真用了这份解析（抽出去没人用＝屏上还是大字墙）');
+}
+
 // 商店让价那一簇（「名 旧 → 新」）不许被折行拆开（2026-12-13 04:1x 焦点B 实拍）：
 // 430 宽时「红钥匙 79 → 49」在「→」后断行，末行只剩「49」——这行唯一要看清的数字成了孤字。
 // 两条：①那一簇在 main.js 里被一个 nowrap 的 span 包住；②style.css 真有这条规则（只写一侧＝没修）。
@@ -7713,9 +7750,14 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
     'H5 的货架行确实带 `.si-tip`（判据的来处；没了就该重问「画布还缺什么」）');
   // 判据只在「货架那一段」里看：全文件别处确实还有只认 span 的 grab 副本（别的屏各用各的）
   const i0 = e.indexOf('function paintShopBaked');
-  const i1 = e.indexOf('function paintGenericOverlay', i0 >= 0 ? i0 : 0);
+  // 终点原本写的是 `function paintGenericOverlay`——可它定义在 paintShopBaked **前面**，
+  // `indexOf(…, i0)` 永远返回 -1 ⇒ 这一段其实是「从货架函数一直到文件末尾」，
+  // 于是后面任何一屏只要读一次 innerHTML 都会被判成「货架又读了 innerHTML」（2026-12-14 21:0x 撞上）。
+  // 改成真正的下一个函数：paintBakedGeneric（货架之后紧邻的那一个）。
+  const i1 = e.indexOf('function paintBakedGeneric', i0 >= 0 ? i0 : 0);
   const shopSeg = i0 >= 0 ? e.slice(i0, i1 > i0 ? i1 : e.length) : '';
   ok(shopSeg.length > 400, '找得到 paintShopBaked 那一段（找不到＝这条判据本身失效，别当绿）');
+  ok(i1 > i0, '货架段的终点找得到（找不到就会退化成「一直扫到文件末尾」，后面的屏会被误伤）');
   // 2026-12-13 14:0x（P0 收口）：行数据改由 H5 `patchShopRow` 写在行上的 `data-row`（JSON）承载，
   // 画布端只认这一份。原因：04:1x 把行从 innerHTML 字符串改成了真节点，而 shim 的
   // `querySelector('.si-buy')` 给的是空壳、pached 后的值只在 H5 缓存节点上 ⇒ 按 html / 按节点

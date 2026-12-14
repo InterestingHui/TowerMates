@@ -9,6 +9,8 @@ const { pickNote } = require('./textfit.js');
 const SHOP_LAYOUT = require('./shop-layout.js');
 // 中文折行单源（避头尾 + 末行补「…」+ 末行孤字再平衡），见 src/text-wrap.js 顶部说明。
 const { wrapText, wrapBalanced } = require('./text-wrap.js');
+// 重看提示的列表解析（组标题 / 每条台词 / 未读标记），纯函数 ⇒ Node 里可判，见 src/hint-rows.js。
+const { parseHintRows } = require('./hint-rows.js');
 
 // ids.js：index.html 扫出的 258 个元素 id，preload 用（必须在 buildTree 之前）
 let TM_IDS = [];
@@ -329,6 +331,8 @@ function routeOverlayTap(x, y) {
     // 进烘焙屏先重建一次热区：有些屏（设置/图鉴）不是走 paintBakedGeneric 画的，
     // 只在那里登记会让它们「没有热区」⇒ 玩家点关闭没反应。
     try { _collectBakedHitboxes(bakeOf(cur)); } catch (e) {}
+    // 重看提示：行/页脚的热区是自绘那份（`_hbRows`），先于 routeBaked 认
+    if (cur === 'hintBookOverlay' && routeHintBook(x, y)) return true;
     // 货架：买 /「更多货」。热区是 paintShopBaked 按**这一帧的排版**登记的（`_shopHitboxes`），
     // 不走下面那个 `_ovHitboxes` 循环——那个数组在 `paintOverlays` 结尾就被清空，
     // 登记进去等于每帧归零（微信里点「买」一直静默，根在这里）。
@@ -1058,6 +1062,9 @@ function paintOverlays() {
     } else if (cur === 'cfgOverlay') {
       // 设置页内容比一屏高（H5 里排到 1800px）⇒ 用自绘紧凑列表，别套那张截不全的底图
       paintCfgSelf(ctx, w, h, b);
+    } else if (cur === 'hintBookOverlay') {
+      // 重看提示：列表是 21 条子项，通用烘焙版式只会把整棵子树画成一段话（见 paintHintBookSelf 注释）
+      paintHintBookSelf(ctx, w, h, b);
     } else if (cur === 'shopOverlay') {
       if (!paintShopBaked(ctx, w, h, b)) paintGenericOverlay(ctx, w, h, cur);
     } else {
@@ -2710,6 +2717,9 @@ globalThis.__TM_SHOP_ROWS__ = () => parseShopRows(_ov('shopList'));
 // 「这一帧真的画了几行、给了几个买热区」——`__TM_SHOP_ROWS__` 读的是 H5 的货单（DOM 里几件），
 // 画布上少画一行它也照样是 6 ⇒ 冒烟要判「件数 == 买热区数」（2026-12-13 17:0x：6 件只画 5 行）。
 globalThis.__TM_SHOP_HITS__ = () => (_shopHitboxes || []).filter((h) => h && h.dynId).length;
+// 重看提示这一帧真的排出了几行、哪些可点（冒烟据此按玩家路径点一条，判「点了有没有反应」）。
+// 与 `__TM_SHOP_ROWS__` 同一条理由：`_ovHitboxes` 每帧被清空，量具读它永远是空。
+globalThis.__TM_HB_ROWS__ = () => (_hbRows || []).map((r) => ({ kind: r.kind, key: r.key || '', d: r.d || 0, x: r.x, y: r.y, w: r.w, h: r.h }));
 
 // 商店：底图用 APK 的（面板/边框/按钮都是原样），货架自己画（每次货不同）
 function paintShopBaked(ctx, w, h, b) {
@@ -2882,6 +2892,152 @@ function paintBakedGeneric(ctx, w, h, id, b) {
   ctx.textAlign = 'left';
   ctx.restore();
   return true;
+}
+
+// ---------- 重看提示（设置 → 重看提示）· 自绘 ----------
+// 2026-12-14 21:0x 第一次拍这一屏（`node tools/wxgame-shot.js --stage=hintbook`），屏上是
+// **一面七行大字墙**：`paintBakedGeneric` 把 `elemText(hbList)` 当成一段话——那是 21 条台词
+// 连着三个组标题拍平成的 5768 字，塞进 316×439 的列表矩形里折 6 行、行距按 `r.h/6 ≈ 73px`，
+// 于是「常规提示精灵别急着往上冲…」这种把组标题焊在正文里的句子，配 73px 行距。
+// 行还点不动（这一屏的热区只有 hbClose）。
+// 结论：**「容器里塞 N 条子项」的屏不能套烘焙通用版式**（它只会把内容画成一段）。这类屏得自己排版：
+// 组标题 + 每条一张小卡（谁 + 台词两行内）+ 分页（H5 是滚动，画布这边没有滚动条）。
+const HB_GROUP_H = 26;
+const HB_LINE_H = 16;
+const HB_FOOT_H = 30;
+let _hbPage = 0;
+let _hbSig = '';
+// 这一帧的行/页脚热区。**不能塞 `_ovHitboxes`**：那个数组在 `paintOverlays` 结尾被清空
+// （烘焙屏每帧清一次），点击路由读到它永远是空的——货架那次的「点买静默」就是这条。
+let _hbRows = [];
+
+function paintHintBookSelf(ctx, w, h, b) {
+  if (!drawBaked(ctx, b, w, h)) return false;
+  _collectBakedHitboxes(b);          // 「关闭」仍走烘焙热区（与其它屏同一条路）
+  _hbRows = [];
+  const listEl = _ov('hbList');
+  const rows = parseHintRows(listEl && (listEl._innerHTML || listEl.innerHTML));
+  // 换了一批台词（换局/新碰到的怪）就回到第一页：否则停在「第 2 页」而内容只剩一页
+  const sig = rows.length + '|' + ((rows.find((r) => r.t) || {}).t || '');
+  if (sig !== _hbSig) { _hbSig = sig; _hbPage = 0; }
+  const box = (b.rects || []).find((r) => r.id === 'hbList')
+    || { x: 12, y: Math.round(h * 0.25), w: w - 24, h: Math.round(h * 0.5) };
+  const innerX = box.x + 6;
+  const innerW = box.w - 12;
+
+  // 一、量：组标题固定高；每条按 12px 折行，两行封顶（`wrapText` 到上限补「…」，不静默吞字）
+  const items = [];
+  let total = 0;
+  for (const r of rows) {
+    if (r.g != null) { items.push({ g: r.g, hh: HB_GROUP_H }); total += HB_GROUP_H; continue; }
+    ctx.font = '12px sans-serif';
+    const lines = wrapText(ctx, (r.who ? r.who + '：' : '') + r.t, innerW - 20, 2);
+    const hh = 10 + Math.max(1, lines.length) * HB_LINE_H;
+    items.push(Object.assign({}, r, { lines, hh }));
+    total += hh + 6;
+  }
+  if (!items.length) return true;    // 一条都没有：底图上那句「点一条重播」已经是全部信息，别画空框
+
+  // 二、分页：一页装得下就不出页脚（不出页脚也就不留那 30px）
+  const bodyTop = box.y + 4;
+  const bodyBottom = box.y + box.h - 4;
+  const pageable = total > box.h - 8;
+  const bottom = pageable ? bodyBottom - HB_FOOT_H : bodyBottom;
+  const pages = [[]];
+  let yy = bodyTop;
+  let lastGroup = '';
+  for (const it of items) {
+    const need = it.hh + (it.g != null ? 0 : 6);
+    if (yy + need > bottom && pages[pages.length - 1].length) {
+      pages.push([]);
+      yy = bodyTop;
+      // 换页时把组标题重复一遍：一页从「半条组」中间开始，读的人不知道这些台词归哪一类
+      if (it.g == null && lastGroup) {
+        pages[pages.length - 1].push({ g: lastGroup, hh: HB_GROUP_H });
+        yy += HB_GROUP_H;
+      }
+    }
+    if (it.g != null) lastGroup = it.g;
+    pages[pages.length - 1].push(it);
+    yy += need;
+  }
+  if (_hbPage > pages.length - 1) _hbPage = pages.length - 1;
+  if (_hbPage < 0) _hbPage = 0;
+
+  // 三、画这一页
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(box.x, box.y, box.w, box.h);
+  ctx.clip();
+  let y = bodyTop;
+  for (const it of pages[_hbPage]) {
+    if (it.g != null) {
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = 'rgba(232,196,106,0.92)';
+      ctx.font = '600 11.5px sans-serif';
+      ctx.fillText(it.g, innerX, y + 13);
+      y += HB_GROUP_H;
+      continue;
+    }
+    ctx.fillStyle = 'rgba(255,255,255,0.04)';
+    _roundRect(ctx, innerX, y, innerW, it.hh, 8);
+    ctx.fill();
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.font = '12px sans-serif';
+    ctx.fillStyle = '#cfd6e2';
+    for (let i = 0; i < it.lines.length; i++) ctx.fillText(it.lines[i], innerX + 9, y + 7 + i * HB_LINE_H);
+    // 没读过的（H5 `.unseen`）在右缘点一颗金点：画布没有下划线小样式，但「哪条是新的」得看得见
+    if (it.unseen) {
+      ctx.fillStyle = 'rgba(232,196,106,0.9)';
+      ctx.beginPath();
+      ctx.arc(innerX + innerW - 9, y + it.hh / 2, 2.6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    _hbRows.push({ kind: 'item', key: it.key, x: innerX, y, w: innerW, h: it.hh });
+    y += it.hh + 6;
+  }
+  ctx.restore();
+
+  // 四、页脚（只在装不下时出现）：翻到头那一侧画灰、不登记热区（不给假按钮）
+  if (pages.length > 1) {
+    const fy = bodyBottom - HB_FOOT_H + 2;
+    const btnW = 64;
+    const pager = (label, cx2, enabled, d) => {
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = '12.5px sans-serif';
+      ctx.fillStyle = enabled ? 'rgba(232,196,106,0.95)' : 'rgba(154,165,184,0.32)';
+      ctx.fillText(label, cx2, fy + 14);
+      if (enabled) _hbRows.push({ kind: 'page', d, x: cx2 - btnW / 2, y: fy, w: btnW, h: HB_FOOT_H - 4 });
+    };
+    pager('‹ 上一页', box.x + 8 + btnW / 2, _hbPage > 0, -1);
+    pager('下一页 ›', box.x + box.w - 8 - btnW / 2, _hbPage < pages.length - 1, 1);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(154,165,184,0.75)';
+    ctx.font = '11.5px sans-serif';
+    ctx.fillText((_hbPage + 1) + ' / ' + pages.length, box.x + box.w / 2, fy + 14);
+  }
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
+  return true;
+}
+
+// 重看簿的点击：行 → 派发到那条 `.hb-item`（H5 那边就是「点一条重播」）；页脚 → 翻页。
+// 不能走 `routeGenericOverlay`：这一屏在烘焙分支里，`_ovHitboxes` 每帧被清空 ⇒ 它读不到任何行。
+function routeHintBook(x, y) {
+  for (const r of _hbRows) {
+    if (x < r.x || x > r.x + r.w || y < r.y || y > r.y + r.h) continue;
+    if (r.kind === 'page') { _hbPage += r.d; return true; }
+    const listEl = _ov('hbList');
+    const el = listEl && listEl._dynChildren ? listEl._dynChildren.get(r.key) : null;
+    if (!el) return false;                       // 派发不通就交给下面的 routeBaked（至少「关闭」还能点）
+    try { el.dispatch('click', { target: el, preventDefault() {}, stopPropagation() {} }); }
+    catch (e) { globalThis.__TM_ERR__ = String((e && e.stack) || e); }
+    return true;
+  }
+  return false;
 }
 
 // 通用浮层的点击：先按钮热区，再「点任意处」，最后返回 false 交给别的路由

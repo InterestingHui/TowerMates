@@ -153,7 +153,7 @@ const COMMON = { bundle: true, format: 'iife', target: 'es2019', platform: 'brow
     for (const stage of stages) {
       await send('Page.navigate', { url: url + '&stage=' + stage });
       // 等「这一屏自己的热区」出来，别一律等标题——tower/vow 阶段标题热区已经清空了
-      const want = { title: 'title', tower: 'tower', vow: 'vow', game: 'game', dialog: 'game', board: 'title', broken: 'title', oldworld: 'title' }[stage] || 'title';
+      const want = { title: 'title', tower: 'tower', vow: 'vow', game: 'game', dialog: 'game', board: 'title', broken: 'title', oldworld: 'title', hintbook: 'book' }[stage] || 'title';
       let ready = false;
       for (let i = 0; i < 60 && !ready; i++) {
         await sleep(150);
@@ -161,11 +161,26 @@ const COMMON = { bundle: true, format: 'iife', target: 'es2019', platform: 'brow
           // 光看 Engine.state() 不够：开局那一刻可能是「塔门→立誓」的中间态，
             // 拿到的是还没进塔的 state。以「棋盘矩形被算出来」为准（只有真的画了棋盘才会写）。
             ready = await E('!!(window.__TM_BOARD__ && window.__TM_BOARD__().w > 0)').catch(() => false);
+        } else if (want === 'book') {
+          // 重看簿：判据不能是「热区里有按钮」（这份 shim 的 $() 会惰性补节点，判在不在全是失真），
+          // 按 `hintBookOverlay.classList.contains('show')` 算——与 main-entry 的 `overlayShown()` 同一把尺。
+          // 别读 `className`：shim 那边 classList.add 不会回写 className 属性（第一版就是这么假红的）。
+          ready = await E("(function(){try{var o=window.__DOMSHIM__.document.getElementById('hintBookOverlay');"
+            + "return !!(o && o.classList && o.classList.contains('show'))}catch(e){return false}})()").catch(() => false);
         } else {
           ready = await E('!!(window.__TM_HITBOXES__ && window.__TM_HITBOXES__().' + want + '.length)').catch(() => false);
         }
       }
-      if (!ready) throw new Error(stage + '：目标屏没画出来（热区/开局状态没出现）');
+      if (!ready) {
+        // 「没画出来」这句话本身零信息：补一句现场读数（在哪个浮层、热区里有什么、棋盘算出来没有）。
+        // 2026-12-14 21:0x 加——第一次跑 hintbook 就卡在这，光看「热区没出现」查不出是哪一步断的。
+        const diag = await E('JSON.stringify({board:(window.__TM_BOARD__&&window.__TM_BOARD__().w)||0,'
+          + 'ov:(window.__TM_HITBOXES__&&window.__TM_HITBOXES__().ov||[]).map(function(h){return h.id}).join(","),'
+          + 'shown:["cfgOverlay","hintBookOverlay"].filter(function(k){var o=window.__DOMSHIM__.document.getElementById(k);'
+          + 'return o&&o.classList&&o.classList.contains("show")}).join(",")})').catch((e) => 'diag ERR ' + e.message);
+        console.log('[shot] diag', stage, diag);
+        throw new Error(stage + '：目标屏没画出来（热区/开局状态没出现）');
+      }
       // --taps=N：到屏后再点多几下（对白要往后翻才有人物立绘）
       const taps = Number(arg('taps', '0')) || 0;
       for (let k = 0; k < taps; k++) { await E('window.__wxTap(195, 720)'); await sleep(320); }

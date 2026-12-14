@@ -69,12 +69,31 @@
     return;
   }
 
+  // 重看簿（stage=hintbook，2026-12-14 21:0x）：这一屏此前**从没被拍过**——`screens.js` 里有
+  // 它的抽取行、`wxgame-bake.js` 也烘过它，但没有任何一张截图说明画布上到底长什么样。
+  // 走玩家那条路：设置（`openCfg`，与顶栏 `btnCfg` / 标题页 `btnTitleCfg` 同一个函数）→
+  // 设置里那行「重看提示」（`cfgHintBook` 的热区）→ 重看簿浮层。不经 `__tm.openHintBook` 直开，
+  // 否则「设置里那颗入口能不能点」这件事照样没证据。
+  var openedCfg = false;
   var steps = [
     function () { return tapBox('title'); },                              // 开始游戏
     function () { return stage === 'tower' ? true : tapBox('tower'); },   // 选第一座塔
     function () { return stage === 'vow' ? true : tapBox('vow'); },       // 立第一誓
     // 对白：一直翻到「这句有说话人」为止（有 who 才出立绘）
     function () {
+      if (stage === 'hintbook') {
+        // 先等棋盘真的画出来（＝进塔了），再按玩家的路开设置
+        if (!(window.__TM_BOARD__ && window.__TM_BOARD__().w > 0)) return false;
+        if (!openedCfg) {
+          openedCfg = true;
+          try { window.__tm.openCfg(true); } catch (e) {}
+          return false;
+        }
+        var b = hb('ov').filter(function (x) { return x.id === 'cfgHintBook'; })[0];
+        if (!b) return false;                       // 设置还没画出来，下一拍再找
+        window.__wxTap(b.x + b.w / 2, b.y + b.h / 2);
+        return false;                               // 交给 js 侧等 hintBookOverlay 的 show
+      }
       if (stage !== 'dialog') return true;
       if (!(window.Engine && Engine.state && Engine.state())) return false;
       if (text('dlgWho')) return true;
@@ -90,6 +109,6 @@
     i++;
   }, 120);
 })();
-</script></script></script>
+</script>
 </body>
 </html>
