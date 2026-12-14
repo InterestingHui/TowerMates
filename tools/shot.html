@@ -479,6 +479,7 @@
           await wait(200);
           const sK = E.state();
           sK.atk = 12; sK.def = 0; sK.hp = 10; sK.maxHp = 10;
+          sK.flags.codex = true;   // 卡关条上的数字同样要过「有没有镜子」这道门（见 foeInfoKnown）
           T.refreshHud();
           // 2026-12-11 难度重做后重锚：灰塔十字牢（idx10）(10,3) 朝上撞锈牙 '}'(10,2)
           //（70hp/52atk/10def double）——连击承伤 88.4/击，白打三千多点，卡关条钉住小数取整。

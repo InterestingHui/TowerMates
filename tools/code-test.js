@@ -2833,6 +2833,18 @@ ok(/cx-sec cx-tower/.test(mainSrc) && /r\.newTower/.test(mainSrc) && /r\.towerCo
 
 // 源码契约：这三条规则不许在 main.js 里再手写一份
 ok(mainSrc.indexOf('View.codexModel') >= 0 && mainSrc.indexOf('View.lossModel') >= 0, '图鉴与速查卡必须走模型入口（不许绕过）');
+
+// 「怪的血攻防 / 这一战掉多少」是窥探之镜（10 金）卖的东西（2026-12-14 用户报障：
+// 没有镜子，点一下怪就已经写着会掉多少血 ⇒ 镜子白买）。此前速查卡的注释写着「没买镜子写 ??？」，
+// 代码里却没判——注释与实现打架。这三处（速查卡 / 战前面板 / 卡关条）必须共用同一道门。
+{
+  const gate = (mainSrc.match(/foeInfoKnown\(/g) || []).length;
+  ok(/function foeInfoKnown\(/.test(mainSrc), '怪情门禁只许有一个函数（foeInfoKnown）');
+  ok(gate >= 4, '速查卡 / 战前面板 / 卡关条 三处都要过 foeInfoKnown（现 ' + gate + ' 处）');
+  ok(!/HP <b>\$\{m\.hp\}<\/b>/.test(mainSrc), '速查卡不许把怪血量裸写上屏（要先过门禁）');
+  ok(!/· 它 \$\{m\.hp\} 血`/.test(mainSrc), '战前面板不许把怪血量裸写上屏');
+  ok(mainSrc.indexOf('−??</b>') >= 0, '没有镜子时战前卡的代价那一格写 −??');
+}
 ok(mainSrc.indexOf('点开看大图') < 0 && mainSrc.indexOf('尚未相遇') < 0, '「已相遇 N / M」与「尚未相遇」只在 view.js 生成');
 ok(mainSrc.indexOf('maxHp * 0.25') < 0, '承伤标红的 1/4 阈值只在 view.js（两处各写一份就会各说各话）');
 ok(mainSrc.indexOf('老者 · 提灯的人 · 塔里唯一还肯说话的人') < 0, '人物表只在 view.js 定义（main.js 不再有第二份）');

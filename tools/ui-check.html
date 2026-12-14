@@ -692,6 +692,10 @@ async function run() {
     E.newGame(null, { tower: 'main' });
     var sd = E.state();
     sd.flags.hasBlock = true;
+    // 2026-12-14：镜子（codex）＝「看得见怪的血攻防与承伤」的唯一来源，没有它战前卡写 −??。
+    // 这一段验的是「没有一张点了必死的卡」这一数学性质 ⇒ 夹具必须持有镜子，
+    // 否则量到的是 ?? 而不是数字（会假红）。没镜子那一支由 code-test 的 gate 钉住。
+    sd.flags.codex = true;
     sd.floor = 9;                       // 灰塔南厅（2026-12-08 重锚）：缠斗层号 ≥4 即可，这层怪多好取样
     sd.atk = 8; sd.def = 2;              // 与 prepRun 同口径（见下）：小架门槛 5% 才跨得过去
     var pd = null;
@@ -1762,9 +1766,18 @@ async function run() {
         out.hintAutoClose = !dl.classList.contains('show');
         // 卡关指引 / 提示停留档位 / 重看提示
         var sb = d.getElementById('stuckBar');
-        w.__tm.showStuck({ name: '墨妖', def: 16 }, { reason: '攻击力不足，无法破防', damage: null }, E.state());
+        // 2026-12-14：卡关条上的数字同样要过「有没有镜子」（foeInfoKnown）。
+        // 这一段验的是「差几点攻」这条指引本身 ⇒ 夹具先持有镜子；没有镜子那一支另验一条。
+        var sSB = E.state();
+        sSB.flags.codex = true;
+        w.__tm.showStuck({ name: '墨妖', def: 16 }, { reason: '攻击力不足，无法破防', damage: null }, sSB);
         out.stuckBar = !sb.hidden && sb.querySelectorAll('strong').length >= 2
           && d.getElementById('stuckText').textContent.indexOf('攻击还差') >= 0;
+        // 没有镜子：只许说「打不动」，不许报差几点攻（那就是镜子卖的东西）
+        sSB.flags.codex = false;
+        w.__tm.showStuck({ name: '墨妖', def: 16 }, { reason: '攻击力不足，无法破防', damage: null }, sSB);
+        var blindTxt = d.getElementById('stuckText').textContent || '';
+        out.stuckBlind = blindTxt.indexOf('打不动') >= 0 && !/\d/.test(blindTxt);
         w.__tm.clearStuck();
         var sp0 = w.__tm.Settings.hintSpeed;
         var sp1 = w.__tm.Settings.cycleHintSpeed();

@@ -2178,9 +2178,16 @@
     const blockTip = !s.flags.hasBlock && s.floor >= 1 && D.blockSourceInTower(s.floor).kind !== 'none';
     // 卡关条也要有说话人：无主语的「卡在沈砚这儿？」会被读成怪自己开口（2026-11-20 用户反馈）。
     // 主塔里诊断数字归秦权（他是管账的），矮塔里没人管账 ⇒ 换长明，与点开后的对白同一个说话人。
-    renderRich(el.stuckText, defBreak
-      ? `${speaker} · 卡在${m.name}这儿？攻击还差 **${gap}** 点（要 ≥ **${need}**）`
-      : `${speaker} · 这一战预计掉 **${vars.dmg}** 血，你只有 **${vars.hp}**${defNeed ? ` · 防御再加 **${defGap}** 就能扛住` : ''}${blockTip ? ' · 学了**格挡**能省下三成血' : ''}`);
+    // 卡关条也走同一道门（2026-12-14）：没有镜子就只说「打不过 / 打不动」，
+    // 不替玩家报「掉多少、差几点攻、再加多少防」——那三笔正是镜子卖的东西。
+    const known = foeInfoKnown(s);
+    renderRich(el.stuckText, !known
+      ? (defBreak
+        ? `${speaker} · 卡在${m.name}这儿：现在打不动它（你的攻不够）`
+        : `${speaker} · 这一战现在撑不住（你只有 **${vars.hp}** 血）`)
+      : defBreak
+        ? `${speaker} · 卡在${m.name}这儿？攻击还差 **${gap}** 点（要 ≥ **${need}**）`
+        : `${speaker} · 这一战预计掉 **${vars.dmg}** 血，你只有 **${vars.hp}**${defNeed ? ` · 防御再加 **${defGap}** 就能扛住` : ''}${blockTip ? ' · 学了**格挡**能省下三成血' : ''}`);
     el.stuckBar.hidden = false;
     // key 仍然是 stuckDef/stuckHp（商店面板按它判「买几次攻能过」），换说话人只动 lineKey
     stuckInfo = { key, lineKey, vars, floor: s.floor, monster: m.name, blockTip };
@@ -3171,7 +3178,16 @@
   }
   function closeBoard() { el.boardOverlay.classList.remove('show'); }
 
-  // ---------- 怪物速查卡：长按/右键怪物格子弹出（不依赖窥探之镜，人人都可用） ----------
+  // 「这只怪的账，我看得见吗」（2026-12-14 用户：没有能看怪血量的遗物，点一下怪却已经写着会掉多少血，
+  // 那镜子还有什么买的必要）——窥探之镜（10 金，锈塔第 2 层起在摊上）是**唯一**来源。
+  // 进塔第一层豁免：那时还没有摊子，否则开局十几场全是 ??，教学先崩。
+  // 之前速查卡的注释写着「没买镜子时损失一栏写 ??？」，代码里压根没判——注释与实现打架，
+  // 而玩家看到的是「镜子白买」。这条 gate 就是把它落实（速查卡 / 战前卡 / 卡关条 三处同源）。
+  function foeInfoKnown(s) {
+    return !!(s && ((s.flags && s.flags.codex) || s.floor === 0));
+  }
+
+  // ---------- 怪物速查卡：长按/右键怪物格子弹出 ----------
   // 回答玩家最常问的三件事：这是谁 / 打得过吗 / 打赢给什么。
   // 没买镜子时损失一栏写「??？」——镜子仍是付费情报，速查卡只给免费的基本盘。
   function openMonsterProbe(m, tx, ty) {
@@ -3189,7 +3205,9 @@
     // 三种状态同一视觉权重：数字 / 破防 / 未照面都要显眼，别让「打不动」比「−50」看着轻
     // 显示走 `loss.text`（已过 `hpInt`）；`loss.amount` 是真身，只给阈值用——
     // 直接用 amount 插值会让「-2488.8000000000002」重新上屏（2026-12-04 收口）。
-    const lossHtml = loss.kind === 'dmg' ? `<b>${loss.text}</b> 生命`
+    const known = foeInfoKnown(s);
+    const lossHtml = !known ? `<b>??</b> 还看不出来`
+      : loss.kind === 'dmg' ? `<b>${loss.text}</b> 生命`
       : loss.kind === 'nopen' ? `<b>${loss.text}</b>` : loss.text;
     const bossTag = m.boss && m.title ? `<i class="cx-tag boss">${m.title}</i>` : '';
     const TR = D.TRAITS && m.trait ? D.TRAITS[m.trait] : null;
@@ -3199,10 +3217,11 @@
     card.innerHTML = `
       <div class="pb-head"><span class="pb-emoji"><canvas class="pb-icon" data-ch="${ch}"></canvas></span>
         <b>${m.name}</b>${bossTag}<i class="cx-tag">${m.kind}</i>${traitTag}</div>
-      <div class="pb-stats">HP <b>${m.hp}</b> · 攻 <b>${m.atk}</b> · 防 <b>${m.def}</b></div>
+      <div class="pb-stats">HP <b>${known ? m.hp : '??'}</b> · 攻 <b>${known ? m.atk : '??'}</b> · 防 <b>${known ? m.def : '??'}</b></div>
       ${TR ? `<div class="pb-trait">${TR.icon} ${TR.tip}</div>` : ''}
       <div class="pb-loss ${lossCls}">${lossHtml}</div>
       <div class="pb-reward">打赢可得 ${m.gold}💰 ${m.exp}✨</div>
+      ${known ? '' : '<div class="pb-hint">它的血、攻、防写着在镜子上（10 金）</div>'}
       <div class="pb-hint">点其他地方关闭</div>`;
     card.addEventListener('click', (e) => e.stopPropagation());
     const dismiss = () => { card.remove(); document.removeEventListener('click', dismiss, true); };
@@ -4389,13 +4408,14 @@
   function openPrep(ctx, cb) {
     const s = Engine.state();
     const { m, pred, opts, ch } = ctx;
-    $('prepRounds').textContent = `共 ${pred.rounds} 回合`;
+    const known = foeInfoKnown(s);
+    $('prepRounds').textContent = known ? `共 ${pred.rounds} 回合` : '回合数还看不出来';
     $('prepName').textContent = m.name + (m.boss ? ' · 锁匠' : '');
     // 归属必须写清（2026-12-12 09:1x 变体 1 诊断）：原来这句是
     // 「你 20 血 · 它 12 血 · 攻 17 / 防 13」——攻防接在「它…血」后面，第一次玩的人
     // 十有八九读成**怪的**攻防（17 攻打我 20 血 ⇒ 白挨一刀），其实那是自己的数。
     // 现在把「你」的三项挨在一起、怪的血放最后，字数不变，归属一眼可见。
-    $('prepInfo').textContent = `你 ${Math.round(s.hp)} 血 · 攻 ${s.atk} · 防 ${s.def} · 它 ${m.hp} 血`;
+    $('prepInfo').textContent = `你 ${Math.round(s.hp)} 血 · 攻 ${s.atk} · 防 ${s.def} · 它 ${known ? m.hp : '??'} 血`;
     // 打法记忆（本局内）：上一次打这一种用了什么、掉了多少血。没有就退回通用提示行。
     // （引擎按怪种存 `tac_<ch>`，个体杀掉就不再出现——所以文案说「这一种」，见 View.lastTacticLine）
     const lastLine = View.lastTacticLine(Engine.lastTactic(ch));
@@ -4432,6 +4452,11 @@
       // 「本层一次 / 本层剩 N 次」——同一张卡上两个「剩」，架盾那张的「剩 2」被读成「还剩 2 次格挡」。
       // 补一个「血」字把单位写明（320 档实测仍单行，不折行、不裁）。
       const after = View.hpLeft(s.hp, o.dmg);
+      // 没有镜子：不许把「这一战掉多少」替玩家算出来（见 foeInfoKnown）。卡照旧可选，
+      // 只是代价那格变成「−?? · 剩 ?? 血」——打法仍是玩家的选择，情报要先付 10 金。
+      const dmgCell = known
+        ? `<b>−${View.hpInt(o.dmg)}</b><small>剩 ${after} 血</small>`
+        : '<b>−??</b><small>还看不清</small>';
       // 这里没有「撑不住 / disabled」这一档了（2026-11-24 加练游戏性焦点A 收口）：
       // 全作唯一会撑不住的一张是「直接开打」，而它在「只有格挡能活」那一场由 View 撤掉了；
       // 格挡 / 架盾永远比白打便宜（比例 <1），缠斗在引擎 `tangleInfo` 里就把「缠完会死」滤掉了
@@ -4440,7 +4465,7 @@
       return `<button class="prep-opt ${o.id === 'none' ? '' : 'safe'}" data-pick="${o.id}">
         <span class="po-ico">${o.ico}</span>
         <span class="po-main"><b>${o.name}</b><i>${o.sub}</i></span>
-        <span class="po-dmg"><b>−${View.hpInt(o.dmg)}</b><small>剩 ${after} 血</small></span>
+        <span class="po-dmg">${dmgCell}</span>
       </button>`;
     }).join('');
     el.prepOpts.querySelectorAll('.prep-opt').forEach((b) => {
