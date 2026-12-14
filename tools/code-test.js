@@ -7770,8 +7770,8 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
   const frameSeg = fr >= 0 ? e.slice(fr, fr + 2000) : '';
   ok(/paintPipTip\(realCtx, w, h\)[\s\S]{0,200}paintWarnPill\(realCtx, w\)/.test(frameSeg),
     '每帧合成里真的调了 paintWarnPill（画了不合成＝微信里照样静默）');
-  ok(/let y = bb\.y \+ 2/.test(seg) && !/top: 12/.test(seg) && /const fitsTop = /.test(seg),
-    '落点先选棋盘上沿、并按 fitsTop 判「装得下」（H5 的 fixed top:12px 会盖住烘焙顶栏的血/攻/金）');
+  ok(/let y = bb\.y \+ 2/.test(seg) && !/top: 12/.test(seg) && /fitsAboveBoard\(bb\.y \+ 2, bh\)/.test(seg),
+    '落点先选棋盘上沿、并按 fitsAboveBoard 判「装得下」（H5 的 fixed top:12px 会盖住烘焙顶栏的血/攻/金）');
   ok(/br\.top - bh - 2/.test(seg) && />= bb\.y - 4/.test(seg),
     '差几像素装不下时先往上挪进顶栏下沿（320 档棋盘上沿 30px 挡不住一条 29px 的提示条，但也不许因此去遮金币）');
   ok(/'belowtop'[\s\S]{0,600}'bottom'[\s\S]{0,240}'hud'/.test(seg),
@@ -7861,9 +7861,9 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
   ok(/place: _warnPill\.place/.test(e) && /place: _stuckBar\.place/.test(e),
     '提示条探针带 place（落点下移后「它去了哪」必须能被量具看见，不然只能靠人眼）');
   const tSeg = it >= 0 ? e.slice(it, it + 3200) : '';
-  ok(/fitsTop/.test(tSeg) && /'top' \|\| [\s\S]{0,40}'belowtop'/.test(tSeg),
+  ok(/fitsAboveBoard\(low, bh0\)/.test(tSeg) && /'top' \|\| [\s\S]{0,40}'belowtop'/.test(tSeg),
     '成就卡按「棋盘上方那两块」里最低的一条往下排（旧注释写着「三条竖排」，代码只让开了提示条 ⇒ 与卡关条同位）');
-  ok(/place === 'hud'[\s\S]{0,200}fitsTop\(cand\)/.test(tSeg),
+  ok(/place === 'hud'[\s\S]{0,200}fitsAboveBoard\(cand, bh0\)/.test(tSeg),
     '提示条退到顶栏时成就卡从它下面开始（两行字叠一起谁都读不出）');
   const lg = e.indexOf('function paintLogLines');
   const lgSeg = lg >= 0 ? e.slice(lg, lg + 3000) : '';
@@ -7940,6 +7940,24 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
   const sm = readSrc('wechat/ci/smoke-game.js');
   ok(/function guideCheck/.test(sm) && /__TM_GUIDE__/.test(sm),
     '冒烟里有教学横幅这一段（空态不画 / 画出的是那句 / 不越底栏 / 收起后消失）');
+}
+
+// 「棋盘上沿装不装得下」这条判据只许有一份实现（2026-12-14 09:0x）。
+// 病根不是写法难，而是**同一句话写两遍**：paintWarnPill 与 paintToast 各一个 `const fitsTop`
+// （一个量 bh、一个量 bh0），02:0x 修让位顺序只改了提示条那一份 ⇒ 390 档两块卡 y 都是 187，
+// 成就卡把卡关条整个盖住 2.4 秒。两处都通过的闸门（各自读、各自比）当时是绿的。
+// 另删一条从没画出过东西的空 setTimeout——注释说「保证屏幕不是纯黑」，函数体只有注释。
+{
+  const rawEntry = readSrc('wechat/wxgame/src/main-entry.js');
+  const e = stripComments(rawEntry);
+  ok(!/const\s+fitsTop\s*=/.test(e), '不许再留 `const fitsTop`（两屏各写一份＝改一处漏一处）');
+  const defs = e.match(/function\s+fitsAboveBoard\s*\(/g) || [];
+  ok(defs.length === 1, `fitsAboveBoard 恰好定义 1 处（现 ${defs.length}）`);
+  const calls = e.match(/fitsAboveBoard\s*\(/g) || [];
+  ok(calls.length >= 5, `提示条与成就卡两个屏都真的调它（含定义共 ${calls.length} 处，应 ≥5）`);
+  // 结构判据写在不剥注释的原文上：留一句「这里再画一次也无副作用」而函数体是空的，就是这条钉要抓的形态
+  ok(!/setTimeout\(\(\)\s*=>\s*\{\s*(?:\/\/[^\n]*\s*)*\},\s*\d+\)/.test(rawEntry),
+    '不许留下「函数体只有注释」的空 setTimeout（它许诺的首帧兜底从来没发生过）');
 }
 
 console.log(`挑战码 / 触控 / 桥接 / 视图模型单测：${pass} 项通过${bad ? `，${bad} 项失败` : ''}`);

@@ -3287,6 +3287,15 @@ function pipTap(x, y) {
 let _boardRect = { left: 0, top: 0, w: 0, h: 0 };
 function boardRect() { return _boardRect; }
 
+// 「棋盘上沿还装得下一块高 h 的浮层吗」——提示条（paintWarnPill）与成就卡（paintToast）共用这一条判据。
+// 2026-12-14 09:0x：原先两个函数各写一份一模一样的 `const fitsTop`（一个用 bh、一个用 bh0），
+// 03:0x 修让位顺序时只改了其中一处 ⇒ 390 档两块卡同位、成就卡整个盖住卡关条 2.4 秒。
+// 高度是参数，判据只有一处：谁要量自己的块，就把自己的高度传进来。
+function fitsAboveBoard(yy, h) {
+  const br = _boardRect;
+  return !(br && br.h > 0) || yy + h <= br.top - 2;
+}
+
 function ctx2Panel(x, y, w, h) {
   realCtx.save();
   realCtx.setTransform(DPR, 0, 0, DPR, 0, 0);
@@ -3355,16 +3364,15 @@ function paintWarnPill(ctx, w) {
   // H5 的 `#warnPill` 本来就是 `position:fixed; top:12px` 压着 HUD 的，两处都腾不出来时才回到它。
   // 判 guide 用的是上一帧的读数（它每帧都在，6.5 秒里差一帧无妨）。
   const br = _boardRect;
-  const fitsTop = (yy) => !(br && br.h > 0) || yy + bh <= br.top - 2;
   const botY = bb.y + bb.h - bh - 2;
   const botFree = !(_stuckBar.on && _stuckBar.place === 'bottom')
     && botY > (br && br.h > 0 ? br.top + br.h + 2 : 0)
     && botY + bh <= (_guideState.on ? _guideState.y - 2 : Infinity);
   let y = bb.y + 2;
   let slot = 'top';
-  if (_stuckBar.on && _stuckBar.place === 'top' && fitsTop(_stuckBar.y + _stuckBar.h + 3)) {
+  if (_stuckBar.on && _stuckBar.place === 'top' && fitsAboveBoard(_stuckBar.y + _stuckBar.h + 3, bh)) {
     y = _stuckBar.y + _stuckBar.h + 3; slot = 'belowtop';   // 竖排：紧贴卡关条下面（同屏的第一选择）
-  } else if (!(_stuckBar.on && _stuckBar.place === 'top') && fitsTop(bb.y + 2)) {
+  } else if (!(_stuckBar.on && _stuckBar.place === 'top') && fitsAboveBoard(bb.y + 2, bh)) {
     y = bb.y + 2; slot = 'top';
   } else if (!(_stuckBar.on && _stuckBar.place === 'top') && (br.top - bh - 2) >= bb.y - 4) {
     // 差几像素装不下（320 档棋盘上沿只有 30px）：往上挪进顶栏下沿那几像素，也别把金币遮掉
@@ -3486,7 +3494,6 @@ function paintToast(ctx, w) {
   const title = pick('toastTitle'), name = pick('toastName'), desc = pick('toastDesc');
   if (!title && !name && !desc) return;
   const bb = layoutBox();
-  const br = _boardRect;
   ctx.save();
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
@@ -3503,18 +3510,17 @@ function paintToast(ctx, w) {
   // 让位顺序（2026-12-14 02:0x）：卡关条 > 提示条 > 成就卡。注释原先写「三条竖排」，代码却只让开了
   // 提示条 ⇒ 卡关条在时两张卡同位（实拍：两块的 y 都是 187，成就卡把它整个盖住 2.4 秒）。
   const bh0 = rows.reduce((a, r) => a + r.h, 0) + 14;
-  const fitsTop = (yy) => !(br && br.h > 0) || yy + bh0 <= br.top - 2;
   // 只让「棋盘上方那两块」（top / belowtop）里最低的一条决定 y0——竖排的第三格
   let low = 0;
   if (_stuckBar.on && (_stuckBar.place === 'top' || _stuckBar.place === 'belowtop')) low = Math.max(low, _stuckBar.y + _stuckBar.h + 3);
   if (_warnPill.on && (_warnPill.place === 'top' || _warnPill.place === 'belowtop')) low = Math.max(low, _warnPill.y + _warnPill.h + 3);
   let y0 = 4;
-  if (low && fitsTop(low)) y0 = low;
+  if (low && fitsAboveBoard(low, bh0)) y0 = low;
   // 提示条退到顶栏（y=4）时，成就卡从它下面开始——两行字叠一起谁都读不出
   if (_warnPill.on && _warnPill.place === 'hud'
     && y0 < _warnPill.y + _warnPill.h && y0 + bh0 > _warnPill.y) {
     const cand = _warnPill.y + _warnPill.h + 3;
-    if (fitsTop(cand)) y0 = cand;
+    if (fitsAboveBoard(cand, bh0)) y0 = cand;
   }
   if (y0 + bh0 > bb.y + bb.h) { ctx.restore(); return; }   // 极窄横屏兜底：装不下就不画，别画半张
   let tw = 0;
@@ -4043,11 +4049,10 @@ function paintOpenDataBoard(ctx, x, y, w2, h2) {
   } catch (e) { return false; }
 }
 
-// ---------- 4. 首帧兜底渲染 ----------
-// H5 的 render.js 自带 rAF 循环；若 boot 未跑起来，这里保证屏幕不是纯黑
-setTimeout(() => {
-  // bundle 若已接管渲染，这里再画一次也只是重复首帧，无副作用
-}, 100);
+// ---------- 4. 首帧兜底：无（2026-12-14 09:0x 删掉一条空 setTimeout）----------
+// 这里原本挂着 `setTimeout(() => { /* 注释 */ }, 100)`，注释写「若 boot 未跑起来，保证屏幕不是纯黑」，
+// 函数体里却只有一行注释——它从启动到现在**没画过任何一个像素**，是「有没有兜底」这件事上最贵的一句假话。
+// 真正的首帧由 H5 自己的 rAF 循环 + 每帧 `paintGameFrame` 合成保证；多一条空路径只会让后来的人以为有第二层保险。
 
 // ---------- 5. 热区读数（只给本地冒烟用）----------
 // 真机不需要；冒烟脚本靠它按「当前这屏真实热区」去点，而不是写死坐标——
