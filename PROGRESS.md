@@ -47,6 +47,7 @@
 ═══ 并行占用表（多会话必读 · 见手册【多会话并行协议】）═══
 | 会话 | 认领事项 | 时间 | 涉及文件 |
 |---|---|---|---|
+| 自动@15:0x | [已收·全力·单轮 ~20 分钟·**仅小游戏一期**（0.5.113 UPLOAD_OK + PREVIEW_OK）] **画布折行并成一份 + 避头尾**——序章实拍正文第二行以「，」起行（「第九十八个去救她的勇者／，昨天也死在了塔里」）；`grep measureText` 数出画布原有**五份**逐字折行（`wrapText` / 路遇正文 / 路遇选项说明 / 徽记提示 / 结算正文），五份都没有避头尾。抽 `src/text-wrap.js`（wrapText/wrapBalanced/两张禁则表）五处全并进单源：行首禁则（收尾标点不许起行）+ 行尾禁则（开括号、破折号/省略号不许压行尾——两码位拼的标点只带一个下来，另一半仍留在行首，变异实测复现）；挪法＝上一行末字一起带下来，字数守恒/不超宽/`maxLines` 补「…」三条老约束不变。顺带修掉路遇正文与选项说明两处**超行直接 break 的静默吞字**（行数按可用高现算，逐档对过原值）。对白正文接 `wrapBalanced`：序章末行原只剩「收。」两字独占一行 ⇒ 三行收齐。`code-test` 1962→**1976**（折行器改 require 纯模块 + 避头尾四组钉 + 单份实现墓碑），两刀变异验红（关避头尾 → 3 红）；check/engine-test/wechat-check/smoke 十二段全绿。加练 美术焦点B（焦点D 无对象：hero/intro4 属并行会话在改）；变体 2 校准（阶段不变，补判据「台账真伪 > 跨屏共性缺陷 > 排版 > 新内容」+ 新纪律「改跨屏共性实现前先数副本」） | 15:2x | wechat/wxgame/src/{text-wrap.js(新),main-entry.js}、wechat/wxgame/{version.json,src/_gen-ver.js}、wechat/ci/preview-qr.png、tools/code-test.js、PROGRESS.md / .workbuddy/memory（**未碰** js/**、css、assets、index.html、publish/**、android、wechat/wxgame/bundle.js（只装 js/**）、tools/{check,engine-test,regress,sim,cg-gen}.js＝cg-gen 属另一会话） |
 | 自动@13:00 | [已收·全力·两段 ~20 分钟·**两端已发**（APK 15,728,597 `9a69d5be` / 小游戏 0.5.111）] **层卡直报的怪数值改现算**——新量具 `tip-num-audit` 扫 46 层入场卡 18 条直报数值，**2 条在撒谎**（都是断簧犬攻）：30 层卡面 122／本层真值 124，39 层卡面 122／真值 **147**（差 25，足够把「绕不绕」算反）。根因：`monAt` 按 `FLOOR_DEF_REF` 抬 atk（12-12 全塔生效、12-14 10:0x 重标），tips 写字面值。改法：`{{攻:<怪>}}` 占位符 + 载入末尾 `cnNum` 现算（新增 `cnNum`/`TIP_KEY`/一处 `floors.forEach`），两处层卡改用占位符。闸门：`tools/tip-num-audit.js`（`scan()` 可 require）+ code-test 三钉（扫得到 ≥15 条 / 漂移 0 / 占位符替换干净），1962→**1965**，变异验红（改回字面 122 → 红，读数「第30层断簧犬atk写122实124」）；30 层那条旧钉改钉不随层变的部分（66 防/630 血/8 只锁鼠）。加练 叙事：65 个 STORY 键零孤儿、四条悬念线各有埋点→回收 ⇒ 已优化。变体 6 节奏（A 模式）：零新增元素、三窗口不变。｜**第 2 段 变体 3 收敛**：待办 165→**159**（6 条完全重复副本删除，议题全留），加练游戏性复核零伤 18%/0 层/商店两档 2 层＝与 10:0x 逐位一致。｜打磨：玩法反馈 发现 2 修 2 留 0（P1）｜薄弱层：文案里的数 | 13:45 | js/data.js、tools/{tip-num-audit.js(新),code-test.js}、index.html、version.json、publish/{index.html,version.json,js/data.js}、wechat/wxgame/{version.json,bundle.js,src/_gen-ver.js}、wechat/ci/preview-qr.png、dist、PROGRESS.md / .workbuddy/memory（**未碰** js/{engine,main,view,render,story,scenes}.js、css、assets、android 源码、wechat/wxgame/src/main-entry.js、tools/{check,engine-test,regress,sim,cg-gen}.js＝cg-gen 属另一会话） |
 | 自动@11:05 | [已收·全力·单轮 ~20 分钟·**两端已发**（APK 15,712,040 `e8cc6cc338` / 小游戏 0.5.109）] **秤上「力量训练」那行现在给数**——隔壁「护甲强化」写着「每回合少挨 1」，攻那行只写「攻击 +1」，两行并排只有一行能算（按价格选会以为攻划算）。新增 `Engine.atkCutHere()`（本层还剩下的怪逐只 `margin().atk` 之和，单出口）：有得省→「本层少挨 N」/ 省不下→「本层不减伤」（与图鉴同一句）/ 无活怪→一字不加；`main.js` 一行注入，小游戏从 shim 活节点读数，无第二份实现。`code-test` 1952→**1962**（十钉，含「等于逐只 margin 之和」的跨模块契约）。加练 游戏性：逐层量「最小 +atk 阈值」= {1:8,2:4,3:2,4:2,5:1,6:3,7:1,8:4,9:2,11:1,∞:16} ⇒ 攻是阈值属性（16 层连 +12 攻都不省血），数值重立时机未到（附条件）。变体 4 自检六面。`sim` 零漂移（2976/3529） | 11:1x | js/{engine,view,main}.js、tools/code-test.js、index.html、version.json、publish/{index.html,version.json,js/{engine,view,main}.js}、wechat/wxgame/{version.json,bundle.js,src/_gen-ver.js}、wechat/ci/preview-qr.png、PROGRESS.md / .workbuddy/memory（**未碰** js/{data,render,story}.js、css、assets、android 源码、wechat/wxgame/src/main-entry.js、tools/{check,regress,sim,engine-test}.js、**tools/cg-gen.js**＝另一会话在改） |
 | 自动@07:00 | [已收·全力·单轮 ~20 分钟·**两端已发**（APK 15,709,215 `cc87bc307f` / 小游戏 0.5.104）] **老档补路遇砖 `?`**——`stampRelicTiles` 的「不补名单」把 `?` 写成「不消耗」，可 `resolveEvent()` 结尾就 `setTile('?','.')`：它是消耗品。于是 12-13/12-14 两次投放的 7 块 `?` 老档一块都没有（含三段链那三块）⇒ `?` 进补砖表，判据按层 `ev_f<层>`（一层一块，check 钉着）。`engine-test` 837→**844**，两刀变异各验红；顺修 view.js/main.js 两处过期数字（28 事件 / 63 选项 / 全图 10 块）。变体 6 节奏审计：元素登记行纠 2 处，三窗口未破 | 07:22 | js/{engine,main,view}.js、tools/engine-test.js、index.html、version.json、publish/{index.html,version.json,js/*}、wechat/wxgame/{version.json,bundle.js,src/_gen-ver.js}、wechat/ci/preview-qr.png、PROGRESS.md / .workbuddy/memory（**未碰** js/{render,story,data}.js、css、assets、android 源码、wechat/wxgame/src/main-entry.js、tools/{check,code-test,regress,sim}.js） |
@@ -11415,3 +11416,70 @@ P0/P1：`ui-test` 三条假红是本轮唯一的阻断级，已修完才提交�
 5. **代码质量** ✓ 阈值/口径各只写一次（`CN_NUM` 复用 `cn2n`）；无空 catch；否定句判据只有一处。
 6. **假红（我自己的错，记一笔）**：合成用例里我把「黄门九扇、钥匙十一把」的期望写成 2 条且以为会绿——夹具地图只放了 1 块 `y`/`k`，
    量具如实报漂移 2 条。**用例的期望值不核对夹具就永远是假红**，与「判据钉死实现形式」同族。
+
+## 12-14 15:0x 自动轮：**全力** · 单轮 ~20 分钟 · **仅小游戏一期**（0.5.112→0.5.113 · UPLOAD_OK + PREVIEW_OK）· commit `7c81791` 已推
+
+### 判定与开轮
+- `js/data.js` 14:21（53 分钟）、PROGRESS 14:43、tracked 只剩静止 `applications.yaml` ⇒ **全力**；开轮 ahead 0。
+  并行会话（`tools/cg-gen.js` 11:16 起未再落盘、`assets/portraits/hero.webp` 11:19、`assets/cg/intro4.webp` 11:21）本轮零触碰。
+
+### 主活：画布折行并成一份 + 避头尾（= 加练 美术 焦点B）
+- **怎么发现的**：截当前版本序章（`wxgame-shot --stage=game`）——正文第二行以「，」起行：
+  「第九十八个去救她的勇者／，昨天也死在了塔里」。H5 那边是 CSS（`white-space: pre-wrap` + `text-wrap: pretty`，
+  浏览器默认做避头尾），**只有画布这版手折行会犯**。
+- **先找全同族**：`grep measureText` 量出画布上原有**五份**逐字折行（main-entry 的 `wrapText`、路遇面板正文、
+  路遇选项说明、徽记提示、结算正文）。这一条是 12-13「同族第六处」教训的直接应用：改一处前先把副本数清楚。
+- **改法**：抽 `wechat/wxgame/src/text-wrap.js`（`wrapText` / `wrapBalanced` / 两张禁则表），五处全并进单源；
+  行首禁则＝收尾标点不许起行，行尾禁则＝开括号与**破折号/省略号**不许压行尾（这两个是两码位拼的标点，
+  只带一个下来等于把另一半留在行首——变异实测「第 3 行以「—」起行」正是这么来的）；挪法＝上一行末字一起带下来。
+  三条老约束不变：字数守恒 / 不超宽 / 撞 `maxLines` 补「…」。
+- **顺带修掉两处静默吞字**：路遇正文与选项说明原本超行直接 `break`，半句消失且没有省略号（与 12-13 修 `wrapText` 同族），
+  现在走 `wrapText`，行数按可用高现算（`floor((底-首行)/行距)+1`，原值逐档对过：正文 11 行、选项 9 行）。
+- **打磨（维度：界面可读性 / 文案与代码行为一致）**：发现 2 处、修 2 处、留 0。
+  ①「，」起行（P1，上述）；② 序章末行只剩「收。」两字独占一行（P1）——`wrapBalanced` 本文件早有（提示条在用），
+  只是对白正文没接，接上后三行收齐（两张截图前后对比）。P0：无。
+- **闸门**：`code-test` 1962→**1976**——折行器改 `require` 纯模块后，把原来「从源码抠函数体 + `new Function`」的写法
+  换成直接 require，并补避头尾四组钉（真句 / 开括号 / 逐种标点 / 末行再平衡）+ 两条墓碑（main-entry 里不许再长出
+  `measureText(cur|line + ch)`、必须真 require）。**变异两刀**：关掉避头尾 → 3 条红（序章那条第 2 行以「，」起行、
+  开括号压行尾、逐种标点两组）；恢复 → 全绿。`check` / `engine-test` / `wechat-check` / `smoke-game` 十二段全绿。
+- **看得见的三张证据**：改前 `.workbuddy/wxgame-game.png`（前两版截图）、改后同路径；`smoke-game` 十二段 OK。
+
+### 变体 2 · 校准（距 12:0x 两轮，五变体里最久）
+- **阶段不变**：核心循环立住、内容密度够（46 层 / 25 条路遇 / 4 塔曲线），仍处「稳固 + 可读性」段，不进新内容。
+- **优先级判据补一条**：`台账真伪 > 跨屏共性缺陷 > 玩家可感知排版 > 新内容`。本次这类（五份副本、同一句排版谎）
+  比任何新内容都便宜且立刻可见，应排在新增前面。
+- **新纪律（入库）**：改「文字排版 / 折行 / 截断」这类**跨屏共性**实现前，先 `grep` 数副本并全部并进单源；
+  只改一处＝玩家仍会在别的屏撞见同一句谎。
+
+### 本轮自审八项（2026-12-14 15:0x）
+1. **回归** ✓ `check` ✓ / `code-test` **1976** / `engine-test` ✓ / `tools/wechat-check` ✓ / `smoke-game` 十二段 OK /
+   `wxgame-shot` 序章重拍目视一致。H5/APK 零改动 ⇒ 未重打 APK、未跑全量 `regress`（无 `js/**` 变更）。
+2. **边界** ✓ 空文本（`''` → 0 行）、单字行（`pullDown` 不动，不出空行）、硬换行 `\n`、正好放得下（不补「…」）、
+   剩余全是空白（不补「…」）——逐条进 code-test；`maxLines=0`（不限行）与 2/3/6/12 各档都在夹具里跑过。
+3. **逻辑六问** ✓ ①无取反错（禁则两张表分开判，变异能红）②无漏 `return`（`wrapText` 单出口，`pullDown` 返回两字段）
+   ③连点无关（纯函数，无状态）④无定时器/监听器新增 ⑤未共享引用（`out` 每次新建，禁则表只读）⑥无 `await`。
+4. **残留** ✓ 临时备份 `/tmp/tw.bak` 已删；本轮进程（build / smoke / upload / preview / shot）全部退出，见「进程」。
+5. **代码质量** ✓ **五份实现并成一份**（本轮的收益本体）；无空 catch；行数上限算式每处只写一次；
+   新增文件带「为什么单独立模块」的理由头注释。
+6. **上轮自动改动复核** ✓ 14:0x 的 `scanCounts` 三类对账仍在、1968 基线本轮实跑为 1962 项（差异＝上轮日志记的是
+   含「六例边界」的段内合计）⇒ 以本轮实跑 1962 为基线，改后 1976（+14）。
+7. **文案与代码行为一致** ✓ 本轮主旨；`version.json` 的 note 只写玩家看得见的那句，不写实现。
+8. **引导四问** ✓ 零新增机制/角色/入口 ⇒ 不需要新的「谁来说」。
+
+### 发布台账
+- 仅小游戏：`version.json` v 0.5.113 → `build.js`（bundle 778KB，`_gen-ver` 同步）→ `smoke-game` 十二段 OK →
+  `wechat/ci/upload-game.js` **UPLOAD_OK**（主包 3,799,470 / __FULL__ 12,347,355）→ `preview.js` **PREVIEW_OK**。
+- **H5 / APK 未动**：改动只在 `wechat/wxgame/src/*`（小游戏独有），`js/**`、`css/**`、`assets/**` 一个字节未变
+  ⇒ 不重打 APK、不跑 `sync-publish`。（H5 的折行由 CSS 负责，浏览器本来会避头尾。）
+- 记一笔口径：`wechat/wxgame/bundle.js` 只装 `js/*.js`（H5 那 21 个），**`main-entry.js` 不进去**——
+  它由 `game.js` 直接 `require('./src/main-entry.js')` 随包上传。以后改画布逻辑看到 bundle 哈希不变别慌，
+  但也要记得：这类改动**必须真的上传**才生效（本地截图走的是 `wxgame-shot` 自己那份 bundle）。
+
+### 本轮待办变更
+- 新增 1 条（低）：结算屏/路遇面板这类画布长文的**竖排换行**（`paintPipTip` 之外还有 `for (const ch of label)` 逐字竖排）未覆盖禁则
+  | 复现：看竖排标题换行处 | 影响：竖排本身逐字定位，不存在行首标点问题 | 优先级：低（记下边界，不改）。
+- 未做（留给下轮）：攻/防数值重立（中·需拍板·单开一轮）；社交两刻度（中·待拍板）；77 条旧待办补优先级（低）；
+  320 卡关条两行（低）；对白框「无立绘时空着的 149px 槽」（低）。
+
+**薄弱层**：**跨屏共性实现的副本数**（折行这一族从 12-13 的「第六处」到今天的「五份」——同一种漏网换了张脸）。
+
