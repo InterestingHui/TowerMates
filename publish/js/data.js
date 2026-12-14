@@ -1451,7 +1451,9 @@ window.GAME_DATA = (function () {
     {
       // 经典 MT12 布局（照搬成型魔塔，数值重配；怪映射 yellowKnight→` blueGuard→* swordsman→* redGuard→^ redKnight→% soldier→] blackMagician→] darkKnight→_）
       name: '王座前', chapter: 4,
-      tip: '王座前有两头断簧犬：一百二十二点攻、六十六点防、六百三十血——要全清，先算它；八只锁鼠只是陪衬。',
+      // 断簧犬的攻按层现算（2026-12-14 13:0x）：monAt 会按 FLOOR_DEF_REF 抬 atk，这一层真值 124、
+      // 表值 122 —— 手写字面值必然过期（见文件末尾 TIP 占位符那段）。
+      tip: '王座前有两头断簧犬：{{攻:_}}点攻、六十六点防、六百三十血——要全清，先算它；八只锁鼠只是陪衬。',
       map: [
         '#############',
         '#Ml#.`%`.#P$#',
@@ -1640,7 +1642,8 @@ window.GAME_DATA = (function () {
     {
       // 经典 MT6 布局（照搬成型魔塔，数值重配；怪映射 bigBat→` skeletonCaptain→* redPriest→^ rock→% yellowGuard→] redBat→- slimelord→_ redWizard→+）
       name: '秤房·再', chapter: 4,
-      tip: '秤房：八把黄钥匙对七扇黄门，另有一把红钥匙。两只断簧犬一百二十二点攻，八个人的行李也在这儿。',
+      // 这一层的断簧犬被 monAt 抬到 147（表值 122）；层卡直报的必须是玩家真会碰到的那个数。
+      tip: '秤房：八把黄钥匙对七扇黄门，另有一把红钥匙。两只断簧犬{{攻:_}}点攻，八个人的行李也在这儿。',
       // 行李堆 X 补种（2026-12-12）：无名塔第 13 层，(11,4) 右列壁龛（上是石俑、下是黄门，只走左）——不在 n→u 主路上。
       map: [
         '#############',
@@ -2456,6 +2459,34 @@ window.GAME_DATA = (function () {
     const t = (fi || 0) / Math.max(1, floors.length - 1);
     return t < EVENT_TIER_A ? 'a' : t < EVENT_TIER_B ? 'b' : 'c';
   }
+
+  // 层卡里的直报数值（2026-12-14 13:0x）：tips 手写「一百二十二点攻」这种字面值时，一旦 `monAt`
+  // 按层抬 atk（12-12 全塔生效、12-14 10:0x 重标），玩家照着卡面算出来的账就是错的——
+  // 无名塔 39 层那两只断簧犬实际 **147** 攻，卡面写 122（差 25，足够把「要不要绕」算反）。
+  // 归口：随层变的数值一律写占位符 `{{攻:_}}` / `{{防:<怪字符>}}` / `{{血:<怪字符>}}`，
+  // 载入末尾按**这一层**现算成中文数；闸门 `tools/tip-num-audit.js` 逐条对账（code-test 也 require 它），
+  // 谁再写字面值、或者基准表动了没跟着改，闸门会红。
+  const CN_NUM = '零一二三四五六七八九';
+  function cnNum(n) {
+    n = Math.round(n);
+    if (!(n > 0)) return '零';
+    if (n < 10) return CN_NUM[n];
+    if (n < 20) return '十' + (n % 10 ? CN_NUM[n % 10] : '');
+    if (n < 100) return CN_NUM[(n / 10) | 0] + '十' + (n % 10 ? CN_NUM[n % 10] : '');
+    if (n < 1000) {
+      const h = (n / 100) | 0, r = n % 100;
+      return CN_NUM[h] + '百' + (r === 0 ? '' : r < 10 ? '零' + CN_NUM[r] : cnNum(r));
+    }
+    return String(n);
+  }
+  const TIP_KEY = { 攻: 'atk', 防: 'def', 血: 'hp' };
+  floors.forEach((f, fi) => {
+    if (!f.tip || f.tip.indexOf('{{') < 0) return;
+    f.tip = f.tip.replace(/\{\{\s*(攻|防|血)\s*:\s*(.)\s*\}\}/g, (all, unit, ch) => {
+      const m = monAt(ch, fi);
+      return m ? cnNum(m[TIP_KEY[unit]]) : all;
+    });
+  });
 
   // 两条按层基准（`FLOOR_DEF_REF` / `FLOOR_ATK_REF`）随 `monAt` 一起导出（2026-12-14 10:0x）：
   // 量具要能回答「这张表还跟得上现在的玩家成长吗」——表过期时它自己看不见，
