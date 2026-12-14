@@ -3630,7 +3630,8 @@
       // 首遇的规则行**不再在收层前扣阅读时间**（2026-12-14 用户：第一只怪 0 血后要等好几秒）。
       // 旧写法按 120ms/字 从面板亮起算，没读够就把 0 血这一屏按住（370ms ~ 2.6s，慢速档 ×1.55
       // 在真机上就是 4 秒）——而这时候输入是锁着的，玩家读到的是「卡住了」，不是「在读规则」。
-      // 规则行在**战斗进行中**本来就在面板上写着（`hintEl`），收层后日志也留一行，设置里还能重看，
+      // 规则行在**战斗进行中**本来就在面板上写着（`hintEl`），收层后日志也留一行，
+      // 设置 → 提示重看（`openHintBook` 的「碰过的怪」组，2026-12-14 20:2x 补）里还能逐条重看，
       // 所以这里只留一个常规拍子：0 血 → 交还控制权，一拍内完成。
       // `firstMeet` 仍用于「讲一次」的记账（traitSeen_*），只是不再拿它按住画面。
       await wait(370);
@@ -7365,8 +7366,12 @@
   // ---------- 重看提示：设置里列出全部角色台词，点一条重播 ----------
   // 重看提示的样例数：缺一个键，面板里就会把 `{stall}` 原样印出来（玩家读到的是占位符）。
   // stall/atkStep/defGap/monster/growAtk/growHp 是 2026-12-12 补的——卡关那四条台词全都要它们。
+  // compass 是 2026-12-14 20:3x 补的：`block` 那条台词（「格挡每层一次…{compass}」）当场拍到
+  // 屏上是原样的 `{compass}`——它在提示库里是唯一一个漏网的（`code-test` 现在按 story 的提示库现扫，
+  // 少一个键就红）。真值由 `blockCompassText(当前层)` 现算，与格挡那句在战场上说的是同一份。
   const BOOK_VARS = { n: '无名塔 第 3 层', name: '新的誓约', need: '17', atk: '11', gap: '6', dmg: '2482', hp: '1450',
-    defCost: '540', stall: '3', atkStep: '1', defGap: '2', monster: '锈齿', growAtk: '1', growHp: '3' };
+    defCost: '540', stall: '3', atkStep: '1', defGap: '2', monster: '锈齿', growAtk: '1', growHp: '3',
+    rounds: '4', compass: '想让它自动开，商店里有战备罗盘（第 3 层，16 金）' };
   const bookText = (t) => String(t).replace(/\{(\w+)\}/g,
     (m, k) => (BOOK_VARS[k] != null ? BOOK_VARS[k] : k));
   function richHtml(str) {
@@ -7386,6 +7391,9 @@
       dmg: stuckInfo && stuckInfo.vars.dmg || BOOK_VARS.dmg, rounds: stuckInfo && stuckInfo.vars.rounds || 4,
       n: shopWhere(nearestShopFloor(s.floor)),
       growAtk: D.growth.atk, growHp: D.growth.maxHp,
+      // 罗盘那句要按当前层现算（哪座塔的哪层、几金）：`block` 台词里的 {compass} 在战场上
+      // 由 `Tips.show('block', {compass: blockCompassText(...)})` 填，重看簿也得给同一个真值。
+      compass: blockCompassText(s.floor),
     }) : BOOK_VARS;
     const fill = (t) => String(t).replace(/\{(\w+)\}/g,
       (m, k) => (liveVars[k] != null ? liveVars[k] : m));
@@ -7393,6 +7401,11 @@
       { title: '常规提示', src: S.hints, seenFlag: true },
       { title: '关键提示', src: S.keyHints, seenFlag: false },
     ];
+    // 「碰过的怪」组（2026-12-14 20:2x）：首遇规则在收层之后只剩日志那一行（还被面板压着、
+    // 还会滚走），这里给它一个可重看的出口。条目由 `View.traitBook` 从 `flags.traitSeen_*`
+    // 与 `D.TRAITS` 现推，正文与战场上精灵念的是同一份 `tip`。
+    const traitRows = View.traitBook(D.TRAITS, (s && s.flags) || {});
+    const replay = {};
     let html = '';
     for (const g of groups) {
       html += `<div class="hb-group">${g.title}</div>`;
@@ -7402,6 +7415,14 @@
         const txt = fill(Array.isArray(row) ? row[1] : String(row || ''));
         const unseen = g.seenFlag && !Tips.seen(key);
         html += `<button class="hb-item${unseen ? ' unseen' : ''}" data-key="${key}" data-group="${g.title}" data-text="${txt.replace(/"/g, '&quot;')}"><span class="hb-who">${who}</span><span>${richHtml(txt)}</span></button>`;
+      });
+    }
+    if (traitRows.length) {
+      html += '<div class="hb-group">碰过的怪 · 它们的规矩</div>';
+      traitRows.forEach((t) => {
+        const key = 'trait_' + t.id;
+        replay[key] = [[t.who, t.line]];
+        html += `<button class="hb-item" data-key="${key}" data-group="碰过的怪" data-text="${t.line.replace(/"/g, '&quot;')}"><span class="hb-who">${t.who}</span><span>${richHtml(t.line)}</span></button>`;
       });
     }
     list.innerHTML = html;
@@ -7422,7 +7443,8 @@
     }
     list.querySelectorAll('.hb-item').forEach((b) => {
       b.addEventListener('click', () => {
-        const lines = (b.dataset.group === '常规提示' ? S.hints : S.keyHints)[b.dataset.key];
+        const lines = replay[b.dataset.key] ||
+          (b.dataset.group === '常规提示' ? S.hints : S.keyHints)[b.dataset.key];
         el.hintBookOverlay.classList.remove('show');
         if (!lines) return;
         say(lines.map((row) => Array.isArray(row)

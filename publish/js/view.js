@@ -804,6 +804,26 @@
     return TRAIT_WHY + traitDef.tip;
   }
 
+  // 重看簿的「碰过的怪」组（2026-12-14 20:2x）：17:0x 删掉「0 血后按住面板补阅读时间」之后，
+  // 首遇规则只剩**那一场的战斗面板**上一个出口（收层后日志留一行，可日志被面板压着、还会滚走）。
+  // 当时那句注释写「设置里还能重看」是假话——重看簿只收 `S.hints` / `S.keyHints` 的台词，
+  // 特性一条都不在里面（这是「注释里的承诺必须有闸门」那条的同族）。
+  // 这里补成真的：凡 `flags.traitSeen_*` 记过的特性，重看簿列一条，正文仍取 `TRAITS[*].tip`
+  // （与战场上精灵念的是同一份），行首带名字，与日志那行 `【先攻】…` 同形。
+  // 纯函数：特性表与 flags 都由调用方传（本层不 require、不读全局）。
+  function traitBook(traits, flags) {
+    const T = traits || {};
+    const f = flags || {};
+    const out = [];
+    Object.keys(T).forEach((id) => {
+      if (!f['traitSeen_' + id]) return;
+      const t = T[id];
+      if (!t || !t.tip) return;
+      out.push({ id, who: '精灵', line: '【' + (t.name || id) + '】' + t.tip });
+    });
+    return out;
+  }
+
   // 形状语言（2026-12-04 05:xx 补，04:00 变体1 诊断的 P1 缺口）：全作**没有一句话**教过
   // 「同一个形＝同一个打法」。首遇特性只讲这一只的规则（精灵念 tip），第二只同形的怪来了，
   // 精灵一声不吭——玩家于是不知道「形状」这条线索存在，只能一只只试。
@@ -1990,7 +2010,7 @@
     cmpBoard, fmtTime, endName, marginRank, sameRun, isMine, RUN_KEYS, rivalVerdict, VERDICT_NONE, NAME_FALLBACK,
     FLOOR_SCALE, migrateFloorRecs, WORLD_UNTAGGED,
     deathStatsModel, winStatsModel, memModel, migrateFloors,
-    foeName, traitNote, shapeNote, shapeTicket, threatModel, blockModel, guardModel, tangleModel, shieldLedger, prepOptions, lastTacticLine, coreRingLine, PREP_FIRST, PREP_HINT,
+    foeName, traitNote, traitBook, shapeNote, shapeTicket, threatModel, blockModel, guardModel, tangleModel, shieldLedger, prepOptions, lastTacticLine, coreRingLine, PREP_FIRST, PREP_HINT,
     autoPickTactic, AUTO_PREP_NAME, AUTO_PREP_ON, AUTO_PREP_OFF, AUTO_PREP_TIP,
     hintPicked, HINT_PICK, HINT_AUTO, HINT_AUTO_BLOCK, HINT_WIN,
     BOARD_TABS, BOARD_CAP, SHOP_CORE, SEALS, CHAPTERS, isAid,

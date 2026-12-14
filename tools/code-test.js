@@ -1772,6 +1772,49 @@ ok(V.foeName({ name: '蝙蝠' }, { icon: '⚡', name: '先攻' }, '') === '蝙�
 ok(/firstMeet \? View\.traitNote\(bTrait\) : shapeWhy/.test(mainSrc), '名字块只在首遇念规则、其余走 shapeWhy（同一槽两种话）');
 ok(!/bsTnote/.test(mainSrc) && !/bsTnote/.test(require('fs').readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8')), '不许另开一块放规则（首章面板预算 5 块）');
 
+// 重看簿「打过的怪」组（2026-12-14 20:2x）：17:0x 删掉「0 血后按住面板补阅读时间」之后，
+// 首遇规则在屏上只剩那一场战斗面板一次 + 被面板压着的日志一行。当时注释写的「设置里还能重看」
+// 是假话（重看簿只收 S.hints/S.keyHints），这里把它补成真的：`flags.traitSeen_*` 记过的特性列一条。
+// 判据走纯函数：正文必须与战场上精灵念的那份逐字同源，且不许泄露没遇到过的特性。
+const TB_TRAITS = { first: TRAIT_FIRST, magic: { icon: '🔮', name: '魔攻', tip: '无视你的防御——加防没用' } };
+const tbOne = V.traitBook(TB_TRAITS, { traitSeen_first: 1 });
+ok(tbOne.length === 1 && tbOne[0].who === '精灵' && tbOne[0].line === '【先攻】' + TRAIT_FIRST.tip,
+  '重看簿列打过的特性，正文与面板同一份 tip（行首带名字，与日志那行同形）');
+ok(V.traitBook(TB_TRAITS, {}).length === 0 && V.traitBook(null, null).length === 0 && V.traitBook(TB_TRAITS, null).length === 0,
+  '没遇过就不列（不留空组、不置灰，也不许没表就崩）');
+ok(V.traitBook(TB_TRAITS, { traitSeen_first: 1, traitSeen_magic: true, traitSeen_nope: true }).map((t) => t.id).join(',') === 'first,magic',
+  '只列特性表里有的那几条，按表序（没遇到的不剧透）');
+ok(V.traitBook({ first: { name: '先攻' } }, { traitSeen_first: 1 }).length === 0, '没有 tip 的条目不给空行');
+ok(mainSrc.indexOf('View.traitBook') >= 0, '重看簿必须走 View.traitBook（不自己扫 flags、不抄第二份文案）');
+ok(/replay\[b\.dataset\.key\]/.test(mainSrc), '重看簿点特性那条要能回放（它的 key 不在 S.hints 里）');
+
+// 重看簿的占位符（2026-12-14 20:3x，截图抓到的真缺陷）：`block` 那条台词在屏上是原样的
+// `{compass}` —— 它在提示库里是唯一一个没有样例值的占位符，而这段是**玩家读得最仔细的一屏**
+// （他是回来「再看一眼」的）。判据按 story 的提示库现扫，不手抄清单：提示库里的每个 `{token}`
+// 都必须在 `BOOK_VARS` 里有值，否则屏上就印出占位符。
+{
+  // 用 `new Function` 起一个隔离窗口读提示库：`require('../js/story.js')` 会留下模块缓存，
+  // 后面那些「换个窗口重读」的断言就会读到空（本轮第一版正是这么把 4367 行弄崩的）。
+  const win2 = {};
+  try { new Function('window', require('fs').readFileSync(require('path').join(__dirname, '..', 'js', 'story.js'), 'utf8'))(win2); } catch (e) {}
+  const S2 = win2.STORY || {};
+  const toks = new Set();
+  const walk = (x) => {
+    if (typeof x === 'string') (x.match(/\{[a-zA-Z]+\}/g) || []).forEach((t) => toks.add(t.slice(1, -1)));
+    else if (Array.isArray(x)) x.forEach(walk);
+    else if (x && typeof x === 'object') Object.values(x).forEach(walk);
+  };
+  [S2.hints, S2.keyHints, S2.tips].forEach(walk);
+  const bv = /const BOOK_VARS = \{([\s\S]*?)\};/.exec(mainSrc);
+  const bvKeys = new Set();
+  if (bv) { try { Object.keys(new Function('return {' + bv[1] + '};')()).forEach((k) => bvKeys.add(k)); } catch (e) {} }
+  const missing = [...toks].filter((k) => !bvKeys.has(k)).sort();
+  ok(!!bv && toks.size > 0 && missing.length === 0,
+    `重看簿占位符都有值（story 提示库里 ${toks.size} 个占位符${missing.length ? '，缺 ' + missing.join('/') : ''}）`);
+  ok(mainSrc.indexOf('compass: blockCompassText(s.floor)') >= 0,
+    '罗盘那句按当前层现算（与战场上 block 台词同一个值，不抄一份）');
+}
+
 // 威胁读数：一只不剩 / 破不了防 / 最贵 / 已架盾
 ok(V.threatModel(null).show === false, '没有读数就不出现');
 ok(V.threatModel({ count: 0, worst: { name: '骸犬', damage: 20 } }).show === false, '一只不剩＝这层清完了，整行不出现');

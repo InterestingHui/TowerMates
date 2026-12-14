@@ -1420,6 +1420,32 @@
         await wait(260);
         T.openCfg();
         await wait(400);
+      } else if (scene === 'hintbook') {
+        // 提示重看簿（2026-12-14 20:2x）：这一屏此前**零截图、零闸门**——玩家从设置进得来的唯一
+        // 「忘了再看一眼」的地方，改它只能读源码。这里同时拍两组：常规提示/关键提示那一堆台词，
+        // 以及新加的「碰过的怪 · 它们的规矩」组（首遇特性在收层后只剩日志一行，这是第二个出口）。
+        await startRun();
+        await wait(200);
+        const _vcH = d.querySelector('#vowCards .vow-card[data-vow="' + VOWPICK + '"]');
+        if (_vcH) _vcH.click();
+        await wait(260);
+        const dlH = d.getElementById('dialogOverlay');
+        for (let i = 0; i < 8; i++) { dlH.dispatchEvent(new MouseEvent('click', { bubbles: true })); await wait(50); }
+        const scH = E.state();
+        // 遇过两条特性（先攻/连击）＋ 留一条没遇过（魔攻），拍「列哪些」也拍「不剧透」
+        scH.flags.traitSeen_first = true;
+        scH.flags.traitSeen_double = true;
+        T.openHintBook();
+        await wait(300);
+        // ?tail=1：滚到列表底部（新加的「碰过的怪」组在最后一组）。这一屏没滚动就没法拍第二组，
+        // 而那正是本轮新增的东西——不拍它等于没验。
+        if (q.get('tail') === '1') {
+          const lb = d.getElementById('hbList');
+          const ow = d.getElementById('hintBookOverlay');
+          if (lb) lb.scrollTop = lb.scrollHeight;
+          if (ow) ow.scrollTop = ow.scrollHeight;
+        }
+        await wait(250);
       } else if (scene === 'bossphase') {
         await startRun();
         await wait(200);
