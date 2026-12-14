@@ -4958,6 +4958,8 @@
         potionHeal: (n) => Engine.potionHeal(n),
         forbidsBlock: () => false,   // 2026-11-26 起没有禁挡誓约；商店的置灰分支保留给后续规则扩
         floorsLeft: () => Engine.floorMonsterCount(),
+        // 「攻 +1 · 本层少挨 N」的数字：与本层还剩下的怪逐只 `margin` 同源（见 engine.atkCutHere）
+        atkCut: () => Engine.atkCutHere(),
         monsterDefByName: (name) => {
           const bk = Object.keys(D.monsters).find((k) => D.monsters[k].name === name);
           return bk ? D.monsters[bk].def : null;

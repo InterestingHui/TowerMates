@@ -1025,6 +1025,77 @@ const bigAtk = V.shopModel({
 });
 ok(bigAtk.rows[0].tip === '攻击 +5' && bigAtk.rows[1].tip === '防御 +3 · 每回合少挨 3', '攻/防文案取货品自身数值（防要报「每回合少挨 N」，N 同样取货品自身）');
 ok(require('fs').readFileSync(require('path').join(__dirname, '..', 'js', 'main.js'), 'utf8').indexOf('potionHeal') >= 0, 'main.js 必须把 potionHeal 注入模型（否则环加成又回到写死的老路）');
+ok(/atkCut: \(\) => Engine\.atkCutHere\(\)/.test(mainSrc), 'main.js 把 atkCutHere 注入模型（秤上那个数的唯一来源）');
+
+// 力量训练那行现在给数（2026-12-14 11:0x）：同一张货架上「攻」与「防」必须同一种量。
+// 防那行是恒真的规则（每回合少挨 1）；攻那行只能是**本层合计**——加攻只在跨过回合阈值时省血，
+// 一层里常常为零，写「每回合少挨 N」是假话。三档都要钉：有数 / 本层不减伤 / 无活怪（一字不加）。
+{
+  const ONE = [{ id: 'atk', name: '力量训练', atk: 1, price: 14 }];
+  const tipOf = (cut) => V.shopModel({ s: { gold: 999, floor: 4, flags: {} }, stock: ONE, fx: mkFx({ atkCut: () => cut }) })
+    .rows.find((r) => r.id === 'atk').tip;
+  ok(tipOf(12) === '攻击 +1 · 本层少挨 12', '有得省时写「本层少挨 N」（N 来自 fx.atkCut，不手抄）');
+  ok(tipOf(0) === '攻击 +1 · 本层不减伤', '零省血写「本层不减伤」，与图鉴同一句');
+  ok(tipOf(0).indexOf('少挨 0') < 0, '零不许写成「少挨 0」（那一行会被读成数值坏了）');
+  ok(tipOf(null) === '攻击 +1', '这一层没有活怪时一个字不加（不推销一件用不上的货）');
+  // fx 没给 atkCut 的老调用方（工具/旧测试）不许炸：尾巴退化成空串
+  ok(V.shopModel({ s: { gold: 999, floor: 4, flags: {} }, stock: ONE, fx: mkFx() }).rows[0].tip === '攻击 +1',
+    '调用方没注入 atkCut 时退化成「攻击 +1」（不抛错、不打印 undefined）');
+}
+
+// 秤上那个数必须**真的**等于本层逐只 margin 之和（跨模块契约，不是字符串存在性）：
+// 一层七八只怪里只有跨过回合阈值的那几只省得下血，这个合计是玩家在摊前要做的唯一那步加法。
+{
+  const _v3 = require('vm');
+  const _st3 = {};
+  const _sb3 = {
+    window: null, console, Math, Date, JSON, isFinite, parseInt, parseFloat, Object, Array, Number, String, RegExp,
+    localStorage: { getItem: (k) => (k in _st3 ? _st3[k] : null), setItem: (k, v) => { _st3[k] = String(v); }, removeItem: (k) => { delete _st3[k]; } },
+  };
+  _sb3.window = _sb3;
+  _v3.createContext(_sb3);
+  ['data.js', 'story.js', 'engine.js'].forEach((f) => {
+    _v3.runInContext(require('fs').readFileSync(require('path').join(__dirname, '..', 'js', f), 'utf8'), _sb3, { filename: f });
+  });
+  const _E3 = _sb3.window.Engine;
+  const _D3 = _sb3.window.GAME_DATA;
+  _E3.newGame(null, { tower: 'rust' });
+  const s3 = _E3.state();
+  const sumAt = (fi) => {
+    const m = s3.maps[fi] || [];
+    let cells = 0, cut = 0;
+    for (let y = 0; y < m.length; y++) {
+      for (let x = 0; x < m[y].length; x++) {
+        const ch = m[y][x];
+        if (!_D3.monsters[ch] || _D3.monsters[ch].ghost) continue;
+        cells += 1;
+        const mg = _E3.margin(ch);
+        if (mg && mg.atk > 0) cut += mg.atk;
+      }
+    }
+    return { cells, cut };
+  };
+  const first = sumAt(0);
+  ok(first.cells === _E3.floorMonsterCount() && first.cells > 0, `第 1 层怪格 ${first.cells} = floorMonsterCount（幽灵 NPC 不计）`);
+  ok(_E3.atkCutHere() === first.cut && first.cut > 0,
+    `第 1 层的 atkCutHere = 逐只 margin 之和 ${first.cut}（第一台秤必须给得出一个数——「钱 → 数值」的第一课）`);
+  // 清场后必须回到 null：这时「本层少挨 0」是废话，摊上只该写「攻 +1」
+  const live = [];
+  for (let y = 0; y < s3.maps[0].length; y++) {
+    for (let x = 0; x < s3.maps[0][y].length; x++) if (_D3.monsters[s3.maps[0][y][x]]) live.push([x, y]);
+  }
+  live.forEach(([x, y]) => { s3.maps[0][y][x] = '.'; });
+  ok(_E3.atkCutHere() === null && _E3.floorMonsterCount() === 0, '把第 1 层清空后 atkCutHere 返回 null（不是 0）');
+  // 逐层形状：任何一层都不许返回负数（margin 的 .atk 已是「少挨」，累加只会更大）
+  let neg = 0;
+  for (let fi = 0; fi < s3.maps.length; fi++) {
+    s3.floor = fi;
+    const v = _E3.atkCutHere();
+    if (v != null && v < 0) neg += 1;
+  }
+  ok(neg === 0, '46 层逐层扫，atkCutHere 没有负数');
+  s3.floor = 0;
+}
 // 2026-12-02：卡血台词报总价，但总价不许在界面里手算——story 只留占位、main 走 Engine.trainCost
 ok(/\{defCost\}/.test(readSrc('js/story.js')) && /Engine\.trainCost\('def'/.test(mainSrc),
   '「防御加 N 点≈多少金」必须现算（story 用 {defCost}、main 走 Engine.trainCost，别手抄 price+step）');

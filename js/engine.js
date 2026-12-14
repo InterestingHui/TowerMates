@@ -1579,6 +1579,31 @@
     };
   }
 
+  // 秤上那句话的数字：「攻 +1 · 本层少挨 N」。
+  // 2026-12-14 11:0x：图鉴给的是**逐只怪**的边际（「攻 +1 省 12 血」），可玩家在秤上要答的是
+  // 「这件货在这一层值不值」——本层七八只怪里只有跨过回合阈值的那几只省得下血，逐只读一遍
+  // 再把它们加起来，是这个决定里唯一那步加法。零伤层与清空的层**不给数**（返回 null）：
+  // 那时「本层少挨 0」和「本层不减伤」都是废话，摊上只该写「攻 +1」。
+  // 乘区与四舍五入全在 `margin()` 里（十字架/锁环/战意/连击），这里只做同一出口的累加；
+  // 地板上的格子清掉就不再计入 ⇒ 读数是「这一层还剩下的仗」。
+  function atkCutHere() {
+    if (!s) return null;
+    const map = useMap(s.maps[s.floor]);
+    if (!map) return null;
+    let cells = 0;
+    let cut = 0;
+    for (let y = 0; y < MH; y++) {
+      for (let x = 0; x < MW; x++) {
+        const ch = map[y][x];
+        if (!D.monsters[ch] || D.monsters[ch].ghost) continue;
+        cells += 1;
+        const m = margin(ch);
+        if (m && m.atk > 0) cut += m.atk;
+      }
+    }
+    return cells ? cut : null;
+  }
+
   // 展示口径的「这一战白打掉多少」：基础承伤再上锁环与战意。
   // 图鉴 / 棋盘徽记（窥探之镜）/ 怪物速查卡三处都读它——它们与战前卡上那句「这一战掉 N 血」
   // 必须是同一个数，否则玩家照着图鉴算、撞上去发现不是那么回事。
@@ -3118,7 +3143,7 @@
       return D.monsters[ch] ? predict(ch) : null;
     },
     tryMove, fight, stairGo, lastTactic, canBlock, canGuard, blockLimit, blockLeft, blockUsedAt, grantBlock, blockSpreadAt, blockSpreadActive, blockSpreadScale, BLOCK_SPREAD, BLOCK_BASE, BLOCK_BASE2, buy, priceOf, trainCost, shopStock, stallSign, dealOf, openShopAt, floorMonsterCount, floorPickupCount, floorThreat, battleMargin, potionHeal, finish, altarChoices, pickRelic, pathTo, pathChain, pathThrough, pathToNear, pathsTo, walkReach,
-    nextLevelExp, margin, predictReal, keyName, summary, accrueActive, ACTIVE_CAP, hasRelic, relicCount, ownedRelics, beginFloor, restoreFloor, npcStepAside, revealCore, heartState, heartTake, heartLeave, vow, pickEvent, eventPool, eventTier, eventCost, eventShortfall, resolveEvent, applyEffect, jumpTo, visitedMax, gateForth, sealPlan,
+    nextLevelExp, margin, atkCutHere, predictReal, keyName, summary, accrueActive, ACTIVE_CAP, hasRelic, relicCount, ownedRelics, beginFloor, restoreFloor, npcStepAside, revealCore, heartState, heartTake, heartLeave, vow, pickEvent, eventPool, eventTier, eventCost, eventShortfall, resolveEvent, applyEffect, jumpTo, visitedMax, gateForth, sealPlan,
     borrowStat, clearBorrow,
     enterTower, canEnterTower, towerClear, towerExit, throughTowerDoor, marks, markBonus, towerById, nextFloorOf, prevFloorOf, devJump,
     rings, hasRing, ringBlockScale, zealScale, zealNext, zealNeed, finalLedger, cleanEmber, fightDamage, fightPlan, tangleInfo, bossLine, settleChapter, ringChoices, pendingRing, pickRing,
