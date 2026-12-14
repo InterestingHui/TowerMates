@@ -485,3 +485,10 @@
 - 变体 2 校准：阶段不变（上线调优·画布层同屏让位），边界扩到「帧内层与层之间的让位」。
 - 闸门 `code-test` 2050→2058（8 钉），两刀变异验红；regress 79 张全绿；ship 18/18 + 冒烟 13 段 OK；APK 同源 ✓。
 - 新待办 1 条（低·量具：幕布层序无幕布中截帧证据）。下轮：加练 社交；变体最久＝3 收敛（12-15 02:0x）。
+
+## 12-15 06:0x 自动轮（**全力** · 单轮 ~30 分钟 · **两端已发** APK 1.1.19 `c821afaa9c` / 小游戏 **0.5.132** · commit `9b1f468e`）
+- 加练 社交 焦点A：微信画布榜补「读法」与交互——从 `#boardList` 同份 DOM 转述 `.bd-note`/`.bd-legend`/`.bd-legend2`/`.bd-empty`（`blockText`+`drawNote`，删写死空态），行捕 `data-tip` 登记整行热区走 `__tm.warn`，页签补 `data-f` 经 `__tm.boardTab` 走 main.js 唯一 `openBoard()`；行预算先让自比行两行。
+- 变体 3 收敛（复核 3 条社交待办仍成立，无核销）；新记 2 条低待办（mock 开放数据替身 600 坐标裁行 / ship 上传失败仍报完成）。
+- 闸门：smoke 第 ⑰b「榜读法」两档全 OK（点行后要 `__TM_PAINT__()` 才读到合成层提示条），`code-test` 2064（6 钉），`check` ✓，regress 79 张全绿；APK 15,739,332 同源 ✓，小游戏 UPLOAD_OK + PREVIEW_OK。
+- 坑：`version.json` note 每版 prepend 滚到 2039 字 ⇒ upload 报 `20003 SyntaxError: Unexpected end of JSON input`（响应空）；截成「本版+一句前注」169 字后立刻成功。今后 note 只留本版。
+- 下轮：加练 叙事（四向 社交→叙事）；变体最久＝1 诊断（12-15 04:0x）/ 6 节奏（12-14 13:0x）/ 2 校准（12-15 05:0x）。
