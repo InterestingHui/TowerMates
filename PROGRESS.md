@@ -47,6 +47,7 @@
 ═══ 并行占用表（多会话必读 · 见手册【多会话并行协议】）═══
 | 会话 | 认领事项 | 时间 | 涉及文件 |
 |---|---|---|---|
+| 自动@07:00 | [已收·全力·单轮 ~35 分钟·**两端已发**（APK 1.1.20 `646c38f5c2` / 小游戏 **0.5.133** UPLOAD_OK + PREVIEW_OK）] 加练 **叙事**：**矮塔不再叫「三道锁」**——手记写「锁身在上，六道锁；锚在脚下，就是塔基那三座矮塔——锁有名字守着，锚没有」，而三座矮塔四处台词还停在 3 锁旧世界（towerRust「三道锁叠在一起」/ towerBell「三道锁，这一道在这座塔里」/ afterBell「三道锁都开了」/ 钟齿「三道锁都开了」）；首局 towerRust 不播 ⇒ 首局玩家第一句听的是钟塔的「三道锁」、到主塔又听「六道锁」。四句改口径（六道锁叠成的 / 三座矮塔就剩这一座了·走通它主塔的门就认得你 / 三座矮塔都走通了 / 钟齿「三座门都推开了」），`code-test` 2064→**2071**（7 钉：STORY 全体无「三道锁」（「第三道锁」合法）/ 钟塔两屏句 / 塔群开场锁数==手记锁数同数契约 / 手记锚条款 / data midLines 无「三道锁」/ 钟齿三座门），两刀变异各验红；`check` ✓ / `engine-test` ✓ / 全量 `regress` 79 张 + 质量闸门全绿。变体 **1 诊断**（回访玩家 + 竞品视角：入口五件齐全、目标链留缺口成立；宏观仍指今日一塔不进榜与余烬倒挂，均已在待办）。新记 1 条低待办（魔王战中标题锁序号）。 | 07:2x | js/{story,data}.js、tools/code-test.js、index.html、version.json、publish/{index.html,version.json,js/{story,data}.js}、android/app/build.gradle、wechat/wxgame/{version.json,bundle.js,src/_gen-ver.js}、wechat/ci/preview-qr.png、dist/towermates-1.1.20-646c38f5c2.apk、PROGRESS.md、.workbuddy/memory/automations/**（**未碰** css/style.css、publish/css/style.css（cmp 一致，未 add）、tools/first-kill-profile.js、.workbuddy/memory/MEMORY.md、.workbuddy/applications.yaml ＝他会话未提交，静止、零交集） |
 | 自动@06:00 | [已收·全力·单轮 ~30 分钟·**两端已发**（APK 1.1.19 `c821afaa9c` / 小游戏 **0.5.132** UPLOAD_OK + PREVIEW_OK）] 加练 **社交 焦点A**：**微信画布榜补读法与交互**——H5 `#boardList` 的 `.bd-note` / `.bd-legend` / `.bd-legend2` / 按档 `.bd-empty` 四块读法全转述到画布（`blockText` + `drawNote`，删旧写死空态）；行捕 `data-tip` 登记整行热区（点行 `__tm.warn` 念解读，同 H5 tapTip）；页签补 `data-f` 可点（`__tm.boardTab` 走 main.js 唯一 `openBoard()`）；行数预算先让自比行两行；`smoke-game` 新第 ⑰b 段「榜读法」两档全 OK、`code-test` 2058→**2064**（6 钉）、`check` ✓、`regress` 79 张 + 质量闸门全绿。**变体 3 收敛**：复核 3 条社交待办仍成立（无核销），新记 2 条低（mock 替身裁行 / ship 失败仍报完成）。**发布坑**：`version.json` note 累到 2039 字致 upload `20003` 空响应，截成 169 字后 UPLOAD_OK（今后 note 只留本版） | 06:3x | js/main.js、wechat/wxgame/{src/main-entry.js,bundle.js,src/_gen-ver.js,version.json}、wechat/ci/{smoke-game.js,preview-qr.png}、tools/code-test.js、index.html、version.json、publish/{index.html,version.json,js/main.js}、android/app/build.gradle、dist/towermates-1.1.19-c821afaa9c.apk、PROGRESS.md（**未碰** css/style.css、publish/css/style.css、tools/first-kill-profile.js、.workbuddy/memory/MEMORY.md、.workbuddy/applications.yaml ＝他会话未提交，静止、零交集） |
 | 自动@05:00 | [已收·全力·单轮 ~20 分钟·**两端已发**（APK 1.1.18 `03873ef944` / 小游戏 **0.5.131** UPLOAD_OK + PREVIEW_OK）] 加练 **美术 焦点C（动效与转场）**：①**换层黑幕盖住刚生出来的飘字**——H5 `render.js` 的 `fadeUntil` 幕布原在整帧最后落笔（`layer('fx', drawFx)` 之后），而楼梯一支是「先 addFloat 再 enterFloor → fade(320)」⇒ 上楼回血 +N❤ / 惜挡之环 +N💰 的 pop（225ms）与头 320ms 全被压掉；幕布挪到 fx 之前（只盖世界，fx/vignette 照旧在后）②**微信版重看提示翻页硬切** → 160ms 淡入（从 0.25 起）+ 顺方向 7px 滑入，只动正文不动页脚；顺手改掉过期注释「两行封顶」→「三行封顶」。`code-test` 2050→**2058**（新 8 钉），两刀变异各验红。变体 **2 校准**（阶段不变，边界扩到「帧内层与层之间的让位」，写回 §阶段）。`regress` 79 张 + 质量闸门全绿；390 重拍重看簿 4 页。| 05:2x | js/render.js、tools/code-test.js、wechat/wxgame/src/main-entry.js、wechat/wxgame/{version.json,bundle.js,src/_gen-ver.js}、wechat/ci/preview-qr.png、index.html、version.json、publish/{index.html,version.json,js/render.js}、android/app/build.gradle、dist/towermates-1.1.18-03873ef944.apk、PROGRESS.md（**未碰** css/style.css、publish/css/style.css（cmp 一致，未 add）、tools/first-kill-profile.js、.workbuddy/memory/MEMORY.md、.workbuddy/applications.yaml ＝他会话未提交，静止、零交集） |
 | 自动@04:00 | [已收·全力·单轮 ~27 分钟·**两端已发**（APK 1.1.17 `eda978be45` / 小游戏 **0.5.130** UPLOAD_OK + PREVIEW_OK）] 加练 **游戏性 焦点A（手感回归）**＝已优化（01:0x 战意 / 03:0x 榜下差距同一帧上屏、无新增等待；读数不变）+ 变体 1 诊断（新玩家视角四条，两条宏观结构：今日一塔挑矮塔不进榜仍待拍板）。主活：**首遇特性规则改「赢才结案」**——17:00 待办「输了下一局不再念」经复核不成立（新局 flags 全新）；真窗口是首遇那战中途刷新/被杀后台重进（`traitSeen_` 开打即落盘、结果没落盘）⇒ 新增 `traitWon_`（赢才写，在 `res.dead` return 之后）+ `View.traitFirstMeet`（没碰过或没打赢过）；顺修战斗面板战意百分比第 8 处手算（改读 `Engine.zealCut`）、删 `panelT0` 死变量；46 层锁芯卡「留下它，余烬加三」补数。`code-test` 2050（10 钉）、`trait-check` 22 项（新 ⑦ iframe）、`regress` 79 张 + 质量闸门全绿（修 `same` 夹具 `traitWon_solid`） | 04:2x | js/{main,view,data}.js、tools/{code-test.js,trait-check.html,shot.html}、index.html、version.json、publish/{index.html,version.json,js/{main,view,data}.js}、wechat/wxgame/{version.json,bundle.js,src/_gen-ver.js}、wechat/ci/preview-qr.png、android/app/build.gradle、dist/towermates-1.1.17-eda978be45.apk、PROGRESS.md（**未碰** css/style.css、publish/css/style.css、tools/first-kill-profile.js ＝他会话未提交，静止、零交集） |
@@ -393,6 +394,13 @@
 > 日志固定加 `｜迁移：<层> <进展>`；收尾按方案第 6 节 12 条自检。
 
 ## 一、待办清单
+
+### 12-15 07:0x 自动轮（全力 · 加练 叙事：矮塔「三道锁」错称）新增 1 条
+
+- [ ] **低 · 魔王战中一句的标题仍写「第二道锁 · 裂 / 第三道锁 · 塔心」，与他「守炉的 · 第一位工匠 · 炉心之锁」的锁序号不同口径**（2026-12-15 07:0x · 低 · 叙事）
+  ｜复现：主塔打魔王，血条过半时战斗面板顶部浮出 `bsPhaseTitle`＝`midLines[i].title`，抽到 `第二道锁 · 裂` / `第三道锁 · 塔心`（`js/data.js` 魔王 `midLines` 四条）。
+  ｜影响：读起来像「魔王是第二/第三道锁」，而手记与碑魔的编号是 第 1 炉心（守炉的）/ 第 2 名册 / 第 3 打铁的 / 第 4 时辰 / 第 5 无名；同一套词两种用法。也可能作者本意是「第 N 阶段」的代号（墨妖是「第二页」、钟妖「第二声」、碑魔「第二刀」）——**未定，本轮不顺手改**。
+  ｜改法：二选一——①当阶段代号就改成「第二段 · 裂 / 第三段 · 塔心」（与 墨妖/钟妖/碑魔 的「第二X/第三X」同形不撞锁）；②要报锁号就改「第一道锁 · 裂 / …」。改前在四只 Boss 的 `midLines` 上定一个统一后缀字。
 
 ### 12-15 06:0x 自动轮（全力 · 加练 社交：画布榜补读法与交互）新增 2 条
 
@@ -12182,6 +12190,25 @@ P0/P1：`ui-test` 三条假红是本轮唯一的阻断级，已修完才提交�
 - 候选：红药水亮底 1.11:1（低·本轮新）/ 986 三组死 CSS（低·缺条件：等 css 提交）/ `Challenge.nameOf()` 按 UTF-16
   截 8 字会劈代理对（低·P2 攒深度轮）/ `c` 魂晶孤儿砖（低·需拍板）/ 集中挡假选择（中·需拍板）/ 血条 `peakHp` 与基石三成（待拍板）。
 - 本轮注释改动**不重打包**（行为零变化）：`js/render.js` 下一次实质改动会连同它一起进 APK 与小游戏包。
+
+## 12-15 07:0x 自动轮（**全力** · 单轮 ~35 分钟 · **两端已发** APK 1.1.20 `646c38f5c2` / 小游戏 **0.5.133** · commit 见下）
+
+- 判定：`PROGRESS.md` 06:28（34 分钟）、`js/main.js` 06:09（53 分钟）；他人未提交＝`css/style.css`(12-14 17:42) / `publish/css/style.css`（`cmp` 逐字节一致）/ `tools/first-kill-profile.js`(12-14 16:41) / `.workbuddy/*`，静止且与本轮零交集 ⇒ 全力；ahead 0。
+- 轮次性质：**加练 叙事**（四向 社交→叙事）+ **变体 1 诊断**（距 12-15 04:0x 最久）。
+- **主活：矮塔被说成「三道锁」——六道锁 / 三座锚 / 三座门 三套口径打架。**
+  - 证据：手记写「锁身在上，六道锁；锚在脚下，就是塔基那三座矮塔——锁有名字守着，锚没有」；碑魔「六个名字，六道锁」；candle3「六道锁，六个名字」；`engine` 拒绝句写「三座矮塔还没走通，主塔的门不认你」。可三座矮塔四处台词还停在 3 锁旧世界（砚/炬/铎）：`towerRust`「是三道锁叠在一起」、`towerBell`「三道锁，这一道在这座塔里。你走通这一座，主塔就松掉一道」、`afterBell`「三道锁都开了」、`data` 钟齿中段「三道锁都开了。上面在等你」。
+  - 为什么现在才暴露：首局 `towerRust` 不播（只挡锈塔），首局玩家第一次听见塔群关系就是**钟塔的「三道锁」**（`towerBell` / 钟齿），走到主塔又听「六道锁」——两套数在一个耳朵里打架，塔群的门也被错认成锁。
+  - 改法（4 句，新句只短不长）：`towerRust` →「…是六道锁叠成的；脚下这三座矮塔是它的锚…」；`towerBell` →「三座矮塔，就剩这一座了。走通它，主塔的门就认得你。」；`afterBell` →「三座矮塔都走通了。去吧，主塔的门现在认得你了。」；钟齿 →「三座门都推开了。上面在等你。」（守门兽只说门，不抢锁的词）。三处旧抄件注释同步改，新注释写明原句。
+  - 闸门：`code-test` 2064→**2071**（7 钉：①STORY 执行结果全体文本无「三道锁」（前面带「第」的「第三道锁」合法）②钟塔进塔句说三座矮塔 / 主塔的门 ③走通句说三座矮塔都走通了 ④**塔群开场锁数 == 手记锁数**（同数契约，手记改数跟着红）⑤手记仍写明锚 / 锚没有 ⑥`data` 全部 midLines 无「三道锁」⑦钟齿那句含「三座门」）；两刀变异各验红（towerBell 改回 → 2 红；钟齿改回 → 2 红），`cp` 备份复原复绿。
+  - 回归：`check` ✓ / `engine-test` ✓ / 全量 `regress` 79 张 + 质量闸门全绿。
+- **变体 1 诊断（换视角：第 2 次打开游戏的玩家 + 竞品分析师 · 只出结论不修）**
+  - 微观：①回访首屏（`metaOn`）入口五件齐（开始游戏 / 今日一塔·周X·誓约名+一行 dailyHint / 塔友榜 / 玩法 / 齿轮），失败页 `View.memModel` 第一句永远是「这次倒在了 X——下一局从这里再往上」再跟 3 条现算目标（攒 ✦ 解锁 / 回响拿满到 N+1 章 / 去念第六个名字）⇒ 目标链留缺口（A-11）**成立**。②首局首屏只留「开始游戏」，玩法说明收在齿轮→设置→玩法（`btnHelp` 第 2 局起才显）——没听过魔塔的新玩家首屏没有一句说品类；但 intro 四屏 + 立誓 + 精灵教学已把动词教清，且首战 64s 贴近 70s 上限 ⇒ **只记观察不动**。
+  - 宏观（第二天不回来级）：①今日一塔塔仍自选、矮塔走通不进榜（`saveBoard` 只在 `showEnd`）⇒ 今日档仍有「选错塔＝白打」的假选择（08:0x 记，待拍板，仍成立）；②余烬价目倒挂（慈悲 6、每余烬 0.08）仍待拍板；③层灯 / 回响 / 结局在胜利页都有下一句目标 ⇒ **无新增结构问题**。
+  - 对照 EXP-01 8 条：⑤显示概率不适用；④ juice 克制；⑧难度与留存——今日一塔以「每日一誓 + 种子」作回访钩（D-14 轻 meta）方向对，卡点是①的准入。
+- 打磨（维度：叙事可读性 + 楼层氛围 · 只磨本轮触碰面）：发现 4 处 / 修 4 处 / 留待办 1 处 —— 4 处「三道锁」错称（P1 叙事一致性，见上）；新句字数 54/25/23/17 vs 旧 55/28/21/16（三句变短，仅 afterBell +2 字，远低于对白槽余量）；留 1 条低待办：魔王战中一句的标题仍写「第二道锁 · 裂 / 第三道锁 · 塔心」，与「第一位工匠 · 炉心之锁」不同口径（是阶段代号还是锁序号未定，不顺手改）。
+- 发布：`sync-publish` build `646c38f5c2` → APK **1.1.20**（versionCode 22→23，15,739,598 字节，`apk-sync-check` 量 apk 本体 ✓；`/c/Windows/System32/tar.exe -xOf` 解剖：`story.js` 新句在、运行时旧句只剩「第三道锁是打铁的」，`data.js`「三座门都推开了」在）→ 小游戏 **0.5.133**（自测 18/18、冒烟 14 段全 OK、UPLOAD_OK + PREVIEW_OK；bundle 是大写 `\uXXXX` 转义，按转义核过三句新句在、旧「三道锁都开了」不在）。
+- 自审八项：①回归＝`code-test 2071` ✓ / `check` ✓ / `engine-test` ✓ / 全量 `regress` 79 张 + 质量闸门全绿 / ship 自测 18/18 + 冒烟 14 段 ✓ ②边界＝只改玩家可见文案 + 断言，无新逻辑分支；判据对「第三道锁」放行、对句首/逗号后的「三道锁」命中；STORY 遍历覆盖字符串 / 数组 / 对象（ending / relicNote / shadowRivals 都扫到）③逻辑六问＝不涉状态、定时器、异步、共享引用 ④残留＝`/tmp` 备份已弃；regress / ship 的 server 与 chrome 随脚本结束，复查进程零残留 ⑤代码质量＝锁数只在手记一处定义，其余断言用同数契约比对、未写死总数；四句各一处、无第二份实现 ⑥上轮改动复核＝06:0x 画布榜读法 / 页签 / 行热区本轮零触碰，`smoke-game` 14 段仍绿（含「榜读法: OK」）⑦文案与代码一致＝新句「主塔的门认得你」与 `engine` 拒绝句「主塔的门不认你」同口径，「三座矮塔」与 `howtoText` / 塔群面板一致 ⑧引导四问＝不新增玩法 / 角色 / 动词，只把说错的数改对 ⇒ 无缺引导。
+- 下轮：加练 **美术**（四向 叙事→美术）；变体最久＝**6 节奏**（12-14 13:0x）/ 2 校准（12-15 05:0x）；候选＝魔王阶段标题锁序号（低·新）/ 首遇规则行短命（低）/ 余烬缺解释（低）/ 幕布层序无帧证据（低）/ mock 替身裁行（低）/ ship 失败报完成（低）/ 986 死 CSS（等 css）/ 攻防重立·社交两刻度·慈悲底数·集中挡·peakHp·层卡报数（均待拍板）。
 
 ## 12-15 06:0x 自动轮（**全力** · 单轮 ~30 分钟 · **两端已发** APK 1.1.19 `c821afaa9c` / 小游戏 **0.5.132** · commit 见下）
 

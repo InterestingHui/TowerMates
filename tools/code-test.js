@@ -5797,6 +5797,47 @@ ok(storySrcTop.indexOf('又松了一寸') < 0, '松的刻度一条线（半寸 �
     '走通后的台词不说「不是力气」（齿印＝攻 +2 / 防 +2 / 上限 +150，横幅同一屏就写着）');
   ok(/矮塔/.test(S3.endingPlain.body), '冷结局回过三座齿塔（此前两个结局一个字没提它们）');
   ok(/灰/.test(S3.endingTrue.body), '真结局回过灰塔「烧掉的名字」（本作母题的反面）');
+
+  // ---------- 六道锁 / 三座锚：矮塔不是「三道锁」（2026-12-15 07:0x 加练·叙事）----------
+  // 手记写明「锁身在上，六道锁；锚在脚下，就是塔基那三座矮塔——锁有名字守着，锚没有」，
+  // 而三座矮塔的进塔/走通台词停在 3 锁旧世界（砚/炬/铎），把矮塔说成「三道锁」还报
+  // 「三道锁都开了」：首局先听见「三道锁」（towerRust 首局不播，钟塔那句是首局第一次讲塔群），
+  // 到了碑魔/手记又听见「六道锁」，两套数在同一个玩家耳朵里打架，塔群的门也被错认成锁。
+  // ① 全部玩家可见台词（STORY 的执行结果，注释不算）不许出现「三道锁」
+  //    （「第三道锁」是打铁的那一把，合法——判据看前面有没有「第」）
+  const allText = (v) => {
+    if (typeof v === 'string') return [v];
+    if (Array.isArray(v)) return v.reduce((a, x) => a.concat(allText(x)), []);
+    if (v && typeof v === 'object') return Object.keys(v).reduce((a, k) => a.concat(allText(v[k])), []);
+    return [];
+  };
+  const hits = Object.keys(S3).filter((k) => allText(S3[k]).some((s) => /(^|[^第])三道锁/.test(s)));
+  ok(hits.length === 0, `STORY 全体台词不再把三座矮塔说成「三道锁」（命中：${hits.join('、') || '无'}）`);
+  // ② 钟塔两屏说的是矮塔与主塔的门（与 engine 的「三座矮塔还没走通，主塔的门不认你」同一口径）
+  ok(/三座矮塔/.test(flat3(S3.towerBell)) && /主塔的门/.test(flat3(S3.towerBell)),
+    '钟塔进塔句说的是三座矮塔 / 主塔的门（不再报三道锁）');
+  ok(/三座矮塔都走通了/.test(flat3(S3.afterBell)), '钟塔走通句说的是三座矮塔都走通了（不是三道锁都开）');
+  // ③ 同一个数两处一致：塔群开场的锁数必须等于手记里的锁数（手记改数，开场那句跟着红）
+  const jr = flat3(S3.journal);
+  const numAfter = (t) => {
+    const m = t.match(/([一二三四五六七八九十]+)道锁/);
+    return m ? m[1] : '';
+  };
+  const jn = numAfter(jr), rn = numAfter(flat3(S3.towerRust));
+  ok(!!jn && jn === rn, `塔群开场的锁数＝手记的锁数（手记「${jn || '?'}道锁」/ towerRust「${rn || '?'}道锁」）`);
+  ok(/锚在脚下/.test(jr) && /三座矮塔/.test(jr) && /锚没有/.test(jr),
+    '手记仍写明三座矮塔是锚、锚没有名字（改了这句，上面两条跟着重写）');
+  // ④ data.js 的怪战中台词同一把尺（钟齿那句「三道锁都开了」是同一处的第二个副本）
+  {
+    const vmD = require('vm'), wdm = {};
+    vmD.runInNewContext(require('fs').readFileSync(require('path').join(__dirname, '..', 'js', 'data.js'), 'utf8'), { window: wdm });
+    const mon = (wdm.GAME_DATA || {}).monsters || {};
+    const badM = Object.keys(mon).filter((ch) => (mon[ch].midLines || [])
+      .some((ln) => /(^|[^第])三道锁/.test((ln.title || '') + (ln.text || ''))));
+    ok(badM.length === 0, `数据的怪战中台词不再说「三道锁」（命中：${badM.join('、') || '无'}）`);
+    ok(!!(mon['9'] && (mon['9'].midLines || []).some((ln) => /三座门都推开了/.test(ln.text || ''))),
+      '钟齿那句改成三座门（矮塔的守门兽自己只说门）');
+  }
 }
 
 // ---------- 移动闸门只看「对白框在不在屏幕上」（2026-11-28 18:xx 探查闸门红时挖出来的）----------
