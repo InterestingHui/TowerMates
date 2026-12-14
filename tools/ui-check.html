@@ -286,7 +286,9 @@ async function run() {
       var bLines = w.View.winBrief({
         relicCount: 3, kills: 21, retries: 0, relicEdge: true, emberGain: 8,
         margin: { grade: 'A', label: '还留着一些', pct: 24 },
-        fx: { zealFull: function () { return 33; } },
+        // 2026-12-15 01:0x：两个读数都从引擎来（这之前夹具只给了门槛，减伤百分比是 view 里写死的；
+        // 现在 view 缺一个就不挂那句，所以夹具必须照真实接线给全 —— 手写数字的夹具迟早说谎）
+        fx: { zealFull: function () { return w.Engine.zealNeed().full; }, zealCut: function () { return w.Engine.zealFullCut(); } },
       });
       var bModel = w.View.briefModel(bLines);
       briefEl.innerHTML = bModel.items.map(function (it) {

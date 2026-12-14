@@ -1321,7 +1321,7 @@
   // 搬进这儿之后，Node 单测能直接盯「几件算超 4 件」「非 S 档才挂那句提示」「折叠后按钮写几项」。
   const BRIEF_SHOW = 4;
   const BRIEF_TIP_EDGE = '第八位勇者川的断剑，一直在你腰上。他没能走完的路，你替他走完了。';
-  const BRIEF_TIP_ZEAL = (full) => `两条路都能上 S：少打怪把血留到碑魔，或打到 ${full} 只以上攒满战意（决战减伤 36%）`;
+  const BRIEF_TIP_ZEAL = (full, cut) => `两条路都能上 S：少打怪把血留到碑魔，或打到 ${full} 只以上攒满战意（决战减伤 ${cut}%）`;
   // 图鉴新收录：只念前 4 件，多的收成「等 N 件」——摘要区是胶囊行，念全了会把面板顶长
   const NEWLY_HEAD = 4;
 
@@ -1414,10 +1414,14 @@
       out.push(`图鉴新收录：${head}（还差 ${o.collectionRemain || 0} 件集齐）`);
     }
     if (o.relicEdge) out.push(`<i class="brief-tip" title="${BRIEF_TIP_EDGE}">替川走到了塔顶 ⓘ</i>`);
-    // 决战余裕：S 档不挂提示（已经做到了），其余档说清还有两条路——门槛取引擎，不写死 40
+    // 决战余裕：S 档不挂提示（已经做到了），其余档说清还有两条路——门槛与百分比都取引擎，不写死
     if (o.margin) {
       const m = o.margin;
-      const tip = m.grade === 'S' ? '' : ` · <i class="brief-tip" title="${BRIEF_TIP_ZEAL(fx.zealFull ? fx.zealFull() : 40)}">上 S 有两条路 ⓘ</i>`;
+      // 两个读数缺一个就不挂这句：宁可不给提示，也不印一个「大概对」的数（过手之环会把门槛改掉）
+      const zFull = fx.zealFull ? fx.zealFull() : null;
+      const zCut = fx.zealCut ? fx.zealCut() : null;
+      const tip = (m.grade === 'S' || zFull == null || zCut == null) ? ''
+        : ` · <i class="brief-tip" title="${BRIEF_TIP_ZEAL(zFull, zCut)}">上 S 有两条路 ⓘ</i>`;
       out.push(`决战余裕 <b>${m.grade}</b> · ${m.label}（剩 ${m.pct}%）${tip}`);
     }
     out.push(`✦ +${o.emberGain || 0}`);

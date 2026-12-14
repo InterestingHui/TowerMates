@@ -2378,7 +2378,7 @@ const edmBody = vSrc.slice(vSrc.indexOf('function emberDetailModel'), vSrc.index
 ok(edmBody.indexOf('10') < 0, '空态句子不许自带一个 10（单价走参数）');
 
 // 胜局摘要：顺序、条件项、门槛
-const briefOf = (o) => V.winBrief(Object.assign({ fx: { zealFull: () => 40 } }, o));const b1 = briefOf({ relicCount: 1, kills: 33, retries: 0, emberGain: 12 });
+const briefOf = (o) => V.winBrief(Object.assign({ fx: { zealFull: () => 40, zealCut: () => 36 } }, o));const b1 = briefOf({ relicCount: 1, kills: 33, retries: 0, emberGain: 12 });
 ok(b1[0] === '带走 1 件遗物 · 击杀 33 只', '没有今日一塔时第一句是「带走 N 件遗物」');
 ok(b1[1] === '一次没回头' && b1[b1.length - 1] === '✦ +12', '没回头写陈述句，余烬收尾');
 ok(briefOf({ relicCount: 0, kills: 0, retries: 3 })[1] === '重来本层 3 次', '重来过几次就报几次');
@@ -2453,9 +2453,17 @@ const mS = briefOf({ margin: { grade: 'S', label: '从容', pct: 78 }, relicCoun
 ok(mS.indexOf('brief-tip') < 0 && mS.indexOf('剩 78%') > 0, 'S 档只报数，不再挂「上 S 有两条路」');
 const mA = briefOf({ margin: { grade: 'A', label: '吃力', pct: 41 }, relicCount: 0, kills: 0 }).find((t) => t.indexOf('决战余裕') === 0);
 ok(mA.indexOf('上 S 有两条路') > 0, '非 S 档挂提示');
-const mB = V.winBrief({ margin: { grade: 'B', label: '险', pct: 20 }, relicCount: 0, kills: 0, fx: { zealFull: () => 20 } })
+const mB = V.winBrief({ margin: { grade: 'B', label: '险', pct: 20 }, relicCount: 0, kills: 0, fx: { zealFull: () => 20, zealCut: () => 36 } })
   .find((t) => t.indexOf('决战余裕') === 0);
 ok(mB.indexOf('打到 20 只以上') > 0, '提示里的战意门槛来自引擎 zealFull（装过手之环时是 20，不是 40）');
+// 2026-12-15 01:0x 自检：那句「决战减伤 36%」原先也是手抄的——现在必须跟 zealCut 一起给。
+// 缺一个读数就不挂这句（宁可不说，也不印一个过期数字）。
+const mNoCut = V.winBrief({ margin: { grade: 'B', label: '险', pct: 20 }, relicCount: 0, kills: 0, fx: { zealFull: () => 20 } })
+  .find((t) => t.indexOf('决战余裕') === 0);
+ok(mNoCut.indexOf('上 S 有两条路') < 0, '只有门槛没有减伤百分比时，那句提示不出现（不拿默认值糊）');
+const mCut = V.winBrief({ margin: { grade: 'B', label: '险', pct: 20 }, relicCount: 0, kills: 0, fx: { zealFull: () => 33, zealCut: () => 40 } })
+  .find((t) => t.indexOf('决战余裕') === 0);
+ok(mCut.indexOf('打到 33 只以上') > 0 && mCut.indexOf('决战减伤 40%') > 0, '门槛与百分比都照传进来的读数念（两个数都不是写死的）');
 ok(!briefOf({ relicCount: 0, kills: 0 }).some((t) => t.indexOf('决战余裕') === 0), '没有余裕读数时整条不出现');
 ok(briefOf({ relicEdge: true, relicCount: 1, kills: 1 }).some((t) => t.indexOf('替川走到了塔顶') > 0), '带断剑上塔顶的彩蛋条目');
 // 折叠：≤4 全铺开、不给按钮；>4 前 4 显、余下进「＋N 项」
@@ -8410,6 +8418,39 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
   ok(/生命回到 \$\{s\.hp\} 点/.test(m), '复活报的是真写到存档里的那个血量');
   ok((m.match(/Math\.max\(1, Math\.round\(\(s\.maxHp \|\| 1000\) \* 0\.4\)\)/g) || []).length === 1,
     '复活回血只有一份实现（两支 if/else 同式＝改一支漏一支）');
+}
+
+// ---------- 战意：门槛与减伤百分比只有一个来源（2026-12-15 01:0x 自检 · 代码结构面） ----------
+// 发现时的实况：乘区（0.64/0.84）在引擎是单源，可**百分比**散在七句玩家可见的话里
+// （HUD 两条 tooltip、塔顶的账两处、结算摘要提示、图鉴「拿 S」一行、过手之环卡面）。
+// 改一次乘区这些句子一起说谎，而当时闸门一个字都管不到。这里把「谁能写这个数」钉死。
+{
+  const zMul = (engineSrc.match(/const ZEAL_MUL = \{ mid: ([\d.]+), full: ([\d.]+) \}/) || []);
+  const zNeed = (engineSrc.match(/const ZEAL_NEED = \{ plain: \{ mid: (\d+), full: (\d+) \}, merit: \{ mid: (\d+), full: (\d+) \} \}/) || []);
+  ok(zMul[1] && zNeed[1], '引擎把战意的两道门槛与两档乘区各写成一张表（ZEAL_NEED / ZEAL_MUL）');
+  const cutMid = Math.round((1 - Number(zMul[1])) * 100);
+  const cutFull = Math.round((1 - Number(zMul[2])) * 100);
+  ok(/const zealCut = \(kills\) => Math\.round\(\(1 - zealMulAt\(kills\)\) \* 100\)/.test(engineSrc)
+    && /const zealFullCut = \(\) => zealCut\(zealNeed\(\)\.full\)/.test(engineSrc),
+    '百分比只在 zealCut / zealFullCut 里算（两档乘区→两个数）');
+  const nextSeg = (engineSrc.match(/function zealNext\(\)[\s\S]{0,700}?\n  \}/) || [''])[0];
+  ok(nextSeg && /zealCut\(/.test(nextSeg) && !/cut: [1-9]/.test(nextSeg),
+    'zealNext 不再手抄百分比（cut 一律取 zealCut，否则 HUD 与引擎各说一个数）');
+  // 玩家可见的那些句子：含「战意」的行里出现的百分比，只许是引擎算出的两档（或 0）
+  const zealLines = [mainSrc, viewSrc].join('\n').split('\n')
+    .filter((l) => /战意/.test(l) && !/^\s*(\/\/|\*|\/\*)/.test(l));
+  const stray = zealLines.filter((l) => (l.match(/(\d+)%/g) || [])
+    .some((t) => { const v = parseInt(t, 10); return v !== 0 && v !== cutMid && v !== cutFull; }));
+  ok(stray.length === 0, `玩家可见的「战意 −N%」只许是引擎算出的两档（现 ${cutMid}/${cutFull}）：${stray.join(' | ')}`);
+  ok(/Engine\.zealFullCut\(\)/.test(mainSrc) && /fx\.zealCut/.test(viewSrc),
+    '图鉴/塔顶的账读 zealFullCut，结算摘要读 fx.zealCut（不许各自再算一遍或给默认值）');
+  // 过手之环的卡面是 data 里的静态串（引擎读不到自己），所以它只能是「抄件」——
+  // 那就让闸门替人守：卡面上的四个数必须与引擎现算值一一对上，调参没跟着改就红。
+  const meritDesc = (readSrc('js/data.js').match(/merit:\s*\{[^}]*desc: '([^']*)'/) || [])[1] || '';
+  const nums = (meritDesc.match(/\d+/g) || []).join(',');
+  const want = [zNeed[3], cutMid, zNeed[4], cutFull, zNeed[1], zNeed[2]].join(',');
+  ok(nums === want, `过手之环卡面的数（${nums}）等于引擎现算值（${want}）：${meritDesc}`);
+  ok(!/吃到 36|减伤 36/.test(mainSrc + viewSrc), '「减伤 36%」这类写死句已在界面层消失（墓碑钉）');
 }
 
 console.log(`挑战码 / 触控 / 桥接 / 视图模型单测：${pass} 项通过${bad ? `，${bad} 项失败` : ''}`);

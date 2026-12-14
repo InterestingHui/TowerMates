@@ -1854,7 +1854,7 @@
       + '<div class="col-stat-row"><span class="cs-label">最好</span>'
       + `<em class="mg-${mem.marginBest || 'C'}">${mem.marginBest || '—'}</em>${tally}</div>`
       + '<div class="col-stat-row"><span class="cs-label">两条路</span><em class="cs-dim">清塔攒战意（决战减伤）· 绕道省血——塔不规定你怎么走</em></div>'
-      + (mc.S ? '' : '<div class="col-stat-row"><span class="cs-label">拿 S</span><em class="cs-dim">击杀攒满战意（决战减伤 36%），或把能绕的怪全绕开</em></div>')
+      + (mc.S ? '' : `<div class="col-stat-row"><span class="cs-label">拿 S</span><em class="cs-dim">击杀攒满战意（决战减伤 ${Engine.zealFullCut()}%），或把能绕的怪全绕开</em></div>`)
       + '</div>';
   }
 
@@ -2485,8 +2485,8 @@
         el.zealPip.title = full
           ? `战意已满：决战承伤 −${z.cut}%（${z.kills} 杀）`
           : (z.cut
-            ? `再击败 ${z.need - z.kills} 只：决战承伤从 −${z.cut}% 变成 −36%`
-            : `再击败 ${z.need - z.kills} 只：决战承伤开始打折（−16%）`);
+            ? `再击败 ${z.need - z.kills} 只：决战承伤从 −${z.cut}% 变成 −${z.cutFull}%`
+            : `再击败 ${z.need - z.kills} 只：决战承伤开始打折（−${Engine.zealCut(z.need)}%）`);
       }
     }
     if (el.zealPip && !el.zealPip._tipBound) {
@@ -2494,9 +2494,11 @@
       el.zealPip.addEventListener('click', () => {
         const z = Engine.zealNext();
         if (!z) return;
+        // 门槛与百分比全从引擎来：过手之环的前移量（25/40 → 20/33）也只是两个 ZEAL_NEED
+        const plainFull = Engine.zealNeed(false).full;
         warn(z.need === 0
-          ? `🎯 **战意**：已击败 ${z.kills} 只，吃满 −36%（过手之环把门槛从 40 降到 33）`
-          : `🎯 **战意**：已击败 ${z.kills} 只，再打 ${z.need - z.kills} 只到下一档（过手之环门槛 20 / 33）`, null, 'info');
+          ? `🎯 **战意**：已击败 ${z.kills} 只，吃满 −${z.cut}%（过手之环把门槛从 ${plainFull} 降到 ${z.full}）`
+          : `🎯 **战意**：已击败 ${z.kills} 只，再打 ${z.need - z.kills} 只到下一档（过手之环门槛 ${z.mid} / ${z.full}）`, null, 'info');
       });
     }
 
@@ -2555,8 +2557,8 @@
           }
         }
         const fullTxt = L.toFull > 0
-          ? ` · 再打 ${L.toFull} 只满战意（${L.full} 只 −36%）`
-          : ' · 战意已满 −36%';
+          ? ` · 再打 ${L.toFull} 只满战意（${L.full} 只 −${Engine.zealFullCut()}%）`
+          : ` · 战意已满 −${Engine.zealFullCut()}%`;
         warn(`💀 **塔顶的账**：碑魔白打 −${View.hpInt(L.white)} · 你 ${View.hpInt(L.hp)} 血${L.survive ? `，打完剩 ${View.hpInt(L.hp - L.white)}` : '，白打撑不过'}${saveTxt}${fullTxt}`);
       });
     }
@@ -5550,7 +5552,7 @@
       collectNew: s.flags.collectNew, collectionRemain: collectionRemain(),
       relicEdge: s.flags.relic_edge,
       margin, emberGain,
-      fx: { zealFull: () => Engine.zealNeed().full },
+      fx: { zealFull: () => Engine.zealNeed().full, zealCut: () => Engine.zealFullCut() },
     }));
     Meta.add(emberGain);
     // IAA 卡点：余烬翻倍（Ads 未接入时按钮不出现，见 adOfferDouble）

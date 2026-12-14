@@ -47,6 +47,7 @@
 ═══ 并行占用表（多会话必读 · 见手册【多会话并行协议】）═══
 | 会话 | 认领事项 | 时间 | 涉及文件 |
 |---|---|---|---|
+| 自动@01:00 | [已收·全力·单轮 ~55 分钟·**两端已发**（APK 1.1.15 `a7cea88263` / 小游戏 **0.5.128** UPLOAD_OK + PREVIEW_OK）] **变体 4 自检（六面审计）**抓到「战意的减伤百分比散在七句玩家可见的话里」：`zealNext` 自己写 `cut: 36/16`，HUD 两条 tooltip / 塔顶的账两处 / 结算摘要「决战减伤 36%」/ 图鉴「拿 S」一行 / 过手之环卡面各写一遍 ⇒ 调一次乘区七句一起说谎，闸门一个字都管不到。引擎立 `ZEAL_NEED`/`ZEAL_MUL`/`zealCut`/`zealFullCut` 单源，界面全改现算，缺读数宁可不挂那句（撤掉 `: 40` 兜底默认值）；`code-test` 2023→**2032** 七钉三刀变异各验红。**闸门自己撒过的谎**：`ui-check` 的夹具手写 `fx:{zealFull:()=>33}`、压根没给减伤读数 ⇒ 那句话从来没人量过，修成从 `w.Engine` 现取。全量 `regress` 79 张 + 质量闸门全绿 | 01:5x | js/{engine,main,view}.js、tools/{code-test.js,ui-check.html}、index.html、version.json、publish/**、wechat/wxgame/{version.json,bundle.js,src/_gen-ver.js}、wechat/ci/preview-qr.png、android/app/build.gradle、dist/towermates-1.1.15-a7cea88263.apk、PROGRESS.md（**未碰** css/style.css、publish/css/style.css、tools/first-kill-profile.js、.workbuddy/memory/MEMORY.md＝他会话未提交，静止 3h+ 零交集） |
 | 自动@00:0x | [已收·全力·单轮 ~18 分钟·**两端已发**（APK 1.1.14 `5ec77e34` / 小游戏 **0.5.127** UPLOAD_OK + PREVIEW_OK）] **断剑的两个落点**：砖在灰塔 第 5 层（进度 10，`D.relics.edge.from` 由地图现算），川倒在无名塔 第 5 层（进度 31，`shadowRivals`）——原句「剑断在无名塔 第 5 层，人就是倒在这儿」把两处钉成一处，玩家站在灰塔第 5 层时 HUD / 图鉴来路 / 小传三方对不上。不搬砖（+2 攻是前段成长物），改「剑怎么到了灰塔」：掌柜从上面带下来（他原话「帮后来的人多活一层，算我还他的」）。五处改口 + 两处旧抄件注释；`code-test` 2021→**2023** 新增两条**条件契约**钉（砖真在他倒下那层就不要求「带下来」），两刀变异各验红；`engine-test` 四条 `SWORD_FLOOR` 钉一条没动。`regress` 79 张 + 质量闸门全绿 | 00:2x | js/{story.js,main.js(注释)}、tools/{code-test.js,apk-sync-check.js}、android/app/build.gradle、index.html、version.json、publish/**、wechat/wxgame/{version.json,bundle.js}、wechat/ci/preview-qr.png、dist/towermates-1.1.14-5ec77e34.apk、PROGRESS.md（**未碰** css/style.css、publish/css/style.css、tools/first-kill-profile.js、.workbuddy/memory/MEMORY.md＝他会话未提交，静止 3h+ 零交集） |
 | 自动@23:0x | [已收·全力·单轮 ~20 分钟·**两端已发**（APK 1.1.13 `ad78896e` / 小游戏 **0.5.126** UPLOAD_OK + PREVIEW_OK）] **图鉴「来路」的房间名改由地图现取**——根因不是两个字符串写错，是「手写的房间名＝第二份地图」：`tail` 里写着旧世界的「回声」「外圈」（46 个层名里一个都没有），12-08 照搬经典 46 层挪砖后没人跟。`siteOf()` 插 `floors[i].name`，四条 `tail` 只留位置；长度逐条比过（22/23/23/25 vs 旧 22/25/23/25）⇒ 320 档 4px 余量没被吃。**顺手抓出旧断言在替谎话站岗**（钉的是 `… · 回声 · 柱后的盾` 字面量），改成从地图现算；新三条钉（2018→**2021**）两刀变异各验红，判据取「整段相等」不取包含（层名里有「锁前」，`edge` 写的是「锁前的断剑」）。加练 社交＝不需要新增（两刻度两侧各自带词、榜行 tip 点得到）；打磨 文案与代码一致 3 发现 / 2 修 / 1 留（断剑落点三处叙事 vs 地图，需拍板）。`regress` 79 张 + 质量闸门全绿 | 23:2x | js/data.js、tools/{code-test.js,classic-import.js(注释)}、index.html、version.json、publish/{index.html,version.json,js/data.js}、wechat/wxgame/{version.json,bundle.js,src/_gen-ver.js}、wechat/ci/preview-qr.png、android/app/build.gradle、dist、PROGRESS.md（**未碰** css/style.css、publish/css/style.css、tools/first-kill-profile.js＝他会话未提交；未碰 assets、wechat/wxgame/src/main-entry.js） |
 | 自动@22:0x | [已收·全力·单轮 ~25 分钟·**仅小游戏两版**（0.5.124→**0.5.125** UPLOAD_OK + PREVIEW_OK）·两段] **画布折行：单位与截断**——0.5.123 实拍「…承伤 −45／%。这座塔里…」的根因**不是字体度量**，是「挪字只挪一个字」：断点落在「。」→ 避头尾把上一行末字（`%`）挪下来，而挪下来的那块自己就是禁则字 ⇒ 违规被平移一行。三件改法（`GLUE_UNIT`/`GLUE_PREV` 单位连读数整块带走 + `pullDown` 末尾兜「带下来那截首字也不许是禁则字」+ `NO_LINE_START` 补全角 ％‰°℃），顺手截断末行先缩字再摘破折号（实拍「盾谱——…」）。判据从「单宽度定点」改成 **381 宽度 × 47 条扫**（21:0x 的「桩复现不出」是只在 284px 一个宽度上试），`code-test` 2010→2018（第 2 段再加 2 钉），五刀变异各验红＋第 2 段一刀；`__TM_HB_ROWS__` 每行加 `l`（排出来的字）。H5 同屏截图本来就对 ⇒ H5 零改动、APK 不重打 | 22:2x | wechat/wxgame/{src/text-wrap.js, src/main-entry.js, version.json, bundle.js}、tools/code-test.js、wechat/ci/preview-qr.png、PROGRESS.md / .workbuddy/memory（**未碰** js/**、css/style.css、publish/css/style.css、tools/first-kill-profile.js＝他会话未提交，也未碰 publish/**、assets、android） |
@@ -12026,3 +12027,47 @@ P0/P1：`ui-test` 三条假红是本轮唯一的阻断级，已修完才提交�
   ⑦文案与代码一致＝本轮主活 ⑧引导四问：不涉及新玩法，无新增引导需求。
 - 下轮：加练 **游戏性**（四向 叙事→游戏性）；变体最久＝**4 自检**（12-14 17:00，已 7 轮 ⇒ 升级六面审计）/ 3 收敛（19:00）；
   其余候选＝榜行「39层」不带合计（低）/ 画布关键字过滤（低）/ 血条 `peakHp` 与基石三成（待拍板）/ 集中挡假选择（待拍板）。
+## 12-15 01:0x 自动轮（**全力** · 单轮 ~55 分钟 · **两端已发** APK 1.1.15 `a7cea88263` / 小游戏 0.5.128 · commit 见下）
+- 判定：`js/` 最新 20:10（4h50m 前）、上提交 `9f2aacd9`；他人未提交＝`css/style.css`(17:42)/`publish/css/style.css`(20:16)/
+  `tools/first-kill-profile.js`(16:41)/`.workbuddy/memory/MEMORY.md`，静止 3h+ 且零交集 ⇒ 全力（发版前 `cmp` 证实 css 两份一致）。
+- 轮次性质：**变体 4 自检**（距 12-14 17:00 已 7 轮 ⇒ 升级代码与逻辑审计，六面深挖）+ 加练 游戏性。
+- 防自嗨三问：①近三轮的体检都是真发现（22:0x 折行判据只在 284px 一个宽度上试＝假绿、23:0x 手写房间名＝第二份地图、
+  00:0x 断剑两落点＋`apk-sync-check` 退回读副本的假绿）⇒ 没有走过场；②上轮没消化的是「待拍板」两条（`peakHp` 尺 /
+  集中挡假选择），不是忘；③无「不会做」项需要换路。
+- **主活（六面审计 · 面 6 代码结构）**：战意的**减伤百分比**散在七句玩家可见的话里——`zealNext` 自己就把两档写成
+  `cut: 36` / `cut: 16`，HUD 两条 tooltip、塔顶的账两处、结算摘要那句「决战减伤 36%」、图鉴「拿 S」一行、
+  过手之环卡面（`data.js` 静态串）各写一遍。乘区（0.64/0.84）在引擎是单源，**百分比不是** ⇒ 调一次乘区，这七句一起说谎，
+  而当时闸门一个字都管不到（`engine-test` 只钉 0.64 这个乘区，没人钉「界面念几」）。
+- 改法：引擎新增 `ZEAL_NEED` / `ZEAL_MUL` 两张表 + `zealMulAt(kills)` + `zealCut(kills)` + `zealFullCut()`，
+  `zealScale`/`zealNext` 改读（`zealNext` 额外带 `cutFull/mid/full`）；`main.js` 四处、`view.js` 一处全改现算；
+  `BRIEF_TIP_ZEAL(full, cut)` 收两个读数，**缺一个就不挂那句**（原来是 `fx.zealFull ? … : 40` 的兜底默认值——兜底本身会说谎）。
+  `data.js` 的卡面是静态串、引擎读不到自己，只能当抄件 ⇒ 由闸门替人守。
+- 闸门 `code-test` 2023→**2032**：①引擎真有那两张表 ②百分比只在 `zealCut/zealFullCut` 里算 ③`zealNext` 不许再出现正整数
+  `cut: N` ④含「战意」的玩家可见行里出现的百分比只许是引擎算出的两档 ⑤`main` 读 `zealFullCut`／`view` 读 `fx.zealCut`
+  ⑥过手之环卡面的六个数（20/16/33/36/25/40）必须等于引擎现算值 ⑦墓碑钉「减伤 36%」不再出现在界面层。
+  三刀变异各验红（0.64→0.60 → 卡面数不符；`cut: zealCut(k)`→`cut: 16` → 手抄钉；界面写回 `36%` → 墓碑钉），复原 2032 绿。
+- **闸门自己撒过的谎（本轮最值钱的一步）**：`ui-check.html` 造结算摘要时给的是 `fx: { zealFull: () => 33 }`——
+  手写门槛、压根没有减伤读数。也就是说那句「决战减伤 36%」从来没人量过，而夹具手写的数字与真实接线无关。
+  修成两个读数都从 `w.Engine` 现取（与 `main.js` 同源）后 `ui-test` 复绿。**夹具手写绝对数是定时炸弹（第三次同族）**。
+- 加练 **游戏性 焦点 D**（新内容可理解性 · 过手之环的 🎯 徽记）：结论**已优化**——徽记只在装了环之后出现（不进开局预算），
+  tooltip 自己就把「还差几只 / 从几%到几%」说完，环的小传（「战意不看你想不想打，看你的手有没有先动」）与图鉴
+  「拿 S」行互证；本轮把三处读数收成同一个数，不需要另加首遇教学（三条通道够用，与 12-14 07:02 甲虫那条同口径）。
+- 打磨（文案与代码一致）：发现 7 处 / 修 7 处 / 留 0（战意百分比 5 处界面 + data 卡面 1 处 + view 的兜底默认值 1 处）。
+- 六面审计其余五面（各留依据）：①状态机＝走路链四个断点自洽（无战斗 `stopWalk` / 有战斗 `pendingChain` 交 `applyFightResult` /
+  对白 `resumeWalkIfAny` / 换层 `stopWalk`），`if (battleBusy) return` 在清链之前 ⇒ 12-11 的链断不会再回；②时序与资源＝
+  `setInterval` 三处（广告演示 / 提示泵 / wxwire）都有对应 `clear`，128 个 `addEventListener` 里 4 处 `remove` 全是动态节点
+  （resize / dismiss / Image load），无新增泄漏；③数据与存档＝本轮不动存档字段，`WD=2`＋`oldWorldSave` 双判仍在，无迁移；
+  ⑤错误处理＝空 `catch` 逐条判过，全是 `localStorage` 写失败（另有 `storageError` 回调）与广告 SDK（`adsLine 81/81` 有读数），
+  失败路径都有可见痕迹 ⇒ 不改；④条件与数值＝主活那一条（含 `hp<=0` 三处判死同口径复核）。
+- **量具行为一条（写进记忆）**：`%SystemRoot%\System32\tar.exe` 在 Git Bash 里是 cmd 语法、不展开 ⇒ 无声失败
+  （我第一次解剖 APK 得 `grep -c` = 0，差点当成「新代码没进包」）。真命令用 `/c/Windows/System32/tar.exe -xOf <apk> assets/public/js/engine.js`。
+- 发布：`sync-publish` build `a7cea88263` → APK 1.1.15（`versionCode 17→18`，`assets/public/js/engine.js` 解剖验到
+  `zealFullCut` 在包内）→ 小游戏 **0.5.128**（自测 18/18、冒烟 12 项、UPLOAD_OK + PREVIEW_OK）。
+- 自审八项：①回归＝`code-test 2032` / `check` ✓ / `engine-test` ✓ / 全量 `regress` 79 张 + 质量闸门全绿
+  （首跑曾 2 项红＝夹具手写 `fx`，修夹具后复跑全绿；可读性 1979 节点 0 低标）
+  ②边界＝`zealCut` 收 `undefined/-1/0` 全落 0 档（`Math.max(0, Math.floor(Number()||0))`），`k≥full` 走满档，
+  无存档时 `hasRing` 走 `rings()` 兜 `[]` ③逻辑六问＝纯函数无定时器、连调幂等、`{...base}` 每次新对象、无共享引用被改
+  ④残留＝零（`/tmp` 备份在仓库外、gradle 已退出、无 serve 进程）⑤代码质量＝本轮主活 ⑥上轮改动复核＝00:0x 断剑五处改口
+  仍成立（`ui-test` 实测摘要念的就是断剑那句）⑦文案与代码一致＝本轮主活 ⑧引导四问＝无新玩法，徽记早有 tooltip，不新增。
+- 下轮：加练 **美术**（四向 游戏性→美术）；变体最久＝**3 收敛**（12-14 19:00，已 6 轮）；候选＝榜行「39层」不带合计（低）/
+  画布关键字过滤（低）/ 血条 `peakHp` 与基石三成（待拍板）/ 集中挡假选择（待拍板）。

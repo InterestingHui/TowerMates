@@ -834,22 +834,38 @@
   // 战意：打得越多越懂碑魔。只在最终决战生效，是「清塔路线」的独占收益——
   // 绕路省血、清塔减伤，两条路都能走到 S，但走法不同。普通怪/章节 Boss 不吃这个。
   // 过手之环把两道门槛整体前移一档（25/40 → 20/33）：最后一程「再清几只才值」变成明账
-  // 两道门槛只在这一个函数里定义，战意/HUD/结算提示都读它（避免三处各写一份数字对不上）
-  const zealNeed = () => (hasRing('merit') ? { mid: 20, full: 33 } : { mid: 25, full: 40 });
+  //
+  // 2026-12-15 01:0x 自检（代码结构面 · 同一阈值散落）：门槛与乘区原先只在这一段是单源，
+  // 可**百分比**是各处手抄的——`zealNext` 自己就把两档减伤写成数字，HUD 两处、塔顶的账两处、
+  // 结算摘要一处、图鉴「拿 S」一行、过手之环的卡面也各写一遍。改一次乘区，这些句子一起说谎，
+  // 而闸门一个字都管不到。现在百分比也只从这里出：`zealCut(kills)`（code-test 有墓碑钉）。
+  const ZEAL_NEED = { plain: { mid: 25, full: 40 }, merit: { mid: 20, full: 33 } };
+  const ZEAL_MUL = { mid: 0.84, full: 0.64 };
+  // `merit` 省略时按当前存档有没有过手之环；传 true/false 可问「另一种情况是多少」（文案要用）
+  const zealNeed = (merit) => (((merit === undefined ? hasRing('merit') : !!merit) ? ZEAL_NEED.merit : ZEAL_NEED.plain));
+  const zealMulAt = (kills) => {
+    const n = zealNeed();
+    const k = Math.max(0, Math.floor(Number(kills) || 0));
+    return k >= n.full ? ZEAL_MUL.full : k >= n.mid ? ZEAL_MUL.mid : 1;
+  };
+  // 战意减伤的百分比读数（整数）：文案里那个「−N%」只许读这里，不许再手抄
+  const zealCut = (kills) => Math.round((1 - zealMulAt(kills)) * 100);
+  // 吃满那一档的百分比（HUD / 图鉴 / 结算摘要共用）
+  const zealFullCut = () => zealCut(zealNeed().full);
   function zealScale(m) {
     if (!m || !m.finalBoss || !s) return 1;
-    const k = s.flags.killCount || 0;
-    const n = zealNeed();
-    return k >= n.full ? 0.64 : k >= n.mid ? 0.84 : 1;
+    return zealMulAt(s.flags.killCount || 0);
   }
   // 下一档还差几只（HUD 用；没装过手之环时给 null，顶栏不显示这一格）
   function zealNext() {
     if (!s || !hasRing('merit')) return null;
     const k = s.flags.killCount || 0;
     const n = zealNeed();
-    if (k >= n.full) return { kills: k, need: 0, cut: 36 };
-    if (k >= n.mid) return { kills: k, need: n.full, cut: 16 };
-    return { kills: k, need: n.mid, cut: 0 };
+    const cutFull = zealCut(n.full);
+    const base = { kills: k, cutFull, mid: n.mid, full: n.full };
+    if (k >= n.full) return { ...base, need: 0, cut: cutFull };
+    if (k >= n.mid) return { ...base, need: n.full, cut: zealCut(k) };
+    return { ...base, need: n.mid, cut: 0 };
   }
 
   // 塔顶的账（纯读，一个数值都不改）：决战前把「这一场要挨多少」先算出来。
@@ -3169,7 +3185,7 @@
     nextLevelExp, margin, atkCutHere, predictReal, keyName, summary, accrueActive, ACTIVE_CAP, hasRelic, relicCount, ownedRelics, beginFloor, restoreFloor, npcStepAside, revealCore, heartState, heartTake, heartLeave, vow, pickEvent, eventPool, eventTier, eventCost, eventShortfall, resolveEvent, applyEffect, jumpTo, visitedMax, gateForth, sealPlan,
     borrowStat, clearBorrow,
     enterTower, canEnterTower, towerClear, towerExit, throughTowerDoor, marks, markBonus, towerById, nextFloorOf, prevFloorOf, devJump,
-    rings, hasRing, ringBlockScale, zealScale, zealNext, zealNeed, finalLedger, cleanEmber, fightDamage, fightPlan, tangleInfo, bossLine, settleChapter, ringChoices, pendingRing, pickRing,
+    rings, hasRing, ringBlockScale, zealScale, zealNext, zealNeed, zealCut, zealFullCut, ZEAL_NEED, ZEAL_MUL, finalLedger, cleanEmber, fightDamage, fightPlan, tangleInfo, bossLine, settleChapter, ringChoices, pendingRing, pickRing,
     // 存档清洗（2026-12-01）：旧世界存档（22 层 × 11×11）要能救回来、真坏档要拒收——
     // 这两条只有跑过才知道，所以把这个纯函数开给闸门用（它不改 s，只吃一个对象）。
     sanitizeSave,
