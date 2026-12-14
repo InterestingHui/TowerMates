@@ -1928,9 +1928,11 @@ function paintBoardScreen(ctx, w, h) {
 
   const tabsHtml = (_ov('boardTabs') && _ov('boardTabs').innerHTML) || '';
   const tabs = [];
-  const tre = /<button class="btab([^"]*)"[^>]*>([^<]*)<\/button>/g;
+  // data-f 也要抓：页签此前只画不点（2026-12-15 06:0x）——`boardOverlay` 不走烘焙底图，
+  // 画布没有 `.btab` 的可派发节点，热区得由这一帧自己登记（见循环里的 boardTab 热区）。
+  const tre = /<button class="btab([^"]*)"[^>]*data-f="([^"]*)"[^>]*>([^<]*)<\/button>/g;
   let tm;
-  while ((tm = tre.exec(tabsHtml)) && tabs.length < 8) tabs.push({ on: tm[1].indexOf('on') >= 0, t: tm[2] });
+  while ((tm = tre.exec(tabsHtml)) && tabs.length < 8) tabs.push({ on: tm[1].indexOf('on') >= 0, id: tm[2], t: tm[3] });
   if (tabs.length) {
     let x = bx + 14;
     for (const t of tabs) {
@@ -1942,23 +1944,44 @@ function paintBoardScreen(ctx, w, h) {
       ctx.textAlign = 'center';
       ctx.fillText(t.t, x + tw / 2, y + 4);
       ctx.textAlign = 'left';
+      // 指尖友好：热区比药丸外扩 2px（同页脚「复制」）
+      _ovHitboxes.push({ id: 'boardTab-' + t.id, boardTab: t.id, x: x - 2, y: y - 14, w: tw + 4, h: 26 });
       x += tw + 6;
     }
     y += 26;
   }
 
   const listHtml = (_ov('boardList') && _ov('boardList').innerHTML) || '';
+  // ── 榜的读法与交代（2026-12-15 06:0x 加练 社交）──
+  // H5 榜面板在表头上方有 `.bd-note`（今日之约 / 前十截断 / 旧世界记录…）、表头下 `.bd-legend`
+  // （「层是四塔合计…」）、`.bd-legend2`（榜上那几位勇者是谁）、空榜 `.bd-empty`（按档不同）——
+  // 全部由 `View.boardModel` 现算写进 `#boardList`。画布旧版只正则抓 `.bd-row` 六列
+  // ⇒ 微信玩家（主交付端）整张榜**没有一句读法**：「31层」不知道是四塔合计、今日档不知道自己
+  // 和别人守的是不是同一条、空档只剩画布里写死的一句「通关一次」。这里一律从同一份 DOM 读出来
+  // 画（措辞不在画布写第二份）；行也照 H5 整行可点念 `data-tip`。
+  const blockText = (cls) => {
+    const mm = listHtml.match(new RegExp('<div class="' + cls + '">([\\s\\S]*?)<\\/div>'));
+    if (!mm) return '';
+    return String(mm[1]).replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]*>/g, '')
+      .split('\n').map((s) => s.trim()).filter(Boolean).join('\n');
+  };
+  const noteTxt = blockText('bd-note');
+  const legendTxt = blockText('bd-legend');
+  const whoTxt = blockText('bd-legend bd-legend2');
+  const emptyTxt = blockText('bd-empty');
   const rows = [];
-  const rre = /<div class="bd-row([^"]*)"[^>]*>([\s\S]*?)<\/div>/g;
+  const rre = /<div class="bd-row([^"]*)"([^>]*)>([\s\S]*?)<\/div>/g;
   let rm;
   const pickField = (s2, cls) => {
     const mm = s2.match(new RegExp('<span class="' + cls + '[^"]*"[^>]*>([\\s\\S]*?)</span>'));
     return mm ? String(mm[1]).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim() : '';
   };
   while ((rm = rre.exec(listHtml)) && rows.length < 40) {
-    const inner = rm[2];
+    const inner = rm[3];
+    const tipM = String(rm[2] || '').match(/data-tip="([^"]*)"/);
     rows.push({
       mine: rm[1].indexOf('mine') >= 0,
+      tip: tipM ? tipM[1] : '',
       rank: pickField(inner, 'bd-rank'),
       name: pickField(inner, 'bd-name'),
       end: pickField(inner, 'bd-end'),
@@ -1966,17 +1989,6 @@ function paintBoardScreen(ctx, w, h) {
       steps: pickField(inner, 'bd-steps'),
       time: pickField(inner, 'bd-time'),
     });
-  }
-
-  const colX = (i) => [bx + 14, bx + 44, bx + bw - 214, bx + bw - 158, bx + bw - 104, bx + bw - 52][i];
-  if (rows.length) {
-    ctx.font = '10.5px sans-serif';
-    ctx.fillStyle = '#6b7180';
-    ['位', '勇者', '结局', '层', '步', '用时'].forEach((t, i) => ctx.fillText(t, colX(i), y));
-    y += 8;
-    ctx.fillStyle = 'rgba(255,255,255,0.07)';
-    ctx.fillRect(bx + 14, y, bw - 28, 1);
-    y += 15;
   }
 
   // 页脚「我的码」（2026-12-13 09:1x 加练 社交）：H5 榜面板底部有 `#myCode` + 「复制码」两颗，
@@ -1994,13 +2006,66 @@ function paintBoardScreen(ctx, w, h) {
   // 页脚预算（2026-12-13 10:1x）：无码时不再整块让给列表 —— 空态也要占一行，否则玩家不知道
   // 这屏有「码」这回事（待办 9149）。68 是「一行 10.5px 字 + 与关闭键的呼吸」实拍量出来的：
   // 320×480 那档再多吃 10px，好友榜带就会把第三行切成半行（首版 90 就是这么踩的）。
+  // 2026-12-15 06:0x：挪到排版之前——行数预算现在要同时扣「榜的读法」（note/图例/图例2）。
   const footH = hasCode ? 100 : 72;
 
+  const colX = (i) => [bx + 14, bx + 44, bx + bw - 214, bx + bw - 158, bx + bw - 104, bx + bw - 52][i];
+  // 和自己比 + 距第 N 名差 X 层（2026-12-15 03:0x）：先折行再把高度留给行数预算
+  // （旧 maxRows 没扣这行，是「满榜 10 行时恰好没撞上」——本轮加了读法后必须真扣）。
+  const selfTxt = textOf('boardSelf');
+  let selfLines = [];
+  if (selfTxt) {
+    ctx.font = '11px sans-serif';
+    // 折行用 `wrapBalanced`（同对白正文）：两行版里单用 `wrapText` 会把收尾的「层」孤零零
+    // 留在第二行（320 实拍），平衡一次把两行折匀。
+    selfLines = wrapBalanced(ctx, selfTxt, bw - 28, 2);
+  }
+  const selfH = selfLines.length ? selfLines.length * 15 + 3 : 0;
+
+  // 10.5px 说明文字（note / 图例 / 图例2）：每行 15px；`bar` 画 `.bd-note` 那根金色左边线。
+  const drawNote = (txt, color, maxLines, bar, gapAfter) => {
+    if (!txt) return;
+    ctx.font = '10.5px sans-serif';
+    ctx.fillStyle = color;
+    ctx.textAlign = 'left';
+    const lines = wrapText(ctx, txt, bw - 28, maxLines);
+    if (!lines.length) return;
+    if (bar) {
+      ctx.fillStyle = 'rgba(232,196,106,0.4)';
+      ctx.fillRect(bx + 9, y - 10, 2, lines.length * 15 - 3);
+      ctx.fillStyle = color;
+    }
+    for (const ln of lines) { ctx.fillText(ln, bx + 14, y); y += 15; }
+    y += gapAfter;
+  };
+
+  // 顺序照 H5：备注 → 表头 → 表头注解 → 第二段（谁在先来）→ 数据行
+  if (rows.length) drawNote(noteTxt, '#8a93a5', 8, true, 4);
+  if (rows.length) {
+    ctx.font = '10.5px sans-serif';
+    ctx.fillStyle = '#6b7180';
+    ['位', '勇者', '结局', '层', '步', '用时'].forEach((t, i) => ctx.fillText(t, colX(i), y));
+    y += 8;
+    ctx.fillStyle = 'rgba(255,255,255,0.07)';
+    ctx.fillRect(bx + 14, y, bw - 28, 1);
+    y += 15;
+  }
+  drawNote(legendTxt, '#767e90', 4, false, 2);
+  if (whoTxt) {
+    ctx.fillStyle = 'rgba(255,255,255,0.07)';
+    ctx.fillRect(bx + 14, y - 12, bw - 28, 1);
+    drawNote(whoTxt, '#767e90', 3, false, 2);
+  }
+
   const rowH = 26;
-  // 行数预算也要让出页脚那 40px：不让的话第 10 行会压到「我的码」那两行字上（320×480 满榜实测）
-  const maxRows = Math.max(0, Math.floor((bottom - footH - y) / rowH));
-  for (const r of rows.slice(0, maxRows)) {
-    if (r.mine) { ctx.fillStyle = 'rgba(232,196,106,0.08)'; ctx.fillRect(bx + 12, y - 14, bw - 24, rowH - 2); }
+  // 行数预算：扣页脚 + 自比行 + （本屏满榜要截时）尾行；行尾那句「还有 N 行」也要占位。
+  let maxRows = Math.max(0, Math.floor((bottom - footH - y - selfH) / rowH));
+  if (maxRows < rows.length) {
+    maxRows = Math.max(0, Math.floor((bottom - footH - y - selfH - 15) / rowH));
+  }
+  for (const [ri, r] of rows.slice(0, maxRows).entries()) {
+    const rowTop = y - 14;
+    if (r.mine) { ctx.fillStyle = 'rgba(232,196,106,0.08)'; ctx.fillRect(bx + 12, rowTop, bw - 24, rowH - 2); }
     ctx.font = '11px sans-serif';
     ctx.fillStyle = r.mine ? '#ffe6b8' : '#cfd6e2';
     ctx.fillText(r.rank, colX(0), y);
@@ -2015,31 +2080,40 @@ function paintBoardScreen(ctx, w, h) {
     ctx.fillStyle = '#8b93a5';
     ctx.fillText(r.steps, colX(4), y);
     ctx.fillText(r.time, colX(5), y);
+    // 整行可点念「这一行怎么读」（data-tip）：同 H5 tapTip，可点的单位是整行不是格子
+    if (r.tip) _ovHitboxes.push({ id: 'boardRow' + ri, tip: r.tip, x: bx + 10, y: rowTop, w: bw - 20, h: rowH - 2 });
     y += rowH;
   }
+  if (rows.length > maxRows) {
+    ctx.font = '10px sans-serif';
+    ctx.fillStyle = '#767e90';
+    ctx.fillText(`…还有 ${rows.length - maxRows} 行没画下`, bx + 14, y - 2);
+    y += 15;
+  }
   if (!rows.length) {
-    ctx.fillStyle = '#6b7180';
-    ctx.font = '12px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('榜上还没有你——通关一次，这里就有名字了', bx + bw / 2, y + 24);
-    ctx.textAlign = 'left';
-    y += 56;
+    // 空榜照 `.bd-empty` 那份文案（按档不同：今日档「今天还没走完一局」/ 锁誓约的档「要 ✦ N 解锁」…），
+    // 不再用画布里写死的那句「通关一次」替所有档说话。
+    if (emptyTxt) {
+      ctx.font = '11.5px sans-serif';
+      ctx.fillStyle = '#767e90';
+      ctx.textAlign = 'center';
+      const elLines = wrapBalanced(ctx, emptyTxt, bw - 40, 4);
+      let ey = y + 18;
+      for (const ln of elLines) { ctx.fillText(ln, bx + bw / 2, ey); ey += 18; }
+      ctx.textAlign = 'left';
+      y = ey + 6;
+    } else {
+      y += 20;
+    }
   }
 
   // 「和自己比」/「距第 N 名差 X 层」（2026-12-13 上屏 / 2026-12-15 03:0x 接上第二段）：
   // H5 把这句挂在榜下面那行小字（`#boardSelf`）；画布没有 DOM 流，读文本再自己排。
-  // 原先只画一行、超宽就截断——接上「距第 N 名差 X 层」后最长可到 ~40 字，单行截断会把
-  // 后半句（新加的那个靶子）切没；改成 `wrapText` 折行（最多 2 行，行高 15）。
   // 没有这句（第一局且榜上没自己）就整行不画——与 H5 的 `hidden` 同一个判据来源。
-  const selfTxt = textOf('boardSelf');
-  if (selfTxt) {
+  if (selfLines.length) {
     ctx.font = '11px sans-serif';
     ctx.fillStyle = '#e8c46a';
-    const stMax = bw - 28;
-    // 折行用 `wrapBalanced`（同对白正文）：两行版里单用 `wrapText` 会把收尾的「层」孤零零
-    // 留在第二行（320 实拍），平衡一次把两行折匀。
-    const slines = wrapBalanced(ctx, selfTxt, stMax, 2);
-    for (const ln of slines) {
+    for (const ln of selfLines) {
       ctx.fillText(ln, bx + 14, y + 2);
       y += 15;
     }
@@ -3108,6 +3182,19 @@ function routeGenericOverlay(x, y, cur) {
   }
   for (const hb of _ovHitboxes) {
     if (x < hb.x || x > hb.x + hb.w || y < hb.y || y > hb.y + hb.h) continue;
+    // 榜页签（2026-12-15 06:0x）：点页签 → main.js 那次 `boardFilter=…; openBoard()`，不在画布另判一次档位。
+    if (hb.boardTab) {
+      const tmT2 = (shim.window && shim.window.__tm) || g.__tm;
+      if (tmT2 && typeof tmT2.boardTab === 'function') { tmT2.boardTab(hb.boardTab); return true; }
+      return false;
+    }
+    // 榜行整行可点念「这一行怎么读」（2026-12-15 06:0x）：与 H5 tapTip 同一句文案（行上的
+    // data-tip 转述进画布热区），画布不另写一句；走 __tm.warn 那条已有提示条通道。
+    if (hb.tip) {
+      const tmW = (shim.window && shim.window.__tm) || g.__tm;
+      if (tmW && typeof tmW.warn === 'function') { tmW.warn(hb.tip, null, 'info'); return true; }
+      return false;
+    }
     // 借一把力（aid）的选项：热区是自己排的，按下直接调 main.js 的 pickAid（同玩家点 DOM 按钮一条路）
     if (hb.aidId) {
       const tmA = (shim.window && shim.window.__tm) || g.__tm;

@@ -6895,6 +6895,31 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
     '无码时页脚仍画一行、字取 `#myCode` 的占位（空态不空；措辞不在画布里写第二份）');
 }
 
+// ── 榜画布端的「读法」与交互（2026-12-15 06:0x 加练 社交）──
+// H5 榜面板有 note（今日之约／旧世界／被冲掉…）、表头图例、图例2（影子勇者是谁）、按档空态、
+// 页签切换、整行点 `data-tip` 念解读；画布端此前只正则抓 `.bd-row` 六列 + 写死一句空态。
+// 原则仍是「转述同一份 #boardList / #boardTabs DOM」，所以钉的是读源与路由，不是画布再写一份措辞。
+{
+  const e = stripComments(readSrc('wechat/wxgame/src/main-entry.js'));
+  const pb = (e.match(/function paintBoardScreen\(ctx, w, h\)[\s\S]*?\n\}/) || [''])[0];
+  ok(/blockText\('bd-note'\)/.test(pb) && /blockText\('bd-legend'\)/.test(pb)
+    && /blockText\('bd-legend bd-legend2'\)/.test(pb) && /blockText\('bd-empty'\)/.test(pb),
+    '画布榜读 `.bd-note` / `.bd-legend` / `.bd-legend2` / `.bd-empty` 四块（从 #boardList 同一份 DOM 转述，不在画布另写文案）');
+  ok(/data-tip="([^"]*)"/.test(pb) && /tip:\s*r\.tip/.test(pb),
+    '榜行带出 data-tip 并登记整行热区（可点的单位是整行，同 H5 tapTip）');
+  ok(pb.indexOf('榜上还没有你——通关一次') < 0,
+    '画布不再有写死的空态句（按档空态由 View.boardModel 的 empty 决定，画布只转述）');
+  const tabsRe = (e.match(/const tre = \/[^\n]*btab[^\n]*data-f[^\n]*/) || [''])[0];
+  ok(tabsRe.length > 0 && /boardTab: t\.id/.test(e),
+    '页签解析带 data-f 并登记 boardTab 热区（此前只画不点）');
+  const rt = (e.match(/function routeGenericOverlay\([\s\S]*?\n\}/) || [''])[0];
+  ok(/hb\.boardTab/.test(rt) && /typeof tmT2\.boardTab === 'function'/.test(rt) && /hb\.tip/.test(rt) && /__tm|tmW\.warn/.test(rt),
+    'routeGenericOverlay 接住 boardTab（切筛选重开榜）与 tip（走 warn 提示条通道）');
+  const m = stripComments(mainSrc);
+  ok(/boardTab:\s*\(f\)\s*=>\s*\{\s*boardFilter\s*=\s*String\(f \|\| 'all'\);\s*openBoard\(\);/.test(m),
+    'window.__tm.boardTab 出口在且走 openBoard 唯一一段「设 filter→重开榜」（画布不另存筛选状态）');
+}
+
 // ── 死亡页的「血线」（2026-12-02 12:2x，结 07:01 变体 1 诊断留的缺口）──
 // 死因只说最后一击，玩家据此只会去堆攻；「血从第 N 层起就不够」才指向这一层之前的走法。
 // 三处缺一不可：引擎记账（f 用进度号、同层留最薄）、View 造句（不许自己换刻度）、main 接上。

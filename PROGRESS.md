@@ -47,6 +47,7 @@
 ═══ 并行占用表（多会话必读 · 见手册【多会话并行协议】）═══
 | 会话 | 认领事项 | 时间 | 涉及文件 |
 |---|---|---|---|
+| 自动@06:00 | [已收·全力·单轮 ~30 分钟·**两端已发**（APK 1.1.19 `c821afaa9c` / 小游戏 **0.5.132** UPLOAD_OK + PREVIEW_OK）] 加练 **社交 焦点A**：**微信画布榜补读法与交互**——H5 `#boardList` 的 `.bd-note` / `.bd-legend` / `.bd-legend2` / 按档 `.bd-empty` 四块读法全转述到画布（`blockText` + `drawNote`，删旧写死空态）；行捕 `data-tip` 登记整行热区（点行 `__tm.warn` 念解读，同 H5 tapTip）；页签补 `data-f` 可点（`__tm.boardTab` 走 main.js 唯一 `openBoard()`）；行数预算先让自比行两行；`smoke-game` 新第 ⑰b 段「榜读法」两档全 OK、`code-test` 2058→**2064**（6 钉）、`check` ✓、`regress` 79 张 + 质量闸门全绿。**变体 3 收敛**：复核 3 条社交待办仍成立（无核销），新记 2 条低（mock 替身裁行 / ship 失败仍报完成）。**发布坑**：`version.json` note 累到 2039 字致 upload `20003` 空响应，截成 169 字后 UPLOAD_OK（今后 note 只留本版） | 06:3x | js/main.js、wechat/wxgame/{src/main-entry.js,bundle.js,src/_gen-ver.js,version.json}、wechat/ci/{smoke-game.js,preview-qr.png}、tools/code-test.js、index.html、version.json、publish/{index.html,version.json,js/main.js}、android/app/build.gradle、dist/towermates-1.1.19-c821afaa9c.apk、PROGRESS.md（**未碰** css/style.css、publish/css/style.css、tools/first-kill-profile.js、.workbuddy/memory/MEMORY.md、.workbuddy/applications.yaml ＝他会话未提交，静止、零交集） |
 | 自动@05:00 | [已收·全力·单轮 ~20 分钟·**两端已发**（APK 1.1.18 `03873ef944` / 小游戏 **0.5.131** UPLOAD_OK + PREVIEW_OK）] 加练 **美术 焦点C（动效与转场）**：①**换层黑幕盖住刚生出来的飘字**——H5 `render.js` 的 `fadeUntil` 幕布原在整帧最后落笔（`layer('fx', drawFx)` 之后），而楼梯一支是「先 addFloat 再 enterFloor → fade(320)」⇒ 上楼回血 +N❤ / 惜挡之环 +N💰 的 pop（225ms）与头 320ms 全被压掉；幕布挪到 fx 之前（只盖世界，fx/vignette 照旧在后）②**微信版重看提示翻页硬切** → 160ms 淡入（从 0.25 起）+ 顺方向 7px 滑入，只动正文不动页脚；顺手改掉过期注释「两行封顶」→「三行封顶」。`code-test` 2050→**2058**（新 8 钉），两刀变异各验红。变体 **2 校准**（阶段不变，边界扩到「帧内层与层之间的让位」，写回 §阶段）。`regress` 79 张 + 质量闸门全绿；390 重拍重看簿 4 页。| 05:2x | js/render.js、tools/code-test.js、wechat/wxgame/src/main-entry.js、wechat/wxgame/{version.json,bundle.js,src/_gen-ver.js}、wechat/ci/preview-qr.png、index.html、version.json、publish/{index.html,version.json,js/render.js}、android/app/build.gradle、dist/towermates-1.1.18-03873ef944.apk、PROGRESS.md（**未碰** css/style.css、publish/css/style.css（cmp 一致，未 add）、tools/first-kill-profile.js、.workbuddy/memory/MEMORY.md、.workbuddy/applications.yaml ＝他会话未提交，静止、零交集） |
 | 自动@04:00 | [已收·全力·单轮 ~27 分钟·**两端已发**（APK 1.1.17 `eda978be45` / 小游戏 **0.5.130** UPLOAD_OK + PREVIEW_OK）] 加练 **游戏性 焦点A（手感回归）**＝已优化（01:0x 战意 / 03:0x 榜下差距同一帧上屏、无新增等待；读数不变）+ 变体 1 诊断（新玩家视角四条，两条宏观结构：今日一塔挑矮塔不进榜仍待拍板）。主活：**首遇特性规则改「赢才结案」**——17:00 待办「输了下一局不再念」经复核不成立（新局 flags 全新）；真窗口是首遇那战中途刷新/被杀后台重进（`traitSeen_` 开打即落盘、结果没落盘）⇒ 新增 `traitWon_`（赢才写，在 `res.dead` return 之后）+ `View.traitFirstMeet`（没碰过或没打赢过）；顺修战斗面板战意百分比第 8 处手算（改读 `Engine.zealCut`）、删 `panelT0` 死变量；46 层锁芯卡「留下它，余烬加三」补数。`code-test` 2050（10 钉）、`trait-check` 22 项（新 ⑦ iframe）、`regress` 79 张 + 质量闸门全绿（修 `same` 夹具 `traitWon_solid`） | 04:2x | js/{main,view,data}.js、tools/{code-test.js,trait-check.html,shot.html}、index.html、version.json、publish/{index.html,version.json,js/{main,view,data}.js}、wechat/wxgame/{version.json,bundle.js,src/_gen-ver.js}、wechat/ci/preview-qr.png、android/app/build.gradle、dist/towermates-1.1.17-eda978be45.apk、PROGRESS.md（**未碰** css/style.css、publish/css/style.css、tools/first-kill-profile.js ＝他会话未提交，静止、零交集） |
 | 自动@03:00 | [已收·全力·单轮 ~32 分钟·**两端已发**（APK 1.1.16 `72661bff` / 小游戏 **0.5.129** UPLOAD_OK + PREVIEW_OK）] 加练 **社交**：**榜面板「距第 N 名差 X 层」**——原来 `#boardSelf` 只写「比上一局深/浅 N 层」（和自己比），知道名次却不知道离上一名多远。`View.boardModel` 新增 `gapLine` 纯函数（落后→`距第 N 名差 X 层`／同层→`与第 N 名同在第 X 层`／榜首→`目前排第一`／旧世界·无我·0 层→`''`），H5 `#boardSelf` 拼两段（selfCompare · gapLine），画布 `paintBoardScreen` 改 `wrapBalanced` 折两行（单用 wrapText 时 320 档把「层」孤零零挤到第二行）。闸门：`code-test` 2040（6 条 gapLine 钉 + 2 条 nameOf 钉）/ `check` ✓ / `probe-one board` 390 与 320 全 in / `smoke-game` 新第 ⑰ 段「榜下差距: OK」两档全绿。顺修 `Challenge.nameOf()` 按码点截 8 字（emoji 代理对不再被劈开，浏览器端 encodeURIComponent 不再抛 URIError）；顺核销 2 条过期待办（画布「更多货」1850fc78 / 18 层入场文案 6358bb39——`git log -S` 取证 + 实测 46 层 tips 两两不同）。`regress` 未跑（只动榜一行 + 纯函数，`probe-one board` 代证） | 03:2x | js/{view,main,challenge}.js、index.html、wechat/wxgame/{src/main-entry.js,src/_gen-ver.js,bundle.js,version.json}、wechat/ci/{smoke-game.js,preview-qr.png}、tools/{code-test.js,shot.html,wxgame-shot.html,_item-luma-probe.html}、version.json、publish/{index.html,version.json,js/{challenge,main,view,render}.js}、android/app/build.gradle、PROGRESS.md（**未碰** css/style.css、publish/css/style.css、tools/first-kill-profile.js、.workbuddy/memory/MEMORY.md、.workbuddy/applications.yaml ＝他会话未提交，静止、零交集；`publish/assets/cg/intro1.miora` 未跟踪未 add） |
@@ -392,6 +393,17 @@
 > 日志固定加 `｜迁移：<层> <进展>`；收尾按方案第 6 节 12 条自检。
 
 ## 一、待办清单
+
+### 12-15 06:0x 自动轮（全力 · 加练 社交：画布榜补读法与交互）新增 2 条
+
+- [ ] **低 · 小游戏量具的开放数据替身按固定 600×600 坐标画，320 档假好友行被裁**（2026-12-15 06:0x · 低 · 量具）
+  ｜复现：`node tools/wxgame-shot.js --stage=board --w=320 --h=568`（加了表头图例/图例2/note 后带子变矮，mock 子域画布仍画在 600 坐标上，假好友行被裁掉）。
+  ｜影响：量具（真 `wechat/wxgame/openDataContext/index.js` 的 `draw(canvas, rows, {w,h})` 按实际尺寸排；只是 `tools/wxgame-shot/mock.js` 替身不跟）。
+  ｜改法：mock 的 `getOpenDataContext` 替身也读 `sharedCanvas.width/height` 缩放。
+- [ ] **低 · `tools/wxgame-ship.js` 两次上传都失败仍打印「完成」并退出 0**（2026-12-15 06:0x · 低 · 量具）
+  ｜复现：`wechat/ci/upload-game.js` 连续两次 `UPLOAD_FAIL` 时 ship 仍跑出预览码并打印 `[ship] 完成 · 版本 x.y.z`（退出码 0）。
+  ｜影响：发布流水线会把「没上去的版本」报成已发；本轮真踩（版本说明过长导致 20003 空响应），靠人看日志才发现。
+  ｜改法：`up.ok || retry.ok` 都假时 `process.exit(1)`（或不打「完成」）；顺手把 `preview-qr` 跳过。
 
 ### 12-15 05:0x 自动轮（全力 · 加练 美术 焦点C：换层黑幕让位给 FX + 画布翻页过渡）新增 1 条
 
@@ -12170,6 +12182,22 @@ P0/P1：`ui-test` 三条假红是本轮唯一的阻断级，已修完才提交�
 - 候选：红药水亮底 1.11:1（低·本轮新）/ 986 三组死 CSS（低·缺条件：等 css 提交）/ `Challenge.nameOf()` 按 UTF-16
   截 8 字会劈代理对（低·P2 攒深度轮）/ `c` 魂晶孤儿砖（低·需拍板）/ 集中挡假选择（中·需拍板）/ 血条 `peakHp` 与基石三成（待拍板）。
 - 本轮注释改动**不重打包**（行为零变化）：`js/render.js` 下一次实质改动会连同它一起进 APK 与小游戏包。
+
+## 12-15 06:0x 自动轮（**全力** · 单轮 ~30 分钟 · **两端已发** APK 1.1.19 `c821afaa9c` / 小游戏 **0.5.132** · commit 见下）
+
+- 判定：`PROGRESS.md` 05:15（45 分钟）、`js/render.js` 05:1x；他人未提交＝`css/style.css`(17:42) / `publish/css/style.css`(04:19，`cmp` 逐字节一致) / `tools/first-kill-profile.js`(16:41) / `.workbuddy/*`，静止且与本轮零交集 ⇒ 全力；ahead 0。
+- 轮次性质：**加练 社交 焦点A**（四向 美术→社交）+ **变体 3 收敛**（距 12-15 02:0x 最久）。
+- **主活：微信小游戏画布端榜面板补「读法」与交互**（H5 有、画布全缺——微信是主交付端）。H5 榜面板 `#boardList` 里有 `.bd-note`（今日之约 / 前十截断 / 旧世界记录 / 被冲掉…）、表头下 `.bd-legend` 图例（「层是四塔合计…」）、`.bd-legend2`（榜上那几位勇者是谁）、按档 `.bd-empty`（今日档「今天还没走完一局」/ 锁誓约档「要 ✦ N 解锁」/ 一局没打…）——全部由 `View.boardModel` 现算。画布 `paintBoardScreen` 此前只正则抓 `.bd-row` 六列 + 写死一句空态，页签只画不点，行没有可点解读 ⇒ 微信玩家整张榜没有一句读法、空档只剩假话，还点不动。改法（仍守「转述同一份 DOM，不在画布写第二份措辞」）：
+  - 新 `blockText(cls)` 从 `listHtml` 抽四块纯文本（剥标签、`<br>` 换行）+ 新 `drawNote(txt,color,maxLines,bar,gapAfter)` 画在表头上 / 表头下 / 空榜居中（空榜用 `wrapBalanced` 折行），删掉旧硬编码「榜上还没有你——通关一次…」；
+  - 行解析改捕 `rm[2]` 的 `data-tip` 并在行循环里登记整行热区 `boardRow<i>`（`tip: r.tip`，整行宽 `bw-20`）；`routeGenericOverlay` 新增两路：`hb.tip` → `__tm.warn(hb.tip, null, 'info')`（走既有提示条通道，与 H5 `tapTip` 同一句文案；冒烟里要补 `__TM_PAINT__()` 才能读到合成层画的条）；
+  - 页签解析补 `data-f` 并登记 `boardTab-<id>` 热区；`routeGenericOverlay` 的 `hb.boardTab` → `js/main.js` 新出口 `__tm.boardTab(f)`（内部 `boardFilter = String(f||'all'); openBoard()` 唯一一段逻辑，画布不另存筛选状态）；
+  - 行数预算先算自比行 `selfLines/selfH`（`wrapBalanced` 两行）再扣 `footH`，放不下时让出 15px 并画「…还有 N 行没画下」，满榜不压关闭键/页脚。
+  - 闸门：`smoke-game` 新第 ⑰b 段 `boardReadCheck()`（造有真成绩 + 朋友 + 最近/上一局的存档 → 开榜验画布画出「四塔合计」「比你先来的人」→ 点 `boardTab-daily` 验 `.bd-empty` 与按档空态文案 → 点回 all → 点第一条 `boardRow`（补 `__TM_PAINT__()` 后）`__TM_WARN__()` 验提示条含该行解读）；两档 390 与 320×568 14 段全 OK。`code-test` 2058→**2064**（新 6 钉：读四块 / 行 tip + 无写死空态 / 页签 data-f / 两路路由 / `__tm.boardTab` 出口；调了 3 次锚点：`tip: r.tip` 在 paint、路由里是 `typeof tmT2.boardTab === 'function'`）。`check` ✓ / 全量 `regress` 79 张 + 质量闸门全绿。实拍 `wxgame-shot --stage=board` 390 与 320×568 两档：图例/图例2/按档空态落位，320 自比行两行均衡。
+- **变体 3 收敛**：复核 3 条社交相关旧待办——榜行「39层」不带合计（仍成立：改字要先量窄列宽；本轮两端的常驻图例已作了旁答）、画布重看簿金点无交代（仍成立）、今日一塔挑矮塔不进榜（待拍板）；本轮**无核销**，新记 2 条低待办（量具替身 / ship 上传判定）。
+- 打磨（维度：界面 → 可点区可辨 + 空态交代）：发现 3 处 / 修 3 处 / 留待办 2 处 —— ①画布榜无 note/图例/图例2（P1）②按档空态缺失且写死假句（P1）③页签画而不点、行不可点解读（P1）；留：mock 开放数据替身 600 坐标（低·量具）/ `wxgame-ship` 上传失败仍报「完成」（低·量具）。
+- **发布**：`sync-publish` build `c821afaa9c` → APK **1.1.19**（versionCode 21→22，15,739,332 字节，`apk-sync-check` 量 apk 本体 ✓ 同源）→ 小游戏 **0.5.132**（冒烟 14 段含「榜读法: OK」，UPLOAD_OK + PREVIEW_OK）。**坑**：首传连续失败 `[error] 20003 SyntaxError: Unexpected end of JSON input`（响应体空）——根因是 `version.json` 的 `note` 每版 prepend 前注滚到 2039 字（微信 desc 超限把响应打成空）；把 note 收成「本版 + 一句前注」（169 字）后同包立刻 UPLOAD_OK。今后 note 只留本版说明，历史看 git/PROGRESS。
+- 自审八项：①回归＝`code-test 2064` ✓ / `check` ✓ / `smoke-game` 390 与 320 两档 14 段全 OK / 全量 `regress` 79 张 + 质量闸门全绿 / 实拍两档 ②边界＝空榜（无 `.bd-empty` 留白、有则折行居中）/ 无 `data-tip` 行不登记热区 / 无页签则不画页签行 / 行 > 预算画截断句 / 无码页脚仍让 `footH` / 自比行 0 行 ③逻辑六问＝无定时器监听；`boardTab` 经 `openBoard()` 重填 DOM 后由下一帧画（无共享状态被改）；热区每帧重建不叠加；`warn` 只吃字符串 ④残留＝`/tmp` 备份不入库；regress/ship 的 server 与 chrome 随脚本结束，复查进程归零 ⑤代码质量＝四块文案与行 tip 均转述 `#boardList`，无第二份措辞；筛选判据只在 `main.js` 一处；`blockText` 一处 ⑥上轮改动复核＝05:0x 幕布层序/翻页淡入本轮 `code-test`/`regress` 仍绿 ⑦文案与代码一致＝画布读法/空态就是 `View.boardModel` 原文；`version.json` note 截短后只写当前版事实 ⑧引导四问＝不新增玩法/角色；读法/空态是已有信息（H5 一直有）搬到微信端，不计新引导。
+- 下轮：加练 **叙事**（四向 社交→叙事）；变体最久＝**1 诊断**（12-15 04:0x）/ 6 节奏（12-14 13:0x）/ 2 校准（12-15 05:0x）；候选＝首遇规则行短命（低）/ 余烬缺解释（低）/ 幕布层序无帧证据（低）/ mock 替身裁行（低·新）/ ship 失败报完成（低·新）/ 986 死 CSS（等 css）/ 攻防重立·社交两刻度·慈悲底数·集中挡·peakHp·层卡报数（均待拍板）。
 
 ## 12-15 05:0x 自动轮（**全力** · 单轮 ~15 分钟 · **两端已发** APK 1.1.18 `03873ef944` / 小游戏 **0.5.131** · commit 见下）
 

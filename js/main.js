@@ -8639,6 +8639,10 @@
     // 这里只暴露出口，不新增判据：取哪一局（myCodeRun）、怎么编（encodeChallenge，含落款 Meta.name）
     // 都是「开榜写码」那段用的同一份代码；小游戏那边只许调这一处，不许自己再拼一遍码。
     myCode: () => { const run = myCodeRun(); return run ? encodeChallenge(run) : ''; },
+    // 榜页签（2026-12-15 06:0x 加练 社交）：画布端页签是自绘热区，没有可派发的 DOM 按钮
+    // （shim 的 btab 是空壳，真监听在 openBoard 里那次 innerHTML 后绑的节点上）。只转调这里——
+    // `boardFilter` 与「点页签 → 重开榜」仍只有 openBoard 里那一段，不在画布再存一份筛选状态。
+    boardTab: (f) => { boardFilter = String(f || 'all'); openBoard(); },
     testRelicShowcase: () => { const st = Engine.state(); if (st) relicShowcase(st.x, st.y); },
     openEcho, chooseRing, closeEcho, resumePendingRing, setChapterColor, refreshCfg,
     // 提示系统：自动化可验证「加粗渲染 + 角色提示对白」

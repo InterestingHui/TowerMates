@@ -285,6 +285,79 @@ function boardSelfCheck() {
   return bad;
 }
 
+// ---------- ⑰b 榜的读法 + 页签 + 行解读（2026-12-15 06:0x 加练 社交）----------
+// H5 榜有 `.bd-note` / `.bd-legend` / `.bd-legend2` / `.bd-empty`、六个可点页签、整行点开念解读；
+// 画布旧版只画六列 ⇒ 微信里（主交付端）「31层」没人解释、页签画着点不动、空档只有一句写死的
+// 话。判据走玩家那条路：开榜 → 画布读到的字 → 点「今日」页签 → 空态文案 → 点回「全部」→ 点一行 →
+// 提示条收到这行的解读。
+function boardReadCheck() {
+  const bad = [];
+  const tm = globalThis.window && globalThis.window.__tm;
+  if (!tm || typeof tm.openBoard !== 'function') return ['__tm.openBoard 没导出'];
+  const D0 = doc();
+  const wNow = globalThis.window.Challenge.WORLD;
+  const mk = (name, floor, extra) => Object.assign({ name, floor, level: 18, steps: 500, time: 400, ending: 'plain', fs: 46, w: wNow }, extra || {});
+  const KEYS = ['tm_towermates_board', 'tm_towermates_rivals', 'tm_towermates_lastrun', 'tm_towermates_prevrun'];
+  const drawnAll = () => SHIELD.__texts.map((s) => String(s)).join('');
+  const ovs = () => (globalThis.__TM_HITBOXES__().ov || []);
+  const wipe = () => {
+    KEYS.forEach((k) => SHIELD.__mem.delete(k));
+    const ov = D0.getElementById('boardOverlay');
+    if (ov && ov.classList) ov.classList.remove('show');
+  };
+  // 1) 有影子的榜：图例 / 图例2 必须上屏（文案源是 `#boardList` 里的 `.bd-legend*`，画布只转述）
+  SHIELD.__mem.set('tm_towermates_board', JSON.stringify([mk('你', 15, { steps: 800, time: 600 })]));
+  SHIELD.__mem.set('tm_towermates_rivals', JSON.stringify([mk('甲', 40), mk('乙', 20)]));
+  SHIELD.__mem.set('tm_towermates_lastrun', JSON.stringify(mk('你', 20)));
+  SHIELD.__mem.set('tm_towermates_prevrun', JSON.stringify(mk('你', 14)));
+  SHIELD.__texts.length = 0;
+  tm.openBoard();
+  tap(4, 4);
+  const d1 = drawnAll();
+  if (d1.indexOf('四塔合计') < 0) bad.push('榜的画布没画图例（H5 有「层是四塔合计…」，微信看不到）');
+  if (d1.indexOf('比你先来的人') < 0) bad.push('榜的画布没画图例2（影子是谁 / 东西在哪）');
+  // 2) 页签：画着就点得动。点「今日」→ 这几条成绩没有 daily，该档为空 ⇒ 画布得画按档空态
+  const tabDaily = ovs().find((b) => b.id === 'boardTab-daily');
+  if (!tabDaily) bad.push('榜页签没有热区（画着点不动）');
+  if (tabDaily) {
+    SHIELD.__texts.length = 0;
+    tap(tabDaily.x + tabDaily.w / 2, tabDaily.y + tabDaily.h / 2);
+    tap(4, 4);
+    const listHtml = String((D0.getElementById('boardList') || {}).innerHTML || '');
+    const mm = listHtml.match(/<div class="bd-empty">([\s\S]*?)<\/div>/);
+    if (!mm) bad.push('点了「今日」页签，榜没切到这一档的空态（页签点击没传回 openBoard）');
+    else {
+      const emptyTxt = String(mm[1]).replace(/<[^>]*>/g, '').trim();
+      const d2 = drawnAll();
+      if (emptyTxt && d2.indexOf(emptyTxt.slice(0, 6)) < 0) {
+        bad.push('今日空档没画按档空态（应画「' + emptyTxt.slice(0, 14) + '…」）');
+      }
+    }
+    // 3) 点回「全部」→ 行解读：整行可点，提示条收到这行的 data-tip
+    const tabAll = ovs().find((b) => b.id === 'boardTab-all');
+    if (!tabAll) bad.push('「全部」页签没有热区');
+    else {
+      tap(tabAll.x + tabAll.w / 2, tabAll.y + tabAll.h / 2);
+      tap(4, 4);
+      const rowHb = ovs().find((b) => /^boardRow\d+$/.test(b.id));
+      if (!rowHb) bad.push('榜行没有可点热区（图例写着「点一行看解读」）');
+      else {
+        const rowDom = String((D0.getElementById('boardList') || {}).innerHTML || '');
+        const tipM = rowDom.match(/data-tip="([^"]+)"/);
+        tap(rowHb.x + rowHb.w / 2, rowHb.y + rowHb.h / 2);
+        globalThis.__TM_PAINT__();   // 提示条是每帧合成层画的（同 warnCheck）
+        const w = globalThis.__TM_WARN__ ? globalThis.__TM_WARN__() : null;
+        if (!w || !w.on) bad.push('点榜行没有弹出解读（提示条没出来）');
+        else if (tipM && w.lines.join('').indexOf('四塔合计') < 0) {
+          bad.push('点榜行弹的不是这一行的解读（' + w.lines.join('/').slice(0, 30) + '）');
+        }
+      }
+    }
+  }
+  wipe();
+  return bad;
+}
+
 // ---------- ⑨ 货架（2026-12-13 14:0x P0 收口）----------
 // 12-13 04:1x 把货架行从 innerHTML 字符串改成真节点后，画布端的正则读到的是空串 ⇒
 // 微信里每台秤只剩标题、让价和「这一层没有货」，连买都点不动（买货热区取不到 data-id）。
@@ -673,12 +746,14 @@ setTimeout(() => {
         const stackBad = stackCheck();
         const shareBad = shareCheck();
         const boardBad = boardSelfCheck();
+        const readBad = boardReadCheck();
         console.log('选塔页:', towerOk ? 'OK' : 'FAIL',
           '| 立誓页:', vowOk ? 'OK' : 'FAIL',
           '| 开局:', s ? 'OK floor=' + s.floor : 'FAIL',
           '| 货架:', shopBad.length ? 'FAIL ' + shopBad.join('；') : 'OK',
           '| 转发:', shareBad.length ? 'FAIL ' + shareBad.join('；') : 'OK',
           '| 榜下差距:', boardBad.length ? 'FAIL ' + boardBad.join('；') : 'OK',
+          '| 榜读法:', readBad.length ? 'FAIL ' + readBad.join('；') : 'OK',
           '| 徽记:', pipBad.length ? 'FAIL ' + pipBad.join('；') : 'OK',
           '| 提示条:', warnBad.length ? 'FAIL ' + warnBad.join('；') : 'OK',
           '| 日志:', logBad.length ? 'FAIL ' + logBad.join('；') : 'OK',
@@ -686,7 +761,7 @@ setTimeout(() => {
           '| 成就卡:', toastBad.length ? 'FAIL ' + toastBad.join('；') : 'OK',
           '| 教学横幅:', guideBad.length ? 'FAIL ' + guideBad.join('；') : 'OK',
           '| 同屏挤压:', stackBad.length ? 'FAIL ' + stackBad.join('；') : 'OK');
-        process.exit(towerOk && vowOk && s && !shopBad.length && !shareBad.length && !boardBad.length && !pipBad.length && !warnBad.length && !logBad.length && !stuckBad.length && !toastBad.length && !guideBad.length && !stackBad.length ? 0 : 1);
+        process.exit(towerOk && vowOk && s && !shopBad.length && !shareBad.length && !boardBad.length && !readBad.length && !pipBad.length && !warnBad.length && !logBad.length && !stuckBad.length && !toastBad.length && !guideBad.length && !stackBad.length ? 0 : 1);
       }, 600);
     }, 500);
   }, 600);
