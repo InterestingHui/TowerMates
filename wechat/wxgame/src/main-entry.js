@@ -2914,7 +2914,14 @@ const HB_LINE_H = 16;
 // 320 宽仍 6 页（前四行本来就是 2 行），格挡那条仍在第 1 页 ⇒ 值。
 const HB_MAX_LINES = 3;
 const HB_FOOT_H = 30;
+// 翻页过渡（2026-12-15 05:0x · 加练 美术 焦点C）：原来点「下一页」整块正文一帧硬切，只剩页码变；
+// 补 160ms 淡入 + 顺方向几像素滑入（与 H5 浮层 fadeIn 0.18s 同一档，不给拖沓）。淡入从 0.25 起，
+// 第一帧就有字——不会点完先闪一帧空白。
+const HB_PAGE_MS = 160;
+const HB_PAGE_SLIDE = 7;
 let _hbPage = 0;
+let _hbPageAt = 0;     // 上次翻页的时刻（0／远古值 ⇒ 不做过渡，首开直接整页到位）
+let _hbPageBy = 0;     // 翻页方向：+1 下一页（自右滑入）/ −1 上一页（自左滑入）
 let _hbSig = '';
 // 这一帧的行/页脚热区。**不能塞 `_ovHitboxes`**：那个数组在 `paintOverlays` 结尾被清空
 // （烘焙屏每帧清一次），点击路由读到它永远是空的——货架那次的「点买静默」就是这条。
@@ -2928,13 +2935,13 @@ function paintHintBookSelf(ctx, w, h, b) {
   const rows = parseHintRows(listEl && (listEl._innerHTML || listEl.innerHTML));
   // 换了一批台词（换局/新碰到的怪）就回到第一页：否则停在「第 2 页」而内容只剩一页
   const sig = rows.length + '|' + ((rows.find((r) => r.t) || {}).t || '');
-  if (sig !== _hbSig) { _hbSig = sig; _hbPage = 0; }
+  if (sig !== _hbSig) { _hbSig = sig; _hbPage = 0; _hbPageAt = 0; _hbPageBy = 0; }
   const box = (b.rects || []).find((r) => r.id === 'hbList')
     || { x: 12, y: Math.round(h * 0.25), w: w - 24, h: Math.round(h * 0.5) };
   const innerX = box.x + 6;
   const innerW = box.w - 12;
 
-  // 一、量：组标题固定高；每条按 12px 折行，两行封顶（`wrapText` 到上限补「…」，不静默吞字）
+  // 一、量：组标题固定高；每条按 12px 折行，三行封顶（`HB_MAX_LINES`；`wrapText` 到上限补「…」，不静默吞字）
   const items = [];
   let total = 0;
   for (const r of rows) {
@@ -2973,11 +2980,16 @@ function paintHintBookSelf(ctx, w, h, b) {
   if (_hbPage > pages.length - 1) _hbPage = pages.length - 1;
   if (_hbPage < 0) _hbPage = 0;
 
-  // 三、画这一页
+  // 三、画这一页（翻页那 160ms：正文淡入 + 顺方向滑入；页脚不参与，免得按钮跟着抖）
+  const hbPa = _hbPageAt ? Math.max(0, Math.min(1, (Date.now() - _hbPageAt) / HB_PAGE_MS)) : 1;
+  const hbPe = 1 - Math.pow(1 - hbPa, 2);
+  const hbPdx = (1 - hbPe) * _hbPageBy * HB_PAGE_SLIDE;
   ctx.save();
   ctx.beginPath();
   ctx.rect(box.x, box.y, box.w, box.h);
   ctx.clip();
+  ctx.globalAlpha = 0.25 + 0.75 * hbPe;
+  if (hbPdx) ctx.translate(hbPdx, 0);
   let y = bodyTop;
   for (const it of pages[_hbPage]) {
     if (it.g != null) {
@@ -3038,7 +3050,12 @@ function paintHintBookSelf(ctx, w, h, b) {
 function routeHintBook(x, y) {
   for (const r of _hbRows) {
     if (x < r.x || x > r.x + r.w || y < r.y || y > r.y + r.h) continue;
-    if (r.kind === 'page') { _hbPage += r.d; return true; }
+    if (r.kind === 'page') {
+      const was = _hbPage;
+      _hbPage += r.d;
+      if (_hbPage !== was) { _hbPageAt = Date.now(); _hbPageBy = r.d; }
+      return true;
+    }
     const listEl = _ov('hbList');
     const el = listEl && listEl._dynChildren ? listEl._dynChildren.get(r.key) : null;
     if (!el) return false;                       // 派发不通就交给下面的 routeBaked（至少「关闭」还能点）

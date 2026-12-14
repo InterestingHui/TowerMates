@@ -4329,6 +4329,19 @@ ok(mainSrc.indexOf("searchParams.set('rival'") < 0, 'main.js 不许自己拼链�
   ok(!!hm && Number(hm[1]) >= 3, `重看簿行数上限 ≥3（实得 ${hm ? hm[1] : '没有这个常量'}）`);
   ok(/innerW - 20, HB_MAX_LINES\)/.test(me) && !/innerW - 20, 2\)/.test(me),
     '自绘折行用的是那个常量（写回字面 2 ＝两条规则的结尾又被截掉）');
+  // 2026-12-15 05:0x（加练 美术 焦点C）：翻页原来是整块正文一帧硬切（只剩页码变）。
+  // 补 160ms 淡入 + 顺方向滑入：路由翻页时记时刻与方向、自绘那一页按时刻算缓动、换一批台词时归零。
+  ok(/const HB_PAGE_MS = (\d+);/.test(me) && Number((me.match(/const HB_PAGE_MS = (\d+);/) || [0, 999])[1]) <= 300,
+    '重看簿翻页过渡时长有一处常量且 ≤300ms（过场不许拖沓）');
+  ok(/const was = _hbPage;\s*\n\s*_hbPage \+= r\.d;\s*\n\s*if \(_hbPage !== was\) \{ _hbPageAt = Date\.now\(\); _hbPageBy = r\.d; \}/.test(me),
+    '翻页路由记下翻页时刻与方向（只翻得动时记，翻到头不空放过渡）');
+  ok(/_hbPageAt \? Math\.max\(0, Math\.min\(1, \(Date\.now\(\) - _hbPageAt\) \/ HB_PAGE_MS\)\) : 1/.test(me)
+    && /ctx\.globalAlpha = 0\.25 \+ 0\.75 \* hbPe/.test(me) && /ctx\.translate\(hbPdx, 0\)/.test(me),
+    '自绘把翻页过渡用在该页正文上（淡入从 0.25 起，第一帧就有字）');
+  ok(/_hbPage = 0; _hbPageAt = 0; _hbPageBy = 0;/.test(me),
+    '换了一批台词（sig 变）时把翻页状态一起归零（否则停在半透明的旧过渡上）');
+  ok(!/每条按 12px 折行，两行封顶/.test(me),
+    '注释与常量一致：每条是「三行封顶」（HB_MAX_LINES＝3，写「两行」是上一版的抄件）');
 }
 
 // 商店让价那一簇（「名 旧 → 新」）不许被折行拆开（2026-12-13 04:1x 焦点B 实拍）：
@@ -5932,6 +5945,15 @@ ok(/busyState: \(\) => \(\{ battle: battleBusy/.test(mainSrc),
     'fade(ms) 把时长存进 fadeDur');
   ok(/const p = \(fadeUntil - now\) \/ fadeDur;/.test(rnd),
     '淡入斜坡用 fadeDur，不写死 280（同一数值不许两处定义）');
+  // 2026-12-15 05:0x（加练 美术 焦点C）：换层幕布原来在整帧最后落笔（fx 之后），
+  // 而楼梯那一支是「先 addFloat 再 enterFloor → fade(320)」⇒ 上楼回血 / 惜挡之环这两个新飘字
+  // 的 pop 与头 320ms 全被黑幕压掉。幕布必须画在 fx 层之前；且全文件只许有这一处幕布。
+  ok((rnd.match(/if \(now < fadeUntil\)/g) || []).length === 1,
+    '换层淡入的幕布只有一处（两处＝有第二份绘制顺序）');
+  ok(rnd.indexOf('if (now < fadeUntil)') > 0 && rnd.indexOf('if (now < fadeUntil)') < rnd.indexOf("layer('fx', drawFx)"),
+    '幕布画在 fx 层（飘字 / 升级卡）之前——否则「刚才发生了什么」被黑幕吃掉');
+  ok(rnd.indexOf("layer('fx', drawFx)") < rnd.indexOf('if (relicBeam)'),
+    'fx 层仍在高光星芒之前（遗物 / Boss 星芒盖在飘字上，别把两处顺序改串）');
 
   ok(/\{ newMark: r\.first \}/.test(mainSrc),
     '塔门结算把「这枚齿第一次拔」传给塔群面板');

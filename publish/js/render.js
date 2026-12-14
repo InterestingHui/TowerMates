@@ -4593,6 +4593,21 @@
       layer('torches', drawTorches);
       layer('beam', drawBeam);
       layer('badges', () => drawBadges(state));
+    }
+
+    // 换层淡入：斜坡必须用调用方给的时长（写死 280 会让 fade(420) 前 140ms 纯黑）
+    // 2026-12-15 05:0x（加练 美术 焦点C）：幕布挪到 fx 层**之前**——它原来在整帧最后落笔，
+    // 而「上楼回血 +N❤」「惜挡之环 +N💰」这两个飘字是在 `enterFloor` 调 `fade(320)` **之前**生成的
+    // （main.js 楼梯那一支：先 addFloat 再 enterFloor），于是它们的整个弹跳 pop（前 25% 寿命＝225ms）
+    // 连同头 320ms 透明度全被黑幕压掉，900ms 的演出只剩后 580ms 平平静静地飘完。
+    // 幕布该盖的是世界（棋盘 / 实体 / 光照），「刚才发生了什么」的反馈画在幕布之上。
+    if (now < fadeUntil) {
+      const p = (fadeUntil - now) / fadeDur;
+      ctx.fillStyle = `rgba(5,7,12,${Math.min(1, p)})`;
+      ctx.fillRect(-TILE, -TILE, TILE * (COLS + 2), TILE * (ROWS + 2));
+    }
+
+    if (deco) {
       layer('fx', drawFx);
       layer('vignette', () => drawVignette(state));
     }
@@ -4670,12 +4685,7 @@
       }
     }
 
-    // 换层淡入：斜坡必须用调用方给的时长（写死 280 会让 fade(420) 前 140ms 纯黑）
-    if (now < fadeUntil) {
-      const p = (fadeUntil - now) / fadeDur;
-      ctx.fillStyle = `rgba(5,7,12,${Math.min(1, p)})`;
-      ctx.fillRect(-TILE, -TILE, TILE * (COLS + 2), TILE * (ROWS + 2));
-    }
+    // （换层淡入的幕布已挪到 fx 层之前，见上面 draw() 里的同名注释）
 
     ctx.restore();
   }

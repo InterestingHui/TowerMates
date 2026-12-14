@@ -47,6 +47,7 @@
 ═══ 并行占用表（多会话必读 · 见手册【多会话并行协议】）═══
 | 会话 | 认领事项 | 时间 | 涉及文件 |
 |---|---|---|---|
+| 自动@05:00 | [已收·全力·单轮 ~20 分钟·**两端已发**（APK 1.1.18 `03873ef944` / 小游戏 **0.5.131** UPLOAD_OK + PREVIEW_OK）] 加练 **美术 焦点C（动效与转场）**：①**换层黑幕盖住刚生出来的飘字**——H5 `render.js` 的 `fadeUntil` 幕布原在整帧最后落笔（`layer('fx', drawFx)` 之后），而楼梯一支是「先 addFloat 再 enterFloor → fade(320)」⇒ 上楼回血 +N❤ / 惜挡之环 +N💰 的 pop（225ms）与头 320ms 全被压掉；幕布挪到 fx 之前（只盖世界，fx/vignette 照旧在后）②**微信版重看提示翻页硬切** → 160ms 淡入（从 0.25 起）+ 顺方向 7px 滑入，只动正文不动页脚；顺手改掉过期注释「两行封顶」→「三行封顶」。`code-test` 2050→**2058**（新 8 钉），两刀变异各验红。变体 **2 校准**（阶段不变，边界扩到「帧内层与层之间的让位」，写回 §阶段）。`regress` 79 张 + 质量闸门全绿；390 重拍重看簿 4 页。| 05:2x | js/render.js、tools/code-test.js、wechat/wxgame/src/main-entry.js、wechat/wxgame/{version.json,bundle.js,src/_gen-ver.js}、wechat/ci/preview-qr.png、index.html、version.json、publish/{index.html,version.json,js/render.js}、android/app/build.gradle、dist/towermates-1.1.18-03873ef944.apk、PROGRESS.md（**未碰** css/style.css、publish/css/style.css（cmp 一致，未 add）、tools/first-kill-profile.js、.workbuddy/memory/MEMORY.md、.workbuddy/applications.yaml ＝他会话未提交，静止、零交集） |
 | 自动@04:00 | [已收·全力·单轮 ~27 分钟·**两端已发**（APK 1.1.17 `eda978be45` / 小游戏 **0.5.130** UPLOAD_OK + PREVIEW_OK）] 加练 **游戏性 焦点A（手感回归）**＝已优化（01:0x 战意 / 03:0x 榜下差距同一帧上屏、无新增等待；读数不变）+ 变体 1 诊断（新玩家视角四条，两条宏观结构：今日一塔挑矮塔不进榜仍待拍板）。主活：**首遇特性规则改「赢才结案」**——17:00 待办「输了下一局不再念」经复核不成立（新局 flags 全新）；真窗口是首遇那战中途刷新/被杀后台重进（`traitSeen_` 开打即落盘、结果没落盘）⇒ 新增 `traitWon_`（赢才写，在 `res.dead` return 之后）+ `View.traitFirstMeet`（没碰过或没打赢过）；顺修战斗面板战意百分比第 8 处手算（改读 `Engine.zealCut`）、删 `panelT0` 死变量；46 层锁芯卡「留下它，余烬加三」补数。`code-test` 2050（10 钉）、`trait-check` 22 项（新 ⑦ iframe）、`regress` 79 张 + 质量闸门全绿（修 `same` 夹具 `traitWon_solid`） | 04:2x | js/{main,view,data}.js、tools/{code-test.js,trait-check.html,shot.html}、index.html、version.json、publish/{index.html,version.json,js/{main,view,data}.js}、wechat/wxgame/{version.json,bundle.js,src/_gen-ver.js}、wechat/ci/preview-qr.png、android/app/build.gradle、dist/towermates-1.1.17-eda978be45.apk、PROGRESS.md（**未碰** css/style.css、publish/css/style.css、tools/first-kill-profile.js ＝他会话未提交，静止、零交集） |
 | 自动@03:00 | [已收·全力·单轮 ~32 分钟·**两端已发**（APK 1.1.16 `72661bff` / 小游戏 **0.5.129** UPLOAD_OK + PREVIEW_OK）] 加练 **社交**：**榜面板「距第 N 名差 X 层」**——原来 `#boardSelf` 只写「比上一局深/浅 N 层」（和自己比），知道名次却不知道离上一名多远。`View.boardModel` 新增 `gapLine` 纯函数（落后→`距第 N 名差 X 层`／同层→`与第 N 名同在第 X 层`／榜首→`目前排第一`／旧世界·无我·0 层→`''`），H5 `#boardSelf` 拼两段（selfCompare · gapLine），画布 `paintBoardScreen` 改 `wrapBalanced` 折两行（单用 wrapText 时 320 档把「层」孤零零挤到第二行）。闸门：`code-test` 2040（6 条 gapLine 钉 + 2 条 nameOf 钉）/ `check` ✓ / `probe-one board` 390 与 320 全 in / `smoke-game` 新第 ⑰ 段「榜下差距: OK」两档全绿。顺修 `Challenge.nameOf()` 按码点截 8 字（emoji 代理对不再被劈开，浏览器端 encodeURIComponent 不再抛 URIError）；顺核销 2 条过期待办（画布「更多货」1850fc78 / 18 层入场文案 6358bb39——`git log -S` 取证 + 实测 46 层 tips 两两不同）。`regress` 未跑（只动榜一行 + 纯函数，`probe-one board` 代证） | 03:2x | js/{view,main,challenge}.js、index.html、wechat/wxgame/{src/main-entry.js,src/_gen-ver.js,bundle.js,version.json}、wechat/ci/{smoke-game.js,preview-qr.png}、tools/{code-test.js,shot.html,wxgame-shot.html,_item-luma-probe.html}、version.json、publish/{index.html,version.json,js/{challenge,main,view,render}.js}、android/app/build.gradle、PROGRESS.md（**未碰** css/style.css、publish/css/style.css、tools/first-kill-profile.js、.workbuddy/memory/MEMORY.md、.workbuddy/applications.yaml ＝他会话未提交，静止、零交集；`publish/assets/cg/intro1.miora` 未跟踪未 add） |
 | 自动@02:0x | [已收·谨慎·单轮 ~10 分钟·**零运行时改动、零部署**] 加练 **美术 焦点B（可读性）**：待办「📕/📖 在无名塔暗光下对比度偏低」复量**不成立**——建像素量具 `tools/_item-luma-probe.html`（读画布 `getImageData`，问「这一格 vs 旁边空地」的明度差），四件实测：盾谱·后半（进度 32，全图唯一在暗塔的书）整格 **3.66:1** / 金边 **8.64:1**；半部盾谱（进度 1）1.83:1 / 3.98:1；断剑（进度 10）1.90:1 / 4.43:1；红药水（锈塔 1 层亮底）**1.11:1** / 高光 3.06:1 ⇒ 暗塔那两本靠金边认得出、不用改图；亮底药水只靠色相（红绿弱者读成一块褐）⇒ 新记低待办 1 条。量出的判据写进 `drawBook` 注释（零运行时、将来复量入口）。变体 **3 收敛**：待办 165→**164**，核销 9493（证据是 12-12 的旧截图 ＋ 12-04 起书已改矢量），另两条复核仍成立（`c` 魂晶在地图里 0 次＝真孤儿砖；986 三组死 CSS 仍零引用，但 `css/style.css` 被他会话占用 ⇒ 不碰、留条件）。`check` ✓ | 02:2x | js/render.js（仅注释）、tools/_item-luma-probe.html、PROGRESS.md、.workbuddy/memory/automations/**（**未碰** css/style.css、publish/css/style.css、tools/first-kill-profile.js、.workbuddy/memory/MEMORY.md、.workbuddy/applications.yaml ＝他会话未提交、静止、零交集） |
@@ -278,6 +279,17 @@
 力气全给两件：①**触屏可读性**（没有 hover，凡是只挂在 `title` 上的解释都等于不存在）②**量具**（闸门替假话站岗比没有闸门更坏）。
 ⇒ 待办重排：触屏可读性 > 死量具/假断言 > 数值偏差（需拍板的除外）> 新内容（冻结）。
 
+**2026-12-15 05:0x 校准（变体 2，距上次 12-14 02:0x 约二十七轮·最久未跑）**：**阶段不变**——「上线调优·画布层同屏让位」，
+但把这条的边界扩一格：**从「同屏块与块之间的让位」扩到「帧内层与层之间的让位」**。
+本轮抓到的样本：换层幕布（`fade`）画在整帧最后，而楼梯那一支是「先 addFloat 再 enterFloor → fade(320)」，
+于是 19:00 刚补的「上楼回血 +N❤ / 惜挡之环 +N💰」两个新飘字的整个 pop（前 25%＝225ms）与头 320ms
+被黑幕压掉——和 12-14 02:0x 的「提示条压掉卡关条」是同一族：**每一块单看都对，合在帧里谁盖谁没人管**。
+⇒ 排序不变（①触屏可读性/反馈真能看见 > ②量具 > ③数值面需拍板的除外 > 新内容冻结），
+新增一条判据：**同一个动作生出来的两样东西（换景幕布 + 奖励飘字）先后顺序也是可读性，别让过渡吞掉反馈**。
+莉莉丝四问复核（D-02）：前十分钟 ✅（标题页 / 立绘 / 39 剪影 / 24 张 CG）· 第一天 ✅（三打法 + 战前卡 + 威胁读数 + 首遇规则）·
+首月 ✅（锁环 40 + 八誓约 + 余烬 + 图鉴 12 遗物）· 之后靠玩法 ✅（今日一塔 + 挑战码 + 榜 + 两端转发）。
+积压待拍板（不改阶段，等用户出现时集中拍）：攻/防数值重立、社交两刻度、慈悲 7% 底数、血条 peakHp 与基石三成、集中挡假选择、层卡免费报数第四出口。
+
 **2026-12-14 02:0x 校准（变体 2，距上次 12-13 17:0x 九轮）**：**阶段推进一格**——「三端一致性收口」→「**上线调优·画布层同屏让位**」。
 理由是可证的：12-13 20:0x–12-14 01:0x 五轮把「H5 有、画布没有」的**文本出口**补完（徽记 / 提示条 / 日志 / 卡关条 / 成就卡 / 教学横幅，
 第六处 `#guide` 是最后一处），端间「缺块」这一类**目前没有新欠条**；本轮量到的缺陷不在某一块，而在**块与块之间**——
@@ -380,6 +392,13 @@
 > 日志固定加 `｜迁移：<层> <进展>`；收尾按方案第 6 节 12 条自检。
 
 ## 一、待办清单
+
+### 12-15 05:0x 自动轮（全力 · 加练 美术 焦点C：换层黑幕让位给 FX + 画布翻页过渡）新增 1 条
+
+- [ ] **低 · 换层幕布的层序只有静态钉，没有一张「幕布里飘字可见」的帧证据**（2026-12-15 05:0x · 低 · 量具）
+  ｜复现：要复现原缺陷（黑幕压掉上楼回血飘字 pop）需在楼梯那一步之后 0–200ms 截到 `fadeUntil` 期间的帧；现有 79 张 regress 截图都在稳定态，量不到这一幕。
+  ｜影响：量具缺口（不是玩家可见缺陷，本轮静态钉已守顺序）；将来谁再往 `draw()` 尾部加全屏层（脉冲 / 暗角 / 新幕布）不会被 `code-test` 的「幕布须在 fx 前」之外拦住。
+  ｜改法：`shot.html` 加一个 `?fade=1` 场景（进层后立刻 `Renderer.fade(320)` 并在 120ms 截帧，读 `+N❤` 区域像素亮度 > 阈值）；或 `render-smoke` 在 `fadeUntil` 未到时强画一帧断言飘字像素存在。
 
 ### 12-15 04:0x 自动轮（全力 · 首遇特性记账改「赢才结案」+ 46 层卡报数）新增 1 条
 
@@ -12151,6 +12170,28 @@ P0/P1：`ui-test` 三条假红是本轮唯一的阻断级，已修完才提交�
 - 候选：红药水亮底 1.11:1（低·本轮新）/ 986 三组死 CSS（低·缺条件：等 css 提交）/ `Challenge.nameOf()` 按 UTF-16
   截 8 字会劈代理对（低·P2 攒深度轮）/ `c` 魂晶孤儿砖（低·需拍板）/ 集中挡假选择（中·需拍板）/ 血条 `peakHp` 与基石三成（待拍板）。
 - 本轮注释改动**不重打包**（行为零变化）：`js/render.js` 下一次实质改动会连同它一起进 APK 与小游戏包。
+
+## 12-15 05:0x 自动轮（**全力** · 单轮 ~22 分钟 · **两端已发** APK 1.1.18 `03873ef944` / 小游戏 **0.5.131** · commit 见下）
+
+- 判定：`PROGRESS.md` 04:23（37 分钟）、`js/` 04:14；他人未提交＝`css/style.css`(17:42) / `publish/css/style.css`(04:19，`cmp` 逐字节一致) / `tools/first-kill-profile.js`(16:41) / `.workbuddy/*`，静止且与本轮零交集 ⇒ 全力；ahead 0。
+- 轮次性质：**加练 美术 焦点C（动效与转场）** + **变体 2 校准**（距 12-14 02:0x 最久）。
+- **主活：换层黑幕盖住刚生出来的飘字**。H5 `draw()` 里换层淡入那层全屏幕布（`fadeUntil` 的 `rgba(5,7,12,p)` `fillRect`）原来在整帧**最后**落笔（`layer('fx', drawFx)` 之后）；而楼梯那一支是「先 `addFloat('+N❤')` 再 `enterFloor(false)` → `Renderer.fade(320)`」⇒ 19:00 才补的「上楼回血 +N❤」与隔壁惜挡之环 `+N💰` 的弹跳 pop（前 25% 寿命＝225ms）连同头 320ms 透明度全被幕布压掉，900ms 的演出只剩后 580ms 平飘。改法：幕布挪到 `layer('fx')` 之前（只盖世界：棋盘/实体/光照/火把/徽记），fx（飘字/升级卡）与 vignette 照旧在其后；幕布从 `if (deco)` 里拿出来——安全帧也要幕布（原先它在最后本就不受 deco 管）。原位置留一行注释指路。`code-test` 2050→**2058**（新 4 钉：幕布只一处 / 在 fx 之前 / fx 仍在星芒之前），两刀变异各验红（`layer('fx')` 挪回幕布前 → 红；删 `_hbPageAt = Date.now()` → 红）。
+- **第二处（同焦点）：微信版重看提示翻页硬切**。`paintHintBookSelf` 点「下一页」整块正文一帧换掉（只剩页码变）⇒ 加 160ms 淡入（从 0.25 起，第一帧就有字、不闪空白）+ 顺方向 7px 滑入（下一页自右 / 上一页自左）；只动正文不动页脚；翻到头（`_hbPage === was`）不记时刻；换一批台词（sig 变）时 `_hbPageAt/_hbPageBy` 一起归零；顺手改掉 12-14 22:1x 留下的过期注释「两行封顶」→「三行封顶（`HB_MAX_LINES`）」。`HB_PAGE_MS=160` 与 H5 浮层 `fadeIn 0.18s` 同一档。390 重拍重看簿 4 页、页脚三件正常。
+- **变体 2 校准**：阶段**不变**＝「上线调优·画布层同屏让位」，边界扩一格：从「同屏块与块之间的让位」扩到「**帧内层与层之间的让位**」（本轮黑幕压飘字与 12-14 02:0x 提示条压卡关条同族：每块单看都对，合在帧里谁盖谁没人管）；写回 §阶段 段首。
+- 打磨（维度：动效→手感/读得清）：发现 2 处 / 修 2 处 / 留待办 1 处 —— ①换层幕布吞飘字 pop（P1）②画布翻页硬切（P1）+ 过期注释（P2，随改）。留：幕布层序只有静态钉、无幕布中截帧证据（低·量具，新记待办 1 条）。
+- 发布：`sync-publish` build `03873ef944` → APK **1.1.18**（versionCode 20→21，15,739,164 字节，`apk-sync-check` 量的是 apk 本体 ✓ 同源）→ 小游戏 **0.5.131**（自测 18/18、冒烟 13 段 OK、UPLOAD_OK + PREVIEW_OK）。`regress` 79 张 + 质量闸门全绿。
+- 下轮：加练 **社交**（四向 美术→社交）；变体最久＝**3 收敛**（12-15 02:0x）/ 1 诊断（04:0x）/ 6 节奏（12-14 13:0x）；候选＝首遇规则行短命（低）/ 余烬缺解释（低）/ 幕布层序无帧证据（低·新）/ 986 死 CSS（等 css）/ 攻防重立·社交两刻度·慈悲底数·集中挡·peakHp·层卡报数（均待拍板）。
+
+### 收尾自审八项
+
+1. **回归**：`code-test` 2058 ✓ / `check` ✓ / `engine-test` ✓ / 全量 `regress` 79 张 + 质量闸门全绿 / 小游戏自测 18/18 + 冒烟 13 段 ✓ / 两刀变异验红后 `cp` 复原复绿。
+2. **边界**：翻页过渡：`_hbPageAt=0` 时 `hbPa=1`（首开整页到位）；翻到头不记时刻；换 sig 归零；`hbPdx` 只作用于正文（clip 内 translate、热区仍记最终坐标）；`globalAlpha` 由 `ctx.restore()` 收回。幕布挪位后安全帧（`deco=false`）仍画幕布、fx 不画。
+3. **逻辑六问**：无定时器/监听器新增；`Date.now()` 只读；无连点重复结算（页码累加、越界在自绘里 clamp）；不共享引用。`fadeUntil/fadeDur` 语义未动。
+4. **残留**：`/tmp/render.bak`、`/tmp/me.bak` 已用即归位（留在 /tmp 的临时备份不属仓库）；gradle `--no-daemon` 已退；regress/ship 的 server 与 chrome 随脚本结束；复查无残留进程。
+5. **代码质量**：`HB_PAGE_MS`/`HB_PAGE_SLIDE` 各一处；幕布全文件只一处（新钉）；无第二份实现、无空 catch 新增。
+6. **上轮自动改动复核**：04:0x 的 `traitWon_` / `traitFirstMeet` 在本轮 `code-test` 仍绿、`regress` 79 张全绿；01:0x 战意单源未触碰。
+7. **文案与代码一致**：`version.json` note 写的是本轮两处演出；重看簿注释改成「三行封顶」并与 `HB_MAX_LINES` 钉对上；`code-test` 同步钉住旧句墓碑。
+8. **引导四问**：不改玩法、不新增界面与角色 ⇒ 无引导义务。
 
 ## 12-15 04:0x 自动轮（**全力** · 单轮 ~27 分钟 · **两端已发** APK 1.1.17 `eda978be45` / 小游戏 **0.5.130** · commit 见下）
 
