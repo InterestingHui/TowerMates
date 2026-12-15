@@ -2881,6 +2881,18 @@
   function encodeChallenge(sum) {
     return window.Challenge.encode(Object.assign({}, sum, { name: Meta.name }));
   }
+  // 结算屏上那串码的唯一写口（2026-12-15 23:0x 收口，加练 社交）：
+  // 「把这一局发给朋友」直读 `#endCode`，而码里的落款（v6 name 段）是编的那一刻取的 `Meta.name`。
+  // 此前 `#endCode` 只在两个结算入口各编一次，`applyMyName` 改完落款只重编 `#myCode` ⇒
+  // 「结算 → 🏆 榜单改落款 → 关榜 → 发给朋友」发出去的还是旧名那一串（22:0x 只读审计）。
+  // 现在两个结算入口都走这里：留一份成绩快照（副本，不与传进来的 sum 共享引用）+ 编一次码；
+  // 改落款时 `applyMyName` 照同一份快照重编（名字不存快照里，`encodeChallenge` 每次现取 `Meta.name`）。
+  let lastEndSum = null;
+  function writeEndCode(sum) {
+    lastEndSum = Object.assign({}, sum);
+    const codeEl = $('endCode');
+    if (codeEl) codeEl.textContent = encodeChallenge(sum);
+  }
   // 落款（v6 码的 name 段）的唯一写口（2026-12-15 18:0x 加练 社交）：
   // H5 榜面板的 `#myName` 输入框与微信画布上那颗「落款」胶囊（wx.showKeyboard）共用这一处——
   // 改一次即刻入库，并把屏上那串码重编一遍（码是现编的，改完立刻能复制，不用关榜重开；
@@ -2893,6 +2905,12 @@
     if (nameEl && nameEl.value !== clean) nameEl.value = clean;
     const run = myCodeRun();
     if (run) { const codeEl = $('myCode'); if (codeEl) codeEl.textContent = encodeChallenge(run); }
+    // 结算屏上那串也是「这一局」的码，落款同样编在里面 ⇒ 照 `lastEndSum` 重编一遍。
+    // 占位符（「—— …」/ 还没结算过）不碰——不能把一句占位说明写成一串真码。
+    const endEl = $('endCode');
+    if (lastEndSum && endEl && (endEl.textContent || '').indexOf('——') !== 0) {
+      endEl.textContent = encodeChallenge(lastEndSum);
+    }
     return clean;
   }
   // 收下的人叫什么：码里有落款就用落款（v6），v5 及更老的码没有这一字段 → 退回匿名
@@ -4088,8 +4106,7 @@
     sum.goals = 0;
     sum.margin = null;
     sum.daily = Daily.tagAtSettle((s.flags && s.flags.daily) || '') || null;
-    const deathCode = encodeChallenge(sum);
-    $('endCode').textContent = deathCode;
+    writeEndCode(sum);
     const codeHint = $('endCodeHint');
     if (codeHint) {
       codeHint.hidden = false;
@@ -5780,7 +5797,7 @@
       };
     }
     saveBoard(sum);
-    $('endCode').textContent = encodeChallenge(sum);
+    writeEndCode(sum);
     // 胜局也记「最近一局」：胜局的码本来就被名录认得出，这一步只是让这一格的口径保持「永远是最后打完的那局」
     saveLastRun(sum);
     // 胜局的码不用解释（一眼就是成绩）：上局死在半路留下的那行说明必须撤掉

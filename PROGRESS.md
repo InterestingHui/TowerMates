@@ -429,7 +429,7 @@
 
 ### 12-15 22:0x 自动轮（谨慎 · 只读审计 + 变体 2 校准）新增 1 条
 
-- [ ] **低 · 结算屏改完落款后「把这一局发给朋友」仍发旧名／无名的码（`#endCode` 不在 `applyMyName` 重编范围内）**（2026-12-15 22:0x 加练·社交 只读审计 · 低 · 社交/错值）
+- [x] **低 · 结算屏改完落款后「把这一局发给朋友」仍发旧名／无名的码（`#endCode` 不在 `applyMyName` 重编范围内）**（2026-12-15 22:0x 加练·社交 只读审计 · 低 · 社交/错值）→ **23:0x 已收**：`writeEndCode(sum)` 单写口留快照 `lastEndSum`（副本），`showEnd`/`showDeath` 同走它，`applyMyName` 对有快照且非占位符的 `#endCode` 重编；`code-test` 2179→2182、行为探针 9 PASS、两端已发（APK 1.1.31 / 小游戏 0.5.152）
   ｜复现：打完一局（胜/败均可）停在结算屏 → 点「🏆 榜单」（`#btnBoard3`，`index.html:805`；`death-mode` 不藏）→ 在榜面板「落款」输入框（`#myName`，`index.html:424`）改成「鼓手」→ 关榜 → 点「把这一局发给朋友」（`#btnEndShare`，`main.js:7292`）：复制出来的是 `#endCode` 里那串旧码（落款为空 ⇒ 朋友贴进名录显示「挑战·朋友」）。
   ｜根因：`js/main.js:2889` `applyMyName(raw)` 只重编 `#myCode`（`const run = myCodeRun(); if (run) { … encodeChallenge(run) }`）；`#endCode` 只在 `showDeath`（:4092）与 `showEnd`（:5783）写一次；`btnEndShare` → `copyLinkOf($('endCode'), …)` 直读该元素文本；`#btnBoard3` 就在同一个 `#endOverlay` 里且 `openBoard()` 不关结算层 ⇒ 路径可达（与 18:0x 修「改落款后我的码仍是旧名」同族，漏了结算屏这个出口）。
   ｜影响：玩家在结算屏刚改完落款再转发/复制，对方看到的是「挑战·朋友」或旧名——码里的 `name` 段与屏上「落款」输入框此刻的值不一致；只改落款不改局的其他字段。
@@ -12697,3 +12697,19 @@ P0/P1：`ui-test` 三条假红是本轮唯一的阻断级，已修完才提交�
 - 闸门只读：`node tools/check.js` ✓（地图 / 钥匙 186÷236、13÷25 / 道具 20 件 / 叙事 66 段 / 四塔货架 / 微信工程结构 / 闸门自检）；未跑 `regress` / `code-test`（他会话 WIP 正在 `js/main.js`、`tools/ui-*` 上，跑了不代表本轮，也不拿它当结论）。
 - 自审八项（针对本轮「只改 PROGRESS + 记忆」）：①回归 ✓（只读 `check` ✓；未动运行时源码，无回归面）②边界 ✓（待办规格已写明两个边界：占位符「——」不重编、无 `lastEndSum` 不重编）③逻辑六问 ✓（本轮无逻辑改动）④残留 ✓（本轮起的 node `check` 已退出；未起服务器 / 浏览器）⑤代码质量 ✓（N/A，零源码改动）⑥上轮自动改动复核 ✓（21:0x 的 `HB_UNSEEN_HINT` / `__TM_HB_LEGEND__` 未动；工作区 `js/ads.js` 等为他会话 WIP，未 add）⑦文案与代码一致 ✓（待办里的行号 / 函数名本轮 grep 实测对上）⑧引导四问 N/A（不改玩法 / 不新增角色动词）。
 - 下轮：加练 **游戏性**（四向 美术→社交→游戏性）；变体最久＝**1 诊断**（21:0x）/ 3 收敛（19:0x）；若 `js/{ads,main}.js` 仍被占 → 继续谨慎只读（候选＝H5 重看簿未读变暗（低·需定方向+APK）/ 画布 320 卡关条 1 行截断（低）/ 淡出 alpha 无像素证据（低·量具）/ 形状分支空 catch（低）/ 榜行「39层」带合计（低）/ 死 CSS 986（等 css）/ 待拍板清单同上）；空出后全力首项＝落款 `#endCode` 重编（`applyMyName` 覆盖两出口）+ 闸门 + 两端发。
+
+
+## 12-15 23:0x 自动轮（**全力** · 单轮 ~18 分钟 · **两端已发** APK 1.1.31 `b27d1e2e9a` / 小游戏 **0.5.152** · commit 见下）
+- 判定：PROGRESS 22:07（53 分）、`js/` 上提交 22:2x；tracked 未提交只有 `.workbuddy/*`（他会话，零交集）⇒ **全力**；开轮 ahead 0。
+- 主活（收 22:0x 低待办 · 加练 社交 的错值出口）：**结算屏改完落款后「把这一局发给朋友」发出旧名码**——
+  `js/main.js` 新增 `writeEndCode(sum)` 单写口（`lastEndSum = Object.assign({}, sum)` 副本 + `encodeChallenge(sum)`），
+  `showEnd` 与 `showDeath` 都改走它（全文件不再有第二处直接写 `#endCode.textContent`）；
+  `applyMyName` 末尾在「有快照 + `#endCode` 不以 `——` 开头」时照 `lastEndSum` 重编（名字现取 `Meta.name`，占位符不碰）。
+  行为探针 `tools/_endname-probe.html`（`probe-page.js`）：占位符不写码 / 败局出码落款旧名 / 改落款后当场重编且 floor·ending·time·seal 不变 / 占位符再改仍为「——」⇒ 9 PASS。
+  `code-test` 2179→**2182**（+3 钉：单写口快照+encode、两结算入口调用且直接写为 0 处、applyMyName 双条件重编）；两刀变异各验红（关条件 / 删快照），`cp` 复原 2182 ✓。
+- 加练 **游戏性 焦点C（决策质量）**＝时机未到：`tip-num-audit` 实测层卡仍免费直报敌怪血/攻/防 **18 处 / 10 层**（同 12-14 16:0x 读数），与镜子（10 金）卖同一份信息冲突——信息定价方向（全删 / 只前 10 层 / 镜子改卖现算结论）待拍板；集中挡假选择同列待拍板。本轮不新增。
+- 变体 **3 收敛**（距 19:0x 四轮）：核销 1 条（本轮 22:0x 错值）；复核 21:0x「H5 未读变暗 vs 画布金点」、13:0x「淡出 alpha 无像素证据」仍开；近四轮均在阶段「上线调优」内、无 scope creep、不开新工作面。
+- 打磨（维度：文案与代码一致 · 只磨本轮触及面）：发现 **1** / 修 **1** / 留 **0** —— `#endCode` 与 `#myCode` 两出口落款不同源 → 收进 `writeEndCode` + `applyMyName`（同一屏同一字段全部读点已列清）。
+- 自审八项：①回归 ✓（`regress` 全量 79 张 + 质量闸门 EXIT=0；`code-test 2182` / `check` / `engine 850` / `fuzz` 0 违规）②边界 ✓（未结算/占位符不重编；`lastEndSum` 为副本；`sum` 缺字段仍走 encodeChallenge 原口径；死亡/胜局两入口）③逻辑六问 ✓（无取反错；无漏 return；连点改落款幂等；无定时器/监听/await；不共享引用）④残留 ✓（`/tmp/main_23*.bak.js` 已清；probe-page 自带退出，复查无本轮 node/chrome 残留；hold 备份 `D:\lhui\_tm_apk_hold_backup\2307` 留待用户点头清）⑤代码质量 ✓（结算码写口单源；无第二份编码；无空 catch 新增）⑥上轮自动改动复核 ✓（22:2x 公主位图 / shim `insertAdjacentElement` 在 2182 与 smoke 仍绿）⑦文案与代码一致 ✓（version note 写「结算屏改完落款…当场重编」与实现一致）⑧引导四问 N/A（不改玩法、不新增角色/动词）。
+- 发布：`sync-publish` build **`b27d1e2e9a`** → APK **1.1.31**（vc34，15,742,308 B，`tar -xOf` 验包内 `main.js` 含 `writeEndCode/lastEndSum`；`apk-sync-check` ✓ 同源）→ 小游戏 **0.5.152**（自测 18/18、脚本冒烟 17 项 OK、UPLOAD_OK + PREVIEW_OK，`__APP__` 3,821,753 B）。
+- 下轮：加练 **美术**（四向 游戏性→美术）；变体最久＝**1 诊断**（21:0x）/ 2 校准（22:0x）；候选＝H5 重看簿未读变暗（低·需定方向+APK）/ 画布 320 卡关条 1 行截断（低）/ 淡出 alpha 无像素证据（低·量具）/ 首遇规则行短命（低）/ 余烬缺解释（低）/ 榜行「39层」带合计（低）/ 死 CSS 986（等 css）/ 待拍板清单同上。

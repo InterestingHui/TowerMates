@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>_endname-probe</title>
+<!-- 探针（2026-12-15 23:0x）：结算屏改落款后 #endCode 是否跟着重编（22:0x 只读审计的低待办）。
+     路径：败局结算写出码 → 改落款 → #endCode 当场重编且其余成绩字段不变；占位符不写成码。
+     用法：node tools/probe-page.js _endname-probe.html -->
+<style>body{margin:0;background:#111;color:#ddd;font:12px monospace}#out{white-space:pre-wrap;padding:8px}iframe{width:430px;height:900px;border:0}</style>
+<pre id="out"></pre>
+<iframe id="f"></iframe>
+<script>
+(async () => {
+  const lines = []; let bad = 0;
+  const say = (ok, m) => { lines.push((ok ? 'PASS ' : 'FAIL ') + m); if (!ok) bad++; document.getElementById('out').textContent = lines.join('\n'); };
+  const f = document.getElementById('f');
+  f.src = '/index.html?dev=1&at=1';
+  await new Promise((r) => { f.onload = r; setTimeout(r, 8000); });
+  await new Promise((r) => setTimeout(r, 2500));
+  const w = f.contentWindow, d = f.contentDocument;
+  const tm = w.__tm, E = d.getElementById('endCode');
+  say(!!tm && !!E, '拿得到 __tm 与 #endCode');
+  if (tm && E) {
+    say(E.textContent.indexOf('——') === 0, '未结算前 #endCode 是占位符：' + E.textContent.slice(0, 10));
+    tm.setMyName('旧名');
+    say(E.textContent.indexOf('——') === 0, '未结算时改落款不碰占位符');
+    const st = w.Engine && w.Engine.state ? w.Engine.state() : null;
+    say(!!st, '开局后拿得到 Engine.state()');
+    tm.showDeath({ name: '测试怪' }, 3);
+    const code0 = E.textContent.trim();
+    const d0 = w.Challenge.decode(code0) || {};
+    say(code0.indexOf('TM9.') === 0 && d0.name === '旧名', `败局结算写出码（落款旧名）：floor=${d0.floor} ending=${JSON.stringify(d0.ending)}`);
+    tm.setMyName('新名');
+    const code1 = E.textContent.trim();
+    const d1 = w.Challenge.decode(code1) || {};
+    say(d1.name === '新名', `改落款后 #endCode 当场重编（落款=${d1.name}）`);
+    say(code1 !== code0 && d1.floor === d0.floor && d1.ending === d0.ending && d1.time === d0.time && d1.seal === d0.seal,
+      '重编只换落款，其余成绩字段与改前一致');
+    say(!!d.getElementById('myCode'), '同一屏的榜码元素仍在（applyMyName 原出口未被替换掉）');
+    E.textContent = '——';
+    tm.setMyName('再改');
+    say(E.textContent === '——', '占位符「——」改落款后仍不被写成码');
+  }
+  lines.push(bad ? `FAIL total=${bad}` : 'ALL PASS');
+  document.getElementById('out').textContent = lines.join('\n');
+})();
+</script>

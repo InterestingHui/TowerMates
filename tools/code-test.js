@@ -3183,9 +3183,9 @@ ok(mainSrc.indexOf("searchParams.set('rival'") < 0, 'main.js 不许自己拼链�
   // 三条一起守：不许再按 death-mode 藏 / 死亡页真写出码 / 自己贴回来能认出来。
   ok(!/#endOverlay\.death-mode \.code-acts\s*\{[^}]*display:\s*none/.test(cssSrc),
     '死亡页的分享出口不许再按 death-mode 藏起来（败局也有码）');
-  ok(mainSrc.indexOf("$('endCode').textContent = deathCode") > 0
-    && mainSrc.indexOf("const deathCode = encodeChallenge(sum)") > 0,
-    '败局的码与胜局同一条编码出口（不是又写一份拼码）');
+  ok(mainSrc.indexOf('writeEndCode(sum);') > 0
+    && mainSrc.indexOf('function writeEndCode(sum)') > 0,
+    '败局的码与胜局同一条编码出口（走 writeEndCode，不是又写一份拼码）');
   ok(cssSrc.indexOf('.death-mode .code-acts .si-buy') > 0,
     '死亡页那颗按钮跟着铁灰调去金（灰屏上亮一块金＝把败局读成胜局）');
   ok(htmlSrc.indexOf('id="endCodeHint"') > 0 && mainSrc.indexOf("codeHint.hidden = false") > 0
@@ -9116,6 +9116,29 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
     'dom-shim 的 Elem 实现 insertAdjacentElement（四个方位）——否则 adOfferDouble 抛错带崩结算屏');
   ok(/replaceWith\(\) \{/.test(ElemSrc) && /p\.children\.splice\.apply\(p\.children, \[i, 1\]\.concat\(nodes\)\)/.test(ElemSrc),
     'dom-shim 的 Elem 实现 replaceWith（广告看完把按钮换成「已入账」）');
+}
+
+// ── 改落款后结算屏那串码也跟着重编（2026-12-15 23:0x · 收 22:0x 低待办）──
+// 结算屏「把这一局发给朋友」直读 `#endCode`，而落款是编码那一刻取的 `Meta.name`。
+// 此前 `#endCode` 只在两个结算入口各编一次，`applyMyName` 只重编 `#myCode` ⇒
+// 「结算 → 🏆 榜单改落款 → 关榜 → 发给朋友」发出去的还是旧名那一串。
+// 钉语义：结算码唯一写口（快照副本 + encodeChallenge）/ 两个结算入口都走它 / 改落款照快照重编 /
+// 占位符「——」不写成真码。
+{
+  const m = stripComments(readSrc('js/main.js'));
+  const wf = (m.match(/function writeEndCode\(sum\)[\s\S]*?\n  \}/) || [''])[0];
+  ok(wf.length > 0 && /lastEndSum = Object\.assign\(\{\}, sum\)/.test(wf)
+    && /const codeEl = \$\('endCode'\)/.test(wf)
+    && /codeEl\.textContent = encodeChallenge\(sum\)/.test(wf),
+    '结算码唯一写口 writeEndCode：留成绩快照 lastEndSum（副本，不共享引用）+ 走 encodeChallenge');
+  const direct = (m.match(/\$\('endCode'\)\.textContent\s*=/g) || []).length;
+  ok(direct === 0 && (m.match(/writeEndCode\(sum\);/g) || []).length === 2,
+    `胜局与败局两个结算入口都调 writeEndCode，不再有直接写 #endCode.textContent 的第二处（实为 ${direct} 处）`);
+  const fn = (m.match(/function applyMyName\(raw\)[\s\S]*?\n  \}/) || [''])[0];
+  ok(/const endEl = \$\('endCode'\)/.test(fn)
+    && /if \(lastEndSum && endEl && \(endEl\.textContent \|\| ''\)\.indexOf\('——'\) !== 0\)/.test(fn)
+    && /endEl\.textContent = encodeChallenge\(lastEndSum\)/.test(fn),
+    'applyMyName 也重编 #endCode：要有快照（lastEndSum）且当前不是占位符「——」才写');
 }
 
 console.log(`挑战码 / 触控 / 桥接 / 视图模型单测：${pass} 项通过${bad ? `，${bad} 项失败` : ''}`);
