@@ -573,3 +573,20 @@
 - 变体 2 校准：阶段不变（上线调优·可发现性）；新判据「浮层新增分组→入口右签同源报出 + 夹具垫前置状态」写回 §阶段。
 - 发布：sync `36a98b5f27` → APK 1.1.25（vc28 15,741,706B，tar 解剖新串在）→ 小游戏 0.5.144（ship 18/18 + smoke 15 + UPLOAD_OK/PREVIEW_OK，bundle `怪` 核过）；regress EXIT=0；进程零残留。
 - 下轮：加练 **社交**；变体最久＝**3 收敛**（14:0x）/ 1 诊断（16:0x）；候选＝淡出 alpha 无像素证据 / 形状分支空 catch / 320×480 零行日志 / 卡关条 1 行截断 / 榜行 39 层合计 / 金点未读 / 死 CSS 986（等 css）/ 待拍板同上。
+
+
+## 12-15 18:0x 自动轮：**全力** · 单轮 ~19 分钟 · **两端已发** APK 1.1.26 `A55DF325` / 小游戏 **0.5.145** UPLOAD_OK + PREVIEW_OK · commit `da855d88`（账本补 `ea1595fb`）已推 ahead 0
+- 判定：PROGRESS 17:1x（~40 分）、js 17:53；tracked 未提交只有 .workbuddy/* ⇒ 全力；ahead 0。
+- 主活（加练 社交 焦点B）：微信画布塔友榜页脚补「落款」胶囊（有码才画，热区 boardName/nameEdit:1）→ wx.showKeyboard(maxLength 8) → __tm.setMyName → js/main.js 唯一写口 applyMyName 重编 #myCode；H5 #myName 同走它；shot mock 补三键盘 API（strict 审计过）；smoke 第 9 段 boardNameCheck（夹具 '  鼓.手  ' 实为「鼓手」）；code-test 2131→2141（两刀变异各验红）。
+- 变体 6 节奏审计：首屏2/隐藏1/立誓9/首层4/可操作3/弹窗1/首战~64s、元素预算 14/14 与 08:15 一致；零新增玩家元素。
+- 回归：code-test 2141 / check / api-audit --strict（28 用 31 名）/ regress EXIT=0 79 张 / ship 18-18 + smoke 16 段；主包余量 10.5KB（≥8KB）。
+- 实拍：.workbuddy/wxgame-board@320.png 胶囊不撞复制/关闭（320 档 boardName x85 w83 / boardCopyCode x250 w48）。
+- 下轮：加练 叙事；变体最久＝3 收敛（14:0x）；候选＝标题屏转发无探针（低）/ 淡出 alpha 无像素证据 / 形状分支空 catch / 320×480 零行日志 / 卡关条 1 行截断 / 榜行 39 层合计 / 金点未读 / 死 CSS 986 / 待拍板同上。
+
+## 12-15 19:0x 自动轮（**全力** · 单轮 ~27 分钟 · **两端已发** APK 1.1.27 `9a8173802b` / 小游戏 **0.5.146** UPLOAD_OK + PREVIEW_OK · commit `60b05261` 已推 ahead 0）
+- 判定：PROGRESS 18:2x、js 17:53；tracked 未提交只有 .workbuddy/*（他会话，零交集）⇒ 全力；ahead 0。
+- 主活（加练 叙事）：收 12-01 10:4x 低待办「锁环三选一屏没有一行讲这枚环从谁身上来」——`STORY.echoFrom` 四句（章→锁匠名＋动作，≤14 字，不借道/锁/座）+ `View.echoModel.from`（仅 pending&&cards.length 露脸）+ `openEcho` textContent 写 `#echoFrom`；index/css/screens.js/ids.js/bundle.js 同源；code-test 2141→2151（两刀变异验红：删四句 3 红、删赋值 1 红）。
+- 验证：H5 390×844 / 320×480 与画布 390×844 / 320×568 实拍来路行画出；regress --no-shot EXIT=0；smoke 16 段 OK；ship 18/18；apk-sync-check ✓（包内 story.js 含 echoFrom）。
+- 变体 3 收敛：近 3 轮在阶段内、无 scope creep、本轮不开新工作面。
+- 新待办（中）：画布 320×568 回响屏通用版式三张候选环竖列 + 「继续上楼」按钮与 dynButtons 叠字（对比实验清空 echoFrom 仍重叠 ⇒ 改前就有）；记法 `wxgame-shot --stage=game --w=320 --h=568 --eval="__tm.openEcho(Engine.settleChapter(1))"`。
+- 下轮：加练 游戏性；变体 1 诊断；候选＝画布回响屏叠字（中·新）/ 重看提示右签（低，16:0x 留）/ 淡出 alpha 无像素证据（低·量具）。
