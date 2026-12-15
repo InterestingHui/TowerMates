@@ -41,6 +41,12 @@ const FAMILY = {
   // ① 佝偻的兜帽长袍（与勇者的挺拔分开）；② 一盏提在手里的方灯笼（唯一的暖色块面）；
   // ③ 拄地的长杖（唯一贯穿轮廓的竖线）。
   '灯': { base: 'very dark deep teal', accent: 'warm lantern amber' },
+  // 薇拉（2026-12-15 用户「公主在地图上的图标太丑陋了要更换」）：她是地图上被魔王抓走的
+  // 公主（终层 `T` 格），此前一直画着 👸 emoji，是整张棋盘唯一没进小图标管线的人。
+  // 与长姐薇洛（SISTER，象牙裙 + 酒红披肩 + 长枪）靠三条锚点分开：
+  // ① 小王冠（全塔唯一戴冠的人）；② 玫瑰红腰带 + 象牙白长裙（没有披肩、没有长枪）；
+  // ③ 双手在胸前交握（没有握任何武器）。发色同为浅麦金（姐妹同族）。
+  '薇': { base: 'very dark dusty rose brown', accent: 'warm pale gold' },
 };
 
 // ---------- 25 只：字符 → [族, 主体句] ----------
@@ -120,6 +126,13 @@ const M = {
     + 'thin wisps of light trailing off the bottom, three tiny light motes drifting beside it, '
     + 'hovering above the ground, not touching the ground, '
     + 'it is a ball of light, not a person, not a creature, no body, no arms, no legs, no face, no eyes, no hood'],
+  // 薇拉（2026-12-15，见 FAMILY['薇']）：终层 `T` 格上被魔王抓走的公主。
+  VERA: ['薇', 'a twenty-year-old princess with fair pale skin, long flowing pale golden blonde hair falling in soft waves down past her waist, '
+    + 'bare head with a small gold tiara set with a single rose-red gem on her brow, clearly visible gentle face, soft grey-blue eyes, '
+    + 'a long ivory-white gown with a fitted bodice, a wide bell skirt reaching the floor and gold trim at the hem, '
+    + 'a deep rose-red sash around the waist tied in a small bow, both hands clasped together in front of her chest, '
+    + 'standing upright and still, facing the viewer, '
+    + 'no weapon, no spear, no shield, no armour, no cloak, no wings'],
   // 2026-12-03/04 新增的两只（加防石像 / 连击兽）：像素化那一轮才第一次有位图，
   // 2026-12-11 撤像素风时要补回非像素画法，沿用谓词最简原则——一形一母题。
   // '{' 锈壳（solid，堆防到零伤）：蹲坐的石头小像，无腿、双臂抱胸，唯一活的是两条窄眼缝。

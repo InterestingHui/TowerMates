@@ -1580,6 +1580,19 @@ ok(prepTry && prepCatch, 'openPrep 装配段有 catch，且 catch 里一定先�
     && /safeCell\(ch, \(\) => drawMonster\(/.test(noCmtR)
     && /safeCell\(ch, \(\) => drawElder\(/.test(noCmtR),
     '单格绘制有 safeCell 兜底（一只怪画崩不许带走整帧）');
+  // 2026-12-15 用户「公主在地图上的图标太丑陋了要更换」：终层 T 格原来是 drawEmoji('👸')。
+  // 钉三件事：①T 格改走 drawPrincess 并包 safeCell；②位图优先（VERA_128/64/32）+ 手绘矢量兜底 + init 预热；
+  // ③三档 webp 都在（少一张会静默退回兜底，正是「换了等于没换」那种假绿）。
+  ok(!/drawEmoji\('👸'\)/.test(noCmtR) && /safeCell\('T', \(\) => drawPrincess\(/.test(noCmtR),
+    '公主格 T 不再画 👸 emoji（改走 drawPrincess + safeCell 兜底）');
+  ok(/function drawPrincess\(/.test(noCmtR) && /pickMinionBmp\(VERA_BMP, false\)/.test(noCmtR)
+    && /loadVeraBitmap\(\);/.test(noCmtR)
+    && /VERA_BMP\.big = mk\('assets\/minions\/VERA_128\.webp'\)/.test(noCmtR)
+    && /VERA_BMP\.mid = mk\('assets\/minions\/VERA_64\.webp'\)/.test(noCmtR)
+    && /VERA_BMP\.sm = mk\('assets\/minions\/VERA_32\.webp'\)/.test(noCmtR),
+    '公主位图走同一条小图标管线（VERA_128/64/32，init 预热，位图优先 + 手绘矢量兜底）');
+  ok(['VERA_128.webp', 'VERA_64.webp', 'VERA_32.webp'].every((f) => require('fs').existsSync(require('path').join(__dirname, '..', 'assets', 'minions', f))),
+    '薇拉三档位图文件在位（assets/minions/VERA_128/64/32.webp）');
   ok(/draw\(state, true\)/.test(noCmtR) && /const deco = !safe/.test(noCmtR),
     '整帧抛错时先重画「安全帧」（跳过装饰层），不是直接掉到素底');
   ok(/if \(bgCanvas && bgCanvas\.width > 0[\s\S]{0,80}drawImage\(bgCanvas/.test(noCmtR)
@@ -9094,6 +9107,15 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
   ok(/p\.classList\.toggle\('info', tone === 'info'\)/.test(m) && /classList\.toggle\('used', used\)/.test(m)
     && /classList\.toggle\('muted', m\.muted\)/.test(m),
     'main.js 确实用二参 toggle 置位（.info / .used / .muted 三处即画布会读的）——旧实现全是翻面');
+  // 12-15 22:2x：模拟广告默认开后，结算屏 showEnd() 在 adOfferDouble 的 host.insertAdjacentElement 抛
+  // TypeError（shim 没这条方法）⇒ endOverlay 拿不到 .show，微信端整块结算面板打不开（自测「结算屏可打开」FAIL）。
+  // main.js 另有 3 处 insertAdjacentElement + 1 处 replaceWith（广告看完换「已入账」）——shim 必须补齐。
+  const ElemSrc = (shimSrc.match(/class Elem \{[\s\S]*?\n  \}/) || [''])[0] || shimSrc;
+  ok(/insertAdjacentElement\(pos, el\) \{/.test(ElemSrc) && /beforebegin/.test(ElemSrc)
+    && /afterend/.test(ElemSrc) && /afterbegin/.test(ElemSrc),
+    'dom-shim 的 Elem 实现 insertAdjacentElement（四个方位）——否则 adOfferDouble 抛错带崩结算屏');
+  ok(/replaceWith\(\) \{/.test(ElemSrc) && /p\.children\.splice\.apply\(p\.children, \[i, 1\]\.concat\(nodes\)\)/.test(ElemSrc),
+    'dom-shim 的 Elem 实现 replaceWith（广告看完把按钮换成「已入账」）');
 }
 
 console.log(`挑战码 / 触控 / 桥接 / 视图模型单测：${pass} 项通过${bad ? `，${bad} 项失败` : ''}`);

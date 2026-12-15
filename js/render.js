@@ -81,6 +81,7 @@
     // 真正的「图标比棋盘大」由 paintIcon 自己补它那一档（图标知道自己的像素，棋盘不知道）。
     loadHeroBitmap();         // 主角同管线，未就绪时同样回退路径剪影
     loadElderBitmap();        // 教学精灵同管线（2026-12-08 换人，文件名沿用 ELDER_*）
+    loadVeraBitmap();         // 公主薇拉同管线（2026-12-15：终层 T 格原来画的是 👸 emoji）
     // 七张 Boss 图标一共 60KB 上下，一次拉完：它们出现在「玩家已经走到这一层」的时刻，
     // 那时候再发请求就是「Boss 先是个黑影、半秒后才变成铁门」（2026-12-04 换了位图之后的坑）。
     try { Object.keys(BOSS_ART).forEach((ch) => bossBmp(ch)); } catch (e) {}
@@ -2075,7 +2076,7 @@
   // 位图指纹（2026-12-01）：换成 bitmap 之后，`assets/minions/*.webp` 是**裸路径**——
   // 换一张主角图标，老玩家浏览器照用缓存里的旧图，等于没换。这个值由 tools/sync-publish.js
   // 按目录内容指纹重写，源码里是 'dev'（与 PT_V / ASSET_V 同一套路）。
-  const MIN_V = '73038b76';  // 2026-12-11 撤像素风、全量换回赛璐璐位图（含精灵），换指纹强刷缓存
+  const MIN_V = '7e986462';  // 2026-12-11 撤像素风、全量换回赛璐璐位图（含精灵），换指纹强刷缓存
   const MINION_BMP = {};
   // 只加载「这一档」的位图（2026-12-01 性能）：原来一次 new Image() 150 张（25 只 × 3 档 × 深浅），
   // 而 `pickMinionBmp` 只按当前档位取图；档位由 `bmpTier()` 按**设备像素**（TILE×dpr）算——
@@ -2753,6 +2754,23 @@
     ELDER_BMP.sm = mk('assets/minions/ELDER_32.webp');
   }
 
+  // 公主薇拉位图（2026-12-15 用户：「公主在地图上的图标太丑陋了要更换」）。
+  // 终层 `T` 格（被魔王抓走的公主）此前一直画 👸 emoji——暗色扁平矢量棋盘上的一枚彩色贴纸，
+  // 也是棋盘上最后一个没进小图标管线的角色。走同一条管线：tools/minion-vector.js 出图（品红底）
+  // → minion-bake.js 烘 128/64/32（+deep）。造型锚点：小王冠 + 垂腰金发 + 象牙长裙 + 玫瑰腰带 +
+  // 双手交握，与长姐薇洛（SISTER：酒红披肩 + 长枪）一眼分开。
+  // 只加载 big/mid/sm：她和主角一样永远按亮色画（pickMinionBmp 传 deep=false），没有深色档用途。
+  const VERA_BMP = {};
+  let veraBmpBooted = false;
+  function loadVeraBitmap() {
+    if (veraBmpBooted) return;
+    veraBmpBooted = true;
+    const mk = (src) => { const im = new Image(); im.src = src + '?v=' + MIN_V; return im; };
+    VERA_BMP.big = mk('assets/minions/VERA_128.webp');
+    VERA_BMP.mid = mk('assets/minions/VERA_64.webp');
+    VERA_BMP.sm = mk('assets/minions/VERA_32.webp');
+  }
+
   function drawPlayerBmp(img, px, py, t) {
     const bob = Math.sin(t / 380) * 1.6;
     const cx = px + TILE / 2;
@@ -3147,6 +3165,274 @@
       }
       ctx.restore();
     }
+  }
+
+  // 公主薇拉（2026-12-15 用户：「公主在地图上的图标太丑陋了要更换」）：终层 `T` 格的剧情角色。
+  // 此前这里直接 `drawEmoji('👸')`——暗色扁平矢量棋盘上唯一一枚彩色 emoji 贴纸。
+  // 现在走和主角/精灵同一条位图管线（VERA_128/64/32.webp，见 loadVeraBitmap），
+  // 并保留一份 Canvas 矢量兜底：位图没加载完时也能立刻认出是公主（金冠 + 垂腰长发 +
+  // 象牙长裙 + 玫瑰腰带 + 双手交握），不会闪回 emoji。
+  // 与长姐薇洛（已退役的 SISTER：酒红披肩 + 长枪）分开：她没有武器，戴小王冠，玫瑰色光。
+  const VERA_LIGHT = ['#ffd9e6', 'rgba(255,196,224,'];
+  function drawPrincess(px, py, t) {
+    const cx = px + TILE / 2;
+    const cy = py + TILE / 2;
+    const s = TILE / 48;
+    const bob = Math.sin(t / 520) * 0.9;
+    groundShadow(px, py, TILE * 0.3, 0.4);
+    // 友军环：整圈、玫瑰粉、慢呼吸——与精灵的冷青环、勇者的虚线金环区分开
+    const p = 0.86 + Math.sin(t / 700 + 1.3) * 0.14;
+    ctx.strokeStyle = 'rgba(255,196,224,' + (0.18 + p * 0.2).toFixed(2) + ')';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.ellipse(cx, py + TILE * 0.84, TILE * 0.32 * p, TILE * 0.12 * p, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    // 身后柔光：全塔唯一的玫瑰色，把她从暗石墙里剥出来
+    const hg = ctx.createRadialGradient(cx, cy + bob, 1, cx, cy + bob, TILE * 0.64);
+    hg.addColorStop(0, 'rgba(255,214,228,0.34)');
+    hg.addColorStop(0.55, 'rgba(255,196,224,0.12)');
+    hg.addColorStop(1, 'rgba(255,196,224,0)');
+    ctx.fillStyle = hg;
+    ctx.fillRect(px - TILE * 0.14, py - TILE * 0.14, TILE * 1.28, TILE * 1.28);
+
+    // 位图优先（与主角、精灵同管线）：按 bbox 落地，裙摆压到格底留出影子
+    const vImg = pickMinionBmp(VERA_BMP, false);
+    if (vImg) {
+      const vSize = TILE * 1.04;
+      ctx.save();
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(vImg, cx - vSize / 2, py + TILE * 0.95 - vSize + bob, vSize, vSize);
+      ctx.restore();
+      return;
+    }
+
+    // ----- 兜底：手绘矢量（位图未就绪/加载失败时也像一位公主）-----
+    ctx.save();
+    ctx.translate(cx, cy + bob);
+    ctx.scale(s, s);
+    const ink = '#17131f';
+    const ivory = '#fff4e2';
+    const ivoryDim = '#e7d6bd';
+    const hair = '#eec883';
+    const hairHi = '#ffe6ae';
+    const gold = '#f2c95e';
+    const goldHi = '#ffe9a0';
+    const rose = '#b0243c';
+    const skin = '#ffe2cf';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 1.3;
+
+    // 1) 垂在身后的长发（波浪外轮廓，宽过肩，与勇者的短金发一眼分开）
+    ctx.fillStyle = hair;
+    ctx.beginPath();
+    ctx.moveTo(-5.6, -16.6);
+    ctx.quadraticCurveTo(-9.6, -11.5, -9.8, -3.5);
+    ctx.quadraticCurveTo(-10.4, 2.6, -8.6, 8.8);
+    ctx.quadraticCurveTo(-6.6, 7.2, -5.2, 9.4);
+    ctx.quadraticCurveTo(-3.6, 6.6, -2.4, 8.2);
+    ctx.lineTo(-1.6, 2.4);
+    ctx.lineTo(-1.6, -6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(5.6, -16.6);
+    ctx.quadraticCurveTo(9.6, -11.5, 9.8, -3.5);
+    ctx.quadraticCurveTo(10.4, 2.6, 8.6, 8.8);
+    ctx.quadraticCurveTo(6.6, 7.2, 5.2, 9.4);
+    ctx.quadraticCurveTo(3.6, 6.6, 2.4, 8.2);
+    ctx.lineTo(1.6, 2.4);
+    ctx.lineTo(1.6, -6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // 发丝高光（左缘一缕）
+    ctx.fillStyle = hairHi;
+    ctx.beginPath();
+    ctx.moveTo(-7.4, -10.5);
+    ctx.quadraticCurveTo(-8.6, -2.5, -7.4, 6.2);
+    ctx.quadraticCurveTo(-6.4, -1.5, -6.2, -10.2);
+    ctx.closePath();
+    ctx.fill();
+
+    // 2) 长裙（A 字，裙摆落到格底；右半压一层阴影，左侧留高光）
+    ctx.fillStyle = ivory;
+    ctx.beginPath();
+    ctx.moveTo(-3.4, 2.6);
+    ctx.quadraticCurveTo(-7.6, 9.4, -10.2, 15.4);
+    ctx.quadraticCurveTo(-6.4, 17.0, -3.2, 15.9);
+    ctx.quadraticCurveTo(0, 17.2, 3.2, 15.9);
+    ctx.quadraticCurveTo(6.4, 17.0, 10.2, 15.4);
+    ctx.quadraticCurveTo(7.6, 9.4, 3.4, 2.6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.save();
+    ctx.clip();
+    ctx.fillStyle = ivoryDim;
+    ctx.beginPath();
+    ctx.moveTo(1.4, 1.2);
+    ctx.lineTo(12, 16.8);
+    ctx.lineTo(1.6, 17.6);
+    ctx.lineTo(-1.2, 9.5);
+    ctx.closePath();
+    ctx.fill();
+    // 裙摆金边（两道，顺着下摆弧线）
+    ctx.strokeStyle = gold;
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.moveTo(-10.6, 13.2);
+    ctx.quadraticCurveTo(-5, 15.4, 0, 14.6);
+    ctx.quadraticCurveTo(5, 15.4, 10.6, 13.2);
+    ctx.stroke();
+    ctx.globalAlpha = 0.75;
+    ctx.beginPath();
+    ctx.moveTo(-10.2, 14.5);
+    ctx.quadraticCurveTo(-5, 16.6, 0, 15.8);
+    ctx.quadraticCurveTo(5, 16.6, 10.2, 14.5);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+    ctx.restore();
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.moveTo(-3.4, 2.6);
+    ctx.quadraticCurveTo(-7.6, 9.4, -10.2, 15.4);
+    ctx.quadraticCurveTo(-6.4, 17.0, -3.2, 15.9);
+    ctx.quadraticCurveTo(0, 17.2, 3.2, 15.9);
+    ctx.quadraticCurveTo(6.4, 17.0, 10.2, 15.4);
+    ctx.quadraticCurveTo(7.6, 9.4, 3.4, 2.6);
+    ctx.stroke();
+
+    // 3) 上身（束腰象牙裙）+ 玫瑰腰带与蝴蝶结
+    ctx.fillStyle = ivory;
+    ctx.beginPath();
+    ctx.moveTo(-4.2, -4.6);
+    ctx.quadraticCurveTo(-4.4, -1.2, -3.5, 2.8);
+    ctx.lineTo(3.5, 2.8);
+    ctx.quadraticCurveTo(4.4, -1.2, 4.2, -4.6);
+    ctx.quadraticCurveTo(2.2, -5.6, 0, -5.4);
+    ctx.quadraticCurveTo(-2.2, -5.6, -4.2, -4.6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = rose;
+    ctx.beginPath();
+    ctx.rect(-3.7, 1.8, 7.4, 2.5);
+    ctx.fill();
+    ctx.stroke();
+    // 腰带结（左侧）与垂下的两条飘带
+    ctx.beginPath();
+    ctx.moveTo(-2.9, 3.0);
+    ctx.quadraticCurveTo(-5.6, 1.0, -6.2, 3.0);
+    ctx.quadraticCurveTo(-5.6, 5.0, -2.9, 3.9);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(-3.0, 3.3);
+    ctx.lineTo(-4.8, 8.2);
+    ctx.lineTo(-3.5, 8.0);
+    ctx.lineTo(-2.6, 4.0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // 4) 双手在胸前交握（没有握任何武器）
+    ctx.fillStyle = skin;
+    ctx.beginPath();
+    ctx.ellipse(0, -1.0, 2.5, 2.1, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(-0.4, -2.6);
+    ctx.lineTo(-0.4, 0.4);
+    ctx.stroke();
+
+    // 5) 脖子与头（浅肤色、垂眼的表情——她被关在这里）
+    ctx.fillStyle = skin;
+    ctx.beginPath();
+    ctx.rect(-1.5, -6.8, 3, 2.8);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(0, -11.2, 4.5, 5.1, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    // 刘海与鬓发（盖在额头上，露出脸）
+    ctx.fillStyle = hair;
+    ctx.beginPath();
+    ctx.moveTo(-4.9, -12.2);
+    ctx.quadraticCurveTo(-5.2, -17.3, 0, -17.7);
+    ctx.quadraticCurveTo(5.2, -17.3, 4.9, -12.2);
+    ctx.quadraticCurveTo(3.4, -15.4, 1.6, -14.2);
+    ctx.quadraticCurveTo(0.4, -15.9, -1.4, -14.4);
+    ctx.quadraticCurveTo(-3.4, -15.2, -4.9, -12.2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // 两缕垂在脸侧的鬓发
+    ctx.beginPath();
+    ctx.moveTo(-4.8, -11.4);
+    ctx.quadraticCurveTo(-5.8, -7.6, -4.6, -4.8);
+    ctx.quadraticCurveTo(-3.8, -8.0, -3.8, -11.0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(4.8, -11.4);
+    ctx.quadraticCurveTo(5.8, -7.6, 4.6, -4.8);
+    ctx.quadraticCurveTo(3.8, -8.0, 3.8, -11.0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // 眼睛（两点深色 + 高光）与小嘴
+    ctx.fillStyle = '#2a2438';
+    ctx.beginPath();
+    ctx.ellipse(-1.75, -10.7, 0.72, 0.92, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(1.75, -10.7, 0.72, 0.92, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.beginPath();
+    ctx.arc(-1.55, -11.0, 0.26, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(1.95, -11.0, 0.26, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#a84a63';
+    ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    ctx.moveTo(-0.9, -8.3);
+    ctx.quadraticCurveTo(0, -7.8, 0.9, -8.3);
+    ctx.stroke();
+
+    // 6) 小王冠（三尖 + 中央玫瑰宝石）——全塔唯一戴冠的人
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 1.2;
+    ctx.fillStyle = gold;
+    ctx.beginPath();
+    ctx.moveTo(-4.6, -16.4);
+    ctx.lineTo(-4.2, -20.4);
+    ctx.lineTo(-2.2, -18.6);
+    ctx.lineTo(0, -22.2);
+    ctx.lineTo(2.2, -18.6);
+    ctx.lineTo(4.2, -20.4);
+    ctx.lineTo(4.6, -16.4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = goldHi;
+    ctx.beginPath();
+    ctx.rect(-4.0, -17.4, 8.0, 0.9);
+    ctx.fill();
+    ctx.fillStyle = rose;
+    ctx.beginPath();
+    ctx.arc(0, -18.6, 1.25, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.restore();
   }
 
   // ---------- 氛围：低频小生物（萤火虫/飞蛾/蝙蝠/锁芯尘埃） ----------
@@ -4332,10 +4618,9 @@
           safeCell(ch, () => drawElder(px, py, simT));
         }
         else if (ch === 'T') {
-          groundShadow(px, py, TILE * 0.26, 0.35);
-          glow('rgba(255,240,150,0.5)', TILE * 0.52);
-          drawEmoji('👸', px, py, 0.64);
-          noGlow();
+          // 2026-12-15 用户「公主在地图上的图标太丑陋了要更换」：原来这里是 groundShadow + 黄光 +
+          // drawEmoji('👸')。改走位图管线 + 手绘兜底（见 drawPrincess）。
+          safeCell('T', () => drawPrincess(px, py, simT));
         } else if (ch === 'X') {
           // 祭坛：石台 + 三盏未燃尽的灯
           // 2026-12-12 15:0x：320 档实测「物件比装饰更暗」——墙上的火把（`drawTorches`，半径 1.75 格、

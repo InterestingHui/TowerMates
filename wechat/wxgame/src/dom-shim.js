@@ -138,6 +138,35 @@
     }
     remove() { if (this.parentNode) this.parentNode.removeChild(this); }
     insertBefore(c, ref) { c.parentNode = this; const i = this.children.indexOf(ref); if (i < 0) this.children.push(c); else this.children.splice(i, 0, c); this._dirty = true; return c; }
+    // DOM 规范方法（2026-12-15 补）：main.js 用 insertAdjacentElement（adOfferDouble / 死亡页 / 记忆条）
+    // 与 replaceWith（广告看完把按钮换成「已入账」）。shim 缺这两条时，模拟广告默认开启后
+    // 结算屏 showEnd() 在 adOfferDouble 里抛 TypeError —— endOverlay 压根拿不到 .show（自测「结算屏可打开」FAIL）。
+    insertAdjacentElement(pos, el) {
+      if (!el) return null;
+      const p = (pos === 'beforebegin' || pos === 'afterend') ? this.parentNode : this;
+      if (!p) return null;
+      if (pos === 'beforebegin') {
+        const i = p.children.indexOf(this);
+        if (i < 0) p.appendChild(el); else p.insertBefore(el, this);
+      } else if (pos === 'afterend') {
+        const i = p.children.indexOf(this);
+        if (i < 0) p.appendChild(el); else p.insertBefore(el, p.children[i + 1] || null);
+      } else if (pos === 'afterbegin') p.insertBefore(el, p.children[0] || null);
+      else p.appendChild(el);
+      return el;
+    }
+    replaceWith() {
+      const p = this.parentNode;
+      if (!p) return;
+      const i = p.children.indexOf(this);
+      if (i < 0) return;
+      const nodes = [];
+      for (let k = 0; k < arguments.length; k++) { const n = arguments[k]; if (n && n !== this) nodes.push(n); }
+      for (const n of nodes) n.parentNode = p;
+      p.children.splice.apply(p.children, [i, 1].concat(nodes));
+      this.parentNode = null;
+      p._dirty = true;
+    }
     contains(c) { let p = c; while (p) { if (p === this) return true; p = p.parentNode; } return false; }
     setAttribute(k, v) { this.attributes[k] = String(v); if (attrProps.includes(k)) this[k] = v; this._dirty = true; }
     getAttribute(k) { return this.attributes[k] != null ? this.attributes[k] : null; }

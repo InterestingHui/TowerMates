@@ -17,7 +17,8 @@
 // 「新批次」名单是独立一组（焦点A 要回答的就是「它们」有没有漂）。
 (function () {
   var NEW_BATCH = ['126', '48', '167', '177', '40', '41']; // 12-12 两只 + 12-13 四只
-  var NON_MONSTER = ['HERO', 'SISTER', 'ELDER'];            // 主角/长公主/精灵：§2.9 的图标档另册
+  var NON_MONSTER = ['HERO', 'VERA', 'ELDER'];              // 主角/公主薇拉/精灵：§2.9 的图标档另册（2026-12-15 SISTER 退役→VERA）
+  var NO_DEEP = ['VERA'];                                    // 薇拉只烘 128/64/32（render 传 deep=false，不验 deep 档）
   var out = document.getElementById('out');
   var lines = [], fails = 0;
   function say(s) { lines.push(s); out.textContent = lines.join('\n'); }
@@ -76,10 +77,11 @@
     for (var i = 0; i < codes.length; i++) {
       var c = codes[i];
       var im = await load('../assets/minions/' + c + '_128.webp');
-      var imD = await load('../assets/minions/' + c + '_deep_128.webp');
-      if (!im || !imD) { missing.push(c + (!im ? '(缺128)' : '') + (!imD ? '(缺deep)' : '')); continue; }
+      var skipDeep = NO_DEEP.indexOf(c) >= 0;
+      var imD = skipDeep ? im : await load('../assets/minions/' + c + '_deep_128.webp');
+      if (!im || (!skipDeep && !imD)) { missing.push(c + (!im ? '(缺128)' : '') + (!imD ? '(缺deep)' : '')); continue; }
       var st = stats(im), sd = stats(imD);
-      rows.push({ c: c, st: st, sd: sd, deepL: st.L ? sd.L / st.L : 0, iou: iou(st, sd) });
+      rows.push({ c: c, st: st, sd: sd, deepSkip: skipDeep, deepL: st.L ? sd.L / st.L : 0, iou: skipDeep ? 1 : iou(st, sd) });
     }
     ok(missing.length === 0, '每只 128 与 deep 都在且读得出', missing.length ? missing.join(',') : ('n=' + rows.length));
     var base = rows.filter(function (r) { return NEW_BATCH.indexOf(r.c) < 0 && NON_MONSTER.indexOf(r.c) < 0; });
@@ -107,7 +109,7 @@
     ok(badS.length === 0, '新批次饱和度在基准带内（|Δ|≤0.03）', badS.map(function (r) { return r.c + ':' + r.st.S.toFixed(2); }).join(',') || '全部在内');
     ok(badD.length === 0, '新批次暗线占比（描边/阴影同源 proxy）在基准带内（|Δ|≤0.04）', badD.map(function (r) { return r.c + ':' + r.st.dark.toFixed(2); }).join(',') || '全部在内');
     // deep = 压暗（Brightness 0.82 + Color 1.18）：亮度比应稳定（0.72–0.90），且形状必须 1:1（不是另画）
-    var badR = rows.filter(function (r) { return r.deepL < 0.70 || r.deepL > 0.92 || r.iou < 0.99; });
+    var badR = rows.filter(function (r) { return !r.deepSkip && (r.deepL < 0.70 || r.deepL > 0.92 || r.iou < 0.99); });
     ok(badR.length === 0, '全部 deep 变体＝同形压暗（IoU≥0.99，deep/normal L 比 0.70–0.92）',
       badR.map(function (r) { return r.c + ':' + r.deepL.toFixed(2) + '/' + r.iou.toFixed(2); }).join(',') || ('n=' + rows.length));
     say('');
