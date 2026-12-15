@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="UTF-8"><title>TowerMates 小怪新批次一致性量具</title>
+<style>
+  body{margin:0;background:#05070c;padding:12px;color:#d6dbe6;font:12px/1.6 monospace}
+  pre{margin:0;white-space:pre-wrap;max-width:1100px}
+</style>
+</head>
+<body>
+<pre id="out">pending</pre>
+<script>
+// 加练 美术 焦点A（新资产一致性）量具 · 2026-12-15 17:0x
+// 问题：最近两批新出的小怪（12-12 噬铁鼠/锯屑虫；12-13 哑钟僧/铁轮俑/断簧犬/锈螯）和
+// 赛璐璐基准批（12-08 那批 128/64/32 + deep）是不是同一条管线、同一个明度/描边/饱和度？
+// 只量位图本体（alpha≥200 的像素），不猜提示词——提示词同源由 tools/minion-vector.js 单点保证。
+// 清单派生自打包清单（wechat/wxgame/assets-ref.js 里真实存在的 *_128.png），不手抄全表；
+// 「新批次」名单是独立一组（焦点A 要回答的就是「它们」有没有漂）。
+(function () {
+  var NEW_BATCH = ['126', '48', '167', '177', '40', '41']; // 12-12 两只 + 12-13 四只
+  var NON_MONSTER = ['HERO', 'SISTER', 'ELDER'];            // 主角/长公主/精灵：§2.9 的图标档另册
+  var out = document.getElementById('out');
+  var lines = [], fails = 0;
+  function say(s) { lines.push(s); out.textContent = lines.join('\n'); }
+  function ok(cond, label, extra) {
+    if (!cond) fails++;
+    say((cond ? '✓ ' : '✗ ') + label + (extra ? ' · ' + extra : ''));
+    return cond;
+  }
+  function load(src) {
+    return new Promise(function (res) {
+      var im = new Image();
+      im.onload = function () { res(im); };
+      im.onerror = function () { res(null); };
+      im.src = src;
+    });
+  }
+  function stats(im) {
+    var cv = document.createElement('canvas');
+    cv.width = im.naturalWidth; cv.height = im.naturalHeight;
+    var cx = cv.getContext('2d');
+    cx.drawImage(im, 0, 0);
+    var d = cx.getImageData(0, 0, cv.width, cv.height).data;
+    var n = 0, sumL = 0, sumS = 0, dark = 0, bright = 0;
+    var mask = new Uint8Array(cv.width * cv.height);
+    for (var i = 0; i < cv.width * cv.height; i++) {
+      var a = d[i * 4 + 3];
+      if (a < 200) continue;
+      mask[i] = 1;
+      var r = d[i * 4], g = d[i * 4 + 1], b = d[i * 4 + 2];
+      var mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+      var L = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      var S = mx > 0 ? (mx - mn) / mx : 0;
+      n++; sumL += L; sumS += S;
+      if (L < 70) dark++;
+      if (L > 160) bright++;
+    }
+    return { n: n, L: n ? sumL / n : 0, S: n ? sumS / n : 0,
+      dark: n ? dark / n : 0, bright: n ? bright / n : 0, mask: mask, w: cv.width, h: cv.height };
+  }
+  function iou(a, b) {
+    if (!a || !b || a.w !== b.w || a.h !== b.h) return 0;
+    var inter = 0, uni = 0;
+    for (var i = 0; i < a.mask.length; i++) {
+      var x = a.mask[i], y = b.mask[i];
+      if (x && y) inter++;
+      if (x || y) uni++;
+    }
+    return uni ? inter / uni : 0;
+  }
+  (async function () {
+    var refTxt = await (await fetch('../wechat/wxgame/assets-ref.js')).text();
+    var re = /assets\/minions\/([A-Za-z0-9]+)_128\.png/g, m, codes = [];
+    while ((m = re.exec(refTxt))) if (codes.indexOf(m[1]) < 0) codes.push(m[1]);
+    say('小怪清单 ' + codes.length + ' 只（派生自 assets-ref 的真实包内文件）');
+    var rows = [], missing = [];
+    for (var i = 0; i < codes.length; i++) {
+      var c = codes[i];
+      var im = await load('../assets/minions/' + c + '_128.webp');
+      var imD = await load('../assets/minions/' + c + '_deep_128.webp');
+      if (!im || !imD) { missing.push(c + (!im ? '(缺128)' : '') + (!imD ? '(缺deep)' : '')); continue; }
+      var st = stats(im), sd = stats(imD);
+      rows.push({ c: c, st: st, sd: sd, deepL: st.L ? sd.L / st.L : 0, iou: iou(st, sd) });
+    }
+    ok(missing.length === 0, '每只 128 与 deep 都在且读得出', missing.length ? missing.join(',') : ('n=' + rows.length));
+    var base = rows.filter(function (r) { return NEW_BATCH.indexOf(r.c) < 0 && NON_MONSTER.indexOf(r.c) < 0; });
+    var news = rows.filter(function (r) { return NEW_BATCH.indexOf(r.c) >= 0; });
+    ok(news.length === NEW_BATCH.length, '新批次 6 只全部在位（' + NEW_BATCH.join('/') + '）', 'found=' + news.map(function (r) { return r.c; }).join('/'));
+    function rng(k) {
+      var a = base.map(function (r) { return r.st[k]; });
+      return { min: Math.min.apply(null, a), max: Math.max.apply(null, a) };
+    }
+    var Lr = rng('L'), Sr = rng('S'), Dr = rng('dark'), Br = rng('bright');
+    say('基准批 n=' + base.length + '：L ' + Lr.min.toFixed(1) + '–' + Lr.max.toFixed(1)
+      + ' · 饱和 ' + Sr.min.toFixed(2) + '–' + Sr.max.toFixed(2)
+      + ' · 暗线占比 ' + Dr.min.toFixed(2) + '–' + Dr.max.toFixed(2));
+    say('新批次明细：');
+    news.forEach(function (r) {
+      say('  ' + r.c + ' L=' + r.st.L.toFixed(1) + ' S=' + r.st.S.toFixed(2)
+        + ' dark=' + r.st.dark.toFixed(2) + ' bright=' + r.st.bright.toFixed(2)
+        + ' deepL/iou=' + r.deepL.toFixed(2) + '/' + r.iou.toFixed(3));
+    });
+    // 判据：新批次每只都落在基准批的实测带内（端点留 1.0 明度 / 0.03 饱和的测量余量）
+    var badL = news.filter(function (r) { return r.st.L < Lr.min - 1.0 || r.st.L > Lr.max + 1.0; });
+    var badS = news.filter(function (r) { return r.st.S < Sr.min - 0.03 || r.st.S > Sr.max + 0.03; });
+    var badD = news.filter(function (r) { return r.st.dark < Dr.min - 0.04 || r.st.dark > Dr.max + 0.04; });
+    ok(badL.length === 0, '新批次明度在基准带内（|Δ|≤1）', badL.map(function (r) { return r.c + ':' + r.st.L.toFixed(1); }).join(',') || '全部在内');
+    ok(badS.length === 0, '新批次饱和度在基准带内（|Δ|≤0.03）', badS.map(function (r) { return r.c + ':' + r.st.S.toFixed(2); }).join(',') || '全部在内');
+    ok(badD.length === 0, '新批次暗线占比（描边/阴影同源 proxy）在基准带内（|Δ|≤0.04）', badD.map(function (r) { return r.c + ':' + r.st.dark.toFixed(2); }).join(',') || '全部在内');
+    // deep = 压暗（Brightness 0.82 + Color 1.18）：亮度比应稳定（0.72–0.90），且形状必须 1:1（不是另画）
+    var badR = rows.filter(function (r) { return r.deepL < 0.70 || r.deepL > 0.92 || r.iou < 0.99; });
+    ok(badR.length === 0, '全部 deep 变体＝同形压暗（IoU≥0.99，deep/normal L 比 0.70–0.92）',
+      badR.map(function (r) { return r.c + ':' + r.deepL.toFixed(2) + '/' + r.iou.toFixed(2); }).join(',') || ('n=' + rows.length));
+    say('');
+    say(fails ? 'HAS FAIL' : 'ALL PASS');
+  })();
+})();
+</script>
+</body>
+</html>

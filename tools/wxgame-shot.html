@@ -99,6 +99,23 @@
     function () { return stage === 'vow' ? true : tapBox('vow'); },       // 立第一誓
     // 对白：一直翻到「这句有说话人」为止（有 who 才出立绘）
     function () {
+      if (stage === 'cfg') {
+        // 设置页（2026-12-15 17:0x）：此前画布侧从未单独拍过它（只在 hintbook 里闪一下）。
+        // 垫两条「碰过的怪」再开设置，拍「重看提示」右签报「怪规矩 N」这一支。
+        if (!(window.__TM_BOARD__ && window.__TM_BOARD__().w > 0)) return false;
+        if (!openedCfg) {
+          openedCfg = true;
+          try {
+            var shW = window.__DOMSHIM__ && window.__DOMSHIM__.window;
+            var eg = window.Engine || (shW && shW.Engine);
+            var stC = eg && eg.state && eg.state();
+            if (stC && stC.flags) { stC.flags.traitSeen_first = true; stC.flags.traitSeen_double = true; }
+          } catch (e) {}
+          try { window.__tm.openCfg(true); } catch (e) {}
+          return false;
+        }
+        return true;
+      }
       if (stage === 'hintbook') {
         // 先等棋盘真的画出来（＝进塔了），再按玩家的路开设置
         if (!(window.__TM_BOARD__ && window.__TM_BOARD__().w > 0)) return false;

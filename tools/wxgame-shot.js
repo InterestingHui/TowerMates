@@ -153,7 +153,7 @@ const COMMON = { bundle: true, format: 'iife', target: 'es2019', platform: 'brow
     for (const stage of stages) {
       await send('Page.navigate', { url: url + '&stage=' + stage });
       // 等「这一屏自己的热区」出来，别一律等标题——tower/vow 阶段标题热区已经清空了
-      const want = { title: 'title', tower: 'tower', vow: 'vow', game: 'game', dialog: 'game', board: 'title', broken: 'title', oldworld: 'title', hintbook: 'book' }[stage] || 'title';
+      const want = { title: 'title', tower: 'tower', vow: 'vow', game: 'game', dialog: 'game', board: 'title', broken: 'title', oldworld: 'title', hintbook: 'book', cfg: 'cfg' }[stage] || 'title';
       let ready = false;
       for (let i = 0; i < 60 && !ready; i++) {
         await sleep(150);
@@ -161,6 +161,9 @@ const COMMON = { bundle: true, format: 'iife', target: 'es2019', platform: 'brow
           // 光看 Engine.state() 不够：开局那一刻可能是「塔门→立誓」的中间态，
             // 拿到的是还没进塔的 state。以「棋盘矩形被算出来」为准（只有真的画了棋盘才会写）。
             ready = await E('!!(window.__TM_BOARD__ && window.__TM_BOARD__().w > 0)').catch(() => false);
+        } else if (want === 'cfg') {
+          // 设置页自绘行：热区表 ov 里出现 cfgHintBook 才算那一屏真的画出来了
+          ready = await E("(function(){try{var a=(window.__TM_HITBOXES__&&window.__TM_HITBOXES__())||{};return (a.ov||[]).some(function(h){return h.id==='cfgHintBook'})}catch(e){return false}})()").catch(() => false);
         } else if (want === 'book') {
           // 重看簿：判据不能是「热区里有按钮」（这份 shim 的 $() 会惰性补节点，判在不在全是失真），
           // 按 `hintBookOverlay.classList.contains('show')` 算——与 main-entry 的 `overlayShown()` 同一把尺。

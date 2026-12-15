@@ -1918,6 +1918,31 @@ ok(V.traitBook({ first: { name: '先攻' } }, { traitSeen_first: 1 }).length ===
 ok(mainSrc.indexOf('View.traitBook') >= 0, '重看簿必须走 View.traitBook（不自己扫 flags、不抄第二份文案）');
 ok(/replay\[b\.dataset\.key\]/.test(mainSrc), '重看簿点特性那条要能回放（它的 key 不在 S.hints 里）');
 
+// 设置页「重看提示」右签（2026-12-15 17:0x，收 16:0x 加练 游戏性 焦点D 低待办）：
+// 重看簿有第三组「碰过的怪 · 它们的规矩」，右签却只写「全部 N 条 ›」——首遇规则只挂约 1 秒，
+// 想回看的新玩家不会想到「全部台词」里藏着怪规矩。判据走纯函数 View.hintBookTag：
+// 碰过怪才报「怪规矩 N」（没碰过时屏上没有这一组，写 0 是骗点开），数字由调用方现数不手写。
+ok(V.hintBookTag(21, 0) === '全部 21 条 ›', `没碰过怪时右签保持原样（实得「${V.hintBookTag(21, 0)}」）`);
+ok(V.hintBookTag(21, 2) === '台词 21 · 怪规矩 2 ›', `碰过怪后右签报出怪规矩数（实得「${V.hintBookTag(21, 2)}」）`);
+ok(V.hintBookTag(0, 0) === '全部 0 条 ›' && V.hintBookTag(-3, -1) === '全部 0 条 ›' && V.hintBookTag(null, null) === '全部 0 条 ›',
+  '负数 / 空值不印出 −3 这种数（空档回落到 0 条）');
+ok(/View\.hintBookTag\(hintN,\s*traitN\)/.test(mainSrc)
+  && /const traitN = View\.traitBook\(D\.TRAITS, \(s && s\.flags\) \|\| \{\}\)\.length;/.test(mainSrc),
+  'main.js 的右签走 View.hintBookTag，怪规矩数走 View.traitBook 现数（不另写一份数法）');
+ok(!/全部台词/.test(require('fs').readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8')),
+  'index.html 的静态兜底不再写「全部台词」（重看簿早已不止台词）');
+{
+  // 两个量具也要给到这一支的证据口：H5 设置页夹具垫两条已遇特性并回报右签文案；
+  // 画布量具新增 stage=cfg（等 cfgHintBook 热区真画出来才拍）。不然「碰过怪」这一支永远没图。
+  const shotH = readSrc('tools/shot.html');
+  ok(/scene === 'cfg'/.test(shotH) && /scC\.flags\.traitSeen_first = true/.test(shotH) && /cfgHintTag=/.test(shotH),
+    'H5 设置页夹具（scene=cfg）垫两条已遇特性并回报右签文案与行溢出');
+  const wsJs = readSrc('tools/wxgame-shot.js'), wsH = readSrc('tools/wxgame-shot.html');
+  ok(/cfg: 'cfg'/.test(wsJs) && /h\.id==='cfgHintBook'/.test(wsJs)
+    && /stage === 'cfg'/.test(wsH) && /traitSeen_first = true/.test(wsH),
+    '画布量具新增 stage=cfg：垫两条已遇特性、等 cfgHintBook 热区出现再拍');
+}
+
 // 重看簿的占位符（2026-12-14 20:3x，截图抓到的真缺陷）：`block` 那条台词在屏上是原样的
 // `{compass}` —— 它在提示库里是唯一一个没有样例值的占位符，而这段是**玩家读得最仔细的一屏**
 // （他是回来「再看一眼」的）。判据按 story 的提示库现扫，不手抄清单：提示库里的每个 `{token}`

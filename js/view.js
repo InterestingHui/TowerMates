@@ -843,6 +843,17 @@
     return out;
   }
 
+  // 设置里「重看提示」那一行的右签（2026-12-15 17:0x 加练 游戏性 焦点D 待办）：
+  // 重看簿 12-14 20:2x 起有第三组「碰过的怪 · 它们的规矩」，但右签一直只写「全部 N 条 ›」，
+  // 而首遇规则在战场上只挂约 1 秒（收层后只剩被面板压着的一行日志）——想回看的人不会
+  // 想到去「全部台词」里找。碰过怪之后把「怪规矩 N」也报在签上；没碰过时不写 0
+  // （那时屏上根本没有这一组，写 0 等于骗玩家点开找一圈）。纯函数，数字都由调用方现数。
+  function hintBookTag(hintCount, traitCount) {
+    const h = Math.max(0, Number(hintCount) || 0);
+    const t = Math.max(0, Number(traitCount) || 0);
+    return t > 0 ? '台词 ' + h + ' · 怪规矩 ' + t + ' ›' : '全部 ' + h + ' 条 ›';
+  }
+
   // 这一场要不要再念一遍特性规则（2026-12-15 04:0x 加练 游戏性 焦点A）：
   // `traitSeen_*` 记的是「碰过」（开打那一刻写，重看簿的「碰过的怪」按它列），
   // `traitWon_*` 记的是「打赢过」（结算赢了才写）。只碰过没打赢过的怪，下一局再撞上时
@@ -2044,7 +2055,7 @@
     cmpBoard, fmtTime, endName, marginRank, sameRun, isMine, RUN_KEYS, rivalVerdict, VERDICT_NONE, NAME_FALLBACK,
     FLOOR_SCALE, migrateFloorRecs, WORLD_UNTAGGED,
     deathStatsModel, winStatsModel, memModel, migrateFloors,
-    foeName, traitNote, traitBook, traitFirstMeet, shapeNote, shapeTicket, threatModel, blockModel, guardModel, tangleModel, shieldLedger, prepOptions, lastTacticLine, coreRingLine, PREP_FIRST, PREP_HINT,
+    foeName, traitNote, traitBook, traitFirstMeet, hintBookTag, shapeNote, shapeTicket, threatModel, blockModel, guardModel, tangleModel, shieldLedger, prepOptions, lastTacticLine, coreRingLine, PREP_FIRST, PREP_HINT,
     autoPickTactic, AUTO_PREP_NAME, AUTO_PREP_ON, AUTO_PREP_OFF, AUTO_PREP_TIP,
     hintPicked, HINT_PICK, HINT_AUTO, HINT_AUTO_BLOCK, HINT_WIN,
     BOARD_TABS, BOARD_CAP, SHOP_CORE, SEALS, CHAPTERS, isAid,

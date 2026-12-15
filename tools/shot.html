@@ -1436,8 +1436,19 @@
         const _vc = d.querySelector('#vowCards .vow-card[data-vow="' + VOWPICK + '"]');
         if (_vc) _vc.click();
         await wait(260);
+        // 2026-12-15 17:0x：设置页「重看提示」右签在碰过怪之后要报「怪规矩 N」——
+        // 夹具原来没遇过特性，这一支永远拍不到。垫两条已遇特性（与 hintbook 场景同一组）。
+        const scC = E.state();
+        if (scC && scC.flags) { scC.flags.traitSeen_first = true; scC.flags.traitSeen_double = true; }
         T.openCfg();
         await wait(400);
+        // 右签文案 + 那一行有没有横向溢出（320 档窄屏最挤）——写进外层 #err 供量具读
+        const hvC = d.getElementById('cfgHintBookVal');
+        const rowC = d.getElementById('cfgHintBook');
+        if (hvC) {
+          q2push('cfgHintTag=' + JSON.stringify(String(hvC.textContent || '').trim())
+            + ' rowOver=' + (rowC && rowC.scrollWidth > rowC.clientWidth + 1 ? 'X' : 'ok'));
+        }
       } else if (scene === 'hintbook') {
         // 提示重看簿（2026-12-14 20:2x）：这一屏此前**零截图、零闸门**——玩家从设置进得来的唯一
         // 「忘了再看一眼」的地方，改它只能读源码。这里同时拍两组：常规提示/关键提示那一堆台词，

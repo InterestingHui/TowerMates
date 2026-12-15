@@ -7616,7 +7616,11 @@
     $('cfgFullRoundsVal').textContent = Settings.fullRounds ? '开（每刀真实伤害）' : '关';
     $('cfgFullRoundsVal').className = Settings.fullRounds ? '' : 'off';
     $('cfgHintSpeedVal').textContent = HINT_SPEED_NAME[Settings.hintSpeed];
-    $('cfgHintBookVal').textContent = `全部 ${Object.keys(S.hints || {}).length + Object.keys(S.keyHints || {}).length} 条 ›`;
+    // 右签由 View.hintBookTag 单点出：碰过怪之后把「怪规矩 N」也报出来（见 view.js 注释）
+    const s = Engine.state();
+    const hintN = Object.keys(S.hints || {}).length + Object.keys(S.keyHints || {}).length;
+    const traitN = View.traitBook(D.TRAITS, (s && s.flags) || {}).length;
+    $('cfgHintBookVal').textContent = View.hintBookTag(hintN, traitN);
     $('cfgCollectionVal').textContent = collectionText() + ' ›';
     // 广告位演示（2026-12-13）：只有「没接真广告」时才露这一行——配了 adUnitId 它自己消失。
     const adDemoRow = $('cfgAdsDemo');
@@ -7632,7 +7636,6 @@
         v.className = on ? '' : 'off';
       }
     }
-    const s = Engine.state();
     $('cfgRelics').innerHTML = RELIC_ORDER.map((id) => {
       const r = D.relics[id];
       const on = s && s.flags['relic_' + id];
