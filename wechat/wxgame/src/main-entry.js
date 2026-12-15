@@ -3551,18 +3551,38 @@ function plainTextOf(el) {
 }
 // 11.5px 正文的行高：提示条 / 卡关条 / 日志三块同一条字线，写三遍迟早有一处跟不上（改字号时只改一处）
 const UI_LINE_H = 15;
-let _warnPill = { on: false, lines: [], x: 0, y: 0, w: 0, h: 0, place: 'top' };
-globalThis.__TM_WARN__ = () => ({ on: _warnPill.on, lines: _warnPill.lines.slice(), x: _warnPill.x, y: _warnPill.y, w: _warnPill.w, h: _warnPill.h, place: _warnPill.place });
+// ---------- 瞬态浮层的进场过渡（2026-12-15 10:1x · 加练 美术 焦点C）----------
+// H5 的 #warnPill / #toast 有 CSS 过渡（提示条 0.26s、成就卡 0.4s）；画布端此前是一帧硬切：
+// 点买货/点祭坛弹的「金币不够」、解锁成就时那张卡，都是整块突然出现、到期整块消失。
+// 这里补同方向的滑入 + 淡入（ease-out cubic，时长取 H5 同一档再压短，不回弹——H5 的 1.3/1.45
+// 回弹放在 0.4s 的卡片上会让人反复读同一行）。落点不在屏幕顶端（在棋盘上下留白里），位移取
+// 6/14px 自上落下：提示条常落在棋盘上沿（bb.y+2），而 HUD 下沿到棋盘顶只有 8px——起点不许
+// 越进 HUD（390/320 实读 box.y−6=147、bb.y+2=155），所以 6 而不是 12；成就卡从 y0=4 起，
+// 14px 起点是屏幕上方两像素之外＝与 H5 一样从顶边滑进来。计时只认 Date.now()（同重看簿翻页 05:0x）；
+// 同一句连着几帧不算新进场，收起时清 sig、下一句重新计。探针只多一个 anim（0..1）字段，
+// x/y/w/h 仍是最终落点（几何判据不受影响）。
+const WARN_IN_MS = 180, WARN_IN_DY = 6;
+const TOAST_IN_MS = 240, TOAST_IN_DY = 14;
+function _appearFrom(st, sig, ms) {
+  const now = Date.now();
+  if (st.sig !== sig) { st.sig = sig; st.at = now; }
+  const k = Math.max(0, Math.min(1, (now - st.at) / ms));
+  return 1 - Math.pow(1 - k, 3);
+}
+const _warnAnim = { sig: '', at: 0 };
+const _toastAnim = { sig: '', at: 0 };
+let _warnPill = { on: false, lines: [], x: 0, y: 0, w: 0, h: 0, place: 'top', anim: 1 };
+globalThis.__TM_WARN__ = () => ({ on: _warnPill.on, lines: _warnPill.lines.slice(), x: _warnPill.x, y: _warnPill.y, w: _warnPill.w, h: _warnPill.h, place: _warnPill.place, anim: _warnPill.anim });
 function paintWarnPill(ctx, w) {
-  _warnPill = { on: false, lines: [], x: 0, y: 0, w: 0, h: 0, place: 'top' };
+  _warnPill = { on: false, lines: [], x: 0, y: 0, w: 0, h: 0, place: 'top', anim: 1 };
   let pill = null;
   try { pill = _ov('warnPill'); } catch (e) { pill = null; }
   if (!pill) return;
   let on = false;
   try { on = !!(pill.classList && pill.classList.contains('show')); } catch (e) { on = false; }
-  if (!on) return;
+  if (!on) { _warnAnim.sig = ''; return; }
   const t = plainTextOf(pill).replace(/\s+/g, ' ').trim();
-  if (!t) return;
+  if (!t) { _warnAnim.sig = ''; return; }
   const bb = layoutBox();
   ctx.save();
   ctx.font = '11.5px sans-serif';
@@ -3606,6 +3626,9 @@ function paintWarnPill(ctx, w) {
   // 配色照 H5：普通告警是暗红条 + 粉字，`.info` 是暗金条 + 金字
   let info = false;
   try { info = !!(pill.classList && pill.classList.contains('info')); } catch (e) { info = false; }
+  const ek = _appearFrom(_warnAnim, lines.join('|') + '|' + slot, WARN_IN_MS);
+  ctx.globalAlpha = 0.25 + 0.75 * ek;
+  if (ek < 1) ctx.translate(0, -(1 - ek) * WARN_IN_DY);
   ctx.fillStyle = info ? 'rgba(24,20,12,0.96)' : 'rgba(88,21,25,0.96)';
   _roundRect(ctx, x, y, bw, bh, Math.min(16, bh / 2)); ctx.fill();
   ctx.strokeStyle = info ? 'rgba(232,196,106,0.5)' : 'rgba(255,107,107,0.5)';
@@ -3616,7 +3639,7 @@ function paintWarnPill(ctx, w) {
   ctx.textBaseline = 'middle';
   for (let i = 0; i < lines.length; i++) ctx.fillText(lines[i], w / 2, y + 7 + lh * i + lh / 2);
   ctx.restore();
-  _warnPill = { on: true, lines, x, y, w: bw, h: bh, place: slot };
+  _warnPill = { on: true, lines, x, y, w: bw, h: bh, place: slot, anim: ek };
 }
 
 // ---------- 卡关条（2026-12-14 00:0x）----------
@@ -3701,19 +3724,19 @@ function paintStuckBar(ctx, w) {
 // （`toastTitle` / `toastName` / `toastDesc` 三块都由它写）。
 // 位置：与提示条、卡关条同一块留白（棋盘上沿），三条同时出现时按 warn → 卡关 → 吐司 竖排；
 // 留白不够就先减行（先丢描述、再丢名字），宁可少一行也不许压格子。
-let _toast = { on: false, lines: [], x: 0, y: 0, w: 0, h: 0 };
-globalThis.__TM_TOAST__ = () => ({ on: _toast.on, lines: _toast.lines.slice(), x: _toast.x, y: _toast.y, w: _toast.w, h: _toast.h });
+let _toast = { on: false, lines: [], x: 0, y: 0, w: 0, h: 0, anim: 1 };
+globalThis.__TM_TOAST__ = () => ({ on: _toast.on, lines: _toast.lines.slice(), x: _toast.x, y: _toast.y, w: _toast.w, h: _toast.h, anim: _toast.anim });
 function paintToast(ctx, w) {
-  _toast = { on: false, lines: [], x: 0, y: 0, w: 0, h: 0 };
+  _toast = { on: false, lines: [], x: 0, y: 0, w: 0, h: 0, anim: 1 };
   let el2 = null;
   try { el2 = _ov('toast'); } catch (e) { el2 = null; }
   if (!el2) return;
   let on = false;
   try { on = !!(el2.classList && el2.classList.contains('show')); } catch (e) { on = false; }
-  if (!on) return;
+  if (!on) { _toastAnim.sig = ''; return; }
   const pick = (id) => { try { return plainTextOf(_ov(id)).replace(/\s+/g, ' ').trim(); } catch (e) { return ''; } };
   const title = pick('toastTitle'), name = pick('toastName'), desc = pick('toastDesc');
-  if (!title && !name && !desc) return;
+  if (!title && !name && !desc) { _toastAnim.sig = ''; return; }
   const bb = layoutBox();
   ctx.save();
   ctx.textAlign = 'left';
@@ -3745,6 +3768,9 @@ function paintToast(ctx, w) {
   const bw = Math.min(maxW, Math.max(150, Math.ceil(tw) + padX * 2 + starW));
   const bh = bh0;
   const x = bb.x + Math.round((bb.w - bw) / 2);
+  const ek = _appearFrom(_toastAnim, rows.map((r) => r.t).join('|') + '|' + y0, TOAST_IN_MS);
+  ctx.globalAlpha = 0.25 + 0.75 * ek;
+  if (ek < 1) ctx.translate(0, -(1 - ek) * TOAST_IN_DY);
   ctx.fillStyle = 'rgba(20,25,36,0.96)';
   _roundRect(ctx, x, y0, bw, bh, 12); ctx.fill();
   ctx.strokeStyle = 'rgba(232,196,106,0.45)';
@@ -3764,7 +3790,7 @@ function paintToast(ctx, w) {
     cy += r.h;
   }
   ctx.restore();
-  _toast = { on: true, lines: rows.map((r) => r.t), x, y: y0, w: bw, h: bh };
+  _toast = { on: true, lines: rows.map((r) => r.t), x, y: y0, w: bw, h: bh, anim: ek };
 }
 
 // ---------- 剧情/教学横幅（#guide，2026-12-14 01:0x）----------

@@ -475,6 +475,19 @@ function warnCheck() {
     const box = globalThis.__TM_BOX__ ? globalThis.__TM_BOX__() : null;
     if (box && r.y < box.y - 6) bad.push('提示条压住 HUD（y=' + r.y + ' HUD 下沿=' + (box.y - 6) + '）');
   }
+  // 2026-12-15 10:1x（加练 美术 焦点C）：进场不再是硬切——刚 .show 那一帧 anim<1（滑入 + 淡入在跑），
+  // 过了提示条过渡时长（180ms）落定到 1。探针的 x/y/w/h 仍是最终落点（几何判据不受位移动画影响）。
+  if (r && r.on) {
+    if (!(typeof r.anim === 'number' && r.anim >= 0 && r.anim < 1)) {
+      bad.push('提示条一帧硬切（刚弹出那帧 anim=' + r.anim + '，应 <1）');
+    }
+    const realNowW = Date.now;
+    Date.now = () => realNowW() + 600;
+    globalThis.__TM_PAINT__();
+    const r2 = globalThis.__TM_WARN__();
+    Date.now = realNowW;
+    if (!r2 || r2.anim !== 1) bad.push('提示条进场没落定到 1（+600ms 后 anim=' + (r2 && r2.anim) + '）');
+  }
   // 收起后必须跟着消失（否则屏幕上常驻一条早就过期的红字）
   if (p.classList) p.classList.remove('show');
   globalThis.__TM_PAINT__();
@@ -644,6 +657,16 @@ function toastCheck() {
     if (all.indexOf('3/12') < 0) bad.push('标题没画出来（画出来的是：' + all + '）');
     if (all.indexOf('初鸣') < 0) bad.push('成就名没画出来（画出来的是：' + all + '）');
     if (br && br.h > 0 && r.y + r.h > br.top + 0.5) bad.push('成就卡压住了棋盘（底=' + (r.y + r.h) + ' 棋盘顶=' + br.top + '）');
+    // 2026-12-15 10:1x（加练 美术 焦点C）：成就卡进场同样是滑入淡入（硬切→过渡），+600ms 落定到 1
+    if (!(typeof r.anim === 'number' && r.anim >= 0 && r.anim < 1)) {
+      bad.push('成就卡一帧硬切（刚弹出那帧 anim=' + r.anim + '，应 <1）');
+    }
+    const realNowT = Date.now;
+    Date.now = () => realNowT() + 600;
+    globalThis.__TM_PAINT__();
+    const r2 = globalThis.__TM_TOAST__();
+    Date.now = realNowT;
+    if (!r2 || r2.anim !== 1) bad.push('成就卡进场没落定到 1（+600ms 后 anim=' + (r2 && r2.anim) + '）');
   }
   // 收起后必须跟着消失
   if (t.classList) t.classList.remove('show');

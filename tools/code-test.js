@@ -8686,6 +8686,46 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
     '战斗面板的战意百分比读 Engine.zealCut（不再有第二份算式）');
 }
 
+// ---------- 画布瞬态浮层的进场过渡（2026-12-15 10:1x · 加练 美术 焦点C） ----------
+// H5 的 #warnPill / #toast 有 CSS 过渡（0.26s / 0.4s），画布端此前是一帧硬切：提示条与成就卡
+// 整块突然出现、到期整块消失。现在两边共用一个 `_appearFrom`（ease-out cubic），时长不得长过
+// H5 同档（克制原则：过场不拖沓），探针带 anim（0..1）让冒烟能断言「不是硬切、且会落定」；
+// 探针 x/y/w/h 仍须是最终落点（几何判据不许受位移动画影响）。
+{
+  const e = stripComments(readSrc('wechat/wxgame/src/main-entry.js'));
+  const css = readSrc('css/style.css');
+  const defs = e.match(/function\s+_appearFrom\s*\(/g) || [];
+  ok(defs.length === 1, `进场过渡只有一份实现 _appearFrom（现 ${defs.length} 处）`);
+  const wIdx = e.indexOf('function paintWarnPill');
+  const tIdx = e.indexOf('function paintToast');
+  const wSeg = wIdx >= 0 && tIdx > wIdx ? e.slice(wIdx, tIdx) : '';
+  const gIdx = e.indexOf('function paintGuide', tIdx);
+  const tSeg = tIdx >= 0 ? e.slice(tIdx, gIdx > tIdx ? gIdx : e.length) : '';
+  ok(/_appearFrom\(_warnAnim,\s*lines\.join\('\|'\)\s*\+\s*'\|'\s*\+\s*slot,\s*WARN_IN_MS\)/.test(wSeg)
+    && /ctx\.globalAlpha\s*=\s*0\.25\s*\+\s*0\.75\s*\*\s*ek/.test(wSeg),
+    '提示条用 _appearFrom 做进场（同一句不重播、新一句才从头来，alpha 随进度起）');
+  ok(/_appearFrom\(_toastAnim,[\s\S]{0,60}TOAST_IN_MS\)/.test(tSeg)
+    && /ctx\.globalAlpha\s*=\s*0\.25\s*\+\s*0\.75\s*\*\s*ek/.test(tSeg),
+    '成就卡用同一份 _appearFrom 做进场');
+  const wms = Number((e.match(/const\s+WARN_IN_MS\s*=\s*(\d+)/) || [])[1] || 0);
+  const tms = Number((e.match(/const\s+TOAST_IN_MS\s*=\s*(\d+)/) || [])[1] || 0);
+  const h5Warn = Number((css.match(/#warnPill\s*\{[\s\S]*?transition:\s*transform\s+([\d.]+)s/) || [])[1] || 0) * 1000;
+  const h5Toast = Number((css.match(/#toast\s*\{[\s\S]*?transition:\s*transform\s+([\d.]+)s/) || [])[1] || 0) * 1000;
+  ok(h5Warn > 0 && h5Toast > 0, `读得到 H5 过渡时长（warn ${h5Warn}ms / toast ${h5Toast}ms；读不到＝判据与 CSS 脱钩）`);
+  ok(wms > 0 && wms <= h5Warn && tms > 0 && tms <= h5Toast,
+    `画布进场时长不拖沓：提示条 ${wms}ms ≤ H5 ${h5Warn}ms、成就卡 ${tms}ms ≤ H5 ${h5Toast}ms`);
+  ok(/globalThis\.__TM_WARN__\s*=\s*\(\)\s*=>\s*\(\{[^}]*anim:\s*_warnPill\.anim/.test(e)
+    && /globalThis\.__TM_TOAST__\s*=\s*\(\)\s*=>\s*\(\{[^}]*anim:\s*_toast\.anim/.test(e),
+    '两个探针都带 anim（冒烟靠它判「不是硬切」与「会落定」）');
+  ok(/_warnPill\s*=\s*\{\s*on:\s*true,\s*lines,\s*x,\s*y,\s*w:\s*bw,\s*h:\s*bh,\s*place:\s*slot,\s*anim:\s*ek\s*\}/.test(e)
+    && /_toast\s*=\s*\{\s*on:\s*true,\s*lines:[^,]+,\s*x,\s*y:\s*y0,\s*w:\s*bw,\s*h:\s*bh,\s*anim:\s*ek\s*\}/.test(e),
+    '探针的 x/y/w/h 仍是最终落点（位移只进 ctx.translate，不改几何字段）');
+  const sm2 = readSrc('wechat/ci/smoke-game.js');
+  ok(/提示条一帧硬切/.test(sm2) && /成就卡一帧硬切/.test(sm2)
+    && /Date\.now = \(\) => realNowW\(\) \+ 600/.test(sm2) && /Date\.now = \(\) => realNowT\(\) \+ 600/.test(sm2),
+    '冒烟对提示条与成就卡各断言「刚弹出那帧 anim<1 + 600ms 后落定到 1」');
+}
+
 console.log(`挑战码 / 触控 / 桥接 / 视图模型单测：${pass} 项通过${bad ? `，${bad} 项失败` : ''}`);
 process.exit(bad ? 1 : 0);
 
