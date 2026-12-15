@@ -6355,6 +6355,22 @@ ok(/busyState: \(\) => \(\{ battle: battleBusy/.test(mainSrc),
 ok(/function renderShop\(\) \{[\s\S]{0,400}?if \(!s\) return;/.test(mainSrc),
   'renderShop 空局直接返回（先开面板再开局不会崩在 s.gold）');
 
+// 2026-12-15（用户再报「商店购买同一东西会卡顿或者闪一下」的残留那半）：
+// 12-13 的提交说明写着「广告槽按签名判」，但 renderShopAd 源码一直是无条件 `host.innerHTML = ''`
+// 再重建那颗「看一段视频 · 秤上赊 N 金」按钮——模拟广告改默认开启后它常态可见，购买后必走
+// refreshHud → renderShop → renderShopAd ⇒ 每买一次按钮就被拆掉重插一次（`_shop-buy-probe` 实测
+// adBtnReused=false）。钉住「先比签名并 return，再清空」以及签名三要素（层/金额/剩余次数）。
+{
+  const adFn = (mainSrc.match(/function renderShopAd\(\) \{[\s\S]*?\n  \}/) || [''])[0];
+  const clearM = /\n\s*host\.innerHTML = '';/.exec(adFn);
+  const clearAt = clearM ? clearM.index : -1;
+  const sigAt = adFn.indexOf('if (host.dataset.sig === sig) return;');
+  ok(adFn.length > 0 && clearAt > 0 && sigAt > 0 && sigAt < clearAt,
+    'renderShopAd 先比签名再清空（签名没变一个节点都不碰）——购买触发的 renderShop 不再重建广告按钮');
+  ok(/`btn\|/.test(adFn) && /\$\{f\}/.test(adFn) && /\$\{gold\}/.test(adFn) && /\$\{left\}/.test(adFn),
+    '广告槽签名含层/金额/剩余次数（换层或额度被别处用掉后按钮仍会刷新）');
+}
+
 // 红钥匙零余量的兜底提示（2026-12-01 03:2x 收敛轮第 2 轮）：
 // 地图上 6 把红钥匙对 **5** 道红门（2026-12-01 16:xx 现数；这条注释原先写「6 对 6」，多数了一道）——
 // 富余只有一把，40/41/45 三道必开，走岔一步就会真缺。而全作没有一处告诉玩家「秤上还能再买一把」，

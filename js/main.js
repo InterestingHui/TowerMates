@@ -4245,23 +4245,40 @@
   function renderShopAd() {
     const host = $('shopAdSlot');
     if (!host) return;
-    host.innerHTML = '';
-    if (!window.Ads || !Ads.available()) return;
+    // 2026-12-15（同 12-13 用户报障「商店购买同一东西会卡顿或者闪一下」的残留那半）：
+    // 原先这里无条件 `host.innerHTML = ''` 再把「看一段视频 · 秤上赊 N 金」那颗按钮重建一遍，
+    // 而购买后必走 refreshHud → renderShop → 这里 ⇒ 每买一次，那颗按钮节点就被拆掉重插一次。
+    // 模拟广告改成默认开启后它常态可见（12-13 那会儿默认关着，才没人再看见），
+    // 玩家连买同一件时读到的就是「下面那颗按钮闪了一下」。
+    // 现在先算签名（空 / 已赊过那行灰字 / 按钮上的金额·剩余次数·层），相同就一个节点都不碰。
     const s = Engine.state();
-    if (!s) return;
-    const f = s.floor;
+    let sig = 'off', kind = '', gold = 0, left = 0, f = 0;
+    if (window.Ads && Ads.available() && s) {
+      f = s.floor;
+      if (s.flags['adSupply_f' + f]) {
+        sig = 'done|' + f;
+        kind = 'done';
+      } else if ((s.flags.adSupply || 0) < 2) {
+        left = Ads.left('supply');
+        if (Ads.ready('supply') && left > 0) {
+          gold = supplyGold(f);
+          sig = `btn|${f}|${gold}|${left}|${Ads.SLOTS.supply.note}`;
+          kind = 'btn';
+        }
+      }
+    }
+    if (host.dataset.sig === sig) return;
+    host.dataset.sig = sig;
+    host.innerHTML = '';
     // 已赊过：留一行灰字而不是凭空消失——玩家刚点完就没了会以为没成功。
-    if (s.flags['adSupply_f' + f]) {
+    if (kind === 'done') {
       const p = document.createElement('p');
       p.className = 'ad-note-line';
       p.textContent = '这一层的账已经赊过一次了，出层再来。';
       host.appendChild(p);
       return;
     }
-    if ((s.flags.adSupply || 0) >= 2) return;
-    const left = Ads.left('supply');
-    if (!Ads.ready('supply') || left <= 0) return;
-    const gold = supplyGold(f);
+    if (kind !== 'btn') return;
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'ad-cta';

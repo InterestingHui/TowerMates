@@ -100,33 +100,52 @@ const getJSON = (u) => new Promise((res, rej) => { http.get(u, (r) => { let b = 
         });
         try { window.__ltObs.observe({ entryTypes: ['longtask'] }); } catch (e) {}
       }
-      // ③ 货架重建量：childList 变更里被移除/新增的节点数
+      // ③ 重建量：范围覆盖整个 #shopOverlay 子树（行 + 广告槽 + 让价行 + 标题……）——
+      //    只盯 #shopList 会漏掉「行没重建但别的块每次被换掉」的闪源（2026-12-15：广告槽
+      //    每次购买 host.innerHTML='' 重建 btnAdSupply，探针却全绿）。
       const list = document.getElementById('shopList');
+      const ov = document.getElementById('shopOverlay');
       if (window.__shopMo) window.__shopMo.disconnect();
+      const tagOf = (n) => {
+        if (!n || n.nodeType !== 1) return n && n.nodeType === 3 ? '#text' : String(n && n.nodeName);
+        return (n.id ? '#' + n.id : '') + (n.className ? '.' + String(n.className).split(' ').join('.') : '');
+      };
+      window.__shopProbe.mut = [];
       window.__shopMo = new MutationObserver((recs) => {
-        let removed = 0, added = 0;
-        recs.forEach((r) => { removed += r.removedNodes.length; added += r.addedNodes.length; });
-        window.__shopProbe.mut.push({ removed, added });
+        const b = { removed: 0, added: 0, where: [] };
+        recs.forEach((r) => {
+          b.removed += r.removedNodes.length;
+          b.added += r.addedNodes.length;
+          for (const n of r.removedNodes) b.where.push('-' + tagOf(n));
+          for (const n of r.addedNodes) b.where.push('+' + tagOf(n));
+        });
+        // 只记「元素被换掉」的变更；纯文本节点改动另计，不算重建
+        if (b.removed || b.added) window.__shopProbe.mut.push(b);
       });
-      window.__shopMo.observe(list, { childList: true });
+      window.__shopMo.observe(ov || list, { childList: true, subtree: true });
       return 1;
     })()`);
 
+    // 判红口径（2026-12-15 起）：连点同一件，货架行 / 商店里的广告按钮（#btnAdSupply）
+    // 都不许被重建 —— 这两处各是「买同一件闪一下」的一手来源。任一次复用失败 = 退出码 1。
+    const redo = [];
     for (let i = 0; i < N; i++) {
       const r = JSON.parse(await E(`(()=>{
         const list = document.getElementById('shopList');
         const btn = list.querySelector('.si-buy[data-id="${target}"]');
         if (!btn) return JSON.stringify({ err: '按钮没了', html: list.innerHTML.slice(0, 200) });
         const firstRow = list.querySelector('.shop-item');
+        const adBtn = document.getElementById('btnAdSupply');
         window.__rowIdent = firstRow;
+        window.__adIdent = adBtn;
         const top0 = list.scrollTop;
         const t0 = performance.now();
         btn.click();
         const sync = performance.now() - t0;
-        const t1 = performance.now();
         // 下一次绘制
         return JSON.stringify({ sync, top0, top1: list.scrollTop,
           sameRow: list.querySelector('.shop-item') === window.__rowIdent,
+          adSame: document.getElementById('btnAdSupply') === window.__adIdent,
           rows: list.querySelectorAll('.shop-item').length });
       })()`));
       await sleep(120);
@@ -134,7 +153,19 @@ const getJSON = (u) => new Promise((res, rej) => { http.get(u, (r) => { let b = 
       const fr = await E(`new Promise((res) => { const t0 = performance.now(); requestAnimationFrame(() => requestAnimationFrame(() => res(Math.round(performance.now() - t0)))); })`);
       const mut = JSON.parse(await E('JSON.stringify(window.__shopProbe.mut.splice(0))'));
       const long = JSON.parse(await E('JSON.stringify(window.__shopProbe.long.splice(0))'));
-      console.log(`#${i + 1} sync=${r.sync ? r.sync.toFixed(2) : '?'}ms frame2=${fr}ms rowReused=${r.sameRow} rows=${r.rows} scrollTop ${r.top0}→${r.top1} mut=${JSON.stringify(mut)} long=${JSON.stringify(long)}`);
+      const mutTxt = mut.map((x) => `${x.removed}/${x.added}${x.where && x.where.length ? '[' + x.where.join(',') + ']' : ''}`).join(' ');
+      console.log(`#${i + 1} sync=${r.sync ? r.sync.toFixed(2) : '?'}ms frame2=${fr}ms rowReused=${r.sameRow} adBtnReused=${r.adSame} rows=${r.rows} scrollTop ${r.top0}→${r.top1} mut=${mutTxt || '[]'} long=${JSON.stringify(long)}`);
+      if (r.err) redo.push(`#${i + 1} ${r.err}`);
+      else {
+        if (!r.sameRow) redo.push(`#${i + 1} 货架行被重建`);
+        if (!r.adSame) redo.push(`#${i + 1} 广告按钮被重建`);
+      }
+    }
+    if (redo.length) {
+      console.log('FAIL 连点同一件出现重建：' + redo.join('；'));
+      process.exitCode = 1;
+    } else {
+      console.log(`OK 连点同一件 ${N} 次：货架行与广告按钮全程复用（无元素重建）`);
     }
     // 收尾：看一眼存档体积（persist 每次都要 JSON.stringify + 写盘）
     const sz = await E(`(()=>{ try { return (localStorage.getItem('towermates_save_v3') || '').length; } catch (e) { return -1; } })()`);
