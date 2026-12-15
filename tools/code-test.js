@@ -9088,6 +9088,8 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
   })(GAME);
   const margin = 4 * 1024 * 1024 - size;
   ok(margin >= 8 * 1024, `小游戏主包余量 ≥8KB（包 ${(size / 1024).toFixed(1)}KB，余量 ${(margin / 1024).toFixed(1)}KB）`);
+  ok(/charset:\s*'utf8'/.test(bSrc),
+    'esbuild 以 UTF-8 输出中文（默认 ascii 把汉字转 \\uXXXX，814KB 的包多出 188KB、余量顶红）');
   // 2026-12-15 20:2x：本轮画布回响自绘把主包又顶到 -4.5KB，余量靠两处紧凑化拿回来（合计 ~17KB）：
   // ① assets-ref.js 每行不再重复 `var __a = __mk();`（406 行省 8.9KB）② screen-bake.js 紧凑单行
   // （17 屏缩进省 8.0KB），两个写口都写同格式，否则下次 bake/build 又胖回去。
@@ -9267,6 +9269,48 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
   ok(/out\.boardActs = visActs\.map/.test(uic) && /out\.boardActSpanW = /.test(uic)
     && /out\.boardCodeBtnHidden = /.test(uic),
     'ui-check 导出榜面板可见按钮清单/按钮宽/隐藏态（computedStyle 实测，不靠源码字面）');
+}
+
+// 战备罗盘的说法（2026-12-16 04:0x 加练·叙事 + 文案与代码行为一致）：
+// 12-11 货单改造后锈塔 3 层、钟塔 7 层的秤也卖它，而三处台词还停在那之前：
+// ① `blockLore`「主塔的商店里有件战备罗盘」把玩家指去三座矮塔之后（下一层就摆着）；
+// ② `blockCompassText` 矮塔一律「这座塔里没有罗盘」；`blockSay` 的 HUD 提示也限定主塔；
+// ③ `howtoText`「买下后撞怪前会先摆出三种打法」——战前面板 11-28 起正式流程不再弹（罗盘＝自动战备开关）。
+{
+  // ① 先把「矮塔里没有罗盘」钉死为假：至少一座矮塔的秤在卖 tactic（数据从地图与货单现算）
+  const lowTactic = [];
+  GD.towers.forEach((t) => {
+    if (t.main) return;
+    const hit = GD.stallFloors.some((fi) => GD.towerOf(fi) === t
+      && (GD.stallGoods[GD.stallKeyOf(fi)] || []).indexOf('tactic') >= 0);
+    if (hit) lowTactic.push(t.name);
+  });
+  ok(lowTactic.length >= 1,
+    `矮塔的秤也卖战备罗盘（现售：${lowTactic.join('/') || '无'}）——不能按「是不是主塔」说有没有`);
+  // ② blockCompassText 照货单现算（无 .main 分叉）
+  const bct = /function blockCompassText\(floor\) \{([\s\S]*?)\n  \}/.exec(stripComments(mainSrc));
+  ok(!!bct && !/\.main\b/.test(bct[1]) && /stallFloorInTower\(floor, 'tactic'\)/.test(bct[1]),
+    'blockCompassText 照货单现算罗盘在哪（不再以「主塔才有罗盘」分叉）');
+  // ③ HUD 格挡那句同一个判据：有卖罗盘的秤就提，不再限定主塔
+  ok(/const stall = !brief && tb\s*\n\s*\?/.test(stripComments(mainSrc)),
+    'HUD「还剩几次格挡」也按 tb（本塔有没有卖罗盘的秤）提罗盘，不再限定主塔');
+  // ④ blockLore（精灵捡书那句，读执行结果不是注释）：不指主塔、说清是「自动挑最省血」
+  const sbS = { window: {} };
+  require('vm').runInNewContext(readSrc('js/story.js'), sbS);
+  const ST = sbS.window.STORY || {};
+  const bl = JSON.stringify(ST.blockLore || '');
+  ok(bl.indexOf('战备罗盘') >= 0 && bl.indexOf('主塔') < 0 && bl.indexOf('自动替你格挡') < 0
+    && bl.indexOf('自动替你挑最省血的打法') >= 0,
+    '盾谱小传里的罗盘：不指主塔、说清「自动替你挑最省血的打法」（与开关提示同口径）');
+  // ⑤ 价目跟着 D.shop 走（同一个数别抄两份）
+  const pm = /（(\d+) 金）/.exec(bl);
+  const tacticItem = GD.shop.filter((x) => x.id === 'tactic')[0];
+  ok(!!pm && !!tacticItem && Number(pm[1]) === tacticItem.price,
+    `盾谱小传里的罗盘价目跟着 D.shop 走（文案 ${pm ? pm[1] : '?'} / 标价 ${tacticItem ? tacticItem.price : '?'}）`);
+  // ⑥ 玩法卡正文（执行结果）：罗盘＝自动战备开关＋自动挑最省血＋关掉就白打，不许再描述不弹的面板
+  const howto = GD.howtoText({ block: 0.55, block2: 0.42, spread: 0.85 });
+  ok(howto.indexOf('摆出三种打法') < 0 && howto.indexOf('自动战备') >= 0 && howto.indexOf('关掉就白打') >= 0,
+    '玩法卡里的罗盘说清「自动战备开关＋自动挑最省血＋关掉就白打」（不再描述一个不弹的战前面板）');
 }
 
 console.log(`挑战码 / 触控 / 桥接 / 视图模型单测：${pass} 项通过${bad ? `，${bad} 项失败` : ''}`);

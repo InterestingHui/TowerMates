@@ -180,6 +180,23 @@ async function run() {
     out.boardActsW = actsBox ? Math.round(actsBox.getBoundingClientRect().width) : 0;
     out.boardActSpanW = visActs.length ? Math.round(visActs[0].getBoundingClientRect().width) : 0;
     out.boardCodeBtnHidden = d.getElementById('btnCopyCode').hidden === true;
+    // 2026-12-16 04:0x 加练·叙事：格挡提示里那句「罗盘在哪」现算（blockCompassText）——
+    // 12-11 货单改造后锈塔 3 层、钟塔 7 层的秤也卖它，矮塔不许再说「这座塔里没有罗盘」。
+    try {
+      var GDi = w.GAME_DATA;
+      var idxOf = function (tid, n) {
+        for (var fi = 0; fi < GDi.floors.length; fi++) {
+          if (GDi.towerOf(fi).id === tid && GDi.floorNo(fi) === n) return fi;
+        }
+        return -1;
+      };
+      out.compass = {
+        rust1: w.__tm.compassText(idxOf('rust', 1)),
+        rust3: w.__tm.compassText(idxOf('rust', 3)),
+        ash1: w.__tm.compassText(idxOf('ash', 1)),
+        main3: w.__tm.compassText(idxOf('main', 3)),
+      };
+    } catch (e) { out.compassErr = String(e); }
     if (linkBtn && myCodeEl) {
       myCodeEl.textContent = code;           // 造出「已经通关过」的状态（探针不该依赖真实通关）
       var copied = null;

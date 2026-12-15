@@ -138,6 +138,10 @@ try {
     // 报错栈里变量名仍是可读的，排查不受影响。真到还不够再动 assets 分包。
     minifyWhitespace: true,
     minifySyntax: true,
+    // 2026-12-16 04:0x：默认 charset=ascii 会把每个汉字转成 `\uXXXX`（6 字节 vs UTF-8 的 3 字节），
+    // 814KB 的 bundle 里近半是这种转义——小游戏主包 4MB 闸的余量（7.8KB）已经顶红。
+    // 产物与 main-entry.js 一样按 UTF-8 直接存中文（微信小游戏包内文件本来就按 UTF-8 读）。
+    charset: 'utf8',
 
     format: 'iife',
     target: 'es6',

@@ -4978,8 +4978,9 @@
     if (left <= 0) return '本层格挡已用完（进下一层恢复）';
     const pct = Math.round(Engine.ringBlockScale() * 100);
     // 层号兜 0：`stallFloorInTower` 在「本塔没有卖这件货的秤」时给 0，别让 HUD 说出「第 0 层」。
+    // 2026-12-16：不再限定主塔（12-11 货单改造后锈塔 3 层、钟塔 7 层的秤也卖罗盘）——tb>0 就是有。
     const tb = stallFloorInTower(s.floor, 'tactic');
-    const stall = !brief && tb && D.towerOf(s.floor).main
+    const stall = !brief && tb
       ? `：有战备罗盘（第 ${tb} 层商店卖）时撞怪会自动用` : '';
     return `本层还剩 ${left} 次格挡${stall}，承伤降到 ${pct}%${s.flags.hasBlock2 ? ' · 卸伤三成化为经验' : ''}`;
   }
@@ -5015,11 +5016,15 @@
     }
     return '';
   }
-  // 「罗盘在哪」：罗盘是主塔摊货（minFloor 3），矮塔里没有 ⇒ 在那儿说「省着用」比指一台不卖它的秤好。
+  // 「罗盘在哪」：照货单现算（2026-12-16）。12-11 货单改造后锈塔 3 层、钟塔 7 层、无名塔 3 层的秤上都卖它，
+  // 「罗盘是主塔摊货、矮塔里没有」是那之前的口径——照它说会把下一层就摆着的货说成不存在（G-14 ⑮）。
+  // `stallFloorInTower(…, 'tactic')` 给塔内层号、0＝本塔没有卖它的秤（灰塔）——那才是真该说「省着用」的塔。
   function blockCompassText(floor) {
-    if (!D.towerOf(floor).main) return '这座塔里没有罗盘，也没有第二本盾谱——省着用';
+    const tb = stallFloorInTower(floor, 'tactic');
+    if (!tb) return '这座塔里没有罗盘，也没有第二本盾谱——省着用';
     const b2 = blockbook2Where();
-    return `想让它自动开，商店里有**战备罗盘**（第 ${stallFloorInTower(floor, 'tactic')} 层，${shopPriceOf('tactic')} 金）${b2 ? `；后半部盾谱在${b2}` : ''}`;
+    const at = tb === D.floorNo(floor) ? '这一层' : `第 ${tb} 层`;
+    return `想让它自动开，${at}那台秤上有**战备罗盘**（${shopPriceOf('tactic')} 金）${b2 ? `；后半部盾谱在${b2}` : ''}`;
   }
   function openShop() {
     shopOpen = true;
@@ -8753,6 +8758,8 @@
     // 断供预告的三句合成（截图/探针用，2026-12-12 07:0x）：与 `at('main', 14)` 锚点同一份实现。
     // 探针只许「取这一份」再播，不许在 tools 里照抄三行——照抄的副本改文案时必然分叉。
     dryWarnScript: (st) => dryWarnScript(st),
+    // 「罗盘在哪」那句（格挡提示里的 {compass}）：与战场/重看簿同一份实现，探针只读它不另算
+    compassText: (fi) => blockCompassText(fi),
     // 小游戏画布的货架热区（2026-12-13 14:0x）：买 /「更多货」都走 H5 这同一个入口——
     // 画布端不下发 DOM click，因为 shim 的 `.si-buy` 是空壳，真监听的 node 在 shopRowCache 里。
     shopBuy: shopBuyFromCanvas, shopExpand: expandShop,

@@ -511,6 +511,18 @@ const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'tm-ui-'));
     && kb.hbShownReset === kb.hbShownAll,
     `关键字过滤真藏条目（全量 ${kb.hbShownAll} → 「格挡」${kb.hbShownKw}＝命中 ${kb.hbHitKw} → 清空 ${kb.hbShownReset}）`);
 
+  // 2026-12-16 04:0x 加练·叙事：格挡台词里的 {compass} 现算（真值经 __tm.compassText 取，不抄源码）
+  const cp = out.compass || {};
+  ok(typeof cp.rust1 === 'string' && cp.rust1.indexOf('战备罗盘') >= 0 && cp.rust1.indexOf('第 3 层') >= 0
+    && cp.rust1.indexOf('没有罗盘') < 0,
+    `锈塔 1 层（捡盾谱那层）指到本塔第 3 层的秤（实测「${cp.rust1}」）`);
+  ok(typeof cp.rust3 === 'string' && cp.rust3.indexOf('这一层') >= 0 && cp.rust3.indexOf('战备罗盘') >= 0,
+    '站在卖罗盘那层上说「这一层」（不叫玩家再跑一趟）');
+  ok(typeof cp.ash1 === 'string' && cp.ash1.indexOf('没有罗盘') >= 0,
+    '灰塔（全塔没有卖罗盘的秤）才说「这座塔里没有罗盘」');
+  ok(typeof cp.main3 === 'string' && cp.main3.indexOf('战备罗盘') >= 0 && /这一层|第 3 层/.test(cp.main3),
+    '无名塔照常指到卖罗盘的秤');
+
   if (bad) console.log('  诊断：' + JSON.stringify(out).slice(0, 700));
   console.log(bad === 0 ? '✓ UI 自检通过' : `✗ UI 自检 ${bad} 项失败`);
   process.exit(bad ? 1 : 0);
