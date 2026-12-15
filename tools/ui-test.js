@@ -359,10 +359,10 @@ const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'tm-ui-'));
   // 却没进这张表 ⇒ 闸门从那天起恒红，后面每一轮都会以为是自己的锅。
   // 扩的时候仍然只许往这张表里加、加的东西必须挂在玩家自己打开的面上，
   // 别把「进楼层弹一个」这类东西塞进来。
-  const AD_SLOTS = ['revive', 'ember', 'supply', 'reroll', 'aid'];
+  const AD_SLOTS = ['revive', 'ember', 'supply', 'reroll', 'aid', 'firstaid'];   // 2026-12-15 加低血急救位
   ok(Array.isArray(out.adSlots) && out.adSlots.length === AD_SLOTS.length
     && AD_SLOTS.every((k) => out.adSlots.indexOf(k) >= 0),
-  `卡点槽位齐全（复活/余烬/赊金/换一批/借力），不做插屏横幅——实得 ${JSON.stringify(out.adSlots || [])}`);
+  `卡点槽位齐全（复活/余烬/赊金/换一批/借力/低血急救），不做插屏横幅——实得 ${JSON.stringify(out.adSlots || [])}`);
   ok(out.adImmediateFalse === true && out.adBadSlot === true, '不可用或非法槽位时立刻回调 false，不挂起调用方');
   ok(out.deathEmberDetail === true, '败局结算逐项展示本局余烬来源（不再只给一个总数）');
   ok(out.deathEmberNum === '✦4余烬', `败局余烬总数 = 明细合计（40 只 → +4，实测 ${out.deathEmberNum}）`);

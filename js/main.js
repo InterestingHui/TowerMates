@@ -2210,6 +2210,60 @@
     stuckInfo = null;
   }
 
+  // ---------- 低血急救广告位（firstaid，2026-12-15 用户定） ----------
+  // 规则：血 < 10 允许看一次；血 < 5 再看一次；**一天不超过 2 次**（每日量在 ads.js 的 SLOTS.firstaid）。
+  // 触发点是血量不是死亡 ⇒ 它是「还没倒先拉一把」：看完把血补到 20（定值，不写百分比——
+  // 12-14 刚定过口径：血无上限后百分比没有对象；且开局 maxHp 只有 22，四成＝9 等于没回血）。
+  // **不重置本层**（复活那条才走 restoreFloor）。一局两次的闸记在 flags.firstAid，跨层不清、换塔清。
+  // 不打扰：只在玩家自己看得见的顶栏下方长一条，不弹面板、不拦操作；没接 SDK 时按钮根本不出现。
+  const FIRST_AID_HP = 20;   // 看完回到多少血（定值：不写百分比）
+  function hideFirstAid() {
+    const b = document.getElementById('firstAidBar');
+    if (b) b.remove();
+  }
+  function refreshFirstAid() {
+    const s = Engine.state();
+    const up = typeof document !== 'undefined' && document.querySelector && document.querySelector('.overlay.show');
+    if (!s || s.over || up || !window.Ads || !Ads.available()) { hideFirstAid(); return; }
+    const used = s.flags.firstAid | 0;
+    const hp = s.hp;
+    const allow = (used === 0 && hp < 10) || (used === 1 && hp < 5);
+    const left = allow ? Ads.left('firstaid') : 0;
+    if (!allow || left <= 0 || (Ads.ready && !Ads.ready('firstaid'))) { hideFirstAid(); return; }
+    let bar = document.getElementById('firstAidBar');
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.id = 'firstAidBar';
+      bar.className = 'firstaid-bar';
+      document.body.appendChild(bar);
+    }
+    const healTo = FIRST_AID_HP;
+    bar.innerHTML = `<span class="fa-text">血只剩 <b>${Math.round(s.hp)}</b> · 看段视频撑住，回到 <b>${healTo}</b></span>`
+      + `<button class="fa-btn" type="button">📺 看一段</button><small class="fa-note">今日还剩 ${left} 次</small>`;
+    const btn = bar.querySelector('.fa-btn');
+    btn.addEventListener('click', () => {
+      if (btn.disabled) return;
+      btn.disabled = true;
+      btn.textContent = '视频播放中…';
+      Ads.show('firstaid', (ok, why) => {
+        if (!ok) {
+          warn(why === 'unfilled' ? '这会儿没有视频可放——先往下走。' : '视频没看完，这次不算。');
+          refreshFirstAid();
+          return;
+        }
+        const s2 = Engine.state();
+        if (!s2 || s2.over) return;
+        if (s2.hp < FIRST_AID_HP) s2.hp = FIRST_AID_HP;
+        s2.flags.firstAid = (s2.flags.firstAid | 0) + 1;
+        Ads.spend('firstaid');
+        Engine.save();
+        refreshHud();
+        hideFirstAid();
+        log(`视频看完了——血回到 ${Math.round(s2.hp)}，接着走。`, 'good');
+      });
+    });
+  }
+
   // ---------- 卡关条上的广告位（aid）：打不过的那一刻，借一把力 / 赊一笔 ----------
   // 这是全部广告位里唯一碰属性的，所以三道闸都写在这儿：
   //   ① 只在卡关条挂着的时候（＝撞怪打不过那一刻）出现，别处一概没有；
@@ -2343,6 +2397,7 @@
   function refreshHud() {
     const s = Engine.state();
     if (!s) return;
+    try { refreshFirstAid(); } catch (e) {}
     if (stuckInfo && (stuckInfo.floor !== s.floor ||
         (stuckInfo.key === 'stuckDef' && s.atk >= stuckInfo.vars.need))) clearStuck();
     const next = Engine.nextLevelExp();

@@ -296,6 +296,7 @@ function selfTimes(profile) {
         gaps: window.__fk.gaps, longs: window.__fk.longs, led: window.__led, slowText: window.__slowText.slice(-8),
         slowTimers: (window.__slowTimers || []).slice(-8), loaf: (window.__loaf || []).slice(-6),
         appFrames: window.__tm && window.__tm.slowFrames ? window.__tm.slowFrames() : null,
+        ko2done: (window.__tmKoAt && window.__tmDoneAt) ? Math.round(window.__tmDoneAt - window.__tmKoAt) : null,
         kills: (Engine.state().flags.killCount||0), hp: Math.round(Engine.state().hp),
         hero: { atk: Engine.state().atk, def: Engine.state().def, lv: Engine.state().level } })`) || '{}');
       await E('window.__fk.on = false; 1');
@@ -358,6 +359,7 @@ function selfTimes(profile) {
     if (JSON_OUT) {
       console.log(JSON.stringify({
         dpr: DPR, throttle: THROTTLE, wall, kills: obs.kills, total: +totalMs.toFixed(0),
+        ko2done: obs.ko2done, appFrames: obs.appFrames,
         top: top.map(([k, v]) => [k, +v.toFixed(1)]), longs: obs.longs, gaps: obs.gaps,
         ledger: runs.map((r) => r.obs.led), timeline: singles,
         timelineAgg: aggTop.map(([k, v]) => [k, Math.round(v.ms)]),
