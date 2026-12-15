@@ -47,6 +47,7 @@
 ═══ 并行占用表（多会话必读 · 见手册【多会话并行协议】）═══
 | 会话 | 认领事项 | 时间 | 涉及文件 |
 |---|---|---|---|
+| 自动@22:00 | [已收·谨慎·单轮 ~7 分钟·零运行时改动、零部署] **加练 社交（只读审计）**：发现低待办 1 条——结算屏 →「🏆 榜单」改落款 → 关榜 →「把这一局发给朋友」仍复制 `#endCode` 旧码（`applyMyName` 只重编 `#myCode`，`#endCode` 仅 showDeath/showEnd 写一次；`#btnBoard3` 在同一 `#endOverlay`、`openBoard` 不关它）+ **变体 2 校准**（阶段不变；新判据「写口改共享字段先列清同一屏全部读点，一处不落或全改现算」）；只读 `check` ✓ | 22:0x | PROGRESS.md、.workbuddy/memory/automations/**（只读 js/**；**未碰**他会话未提交 js/{ads,main}.js、tools/{ads-check.html,ui-check.html,ui-test.js,pace-audit.html}） |
 | 自动@21:00 | [已收·全力·单轮 ~15 分钟·**仅小游戏 0.5.148** UPLOAD_OK + PREVIEW_OK；H5/APK 零改动] 加练 美术 焦点B：画布重看簿有未读的组标题行右端补「金点＝没读过」（`HB_UNSEEN_HINT` 单源；全读过不画、放不下不画；`__TM_HB_LEGEND__` 探针）+ 收编 16:0x 重看提示右签过期待办 + 变体 1 诊断（无新结构项，新记 H5 未读变暗低待办）｜21:1x | wechat/wxgame/src/{main-entry.js,_gen-ver.js}、wechat/wxgame/version.json、wechat/ci/preview-qr.png、tools/code-test.js、PROGRESS.md / .workbuddy/memory/automations/** |
 | 自动@20:2x | [已收·全力·单轮 ~30 分钟·**仅小游戏一期**（0.5.147 UPLOAD_OK + PREVIEW_OK；H5/APK 零改动）] **收 19:0x 中待办「画布回响屏叠字」**：`echoOverlay` 落进 `paintGenericOverlay`（`#echoRings` 拍平成竖列文字 + `.echo-ring` dynButtons 三条整宽按钮压住「继续上楼」）⇒ 新增 `paintEchoSelf` 自绘（照 H5：三列候选卡 `colW=(innerW-gap*(n-1))/n`、窄屏 w≤340 调参、emoji/名/说明 wrapText、`**强调**` 分段、已装列表、`from` 11px、`closable` 才画「继续上楼」、热区 `ringId`→`__tm.chooseRing` / `echoClose`）+ 修 `dom-shim.js` `ClassList.toggle(c,force)` 缺第二参；`smoke-game` 第 ⑱ 段 `echoCheck` 两档 OK，`code-test` 2151→**2167**（+16 钉）；顺修主包余量 -4.5KB→**+12.1KB**（`assets-ref.js` `__mk()` 提一行省 8.9KB + `screen-bake.js` 紧凑单行省 8.0KB，两写口 `wxgame-bake`/`wxgame-autoplay` 同步 + 3 钉）；regress --no-shot EXIT=0 | 20:0x | wechat/wxgame/src/{main-entry.js,dom-shim.js,_gen-ver.js}、wechat/wxgame/{assets-ref.js,screen-bake.js,version.json}、wechat/ci/{smoke-game.js,preview-qr.png}、tools/{code-test.js,wxgame-ref-gen.js,wxgame-bake.js,wxgame-autoplay.js}、PROGRESS.md（**未碰** .workbuddy/applications.yaml、.workbuddy/memory/*＝他会话未提交、静止、零交集） |
 | 自动@18:0x | [已收·全力·单轮 ~19 分钟·**两端已发** APK 1.1.26 `a55df325` / 小游戏 0.5.145] 加练 社交 焦点B：微信画布塔友榜补「落款」胶囊（点开 `wx.showKeyboard` 原生键盘 → `__tm.setMyName` 与 H5 同写口 → 屏上挑战码立刻重编带新名）；变体 6 节奏审计（零新增玩家元素） | 18:2x | js/main.js、wechat/wxgame/src/{main-entry.js,_gen-ver.js}、wechat/wxgame/{bundle.js,version.json}、wechat/ci/{smoke-game.js,preview-qr.png}、tools/{code-test.js,wxgame-shot/mock.js}、android/app/build.gradle、index.html、version.json、publish/**、PROGRESS.md |
@@ -293,6 +294,8 @@
 力气全给两件：①**触屏可读性**（没有 hover，凡是只挂在 `title` 上的解释都等于不存在）②**量具**（闸门替假话站岗比没有闸门更坏）。
 ⇒ 待办重排：触屏可读性 > 死量具/假断言 > 数值偏差（需拍板的除外）> 新内容（冻结）。
 
+**2026-12-15 22:0x 校准（变体 2，距 17:0x 四轮·复核式）**：**阶段不变**（上线调优 · 触屏可读性/可发现性）。本轮只读审计（并行会话正占着 `js/`）给这条判据补一例：**同一个可变字段（落款）在屏上不止一个出口时，改它的写口必须覆盖同一屏的全部出口，或让出口改成现算**——18:0x 立 `applyMyName` 时只重编了榜面板的 `#myCode`，同一层结算屏的 `#endCode` 没管内，于是「结算 → 榜单里改落款 → 回结算屏点『把这一局发给朋友』」发出去还是旧名/无名。同 21:0x 的「H5 未读变暗 / 画布金点」一样是两份口径没同源。⇒ 判据追加：**写口改一个共享字段，先在屏上列出该字段的全部读点（元素／缓存／分享出口），一处不落，或全部改成现算**。排序不变：①触屏可读性/反馈真能看见 > ②量具 > ③数值面（需拍板除外）> 新内容冻结。
+
 **2026-12-15 17:0x 校准（变体 2，距 13:0x 四轮·复核式）**：**阶段不变**（上线调优 · 触屏可读性/可发现性）。本轮把「可读性」往前移一格：**可点区之前的那一行右签，是这一屏内容的第一句交代**——重看簿 12-14 加了第三组「碰过的怪 · 它们的规矩」，设置入口却仍写「全部 21 条 ›」；首遇规则只挂约 1 秒（04:0x 低待办），想回看的人只能靠猜「全部台词」里有什么。⇒ 判据追加：**浮层新增分组／出口时，入口摘要必须同源报出**（`View.hintBookTag` 单点出字，碰过怪才报「怪规矩 N」，没碰过不写 0），**截图夹具要垫上这一支的前置状态**（本轮给 `shot.html scene=cfg` 垫两条已遇特性、画布量具新增 `stage=cfg`；旧夹具没特性 ⇒ 新分支原本零截图，同「夹具手写绝对数是定时炸弹」一族）。
 
 **2026-12-15 13:0x 校准（变体 2，距 09:0x 四轮·复核式）**：**阶段不变**（上线调优 · 画布层同屏让位）。本轮两件事都在同一条判据上延伸：
@@ -423,6 +426,14 @@
 > 日志固定加 `｜迁移：<层> <进展>`；收尾按方案第 6 节 12 条自检。
 
 ## 一、待办清单
+
+### 12-15 22:0x 自动轮（谨慎 · 只读审计 + 变体 2 校准）新增 1 条
+
+- [ ] **低 · 结算屏改完落款后「把这一局发给朋友」仍发旧名／无名的码（`#endCode` 不在 `applyMyName` 重编范围内）**（2026-12-15 22:0x 加练·社交 只读审计 · 低 · 社交/错值）
+  ｜复现：打完一局（胜/败均可）停在结算屏 → 点「🏆 榜单」（`#btnBoard3`，`index.html:805`；`death-mode` 不藏）→ 在榜面板「落款」输入框（`#myName`，`index.html:424`）改成「鼓手」→ 关榜 → 点「把这一局发给朋友」（`#btnEndShare`，`main.js:7292`）：复制出来的是 `#endCode` 里那串旧码（落款为空 ⇒ 朋友贴进名录显示「挑战·朋友」）。
+  ｜根因：`js/main.js:2889` `applyMyName(raw)` 只重编 `#myCode`（`const run = myCodeRun(); if (run) { … encodeChallenge(run) }`）；`#endCode` 只在 `showDeath`（:4092）与 `showEnd`（:5783）写一次；`btnEndShare` → `copyLinkOf($('endCode'), …)` 直读该元素文本；`#btnBoard3` 就在同一个 `#endOverlay` 里且 `openBoard()` 不关结算层 ⇒ 路径可达（与 18:0x 修「改落款后我的码仍是旧名」同族，漏了结算屏这个出口）。
+  ｜影响：玩家在结算屏刚改完落款再转发/复制，对方看到的是「挑战·朋友」或旧名——码里的 `name` 段与屏上「落款」输入框此刻的值不一致；只改落款不改局的其他字段。
+  ｜改法（等 `js/main.js` 空出来的轮次并入两端发）：`showDeath`/`showEnd` 写 `#endCode` 时留一份当次 `sum`（如 `lastEndSum`），`applyMyName` 末尾若 `#endCode` 非占位符（不以「——」开头）且有 `lastEndSum` 则一并 `encodeChallenge(lastEndSum)`；或让 `copyLinkOf` 对 `#endCode` 的读取改成现算。闸门：`code-test` 加钉「applyMyName 重编覆盖 #endCode」+ 夹具走「结算 → openBoard → applyMyName → btnEndShare 剪贴板解出的 name === 新名」。
 
 ### 12-15 21:0x 自动轮（全力 · 仅小游戏 0.5.148）新增 1 条
 
@@ -12673,3 +12684,16 @@ P0/P1：`ui-test` 三条假红是本轮唯一的阻断级，已修完才提交�
 - 打磨（维度：界面可读性 · 只磨本轮触及面）：发现 **2** 处 / 修 **1** 处 / 留 **1** 处 —— ①修：重看簿金点无说明（本轮主活）；②留：H5 `.hb-item.unseen` 变暗与画布口径相反（低·新待办，动 css 要连 APK 重打）。
 - 自审八项：①回归 ✓（上）②边界 ✓（0 条未读 ⇒ `unseenGroups` 空、组标题行一行不加；未读恰在换页重复的组标题上仍正确；`titleW + 10 + legW > innerW` 时不画、不越界；`_hbLegend` 每帧归零）③逻辑六问 ✓（纯绘制逻辑；`r.unseen` 只在 `r.g` 之后的组内归集；无定时器/监听/await；`_hbLegend` 每帧新建对象无共享引用）④残留 ✓（`/tmp/main-entry.hb.bak` 已删；`.workbuddy/_fkp-21.log` 为取证日志保留；本轮起 chrome/node 均由量具自带退出，复查 0 残留）⑤代码质量 ✓（说明文案单源 `HB_UNSEEN_HINT`；只一处绘制；无空 catch 新增）⑥上轮复核 ✓（20:2x 的回响自绘 / toggle(force) / 主包余量 12.1KB 在 2172 与 smoke 16 段仍绿；0.5.148 `__APP__` 3,823,454 B）⑦文案与代码一致 ✓（「金点＝没读过」对应行右缘金点 `it.unseen`；全读过不画；version note 只写本版）⑧引导四问 N/A（不改玩法/不新增角色动词，只给既有符号补说明）。
 - 下轮：加练 **社交**（四向 美术→社交）；变体最久＝**2 校准**（17:0x）/ 3 收敛（19:0x）；候选＝H5 重看簿未读变暗（低·新·需定方向+APK）/ 画布 320 卡关条 1 行截断（低）/ 320×480 零行日志（低）/ 淡出 alpha 无像素证据（低·量具）/ 形状分支空 catch（低）/ 榜行「39层」带合计（低）/ 死 CSS 986（等 css）/ 待拍板清单同上。
+
+
+## 12-15 22:0x 自动轮（**谨慎** · 单轮 ~7 分钟 · 零运行时改动、零部署 · 只改 PROGRESS + 自动化记忆）
+- 判定：`js/main.js` 21:40、`tools/` 21:39；他会话未提交＝`js/ads.js`、`js/main.js`、`tools/{ads-check.html,ui-check.html,ui-test.js}`（21:21–21:40 在改「广告默认为模拟广告 + 演示条默认不挂 + `adOfferRevive` 先摘旧按钮」，其 21:53 日志记 ads-check 94/94、ui-test、regress --no-shot 绿）+ `.workbuddy/memory/*`（21:53）⇒ **谨慎**（有他人未提交改动）；本轮只用只读面，不碰上述五文件与任何 `js/`/`wechat/` 产物；开轮 ahead 0。｜加练：社交（四向 美术→社交）｜打磨：无运行时改动（只出待办规格）｜薄弱层：同一可变字段的多个出口（写口只覆盖一处读点）
+- 加练 **社交**（四向 美术→社交；最近社交 18:0x 焦点B）——只读审计「落款 → 发出去这一局」这条出口：
+  - **发现（记低待办 1 条）**：结算屏改完落款后，「把这一局发给朋友」仍发旧名／无名的码。证据（静态逐行对上）：`js/main.js:2889-2898` `applyMyName` 只重编 `#myCode`；`#endCode` 只在 `showDeath`（:4092）与 `showEnd`（:5783）写一次；`#btnEndShare`（:7292）→ `copyLinkOf($('endCode'), …)` 直读；`#btnBoard3` 就在同一个 `#endOverlay`（`index.html:805`，`death-mode` 不藏）且 `openBoard()` 不关结算层 ⇒「结算 → 榜单改落款 → 关榜 → 发给朋友」整条路可达。与 18:0x 修「改落款后我的码仍是旧名」同族，漏了结算屏出口。
+  - **时机判断**：核心循环已立住（46 层 / 八誓约 / 榜与挑战码 / 两端转发闭环），社交早已在「异步竞争 + 榜三件套」档 ⇒ 时机成立；但唯一可落地动作要改 `js/main.js`（他会话占用）⇒ 不改码，只把复现路径 + 根因 + 改法 + 闸门钉写进待办，留给下个 `js/` 空出的全力轮并入两端发。
+  - 其余社交待办复核仍成立（不核销）：同名朋友折叠（低）、榜行「39层」不带合计（低）、今日一塔挑矮塔不进榜（待拍板）、标题屏转发无探针（低）。
+- **变体 2 校准**（距 17:0x 四轮）：阶段不变（上线调优 · 触屏可读性/可发现性）；新判据写回 §阶段——**写口改共享字段时先列清同一屏该字段的全部读点（元素／缓存／分享出口），一处不落或全部改成现算**。
+- 打磨（维度：文案与代码一致 · 只磨本轮触及面）：本轮零运行时改动；只读审计发现 **1** 处 / 修 **0** 处（被占）/ 留待办 **1** 处（落款出口错值）。
+- 闸门只读：`node tools/check.js` ✓（地图 / 钥匙 186÷236、13÷25 / 道具 20 件 / 叙事 66 段 / 四塔货架 / 微信工程结构 / 闸门自检）；未跑 `regress` / `code-test`（他会话 WIP 正在 `js/main.js`、`tools/ui-*` 上，跑了不代表本轮，也不拿它当结论）。
+- 自审八项（针对本轮「只改 PROGRESS + 记忆」）：①回归 ✓（只读 `check` ✓；未动运行时源码，无回归面）②边界 ✓（待办规格已写明两个边界：占位符「——」不重编、无 `lastEndSum` 不重编）③逻辑六问 ✓（本轮无逻辑改动）④残留 ✓（本轮起的 node `check` 已退出；未起服务器 / 浏览器）⑤代码质量 ✓（N/A，零源码改动）⑥上轮自动改动复核 ✓（21:0x 的 `HB_UNSEEN_HINT` / `__TM_HB_LEGEND__` 未动；工作区 `js/ads.js` 等为他会话 WIP，未 add）⑦文案与代码一致 ✓（待办里的行号 / 函数名本轮 grep 实测对上）⑧引导四问 N/A（不改玩法 / 不新增角色动词）。
+- 下轮：加练 **游戏性**（四向 美术→社交→游戏性）；变体最久＝**1 诊断**（21:0x）/ 3 收敛（19:0x）；若 `js/{ads,main}.js` 仍被占 → 继续谨慎只读（候选＝H5 重看簿未读变暗（低·需定方向+APK）/ 画布 320 卡关条 1 行截断（低）/ 淡出 alpha 无像素证据（低·量具）/ 形状分支空 catch（低）/ 榜行「39层」带合计（低）/ 死 CSS 986（等 css）/ 待拍板清单同上）；空出后全力首项＝落款 `#endCode` 重编（`applyMyName` 覆盖两出口）+ 闸门 + 两端发。

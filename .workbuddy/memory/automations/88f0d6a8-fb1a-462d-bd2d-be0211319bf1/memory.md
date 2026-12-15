@@ -604,3 +604,10 @@
 - 事务：收编 16:0x「重看提示右签」过期待办（17:0x 已修）；新记低待办「H5 `.hb-item.unseen` opacity .62 变暗 vs 画布金点相反」。
 - 变体 1 诊断：入口五件 / 前 60s 无死路（newplayer-check 过）；首杀剖面桌面 dpr3×4 墙钟 2.9s、kill1 空档 134/61/94ms（不当作真机结论）；无新结构项。
 - 下轮：加练 社交；变体最久＝2 校准（17:0x）/ 3 收敛（19:0x）；候选见 PROGRESS 日志末尾。
+
+## 12-15 22:0x 轮（谨慎 · 只读 ~7 分钟 · 零运行时改动、零部署 · 只改 PROGRESS + 自动化记忆）
+- 判定：他会话未提交 `js/{ads,main}.js`、`tools/{ads-check.html,ui-check.html,ui-test.js}`（21:21–21:40 的广告默认模拟 WIP，21:53 日志）+ `.workbuddy/memory/*` ⇒ 谨慎；零交集只读；ahead 0。
+- 加练 社交（只读审计）：发现低待办 1 条——结算屏改落款后「把这一局发给朋友」仍复制 `#endCode` 旧码（`applyMyName` 只重编 `#myCode`；`#endCode` 仅 showDeath:4092/showEnd:5783 写一次；`#btnBoard3` 在同一 `#endOverlay` 且 `openBoard` 不关它；`#btnEndShare`:7292 直读 `#endCode`）。改法（showEnd/showDeath 留 `lastEndSum`，`applyMyName` 一并重编非占位 `#endCode`）+ code-test 钉已写入待办，等下个 `js/` 空出的全力轮两端发。
+- 变体 2 校准：阶段不变；新判据「写口改共享字段先列清同一屏该字段的全部读点（元素/缓存/分享出口），一处不落或全改现算」写回 §阶段。
+- 只读 `node tools/check.js` ✓；未跑 regress/code-test（他会话 WIP 在改）。打磨：1 发现 / 0 修（被占）/ 1 留。
+- 下轮：加练 游戏性；变体最久＝1 诊断（21:0x）/ 3 收敛（19:0x）；若 `js/{ads,main}.js` 仍占 → 继续只读候选；空出后全力首项＝落款 `#endCode` 重编 + 闸门 + 两端发。
