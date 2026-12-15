@@ -2881,6 +2881,20 @@
   function encodeChallenge(sum) {
     return window.Challenge.encode(Object.assign({}, sum, { name: Meta.name }));
   }
+  // 落款（v6 码的 name 段）的唯一写口（2026-12-15 18:0x 加练 社交）：
+  // H5 榜面板的 `#myName` 输入框与微信画布上那颗「落款」胶囊（wx.showKeyboard）共用这一处——
+  // 改一次即刻入库，并把屏上那串码重编一遍（码是现编的，改完立刻能复制，不用关榜重开；
+  // 旧码里写的是旧名字，复制出去朋友那边就还是「挑战·朋友」）。收字走同一份 `Challenge.nameOf`
+  // （超 8 字 / 含点号当场收掉）。画布那边只调 `__tm.setMyName`，不另洗一遍字、不另编一遍码。
+  function applyMyName(raw) {
+    const clean = window.Challenge.nameOf(raw);
+    Meta.setName(clean);
+    const nameEl = $('myName');
+    if (nameEl && nameEl.value !== clean) nameEl.value = clean;
+    const run = myCodeRun();
+    if (run) { const codeEl = $('myCode'); if (codeEl) codeEl.textContent = encodeChallenge(run); }
+    return clean;
+  }
   // 收下的人叫什么：码里有落款就用落款（v6），v5 及更老的码没有这一字段 → 退回匿名
   const rivalName = (rec) => (rec && rec.name) || View.NAME_FALLBACK;
   function decodeChallenge(code) {
@@ -7240,16 +7254,9 @@
       const myEl = $('myCode');
       copyText(myEl, myEl.textContent, '挑战码已复制', $('btnCopyCode'));
     });
-    // 落款：改一次即刻入库，并把屏上的码重编一遍——码是现编的，玩家改完立刻能复制，
-    // 不用关榜重开（旧码里写的是旧名字，复制出去朋友那边就还是「挑战·朋友」）
-    // 取哪一局与开面板同源（`myCodeRun()`）：只认名录会在「只有败局」时改完名字也不重编，
-    // 而那一串码里正好带着落款，玩家改完看不到它变。
+    // 落款：改一次即刻入库，并把屏上的码重编一遍（写口在 `applyMyName`，画布弹键盘那条路同用）。
     $('myName').addEventListener('input', (e) => {
-      const clean = window.Challenge.nameOf(e.target.value);
-      if (clean !== e.target.value) e.target.value = clean; // 超 8 字 / 含点号当场收掉，别等出码时才截
-      Meta.setName(clean);
-      const run = myCodeRun();
-      if (run) $('myCode').textContent = encodeChallenge(run);
+      applyMyName(e.target.value);
     });
     $('btnCopyLink').addEventListener('click', () => copyLinkOf($('myCode'), $('btnCopyLink')));
     // 结算页：刚通关是全游戏最想告诉别人的那一刻，码就摆在屏幕上——此前却只能靠手选，
@@ -8739,6 +8746,11 @@
     // 这里只暴露出口，不新增判据：取哪一局（myCodeRun）、怎么编（encodeChallenge，含落款 Meta.name）
     // 都是「开榜写码」那段用的同一份代码；小游戏那边只许调这一处，不许自己再拼一遍码。
     myCode: () => { const run = myCodeRun(); return run ? encodeChallenge(run) : ''; },
+    // 落款（2026-12-15 18:0x 加练 社交）：微信画布弹 wx.showKeyboard 拿到字后只许调这里——
+    // 收字/入库/重编屏上那串码与 H5 `#myName` 输入框同一条路（`applyMyName`），不在画布另写一份；
+    // `myName()` 给画布那颗胶囊念当前落款（唯一来源仍是 Meta.name）。
+    setMyName: (v) => applyMyName(v),
+    myName: () => Meta.name,
     // 榜页签（2026-12-15 06:0x 加练 社交）：画布端页签是自绘热区，没有可派发的 DOM 按钮
     // （shim 的 btab 是空壳，真监听在 openBoard 里那次 innerHTML 后绑的节点上）。只转调这里——
     // `boardFilter` 与「点页签 → 重开榜」仍只有 openBoard 里那一段，不在画布再存一份筛选状态。

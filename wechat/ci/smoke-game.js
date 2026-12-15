@@ -65,6 +65,15 @@ const SHIELD = {
     SHIELD.__clip = String((o && o.data) || '');
     if (o && typeof o.success === 'function') o.success({});
   },
+  // 键盘（2026-12-15 18:0x）：榜页脚「落款」在真机弹 wx.showKeyboard。接住调用与两条回调——
+  // 不接的话 `openBoardName()` 一进就退回「版本打不开键盘」，「点了没弹 / 回调没落盘」本地测不出。
+  __kb: null, __kbConfirm: null, __kbComplete: null,
+  showKeyboard: (o) => {
+    SHIELD.__kb = o || {};
+    if (o && typeof o.success === 'function') o.success({});
+  },
+  onKeyboardConfirm: (f) => { SHIELD.__kbConfirm = f; },
+  onKeyboardComplete: (f) => { SHIELD.__kbComplete = f; },
 };
 
 // 万能 canvas 上下文：任何属性/方法都返回自身，setter 吞掉。
@@ -425,6 +434,84 @@ function boardRowsCheck() {
   KEYS.forEach((k) => SHIELD.__mem.delete(k));
   const ov = D0.getElementById('boardOverlay');
   if (ov && ov.classList) ov.classList.remove('show');
+  return bad;
+}
+
+// ---------- ⑰d 榜页脚「落款」（2026-12-15 18:0x 加练 社交）----------
+// H5 榜面板在码上方有 `#myName` 输入框；画布端此前没有入口 ⇒ 微信玩家发出去的码一律没有落款，
+// 朋友贴进来全叫「挑战·朋友」。判据走玩家那条路：开榜 → 热区里有「落款」→ 点它弹键盘（maxLength 8）
+// → 确认回调拿到的字写进 Meta 并把屏上那串码重编（解回来名字对）→ 画布胶囊改口念新名。
+function boardNameCheck() {
+  const bad = [];
+  const tm = globalThis.window && globalThis.window.__tm;
+  if (!tm || typeof tm.openBoard !== 'function') return ['__tm.openBoard 没导出'];
+  if (typeof tm.setMyName !== 'function' || typeof tm.myName !== 'function') {
+    return ['__tm.setMyName / myName 没导出（画布落款没处落）'];
+  }
+  const D0 = doc();
+  const wNow = globalThis.window.Challenge.WORLD;
+  const mk = (name, floor, extra) => Object.assign({ name, floor, level: 18, steps: 500, time: 400, ending: 'plain', fs: 46, w: wNow }, extra || {});
+  const ovs = () => (globalThis.__TM_HITBOXES__().ov || []);
+  const wipe = () => {
+    ['tm_towermates_board', 'tm_towermates_rivals', 'tm_towermates_lastrun', 'tm_towermates_prevrun']
+      .forEach((k) => SHIELD.__mem.delete(k));
+    const ov = D0.getElementById('boardOverlay');
+    if (ov && ov.classList) ov.classList.remove('show');
+  };
+  // 先清成「无码」：H5 的落款行只在有码时摆（没码时它是个改不动的空设置），画布同判据
+  wipe();
+  tm.openBoard();
+  tap(4, 4);
+  if (ovs().some((b) => b.id === 'boardName')) bad.push('没码时也画了「落款」（H5 那时不摆这一行）');
+  wipe();
+  // 有码：点「落款」→ 键盘
+  SHIELD.__mem.set('tm_towermates_lastrun', JSON.stringify(mk('你', 15)));
+  SHIELD.__kb = null;
+  SHIELD.__texts.length = 0;
+  tm.openBoard();
+  tap(4, 4);
+  const drawn0 = SHIELD.__texts.map((s) => String(s)).join('');
+  if (drawn0.indexOf('落款：未填') < 0) bad.push('有码时画布页脚没画「落款：未填」胶囊（旧版没入口）');
+  const hb = ovs().find((b) => b.id === 'boardName');
+  if (!hb) bad.push('榜页脚没有「落款」热区（画着点不动）');
+  else {
+    const close = ovs().find((b) => b.id === 'boardClose');
+    const copy = ovs().find((b) => b.id === 'boardCopyCode');
+    if (close && hb.y + hb.h > close.y) bad.push('「落款」压到了关闭按钮');
+    if (copy && hb.x + hb.w > copy.x) bad.push('「落款」压到了「复制」按钮（x 撞上 ' + copy.x + '）');
+    const codeEl = D0.getElementById('myCode');
+    const before = String((codeEl || {}).textContent || '');
+    tap(hb.x + hb.w / 2, hb.y + hb.h / 2);
+    if (!SHIELD.__kb) bad.push('点「落款」没弹键盘（wx.showKeyboard 没调用）');
+    else {
+      if (SHIELD.__kb.maxLength !== 8) bad.push('键盘 maxLength 不是 8（落款上限是 8 字：' + SHIELD.__kb.maxLength + '）');
+      if (SHIELD.__kb.defaultValue !== '') bad.push('键盘没带当前落款（defaultValue=' + SHIELD.__kb.defaultValue + '）');
+      if (typeof SHIELD.__kbConfirm !== 'function') bad.push('没注册 wx.onKeyboardConfirm（确认了名字落不到盘）');
+      else {
+        SHIELD.__kbConfirm({ value: '  鼓.手  ' });   // 喂不规范输入：收字必须与 H5 同一份 nameOf（去点号/收空白）
+        const after = String((codeEl || {}).textContent || '').trim();
+        if (!after || after === before) bad.push('确认落款后屏上那串码没重编（还是旧名字）');
+        else {
+          const dec = globalThis.window.Challenge.decode(after);
+          if (!dec || dec.name !== '鼓手') bad.push('重编后的码解出来落款不是「鼓手」（' + (dec && dec.name) + '）');
+        }
+        if (tm.myName() !== '鼓手') bad.push('落款没按 nameOf 收字入库（' + tm.myName() + '）');
+        const kb2 = SHIELD.__kbConfirm;      // 连点两下不许叠一层回调（只注册一次）
+        tap(hb.x + hb.w / 2, hb.y + hb.h / 2);
+        if (SHIELD.__kbConfirm !== kb2) bad.push('第二次点「落款」重新注册了键盘回调（会叠监听）');
+        else if (SHIELD.__kb && SHIELD.__kb.defaultValue !== '鼓手') {
+          bad.push('第二次弹键盘没带已填的落款（defaultValue=' + SHIELD.__kb.defaultValue + '）');
+        }
+        SHIELD.__texts.length = 0;
+        tap(4, 4);          // 空点一下：路由入口先 paintOverlays（同各榜检查的重画路径）
+        const drawn1 = SHIELD.__texts.map((s) => String(s)).join('');
+        if (drawn1.indexOf('落款：鼓手') < 0) bad.push('确认后画布胶囊没改口念新落款（应画「落款：鼓手」）');
+      }
+    }
+  }
+  // 复位：落款写口也清回空，别污染后面的检查（Meta 跨局存）
+  tm.setMyName('');
+  wipe();
   return bad;
 }
 
@@ -910,6 +997,7 @@ setTimeout(() => {
         const boardBad = boardSelfCheck();
         const readBad = boardReadCheck();
         const rowsBad = boardRowsCheck();
+        const nameBad = boardNameCheck();
         console.log('选塔页:', towerOk ? 'OK' : 'FAIL',
           '| 立誓页:', vowOk ? 'OK' : 'FAIL',
           '| 开局:', s ? 'OK floor=' + s.floor : 'FAIL',
@@ -918,6 +1006,7 @@ setTimeout(() => {
           '| 榜下差距:', boardBad.length ? 'FAIL ' + boardBad.join('；') : 'OK',
           '| 榜读法:', readBad.length ? 'FAIL ' + readBad.join('；') : 'OK',
           '| 榜拆段:', rowsBad.length ? 'FAIL ' + rowsBad.join('；') : 'OK',
+          '| 榜落款:', nameBad.length ? 'FAIL ' + nameBad.join('；') : 'OK',
           '| 徽记:', pipBad.length ? 'FAIL ' + pipBad.join('；') : 'OK',
           '| 提示条:', warnBad.length ? 'FAIL ' + warnBad.join('；') : 'OK',
           '| 日志:', logBad.length ? 'FAIL ' + logBad.join('；') : 'OK',
@@ -925,7 +1014,7 @@ setTimeout(() => {
           '| 成就卡:', toastBad.length ? 'FAIL ' + toastBad.join('；') : 'OK',
           '| 教学横幅:', guideBad.length ? 'FAIL ' + guideBad.join('；') : 'OK',
           '| 同屏挤压:', stackBad.length ? 'FAIL ' + stackBad.join('；') : 'OK');
-        process.exit(towerOk && vowOk && s && !shopBad.length && !shareBad.length && !boardBad.length && !readBad.length && !rowsBad.length && !pipBad.length && !warnBad.length && !logBad.length && !stuckBad.length && !toastBad.length && !guideBad.length && !stackBad.length ? 0 : 1);
+        process.exit(towerOk && vowOk && s && !shopBad.length && !shareBad.length && !boardBad.length && !readBad.length && !rowsBad.length && !nameBad.length && !pipBad.length && !warnBad.length && !logBad.length && !stuckBad.length && !toastBad.length && !guideBad.length && !stackBad.length ? 0 : 1);
       }, 600);
     }, 500);
   }, 600);

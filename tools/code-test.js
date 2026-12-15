@@ -8872,6 +8872,52 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
     '探针带 out，冒烟对两卡各断言「收起第一帧 out>0（on=false）+ 600ms 后归 0」');
 }
 
+// ── 榜页脚「落款」画布入口（2026-12-15 18:0x 加练 社交）──
+// H5 榜面板在码上方有 `#myName` 输入框（v6 码的 name 段）；画布端此前没有入口 ⇒ 微信玩家的码
+// 一律不带落款、朋友贴进来全叫「挑战·朋友」。钉：写口单源（main.js applyMyName，H5 输入框与
+// `__tm.setMyName` 同读）、画布只弹键盘并转调、胶囊读 myName 且只在有码时画、冒烟真走一遍。
+{
+  const m = stripComments(readSrc('js/main.js'));
+  const fn = (m.match(/function applyMyName\(raw\)[\s\S]*?\n  \}/) || [''])[0];
+  ok(fn.length > 0 && /window\.Challenge\.nameOf\(raw\)/.test(fn) && /Meta\.setName\(clean\)/.test(fn)
+    && /const run = myCodeRun\(\)/.test(fn) && /codeEl\.textContent = encodeChallenge\(run\)/.test(fn),
+    '落款写口 applyMyName 一份：Challenge.nameOf 收字 / Meta.setName 入库 / myCodeRun 现取那局并重编屏上码');
+  ok(/\$\('myName'\)\.addEventListener\('input',\s*\(e\)\s*=>\s*\{\s*applyMyName\(e\.target\.value\);/.test(m)
+    && /setMyName:\s*\(v\)\s*=>\s*applyMyName\(v\)/.test(m) && /myName:\s*\(\)\s*=>\s*Meta\.name/.test(m),
+    'H5 输入框与 __tm.setMyName 走同一个 applyMyName；__tm.myName 读 Meta.name');
+  const e = stripComments(readSrc('wechat/wxgame/src/main-entry.js'));
+  const pb = (e.match(/function paintBoardScreen\(ctx, w, h\)[\s\S]*?\n\}/) || [''])[0];
+  const hasAt = pb.indexOf('if (hasCode) {');
+  const hasSeg = hasAt >= 0 ? pb.slice(hasAt, pb.indexOf('} else {', hasAt)) : '';
+  ok(hasSeg.length > 0 && /id: 'boardName'/.test(hasSeg) && /nameEdit: 1/.test(hasSeg)
+    && /tmN\.myName\(\)/.test(hasSeg) && /'落款：'/.test(hasSeg) && /'未填'/.test(hasSeg)
+    && /fitEllipsis\(nameTxt, nMaxW/.test(hasSeg),
+    '画布页脚：有码时画「落款：<名/未填>」胶囊（读 __tm.myName、超宽走 fitEllipsis）并登记 boardName 热区');
+  ok(hasSeg.length > 0 && !/id: 'boardName'/.test(pb.slice(pb.indexOf('} else {', hasAt))),
+    '无码时不画落款胶囊（与 H5 #myNameRow 只在 codeRun 时摆同一判据）');
+  const kb = (e.match(/function openBoardName\(\)[\s\S]*?\n\}/) || [''])[0];
+  ok(kb.length > 0 && /wx\.showKeyboard\(/.test(kb) && /maxLength: 8/.test(kb) && /defaultValue: cur/.test(kb)
+    && /tm\.setMyName\(/.test(kb) && /if \(!_kbHooked\)/.test(kb) && /wx\.onKeyboardConfirm\(onDone\)/.test(kb),
+    'openBoardName 弹 wx.showKeyboard（maxLength 8 + 带当前落款），回调只注册一次（连点不叠监听），字交 tm.setMyName');
+  const flow = e.slice(e.indexOf('function paintBoardScreen'), e.indexOf('function routeGenericOverlay'));
+  ok(kb.length > 0 && !/Challenge\.nameOf|Challenge\.encode|encodeChallenge/.test(kb)
+    && !/Challenge\.nameOf|encodeChallenge/.test(flow),
+    '画布端不另洗字/不另编一遍码（写口只在 main.js applyMyName）');
+  ok(/if \(hb\.nameEdit\) \{ return openBoardName\(\); \}/.test(e),
+    'routeGenericOverlay 接住 hb.nameEdit（点胶囊走 openBoardName）');
+  const sm = readSrc('wechat/ci/smoke-game.js');
+  ok(/function boardNameCheck\(\)/.test(sm) && /SHIELD\.__kbConfirm\(\{ value:/.test(sm)
+    && /showKeyboard:\s*\(o\)\s*=>/.test(sm) && /const nameBad = boardNameCheck\(\);/.test(sm)
+    && /!nameBad\.length/.test(sm),
+    '冒烟新增 boardNameCheck（点胶囊→弹键盘→确认→码重编解回名字→胶囊改口）并进总判定');
+  const shotMock = readSrc('tools/wxgame-shot/mock.js');
+  ok(/showKeyboard:\s*function/.test(shotMock) && /onKeyboardConfirm:\s*function/.test(shotMock)
+    && /onKeyboardComplete:\s*function/.test(shotMock),
+    '量具 wx 替身补了键盘三个 API（API 差异审计不报「真机有、量具没有」）');
+  ok(/id="myName"[^>]*maxlength="8"/.test(readSrc('index.html')),
+    'H5 #myName 输入框仍在（同一份落款的另一条入口）');
+}
+
 // 12-15 13:0x：主包 4MB 闸只剩 2.7KB 余量（12:0x 撞过一次红）——根因是只在仓库里跑的构建期
 // 脚本 src/build.js（9.3KB）与 esbuild 临时入口 _entry-generated.js（0.7KB）被算进了上传根。
 // 钉语义：构建期脚本不落在 wechat/wxgame/ 里 + 入口写在 tools/out/ + 主包余量真留出 ≥8KB。

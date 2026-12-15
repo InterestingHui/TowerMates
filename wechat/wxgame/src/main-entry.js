@@ -2250,12 +2250,35 @@ function paintBoardScreen(ctx, w, h) {
   }
 
   if (hasCode) {
+    const cwBtn = 44, chb = 22, cyb = codeBandTop + 1;
+    const cxb = bx + bw - 14 - cwBtn;
     ctx.font = '11px sans-serif';
     ctx.textAlign = 'left';
     ctx.fillStyle = '#8b93a5';
     ctx.fillText(codeLabel, bx + 14, codeBandTop + 15);
-    const cwBtn = 44, chb = 22, cyb = codeBandTop + 1;
-    const cxb = bx + bw - 14 - cwBtn;
+    // 落款胶囊（2026-12-15 18:0x 加练 社交）：H5 榜有 #myName 输入框，画布此前没入口 ⇒ 微信
+    // 玩家的码不带落款、朋友贴进来全叫「挑战·朋友」。点它弹原生键盘（wx.showKeyboard），
+    // 确认只调 __tm.setMyName（与 H5 同写口）。10px 让 320 档（余 139px）也放得下。
+    const tmN = (shim.window && shim.window.__tm) || g.__tm;
+    const nameNow = tmN && typeof tmN.myName === 'function' ? String(tmN.myName() || '') : '';
+    const nameTxt = '落款：' + (nameNow || '未填') + ' ✎';
+    const labelW = Math.ceil(ctx.measureText(codeLabel).width);
+    const npx = bx + 14 + labelW + 10;
+    const nMaxW = Math.max(40, cxb - 14 - npx);
+    ctx.font = '10px sans-serif';
+    const nameShown = fitEllipsis(nameTxt, nMaxW, (s) => ctx.measureText(s).width);
+    const pillW = Math.ceil(ctx.measureText(nameShown).width) + 12;
+    const pillY = codeBandTop + 4, pillH = 18;
+    ctx.fillStyle = 'rgba(232,196,106,0.08)';
+    _roundRect(ctx, npx, pillY, pillW, pillH, 9); ctx.fill();
+    ctx.strokeStyle = 'rgba(232,196,106,0.30)'; ctx.lineWidth = 1;
+    _roundRect(ctx, npx + 0.5, pillY + 0.5, pillW - 1, pillH - 1, 9); ctx.stroke();
+    ctx.fillStyle = '#d8bf85';
+    ctx.textAlign = 'center';
+    ctx.fillText(nameShown, npx + pillW / 2, pillY + 13);
+    ctx.textAlign = 'left';
+    _ovHitboxes.push({ id: 'boardName', nameEdit: 1, x: npx - 4, y: pillY - 4, w: pillW + 8, h: pillH + 8 });
+    ctx.font = '11px sans-serif';
     ctx.fillStyle = 'rgba(232,196,106,0.14)';
     _roundRect(ctx, cxb, cyb, cwBtn, chb, 8); ctx.fill();
     ctx.strokeStyle = 'rgba(232,196,106,0.34)'; ctx.lineWidth = 1;
@@ -3276,6 +3299,40 @@ function copyBoardCode() {
   return false;
 }
 
+// 榜页脚「落款」（2026-12-15 18:0x 加练 社交）：画布没有可输入的 DOM 框 ⇒ 弹微信原生键盘
+// （wx.showKeyboard）。回调只注册一次（连点不叠监听）；字一律交 __tm.setMyName（与 H5 同一写口，
+// 本文件不另洗字/不另码）；confirm 与 complete 都接同一个幂等写口；没键盘 API 就提示一句实话。
+let _kbHooked = false;
+function openBoardName() {
+  const tm = (shim.window && shim.window.__tm) || g.__tm;
+  if (!tm || typeof tm.setMyName !== 'function') return false;
+  if (typeof wx === 'undefined' || typeof wx.showKeyboard !== 'function') {
+    try { if (typeof tm.warn === 'function') tm.warn('这个微信版本打不开键盘', null, 'info'); } catch (e) {}
+    return false;
+  }
+  const cur = typeof tm.myName === 'function' ? String(tm.myName() || '') : '';
+  try {
+    if (!_kbHooked) {
+      _kbHooked = true;
+      const onDone = (res) => {
+        try {
+          tm.setMyName(res && res.value != null ? res.value : '');
+        } catch (e) { globalThis.__TM_ERR__ = 'name: ' + String((e && e.message) || e); }
+      };
+      if (typeof wx.onKeyboardConfirm === 'function') wx.onKeyboardConfirm(onDone);
+      if (typeof wx.onKeyboardComplete === 'function') wx.onKeyboardComplete(onDone);
+    }
+    wx.showKeyboard({
+      defaultValue: cur, maxLength: 8, multiple: false, confirmHold: false, confirmType: 'done',
+      fail: () => { try { if (typeof tm.warn === 'function') tm.warn('键盘没打开，再点一下落款', null, 'info'); } catch (e) {} },
+    });
+    return true;
+  } catch (e) {
+    globalThis.__TM_ERR__ = 'name kb: ' + String((e && e.message) || e);
+    return false;
+  }
+}
+
 function routeGenericOverlay(x, y, cur) {
   // 立绘大图：任意点击关闭（与 H5 一致）。以前先匹配热区，点到图片本身就没反应 ⇒ 关不掉。
   if (cur === 'portraitOverlay') {
@@ -3306,6 +3363,8 @@ function routeGenericOverlay(x, y, cur) {
     }
     // 榜页脚「复制」：没有对应 DOM 元素可派发，直接走剪贴板（见 copyBoardCode）
     if (hb.copyCode) { return copyBoardCode(); }
+    // 榜页脚「落款」：弹微信原生键盘（见 openBoardName）
+    if (hb.nameEdit) { return openBoardName(); }
     if (hb.dyn) {
       const tm = (shim.window && shim.window.__tm) || g.__tm;
       if (hb.id2 && tm && tm.chooseAltar) { tm.chooseAltar(hb.id2); return true; }
