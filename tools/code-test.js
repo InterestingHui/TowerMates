@@ -8386,6 +8386,41 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
   ok(/TM_SMOKE_W/.test(sm), '冒烟屏尺寸可换（窄屏 320 这条路径要能真跑，不是只在 390 上绿）');
 }
 
+// ---------- 画布日志可读性：留白预算定行数 + 画序（2026-12-15 08:0x）----------
+// 320×568 实拍：棋盘下面只剩 18px＝1 行日志，层文案 47–61 字刚写 24 字就被切；而旧实现每条约 2 行
+// 折好再用 n 从尾巴切——带「…」的第 2 行被整个切掉（读半句还看不出被截）；390 上同一条的两行
+// 还上下画反（「头，回头的人都没上来」排在「这一层的风里…」上面）。修法：①先算留白能站几行
+// （slots）再折行，最新那条先吃预算、最多 3 行、封顶交给 wrapText 补「…」②画序自上而下
+// ③短屏棋盘往上借 12px 给日志凑满两行（借了也不够 1 行就不借）。
+{
+  const e = stripComments(readSrc('wechat/wxgame/src/main-entry.js'));
+  const i1 = e.indexOf('function paintLogLines');
+  const i2 = i1 >= 0 ? e.indexOf('globalThis.__TM_PAINT__', i1) : -1;
+  const seg = i1 >= 0 ? e.slice(i1, i2 > i1 ? i2 : e.length) : '';
+  const iSlots = seg.indexOf('const slots = Math.floor(room / lh)');
+  const iWrapNew = seg.indexOf('wrapText(ctx, newestEntry.t');
+  ok(iSlots >= 0 && iWrapNew > iSlots, '先按留白算 slots 再折行（旧写法先折后切，切掉的那行可能正带「…」）');
+  ok(/const LOG_MAX_LINES = 3/.test(seg) && /Math\.min\(LOG_MAX_LINES, slots\)/.test(seg),
+    '最新那条先吃预算、封顶 3 行（封顶时由 wrapText 在末行补「…」）');
+  ok(/wrapText\(ctx, items\[i\]\.t, maxW, Math\.min\(LOG_MAX_LINES, budget\)\)/.test(seg),
+    '旧条拿剩下的预算（越新越先，别抢最新那条的行）');
+  ok(/const it = stack\[j\]/.test(seg) && !/stack\[n - 1 - j\]/.test(seg),
+    '画序自上而下（栈顶是最旧一条的第一行，最下面那行＝最新——旧实现把一条的两行上下画反）');
+  ok(/lines: drawn\.map\(\(r\) => r\.t\), rows: drawn/.test(seg) && /drawn\.push\(\{ t: it\.t, y: yRow, newest \}\)/.test(seg),
+    '探针 rows 由**真画出去的那几行**逐个记 y 与 newest（不是另按 stack 排一遍——画序反了探针看不出来）');
+  const fr = e.indexOf('function paintGameFrame');
+  const fSeg = fr >= 0 ? e.slice(fr, fr + 2200) : '';
+  ok(/const wantRoom = UI_LINE_H \* 2/.test(fSeg) && /roomNow \+ shift >= UI_LINE_H/.test(fSeg),
+    '短屏棋盘往上借给日志凑两行；借了也不够 1 行的超矮屏（320×480）不借');
+  ok(fSeg.indexOf('roomNow + shift >= UI_LINE_H') >= 0
+    && fSeg.indexOf('roomNow + shift >= UI_LINE_H') < fSeg.indexOf('_boardRect = { left: ox, top: oy'),
+    '借位在写 _boardRect 之前（热区/走位/探针读的都是这一份）');
+  const sm = readSrc('wechat/ci/smoke-game.js');
+  ok(/被截了却没补「…」/.test(sm) && /rows\[0\]\.t\.indexOf\('长句测试起头'\)/.test(sm),
+    '冒烟量到「截断必带…」与「第一行在自己后续行上面」两件事');
+  ok(/r\.place === 'bottom'/.test(sm), '冒烟卡关条几何按落点分两支（上沿/下沿都不压棋盘）');
+}
+
 // ---------- 卡关条：微信里「打不过」只有弹回，没有一个数字（2026-12-14 00:0x）----------
 // H5 的 `#stuckBar` 是顶栏里那条常驻指引（`#stuckText` 由 renderRich 写：「这一战预计掉 148 血，
 // 你只有 96 · 防御再加 4 就能扛住」），点条子听掌柜把办法说完。画布端此前一次没读过它
@@ -8448,7 +8483,7 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
   const lgSeg = lg >= 0 ? e.slice(lg, lg + 3000) : '';
   ok(/_warnPill\.place === 'bottom'/.test(lgSeg) && /_stuckBar\.place === 'bottom'/.test(lgSeg),
     '日志按「被挤到下沿的那两块」收行（谁在下沿谁先占，日志是流水，最后拿剩下的）');
-  ok(/const n = Math\.min\(stack\.length, Math\.floor\(room \/ lh\)\)/.test(lgSeg) && /if \(n <= 0\)/.test(lgSeg),
+  ok(/const slots = Math\.floor\(room \/ lh\)/.test(lgSeg) && /if \(slots <= 0\)/.test(lgSeg),
     '一行都放不下就不画（以前的 max(1) 会硬塞一行，越界时把棋盘最下一行盖掉）');
   const sm = readSrc('wechat/ci/smoke-game.js');
   ok(/function stackCheck/.test(sm) && /同屏挤压/.test(sm),

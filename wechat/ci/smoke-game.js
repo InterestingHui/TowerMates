@@ -72,7 +72,7 @@ const SHIELD = {
 const chain = new Proxy(function () {}, {
   get: (t, p) => {
     if (typeof p === 'symbol') return undefined;
-    if (p === 'measureText') return () => ({ width: 8 });
+    if (p === 'measureText') return (str) => ({ width: String(str == null ? '' : str).length * 8 });
     // 记字不记位置：判据是「这句有没有上屏」，布局怎么排不该让它红。
     if (p === 'fillText') return (s) => { SHIELD.__texts.push(String(s)); return chain; };
     return chain;
@@ -503,14 +503,43 @@ function logCheck() {
   mk('这一层没有怪，也没有东西——只有墙上那行字。');
   globalThis.__TM_PAINT__();
   r = globalThis.__TM_LOG__();
+  let drewShort = false;
   if (!r || !r.on) bad.push('日志没画出来（微信里层文案/拾取回执全不可见）');
   else {
+    drewShort = true;
     const all = r.lines.join('');
     if (all.indexOf('墙上那行字') < 0) bad.push('最新那条没画出来（画出来的是：' + all + '）');
     // 上一条只在「留白够两行」时求（320 档棋盘下面的缝只有 12px，按可用高度减行是有意为之：
     // 少的永远是旧的那条，最新那条必须在）
     if (r.lines.length >= 2 && all.indexOf('拾起 黄钥匙') < 0) bad.push('上一条没画出来（画出来的是：' + all + '）');
     if (br && br.h > 0 && r.y < br.top + br.h) bad.push('日志压住了棋盘（y=' + r.y + ' 棋盘底=' + (br.top + br.h) + '）');
+  }
+  // 长条（2026-12-15 08:0x）：按留白预算折行——封顶时末行必须带「…」（旧实现每条约 2 行折好、
+  // 留白只够 1 行时把带「…」的第 2 行整个切掉＝读半句还看不出被截）；同一条的两行也不许上下颠倒
+  // （旧实拍「头，回头的人都没上来」排在「这一层的风里…」上面）。画序用 rows（自上而下）。
+  lg.textContent = '';
+  const LONG = '长句测试起头，' + '甲乙丙丁戊己庚辛壬癸'.repeat(18) + '结尾记号';
+  mk(LONG);
+  globalThis.__TM_PAINT__();
+  r = globalThis.__TM_LOG__();
+  if (drewShort && (!r || !r.on)) bad.push('长日志条没画出来');
+  else if (r && r.on) {
+    const shown = r.lines.join('');
+    if (shown.indexOf('长句测试起头') < 0) bad.push('长条第一行没画出来（画出来的是：' + shown.slice(0, 40) + '）');
+    if (shown.indexOf('结尾记号') < 0 && r.lines[r.lines.length - 1].slice(-1) !== '…') {
+      bad.push('长条被截了却没补「…」（末行：' + r.lines[r.lines.length - 1] + '）');
+    }
+    if (!r.rows || r.rows.length !== r.lines.length) bad.push('日志 rows 探针与 lines 条数对不上');
+    else {
+      if (r.rows.length > 4) bad.push('一条日志吃了超过 4 行预算（' + r.rows.length + ' 行）');
+      for (let i = 1; i < r.rows.length; i++) {
+        if (!(r.rows[i].y > r.rows[i - 1].y)) { bad.push('日志行 y 不是自上而下递增'); break; }
+      }
+      if (r.rows[0].t.indexOf('长句测试起头') !== 0) bad.push('长条第一行没排在自己的后续行上面（rows[0]=' + r.rows[0].t.slice(0, 16) + '）');
+      if (r.rows[r.rows.length - 1].newest !== true) bad.push('最下面那行没标成最新（最新那条该占满对比度的底行）');
+      // 320×568 回归：棋盘不往上借时这里只有 1 行（层文案刚写 24 字就截）
+      if (SW === 320 && SH === 568 && r.rows.length < 2) bad.push('320×568 长条只给了一行（rows=' + r.rows.length + '）');
+    }
   }
   // 清空后必须跟着消失（否则层文案会一直挂在那儿冒充当前状态）
   lg.textContent = '';
@@ -548,8 +577,16 @@ function stuckCheck() {
   if (!r || !r.on) bad.push('卡关条没画出来（微信里「差多少」一直是静默的）');
   else {
     if (r.lines.join('').indexOf('这一战预计掉') < 0) bad.push('画出来的不是条子那句（' + r.lines.join('/') + '）');
-    // 不许压格子：条子在棋盘上沿那块留白里（H5 是文档流会把棋盘推移，画布没有重排 ⇒ 减行）
-    if (br && br.h > 0 && r.y + r.h > br.top + 0.5) bad.push('卡关条压住了棋盘（底=' + (r.y + r.h) + ' 棋盘顶=' + br.top + '）');
+    // 不许压格子：条子自己报落点（`place`）。棋盘上沿那块留白够时贴在上沿（底 ≤ 棋盘顶）；
+    // 2026-12-15 08:0x 起 320×568 的棋盘会往上借 12px 给日志（上沿只剩 22px，装不下一条），
+    // 卡关条按既定让位规则退到棋盘下沿（顶 ≥ 棋盘底、底 ≤ 底栏），所以判据按落点分两支，不钉死一侧。
+    if (br && br.h > 0) {
+      const bot = br.top + br.h;
+      if (r.place === 'bottom') {
+        if (r.y < bot - 0.5) bad.push('卡关条（下沿）压住了棋盘（顶=' + r.y + ' 棋盘底=' + bot + '）');
+        if (r.y + r.h > SH - 52 + 0.5) bad.push('卡关条（下沿）越过底栏（底=' + (r.y + r.h) + '）');
+      } else if (r.y + r.h > br.top + 0.5) bad.push('卡关条压住了棋盘（底=' + (r.y + r.h) + ' 棋盘顶=' + br.top + '）');
+    }
   }
   // 点一下：热区必须把点击送到 H5 那颗条子上（这边不另写一份台词）
   let hits = 0;

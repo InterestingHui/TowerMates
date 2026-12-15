@@ -3838,10 +3838,10 @@ function paintGuide(ctx, w) {
 // 位置与 H5 不同：H5 的底栏给日志留了 92px，画布的底栏只有 52px（徽记 + 认输），
 // 而棋盘在舞台里居中——13 行图上下会留出大片留白。所以落到**棋盘下沿与底栏之间**，
 // 一行都不盖格子；留白不足（更高的图 / 更窄的屏）就按可用高度减行，宁可少一行也不压棋盘。
-let _logState = { on: false, lines: [], x: 0, y: 0, w: 0, h: 0 };
-globalThis.__TM_LOG__ = () => ({ on: _logState.on, lines: _logState.lines.slice(), x: _logState.x, y: _logState.y, w: _logState.w, h: _logState.h });
+let _logState = { on: false, lines: [], rows: [], x: 0, y: 0, w: 0, h: 0 };
+globalThis.__TM_LOG__ = () => ({ on: _logState.on, lines: _logState.lines.slice(), rows: _logState.rows.map((r) => ({ t: r.t, y: r.y, newest: r.newest })), x: _logState.x, y: _logState.y, w: _logState.w, h: _logState.h });
 function paintLogLines(ctx, w) {
-  _logState = { on: false, lines: [], x: 0, y: 0, w: 0, h: 0 };
+  _logState = { on: false, lines: [], rows: [], x: 0, y: 0, w: 0, h: 0 };
   const br = _boardRect;
   if (!br || !(br.h > 0)) return;
   // 浮层/战斗面板开着时不画：H5 的 #log 在 .overlay(z-index 20) 之下，那几屏里它本来就看不见
@@ -3867,12 +3867,6 @@ function paintLogLines(ctx, w) {
   ctx.textBaseline = 'middle';
   const maxW = Math.max(120, Math.min(w - 32, Math.round(bb.w - 28), 520));
   const lh = UI_LINE_H;
-  // 自新到旧折行：stack[0] 是最新那条的第一行
-  const stack = [];
-  for (let i = items.length - 1; i >= 0; i--) {
-    const ws = wrapText(ctx, items[i].t, maxW, 2);
-    for (const s of ws) stack.push({ t: s, cls: items[i].cls });
-  }
   // 教学横幅（#guide）压着棋盘下沿留白的最下面 ⇒ 日志往上让，别让 6.5 秒的那句教学
   // 把「刚捡到什么」盖掉
   // 棋盘下沿这块留白按「谁先占」排序（2026-12-14 02:0x）：教学横幅贴 bb 底、卡关条/提示条
@@ -3882,25 +3876,49 @@ function paintLogLines(ctx, w) {
   if (_stuckBar.on && _stuckBar.place === 'bottom') bottomLimit = Math.min(bottomLimit, _stuckBar.y - 3);
   const room = bottomLimit - (br.top + br.h + 6);
   // 一行都放不下就不画（以前 max(1) 会硬塞一行，越界时把棋盘最下一行盖掉）
-  const n = Math.min(stack.length, Math.floor(room / lh));
+  const slots = Math.floor(room / lh);
+  if (slots <= 0) { ctx.restore(); return; }
+  // 先按留白定行数预算、再折行（2026-12-15 08:0x 两处实拍缺陷）：
+  // ①原实现每条约 2 行折好、再用 n 从尾巴切——最新的长条折出 2 行而留白只够 1 行时，
+  //   带「…」的第 2 行被切掉，玩家读到「…发亮—」半句还看不出被截过（静默截断又回来了）；
+  // ②同一条的两行也被画反：390 实拍「头，回头的人都没上来」排在「这一层的风里…」上面。
+  // 现在最新那条先吃预算（最多 3 行，封顶时 wrapText 自己补「…」），旧条再拿剩下的（越新越先）。
+  const LOG_MAX_LINES = 3;
+  const newestEntry = items[items.length - 1];
+  const newLines = wrapText(ctx, newestEntry.t, maxW, Math.min(LOG_MAX_LINES, slots));
+  let budget = slots - newLines.length;
+  const older = [];                        // 次新 → 旧；每条自带折好的行
+  for (let i = items.length - 2; i >= 0 && budget > 0; i--) {
+    const ws = wrapText(ctx, items[i].t, maxW, Math.min(LOG_MAX_LINES, budget));
+    older.push({ lines: ws, cls: items[i].cls });
+    budget -= ws.length;
+  }
+  // 画序（自上而下）：最旧的条 → … → 最新那条；每条内部第一行在上
+  const stack = [];
+  for (let i = older.length - 1; i >= 0; i--) for (const s of older[i].lines) stack.push({ t: s, cls: older[i].cls });
+  for (const s of newLines) stack.push({ t: s, cls: newestEntry.cls });
+  const n = stack.length;
   if (n <= 0) { ctx.restore(); return; }
   const blockH = n * lh;
   let top = br.top + br.h + 6;
   if (top + blockH > bottomLimit) top = Math.max(bb.y + 4, bottomLimit - blockH);
   const x = bb.x + 14;
   const COLOR = { good: '#8fe6a6', warn: '#ff9b9b', gold: '#e8c46a' };
+  const drawn = [];
   for (let j = 0; j < n; j++) {
-    const it = stack[n - 1 - j];             // 从新到旧往上堆：最新的落在最下面
+    const it = stack[j];                      // 自上而下画：最新的那条落在最下面
     const newest = j === n - 1;
     const key = it.cls.indexOf('good') >= 0 ? 'good' : it.cls.indexOf('warn') >= 0 ? 'warn' : it.cls.indexOf('gold') >= 0 ? 'gold' : '';
     ctx.globalAlpha = newest ? 1 : 0.55;     // 与 H5 的 .line:nth-last-child(1) 同一档差；
     // 0.42 是 H5 那档，但画布底色是 rgba(9,11,17,.92)、字 11.5px ⇒ 实测对比度只有 3.68:1（低于 4.5）；
     // 0.55 时 5.55:1，读得出「旧」又读得清。
     ctx.fillStyle = COLOR[key] || (newest ? '#e9eef8' : '#c7cede');
-    ctx.fillText(it.t, x, top + lh * j + lh / 2);
+    const yRow = top + lh * j + lh / 2;
+    ctx.fillText(it.t, x, yRow);
+    drawn.push({ t: it.t, y: yRow, newest });
   }
   ctx.restore();
-  _logState = { on: true, lines: stack.slice(0, n).map((s) => s.t), x, y: top, w: maxW, h: blockH };
+  _logState = { on: true, lines: drawn.map((r) => r.t), rows: drawn, x, y: top, w: maxW, h: blockH };
 }
 
 globalThis.__TM_PAINT__ = () => paintGameFrame();
@@ -3921,7 +3939,16 @@ function paintGameFrame() {
   if (bw > 0 && bh > 0) {
     // 棋盘在中区居中（H5 是 CSS flex 居中，canvas 里得自己算）
     const ox = bb.x + Math.max(0, (bb.w - bw) / 2);
-    const oy = bb.y + Math.max(0, (bb.h - bh) / 2);
+    let oy = bb.y + Math.max(0, (bb.h - bh) / 2);
+    // 2026-12-15 08:0x（320×568 实拍）：中区上下对称留白 28px，可棋盘下面只剩 18px＝**1 行**日志，
+    // 层文案（41–45 那五句 47–61 字）刚写 24 字就截断。棋盘自己往上借：只要下面能站满两行日志，
+    // 借到两行就停；上沿贴住 bb.y+2（不压顶栏）。借了也凑不出 1 行的超矮屏（320×480）原样不动。
+    const wantRoom = UI_LINE_H * 2;
+    const roomNow = (bb.y + bb.h - 6) - (oy + bh + 6);
+    if (roomNow < wantRoom && oy > bb.y + 2) {
+      const shift = Math.min(wantRoom - roomNow, oy - (bb.y + 2));
+      if (roomNow + shift >= UI_LINE_H) oy -= shift;
+    }
     _boardRect = { left: ox, top: oy, w: bw, h: bh };
     // 同步给 shim：#game 的 getBoundingClientRect 要返回棋盘真实位置，
     // 否则游戏按整屏换算格子，点远处会偏一两格（真机现象：每次只挪一步）。
