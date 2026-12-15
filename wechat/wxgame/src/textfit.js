@@ -26,4 +26,17 @@ function pickNote(text, availW, measure) {
   return { text: cut ? cut + '…' : '', size };
 }
 
-module.exports = { pickNote, SIZES };
+// 单行按实测宽度截断并补「…」（2026-12-15 12:0x）。
+// 榜的画布端原来有两套「while 缩字再补 …」（页脚码/无码占位）和一套「只 slice 不补 …」（勇者列
+// 名字——320 档把「第八位勇者·川」砍成「第八位」且没有任何截断信号）。收成一份纯函数：
+// `measure(候选串)` 由调用方注入（浏览器里是 ctx.measureText(x).width），保持「截断必带…」。
+function fitEllipsis(text, availW, measure) {
+  const t = String(text == null ? '' : text);
+  const w = Number(availW) || 0;
+  if (!t || w <= 0 || typeof measure !== 'function' || measure(t) <= w) return t;
+  let cut = t;
+  while (cut.length && measure(cut + '…') > w) cut = cut.slice(0, -1);
+  return cut ? cut + '…' : '';
+}
+
+module.exports = { pickNote, fitEllipsis, SIZES };

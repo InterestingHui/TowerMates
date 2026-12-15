@@ -358,6 +358,60 @@ function boardReadCheck() {
   return bad;
 }
 
+// ---------- ⑰c 榜「勇者」列拆段 + 省略号 + 结局/余裕分家（2026-12-15 12:0x）----------
+// 画布旧版把 `.bd-name` / `.bd-end` 整格剥标签拍平：名字和脚注挤成一句再被硬砍（390 实读
+// 「第八位勇者·川 剑断在」、320「第八位」无省略号），结局读成「未竟 S」。判据走玩家那条路开榜，
+// 读 `__TM_BOARD_ROWS__`（本帧真画出去的行，不是按数据再排一遍）。
+function boardRowsCheck() {
+  const bad = [];
+  const tm = globalThis.window && globalThis.window.__tm;
+  if (!tm || typeof tm.openBoard !== 'function') return ['__tm.openBoard 没导出'];
+  const probe = globalThis.__TM_BOARD_ROWS__;
+  if (typeof probe !== 'function') return ['__TM_BOARD_ROWS__ 没导出（画出来的行没有判据）'];
+  const D0 = doc();
+  const wNow = globalThis.window.Challenge.WORLD;
+  const mk = (name, floor, extra) => Object.assign({ name, floor, level: 18, steps: 500, time: 400, ending: 'plain', fs: 46, w: wNow }, extra || {});
+  const KEYS = ['tm_towermates_board', 'tm_towermates_rivals', 'tm_towermates_lastrun', 'tm_towermates_prevrun'];
+  // 长名字 10 字（量具字宽 8px ⇒ 80px：390 名字列 128 放得下、320 的 58 放不下）+ 余裕档 S
+  SHIELD.__mem.set('tm_towermates_rivals', JSON.stringify([mk('甲乙丙丁戊己庚辛壬癸', 25, { margin: 'S' })]));
+  SHIELD.__mem.set('tm_towermates_lastrun', JSON.stringify(mk('你', 15)));
+  SHIELD.__texts.length = 0;
+  tm.openBoard();
+  tap(4, 4);
+  const brows = probe();
+  if (!brows || !brows.length) bad.push('打开榜后一行都没画（探针空）');
+  else {
+    const notes = brows.filter((r) => r.note);
+    if (!notes.length) bad.push('影子勇者的脚注一行都没画（H5 有「剑断在第 31 层」第二行）');
+    notes.forEach((r) => {
+      if (/剑断在|停在/.test(r.nameShown)) bad.push('名字列把脚注拍平进去了（' + r.nameShown + '）');
+      if (r.noteShown !== r.note) bad.push('脚注没完整上屏：' + r.name + ' 画出「' + r.noteShown + '」≠「' + r.note + '」');
+    });
+    const sw = Number(process.env.TM_SMOKE_W) || 390;
+    const longRow = brows.find((r) => r.name.length >= 10);
+    if (!longRow) bad.push('长名字那一行没画出来（夹具没上屏）');
+    else if (longRow.nameShown !== longRow.name) {
+      if (!/…$/.test(longRow.nameShown)) bad.push('名字被截断却没带「…」（' + longRow.name + ' → ' + longRow.nameShown + '）');
+    } else if (sw < 360) {
+      bad.push('320 档长名字没被截断（名字列宽没生效？）：' + longRow.nameShown);
+    }
+    const mRow = brows.find((r) => r.margin === 'S');
+    if (!mRow) bad.push('带余裕档的那一行没画出来');
+    else {
+      if (!mRow.endShown) bad.push('结局名没画（只剩余裕徽记）');
+      if (/S/.test(mRow.endShown)) bad.push('结局列把余裕档拼进结局名了（' + mRow.endShown + '）');
+    }
+    brows.forEach((r) => {
+      if (r.nameShown !== r.name && !/…$/.test(r.nameShown)) bad.push('名字截断必带「…」（' + r.name + '）');
+      if (r.endShown !== r.end && !/…$/.test(r.endShown)) bad.push('结局截断必带「…」（' + r.end + '）');
+    });
+  }
+  KEYS.forEach((k) => SHIELD.__mem.delete(k));
+  const ov = D0.getElementById('boardOverlay');
+  if (ov && ov.classList) ov.classList.remove('show');
+  return bad;
+}
+
 // ---------- ⑨ 货架（2026-12-13 14:0x P0 收口）----------
 // 12-13 04:1x 把货架行从 innerHTML 字符串改成真节点后，画布端的正则读到的是空串 ⇒
 // 微信里每台秤只剩标题、让价和「这一层没有货」，连买都点不动（买货热区取不到 data-id）。
@@ -818,6 +872,7 @@ setTimeout(() => {
         const shareBad = shareCheck();
         const boardBad = boardSelfCheck();
         const readBad = boardReadCheck();
+        const rowsBad = boardRowsCheck();
         console.log('选塔页:', towerOk ? 'OK' : 'FAIL',
           '| 立誓页:', vowOk ? 'OK' : 'FAIL',
           '| 开局:', s ? 'OK floor=' + s.floor : 'FAIL',
@@ -825,6 +880,7 @@ setTimeout(() => {
           '| 转发:', shareBad.length ? 'FAIL ' + shareBad.join('；') : 'OK',
           '| 榜下差距:', boardBad.length ? 'FAIL ' + boardBad.join('；') : 'OK',
           '| 榜读法:', readBad.length ? 'FAIL ' + readBad.join('；') : 'OK',
+          '| 榜拆段:', rowsBad.length ? 'FAIL ' + rowsBad.join('；') : 'OK',
           '| 徽记:', pipBad.length ? 'FAIL ' + pipBad.join('；') : 'OK',
           '| 提示条:', warnBad.length ? 'FAIL ' + warnBad.join('；') : 'OK',
           '| 日志:', logBad.length ? 'FAIL ' + logBad.join('；') : 'OK',
@@ -832,7 +888,7 @@ setTimeout(() => {
           '| 成就卡:', toastBad.length ? 'FAIL ' + toastBad.join('；') : 'OK',
           '| 教学横幅:', guideBad.length ? 'FAIL ' + guideBad.join('；') : 'OK',
           '| 同屏挤压:', stackBad.length ? 'FAIL ' + stackBad.join('；') : 'OK');
-        process.exit(towerOk && vowOk && s && !shopBad.length && !shareBad.length && !boardBad.length && !readBad.length && !pipBad.length && !warnBad.length && !logBad.length && !stuckBad.length && !toastBad.length && !guideBad.length && !stackBad.length ? 0 : 1);
+        process.exit(towerOk && vowOk && s && !shopBad.length && !shareBad.length && !boardBad.length && !readBad.length && !rowsBad.length && !pipBad.length && !warnBad.length && !logBad.length && !stuckBad.length && !toastBad.length && !guideBad.length && !stackBad.length ? 0 : 1);
       }, 600);
     }, 500);
   }, 600);

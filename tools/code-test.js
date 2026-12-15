@@ -6961,6 +6961,45 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
     'window.__tm.boardTab 出口在且走 openBoard 唯一一段「设 filter→重开榜」（画布不另存筛选状态）');
 }
 
+// ── 榜「勇者」/「结局」两列拆段 + 截断必带「…」（2026-12-15 12:0x）──
+// 画布旧版把 `.bd-name` / `.bd-end` 整格剥标签拍平成一句：名字+脚注被塞进 40–104px 再硬砍
+// （390「第八位勇者·川 剑断在」、320「第八位」无省略号），结局读成「未竟 S」。
+// 截断单源收进 textfit.fitEllipsis（纯函数），画布榜只从同一份 DOM 分段取、不再写第二份。
+{
+  const { fitEllipsis } = require('../wechat/wxgame/src/textfit.js');
+  const mtx = (s) => String(s).length * 10;
+  ok(typeof fitEllipsis === 'function', 'textfit 导出 fitEllipsis（单行截断补「…」的单一实现）');
+  ok(fitEllipsis('第八位勇者·川', 120, mtx) === '第八位勇者·川',
+    'fitEllipsis：放得下原样返回（不白白截断）');
+  const cut = fitEllipsis('第八位勇者·川', 40, mtx);
+  ok(cut.slice(-1) === '…' && mtx(cut) <= 40 && cut.length > 1,
+    'fitEllipsis：超宽截断必带「…」且不超宽（' + cut + '）');
+  ok(fitEllipsis('', 40, mtx) === '' && fitEllipsis('abc', 0, mtx) === 'abc',
+    'fitEllipsis：空串/0 宽边界不改字');
+  ok(fitEllipsis('abcdef', 5, mtx) === '',
+    'fitEllipsis：连一个字 +「…」都放不下时返回空串（不硬塞超宽串）');
+
+  const e = stripComments(readSrc('wechat/wxgame/src/main-entry.js'));
+  const pb = (e.match(/function paintBoardScreen\(ctx, w, h\)[\s\S]*?\n\}/) || [''])[0];
+  ok(pb.indexOf("pickField(inner, 'bd-name')") < 0
+    && pb.indexOf("pickField(inner, 'bd-end')") < 0
+    && /bd-rnote/.test(pb) && /bd-vowtag/.test(pb) && /bd-margin/.test(pb),
+    '画布榜「勇者/结局」从 .bd-rnote / .bd-vowtag / .bd-margin 分段取（不再整格剥标签拍平）');
+  ok(/fitEllipsis\(/.test(pb) && !/name\.slice\(/.test(pb) && !/let name = r\.name/.test(pb),
+    '名字截断走 textfit.fitEllipsis（截断必带「…」），不再 while slice 硬砍');
+  ok(/const rowH = 26, rowH2 = 33;/.test(pb) && /const rowHeightOf = \(r\) =>/.test(pb) && /const hasSub = \(r\) =>/.test(pb)
+    && /accH \+ hh \+/.test(pb),
+    '带脚注/世界戳的行高 33、单行 26，行数预算逐行累加（不再拿单一 rowH 估）');
+  ok(/_boardRows\.push\(/.test(pb) && /__TM_BOARD_ROWS__ = \(\) => _boardRows/.test(e),
+    '探针 __TM_BOARD_ROWS__ 从真画出去的那份记（冒烟据它判名字/脚注/余裕）');
+  ok(!/t\.length > 8 && ctx\.measureText/.test(pb) && !/ht\.length > 4 && ctx\.measureText/.test(pb),
+    '榜页脚两处手写截断并进 fitEllipsis（同一段里不再各写一套 while slice）');
+  const sm = stripComments(readSrc('wechat/ci/smoke-game.js'));
+  ok(/function boardRowsCheck\(/.test(sm) && /剑断在\|停在/.test(sm) && /!\/…\$\/\.test\(longRow\.nameShown\)/.test(sm)
+    && /boardRowsCheck\(\)/.test(sm),
+    'smoke 新增 boardRowsCheck：脚注与名字拆开 / 截断必带… / 结局与余裕分家，且进了总判定');
+}
+
 // ── 死亡页的「血线」（2026-12-02 12:2x，结 07:01 变体 1 诊断留的缺口）──
 // 死因只说最后一击，玩家据此只会去堆攻；「血从第 N 层起就不够」才指向这一层之前的走法。
 // 三处缺一不可：引擎记账（f 用进度号、同层留最薄）、View 造句（不许自己换刻度）、main 接上。

@@ -5,7 +5,7 @@
 // 触控：wx.onTouchStart/Move/End → 合成 click/mousedown/mouseup 派发给虚拟 DOM
 /* eslint-disable */
 const shim = require('./dom-shim.js');
-const { pickNote } = require('./textfit.js');
+const { pickNote, fitEllipsis } = require('./textfit.js');
 const SHOP_LAYOUT = require('./shop-layout.js');
 // 中文折行单源（避头尾 + 末行补「…」+ 末行孤字再平衡），见 src/text-wrap.js 顶部说明。
 const { wrapText, wrapBalanced } = require('./text-wrap.js');
@@ -1612,6 +1612,8 @@ function paintVowScreen(ctx, w, h) {
 // 这样「每一屏都能看见、按钮都能点」，逐屏的精细版式（货单分栏、立绘、条形血条）后面再补。
 let _ovHitboxes = [];
 let _bakedCur = null;
+// 榜面板本帧画出来的行（冒烟判据用：从真画出去的那份记，不另按数据排一遍）
+let _boardRows = [];
 // 版本号**单源**＝`wechat/wxgame/version.json`：`build.js` 每次构建把它写成 `src/_gen-ver.js`
 // （一个真模块），这里 require 它；`upload-game.js` 也读同一个 json。
 // 原先这里是字面量（0.5.21）、upload 那边另写一个（0.5.23）、version.json 停在 0.5.20 ⇒
@@ -1972,19 +1974,47 @@ function paintBoardScreen(ctx, w, h) {
   const rows = [];
   const rre = /<div class="bd-row([^"]*)"([^>]*)>([\s\S]*?)<\/div>/g;
   let rm;
+  const stripTags = (s) => String(s == null ? '' : s).replace(/<br\s*\/?>/gi, ' ')
+    .replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
   const pickField = (s2, cls) => {
     const mm = s2.match(new RegExp('<span class="' + cls + '[^"]*"[^>]*>([\\s\\S]*?)</span>'));
-    return mm ? String(mm[1]).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim() : '';
+    return mm ? stripTags(mm[1]) : '';
+  };
+  // 「勇者」格与「结局」格不是一段话，是多段（2026-12-15 12:0x）：
+  // H5 的 `.bd-name` 是 `名字<br><i class="bd-rnote">脚注</i><i class="bd-vowtag">誓约</i>`，
+  // `.bd-end` 是 `结局<i class="bd-margin">余裕档</i>`；旧版 `pickField` 整格剥标签拍平成一句，
+  // 「第八位勇者·川 剑断在第 31 层」被塞进 40–104px 的名字列再硬砍 ⇒ 脚注只剩「剑断在」、
+  // 名字只剩「第八位」且没有省略号；结局列读成「未竟 S」像结局名。这里仍只从同一份 DOM 取段，
+  // 不另写措辞。
+  const pickNameParts = (raw) => {
+    const r = String(raw || '');
+    const note = (r.match(/<i class="bd-rnote">([\s\S]*?)<\/i>/) || ['', ''])[1];
+    const vow = (r.match(/<i class="bd-vowtag">([\s\S]*?)<\/i>/) || ['', ''])[1];
+    const world = (r.match(/<i class="bd-vowtag is-world">([\s\S]*?)<\/i>/) || ['', ''])[1];
+    const name = stripTags(r.replace(/<i[^>]*>[\s\S]*?<\/i>/g, ' '));
+    return { name, note: stripTags(note), vow: stripTags(vow), world: stripTags(world) };
+  };
+  const pickEndParts = (raw) => {
+    const r = String(raw || '');
+    const margin = (r.match(/<i class="bd-margin"[^>]*>([\s\S]*?)<\/i>/) || ['', ''])[1];
+    const end = stripTags(r.replace(/<i[^>]*>[\s\S]*?<\/i>/g, ' '));
+    return { end, margin: stripTags(margin) };
   };
   while ((rm = rre.exec(listHtml)) && rows.length < 40) {
     const inner = rm[3];
     const tipM = String(rm[2] || '').match(/data-tip="([^"]*)"/);
+    const nm = pickNameParts((inner.match(/<span class="bd-name[^"]*"[^>]*>([\s\S]*?)<\/span>/) || ['', ''])[1]);
+    const ed = pickEndParts((inner.match(/<span class="bd-end[^"]*"[^>]*>([\s\S]*?)<\/span>/) || ['', ''])[1]);
     rows.push({
       mine: rm[1].indexOf('mine') >= 0,
       tip: tipM ? tipM[1] : '',
       rank: pickField(inner, 'bd-rank'),
-      name: pickField(inner, 'bd-name'),
-      end: pickField(inner, 'bd-end'),
+      name: nm.name,
+      note: nm.note,
+      vow: nm.vow,
+      world: nm.world,
+      end: ed.end,
+      margin: ed.margin,
       floor: pickField(inner, 'bd-floor'),
       steps: pickField(inner, 'bd-steps'),
       time: pickField(inner, 'bd-time'),
@@ -2009,7 +2039,20 @@ function paintBoardScreen(ctx, w, h) {
   // 2026-12-15 06:0x：挪到排版之前——行数预算现在要同时扣「榜的读法」（note/图例/图例2）。
   const footH = hasCode ? 100 : 72;
 
-  const colX = (i) => [bx + 14, bx + 44, bx + bw - 214, bx + bw - 158, bx + bw - 104, bx + bw - 52][i];
+  // 六列列宽（2026-12-15 12:0x）：照 H5 的 `20px 1fr 68px 30px 44px 54px`——名字列吃剩余宽度。
+  // 旧版把除名/位外的列按右缘写死（结局列 56、层列 54…），名字列在 390 只剩 104px、320 只剩 40px
+  // （比 H5 的 132/79 窄得多），拆出脚注第二行后连「剑断在第 31 层」都放不下。
+  const innerL = bx + 14, innerR = bx + bw - 14;
+  const endW = 70, floorW = 26, stepsW = 40, timeW = 48, colGap = 3;
+  const colX = (i) => {
+    if (i === 0) return innerL;
+    if (i === 1) return innerL + 18;
+    if (i === 2) return innerR - timeW - colGap - stepsW - colGap - floorW - colGap - endW;
+    if (i === 3) return innerR - timeW - colGap - stepsW - colGap - floorW;
+    if (i === 4) return innerR - timeW - colGap - stepsW;
+    return innerR - timeW;
+  };
+  const nameMax = Math.max(40, colX(2) - colX(1) - colGap);
   // 和自己比 + 距第 N 名差 X 层（2026-12-15 03:0x）：先折行再把高度留给行数预算
   // （旧 maxRows 没扣这行，是「满榜 10 行时恰好没撞上」——本轮加了读法后必须真扣）。
   const selfTxt = textOf('boardSelf');
@@ -2057,32 +2100,92 @@ function paintBoardScreen(ctx, w, h) {
     drawNote(whoTxt, '#767e90', 3, false, 2);
   }
 
-  const rowH = 26;
-  // 行数预算：扣页脚 + 自比行 + （本屏满榜要截时）尾行；行尾那句「还有 N 行」也要占位。
-  let maxRows = Math.max(0, Math.floor((bottom - footH - y - selfH) / rowH));
-  if (maxRows < rows.length) {
-    maxRows = Math.max(0, Math.floor((bottom - footH - y - selfH - 15) / rowH));
+  // 行高两档（2026-12-15 12:0x）：只有一行名字的 26px；带脚注/世界戳（第二行）的 33px。
+  // 多出来的高度从好友榜带里让（`ah` 是弹性段）：320×568 实拍好友榜带仍画得下（鼓手一行完整可见）。
+  const rowH = 26, rowH2 = 33;
+  const hasSub = (r) => !!(r.note || r.world);
+  const rowHeightOf = (r) => (hasSub(r) ? rowH2 : rowH);
+  // 行数预算：扣页脚 + 自比行；装不下时尾行「还有 N 行」也算占位（逐行累加，不再拿单一 rowH 估）。
+  const availH = bottom - footH - y - selfH;
+  let maxRows = 0, accH = 0;
+  for (let i = 0; i < rows.length; i++) {
+    const hh = rowHeightOf(rows[i]);
+    if (accH + hh + (i + 1 < rows.length ? 15 : 0) > availH) break;
+    accH += hh; maxRows = i + 1;
   }
+  // 小徽记（誓约末字 / 决战余裕档 / 世界戳）：H5 是金框小章；这里同色同形（9.5px 字 + 1px 框）。
+  const drawTag = (t, x, by, opt) => {
+    const o = opt || {};
+    ctx.font = (o.bold ? '700 ' : '') + '9.5px sans-serif';
+    const tw = Math.ceil(ctx.measureText(t).width) + 8;
+    const ty = by - 10;
+    if (o.fill) {
+      ctx.fillStyle = o.fill;
+      _roundRect(ctx, x, ty, tw, 14, 4); ctx.fill();
+    }
+    ctx.strokeStyle = o.stroke || 'rgba(169,179,199,0.4)'; ctx.lineWidth = 1;
+    _roundRect(ctx, x + 0.5, ty + 0.5, tw - 1, 13, 4); ctx.stroke();
+    ctx.fillStyle = o.color || '#a9b3c7';
+    ctx.textAlign = 'center';
+    ctx.fillText(t, x + tw / 2, by);
+    ctx.textAlign = 'left';
+    return tw;
+  };
+  _boardRows = [];
   for (const [ri, r] of rows.slice(0, maxRows).entries()) {
+    const rh = rowHeightOf(r);
     const rowTop = y - 14;
-    if (r.mine) { ctx.fillStyle = 'rgba(232,196,106,0.08)'; ctx.fillRect(bx + 12, rowTop, bw - 24, rowH - 2); }
+    if (r.mine) { ctx.fillStyle = 'rgba(232,196,106,0.08)'; ctx.fillRect(bx + 12, rowTop, bw - 24, rh - 2); }
     ctx.font = '11px sans-serif';
     ctx.fillStyle = r.mine ? '#ffe6b8' : '#cfd6e2';
     ctx.fillText(r.rank, colX(0), y);
-    const nameMax = Math.max(40, colX(2) - colX(1) - 8);
-    let name = r.name;
-    while (ctx.measureText(name).width > nameMax && name.length > 2) name = name.slice(0, -1);
-    ctx.fillText(name, colX(1), y);
+    const meas = (s) => ctx.measureText(s).width;
+    // 名字：誓约小章先留位，余下的宽度不够就截断并补「…」（H5 是 nowrap + text-overflow:ellipsis）
+    ctx.font = '9.5px sans-serif';
+    const vowW = r.vow ? Math.ceil(ctx.measureText(r.vow).width) + 8 : 0;
+    ctx.font = '11px sans-serif';
+    const nameShown = fitEllipsis(r.name, Math.max(20, nameMax - (vowW ? vowW + 4 : 0)), meas);
+    ctx.fillStyle = r.mine ? '#ffe6b8' : '#cfd6e2';
+    ctx.fillText(nameShown, colX(1), y);
+    if (r.vow) drawTag(r.vow, colX(1) + Math.ceil(ctx.measureText(nameShown).width) + 4, y - 1, { color: '#d8bf85', stroke: 'rgba(232,196,106,0.3)' });
+    // 结局：结局名 + 决战余裕小章拆开画（旧版拼成一句「未竟 S」像结局名）
+    ctx.font = '11px sans-serif';
     ctx.fillStyle = r.end === '未竟' ? '#8b93a5' : '#9fd8ff';
-    ctx.fillText(r.end, colX(2), y);
+    let endWid = 0;
+    if (r.margin) { ctx.font = '700 9.5px sans-serif'; endWid = Math.ceil(ctx.measureText(r.margin).width) + 8; ctx.font = '11px sans-serif'; }
+    const endShown = fitEllipsis(r.end, Math.max(12, endW - (endWid ? endWid + 3 : 0)), meas);
+    ctx.fillText(endShown, colX(2), y);
+    if (r.margin) drawTag(r.margin, colX(2) + Math.ceil(ctx.measureText(endShown).width) + 3, y - 1,
+      { bold: true, fill: 'rgba(232,196,106,0.12)', stroke: 'rgba(232,196,106,0.28)', color: '#cbb997' });
+    ctx.font = '11px sans-serif';
     ctx.fillStyle = '#cfd6e2';
-    ctx.fillText(r.floor, colX(3), y);
+    ctx.fillText(fitEllipsis(r.floor, floorW, meas), colX(3), y);
     ctx.fillStyle = '#8b93a5';
-    ctx.fillText(r.steps, colX(4), y);
-    ctx.fillText(r.time, colX(5), y);
+    ctx.fillText(fitEllipsis(r.steps, stepsW, meas), colX(4), y);
+    ctx.fillText(fitEllipsis(r.time, timeW, meas), colX(5), y);
+    // 第二行：脚注（「剑断在第 31 层」/「停在第 28 层」）+ 世界戳（旧版）。H5 把脚注放在名字列下方小字；
+    // 画布名字列窄（320 档 58px），让它借到「层」列前，一行读得全（旧版被拍进名字列后砍成「剑断在」）。
+    let noteShown = '';
+    if (hasSub(r)) {
+      const by2 = y + 11;
+      ctx.font = '9.5px sans-serif';
+      const worldW = r.world ? Math.ceil(ctx.measureText(r.world).width) + 12 : 0;
+      const noteMaxW = Math.max(40, colX(3) - colX(1) - 2 - (r.world ? worldW + 4 : 0));
+      noteShown = r.note ? fitEllipsis(r.note, noteMaxW, (s) => ctx.measureText(s).width) : '';
+      ctx.fillStyle = '#8b93a5';
+      if (noteShown) ctx.fillText(noteShown, colX(1), by2);
+      if (r.world) {
+        const nw = noteShown ? Math.ceil(ctx.measureText(noteShown).width) + 4 : 0;
+        drawTag(r.world, colX(1) + nw, by2 + 1, { color: '#a9b3c7', stroke: 'rgba(169,179,199,0.4)' });
+      }
+    }
+    _boardRows.push({
+      rank: r.rank, name: r.name, nameShown, vow: r.vow, note: r.note, noteShown, world: r.world,
+      end: r.end, endShown, margin: r.margin, y: rowTop, h: rh - 2,
+    });
     // 整行可点念「这一行怎么读」（data-tip）：同 H5 tapTip，可点的单位是整行不是格子
-    if (r.tip) _ovHitboxes.push({ id: 'boardRow' + ri, tip: r.tip, x: bx + 10, y: rowTop, w: bw - 20, h: rowH - 2 });
-    y += rowH;
+    if (r.tip) _ovHitboxes.push({ id: 'boardRow' + ri, tip: r.tip, x: bx + 10, y: rowTop, w: bw - 20, h: rh - 2 });
+    y += rh;
   }
   if (rows.length > maxRows) {
     ctx.font = '10px sans-serif';
@@ -2155,12 +2258,7 @@ function paintBoardScreen(ctx, w, h) {
     // 而手抄的人要的是完整一串，能不截就不截）
     ctx.font = '9.5px sans-serif';
     ctx.fillStyle = '#cfd6e2';
-    let t = codeTxt;
-    const room = bw - 28;
-    if (ctx.measureText(t).width > room) {
-      while (t.length > 8 && ctx.measureText(t).width > room - 9) t = t.slice(0, -1);
-      t += '…';
-    }
+    let t = fitEllipsis(codeTxt, bw - 28, (s) => ctx.measureText(s).width);
     ctx.fillText(t, bx + 14, codeBandTop + 34);
     // 热区给按钮外扩 2px（11px 字的按钮用指尖点容易差一格）
     _ovHitboxes.push({ id: 'boardCopyCode', copyCode: 1, x: cxb - 2, y: cyb - 2, w: cwBtn + 4, h: chb + 4 });
@@ -2176,12 +2274,7 @@ function paintBoardScreen(ctx, w, h) {
     // 用与「我的码」标签同一个灰（#8b93a5）：#6b7180 在 10.5px 上只有 3.8:1，
     // 而这行是这一屏唯一一句「这里有码」的话，暗过列表的辅助字就本末倒置了。
     ctx.fillStyle = '#8b93a5';
-    let ht = hint;
-    const hRoom = bw - 28;
-    if (ctx.measureText(ht).width > hRoom) {
-      while (ht.length > 4 && ctx.measureText(ht).width > hRoom - 8) ht = ht.slice(0, -1);
-      ht += '…';
-    }
+    const ht = fitEllipsis(hint, bw - 28, (s) => ctx.measureText(s).width);
     ctx.fillText(ht, bx + 14, bottom - 57);
   }
 
@@ -4347,6 +4440,9 @@ globalThis.__TM_HITBOXES__ = () => ({
   })(),
 });
 globalThis.__TM_BOARD__ = () => boardRect();
+// 榜面板本帧画出来的行（2026-12-15 12:0x）：名字/脚注/结局/余裕各自的实际上屏字，冒烟据此判
+// 「名字与脚注有没有拆开」「截断带不带…」「结局与余裕有没有分家」。空数组＝本帧没画榜。
+globalThis.__TM_BOARD_ROWS__ = () => _boardRows.map((r) => Object.assign({}, r));
 // 中区版面框（bb.y = HUD_H + 6 ⇒ HUD 下沿 = bb.y − 6）：冒烟量「提示条不许盖 HUD」要一个现算的界，
 // 别在冒烟里写死 159（12-14 的教训：夹具里与屏无关的绝对数＝定时炸弹）。
 globalThis.__TM_BOX__ = () => layoutBox();

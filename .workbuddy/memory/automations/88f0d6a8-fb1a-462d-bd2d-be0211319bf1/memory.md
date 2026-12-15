@@ -524,3 +524,11 @@
 - 加练 社交：实拍 `wxgame-shot --stage=board` 390 与 320 ⇒ 画布榜「勇者」列把名字+脚注拍平成一行后又静默腰斩（390「第八位勇者 · 川 剑断在」；320 只剩「第八位」无省略号）。根因 `paintBoardScreen` 的 `pickField(inner,'bd-name')` 剥标签拍平 + `slice(0,-1)` 不补「…」；H5 是省略号 + `.bd-rnote` 第二行。记 中 1（拆段/…/脚注第二行/闸门）+ 低 1（未竟 S）。
 - 变体 3 收敛：近 3 轮无超阶段、G-14 ⑱/⑲ 在场、复核 2 条低待办仍成立（ship 重试未判 / mock 600 裁行）、不开新工作面。
 - 下轮：加练 游戏性；变体最久＝1 诊断（07:0x）/ 2 校准（09:0x）；首项候选＝画布榜勇者列拆段+省略号+脚注第二行（中·本轮新，仅小游戏一期）。
+
+
+## 12-15 12:0x 自动轮（**全力** · 单轮 ~24 分钟 · **仅小游戏 0.5.139** UPLOAD_OK + PREVIEW_OK · H5/APK 零改动 · commit 见下）
+- 判定：PROGRESS 11:04（58 分钟）、js 11:04；他会话未提交＝wechat/wxgame/ids.js（dlgOpts 1 行，静止 50 分钟）+ .workbuddy/*，零交集 ⇒ 全力；ahead 0。
+- 主活（收 11:0x 中+低两条）：画布榜「勇者」列拆段（name/.bd-rnote/.bd-vowtag/.is-world）、列宽照 H5 比例现算（名字列 390 104→128、320 40→58）、名字截断走 textfit.fitEllipsis 必带…、结局与余裕徽记分开画（drawTag 金框）；脚注画第二行、行高 26/33 逐行累加，320 好友榜带仍在。探针 __TM_BOARD_ROWS__；smoke 第 ⑰c 段 boardRowsCheck 两档全 OK；code-test 2090→2101（9 新钉）；两刀变异各验红；regress EXIT=0；ship 18/18 + 15 段冒烟 + upload/preview OK。
+- 顺修阻断（工程）：wechat-check 主包 4.00MB 超 4MB（改前只差 1.5KB）→ 移出过期 wxgame/README.md 到 docs/wxgame-README-legacy.md + 删 game.js.skeleton-backup（共 5.2KB）；余量只剩 2.7KB（新中待办）。
+- 加练 游戏性 焦点C＝时机未到（三处假选择待拍板，本轮榜改不引入局内选择）；变体1 诊断新记低待办：320 档名字截成「第八位勇…」丢了单字名。
+- 下轮：加练 美术；变体最久＝2 校准（09:0x）/ 3 收敛（11:0x）；首项候选＝主包余量 2.7KB（中·需拍板）或 320 名字单字名（低）。

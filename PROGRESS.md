@@ -47,6 +47,7 @@
 ═══ 并行占用表（多会话必读 · 见手册【多会话并行协议】）═══
 | 会话 | 认领事项 | 时间 | 涉及文件 |
 |---|---|---|---|
+| 自动@12:0x | [已收·全力·单轮 ~24 分钟·**仅小游戏一期**（0.5.139 UPLOAD_OK + PREVIEW_OK；H5/APK 零改动）] 加练 游戏性 焦点C（结论：三处假选择仍待拍板，本轮榜改不引入游戏内选择）+ 变体1 诊断（新记 320 名词尾截断低待办）+ **收 11:0x 中/低两条**：画布榜「勇者」列拆段（`.bd-rnote`/`.bd-vowtag`/`.bd-vowtag.is-world` 分段取、脚注第二行、行高 26/33 逐行累加）、列宽照 H5 比例现算（390 名字列 104→128、320 40→58）、名字截断走 `textfit.fitEllipsis` 必带「…」、结局与余裕徽记拆开画；`__TM_BOARD_ROWS__` 探针 + smoke `boardRowsCheck` + `code-test` 2101（9 新钉，两刀变异验红）+ regress EXIT=0。顺修：主包超 4MB（移出过期 `wxgame/README.md` 2.9KB + 死备份 2.3KB → 过闸；新记中待办余量 2.7KB） | 12:2x | wechat/wxgame/{src/main-entry.js,src/textfit.js,src/_gen-ver.js,version.json,game.js}、docs/wxgame-README-legacy.md（移入）、删 wechat/wxgame/{README.md,game.js.skeleton-backup}、wechat/ci/{smoke-game.js,preview-qr.png}、tools/code-test.js、PROGRESS.md、.workbuddy/memory/automations/**（**未碰** wechat/wxgame/ids.js（他会话未提交、已被 build 重新生成同内容）、css/style.css、publish/css/style.css、tools/first-kill-profile.js、.workbuddy/memory/MEMORY.md、.workbuddy/applications.yaml） |
 | 自动@11:0x | [已收·谨慎·单轮（实测见日志）·零运行时改动、零部署] **加练 社交 + 变体 3 收敛**：只读实拍抓到**画布榜「勇者」列把名字+脚注拍平成一行又静默腰斩**（390 实拍：「第八位勇者 · 川 剑断在」「第五位勇者 · 岩 停在」「第二位勇者 · 鸦 停在」；320 实拍：名字只剩「第八位/第五位/第二位」且无省略号）——根因 `paintBoardScreen` 的 `pickField(inner,'bd-name')` 把整段 `<span class="bd-name">` 剥标签拍平、截断循环只 `slice(0,-1)` 不补「…」；记 **中** 1 条（改法含拆段/省略号/脚注第二行/闸门）+ 低 1 条（`bd-end` 的「未竟 S」同族）；变体 3：近三轮无超阶段、G-14 ⑱/⑲ 在场、复核 2 条低待办仍成立（ship 重试返回值未判 / mock 600 坐标裁行） | 11:03 | PROGRESS.md、.workbuddy/memory/automations/**（**只读** js/**、wechat/**、css/**、tools/**、publish/**；未碰并行会话 0–11 分钟内在改并发版的 js/{main,ads}.js、css/style.css、index.html、publish/**、version.json、android/app/build.gradle、wechat/wxgame/{bundle.js,version.json}、tools/{ui-test.js,ads-check.html,first-kill-profile.js}、.workbuddy/memory/MEMORY.md、.workbuddy/applications.yaml） |
 | 自动@10:1x | [已收·全力·单轮 ~13 分钟（实测）·**仅小游戏一期**（0.5.136 UPLOAD_OK + PREVIEW_OK；H5/APK 零改动）] **加练 美术 焦点C + 变体4 六面审计**：画布提示条/成就卡硬切→滑入淡入（`_appearFrom` ease-out cubic，提示条 180ms/6px、成就卡 240ms/14px，≤ H5 0.26/0.4s 同档；探针加 `anim`，x/y/w/h 仍最终落点）；`code-test` 2082→**2090**（8 钉）、`smoke` 两档 + 4 断言（首帧 anim<1、+600ms 落定 1），两刀变异各验红；六面审计无阻断（六个工作面逐面结论见日志） | 10:2x | wechat/wxgame/{src/main-entry.js,src/_gen-ver.js,version.json}、wechat/ci/{smoke-game.js,preview-qr.png}、tools/code-test.js、PROGRESS.md（**未碰** css/style.css、publish/css/style.css（cmp 一致）/ tools/first-kill-profile.js / .workbuddy/* ＝他会话未提交、静止、零交集） |
 | 自动@08:15 | [已收·全力·单轮 ~30 分钟·**仅小游戏一期**（0.5.134 UPLOAD_OK + PREVIEW_OK；H5/APK 零改动，画布侧缺陷 H5 本就没有）] **加练 美术 焦点B（界面可读性：画布日志）**：320×568 实拍原只有 18px 留白＝**1 行**日志（不是待办写的 2 行），层文案（47–61 字）写 24 字就被切且**静默**（带「…」的第 2 行被 `n` 切掉）；390 上同一条的两行还上下画反。修法：①先按留白算 `slots` 再折行，最新那条先吃预算（最多 3 行、封顶交 wrapText 补「…」），旧条拿剩下的 ②画序改自上而下（`stack[j]`）③320×568 棋盘上借 12px 让日志变 2 行（借了也不够 1 行的 320×480 不借）。`code-test` 2071→**2080**（9 钉）；`smoke-game` 量具 `measureText` 由常数 8 改「字数×8」（否则长句从不换行、「…」封顶从没跑到过），新增长条「截断必带…／首行在后续行上面／320×568 至少 2 行」三断言 + 卡关条几何按 `place` 分两支；`code-test`/`smoke 390`/`smoke 320` 全 OK；两刀变异各验红（撤借位→320 红；倒画序→红）；390/320 实拍核过（390 长条 3 行全显，320 2 行带「…」）；全量 `regress` 79 张 + 质量闸门全绿（EXIT=0）；**变体 6 节奏审计**（距 12-14 13:0x 最久）：首局 2 / HUD隐藏 1 / 立誓 9 / 首层 4 / 可操作 3 / 教学弹窗 1 / 首战 64s、全屏元素预算 14/14，零新增元素、登记表不变；核销过期待办 1 条（图鉴来路 12-14 23:17 已由 `0dc4fb2c` 落地）；新记低待办 2 条（320×480 零行日志 / 320×568 上沿让位后提示条落 hud） | 08:4x | wechat/wxgame/{src/main-entry.js,version.json,src/_gen-ver.js}、wechat/ci/{smoke-game.js,preview-qr.png}、tools/code-test.js、PROGRESS.md（**未碰** css/style.css、publish/css/style.css、tools/first-kill-profile.js、.workbuddy/memory/MEMORY.md、.workbuddy/applications.yaml ＝他会话未提交，静止、零交集） |
@@ -407,15 +408,29 @@
 
 ## 一、待办清单
 
+### 12-15 12:0x 自动轮（全力 · 小游戏 0.5.139）新增 2 条
+
+- [ ] **低 · 320 档画布榜名字截成「第八位勇…」，名字里的「川/岩/鸦」被截掉**（2026-12-15 12:0x · 低 · 界面/社交）
+  ｜复现：`node tools/wxgame-shot.js --stage=board --w=320 --h=568` ⇒ 第 1–3 行名字「第八位勇… / 第五位勇… / 第二位勇…」；同期 H5 320 档名字列约 79px（`--bd-cols: 18px 1fr 58px 24px 40px 50px`），11px 字 7 字名「第八位勇者·川」77px 放得下。
+  ｜影响：截断有「…」不再静默，但三个影子勇者的单字名（川/岩/鸦）在窄屏读不到；脚注「剑断在第 31 层」仍在，可与小传/图例2 对上。
+  ｜改法：窄屏名字用 10px（7 字 70px 仍差 12px）不够；或窄屏把「结局」列 70→64（结局 10px）挪 6px 给名字仍不够；真要放下得让名字换行/两行名字，属版式重排，先记不改。
+
+- [ ] **中 · 小游戏主包距 4MB 闸门只剩 2.7KB 余量**（2026-12-15 12:0x · 中 · 工程/发布）
+  ｜复现：`node tools/wechat-check.js` ⇒ 本轮改前主包 4,194,3xx B（上限 4,194,304），本轮代码 +4.4KB 直接顶红「4.00MB 超过 4MB」；移出 `wechat/wxgame/README.md`（2,879B，2026-11-17 过期文档）与 `game.js.skeleton-backup`（2,288B，死备份）后 4,191,5xx B 才过。
+  ｜影响：下一轮只要再往 `src/` 写 >2.7KB 代码就会再次撞闸（CI 实际包 3.82MB 有 360KB 余量，是本地闸门口径把 `src/build.js` 9KB 等构建期文件也算进主包）。
+  ｜改法（待拍板）：①把 `src/build.js` 等只在仓库里跑的构建脚本移出 `wechat/wxgame/`；②或把闸门口径对齐 CI（按上传清单量而不是整目录）——改闸门要先证明量到的就是上传的那份。
+
 ### 12-15 11:0x 自动轮（谨慎 · 加练 社交 + 变体 3 收敛 · 只读）新增 2 条
 
-- [ ] **中 · 小游戏画布榜「勇者」列把名字和脚注拍平成一行后又静默腰斩**（2026-12-15 11:0x · 中 · 界面/社交）
+- [x] **中 · 小游戏画布榜「勇者」列把名字和脚注拍平成一行后又静默腰斩**（2026-12-15 11:0x · 中 · 界面/社交）
+  ｜**2026-12-15 12:0x 结案（仅小游戏 0.5.139）**：`paintBoardScreen` 改为分段取 `.bd-name` 内的名字/`.bd-rnote`/`.bd-vowtag`/`.bd-vowtag.is-world`，脚注与旧版戳画作第二行（行高 26→33、仅两行行加高，预算逐行累加）；列宽照 H5 比例现算（390 名字列 104→128、320 40→58）；名字截断走 `textfit.fitEllipsis` 必带「…」；`__TM_BOARD_ROWS__` 探针 + smoke `boardRowsCheck` + code-test 8 钉。390/360/430 实测名字与脚注各就各位、320 名字带「…」+ 脚注全文。「未竟 S」同条已一并拆（下条）。
   ｜复现：`node tools/wxgame-shot.js --stage=board --w=390 --h=844` ⇒ 第 1–3 行读作「第八位勇者 · 川 剑断在」「第五位勇者 · 岩 停在」「第二位勇者 · 鸦 停在」（脚注「剑断在第 31 层 / 停在第 28 层」并进名字列后截成半句，无省略号）；
   再跑 `--w=320 --h=568` ⇒ 「第八位」「第五位」「第二位」（**名字本身只剩三字、无任何截断信号**），第 4 行「你金」。
   ｜根因：`wechat/wxgame/src/main-entry.js` `paintBoardScreen` 的 `pickField(inner,'bd-name')` 把整个 `<span class="bd-name">` 剥标签拍平（H5 是 `名字<br><i class="bd-rnote">脚注</i><i class="bd-vowtag">誓约</i>`），得到「第八位勇者·川 剑断在第 31 层」；随后 `while (measureText(name).width > nameMax …) name = name.slice(0,-1)` 直接砍尾、不补「…」。对照 H5：`.bd-name` 有 `text-overflow:ellipsis`、`.bd-rnote` 另起一行小字（css/style.css:1874/1879）——同一份 DOM，H5 名字带省略号 + 脚注第二行，画布两样都丢。
   ｜影响：微信（主交付端）榜上三位影子勇者的脚注正是「他们停在多深」的解释（图例2 写着「带『第…位勇者』的是比你先来的人」），现在只读到「剑断在」「停在」；320 档名字读不全且没有任何截断信号（同 08:15「截断必带…」那条规矩）。
   ｜改法：①`bd-name` 拆段取——名字＝第一个 `<br>` 之前的文本（剥 `<i>`），脚注＝`.bd-rnote`，誓约＝`.bd-vowtag`（`.is-world` 是第二行旧版戳）；②名字超宽截断后补「…」（可复用 `wechat/wxgame/src/textfit.js` 或同 wrap 规矩）；③脚注/誓约用 9.5px `#8b93a5` 画在名字下方作第二行——行高按「有脚注」的行加高，**先量 320 满榜 10 行预算**（06:0x 加了读法后已很紧，量完再定固定 34px 还是仅脚注行加高）；④`bd-end` 的「未竟 S」同族（见下条）一并拆；⑤闸门：`smoke-game` 的 `boardReadCheck` 加断言（画布文本不出现「剑断在」「停在」这类腰斩前缀；名字截断必带「…」；390 档脚注带「…」或全文上屏），`code-test` 加钉（`pickField` 不再整段拍平 / 截断补…）。
-- [ ] **低 · 画布榜「结局」列把结局与决战余裕档位拼成一句「未竟 S」**（2026-12-15 11:0x · 低 · 界面/社交）
+- [x] **低 · 画布榜「结局」列把结局与决战余裕档位拼成一句「未竟 S」**（2026-12-15 11:0x · 低 · 界面/社交）
+  ｜**2026-12-15 12:0x 结案**：`.bd-margin` 单独取出画成金框小徽记（同 H5 `.bd-margin` 的底色/描边/字色），结局名与徽记之间留 3px；`boardRowsCheck` 断言带余裕档的行 `endShown` 不含档位字。
   ｜复现：同 390 实拍第 4 行「未竟 S」；H5 是 `.bd-end` 文字 + `.bd-margin` 金框徽记两颗。
   ｜影响：点行能读到「决战余裕 S（打完碑魔剩的血）」，但静态扫榜时 `S` 与结局连读像「未竟 S」这个结局名。
   ｜改法：与上条同一次改 `paintBoardScreen` 时拆 `.bd-margin` 单画（至少留 4px 间距或换色）；不单开一轮。
@@ -12428,3 +12443,24 @@ P0/P1：`ui-test` 三条假红是本轮唯一的阻断级，已修完才提交�
 - 验证：零源码改动 ⇒ 未跑 `code-test`/`regress`（真实运行入口会写 `.workbuddy/` 截图与 gitignore 的 `tools/wxgame-shot/*.bundle.js`，未进 git）；`wxgame-shot` 起的 headless Chrome 随脚本退出，复查无残留进程。
 - 自审八项：①回归＝N/A（零源码改动；只读实拍）②边界＝N/A ③逻辑六问＝N/A（未改逻辑）④残留＝截图 `.workbuddy/wxgame-board.png` / `wxgame-board@320.png` 留作证据（未跟踪、不入库）；Chrome 进程已退 ⑤代码质量＝N/A（只入账）⑥上轮自动改动复核＝10:1x 的 `_appearFrom` 在本轮时点的 `main-entry.js` 仍在（grep 3 处命中）；未跑冒烟（他人正发版，不抢跑）⑦文案与代码一致＝新待办里的读数全部来自 390/320 实拍与源文件行号，未改任何文案 ⑧引导四问＝N/A（不改玩法/不新增角色动词）。
 - 下轮：加练 **游戏性**（四向 社交→游戏性）；变体最久＝1 诊断（07:0x）/ 2 校准（09:0x）；**首项候选＝画布榜「勇者」列拆段 + 省略号 + 脚注第二行（中·本轮新，改 `paintBoardScreen` + `smoke-game`/`code-test` 钉，仅小游戏一期）**；其余＝退场硬切（低）/ 形状分支空 catch（低）/ 320×480 零行日志（低）/ 卡关条 1 行截断（低）/ 魔王战中标题锁序号（低）/ 首遇规则行只挂 1 秒（低）/ 榜行「39层」带合计（低）/ 金点未读说明（低）/ 死 CSS 986（等 css）/ 待拍板清单同上。
+
+## 12-15 12:0x 自动轮（**全力** · 单轮 ~24 分钟 · **仅小游戏一期** 0.5.139 UPLOAD_OK + PREVIEW_OK · H5/APK 零改动 · commit 见下）
+
+- 判定：`PROGRESS.md` 11:04（58 分钟）、`js/` 11:04；他人未提交＝`wechat/wxgame/ids.js`（11:12，他会话 firstaid 对话留的 1 行 `dlgOpts`，静止 50 分钟，与 build 重生成结果一致）+ `.workbuddy/*`，零交集 ⇒ **全力**；开轮 ahead 0；占用表无 `[执行中]`。
+- 轮次性质：**收 11:0x 中/低两条待办（画布榜勇者列 + 结局列）** + **加练 游戏性 焦点C（决策质量，结论见下）** + **变体 1 诊断**。
+- **实拍先钉住**（改前）：`wxgame-shot --stage=board` 390 ⇒「第八位勇者·川 剑断在」「岩 停在」「鸦 停在」、第 4 行「未竟 S」；320 ⇒ 名字只剩「第八位/第五位/第二位」（无省略号）。根因两条：`pickField(inner,'bd-name')` 把 `<span class="bd-name">名字<br><i class="bd-rnote">脚注</i><i class="bd-vowtag">誓约</i></span>` 整格剥标签拍平；列宽把除位/名外的列按右缘写死，名字列 390 只 104px、320 只 40px（H5 是 grid `20px 1fr 68px 30px 44px 54px`，名字列吃剩余宽度）。
+- **改法**（`wechat/wxgame/src/{main-entry,textfit}.js`）：
+  - 分段取：`pickNameParts` 取名字 / `.bd-rnote` / `.bd-vowtag` / `.bd-vowtag.is-world`，`pickEndParts` 取结局名 / `.bd-margin`——仍只从 `#boardList` 同一份 DOM 转述，不另写措辞。
+  - 列宽照 H5 比例现算：名字列 390 从 104→**128**、320 从 40→**58**；结局 70（5 字「第六个名字」55 + 徽记 12 + 3px 缝）、层 26、步 40、用时 48，列距 3。
+  - 名字按宽截断走 `textfit.fitEllipsis`（新增纯函数，截断必带「…」；榜页脚两处手写 while-slice 也并进来）；誓约/余裕/旧版戳画成 9.5px 金框小徽记（`drawTag`，同 H5 三枚的配色）；结局「未竟 S」拆成「未竟」+ [S] 金框。
+  - 第二行：脚注画在名字下方（9.5px `#8b93a5`），宽度借到「层」列前（320 有 134px，能一行放全「剑断在第 31 层」）；世界戳「旧版」跟在后面画虚线小章。带第二行的行高 26→33，行数预算改逐行累加（`rowH/rowH2` + `hasSub`），多出的 21px 由好友榜带（弹性段）让——320×568 实拍好友榜带仍画得出「鼓手」整行。
+  - 探针 `__TM_BOARD_ROWS__`：从真画出去的那行记 `{name,nameShown,note,noteShown,end,endShown,margin,vow,world,y,h}`，冒烟据此判。
+- 实拍复核：390/360/430 名字与脚注各就各位（「第八位勇者·川」+「剑断在第 31 层」、第 4 行「你 [金] 未竟 [S]」）；320 名字「第八位勇…」带省略号 + 脚注全文 + 余裕徽记；320×568 档好友榜带未消失。
+- **闸门**：`wechat/ci/smoke-game.js` 新第 ⑰c 段 `boardRowsCheck`（脚注与名字不混、脚注全文上屏、长名字截断必带…且 320 必触发、余裕不并进结局名）390 与 320×568 两档全 OK；`tools/code-test.js` 2090→**2101**（`fitEllipsis` 5 项纯函数单测 + 6 条静态钉：不再 `pickField(inner,'bd-name')` / 走 fitEllipsis / 行高两档 / 探针 / 页脚并单源 / smoke 进总判定），**变异两刀各验红**：名字改回 `pickField(inner,'bd-name')` ⇒ smoke「名字列把脚注拍平进去了」×3 + code-test 1 红；名字改 `slice` 硬砍 ⇒ 320 冒烟红「名字被截断却没带「…」」。
+- **顺手修阻断（工程）**：`node tools/wechat-check.js` 判红「小游戏主包 4.00MB 超过 4MB」——改前主包 4,194,3xx B 只差 1.5KB，本轮 +4.4KB 顶破。移出 `wechat/wxgame/README.md`（2,879B，2026-11-17 过期文档，已 `git mv` 到 `docs/wxgame-README-legacy.md` 并加归档说明）+ 删死备份 `game.js.skeleton-backup`（2,288B，game.js 里指向它的注释同删）⇒ 4,191,5xx B 过闸。新记**中**待办：余量只剩 2.7KB（改法待拍板：构建脚本移出包 / 闸门口径对齐 CI）。
+- 回归/发布：`code-test 2101` ✓ / `check` ✓ / `engine-test` ✓ / 全量 `regress` **EXIT=0**（78+ 张 + 质量闸门全绿）/ `wxgame-ship` 自测 18/18、冒烟 15 段、UPLOAD_OK、PREVIEW_OK（0.5.139；移文件后复跑一遍保持包与仓库同源）。**APK 未重打**：H5 零字节改动（`publish/` 未变，缺陷只在画布版），沿「仅小游戏一期」先例。
+- **加练 游戏性 焦点C（决策质量）**：复核三条已知假选择的最新状态——①商店两训练货：12-14 11:0x 已缓解（攻行现给「本层少挨 N / 本层不减伤」），数值重立仍待拍板；②集中挡单场 vs 架盾、③今日一塔选矮塔不进榜、④余烬价目倒挂：均待拍板。本轮榜改是**局后**社交面，不新增局内选择 ⇒ 结论「时机未到（条件：上述待拍板项定底数后单开数值轮）」。
+- **变体 1 诊断**（新玩家视角看新榜，只出结论）：390/360/430 扫榜三列各说各的（名字/脚注/余裕）转读顺；320 档名字截成「第八位勇…」，影子勇者的单字名（川/岩/鸦）读不到——新记**低**待办（H5 320 名字列 79px 放得下，画布 58px 不够，要再让 19px 须重排版式）；宏观仍是今日一塔不进榜、余烬倒挂（已在待办，不重复记）。
+- **打磨（界面/文案与代码一致 · 只磨本轮触及面）**：发现 **4** 处 / 修 **4** 处 / 留 **2** 条 —— ①名字+脚注拍平硬砍（P1，拆段+第二行+省略号）②「未竟 S」连读（P1，拆余裕徽记）③注释里写「320 档实测仍 > 80」未复测即当真（P2，改成「实拍好友榜带仍画得下（鼓手一行完整可见）」）④老 10.15 的「行数预算扣自比行」在改逐行累加后必须一起重算（P2，`availH` 仍扣 `selfH`、逐行累加带尾行 15 占位）。留：320 名字单字名截断（低·新）/ 榜行「39层」不带合计（低·旧）。
+- 自审八项：①回归 ✓（code 2101 / check / engine-test / regress EXIT=0 / smoke 两档 / ship 18-18）②边界 ✓（`fitEllipsis` 空串/0 宽/放不下/放得下四项单测；行数预算 0 行/满榜/截断尾行；无脚注无世界戳走 26 行；`nameMax` 下限 40；end 无 margin 只画结局名）③逻辑六问 ✓（无条件取反；截断循环 `while (cut.length && …)` 不会死循环；无定时器/监听新增；探针每次 `_boardRows = []` 重头记、`Object.assign({}, r)` 外发不共享引用；drawTag 改 font 后每处显式复位 11px）④残留 ✓（临时 `/tmp/me.bak.js`、`.workbuddy/r12-regress.log`、`.workbuddy/_bd*-before/after.png`、`_log1200.md` 待清/留证不入库；chrome 随脚本退出）⑤代码质量 ✓（截断单源 `textfit.fitEllipsis`；行高/列宽常量集中一处；无空 catch 新增；榜页脚不再第二份 while-slice）⑥上轮自动改动复核 ✓（11:0x 两条已当场核销；10:1x `_appearFrom`/09:0x 提示条兜底/08:15 日志预算在 smoke 两档仍绿）⑦文案与代码一致 ✓（新注释「320/390 名字列 58/128、行高 33、9.5px、3px 缝」与实拍/源码逐项对过；未改玩家文案）⑧引导四问 N/A（不改玩法/不新增角色动词，榜只是把既有脚注/徽记照 H5 画全）。
+- 下轮：加练 **美术**（四向 游戏性→美术）；变体最久＝**2 校准**（12-15 09:0x）/ 3 收敛（11:0x）；候选＝主包 4MB 余量 2.7KB（中·新）/ 320 档名字单字名被截（低·新）/ 退场硬切（低）/ 形状分支空 catch（低）/ 320×480 零行日志（低）/ 卡关条 1 行截断（低）/ 魔王战中标题锁序号（低）/ 首遇规则行只挂 1 秒（低）/ 榜行「39层」带合计（低）/ 金点未读说明（低）/ 死 CSS 986（等 css）/ 待拍板清单同上。
