@@ -2929,6 +2929,8 @@ globalThis.__TM_SHOP_HITS__ = () => (_shopHitboxes || []).filter((h) => h && h.d
 // 重看提示这一帧真的排出了几行、哪些可点（冒烟据此按玩家路径点一条，判「点了有没有反应」）。
 // 与 `__TM_SHOP_ROWS__` 同一条理由：`_ovHitboxes` 每帧被清空，量具读它永远是空。
 globalThis.__TM_HB_ROWS__ = () => (_hbRows || []).map((r) => ({ kind: r.kind, key: r.key || '', d: r.d || 0, l: r.l || [], x: r.x, y: r.y, w: r.w, h: r.h }));
+// 组标题行右端那 6 字「金点＝没读过」这一帧画了没有（冒烟/截图据此判「金点的含义有交代」）。
+globalThis.__TM_HB_LEGEND__ = () => (_hbLegend ? Object.assign({}, _hbLegend) : null);
 
 // 商店：底图用 APK 的（面板/边框/按钮都是原样），货架自己画（每次货不同）
 function paintShopBaked(ctx, w, h, b) {
@@ -3117,6 +3119,10 @@ const HB_LINE_H = 16;
 // （「省着用」「用它」）被截掉——那正是玩家回来查这一屏要拿的动作。实测代价：390 宽 3→4 页、
 // 320 宽仍 6 页（前四行本来就是 2 行），格挡那条仍在第 1 页 ⇒ 值。
 const HB_MAX_LINES = 3;
+// 金点（未读）在画布上没有 H5 的 opacity 语义可参考，玩家只看到行右缘一颗金点却没人说它是什么
+// （2026-12-15 21:0x 加练 美术 焦点B）：在有未读的组标题行右端补 6 字说明，不单独立图例。
+const HB_UNSEEN_HINT = '金点＝没读过';
+let _hbLegend = null;
 const HB_FOOT_H = 30;
 // 翻页过渡（2026-12-15 05:0x · 加练 美术 焦点C）：原来点「下一页」整块正文一帧硬切，只剩页码变；
 // 补 160ms 淡入 + 顺方向几像素滑入（与 H5 浮层 fadeIn 0.18s 同一档，不给拖沓）。淡入从 0.25 起，
@@ -3135,6 +3141,7 @@ function paintHintBookSelf(ctx, w, h, b) {
   if (!drawBaked(ctx, b, w, h)) return false;
   _collectBakedHitboxes(b);          // 「关闭」仍走烘焙热区（与其它屏同一条路）
   _hbRows = [];
+  _hbLegend = null;
   const listEl = _ov('hbList');
   const rows = parseHintRows(listEl && (listEl._innerHTML || listEl.innerHTML));
   // 换了一批台词（换局/新碰到的怪）就回到第一页：否则停在「第 2 页」而内容只剩一页
@@ -3147,9 +3154,12 @@ function paintHintBookSelf(ctx, w, h, b) {
 
   // 一、量：组标题固定高；每条按 12px 折行，三行封顶（`HB_MAX_LINES`；`wrapText` 到上限补「…」，不静默吞字）
   const items = [];
+  const unseenGroups = {};
+  let curGroup = '';
   let total = 0;
   for (const r of rows) {
-    if (r.g != null) { items.push({ g: r.g, hh: HB_GROUP_H }); total += HB_GROUP_H; continue; }
+    if (r.g != null) { curGroup = r.g; items.push({ g: r.g, hh: HB_GROUP_H }); total += HB_GROUP_H; continue; }
+    if (r.unseen) unseenGroups[curGroup] = true;
     ctx.font = '12px sans-serif';
     const lines = wrapText(ctx, (r.who ? r.who + '：' : '') + r.t, innerW - 20, HB_MAX_LINES);
     const hh = 10 + Math.max(1, lines.length) * HB_LINE_H;
@@ -3202,6 +3212,18 @@ function paintHintBookSelf(ctx, w, h, b) {
       ctx.fillStyle = 'rgba(232,196,106,0.92)';
       ctx.font = '600 11.5px sans-serif';
       ctx.fillText(it.g, innerX, y + 13);
+      // 这一组有未读（行右缘会画金点）才补说明；全读过时一行不画（不出现「金点在哪儿」的悬空图例）
+      if (unseenGroups[it.g]) {
+        const titleW = ctx.measureText(it.g).width;
+        ctx.font = '10.5px sans-serif';
+        const legW = ctx.measureText(HB_UNSEEN_HINT).width;
+        if (titleW + 10 + legW <= innerW) {
+          ctx.textAlign = 'right';
+          ctx.fillStyle = 'rgba(154,165,184,0.85)';
+          ctx.fillText(HB_UNSEEN_HINT, innerX + innerW, y + 13);
+          _hbLegend = { g: it.g, text: HB_UNSEEN_HINT, x: innerX + innerW - legW, y: y + 4, w: legW, h: 18 };
+        }
+      }
       y += HB_GROUP_H;
       continue;
     }

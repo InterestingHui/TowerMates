@@ -597,3 +597,10 @@
 - 阻断级顺修：主包余量 -4.5KB→**+12.1KB** —— `wxgame-ref-gen.js` 把 `__mk()` 提到函数头一行（406 行省 8.9KB）+ `screen-bake.js` 紧凑单行（17 屏省 8.0KB，两写口 `wxgame-bake`/`wxgame-autoplay` 同步）；与 `HEAD~1` 语义逐条比对相等；+3 钉。
 - 回归：`regress --no-shot` EXIT=0（code-test 2167 / check / engine 850 / fuzz 0 违规）/ smoke 两档 18 段 OK / ship 18-18。加练 游戏性 焦点A＝已优化（本轮主活）；变体 4 六面审计无问题；打磨 2 发现 2 修 0 留。
 - 下轮：加练 美术；变体最久＝**1 诊断**（16:0x）/ 2 校准（17:0x）；候选＝重看提示右签（低，16:0x 留）/ 标题屏转发无探针（低）/ 淡出 alpha 无像素证据（低·量具）/ 形状分支空 catch（低）/ 320×480 零行日志（低）/ 卡关条 1 行截断（低）/ 榜行「39层」合计（低）/ 金点未读（低）/ 死 CSS 986（等 css）/ 待拍板同上。
+
+## 12-15 21:0x 轮（全力 · ~12 分钟 · 仅小游戏 0.5.148 · commit 见下）
+- 判定：PROGRESS 37 分、`js/` 17:53、tracked 未提交只有 `.workbuddy/*` ⇒ 全力；ahead 0。
+- 主活：加练 美术 焦点B — 画布重看簿 `HB_UNSEEN_HINT='金点＝没读过'` 画在有未读的组标题行右端（按组归集、放得下才画、全读过不画）+ 探针 `__TM_HB_LEGEND__`；`code-test` 2167→2172（两刀变异红）；390/320 实拍 + eval；`regress --no-shot` EXIT=0、smoke 两档 OK、`wechat-check` ✓；ship 0.5.148 UPLOAD_OK+PREVIEW_OK（`__APP__` 3,823,454B）；H5/APK 零改动。
+- 事务：收编 16:0x「重看提示右签」过期待办（17:0x 已修）；新记低待办「H5 `.hb-item.unseen` opacity .62 变暗 vs 画布金点相反」。
+- 变体 1 诊断：入口五件 / 前 60s 无死路（newplayer-check 过）；首杀剖面桌面 dpr3×4 墙钟 2.9s、kill1 空档 134/61/94ms（不当作真机结论）；无新结构项。
+- 下轮：加练 社交；变体最久＝2 校准（17:0x）/ 3 收敛（19:0x）；候选见 PROGRESS 日志末尾。

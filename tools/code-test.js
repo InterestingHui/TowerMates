@@ -4367,6 +4367,22 @@ ok(mainSrc.indexOf("searchParams.set('rival'") < 0, 'main.js 不许自己拼链�
     '换了一批台词（sig 变）时把翻页状态一起归零（否则停在半透明的旧过渡上）');
   ok(!/每条按 12px 折行，两行封顶/.test(me),
     '注释与常量一致：每条是「三行封顶」（HB_MAX_LINES＝3，写「两行」是上一版的抄件）');
+  // 2026-12-15 21:0x（加练 美术 焦点B）：画布重看簿行右缘的金点（`unseen`，H5 是 `.hb-item.unseen`）
+  // 此前没有任何交代（玩家只看到没读过的条目右边多一颗金点）。有未读的组标题行右端补 6 字说明，
+  // 不另立图例；全读过时一行不画（不然出现「金点在哪儿」的悬空图例）。
+  const hintM = me.match(/const HB_UNSEEN_HINT = '([^']+)';/);
+  ok(!!hintM && hintM[1] === '金点＝没读过',
+    `重看簿未读说明是单源常量 6 字（实得「${hintM ? hintM[1] : '没有这个常量'}」）`);
+  ok(/if \(r\.unseen\) unseenGroups\[curGroup\] = true;/.test(me),
+    '未读条目按所在组归集（说明只跟有未读的组走）');
+  ok(/if \(unseenGroups\[it\.g\]\) \{/.test(me)
+    && /if \(titleW \+ 10 \+ legW <= innerW\)/.test(me),
+    '只有该组有未读、且组标题+说明放得下时才画（全读过不出悬空图例，长标题不叠字）');
+  ok(/ctx\.textAlign = 'right';\s*\n\s*ctx\.fillStyle = 'rgba\(154,165,184,0\.85\)';\s*\n\s*ctx\.fillText\(HB_UNSEEN_HINT, innerX \+ innerW, y \+ 13\);/.test(me),
+    '说明右对齐画在有未读的组标题同一行（右缘对齐金点所在卡片右缘）');
+  ok(/_hbLegend = null;/.test(me)
+    && /globalThis\.__TM_HB_LEGEND__ = \(\) => \(_hbLegend \? Object\.assign\(\{\}, _hbLegend\) : null\);/.test(me),
+    '每帧重置并导出 __TM_HB_LEGEND__ 探针（截图/实拍可读这一帧画没画）');
 }
 
 // 商店让价那一簇（「名 旧 → 新」）不许被折行拆开（2026-12-13 04:1x 焦点B 实拍）：

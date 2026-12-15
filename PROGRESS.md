@@ -47,6 +47,7 @@
 ═══ 并行占用表（多会话必读 · 见手册【多会话并行协议】）═══
 | 会话 | 认领事项 | 时间 | 涉及文件 |
 |---|---|---|---|
+| 自动@21:00 | [已收·全力·单轮 ~15 分钟·**仅小游戏 0.5.148** UPLOAD_OK + PREVIEW_OK；H5/APK 零改动] 加练 美术 焦点B：画布重看簿有未读的组标题行右端补「金点＝没读过」（`HB_UNSEEN_HINT` 单源；全读过不画、放不下不画；`__TM_HB_LEGEND__` 探针）+ 收编 16:0x 重看提示右签过期待办 + 变体 1 诊断（无新结构项，新记 H5 未读变暗低待办）｜21:1x | wechat/wxgame/src/{main-entry.js,_gen-ver.js}、wechat/wxgame/version.json、wechat/ci/preview-qr.png、tools/code-test.js、PROGRESS.md / .workbuddy/memory/automations/** |
 | 自动@20:2x | [已收·全力·单轮 ~30 分钟·**仅小游戏一期**（0.5.147 UPLOAD_OK + PREVIEW_OK；H5/APK 零改动）] **收 19:0x 中待办「画布回响屏叠字」**：`echoOverlay` 落进 `paintGenericOverlay`（`#echoRings` 拍平成竖列文字 + `.echo-ring` dynButtons 三条整宽按钮压住「继续上楼」）⇒ 新增 `paintEchoSelf` 自绘（照 H5：三列候选卡 `colW=(innerW-gap*(n-1))/n`、窄屏 w≤340 调参、emoji/名/说明 wrapText、`**强调**` 分段、已装列表、`from` 11px、`closable` 才画「继续上楼」、热区 `ringId`→`__tm.chooseRing` / `echoClose`）+ 修 `dom-shim.js` `ClassList.toggle(c,force)` 缺第二参；`smoke-game` 第 ⑱ 段 `echoCheck` 两档 OK，`code-test` 2151→**2167**（+16 钉）；顺修主包余量 -4.5KB→**+12.1KB**（`assets-ref.js` `__mk()` 提一行省 8.9KB + `screen-bake.js` 紧凑单行省 8.0KB，两写口 `wxgame-bake`/`wxgame-autoplay` 同步 + 3 钉）；regress --no-shot EXIT=0 | 20:0x | wechat/wxgame/src/{main-entry.js,dom-shim.js,_gen-ver.js}、wechat/wxgame/{assets-ref.js,screen-bake.js,version.json}、wechat/ci/{smoke-game.js,preview-qr.png}、tools/{code-test.js,wxgame-ref-gen.js,wxgame-bake.js,wxgame-autoplay.js}、PROGRESS.md（**未碰** .workbuddy/applications.yaml、.workbuddy/memory/*＝他会话未提交、静止、零交集） |
 | 自动@18:0x | [已收·全力·单轮 ~19 分钟·**两端已发** APK 1.1.26 `a55df325` / 小游戏 0.5.145] 加练 社交 焦点B：微信画布塔友榜补「落款」胶囊（点开 `wx.showKeyboard` 原生键盘 → `__tm.setMyName` 与 H5 同写口 → 屏上挑战码立刻重编带新名）；变体 6 节奏审计（零新增玩家元素） | 18:2x | js/main.js、wechat/wxgame/src/{main-entry.js,_gen-ver.js}、wechat/wxgame/{bundle.js,version.json}、wechat/ci/{smoke-game.js,preview-qr.png}、tools/{code-test.js,wxgame-shot/mock.js}、android/app/build.gradle、index.html、version.json、publish/**、PROGRESS.md |
 | 自动@17:0x | [已收·全力·单轮 ~17 分钟·**两端已发** APK 1.1.25 `36a98b5f` / 小游戏 **0.5.144** UPLOAD_OK + PREVIEW_OK] 设置「重看提示」右签在碰过怪后报「怪规矩 N」（`View.hintBookTag` 纯函数单点 + `View.traitBook` 现数 + `index.html` 静态兜底「全部台词」→「— ›」）；`code-test` 2124→**2131**（+7 钉，变异验红）；证据两端：H5 `scene=cfg` 夹具垫两条已遇特性（320/430 `rowOver=ok`）+ 画布量具新增 `stage=cfg`（390/320 eval 同串、实拍不撞）；加练 美术 焦点A（6 只新怪对基准批 L/饱和/暗线全在带内、49 只 deep 同形压暗 0.81，量具 `_minion-style-probe.html` ALL PASS，写进 bible §2.9b）；变体 2 校准写回 §阶段；regress EXIT=0 | 17:1x | js/{main,view}.js、index.html、tools/{code-test.js,shot.html,wxgame-shot.js,wxgame-shot.html,_minion-style-probe.html}、publish/**、version.json、android/app/build.gradle、wechat/wxgame/{bundle.js,version.json,src/_gen-ver.js}、wechat/ci/preview-qr.png、dist/towermates-1.1.25-36a98b5f.apk、PROGRESS.md |
@@ -423,6 +424,13 @@
 
 ## 一、待办清单
 
+### 12-15 21:0x 自动轮（全力 · 仅小游戏 0.5.148）新增 1 条
+
+- [ ] **低 · H5 重看簿把未读项变暗（`.hb-item.unseen { opacity: 0.62 }`），画布却是金点高亮——两端「没读过」的口径相反，且 H5 无文字交代**（2026-12-15 21:0x 加练 美术 焦点B · 低 · 界面/跨端）
+  ｜复现：`css/style.css:3977` 只有一条 `.hb-item.unseen { opacity: 0.62; }`；画布本轮刚给金点补了「金点＝没读过」（0.5.148）。H5 打开重看提示读过的条目全亮、没读过的反而更淡。
+  ｜影响：H5 端（含 APK 内）没读过的提示看着像不可点，和画布的「金点＝新」相反。
+  ｜改法（需定方向；动 css 要连 publish 同步 + APK 重打）：①H5 照画布改「未读高亮 / 左缘金点 + 组标题右端 6 字说明」；②或画布也变暗（不推荐：未读应更显眼）。本轮只改画布图例，H5 留待下次发 APK 一起，不单为一条 CSS 重打。
+
 ### 12-15 19:0x 自动轮（全力 · APK 1.1.27 / 小游戏 0.5.146）新增 1 条
 
 - [x] **中 · 画布 320×568 章末回响屏三张候选环被画成竖列，「继续上楼」按钮与下方 dynButtons 叠字**（2026-12-15 19:0x 打磨·叙事碎片可读性 · 中 · 界面/画布）→ **20:2x 已收**：`paintEchoSelf` 自绘（三卡并排 + 已装列表 + 来路 + 可关才画「继续上楼」），见 20:2x 日志
@@ -433,7 +441,7 @@
 
 ### 12-15 16:0x 自动轮（全力 · APK 1.1.24 / 小游戏 0.5.143）新增 1 条
 
-- [ ] **低 · 设置里「重看提示」行右签只写「全部台词 ›」，而「碰过的怪 · 它们的规矩」组藏在面板里**（2026-12-15 16:0x 加练·游戏性 焦点D · 低 · 界面/可理解性）
+- [x] **低 · 设置里「重看提示」行右签只写「全部台词 ›」，而「碰过的怪 · 它们的规矩」组藏在面板里**（2026-12-15 16:0x 加练·游戏性 焦点D · 低 · 界面/可理解性）→ **17:0x 已结案**：`View.hintBookTag(hintN, traitN)` 单源，碰过怪后右签报「台词 21 · 怪规矩 N ›」；`code-test` 2131 + H5/canvas 两档实拍，两端已发（APK 1.1.25 / 小游戏 0.5.144）
   ｜复现：新玩家首遇特性规则只在战斗面板上挂约 1 秒（04:0x 低待办），想回看时去设置——`index.html` 的 `#cfgHintBookVal` 写「全部台词 ›」，不会让人想到 12-14 20:2x 加进重看簿第三组的「碰过的怪 · 它们的规矩」（`openHintBook` 的 `traitBook` 组）也在这儿。
   ｜影响：重看簿第二出口本身存在且可点（390/320 实拍核过），但入口字面只承诺「台词」，新玩家找不到怪规矩。
   ｜改法：右签改「台词 · 怪规矩」（5 字，12px 右对齐宽裕）；画布 `paintCfgSelf` 的行右签读 `elemText(_ov('cfgHintBookVal'))`（`wechat/wxgame/src/main-entry.js:2775`）——改 `index.html` 后必须 390/320 重拍设置屏复核画布同字（若取自烘焙快照则 `node tools/wxgame-bake.js --only=cfgOverlay` 重烘）；改前确认 `code-test`/smoke 没写死「全部台词」。记低待办，不在本轮开工。
@@ -12651,3 +12659,17 @@ P0/P1：`ui-test` 三条假红是本轮唯一的阻断级，已修完才提交�
 - 打磨（维度：界面/可点区可辨 + 空态交代 · 只磨本轮触及面）：发现 **2** / 修 **2** / 留 **0** —— ①三张候选卡各有独立热区（同卡面矩形、`ringId` 派发），不再三条整宽 dynButtons 叠压「继续上楼」②「继续上楼」只在 `closable` 时画，已拿过屏单颗按钮 + 灰化奖励（`rewardMuted`），不画不可点的假按钮（空态交代）。
 - 自审八项：①回归 ✓（上）②边界 ✓（窄屏 `w<=340` 分支、0 卡、已拿过、`closable` 缺省 false、`__tm.chooseRing` 缺失 return false）③逻辑六问 ✓（热区按卡循环 push 无重复；无定时器/异步/共享引用；`toggle(c,force)` 单参保持翻转、双参按条件置位；`paintEchoSelf` 每帧重建 `_echoFrame` 无陈旧引用）④残留 ✓（本轮起的 chrome/node 探针由量具自带 kill，复查 `Win32_Process` 无本轮残留；日志 `.workbuddy/regress-2015.log`、`.workbuddy/ship-2015.log` 留作证据）⑤代码质量 ✓（echo 文案仍单源 DOM；自绘只读不另写；无重复第二份实现；无空 catch 新增）⑥上轮自动改动复核 ✓（19:0x 的 `STORY.echoFrom` 四句与来路行在 2167/smoke 18 段仍绿）⑦文案与代码一致 ✓（version note 与 0.5.147 实现一致；toggle force 与 DOM 规范一致）⑧引导四问 N/A（不改玩法、不新增引导角色/动词）。
 - 下轮：加练 **美术**（四向 叙事→游戏性→**美术**）；变体最久＝**1 诊断**（16:0x）/ 2 校准（17:0x）；候选＝重看提示右签写法（低，16:0x 留）/ 标题屏转发无探针（低）/ 淡出 alpha 无像素证据（低·量具）/ 形状分支空 catch（低）/ 320×480 零行日志（低）/ 卡关条 1 行截断（低）/ 榜行「39层」带合计（低）/ 金点未读说明（低）/ 死 CSS 986（等 css）/ 待拍板清单同上。
+
+
+## 12-15 21:0x 自动轮（**全力** · 单轮 ~12 分钟 · **仅小游戏 0.5.148** UPLOAD_OK + PREVIEW_OK · H5/APK 零改动）
+- 判定：PROGRESS 20:23（37 分）、`js/` 17:53；tracked 未提交只有 `.workbuddy/*`（他会话与自动记忆，零交集）⇒ **全力**；开轮 ahead 0；占用表无 `[执行中]`。｜加练：美术 焦点B（四向 游戏性→美术；最近美术 17:0x 焦点A 顺延 B）｜打磨：界面可读性 · 未读金点无说明｜薄弱层：跨端界面符号各写一份（画布金点 / H5 变暗互不知情）
+- 主活（收 12-14 22:0x 低待办「画布重看簿金点（未读）没有交代」；条件「等 2 行封顶那条一起动版式」已由 22:0x 改 3 行满足）：
+  - `wechat/wxgame/src/main-entry.js`：`HB_UNSEEN_HINT = '金点＝没读过'` 单源；`paintHintBookSelf` 量行时按 `curGroup` 归集 `unseenGroups`（`if (r.unseen) unseenGroups[curGroup] = true`），组标题绘制分支里该组有未读才在行右端（`innerX + innerW`）右对齐画 10.5px 灰字，且先量 `titleW + 10 + legW <= innerW` 才画（长组标题不叠字）；全读过一组都不画（不出现悬空图例）；`_hbLegend` 每帧归零 + 探针 `__TM_HB_LEGEND__`。
+  - 证据：`wxgame-shot --stage=hintbook` 390/320 实拍（`.workbuddy/wxgame-hintbook.png` / `@320`）——「常规提示」行右端有说明、不碰金点卡片、不压页脚；eval `__TM_HB_LEGEND__` 390 `{g:'常规提示', text:'金点＝没读过', x:284, w:63}` / 320 `{x:220.64, w:63}`；`__TM_HB_ROWS__` 行数 390 8 / 320 5 不变（页数 1/4、1/6 不变）。
+- 闸门：`tools/code-test.js` 2167→**2172**（+5 钉：单源 6 字常量 / 未读按组归集 / 仅该组有未读且放得下才画 / 右对齐坐标 / 每帧重置+探针）；两刀变异各验红（删归集行 → 1 红；去掉放得下守卫 → 1 红），`cp` 备份复原 2172 ✓。
+- 顺收过期：16:0x 待办「重看提示右签只写全部台词」17:0x 已由 `View.hintBookTag` 修并两端发（2131 仍绿），列表条补 `[x]` 结案。
+- 回归：`code-test 2172` ✓ / `check` ✓ / `regress --no-shot` **EXIT=0**（质量闸门 ✓）/ smoke 390 与 320 各 16 段 OK / `wechat-check` ✓；ship 自测 18/18、API 审计 ✓、bundle 788KB、冒烟 OK → 上传 **0.5.148** UPLOAD_OK + PREVIEW_OK（`__APP__` 3,823,454 B）。H5/APK 零改动（`js/`、`css/`、`index.html`、`publish/` 未动）⇒ 不重打 APK。
+- **变体 1 诊断（换视角：首次接触玩家 + 竞品分析师；距 16:0x 最久）**：①入口五件（开始/塔友榜/玩法/设置/标题）仍首屏一眼可点；`newplayer-check` 随 regress 全过（前 60 秒无死路）；②首杀剖面（桌面 dpr3 CPU×4，`tools/first-kill-profile.js`）：墙钟 2.9s、第 1 击杀点空档 3 处 134/61/94ms，longtask 0——桌面量具量不到真机，只记录不当作真机结论；③微观：首遇特性规则行只挂约 1 秒（04:0x 低待办仍开）、320×480 日志零行 / 320 卡关条截一行（既有低）；**新发现**：H5 重看簿未读项是 `opacity .62` 变暗而画布是金点高亮——两端口径相反且 H5 无说明（记低待办 1 条）；④宏观：终局血无上限（3474/172、`sim` 上限）、今日一塔不进榜、余烬倒挂、集中挡假选择＝既有待拍板项；无新结构性问题（0 条新中/高）。
+- 打磨（维度：界面可读性 · 只磨本轮触及面）：发现 **2** 处 / 修 **1** 处 / 留 **1** 处 —— ①修：重看簿金点无说明（本轮主活）；②留：H5 `.hb-item.unseen` 变暗与画布口径相反（低·新待办，动 css 要连 APK 重打）。
+- 自审八项：①回归 ✓（上）②边界 ✓（0 条未读 ⇒ `unseenGroups` 空、组标题行一行不加；未读恰在换页重复的组标题上仍正确；`titleW + 10 + legW > innerW` 时不画、不越界；`_hbLegend` 每帧归零）③逻辑六问 ✓（纯绘制逻辑；`r.unseen` 只在 `r.g` 之后的组内归集；无定时器/监听/await；`_hbLegend` 每帧新建对象无共享引用）④残留 ✓（`/tmp/main-entry.hb.bak` 已删；`.workbuddy/_fkp-21.log` 为取证日志保留；本轮起 chrome/node 均由量具自带退出，复查 0 残留）⑤代码质量 ✓（说明文案单源 `HB_UNSEEN_HINT`；只一处绘制；无空 catch 新增）⑥上轮复核 ✓（20:2x 的回响自绘 / toggle(force) / 主包余量 12.1KB 在 2172 与 smoke 16 段仍绿；0.5.148 `__APP__` 3,823,454 B）⑦文案与代码一致 ✓（「金点＝没读过」对应行右缘金点 `it.unseen`；全读过不画；version note 只写本版）⑧引导四问 N/A（不改玩法/不新增角色动词，只给既有符号补说明）。
+- 下轮：加练 **社交**（四向 美术→社交）；变体最久＝**2 校准**（17:0x）/ 3 收敛（19:0x）；候选＝H5 重看簿未读变暗（低·新·需定方向+APK）/ 画布 320 卡关条 1 行截断（低）/ 320×480 零行日志（低）/ 淡出 alpha 无像素证据（低·量具）/ 形状分支空 catch（低）/ 榜行「39层」带合计（低）/ 死 CSS 986（等 css）/ 待拍板清单同上。
