@@ -624,3 +624,10 @@
 - 闸门：`code-test` 2172→**2188**（+16 钉）；`smoke-game` echoCheck 两档（+100ms `[0.4409,0,0]`、+600ms 全 1）；三刀变异验红 `cp` 复原；`regress --no-shot` EXIT=0；check ✓。
 - 变体 1 诊断（换视角）：新观察＝入场 0.42s 内整卡已可点（与 H5 `<button>` 一致）→ 记低待办待拍板（是否两端都锁 0.42s）；宏观两条（终局血无上限 / 今日一塔不进榜·余烬倒挂）仍待拍板，无新中/高。
 - 下轮：加练 **游戏性**；变体最久＝**2 校准**（22:0x）/ 3 收敛（23:0x）。
+
+## 12-16 01:0x 自动轮（**全力** · 单轮 ~30 分钟 · **仅小游戏 0.5.155** UPLOAD_OK + PREVIEW_OK · H5/APK 零改动 · commit 5f0b8411 已推）
+- 判定：PROGRESS 00:15（约 45 分）、`js/` 23:06；tracked 未提交只有 `.workbuddy/*`（他会话，零交集）⇒ 全力；ahead 0；占用表无 `[执行中]`。
+- 主活（P0 阻断）：画布端低血急救对白选项画不出、点不到（`dynButtons` 只认 innerHTML，而 `renderLine` 用 createElement+appendChild；`#dlgOpts` 被当正文拼串；`visibility:hidden` 的 dlgSkip/dlgPrev 照画；点任意处=默认 decline 且置 firstAidNo）。修：main-entry `paintGenericOverlay` 扫 `_ov('dlgOpts').children` → `optList` 竖排 + 热区 `dlgChild` 原样 dispatch click + 过滤 visibility + 有无选项才画「点任意处继续」；dom-shim `textContent` 记 `_textSet`。
+- 闸门：code-test 2188→**2197**；smoke 新增第 ⑲ 段 `dialogChoiceCheck`（两档 19 项全绿）；三刀变异验红 cp 复原；`regress --no-shot` EXIT=0；`wxgame-shot` 实拍 + 点击探针（dlgOpt:ad → hp=20；dlgOpt:no → firstAidNo=1）。
+- 加练 游戏性 焦点D＝已优化（上述决策点）；打磨 交互与文案一致 发现3/修3/留0；新记 2 条低待办（泛型浮层真 DOM 直写只认 dlgOpts / 选项按钮不折行）。
+- 下轮：加练 **美术 焦点A**（最近美术 焦点C 顺延回 A）；变体最久＝**2 校准**（22:0x）/ 4 自检。
