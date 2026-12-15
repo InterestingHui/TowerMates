@@ -590,3 +590,10 @@
 - 变体 3 收敛：近 3 轮在阶段内、无 scope creep、本轮不开新工作面。
 - 新待办（中）：画布 320×568 回响屏通用版式三张候选环竖列 + 「继续上楼」按钮与 dynButtons 叠字（对比实验清空 echoFrom 仍重叠 ⇒ 改前就有）；记法 `wxgame-shot --stage=game --w=320 --h=568 --eval="__tm.openEcho(Engine.settleChapter(1))"`。
 - 下轮：加练 游戏性；变体 1 诊断；候选＝画布回响屏叠字（中·新）/ 重看提示右签（低，16:0x 留）/ 淡出 alpha 无像素证据（低·量具）。
+
+## 12-15 20:2x 自动轮（**全力** · 单轮 ~27 分钟 · **仅小游戏一期** 0.5.147 UPLOAD_OK + PREVIEW_OK；H5/APK 零改动 · commit `e0809c3f` 已推）
+- 判定：PROGRESS 19:0x（55 分）、`js/` 17:53；tracked 未提交只有 `.workbuddy/*`（他会话，零交集）⇒ 全力；ahead 0。
+- 主活（收 19:0x 中待办）：画布回响屏自绘 `paintEchoSelf`（三列候选卡 + 已装列表 + 来路 + `**强调**` 分段 + 可关才画「继续上楼」；热区 `ringId`→`__tm.chooseRing` / `echoClose`；探针 `__TM_ECHO__`）+ 修 `dom-shim.js` `ClassList.toggle(c, force)` 缺第二参（双参调用会被当翻转）。`smoke-game` 第 ⑱ 段 `echoCheck` 两档 OK；`code-test` 2151→**2167**（+16 钉）。
+- 阻断级顺修：主包余量 -4.5KB→**+12.1KB** —— `wxgame-ref-gen.js` 把 `__mk()` 提到函数头一行（406 行省 8.9KB）+ `screen-bake.js` 紧凑单行（17 屏省 8.0KB，两写口 `wxgame-bake`/`wxgame-autoplay` 同步）；与 `HEAD~1` 语义逐条比对相等；+3 钉。
+- 回归：`regress --no-shot` EXIT=0（code-test 2167 / check / engine 850 / fuzz 0 违规）/ smoke 两档 18 段 OK / ship 18-18。加练 游戏性 焦点A＝已优化（本轮主活）；变体 4 六面审计无问题；打磨 2 发现 2 修 0 留。
+- 下轮：加练 美术；变体最久＝**1 诊断**（16:0x）/ 2 校准（17:0x）；候选＝重看提示右签（低，16:0x 留）/ 标题屏转发无探针（低）/ 淡出 alpha 无像素证据（低·量具）/ 形状分支空 catch（低）/ 320×480 零行日志（低）/ 卡关条 1 行截断（低）/ 榜行「39层」合计（低）/ 金点未读（低）/ 死 CSS 986（等 css）/ 待拍板同上。
