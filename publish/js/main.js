@@ -4118,12 +4118,13 @@
   // 提审前 Ads.available() 恒 false → 按钮不出现，玩家看到的流程一个字都没变。
   // 接 SDK 只改 ads.js；这里的领奖动作在 mock 模式下也可完整走通（回归可测）。
   function adOfferRevive() {
+    // 先摘旧按钮，再判要不要生成新的（2026-12-15：摘按钮原先写在 Ads.available() 之后，
+    // 玩家在设置里关掉模拟广告后，死亡页上那只旧按钮还留着——点了才报「没广告」）。
+    const stale = el.endOverlay.querySelector('#btnAdRevive');
+    if (stale) stale.remove();
     if (!window.Ads || !Ads.available()) return;
-    // 先把上一轮留下的按钮摘掉，再判要不要生成新的。
     // 顺序反过来的那次事故：复活后只关了面板、按钮还挂在 DOM 里，第二次死亡时
     // 「每局一次」提前 return，旧按钮却还在——玩家点它还能再复活一次（无限续命）。
-    const old = el.endOverlay.querySelector('#btnAdRevive');
-    if (old) old.remove();
     const s0 = Engine.state();
     if (!s0) return;
     // 每局一次，不是抠门：无限续命会让「死」不再是一条信息，后面的层也不必再算了。
@@ -4245,23 +4246,40 @@
   function renderShopAd() {
     const host = $('shopAdSlot');
     if (!host) return;
-    host.innerHTML = '';
-    if (!window.Ads || !Ads.available()) return;
+    // 2026-12-15（同 12-13 用户报障「商店购买同一东西会卡顿或者闪一下」的残留那半）：
+    // 原先这里无条件 `host.innerHTML = ''` 再把「看一段视频 · 秤上赊 N 金」那颗按钮重建一遍，
+    // 而购买后必走 refreshHud → renderShop → 这里 ⇒ 每买一次，那颗按钮节点就被拆掉重插一次。
+    // 模拟广告改成默认开启后它常态可见（12-13 那会儿默认关着，才没人再看见），
+    // 玩家连买同一件时读到的就是「下面那颗按钮闪了一下」。
+    // 现在先算签名（空 / 已赊过那行灰字 / 按钮上的金额·剩余次数·层），相同就一个节点都不碰。
     const s = Engine.state();
-    if (!s) return;
-    const f = s.floor;
+    let sig = 'off', kind = '', gold = 0, left = 0, f = 0;
+    if (window.Ads && Ads.available() && s) {
+      f = s.floor;
+      if (s.flags['adSupply_f' + f]) {
+        sig = 'done|' + f;
+        kind = 'done';
+      } else if ((s.flags.adSupply || 0) < 2) {
+        left = Ads.left('supply');
+        if (Ads.ready('supply') && left > 0) {
+          gold = supplyGold(f);
+          sig = `btn|${f}|${gold}|${left}|${Ads.SLOTS.supply.note}`;
+          kind = 'btn';
+        }
+      }
+    }
+    if (host.dataset.sig === sig) return;
+    host.dataset.sig = sig;
+    host.innerHTML = '';
     // 已赊过：留一行灰字而不是凭空消失——玩家刚点完就没了会以为没成功。
-    if (s.flags['adSupply_f' + f]) {
+    if (kind === 'done') {
       const p = document.createElement('p');
       p.className = 'ad-note-line';
       p.textContent = '这一层的账已经赊过一次了，出层再来。';
       host.appendChild(p);
       return;
     }
-    if ((s.flags.adSupply || 0) >= 2) return;
-    const left = Ads.left('supply');
-    if (!Ads.ready('supply') || left <= 0) return;
-    const gold = supplyGold(f);
+    if (kind !== 'btn') return;
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'ad-cta';
@@ -4388,7 +4406,12 @@
   // force=true：从设置页刚打开演示模式，此时 Ads.demo() 已是 true，但这条带子还没挂。
   function mountAdDemo(force) {
     if (!window.Ads || typeof Ads.demo !== 'function') return;
-    if (!force && !Ads.demo()) return;
+    // 2026-12-15 用户「广告现在是模拟广告就行」：模拟广告默认就开，但**这条常驻开发条默认不挂**——
+    // 它连同「重置额度」按钮会挤占结算页可点元素预算（≤4），还会留一个 60×19 的小触控目标。
+    // 只有明确打开演示时才露（?adsdemo=1，或设置里手动点开的 '1'——默认开关不写盘）。
+    let explicitBar = /[?&]adsdemo=1(?:&|$)/.test(String(location.search));
+    try { if (localStorage.getItem('towermates_ads_demo_v1') === '1') explicitBar = true; } catch (e) {}
+    if (!force && !(Ads.demo() && explicitBar)) return;
     // 已挂过就不重复挂：设置页反复点开关会叠出好几条演示带
     if (document.querySelector('.ad-demo-bar')) return;
     document.body.classList.add('ad-demo');
