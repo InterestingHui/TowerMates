@@ -2091,6 +2091,36 @@ async function run() {
           var eL = new w.KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, cancelable: true });
           if (fl) fl.dispatchEvent(eL);
           r.fieldArrowPrevented = eL.defaultPrevented;
+          // 2026-12-16 02:0x（H5 重看簿）：①未读不再变暗（opacity 1）+ 右缘金点，有未读的组标题右端
+          // 出「金点＝没读过」（::after 文案），与画布金点口径一致；②关键字过滤真的把不匹配条目藏掉
+          // （`.hb-item` 是 flex，原先没有 `.hb-item[hidden]` 规则，只藏得住组标题、条目照旧全亮）。
+          (function () {
+            var list = d.getElementById('hbList');
+            var unseenEl = list.querySelector('.hb-item.unseen');
+            var gUn = list.querySelector('.hb-group.has-unseen');
+            r.hbItems = list.querySelectorAll('.hb-item').length;
+            r.hbUnseenN = list.querySelectorAll('.hb-item.unseen').length;
+            r.hbUnseenOpacity = unseenEl ? w.getComputedStyle(unseenEl).opacity : 'none';
+            r.hbUnseenDot = unseenEl ? w.getComputedStyle(unseenEl, '::after').width : 'none';
+            r.hbUnseenDotContent = unseenEl ? w.getComputedStyle(unseenEl, '::after').content : 'none';
+            r.hbLegendN = list.querySelectorAll('.hb-group.has-unseen').length;
+            r.hbLegend = gUn ? w.getComputedStyle(gUn, '::after').content : 'none';
+            r.hbGroupN = list.querySelectorAll('.hb-group').length;
+            var flt2 = d.getElementById('hbFilter');
+            var shown = function () {
+              return [].slice.call(list.querySelectorAll('.hb-item')).filter(function (x) {
+                return w.getComputedStyle(x).display !== 'none';
+              }).length;
+            };
+            r.hbShownAll = shown();
+            if (flt2) { flt2.value = '格挡'; if (flt2.oninput) flt2.oninput(); }
+            r.hbShownKw = shown();
+            r.hbHitKw = [].slice.call(list.querySelectorAll('.hb-item')).filter(function (x) {
+              return (x.dataset.text || '').indexOf('格挡') >= 0;
+            }).length;
+            if (flt2) { flt2.value = ''; if (flt2.oninput) flt2.oninput(); }
+            r.hbShownReset = shown();
+          })();
           d.getElementById('hintBookOverlay').classList.remove('show');
           return r;
         })();

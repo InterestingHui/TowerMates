@@ -7578,7 +7578,10 @@
     const replay = {};
     let html = '';
     for (const g of groups) {
-      html += `<div class="hb-group">${g.title}</div>`;
+      // 2026-12-16 02:0x：本组有没有没读过的（与下面每条 `unseen` 同一判据）——有才在组标题上挂
+      // `.has-unseen`（CSS 据此在右端画「金点＝没读过」，全读过不画悬空图例；画布同一口径）。
+      const groupUnseen = !!g.seenFlag && Object.keys(g.src || {}).some((key) => !Tips.seen(key));
+      html += `<div class="hb-group${groupUnseen ? ' has-unseen' : ''}">${g.title}</div>`;
       Object.keys(g.src || {}).forEach((key) => {
         const row = (g.src[key] || [])[0];
         const who = Array.isArray(row) ? (row[0] || '旁白') : '旁白';

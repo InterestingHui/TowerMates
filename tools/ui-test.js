@@ -487,6 +487,17 @@ const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'tm-ui-'));
     `Esc 覆盖所有可取消浮层（速查卡 ${kb.escHintBook} / 重置确认 ${kb.escReset} / 榜单 ${kb.escBoard} / 图鉴 ${kb.escCollection}）`);
   ok(kb.fieldDPrevented === false && kb.fieldArrowPrevented === false,
     '过滤框里打字不被移动分支吃掉（d / ← 都不 preventDefault）');
+  // 2026-12-16 02:0x（H5 重看簿）：未读不再变暗（opacity 1）+ 右缘金点，有未读的组标题右端出
+  // 「金点＝没读过」；关键字过滤真的藏条目（原先 .hb-item 是 flex 盖掉 [hidden]，只藏了组标题）。
+  ok((kb.hbUnseenN || 0) >= 1 && kb.hbUnseenOpacity === '1' && kb.hbUnseenDot !== 'none'
+    && kb.hbUnseenDotContent === '""',
+    `未读条目不靠变暗（opacity ${kb.hbUnseenOpacity}，${kb.hbUnseenN}/${kb.hbItems} 条）+ 右缘金点（宽 ${kb.hbUnseenDot}）`);
+  ok((kb.hbLegendN || 0) >= 1 && /金点＝没读过/.test(String(kb.hbLegend || ''))
+    && (kb.hbLegendN || 0) <= (kb.hbGroupN || 0),
+    `有未读的组标题右端出说明「金点＝没读过」（${kb.hbLegendN}/${kb.hbGroupN} 组，实得 ${kb.hbLegend}）`);
+  ok(kb.hbShownAll >= 10 && kb.hbShownKw === kb.hbHitKw && kb.hbShownKw < kb.hbShownAll
+    && kb.hbShownReset === kb.hbShownAll,
+    `关键字过滤真藏条目（全量 ${kb.hbShownAll} → 「格挡」${kb.hbShownKw}＝命中 ${kb.hbHitKw} → 清空 ${kb.hbShownReset}）`);
 
   if (bad) console.log('  诊断：' + JSON.stringify(out).slice(0, 700));
   console.log(bad === 0 ? '✓ UI 自检通过' : `✗ UI 自检 ${bad} 项失败`);

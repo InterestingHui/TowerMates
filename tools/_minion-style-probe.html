@@ -112,6 +112,23 @@
     var badR = rows.filter(function (r) { return !r.deepSkip && (r.deepL < 0.70 || r.deepL > 0.92 || r.iou < 0.99); });
     ok(badR.length === 0, '全部 deep 变体＝同形压暗（IoU≥0.99，deep/normal L 比 0.70–0.92）',
       badR.map(function (r) { return r.c + ':' + r.deepL.toFixed(2) + '/' + r.iou.toFixed(2); }).join(',') || ('n=' + rows.length));
+    // 2026-12-16 02:0x（加练 美术 焦点A）：VERA（公主薇拉，12-15 22:32 接替退役的 SISTER）此前没有一致性实测。
+    // 她走同一条 minion-vector 扁平图标管线、只在终层 T 格（全屏唯一亮块，亮度是功能）；
+    // 这里记数并只守一条硬线：与主角 HERO 在 32px 不相撞（同族门槛 0.80，和 minion-check 同一把尺）。
+    var v128 = await load('../assets/minions/VERA_128.webp');
+    var v32 = await load('../assets/minions/VERA_32.webp');
+    var h32 = await load('../assets/minions/HERO_32.webp');
+    var vs128 = v128 && stats(v128), vs32 = v32 && stats(v32), hs32 = h32 && stats(h32);
+    if (vs128 && vs32 && hs32) {
+      var vIou = iou(vs32, hs32);
+      say('VERA（图标档换人）128：L=' + vs128.L.toFixed(1) + ' S=' + vs128.S.toFixed(2)
+        + ' dark=' + vs128.dark.toFixed(2) + ' bright=' + vs128.bright.toFixed(2)
+        + ' ｜ 32：L=' + vs32.L.toFixed(1) + ' dark=' + vs32.dark.toFixed(2)
+        + ' ｜ IoU(VERA,HERO)@32=' + vIou.toFixed(3));
+      ok(vIou <= 0.80, '公主薇拉 32px 与主角不相撞（IoU≤0.80）', 'IoU=' + vIou.toFixed(3));
+    } else {
+      ok(false, 'VERA 128/32 与 HERO 32 读得出（双语料缺一）');
+    }
     say('');
     say(fails ? 'HAS FAIL' : 'ALL PASS');
   })();

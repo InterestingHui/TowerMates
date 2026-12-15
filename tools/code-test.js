@@ -4396,6 +4396,27 @@ ok(mainSrc.indexOf("searchParams.set('rival'") < 0, 'main.js 不许自己拼链�
   ok(/_hbLegend = null;/.test(me)
     && /globalThis\.__TM_HB_LEGEND__ = \(\) => \(_hbLegend \? Object\.assign\(\{\}, _hbLegend\) : null\);/.test(me),
     '每帧重置并导出 __TM_HB_LEGEND__ 探针（截图/实拍可读这一帧画没画）');
+  // 2026-12-16 02:0x（H5 重看簿对齐画布 + 过滤修复）：
+  // ① `.hb-item.unseen` 原来是 `opacity: 0.62`（没读过反而更淡），与画布「行右缘金点」相反 ⇒
+  //    改成同亮 + 右缘金点（::after 圆点），有未读的组标题右端出「金点＝没读过」（::after 文案，
+  //    与画布 HB_UNSEEN_HINT 同一句，闸门比对两处字面相等）；② `.hb-item` 是 flex，没写
+  //    `.hb-item[hidden]` 时 UA 的 display:none 被盖掉 ⇒ 关键字过滤只藏组标题、条目全亮（ui-test 行为钉）。
+  const cssHb = readSrc('css/style.css');
+  const mjHb = readSrc('js/main.js');
+  const hbDot = (cssHb.match(/\.hb-item\.unseen::after\s*\{([^}]*)\}/) || ['', ''])[1];
+  ok(/\.hb-item\.unseen\s*\{\s*opacity:\s*1;\s*\}/.test(cssHb) && !/\.hb-item\.unseen\s*\{[^}]*opacity:\s*0\.\d/.test(cssHb)
+    && /width:\s*5px/.test(hbDot) && /border-radius:\s*50%/.test(hbDot)
+    && /margin-left:\s*auto/.test(hbDot) && /background:\s*var\(--gold\)/.test(hbDot),
+    'H5 未读条目不再变暗（opacity 1），改为右缘金点（::after 5px 圆点、推最右、--gold）');
+  const hbLegTxt = (cssHb.match(/\.hb-group\.has-unseen::after\s*\{[^}]*content:\s*'([^']+)'/) || [])[1] || '';
+  ok(hintM && hbLegTxt === hintM[1] && /margin-left:\s*auto/.test(cssHb.match(/\.hb-group\.has-unseen::after\s*\{([^}]*)\}/)[1]),
+    `H5 组标题说明与画布同一句、同推到右端（CSS「${hbLegTxt}」== 画布 HB_UNSEEN_HINT）`);
+  ok(/\.hb-item\[hidden\]\s*\{\s*display:\s*none;\s*\}/.test(cssHb)
+    && /\.hb-group\[hidden\]\s*\{\s*display:\s*none;\s*\}/.test(cssHb),
+    'flex 的 .hb-item 与改成 flex 的 .hb-group 各补 [hidden]→display:none（否则过滤只藏得住文字）');
+  ok(/const groupUnseen = !!g\.seenFlag && Object\.keys\(g\.src \|\| \{\}\)\.some\(\(key\) => !Tips\.seen\(key\)\);/.test(mjHb)
+    && /class="hb-group\$\{groupUnseen \? ' has-unseen' : ''\}"/.test(mjHb),
+    'main.js 按与每条 unseen 同一判据给组标题挂 has-unseen（全读过不挂，不出悬空说明）');
 }
 
 // 2026-12-16 00:0x（加练 美术 焦点C）：章末回响屏三张锁环卡的进场。

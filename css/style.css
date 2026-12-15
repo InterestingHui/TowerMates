@@ -3965,7 +3965,17 @@ html.fx-low .lamp-btn.deny { animation: none; }
 }
 .hb-search input:focus { border-color: rgba(var(--gold-rgb), 0.45); }
 .hb-list { max-height: 52vh; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; margin: 10px 0; }
-.hb-group { font-size: var(--fs-tag); letter-spacing: 2px; color: var(--dim); margin: 6px 0 2px; }
+.hb-group {
+  font-size: var(--fs-tag); letter-spacing: 2px; color: var(--dim); margin: 6px 0 2px;
+  /* 2026-12-16 02:0x：有待读条目的组，标题右端出「金点＝没读过」（与画布同一句，单源在
+     main-entry 的 HB_UNSEEN_HINT；这里只借 flex 推到最右）。 */
+  display: flex; align-items: baseline; gap: 8px;
+}
+.hb-group[hidden] { display: none; }   /* `.hb-group` 是 flex：不写这条 [hidden] 的 display:none 会被盖掉 */
+.hb-group.has-unseen::after {
+  content: '金点＝没读过'; margin-left: auto; flex: none;
+  font-size: 10.5px; letter-spacing: 0; color: var(--muted); white-space: nowrap;
+}
 .hb-item {
   display: flex; gap: 8px; align-items: flex-start; text-align: left;
   padding: 8px 10px; border: 1px solid var(--line); border-radius: 9px;
@@ -3973,8 +3983,17 @@ html.fx-low .lamp-btn.deny { animation: none; }
   font-size: var(--fs-aux); line-height: 1.6; font-family: inherit; cursor: pointer;
 }
 .hb-item:hover { border-color: rgba(var(--gold-rgb), 0.4); }
+/* 2026-12-16 02:0x：未读原来是 opacity .62（没读过反而比读过的更淡），与画布「行右缘金点」相反。
+   改成正文同亮 + 右缘一颗金点（与画布同一形）；含义交给组标题右端的「金点＝没读过」。 */
+.hb-item.unseen { opacity: 1; }
+.hb-item.unseen::after {
+  content: ''; flex: none; align-self: center; width: 5px; height: 5px; margin-left: auto;
+  border-radius: 50%; background: var(--gold); box-shadow: 0 0 6px rgba(var(--gold-rgb), 0.5);
+}
+/* `.hb-item` 是 display:flex：没有这条 [hidden] 的 display:none 会被盖掉，关键字过滤只藏得住组标题、
+   过滤不掉的条目照旧全屏摊着（2026-12-16 02:0x 实测 computedStyle.display=flex、rect 37px 高）。 */
+.hb-item[hidden] { display: none; }
 .hb-who { flex: none; color: var(--gold); font-weight: 700; }
-.hb-item.unseen { opacity: 0.62; }
 .hb-item strong, .hb-item b { color: var(--gold); font-weight: 800; }
 
 /* 锁环：圆形，与方形遗物一眼分开 */
