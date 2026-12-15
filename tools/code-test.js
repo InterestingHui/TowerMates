@@ -9376,6 +9376,47 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
     'smoke 从 screen-bake 读同一份 baked rects 核对几何（不是另抄一份坐标）');
 }
 
+// ---------- 画布战备罗盘开关（2026-12-16 07:0x 加练 游戏性 · 收中待办「画布无战备罗盘开关」）----------
+// H5 的 #autoPrep 是舞台右上那颗开关（买了 relic_tactic 才出现；开着＝撞怪自动挑打法，关掉＝白打）。
+// 画布端此前 autoPrep 零命中 ⇒ 微信里花 16 金买了罗盘零可见变化、也关不掉（买完那句
+// 「右侧开关已开着」在画布上是假话）。这里钉：读 H5 DOM 一家 / 点它走 H5 同一个 click /
+// 进每帧合成 / 位置在顶栏右下空区 / 探针与 smoke 段在册。
+{
+  const e = stripComments(readSrc('wechat/wxgame/src/main-entry.js'));
+  const idx = stripComments(readSrc('index.html'));
+  const nmH5 = /id="autoPrepName">([^<]+)</.exec(idx);
+  ok(!!nmH5 && /id="autoPrepState">[^<]+</.test(idx),
+    'H5 顶栏确有 #autoPrep 那套文案（判据的来处）');
+  const i0 = e.indexOf('const AN_PW = 112');
+  const i1 = i0 >= 0 ? e.indexOf('let _boardRect', i0) : -1;
+  const seg = i0 >= 0 && i1 > i0 ? e.slice(i0, i1) : '';
+  ok(i0 >= 0 && i1 > i0, '找得到 paintAutoPrep / apTap 那一段（找不到＝判据本身失效，别当绿）');
+  ok(/const AN_PW = 112, AN_PH = 27, AN_Y = 108, AN_RIGHT = 12/.test(seg),
+    '胶囊落在顶栏右下空区（钥匙行右边；固定 390 设计纵坐标，与 HUD 高 147 同基准）');
+  ok(/box\.hidden !== false/.test(seg) && /contains\('on'\)/.test(seg),
+    '显隐与开关态只读 H5 #autoPrep（syncAutoPrep 唯一写口），不在这边再判一次 relic_tactic');
+  ok(/textOf\('autoPrepState'\)/.test(seg) && /textOf\('autoPrepName'\)/.test(seg),
+    '状态字/名字读 H5 的 #autoPrepState / #autoPrepName（不在画布另写一份措辞）');
+  const fb = /textOf\('autoPrepName'\)[\s\S]{0,80}\|\|\s*'([^']+)'/.exec(seg);
+  ok(!!fb && !!nmH5 && fb[1] === nmH5[1],
+    '名字兜底字与 H5 #autoPrepName 静态文案一致（shim 不解析 HTML 初始字，才留这一处兜底）');
+  ok(/btn = _ov\('autoPrepBtn'\)[\s\S]{0,60}btn\.click\(\)/.test(seg),
+    '点一下派发 H5 #autoPrepBtn 的 click（toggle/音效/震动/顶栏提示条全走 main.js 那一条）');
+  ok(/globalThis\.__TM_AUTOPREP__ = /.test(e) && /globalThis\.__TM_APPTAP__ = /.test(e),
+    '探针 __TM_AUTOPREP__ / __TM_APPTAP__ 在册（量具与 smoke 读同一份）');
+  const fr = e.indexOf('function paintGameFrame');
+  const frameSeg = fr >= 0 ? e.slice(fr, fr + 1800) : '';
+  ok(/paintHud\(realCtx, w, h\)[\s\S]{0,120}paintAutoPrep\(realCtx, w\)/.test(frameSeg),
+    '每帧合成里真的调了 paintAutoPrep（画了不合成＝还是看不见）');
+  const te0 = e.indexOf('wx.onTouchEnd');
+  const te = te0 >= 0 ? e.slice(te0, te0 + 5200) : '';
+  ok(te.indexOf('apTap(x, y)') >= 0 && te.indexOf('apTap(x, y)') < te.indexOf('pipTap(x, y)'),
+    'touchEnd 路由在 pipTap 之前认开关（同一处 !anyOverlayShown 守卫）');
+  const sm = stripComments(readSrc('wechat/ci/smoke-game.js'));
+  ok(/function autoPrepCheck/.test(sm) && /autoPrepCheck\(\)/.test(sm) && /__TM_AUTOPREP__/.test(sm),
+    'smoke 有战备罗盘段（390/320 两档都跑）：状态字上屏 / 点一下真翻转 / 回执上屏 / 连点归位');
+}
+
 console.log(`挑战码 / 触控 / 桥接 / 视图模型单测：${pass} 项通过${bad ? `，${bad} 项失败` : ''}`);
 process.exit(bad ? 1 : 0);
 

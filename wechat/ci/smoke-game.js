@@ -1181,6 +1181,83 @@ function bsNameCheck(done) {
   done(bsNameLayoutCheck());
 }
 
+// ---------- ㉑ 战备罗盘开关（2026-12-16 07:0x 加练 游戏性，收中待办「画布无战备罗盘开关」）----------
+// H5 的 `#autoPrep` 是舞台右上那颗开关：买了秤上的战备罗盘（relic_tactic）才出现，
+// 开着＝撞怪自动挑最省血的打法、关掉＝白打。画布端此前 `autoPrep` 零命中 ⇒ 微信里
+// 花 16 金买了罗盘零可见变化、也关不掉。判据走玩家那条路：引擎状态里有罗盘 → H5
+// `refreshHud`（syncAutoPrep 唯一写口）写好显隐/状态字 → 画一帧 → 画布读的就是那套 →
+// 真点一下（touchEnd 路由）→ 派发 H5 `#autoPrepBtn` 的 click ⇒ 自动战备翻转 + 回执上屏。
+function autoPrepCheck() {
+  const bad = [];
+  const d = doc();
+  const box = d.getElementById('autoPrep');
+  const st = d.getElementById('autoPrepState');
+  const nm = d.getElementById('autoPrepName');
+  if (!box || !st || !nm) return ['shim 缺 #autoPrep / #autoPrepState / #autoPrepName'];
+  if (!globalThis.__TM_AUTOPREP__ || !globalThis.__TM_APPTAP__ || !globalThis.__TM_PAINT__) {
+    return ['缺 __TM_AUTOPREP__ / __TM_APPTAP__ / __TM_PAINT__ 探针'];
+  }
+  const tm = globalThis.window && globalThis.window.__tm;
+  const eng = globalThis.window && globalThis.window.Engine;
+  if (!tm || typeof tm.autoPrepOn !== 'function' || !tm.refreshHud) return ['__tm.autoPrepOn / refreshHud 没导出'];
+  const s0 = eng && eng.state && eng.state();
+  if (!s0 || !s0.flags) return ['引擎没有 state，战备罗盘判不了'];
+  const prevFlag = !!s0.flags.relic_tactic;
+  const wasOn = tm.autoPrepOn();
+  // ① 未持有（没买罗盘）：不许画（syncAutoPrep 会把 hidden 置 true）
+  s0.flags.relic_tactic = false;
+  tm.refreshHud();
+  st.textContent = '自动战备 · 开';   // 残留状态字：显隐仍只认 hidden（别被一个旧字骗出开关）
+  globalThis.__TM_PAINT__();
+  if (globalThis.__TM_AUTOPREP__().on) bad.push('没买罗盘时画布也画了开关');
+  // ② 持有：真的写进引擎状态 → refreshHud 走真实 syncAutoPrep → 画一帧
+  s0.flags.relic_tactic = true;
+  tm.refreshHud();
+  SHIELD.__texts.length = 0;
+  globalThis.__TM_PAINT__();
+  const a = globalThis.__TM_AUTOPREP__();
+  if (!a || !a.on) bad.push('买了罗盘后画布上没有开关（微信里仍然是零可见变化）');
+  else {
+    if (a.state !== '自动战备 · 开' && a.state !== '自动战备 · 关') bad.push('读到的状态字不是 H5 那份（' + a.state + '）');
+    if (a.stateOn !== tm.autoPrepOn()) bad.push('画出来的开关状态与自动战备实际设置不一致');
+    if (SHIELD.__texts.indexOf(a.name) < 0) bad.push('名字没上屏（fillText 里没有「' + a.name + '」）');
+    if (SHIELD.__texts.indexOf(a.state) < 0) bad.push('状态字没上屏（fillText 里没有「' + a.state + '」）');
+    // 几何：在顶栏里（HUD 下沿＝版面框上沿−6）、不出右边界、不压棋盘
+    const bx = globalThis.__TM_BOX__ ? globalThis.__TM_BOX__() : null;
+    const br = globalThis.__TM_BOARD__ ? globalThis.__TM_BOARD__() : null;
+    if (bx && a.y + a.h > bx.y - 6) bad.push('开关越出顶栏下沿（底=' + (a.y + a.h) + ' HUD 下沿=' + (bx.y - 6) + '）');
+    if (a.x + a.w > SW || a.x < 0) bad.push('开关出屏（x=' + a.x + ' w=' + a.w + ' 屏宽=' + SW + '）');
+    if (br && br.h > 0 && a.y + a.h > br.top) bad.push('开关压住棋盘（底=' + (a.y + a.h) + ' 棋盘上沿=' + br.top + '）');
+  }
+  // ③ 真点一下：走 touchEnd 路由 → apTap → H5 #autoPrepBtn click → toggle + syncAutoPrep + warn
+  if (a && a.on) {
+    const cx = a.x + a.w / 2, cy = a.y + a.h / 2;
+    tap(cx, cy);
+    const b = globalThis.__TM_AUTOPREP__();
+    if (tm.autoPrepOn() === wasOn) bad.push('点开关没把「自动战备」翻过来（autoPrepOn 仍为 ' + wasOn + '）');
+    if (!b || !b.on) bad.push('点一下后开关不见/没重画（syncAutoPrep 写回的显隐没被读到）');
+    else {
+      if (b.stateOn === a.stateOn) bad.push('点一下后开关外观没换状态（stateOn 没变）');
+      if (b.state === a.state) bad.push('点一下后状态字没换（仍是「' + b.state + '」）');
+    }
+    const w = globalThis.__TM_WARN__ ? globalThis.__TM_WARN__() : null;
+    if (!w || !w.on) bad.push('点开关没有任何回执（提示条没出来）');
+    else if (w.lines.join('').indexOf('战备罗盘') < 0) bad.push('回执不是 H5 那句战备罗盘台词（' + w.lines.join('/') + '）');
+    // 点回去：连点幂等，也把设置还原
+    if (b && b.on) {
+      tap(cx, cy);
+      if (tm.autoPrepOn() !== wasOn) bad.push('再点一下没回到原设置（连点两次该归位）');
+    }
+  }
+  // 清场：还原设置/引擎标志/DOM，摘掉提示条
+  if (tm.autoPrepOn() !== wasOn) tm.setAutoPrep(wasOn);
+  s0.flags.relic_tactic = prevFlag;
+  tm.refreshHud();
+  const p = d.getElementById('warnPill'); if (p && p.classList) p.classList.remove('show');
+  if (globalThis.__TM_PAINT__) globalThis.__TM_PAINT__();
+  return bad;
+}
+
 // ⑪⑫⑬⑭⑮ 各自单独造一块、各自都绿；但真实路径里「打不过」那一刻 warn 与 stuckBar **必然同时出现**
 // （`js/main.js` 的 resolveBattle：先 `warn(...)` 再 `showStuck(...)`）。此前画布按「提示条在就让到它下面」
 // 排，360/320 上棋盘上沿只有 30px、让开一条 29px 的提示条之后一行都放不下 ⇒ **卡关条整条不画**：
@@ -1286,6 +1363,7 @@ setTimeout(() => {
         const rowsBad = boardRowsCheck();
         const nameBad = boardNameCheck();
         const echoBad = echoCheck();
+        const apBad = autoPrepCheck();
         dialogChoiceCheck((choiceBad) => {
           bsNameCheck((bsBad) => {
           console.log('选塔页:', towerOk ? 'OK' : 'FAIL',
@@ -1298,6 +1376,7 @@ setTimeout(() => {
             '| 榜拆段:', rowsBad.length ? 'FAIL ' + rowsBad.join('；') : 'OK',
             '| 榜落款:', nameBad.length ? 'FAIL ' + nameBad.join('；') : 'OK',
             '| 回响屏:', echoBad.length ? 'FAIL ' + echoBad.join('；') : 'OK',
+            '| 战备罗盘:', apBad.length ? 'FAIL ' + apBad.join('；') : 'OK',
             '| 对白选项:', choiceBad.length ? 'FAIL ' + choiceBad.join('；') : 'OK',
             '| 首遇规则:', bsBad.length ? 'FAIL ' + bsBad.join('；') : 'OK',
             '| 徽记:', pipBad.length ? 'FAIL ' + pipBad.join('；') : 'OK',
@@ -1307,7 +1386,7 @@ setTimeout(() => {
             '| 成就卡:', toastBad.length ? 'FAIL ' + toastBad.join('；') : 'OK',
             '| 教学横幅:', guideBad.length ? 'FAIL ' + guideBad.join('；') : 'OK',
             '| 同屏挤压:', stackBad.length ? 'FAIL ' + stackBad.join('；') : 'OK');
-          process.exit(towerOk && vowOk && s && !shopBad.length && !shareBad.length && !boardBad.length && !readBad.length && !rowsBad.length && !nameBad.length && !echoBad.length && !choiceBad.length && !bsBad.length && !pipBad.length && !warnBad.length && !logBad.length && !stuckBad.length && !toastBad.length && !guideBad.length && !stackBad.length ? 0 : 1);
+          process.exit(towerOk && vowOk && s && !shopBad.length && !shareBad.length && !boardBad.length && !readBad.length && !rowsBad.length && !nameBad.length && !echoBad.length && !apBad.length && !choiceBad.length && !bsBad.length && !pipBad.length && !warnBad.length && !logBad.length && !stuckBad.length && !toastBad.length && !guideBad.length && !stackBad.length ? 0 : 1);
           });
         });
       }, 600);

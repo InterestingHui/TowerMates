@@ -510,6 +510,9 @@ wx.onTouchEnd((ev) => {
       if (sb && sb.click) { sb.click(); try { paintGameFrame(); } catch (e) {} return; }
     } catch (e) { globalThis.__TM_ERR__ = String((e && e.stack) || e); }
   }
+  // 战备罗盘开关（2026-12-16 07:0x）：烘焙顶栏右下那颗胶囊，命中就派发 H5 #autoPrepBtn 的 click
+  // （toggle + 音效 + 震动 + warn 顶栏提示条全走 main.js 那一条，同 giveUp/stuckBar）。
+  if (!anyOverlayShown() && apTap(x, y)) { try { paintGameFrame(); } catch (e) {} return; }
   // 顶栏五枚徽记（2026-12-13 16:0x）：点一下念含义。H5 那五颗各自绑了 click → warn，
   // 这里不重写句子，只把它们的 `title` 抄出来画两行（`pipTap` 里那一句）。
   if (!anyOverlayShown() && pipTap(x, y)) { try { paintGameFrame(); } catch (e) {} return; }
@@ -4155,6 +4158,94 @@ function pipTap(x, y) {
   return true;
 }
 
+// ---------- 战备罗盘开关（2026-12-16 07:0x 加练 游戏性）----------
+// H5 的 `#autoPrep` 是舞台右上那颗开关：买了秤上的战备罗盘（relic_tactic）才出现，
+// 开着＝撞怪自动挑最省血的打法，关掉＝白打。画布端此前 `autoPrep` 零命中 ⇒ 微信里
+// 花 16 金买了罗盘零可见变化、也关不掉（买完那句「右侧开关已开着」在画布上是假话）。
+// 判据不另写：显隐/文案/开没开全读 H5 的 `#autoPrep` / `#autoPrepName` / `#autoPrepState`
+// （`syncAutoPrep` 唯一写口），点一下派发 H5 `#autoPrepBtn` 的 click——toggle/音效/震动/
+// 顶栏提示条（「自动战备已开/已关」）全走 main.js 那一条，画布不重写一句。
+// 位置：烘焙顶栏右下空区（钥匙行右边；H5 的 relics/rings/pips 在这块，画布端它们不画在顶栏），
+// 常驻、不挡棋盘，也不进提示条/卡关条/成就卡那摞留白。
+const AN_PW = 112, AN_PH = 27, AN_Y = 108, AN_RIGHT = 12, AN_SW_W = 24, AN_SW_H = 13;
+const _apRow = { x: 0, y: 0, w: 0, h: 0, on: false, stateOn: false, state: '', name: '' };
+globalThis.__TM_AUTOPREP__ = () => Object.assign({}, _apRow);
+
+function apModel() {
+  const box = _ov('autoPrep');
+  // 显隐只认 syncAutoPrep 写下的 hidden：它只在持有战备罗盘时置 false（不在这里再判一次
+  // flags.relic_tactic——两份判据迟早只有一份被改）。shim 元素默认 hidden=false，
+  // 所以还要求同一函数写下的状态字非空，避免没跑过 syncAutoPrep 时空壳冒出来。
+  if (!box || box.hidden !== false) return null;
+  const state = textOf('autoPrepState').replace(/\s+/g, ' ').trim();
+  if (!state) return null;
+  const name = textOf('autoPrepName').replace(/\s+/g, ' ').trim() || '战备罗盘';
+  let on = false;
+  try { on = !!(box.classList && box.classList.contains('on')); } catch (e) { on = false; }
+  return { on, state, name };
+}
+
+function paintAutoPrep(ctx, w) {
+  _apRow.on = false; _apRow.stateOn = false; _apRow.state = ''; _apRow.name = '';
+  const m = apModel();
+  if (!m) return;
+  const px = w - AN_RIGHT - AN_PW, py = AN_Y, pw = AN_PW, ph = AN_PH;
+  const r = ph / 2;
+  ctx.save();
+  // 胶囊底 + 描边：照 H5 #autoPrepBtn / #autoPrep.on（开＝金边，关＝暗边）
+  ctx.fillStyle = 'rgba(16,21,32,0.94)';
+  _roundRect(ctx, px, py, pw, ph, r); ctx.fill();
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = m.on ? 'rgba(232,196,106,0.34)' : 'rgba(255,255,255,0.11)';
+  _roundRect(ctx, px + 0.5, py + 0.5, pw - 1, ph - 1, r); ctx.stroke();
+
+  // 右侧开关槽（照 H5 .ap-switch：30×17 等比收到 24×13；圆点开→右、关→左）
+  const sx = px + pw - 8 - AN_SW_W, sy = py + (ph - AN_SW_H) / 2;
+  ctx.fillStyle = m.on ? 'rgba(232,196,106,0.26)' : '#262d3a';
+  _roundRect(ctx, sx, sy, AN_SW_W, AN_SW_H, AN_SW_H / 2); ctx.fill();
+  ctx.strokeStyle = m.on ? 'rgba(232,196,106,0.34)' : 'rgba(255,255,255,0.16)';
+  _roundRect(ctx, sx + 0.5, sy + 0.5, AN_SW_W - 1, AN_SW_H - 1, (AN_SW_H - 1) / 2); ctx.stroke();
+  const kd = AN_SW_H - 4;
+  ctx.fillStyle = m.on ? '#e8c46a' : '#8b93a5';
+  ctx.beginPath();
+  ctx.arc(sx + (m.on ? AN_SW_W - 2 - kd / 2 : 2 + kd / 2), sy + AN_SW_H / 2, kd / 2, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 左侧两行字（H5 .ap-text：名字在上、状态在下），超宽截断，绝不压到开关上
+  const maxTW = sx - 6 - (px + 8);
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  const fit = (t, font) => {
+    ctx.font = font;
+    if (ctx.measureText(t).width <= maxTW) return t;
+    let cut = t;
+    while (cut.length > 1 && ctx.measureText(cut + '…').width > maxTW) cut = cut.slice(0, -1);
+    return cut + '…';
+  };
+  ctx.fillStyle = m.on ? '#e8c46a' : '#9aa3b5';
+  ctx.fillText(fit(m.name, '600 9.5px sans-serif'), px + 8, py + 8.5);
+  ctx.fillStyle = m.on ? '#e6c983' : '#767e90';
+  ctx.fillText(fit(m.state, '8.5px sans-serif'), px + 8, py + 19);
+
+  ctx.restore();
+  // 命中区外扩 4px（触屏，同 H5 #autoPrepBtn::after 的撑法）；探针读的是这块矩形
+  _apRow.x = px - 4; _apRow.y = py - 4; _apRow.w = pw + 8; _apRow.h = ph + 8;
+  _apRow.on = true; _apRow.stateOn = m.on; _apRow.state = m.state; _apRow.name = m.name;
+}
+
+function apTap(x, y) {
+  if (!_apRow.on) return false;
+  if (x < _apRow.x || x > _apRow.x + _apRow.w) return false;
+  if (y < _apRow.y || y > _apRow.y + _apRow.h) return false;
+  try {
+    const btn = _ov('autoPrepBtn');
+    if (btn && btn.click) btn.click();
+  } catch (e) { globalThis.__TM_ERR__ = String((e && e.stack) || e); }
+  return true;
+}
+// 探针：点一下开关（量具要知道「点了会不会真切」；真机就是 apTap 那条路）
+globalThis.__TM_APPTAP__ = (x, y) => ({ hit: apTap(x, y), on: _apRow.on, stateOn: _apRow.stateOn, state: _apRow.state });
+
 // 棋盘在主画布上的真实矩形（CSS 像素）。触摸要按它换算格子，否则点哪儿都偏。
 let _boardRect = { left: 0, top: 0, w: 0, h: 0 };
 function boardRect() { return _boardRect; }
@@ -4687,6 +4778,7 @@ function paintGameFrame() {
 
   realCtx.setTransform(DPR, 0, 0, DPR, 0, 0);
   paintHud(realCtx, w, h);
+  paintAutoPrep(realCtx, w);
   paintPips(realCtx, w);
   paintPipTip(realCtx, w, h);
   // 顺序即让位优先级（2026-12-14 02:0x）：卡关条先占棋盘上沿（常驻 · 带数字 · 可点），
