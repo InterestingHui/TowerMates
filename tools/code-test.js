@@ -4398,6 +4398,39 @@ ok(mainSrc.indexOf("searchParams.set('rival'") < 0, 'main.js 不许自己拼链�
     '每帧重置并导出 __TM_HB_LEGEND__ 探针（截图/实拍可读这一帧画没画）');
 }
 
+// 2026-12-16 00:0x（加练 美术 焦点C）：章末回响屏三张锁环卡的进场。
+// H5 的 `.echo-ring` 是 `ringIn 0.42s ease-out backwards`，三张错峰 0.09s / 0.18s、自下 14px 上浮；
+// 画布 20:2x 自绘时整屏一帧硬切 ⇒ 补同样的错峰淡入 + 上浮（几何/热区仍是最终落点）。
+{
+  const me = readSrc('wechat/wxgame/src/main-entry.js');
+  const css = readSrc('css/style.css');
+  // 两端同一组数（H5 那份是设计源，画布常量照着它：改一头闸门先红）
+  ok(/\.echo-ring \{[\s\S]{0,400}animation: ringIn 0\.42s ease-out backwards;/.test(css)
+    && /\.echo-ring:nth-child\(2\) \{ animation-delay: 0\.09s; \}/.test(css)
+    && /\.echo-ring:nth-child\(3\) \{ animation-delay: 0\.18s; \}/.test(css)
+    && /@keyframes ringIn \{ from \{ opacity: 0; transform: translateY\(14px\) scale\(0\.96\); \}/.test(css),
+    'H5 回响屏锁环卡动画仍是设计源（0.42s / 0.09s / 14px）——改了它画布常量要跟着改');
+  ok(/const ECHO_RING_IN_MS = 420, ECHO_RING_STAG = 90, ECHO_RING_DY = 14;/.test(me),
+    '画布端三个入场常量与 H5 同一档（420ms / 错峰 90ms / 上浮 14px）');
+  ok(/const echoSig = cards\.map\(\(r\) => r\.id\)\.join\(','\) \+ '\|' \+ \(closable \? 1 : 0\) \+ '\|' \+ kicker;/.test(me)
+    && /if \(echoSig !== _echoIn\.sig\) \{ _echoIn\.sig = echoSig; _echoIn\.at = nowE; \}/.test(me)
+    && /const cur = currentOverlay\(\);\n\s*\/\/ 不在回响屏上就把进场计时清掉[^\n]*\n\s*if \(cur !== 'echoOverlay'\) _echoIn\.sig = '';/.test(me),
+    '进场计时：同批重绘沿用 / 换一批卡按 sig 重置 / 离屏清掉（再开同一批也重新错峰）');
+  const pe = (me.match(/function paintEchoSelf\(ctx, w, h\)[\s\S]*?\n\}/) || [''])[0];
+  ok(/const kRing = Math\.max\(0, Math\.min\(1, \(nowE - _echoIn\.at - i \* ECHO_RING_STAG\) \/ ECHO_RING_IN_MS\)\);/.test(pe)
+    && /const eRing = 1 - Math\.pow\(1 - kRing, 3\);/.test(pe)
+    && /ringAnim\.push\(Number\(eRing\.toFixed\(4\)\)\);/.test(pe),
+    '逐卡按「错峰 i×90ms → 420ms ease-out 三次方」算进度并记进 ringAnim');
+  ok(/ctx\.save\(\);\n\s*ctx\.globalAlpha = eRing;\n\s*ctx\.translate\(0, \(1 - eRing\) \* ECHO_RING_DY\);/.test(pe)
+    && /for \(const ln of r\.descLines\) \{ ctx\.fillText\(ln, mx, cy \+ 11\); cy \+= 15; \}\n\s*ctx\.restore\(\);/.test(pe),
+    '位移/透明度只包在绘制里（save→alpha+translate→restore；文字循环结束就 restore）');
+  ok(/_ovHitboxes\.push\(\{ id: ECHO_RING_ID, ringId: r\.id, x, y: top, w: colW, h: cardH, label: r\.name \}\);/.test(pe)
+    && /x, y: top, w: colW, h: cardH,/.test(pe)
+    && /cardsN: n, ringAnim,/.test(pe)
+    && /globalThis\.__TM_ECHO__ = \(\) => \(_echoFrame \? JSON\.parse\(JSON\.stringify\(_echoFrame\)\) : null\);/.test(me),
+    '热区/探针的 x/y 仍是落点（不带 dy），本帧进度 ringAnim 随 __TM_ECHO__ 导出');
+}
+
 // 商店让价那一簇（「名 旧 → 新」）不许被折行拆开（2026-12-13 04:1x 焦点B 实拍）：
 // 430 宽时「红钥匙 79 → 49」在「→」后断行，末行只剩「49」——这行唯一要看清的数字成了孤字。
 // 两条：①那一簇在 main.js 里被一个 nowrap 的 span 包住；②style.css 真有这条规则（只写一侧＝没修）。

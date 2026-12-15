@@ -3302,6 +3302,13 @@ function routeHintBook(x, y) {
 // 这里照 H5 的结构自绘；文案与显隐一律读 main.js `openEcho` 写进 DOM 的那一份，不另拟一套。
 const ECHO_RING_ID = 'echoRing';
 let _echoFrame = null;          // 本帧真画出去的版式（冒烟 `__TM_ECHO__` 据此判「卡横排 / 不叠字」）
+// 三张锁环卡的入场（2026-12-16 00:0x · 加练 美术 焦点C）：H5 `.echo-ring` 是 `ringIn 0.42s ease-out backwards`，
+// 三张错峰 0 / 0.09s / 0.18s、自下 14px 上浮（`css/style.css` 的 `.echo-ring:nth-child(2|3)`）。
+// 画布端 20:2x 自绘时整屏一帧硬切（面板 + 三张卡同帧到位）⇒ 补卡片的错峰淡入 + 上浮。
+// 几何（热区 / `__TM_ECHO__` 的 x/y/w/h）仍是最终落点，位移只作用于绘制时的 translate——
+// 动画那 0.4 秒内点到的还是那张卡。同批重绘不重置计时（sig＝候选与可关态）。
+const ECHO_RING_IN_MS = 420, ECHO_RING_STAG = 90, ECHO_RING_DY = 14;
+const _echoIn = { sig: '', at: 0 };
 
 // 从 `#echoRings` 的 innerHTML 拆出候选卡（shim 的动态子节点只带 class/dataset，没有文字）
 function parseEchoRings(host) {
@@ -3390,6 +3397,11 @@ function paintEchoSelf(ctx, w, h) {
   const hint = String(elemText(hintEl, '') || '').trim();
   const closeEl = _ov('echoClose');
   const closable = !!(closeEl && !closeEl.hidden);
+  const nowE = Date.now();
+  // 这一批候选卡 / 可关态的首次绘制时刻：同屏重绘沿用，换了一批卡或换屏重开才重新计时
+  const echoSig = cards.map((r) => r.id).join(',') + '|' + (closable ? 1 : 0) + '|' + kicker;
+  if (echoSig !== _echoIn.sig) { _echoIn.sig = echoSig; _echoIn.at = nowE; }
+  const ringAnim = [];
 
   const padX = 12;
   const panelW = Math.min(430, w - padX * 2);
@@ -3531,6 +3543,12 @@ function paintEchoSelf(ctx, w, h) {
     for (let i = 0; i < n; i++) {
       const r = cardItems[i];
       const x = innerX + i * (colW + gap);
+      const kRing = Math.max(0, Math.min(1, (nowE - _echoIn.at - i * ECHO_RING_STAG) / ECHO_RING_IN_MS));
+      const eRing = 1 - Math.pow(1 - kRing, 3);
+      ringAnim.push(Number(eRing.toFixed(4)));
+      ctx.save();
+      ctx.globalAlpha = eRing;
+      ctx.translate(0, (1 - eRing) * ECHO_RING_DY);
       ctx.fillStyle = 'rgba(255,255,255,0.05)';
       _roundRect(ctx, x, top, colW, cardH, 12); ctx.fill();
       ctx.strokeStyle = 'rgba(232,196,106,0.30)';
@@ -3551,6 +3569,7 @@ function paintEchoSelf(ctx, w, h) {
       ctx.fillStyle = '#9aa5b8';
       ctx.font = fDesc + 'px sans-serif';
       for (const ln of r.descLines) { ctx.fillText(ln, mx, cy + 11); cy += 15; }
+      ctx.restore();
 
       _ovHitboxes.push({ id: ECHO_RING_ID, ringId: r.id, x, y: top, w: colW, h: cardH, label: r.name });
       _echoFrame.cards.push({
@@ -3605,7 +3624,7 @@ function paintEchoSelf(ctx, w, h) {
   }
 
   Object.assign(_echoFrame, {
-    kicker, line, reward, rewardMuted, from, hint, closable, cardsN: n,
+    kicker, line, reward, rewardMuted, from, hint, closable, cardsN: n, ringAnim,
     panel: { x: px, y: panelTop, w: panelW, h: panelH },
     contentBottom: y, contentTop: panelTop + inTop,
   });
@@ -4725,6 +4744,8 @@ function startFrameLoop() {
     const _t0 = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
     try {
       const cur = currentOverlay();
+      // 不在回响屏上就把进场计时清掉：同一批候选卡再次打开也要重新错峰入场
+      if (cur !== 'echoOverlay') _echoIn.sig = '';
       // 自愈：塔门/立誓屏在真机上偶发被主流程摘掉（openVow 之前先移除塔门，若随后抛错
       // 就只剩封面），这里记住最近 6 秒的这两个屏，掉回封面就把它重新挂上，
       // 别让玩家以为「选完塔游戏就退出了」。

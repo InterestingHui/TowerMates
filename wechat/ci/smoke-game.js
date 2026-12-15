@@ -561,6 +561,34 @@ function echoCheck() {
     });
     if (f.contentBottom > f.panel.y + f.panel.h + 0.5) bad.push('回响屏内容越出面板下沿（contentBottom=' + f.contentBottom + ' > ' + (f.panel.y + f.panel.h) + '）');
   }
+  // 2026-12-16 00:0x（加练 美术 焦点C）：候选卡进场对齐 H5 `.echo-ring` 的错峰 ringIn——
+  // 刚开那帧三张卡还没落定（第 1 张 <1、后两张不高于前一张＝错峰），+600ms 重画后全部落定到 1；
+  // 几何仍是最终落点（上面的同行/热区断言本来就在动画未落定时判过了）。
+  {
+    const ra = f.ringAnim;
+    if (!Array.isArray(ra) || ra.length !== 3) bad.push('回响屏没报候选卡动画进度（ringAnim=' + JSON.stringify(ra) + '）');
+    else if (!(ra[0] < 1)) bad.push('候选卡一帧硬切（刚开那帧 ringAnim[0]=' + ra[0] + '，应 <1）');
+    else {
+      if (!(ra[0] >= ra[1] && ra[1] >= ra[2])) bad.push('三张卡没有错峰（ringAnim=' + ra.join('/') + '）');
+      if (ra.some((v) => v < 0 || v > 1)) bad.push('动画进度越界（ringAnim=' + ra.join('/') + '）');
+      // 拨到 +100ms：第 1 张已起（>0）、第 2 张刚起步（>0 但小于第 1 张）、第 3 张还没开始（=0，delay 180ms）
+      const realNowE = Date.now;
+      Date.now = () => realNowE() + 100;
+      tap(1, 1);
+      const fMid = probe();
+      const rm = fMid && fMid.ringAnim;
+      if (!Array.isArray(rm) || !(rm[0] > rm[1] && rm[1] > 0 && rm[2] === 0)) {
+        bad.push('三张卡没有按 0/90/180ms 错峰（+100ms 应为 第1张>第2张>0、第3张=0，实得 ' + JSON.stringify(rm) + '）');
+      }
+      Date.now = () => realNowE() + 600;
+      tap(1, 1);
+      const fEnd = probe();
+      Date.now = realNowE;
+      if (!fEnd || !Array.isArray(fEnd.ringAnim) || !fEnd.ringAnim.every((v) => v === 1)) {
+        bad.push('+600ms 后候选卡动画没落定到 1（' + JSON.stringify(fEnd && fEnd.ringAnim) + '）');
+      }
+    }
+  }
   const hbs = ov();
   const ringHs = hbs.filter((h) => h.id === 'echoRing');
   if (ringHs.length !== 3) bad.push('候选环可点热区不是 3 块（' + ringHs.length + '）');

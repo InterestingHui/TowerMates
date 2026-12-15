@@ -617,3 +617,10 @@
 - 主活：收 22:0x 低待办「结算屏改落款后 #endCode 不重编」→ `writeEndCode(sum)`（快照副本 `lastEndSum` + encodeChallenge）单写口，showEnd/showDeath 同走，`applyMyName` 双条件（有快照 + 非「——」占位）重编；`code-test` 2179→2182（两刀变异红），行为探针 `tools/_endname-probe.html` 9 PASS；`regress` 全量 79 张 EXIT=0。
 - 加练 游戏性 焦点C＝时机未到（层卡免费报告怪血攻防 18 处/10 层，待拍板）；变体 3 收敛（核销 1 条，复核 2 条仍开）；打磨 1 发现 1 修。
 - 下轮：加练 美术；变体最久＝1 诊断（21:0x）/ 2 校准（22:0x）。
+
+## 12-16 00:0x 自动轮（**全力** · 单轮 ~19 分钟 · **仅小游戏 0.5.153** UPLOAD_OK + PREVIEW_OK · H5/APK 零改动）
+- 判定：PROGRESS 23:18（约 42 分）、`js/main.js` 23:06；tracked 未提交只有 `.workbuddy/*`（他会话，零交集）⇒ 全力；ahead 0；占用表无 `[执行中]`。
+- 主活（加练 美术 焦点C 动效与转场）：画布回响屏三张锁环卡错峰上浮进场（对齐 H5 `.echo-ring` ringIn 0.42s ease-out / 0·90·180ms / translateY 14px；scale 不跟）；`_echoIn={sig,at}`（sig=候选 id 串+可关态+kicker；离屏清 sig 重播）；热区与 `__TM_ECHO__` 几何仍最终落点，位移只在 `ctx.translate` 内；`_echoFrame.ringAnim` 探针。
+- 闸门：`code-test` 2172→**2188**（+16 钉）；`smoke-game` echoCheck 两档（+100ms `[0.4409,0,0]`、+600ms 全 1）；三刀变异验红 `cp` 复原；`regress --no-shot` EXIT=0；check ✓。
+- 变体 1 诊断（换视角）：新观察＝入场 0.42s 内整卡已可点（与 H5 `<button>` 一致）→ 记低待办待拍板（是否两端都锁 0.42s）；宏观两条（终局血无上限 / 今日一塔不进榜·余烬倒挂）仍待拍板，无新中/高。
+- 下轮：加练 **游戏性**；变体最久＝**2 校准**（22:0x）/ 3 收敛（23:0x）。

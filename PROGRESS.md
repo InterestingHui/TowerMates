@@ -427,6 +427,15 @@
 
 ## 一、待办清单
 
+### 12-16 00:0x 自动轮（全力 · 仅小游戏 0.5.153 · 加练 美术 焦点C）新增 1 条
+
+- [ ] **低 · 画布回响屏三张锁环卡在 0.42s 错峰入场期间整卡已可点（热区记最终落点，位移只作用于绘制）**（2026-12-16 00:0x 加练·美术 焦点C / 变体1诊断 · 低 · 界面/手感）
+  ｜复现：`node tools/wxgame-shot.js --stage=game --w=390 --h=844 --eval="__tm.openEcho(Engine.settleChapter(1))"` 后在 `ringAnim` 还没到 1 的那一刻点第一张卡（`_ovHitboxes` 里 `echoRing` 已存在），即触发 `__tm.chooseRing(r.ringId)`。
+  ｜根因：`wechat/wxgame/src/main-entry.js` `paintEchoSelf` 的 `_ovHitboxes.push({ id: ECHO_RING_ID, ringId, x, y: top, … })` 有意记最终落点（否则动画期热区每帧抖、`__TM_ECHO__`/冒烟读到的几何不稳定），进场只包在 `ctx.save(); ctx.globalAlpha=eRing; ctx.translate(0,(1-eRing)*DY); … ctx.restore()` 里。
+  ｜影响：卡片刚浮现的 0.2–0.4 秒内就能点选，点的是版式位置、不是眼睛看到的位移位置（最多偏 14px 垂直，卡高远大于 14px ⇒ 不会点错卡，只是「还没看清就选掉」的窗口）。**H5 侧 `.echo-ring` 是 `<button>`，同样第 0ms 就可点** ⇒ 现状两端一致。
+  ｜改法（需拍板）：①维持现状（对齐 H5）；②两端一起把「动画满 0.42s」作为可点门槛（画布在 `routeGenericOverlay` 的 `hb.ringId` 分支加 `kRing>=1` 守卫，H5 给 `.echo-ring` 加 `animationend`/超时解锁）——单改画布会和 H5 分叉，故本轮不改。
+
+
 ### 12-15 22:0x 自动轮（谨慎 · 只读审计 + 变体 2 校准）新增 1 条
 
 - [x] **低 · 结算屏改完落款后「把这一局发给朋友」仍发旧名／无名的码（`#endCode` 不在 `applyMyName` 重编范围内）**（2026-12-15 22:0x 加练·社交 只读审计 · 低 · 社交/错值）→ **23:0x 已收**：`writeEndCode(sum)` 单写口留快照 `lastEndSum`（副本），`showEnd`/`showDeath` 同走它，`applyMyName` 对有快照且非占位符的 `#endCode` 重编；`code-test` 2179→2182、行为探针 9 PASS、两端已发（APK 1.1.31 / 小游戏 0.5.152）
@@ -12713,3 +12722,17 @@ P0/P1：`ui-test` 三条假红是本轮唯一的阻断级，已修完才提交�
 - 自审八项：①回归 ✓（`regress` 全量 79 张 + 质量闸门 EXIT=0；`code-test 2182` / `check` / `engine 850` / `fuzz` 0 违规）②边界 ✓（未结算/占位符不重编；`lastEndSum` 为副本；`sum` 缺字段仍走 encodeChallenge 原口径；死亡/胜局两入口）③逻辑六问 ✓（无取反错；无漏 return；连点改落款幂等；无定时器/监听/await；不共享引用）④残留 ✓（`/tmp/main_23*.bak.js` 已清；probe-page 自带退出，复查无本轮 node/chrome 残留；hold 备份 `D:\lhui\_tm_apk_hold_backup\2307` 留待用户点头清）⑤代码质量 ✓（结算码写口单源；无第二份编码；无空 catch 新增）⑥上轮自动改动复核 ✓（22:2x 公主位图 / shim `insertAdjacentElement` 在 2182 与 smoke 仍绿）⑦文案与代码一致 ✓（version note 写「结算屏改完落款…当场重编」与实现一致）⑧引导四问 N/A（不改玩法、不新增角色/动词）。
 - 发布：`sync-publish` build **`b27d1e2e9a`** → APK **1.1.31**（vc34，15,742,308 B，`tar -xOf` 验包内 `main.js` 含 `writeEndCode/lastEndSum`；`apk-sync-check` ✓ 同源）→ 小游戏 **0.5.152**（自测 18/18、脚本冒烟 17 项 OK、UPLOAD_OK + PREVIEW_OK，`__APP__` 3,821,753 B）。
 - 下轮：加练 **美术**（四向 游戏性→美术）；变体最久＝**1 诊断**（21:0x）/ 2 校准（22:0x）；候选＝H5 重看簿未读变暗（低·需定方向+APK）/ 画布 320 卡关条 1 行截断（低）/ 淡出 alpha 无像素证据（低·量具）/ 首遇规则行短命（低）/ 余烬缺解释（低）/ 榜行「39层」带合计（低）/ 死 CSS 986（等 css）/ 待拍板清单同上。
+
+
+## 12-16 00:0x 自动轮（**全力** · 单轮 ~19 分钟 · **仅小游戏 0.5.153** UPLOAD_OK + PREVIEW_OK · H5/APK 零改动）
+- 判定：PROGRESS 23:18（约 42 分）、`js/main.js` 23:06（约 54 分）；tracked 未提交只有 `.workbuddy/*`（他会话，零交集）⇒ **全力**；开轮 ahead 0；占用表无 `[执行中]`。｜加练：美术 焦点C（四向 美术 顺延；最近美术 21:0x 焦点B）｜打磨：动效与转场 · 只磨回响屏｜薄弱层：画布自绘浮层的「进场」——内容对了、动一下没有（第三次同族：重看簿翻页 → 提示条/成就卡 → 回响屏卡）
+- 主活（加练 美术 焦点C 动效与转场）：**画布回响屏三张锁环卡错峰上浮进场**（对齐 H5 `.echo-ring` 的 `ringIn 0.42s ease-out backwards`、0/0.09/0.18s、`translateY(14px)`；`scale(.96)` 不跟，避免画布文字重排发糊）。
+  - `wechat/wxgame/src/main-entry.js`：`ECHO_RING_IN_MS=420 / ECHO_RING_STAG=90 / ECHO_RING_DY=14`；`_echoIn = { sig, at }`（sig＝候选 id 串 + 可关态 + kicker；同屏重绘沿用 `at`，换批/换屏才重置）；`paintEchoSelf` 卡循环 `kRing = (nowE - at - i*STAG)/IN` 夹 [0,1] → `eRing = 1-(1-k)^3`，`ctx.save(); globalAlpha=eRing; translate(0,(1-eRing)*DY); … ctx.restore()`；热区与 `__TM_ECHO__` 的 x/y/w/h **仍是最终落点**；`_echoFrame.ringAnim` 输出每张卡当帧值；`startFrameLoop` 离开 `echoOverlay` 清 `_echoIn.sig`（下次打开重播）。
+  - 证据（同一量具前后中段）：`wxgame-shot --stage=game` + eval `openEcho(settleChapter(1))`——390×844 `+100ms ringAnim=[0.4409,0,0]`（`.workbuddy/wxgame-echo-mid.png`）/`+700ms [1,1,1]`（`-end.png`）；320×568 `+100ms [0.4409,0,0] cards=3`（`@320.png`）。
+  - 闸门：`tools/code-test.js` 2172→**2188**（+16 钉：H5 设计源 0.42s/0.09s/0.18s/14px、画布三常量、sig 重算与离屏清 sig、`kRing/eRing/ringAnim.push(Number(eRing.toFixed(4)))`、save/alpha/translate 与卡尾 restore、热区落点与 `cardsN/ringAnim` 导出、`__TM_ECHO__` 探针）；`wechat/ci/smoke-game.js` `echoCheck` +28 行（`ringAnim` 恰 3 元素、首帧 `ra[0]<1` 且 `ra[0]≥ra[1]≥ra[2]`、值域 [0,1]；monkey-patch `Date.now` 拨 +100ms 重画 `rm[0]>rm[1] && rm[1]>0 && rm[2]===0`（0/90/180 错峰）；拨 +600ms 全为 1）。三刀变异各验红（去错峰 / 去 `globalAlpha=eRing` / 去离屏清 sig），`cp` 备份复原后 2188 ✓、两档冒烟 OK。
+- 发布：`node tools/wxgame-ship.js` EXIT=0——自测 18/18、`bundle.js` 795KB、冒烟 OK、**UPLOAD_OK + PREVIEW_OK**，版本 **0.5.153**（`__APP__` 3,822,085 B / `__FULL__` 12,369,970 B；预览码 `wechat/ci/preview-qr.png`）。H5/APK 零改动（未碰 `js/`、`css/`、`index.html`、`publish/`）⇒ 不重打 APK。
+- 回归：`code-test 2188` ✓ / `smoke-game` 390×844 与 320×568 各 18 项 OK / `regress --no-shot` **EXIT=0**（check / sim / 路线审计 / map-smoke / 必经 / engine 850 / battle-sim 13 / opendata 12 / fuzz 6×12000 违规 0 / wechat-check）/ `node tools/check.js` ✓。
+- **变体 1 诊断（换视角：首次接触玩家 + 竞品分析师；距 21:0x）**：①入口五件（开始/塔友榜/玩法/设置/标题）仍首屏一眼可点，`newplayer-check` 随 regress 全过（前 60 秒无死路）②微观：章末三选一屏三张卡 90ms 间隔几乎同时到位（不是一张张等），可读时间没被动画吃掉；**新观察**：动画期间整卡已可点（热区记最终落点，位移只在 translate）——与 H5 `<button>` 第 0ms 可点一致 ⇒ 不改，记低待办待拍板（是否两端都锁 0.42s）③既有微观低项（首遇规则行短命 / 320×480 日志零行 / 卡关条 1 行截断 / H5 未读变暗）未核销 ④宏观：终局血无上限（3474/172）、今日一塔不进榜、余烬倒挂、集中挡假选择＝既有待拍板；无新结构性问题（0 条新中/高）。
+- 打磨（维度：动效与转场 · 只磨本轮触及面回响屏）：发现 **1** / 修 **1** / 留 **1** —— ①修：画布回响屏整屏一帧硬切 → 三卡 0/90/180ms 错峰淡入 + 上浮 14px（`ringAnim` 两档实拍留证）；②留：入场期间可点（低·新待办；对齐 H5 现状，是否两端都锁需拍板）。
+- 自审八项：①回归 ✓（上）②边界 ✓（0 卡不进场 `ringAnim=[]`、`cards.length` 分支照旧；已拿过屏无卡不进场；同屏重绘沿用 `_echoIn.at`；离屏清 sig 再开必重播；`kRing` 夹 [0,1] + `toFixed(4)` 防浮点长尾）③逻辑六问 ✓（无取反错；`ctx.save/restore` 成对、卡尾 restore 在 push 热区前；无定时器/监听/await，只读 `Date.now()`；`_echoIn` 单对象无共享引用；同帧重绘同一 `nowE`）④残留 ✓（`/tmp/main-entry.bak` 已删；本轮起的 node/chrome 均由量具自带退出，复查无本轮残留）⑤代码质量 ✓（三常量单源、`eRing` 一处算；无第二份动画实现；无空 catch 新增）⑥上轮自动改动复核 ✓（23:0x `writeEndCode/lastEndSum` 在 2188 与冒烟 18 项仍绿）⑦文案与代码一致 ✓（version note「0/90/180ms，0.42s」== `ECHO_RING_IN_MS/STAG`；探针 `ringAnim` 与绘制同值）⑧引导四问 N/A（不改玩法、不新增角色/动词）。
+- 下轮：加练 **游戏性**（四向 美术→游戏性）；变体最久＝**2 校准**（22:0x）/ 3 收敛（23:0x）；候选＝入场期可点（低·新·需拍板）/ H5 重看簿未读变暗（低·需定方向+APK）/ 淡出 alpha 无像素证据（低·量具）/ 320×480 零行日志（低）/ 首遇规则行短命（低）/ 余烬缺解释（低）/ 榜行「39层」带合计（低）/ 死 CSS 986（等 css）/ 待拍板清单同上。
