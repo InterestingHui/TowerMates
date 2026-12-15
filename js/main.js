@@ -4118,12 +4118,13 @@
   // 提审前 Ads.available() 恒 false → 按钮不出现，玩家看到的流程一个字都没变。
   // 接 SDK 只改 ads.js；这里的领奖动作在 mock 模式下也可完整走通（回归可测）。
   function adOfferRevive() {
+    // 先摘旧按钮，再判要不要生成新的（2026-12-15：摘按钮原先写在 Ads.available() 之后，
+    // 玩家在设置里关掉模拟广告后，死亡页上那只旧按钮还留着——点了才报「没广告」）。
+    const stale = el.endOverlay.querySelector('#btnAdRevive');
+    if (stale) stale.remove();
     if (!window.Ads || !Ads.available()) return;
-    // 先把上一轮留下的按钮摘掉，再判要不要生成新的。
     // 顺序反过来的那次事故：复活后只关了面板、按钮还挂在 DOM 里，第二次死亡时
     // 「每局一次」提前 return，旧按钮却还在——玩家点它还能再复活一次（无限续命）。
-    const old = el.endOverlay.querySelector('#btnAdRevive');
-    if (old) old.remove();
     const s0 = Engine.state();
     if (!s0) return;
     // 每局一次，不是抠门：无限续命会让「死」不再是一条信息，后面的层也不必再算了。
@@ -4405,7 +4406,12 @@
   // force=true：从设置页刚打开演示模式，此时 Ads.demo() 已是 true，但这条带子还没挂。
   function mountAdDemo(force) {
     if (!window.Ads || typeof Ads.demo !== 'function') return;
-    if (!force && !Ads.demo()) return;
+    // 2026-12-15 用户「广告现在是模拟广告就行」：模拟广告默认就开，但**这条常驻开发条默认不挂**——
+    // 它连同「重置额度」按钮会挤占结算页可点元素预算（≤4），还会留一个 60×19 的小触控目标。
+    // 只有明确打开演示时才露（?adsdemo=1，或设置里手动点开的 '1'——默认开关不写盘）。
+    let explicitBar = /[?&]adsdemo=1(?:&|$)/.test(String(location.search));
+    try { if (localStorage.getItem('towermates_ads_demo_v1') === '1') explicitBar = true; } catch (e) {}
+    if (!force && !(Ads.demo() && explicitBar)) return;
     // 已挂过就不重复挂：设置页反复点开关会叠出好几条演示带
     if (document.querySelector('.ad-demo-bar')) return;
     document.body.classList.add('ad-demo');

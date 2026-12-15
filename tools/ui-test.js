@@ -352,7 +352,8 @@ const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'tm-ui-'));
     `至少两句不同的话（只有一句就成了标语，不是碎片）——实得「${(out.wardSnaps || []).filter(Boolean).slice(-1)[0] || ''}」`);
   ok(out.wardClosed === true, '跳过之后对白真的收起（别把玩家按在这一屏）');
   // 激励视频（IAA 红线）：默认关闭是硬要求——线上不允许出现任何广告按钮
-  ok(out.adDefaultOff === true, '激励视频接口默认恒不可用（提审前不接 SDK）');
+  ok(out.adDefaultOff === true, '未接真广告位时默认走模拟广告（2026-12-15 用户：广告现在是模拟广告就行）');
+  ok(out.adOffAfterToggle === true, '设置里明确关掉模拟广告后不可用（关了才藏）');
   // 槽位表＝设计本身：卡点全在玩家自己打开的面板里（死亡页/结算/商店/祭坛），
   // 一条插屏、一个横幅都不许有。这条断言随 2026-11-30 的广告体系一起扩到四格，
   // 12-12 20:0x「第五格 aid（打不过时借一层力/赊一笔）」进了实现（commit 46e0cc0）

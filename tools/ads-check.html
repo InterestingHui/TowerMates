@@ -46,37 +46,44 @@ function clickEl(el) { el.dispatchEvent(new MouseEvent('click', { bubbles: true,
     await waitFor(() => w.__tm && w.Engine && w.Engine.state());
     await wait(500);
     rec('A1 Ads 门面已加载', !!w.Ads, w.Ads ? 'slots=' + w.Ads.slots().join(',') : '缺失');
-    rec('A2 默认不可用', w.Ads && w.Ads.available() === false, 'available()=' + (w.Ads && w.Ads.available()));
-    // A4：四个卡点齐全且每个都写了「换什么 / 每天几次」——按钮文案全靠这张表，
-    // 少一个 note 就会出现「看视频」后面的小字是 undefined。
+    // 2026-12-15 用户「广告现在是模拟广告就行」：没配真广告位时**默认就是模拟/演示模式**（不再等设置页点开）
+    rec('A2 默认即模拟广告（没接真广告位时）', w.Ads && w.Ads.available() === true
+      && w.Ads.provider() === 'mock' && w.Ads.demo() === true,
+      'available=' + (w.Ads && w.Ads.available()) + ' provider=' + (w.Ads && w.Ads.provider()) + ' demo=' + (w.Ads && w.Ads.demo()));
     {
-      const need = ['revive', 'ember', 'supply', 'reroll'];
+      const need = ['revive', 'ember', 'supply', 'reroll', 'aid', 'firstaid'];
       const bad = need.filter((k) => !w.Ads || !w.Ads.SLOTS[k]
         || !(w.Ads.SLOTS[k].daily > 0) || !w.Ads.SLOTS[k].note || !w.Ads.SLOTS[k].label);
-      rec('A4 四个卡点配置齐全', bad.length === 0, bad.join(',') || '4/4');
-      rec('A5 未接 SDK 时每格都拿不到奖', need.every((k) => w.Ads.left(k) === 0 && !w.Ads.ready(k)), '');
+      rec('A4 六个卡点配置齐全', bad.length === 0, bad.join(',') || '6/6');
+      rec('A5 模拟下每格都有额度', need.every((k) => w.Ads.left(k) > 0 && w.Ads.ready(k)), '');
     }
-
     {
       const s = w.Engine.state();
       s.over = true; s.hp = 0; s.floor = 4; s.flags.killCount = 12;
       w.__tm.showDeath({ name: '测试怪' }, 99);
       await wait(300);
       const btn = d.querySelector('#btnAdRevive');
-      rec('A3 默认死亡页无广告按钮', !btn, btn ? '出现了！' : '干净');
+      rec('A3 默认死亡页有复活按钮（模拟广告）', !!btn, btn ? '在' : '缺');
       d.getElementById('endOverlay').classList.remove('show', 'death-mode');
       s.over = false; s.hp = s.maxHp || 1000;
-      // A6：没接 SDK 时，打不过也不该长出「借一把力」——线上摆一个点不动的按钮比没有更伤。
       {
         const st = w.Engine.state();
         st.atk = 16; st.def = 6; st.floor = 2; st.flags.hasBlock = true;
         w.__tm.showStuck({ name: '墨妖', def: 16 }, { reason: '攻击力不足，无法破防', damage: null }, w.Engine.state());
         await wait(200);
         const cta = d.getElementById('sbAdBtn');
-        rec('A6 未接 SDK 时借力入口不出现', !cta || cta.hidden === true, cta && !cta.hidden ? '出现了！' : '干净');
+        rec('A6 默认打不过时有借力入口（模拟广告）', !!cta && !cta.hidden, '');
         d.getElementById('stuckBar').hidden = true;
         w.__tm.clearStuck();
       }
+    }
+    // A7：设置里明确关掉 → 不可用；再开 → 恢复（三态持久化）
+    {
+      // setDemo 返回的是「执行后的 demoMode」（关掉=返回 false），不是成功布尔
+      const offOk = w.Ads.setDemo(false) === false && w.Ads.available() === false && w.Ads.demo() === false;
+      const onOk = w.Ads.setDemo(true) === true && w.Ads.available() === true && w.Ads.demo() === true;
+      rec('A7 明确关掉后不可用、再开恢复', offOk && onOk, '');
+      w.Ads.setDemo(true);
     }
 
     // ---------- B. ?ads=1：死亡 → 复活 ----------
@@ -402,47 +409,41 @@ function clickEl(el) { el.dispatchEvent(new MouseEvent('click', { bubbles: true,
       }
     }
 
-    // ---------- M. 设置页「广告位演示」：没有真广告时唯一能看见卡点的地方 ----------
-    // 背景（2026-12-13 用户报障「APK 里看不到广告位在哪」）：五个卡点的按钮在没接 SDK 时
-    // 一个都不出现，而 APK 没有地址栏、小游戏也没有 ⇒ `?adsdemo=1` 这条路在交付包里走不通。
-    // 这一行就是替代入口。它必须满足两条：没真广告时在、点了能开、关了能收干净。
+    // ---------- M. 设置页「广告位演示」：默认就是模拟（2026-12-15）；关掉/再开都要干净 ----------
     {
       f.style.width = '430px'; f.style.height = '640px';
-      await load('/index.html?dev=1&p=m#demo=0,2,5');   // 注意：**不带 ads=1**，走的就是没接 SDK 的正常人路径
+      try { w.localStorage.removeItem('towermates_ads_demo_v1'); } catch (e) {}
+      await load('/index.html?dev=1&p=m#demo=0,2,5');
       w = f.contentWindow; d = f.contentDocument;
       await waitFor(() => w.__tm && w.Engine && w.Engine.state());
-      await wait(400);
-      rec('M1 没接 SDK 时实体卡点确实不存在', w.Ads.available() === false && w.Ads.realAvailable() === false,
-        'available=' + w.Ads.available());
+      await wait(500);
+      rec('M1 没接 SDK 时默认就是模拟广告', w.Ads.available() === true && w.Ads.demoOn() === true && w.Ads.realAvailable() === false,
+        'available=' + w.Ads.available() + ' demoOn=' + w.Ads.demoOn());
+      // 2026-12-15：默认模拟**不挂**常驻演示条（它带「重置额度」按钮，会撑爆结算页 ≤4 的可点预算）
+      rec('M4 默认模拟不挂常驻演示条', !d.querySelector('.ad-demo-bar'), '');
       w.__tm.openCfg && w.__tm.openCfg();
       await wait(300);
       const row = d.getElementById('cfgAdsDemo');
-      rec('M2 设置页出现「广告位演示」这一行', !!row && !row.hidden, row ? row.textContent.trim() : '没有');
+      rec('M2 设置页有「广告位演示」一行且读数默认「演示中」', !!row && !row.hidden
+        && /演示中/.test(d.getElementById('cfgAdsDemoVal').textContent), row ? row.textContent.trim() : '没有');
       if (row) {
         clickEl(row);
         await wait(300);
-        rec('M3 点开后进入演示模式', w.Ads.demoOn() === true, 'demoOn=' + w.Ads.demoOn());
-        rec('M4 演示条挂上了', !!d.querySelector('.ad-demo-bar'), '');
-        rec('M5 行上的读数变成「演示中」', /演示中/.test(d.getElementById('cfgAdsDemoVal').textContent),
-          d.getElementById('cfgAdsDemoVal').textContent);
-        // 真正的目的：卡点能看见了。拿死亡页那颗最直观的验。
+        rec('M3 关掉后退出演示模式且不可用', w.Ads.demoOn() === false && w.Ads.available() === false, 'demoOn=' + w.Ads.demoOn());
+        rec('M8 演示条已收', !d.querySelector('.ad-demo-bar'), '');
+        rec('M9 关掉后卡点藏回去', w.Ads.available() === false, 'available=' + w.Ads.available());
+        clickEl(row);
+        await wait(300);
+        rec('M5 再点开恢复演示模式', w.Ads.demoOn() === true && /演示中/.test(d.getElementById('cfgAdsDemoVal').textContent), '');
+        rec('M5b 手动打开演示时挂出演示条（可重置额度）', !!d.querySelector('.ad-demo-bar'), '');
         d.getElementById('cfgOverlay').classList.remove('show');
         const st = w.Engine.state();
         st.over = true; st.hp = 0; st.floor = 4; st.flags.killCount = 12;
         w.__tm.showDeath({ name: '测试怪' }, 99);
         await wait(300);
-        rec('M6 演示打开后死亡页长出复活按钮', !!d.querySelector('#btnAdRevive'), '');
+        rec('M6 模拟下死亡页有复活按钮', !!d.querySelector('#btnAdRevive'), '');
         d.getElementById('endOverlay').classList.remove('show', 'death-mode');
         st.over = false; st.hp = st.maxHp || 1000;
-        // 再关一次：按钮、条子、标记都得收干净（不然玩家关了开关还看得到「演示广告」）
-        w.__tm.openCfg && w.__tm.openCfg();
-        await wait(250);
-        clickEl(d.getElementById('cfgAdsDemo'));
-        await wait(300);
-        rec('M7 关掉后退出演示模式', w.Ads.demoOn() === false, 'demoOn=' + w.Ads.demoOn());
-        rec('M8 演示条已收', !d.querySelector('.ad-demo-bar'), '');
-        rec('M9 关掉后卡点又藏回去了', w.Ads.available() === false, 'available=' + w.Ads.available());
-        d.getElementById('cfgOverlay').classList.remove('show');
       }
       // 契约：有真广告时必须拒绝开演示（源码判据；浏览器里造不出真 wx，只能钉住那一行）
       let adsSrc2 = '';

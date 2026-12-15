@@ -2211,13 +2211,16 @@ async function run() {
         // 渲染异常探针：整轮 UI 自检跑下来一次都不许有
         out.renderErrors = (w.__tmRenderErrors || []).length;
         out.renderErrorSample = (w.__tmRenderErrors || []).slice(0, 2);
-        // 激励视频接口位（IAA 红线）：默认恒不可用 → 死亡页不出现广告按钮；
-        // 接口契约在两种状态下都要稳（不可用时立刻回调 false，绝不挂起）
-        out.adDefaultOff = !!(w.Ads && w.Ads.available() === false);
+        // 2026-12-15 用户「广告现在是模拟广告就行」：没接真广告位时**默认就是模拟广告**；
+        // 玩家在设置里明确关掉才不可用，且不可用时 show 立刻回调 false（绝不挂起调用方）。
+        out.adDefaultOff = !!(w.Ads && w.Ads.available() === true && w.Ads.provider() === 'mock' && w.Ads.demo() === true);
         out.adSlots = w.Ads ? w.Ads.slots() : [];
         var adCb = [];
+        w.Ads.setDemo(false);
+        out.adOffAfterToggle = (w.Ads.available() === false);
         w.Ads.show('revive', function (ok) { adCb.push(ok); });
         out.adImmediateFalse = adCb.length === 1 && adCb[0] === false;
+        w.Ads.setDemo(true);
         var badSlot = null;
         w.Ads.show('nope', function (ok) { badSlot = ok; });
         out.adBadSlot = badSlot === false;
@@ -2246,8 +2249,14 @@ async function run() {
         out.deathEmberDetail = !!edD && edD.textContent.indexOf('击杀 40 只') >= 0
           && edD.textContent.indexOf('合计') >= 0 && edD.textContent.indexOf('本局余烬') >= 0;
         out.deathEmberNum = ((d.querySelector('#endScore .es-num') || {}).textContent || '').replace(/\s+/g, '');
+        // 2026-12-15 用户「广告现在是模拟广告就行」：默认就是模拟模式，死亡页**有**按钮；
+        // 只有在设置里明确关掉模拟（setDemo(false)）时才该没有——本段用「关掉」验无按钮。
+        w.Ads.setDemo(false);
+        w.__tm.resetDeath();
+        w.__tm.showDeath({ name: '墨妖' }, 500);
         out.adNoBtn = !d.getElementById('btnAdRevive');
-        // 桩模式：按钮显形 → 点击 → 视频回调 → 原地复活（over 复位、血回到四成）
+        // 再打开模拟：按钮显形 → 点击 → 假视频（2 秒倒计时）→ 原地复活（over 复位、血回到四成）
+        w.Ads.setDemo(true);
         w.Ads.debug();
         w.__tm.resetDeath();
         w.__tm.showDeath({ name: '墨妖' }, 500);
@@ -2260,7 +2269,7 @@ async function run() {
           out.adRevivedHp = Math.round(s9.hp);
           out.adReviveFlag = s9.flags.adRevived === 1;
           document.getElementById('out').textContent = JSON.stringify(out);
-        }, 400);
+        }, 2800);
         document.getElementById('out').textContent = JSON.stringify(out);
       }, 1000);
     }, 1400);

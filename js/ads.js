@@ -178,10 +178,16 @@
   // 这一行就是那条路的替代：**只在没有真广告时出现**，接上 adUnitId 之后自己消失
   // （真广告在跑的时候不该再留一个「看假视频领奖」的后门）。
   // 与 ?adsdemo=1 同一套实现（mock + demoMode），只是入口从 URL 挪到设置页。
+  // 2026-12-15 用户：「广告现在是模拟广告就行」⇒ 没接真广告位时**默认就是模拟/演示模式**（不用再去设置里点开）。
+  // 三态：'1'＝明确开 / '0'＝明确关 / 没存过＝默认（没真广告就开）。接上真广告位后 provider !== 'none'，整段让路。
   const DKEY = 'towermates_ads_demo_v1';
-  function demoFlag() {
-    try { return !!(w && w.localStorage.getItem(DKEY) === '1'); } catch (e) { return false; }
+  function demoStored() {
+    try {
+      const v = w && w.localStorage.getItem(DKEY);
+      return v === '1' ? true : v === '0' ? false : null;
+    } catch (e) { return null; }
   }
+  function demoFlag() { return demoStored() === true; }
   function applyDemo(on) {
     demoMode = !!on;
     mock = !!on;
@@ -210,7 +216,7 @@
     setDemo(on) {
       if (on && provider !== 'none') return false;
       applyDemo(!!on);
-      try { if (on) w.localStorage.setItem(DKEY, '1'); else w.localStorage.removeItem(DKEY); } catch (e) {}
+      try { w.localStorage.setItem(DKEY, on ? '1' : '0'); } catch (e) {}
       return demoMode;
     },
     left(slot) {
@@ -265,8 +271,9 @@
   } catch (e) {}
   // ?ads=1 桩：只在本地预览（js/devgate.js）生效，上线域名上参数无效——
   // 否则任何人都能免费复活 / 余烬翻倍。广告自检与截图都从本地 serve 跑，能力不受影响。
+  let fastStub = false;
   try {
-    if (w && w.DevGate ? w.DevGate.allow('ads') : false) mock = true;
+    if (w && w.DevGate ? w.DevGate.allow('ads') : false) { mock = true; fastStub = true; }
   } catch (e) {}
 
   // ?adsdemo=1：验收口，**线上也生效**（用户要在真实链接上确认按钮位置与领奖链路）。
@@ -279,9 +286,12 @@
     }
   } catch (e) {}
 
-  // 设置页那颗「广告位演示」的持久态：只有**没配真广告**时才认它。
-  // 顺序必须在 configure(TM_AD_UNITS) 之后——那时 provider 才知道是不是 'wx'。
-  try { if (demoFlag() && provider === 'none') applyDemo(true); } catch (e) {}
+  // 默认走模拟广告（2026-12-15 用户）：没配真广告位（provider==='none'）、不是 ?ads=1 快速桩、
+  // 也没被玩家明确关掉（存 '0'）⇒ 直接进演示模式（挂「演示广告」带子、假播放器 2 秒倒计时、领奖走真代码）。
+  // 玩家在设置里点一下「广告位演示」就关（存 '0'），再点一下开。
+  try {
+    if (provider === 'none' && !fastStub && demoStored() !== false) applyDemo(true);
+  } catch (e) {}
 
   if (typeof module === 'object' && module.exports) module.exports = api;
 })();
