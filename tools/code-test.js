@@ -7000,6 +7000,36 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
     'smoke 新增 boardRowsCheck：脚注与名字拆开 / 截断必带… / 结局与余裕分家，且进了总判定');
 }
 
+// ── 画布榜窄屏列宽照 H5 断点（2026-12-15 14:0x · 加练 社交）──
+// H5 css ≤340 藏「步」列（`.bd-steps{display:none}`，列序 18 1fr 58 24 48）、≤380 收窄结局/层列；
+// 画布端此前不分断点写死六列 ⇒ 320 档名字列只剩 58px，「第八位勇者·川」被截成「第八位勇…」，
+// 区分三位影子勇者的字（川/岩/鸦）读不到。判据：断点值从 css 现读并钉住画布与它同值。
+{
+  const e = stripComments(readSrc('wechat/wxgame/src/main-entry.js'));
+  const css = cssSrc;
+  const pb = (e.match(/function paintBoardScreen\(ctx, w, h\)[\s\S]*?\n\}/) || [''])[0];
+  const m340 = (css.match(/@media \(max-width: 340px\) \{(?:(?!@media)[\s\S])*?\.board-panel \{ --bd-cols: ([^;]+);/) || [])[1] || '';
+  const m380 = (css.match(/@media \(max-width: 380px\) \{(?:(?!@media)[\s\S])*?\.board-panel \{ --bd-cols: ([^;]+);/) || [])[1] || '';
+  const hide340 = /@media \(max-width: 340px\) \{(?:(?!@media)[\s\S])*?\.bd-steps \{ display: none; \}/.test(css);
+  ok(hide340 && m340.trim().split(/\s+/).length === 5 && m380.trim().split(/\s+/).length === 6,
+    'H5 断点仍在（≤340 藏「步」五列 / ≤380 六列收窄：' + m380.trim() + ' / ' + m340.trim() + '）');
+  ok(/const narrow = w <= 340, mid = w <= 380;/.test(pb) && /const showSteps = !narrow;/.test(pb)
+    && /const endW = mid \? 58 : 70/.test(pb),
+    '画布榜断点与 H5 同值（≤340 藏步 / ≤380 结局列 58），不再写死六列');
+  ok(/if \(i === 5\) return innerR - timeW;/.test(pb)
+    && /\(showSteps \? stepsW \+ colGap : 0\)/.test(pb)
+    && /return colX\(3\) - colGap - endW;/.test(pb),
+    '列位从右往左现算（藏「步」时不让空槽，结局/层紧贴用时）');
+  ok(/\['位', '勇者', '结局', '层', '步', '用时'\]\.forEach\(\(t, i\) => \{[\s\S]{0,90}if \(i === 4 && !showSteps\) return;/.test(pb),
+    '表头与数据行同一判据藏「步」（不出现表头有字、格子空的错位）');
+  ok(/stepsShown/.test(pb) && /_boardRows\.push\(\{[\s\S]{0,300}stepsShown/.test(pb),
+    '探针记 stepsShown（冒烟据此判 320 档「步」没画 / 宽屏照画）');
+  const sm = stripComments(readSrc('wechat/ci/smoke-game.js'));
+  ok(/r\.stepsShown/.test(sm) && /sw <= 340/.test(sm) && /320 档/.test(sm)
+    && /sw <= 340 && longRow\.nameShown !== longRow\.name/.test(sm),
+    'smoke boardRowsCheck 按 320/宽屏两支断言（步列藏 + 10 字名/勇者名读全）');
+}
+
 // ── 死亡页的「血线」（2026-12-02 12:2x，结 07:01 变体 1 诊断留的缺口）──
 // 死因只说最后一击，玩家据此只会去堆攻；「血从第 N 层起就不够」才指向这一层之前的走法。
 // 三处缺一不可：引擎记账（f 用进度号、同层留最薄）、View 造句（不许自己换刻度）、main 接上。

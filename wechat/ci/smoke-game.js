@@ -372,7 +372,9 @@ function boardRowsCheck() {
   const wNow = globalThis.window.Challenge.WORLD;
   const mk = (name, floor, extra) => Object.assign({ name, floor, level: 18, steps: 500, time: 400, ending: 'plain', fs: 46, w: wNow }, extra || {});
   const KEYS = ['tm_towermates_board', 'tm_towermates_rivals', 'tm_towermates_lastrun', 'tm_towermates_prevrun'];
-  // 长名字 10 字（量具字宽 8px ⇒ 80px：390 名字列 128 放得下、320 的 58 放不下）+ 余裕档 S
+  // 长名字 10 字（榜上名字上限，View.plainName 截 10；量具字宽 8px ⇒ 80px）：
+  // 旧 320 名字列 58px 放不下（截成 5 字+…）、≤340 藏「步」后 113px 放得下；390 名字列 128 也放得下。
+  // + 余裕档 S
   SHIELD.__mem.set('tm_towermates_rivals', JSON.stringify([mk('甲乙丙丁戊己庚辛壬癸', 25, { margin: 'S' })]));
   SHIELD.__mem.set('tm_towermates_lastrun', JSON.stringify(mk('你', 15)));
   SHIELD.__texts.length = 0;
@@ -390,16 +392,30 @@ function boardRowsCheck() {
     const sw = Number(process.env.TM_SMOKE_W) || 390;
     const longRow = brows.find((r) => r.name.length >= 10);
     if (!longRow) bad.push('长名字那一行没画出来（夹具没上屏）');
-    else if (longRow.nameShown !== longRow.name) {
-      if (!/…$/.test(longRow.nameShown)) bad.push('名字被截断却没带「…」（' + longRow.name + ' → ' + longRow.nameShown + '）');
-    } else if (sw < 360) {
-      bad.push('320 档长名字没被截断（名字列宽没生效？）：' + longRow.nameShown);
+    else {
+      if (longRow.nameShown !== longRow.name && !/…$/.test(longRow.nameShown)) {
+        bad.push('名字被截断却没带「…」（' + longRow.name + ' → ' + longRow.nameShown + '）');
+      }
+      // ≤340 藏「步」列后名字列 58→113px：榜上名字上限 10 字在这里读得全（旧版 58px 截成 5 字+…）
+      if (sw <= 340 && longRow.nameShown !== longRow.name) {
+        bad.push('320 档 10 字名仍被截（名字列没吃回「步」列宽？）：' + longRow.nameShown);
+      }
     }
     const mRow = brows.find((r) => r.margin === 'S');
     if (!mRow) bad.push('带余裕档的那一行没画出来');
     else {
       if (!mRow.endShown) bad.push('结局名没画（只剩余裕徽记）');
       if (/S/.test(mRow.endShown)) bad.push('结局列把余裕档拼进结局名了（' + mRow.endShown + '）');
+    }
+    // 断点（2026-12-15 14:0x）：H5 ≤340 藏「步」列（`.bd-steps{display:none}`），名字列吃回
+    // 那 40px ⇒ 320 档「第八位勇者·川」读得全（旧版截成「第八位勇…」，川/岩/鸦全丢）。
+    if (sw <= 340) {
+      if (brows.some((r) => r.stepsShown)) bad.push('320 档「步」列还画着（H5 ≤340 已藏，名字列吃不到宽度）');
+      brows.filter((r) => /勇者/.test(r.name)).forEach((r) => {
+        if (r.nameShown !== r.name) bad.push('320 档勇者名读不全：' + r.name + ' → ' + r.nameShown);
+      });
+    } else if (!brows.some((r) => r.steps && r.stepsShown === r.steps)) {
+      bad.push('宽屏「步」列没照常画：' + brows.map((r) => r.stepsShown).join('|'));
     }
     brows.forEach((r) => {
       if (r.nameShown !== r.name && !/…$/.test(r.nameShown)) bad.push('名字截断必带「…」（' + r.name + '）');

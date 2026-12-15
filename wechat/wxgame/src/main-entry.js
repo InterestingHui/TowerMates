@@ -2042,15 +2042,21 @@ function paintBoardScreen(ctx, w, h) {
   // 六列列宽（2026-12-15 12:0x）：照 H5 的 `20px 1fr 68px 30px 44px 54px`——名字列吃剩余宽度。
   // 旧版把除名/位外的列按右缘写死（结局列 56、层列 54…），名字列在 390 只剩 104px、320 只剩 40px
   // （比 H5 的 132/79 窄得多），拆出脚注第二行后连「剑断在第 31 层」都放不下。
+  // 断点照 H5 css 那两档 @media（2026-12-15 14:0x 加练 社交）：≤380 结局列 70→58；
+  // ≤340 **整列藏「步」**（H5 `.bd-steps{display:none}`）——旧版不分断点写死六列，320 名字列
+  // 只剩 58px，「第八位勇者·川」被截成「第八位勇…」，区分三位影子勇者的那个字（川/岩/鸦）
+  // 读不到。藏掉「步」后名字列 58→113px（实测 7 字约 77px），三个名字全读得出。
+  const narrow = w <= 340, mid = w <= 380;
+  const showSteps = !narrow;
   const innerL = bx + 14, innerR = bx + bw - 14;
-  const endW = 70, floorW = 26, stepsW = 40, timeW = 48, colGap = 3;
+  const endW = mid ? 58 : 70, floorW = 26, stepsW = 40, timeW = 48, colGap = 3;
   const colX = (i) => {
     if (i === 0) return innerL;
     if (i === 1) return innerL + 18;
-    if (i === 2) return innerR - timeW - colGap - stepsW - colGap - floorW - colGap - endW;
-    if (i === 3) return innerR - timeW - colGap - stepsW - colGap - floorW;
+    if (i === 5) return innerR - timeW;
     if (i === 4) return innerR - timeW - colGap - stepsW;
-    return innerR - timeW;
+    if (i === 3) return innerR - timeW - colGap - (showSteps ? stepsW + colGap : 0) - floorW;
+    return colX(3) - colGap - endW;
   };
   const nameMax = Math.max(40, colX(2) - colX(1) - colGap);
   // 和自己比 + 距第 N 名差 X 层（2026-12-15 03:0x）：先折行再把高度留给行数预算
@@ -2087,7 +2093,10 @@ function paintBoardScreen(ctx, w, h) {
   if (rows.length) {
     ctx.font = '10.5px sans-serif';
     ctx.fillStyle = '#6b7180';
-    ['位', '勇者', '结局', '层', '步', '用时'].forEach((t, i) => ctx.fillText(t, colX(i), y));
+    ['位', '勇者', '结局', '层', '步', '用时'].forEach((t, i) => {
+      if (i === 4 && !showSteps) return;
+      ctx.fillText(t, colX(i), y);
+    });
     y += 8;
     ctx.fillStyle = 'rgba(255,255,255,0.07)';
     ctx.fillRect(bx + 14, y, bw - 28, 1);
@@ -2161,7 +2170,8 @@ function paintBoardScreen(ctx, w, h) {
     ctx.fillStyle = '#cfd6e2';
     ctx.fillText(fitEllipsis(r.floor, floorW, meas), colX(3), y);
     ctx.fillStyle = '#8b93a5';
-    ctx.fillText(fitEllipsis(r.steps, stepsW, meas), colX(4), y);
+    const stepsShown = showSteps ? fitEllipsis(r.steps, stepsW, meas) : '';
+    if (stepsShown) ctx.fillText(stepsShown, colX(4), y);
     ctx.fillText(fitEllipsis(r.time, timeW, meas), colX(5), y);
     // 第二行：脚注（「剑断在第 31 层」/「停在第 28 层」）+ 世界戳（旧版）。H5 把脚注放在名字列下方小字；
     // 画布名字列窄（320 档 58px），让它借到「层」列前，一行读得全（旧版被拍进名字列后砍成「剑断在」）。
@@ -2181,7 +2191,7 @@ function paintBoardScreen(ctx, w, h) {
     }
     _boardRows.push({
       rank: r.rank, name: r.name, nameShown, vow: r.vow, note: r.note, noteShown, world: r.world,
-      end: r.end, endShown, margin: r.margin, y: rowTop, h: rh - 2,
+      end: r.end, endShown, margin: r.margin, steps: r.steps, stepsShown, narrow, y: rowTop, h: rh - 2,
     });
     // 整行可点念「这一行怎么读」（data-tip）：同 H5 tapTip，可点的单位是整行不是格子
     if (r.tip) _ovHitboxes.push({ id: 'boardRow' + ri, tip: r.tip, x: bx + 10, y: rowTop, w: bw - 20, h: rh - 2 });
