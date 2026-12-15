@@ -664,3 +664,11 @@
 - 新记中待办：**微信画布无战备罗盘开关**（main-entry `autoPrep` 零命中；买 16 金零可见变化、关不掉；照 pipItems/paintPips 路子另轮做）。
 - 回归：全量 regress 第 1 次仅广告卡点 91/92 偶发（单跑 ads-check ALLPASS 92/92），第 2 次全量 EXIT=0；进程零残留。
 - 下轮：加练 **美术 焦点B**（最近美术 02:0x 焦点A）；变体最久＝**1 诊断**（00:0x）/ 3 收敛（12-15 14:0x）；候选＝画布战备罗盘开关（中·新）/ 攻防重立·社交两刻度·慈悲底数（待拍板）/ 榜行 39 层合计（低）/ 淡出 alpha 无像素证据（低·量具）/ 320×480 零行日志（低）/ 首遇规则行短命（低）/ 死 CSS 986（等 css）。
+
+## 12-16 06:0x 自动轮（**全力** · 单轮 ~32 分钟 · **仅小游戏 0.5.160** UPLOAD_OK + PREVIEW_OK · H5/APK 零改动 · commit `6513818b` 已推 ahead 0）
+- 判定：PROGRESS 04:21（~100 分）、js 04:20；tracked 未提交只有 .workbuddy/* ⇒ 全力；ahead 0。
+- 主活（加练 美术 焦点B）：**首遇规则行被烘焙矩形裁掉第二行**（wxgame-shot 390/320 实拍证实：390 只到「每一点防御的收益」、320 断在「每一点」）→ `battleNamePlan(ctx,b)` 重排：名字行 10.5px + `.bs-why` 规则 `wrapText` 折行 9px `#ffd27d`；面板下沿 `BS_PANEL_BOTTOM=535×ky`；盾账/提示整档让位 `shift`、让不下先收 `dropHint`（bsHint）再压行高；无 why 返回 null。`paintBakedGeneric` 的 bsName 分支自绘、后续块 `ry=r.y+dy` 三处同用。
+- 同族顺修：`paintBakedGeneric` 画 textIds 没跳过 `el.hidden` ⇒ 上一场盾账残字画进下一场；加 `if (elR && elR.hidden) continue;`。
+- 闸门：`smoke-game` 第⑳段 `bsNameLayoutCheck`（探针 `__TM_BS_PLAN__` 读 `bakeOf('battleScene')`，rects 在 screen-bake 不在 screens.js——踩过 `SCREENS.battleScene` 是 DOM 描述表）两档 OK；`code-test` 2221→**2236**（+15 钉）；`check` ✓；ship 18/18 + 18 段 + 首次 TLS 断重试成功 0.5.160；H5 零改动不重打 APK。
+- 坑：①`battleNamePlan` 插在 paintShopBaked 与 paintBakedGeneric 之间会把 `shopSeg` 拉长，货架钉误红（`innerHTML || ''`）⇒ 移到 paintBakedGeneric 之后；②code-test 里匹配源正则文本要按字面（`class="bs-why"`），别写 `<em[^>]*`（源里 `>` 在字符组内）。
+- 下轮：加练 游戏性；变体最久＝1 诊断（12-16 00:0x）/ 3 收敛（12-15 14:0x）；候选＝画布无战备罗盘开关（中）/ 攻防重立·社交两刻度·慈悲底数（待拍板）/ 其余低待办见 PROGRESS 日志末尾。
