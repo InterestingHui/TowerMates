@@ -5837,6 +5837,32 @@ ok(storySrcTop.indexOf('又松了一寸') < 0, '松的刻度一条线（半寸 �
     ok(badM.length === 0, `数据的怪战中台词不再说「三道锁」（命中：${badM.join('、') || '无'}）`);
     ok(!!(mon['9'] && (mon['9'].midLines || []).some((ln) => /三座门都推开了/.test(ln.text || ''))),
       '钟齿那句改成三座门（矮塔的守门兽自己只说门）');
+
+    // ---------- 主塔四锁战中一句的横幅标题：阶段代号，不报锁号（2026-12-15 15:0x 加练·叙事）----------
+    // 「第 N 道锁」在全作是**锁号**（主塔四道锁在 31/36/41/45 层：第一道锁＝名册、第二道锁＝守炉的王座、
+    // 第三道锁＝钟妖那层、第四道锁＝碑魔），四只主塔锁（名册 / 炉心 / 时辰 / 无名）的 midLines 标题却是
+    // **阶段代号**：「第二{本活计的东西} · 一两字」——墨妖用「页」（名册）、钟妖用「声」（钟）、碑魔用「刀」
+    // （刻刀）、守炉的用「炉」（他守的那口炉）。魔王 2026-12-15 07:0x 记的那条：原写
+    // 「第二道锁 · 裂 / 第三道锁 · 塔心」——同一场仗的四句拿锁号当阶段用（从第二句跳到第三句），
+    // 与 07:0x「三道锁 / 六道锁」同族：一个词只许一个意思（战时台词不报锁号）。
+    const mainLocks = ['N', 'Z', 'Y', 'U'];
+    const lockWord = {};
+    const badShape = [];
+    mainLocks.forEach((ch) => {
+      const lines = (mon[ch] && mon[ch].midLines) || [];
+      const words = new Set();
+      lines.forEach((ln) => {
+        const m = /^第([二三])(\S)\s*·\s*\S/.exec(ln.title || '');
+        if (!m) badShape.push(ch + ':' + (ln.title || ''));
+        else { words.add(m[2]); lockWord[ch] = m[2]; }
+      });
+      if (words.size > 1) badShape.push(ch + ':量词不统一(' + [...words].join('/') + ')');
+    });
+    ok(badShape.length === 0, `主塔四锁的 midLines 标题都是「第二/第三{同一字} · 字」形（违规：${badShape.join('、') || '无'}）`);
+    const lw = mainLocks.map((ch) => lockWord[ch] || '?');
+    ok(lw.every((x) => x !== '?' && !/[道锁座]/.test(x)),
+      `战中标题的量词不报锁号/塔号（道·锁·座 不用；现为 ${mainLocks.map((ch, i) => ch + '＝' + lw[i]).join(' ')}）`);
+    ok(new Set(lw).size === mainLocks.length, `四只主塔锁的阶段量词两两不同（现为 ${lw.join(' / ')}）`);
   }
 }
 
