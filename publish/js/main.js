@@ -1566,6 +1566,7 @@
         el.dialogOverlay.classList.remove('hint-mode');
         if (hintQueue.length) scheduleHint();
       }, h.cue);
+      if (h.choices && typing) { typing.choices = h.choices; renderLine(); }
       el.dialogOverlay.classList.add('hint-mode');
       if (typing) typing.hintId = id;
       // 到点只关这一条：hintId 对不上说明已经换了对白，绝不误关剧情台词
@@ -1585,7 +1586,13 @@
     // 显式传 autoMs 的调用方（含 0 = 不自动收）照旧优先——那是它们自己的口径。
     const chars = script.reduce((n, row) => n + [...String(row[1] == null ? '' : row[1])].length, 0);
     const autoMs = opts && opts.autoMs != null ? opts.autoMs : hintMs(hintAutoMs(chars));
-    hintQueue.push({ script, autoMs, cue: (opts && opts.cue) || '点击收起 · 稍后自动关闭', at: Date.now() });
+    const ch = (opts && opts.choices) || null;
+    hintQueue.push({
+      script, choices: ch,
+      autoMs: ch ? 0 : autoMs,
+      cue: (opts && opts.cue) || (ch ? '' : '点击收起 · 稍后自动关闭'),
+      at: Date.now(),
+    });
     scheduleHint();
   }
 
@@ -2210,57 +2217,54 @@
     stuckInfo = null;
   }
 
-  // ---------- 低血急救广告位（firstaid，2026-12-15 用户定） ----------
-  // 规则：血 < 10 允许看一次；血 < 5 再看一次；**一天不超过 2 次**（每日量在 ads.js 的 SLOTS.firstaid）。
+  // ---------- 低血急救广告位（firstaid，2026-12-15 用户定；同日改为「精灵开口 + 对话里选」） ----------
+  // 规则：血 < 10 有机会看一次；血 < 5 再看一次；**一天不超过 2 次**（每日量在 ads.js 的 SLOTS.firstaid）。
+  // 形态：**由精灵在对白里开口**，把那句「看广告还是接着走」交给玩家选（用户 12-15 明确要求：
+  //      「有相应的提示，是由精灵跳出来对话，然后可以选择看广告的」）——不再用顶栏那根条。
   // 触发点是血量不是死亡 ⇒ 它是「还没倒先拉一把」：看完把血补到 20（定值，不写百分比——
   // 12-14 刚定过口径：血无上限后百分比没有对象；且开局 maxHp 只有 22，四成＝9 等于没回血）。
-  // **不重置本层**（复活那条才走 restoreFloor）。一局两次的闸记在 flags.firstAid，跨层不清、换塔清。
-  // 不打扰：只在玩家自己看得见的顶栏下方长一条，不弹面板、不拦操作；没接 SDK 时按钮根本不出现。
+  // **不重置本层**（复活那条才走 restoreFloor）。两次的闸记在 flags.firstAid，跨层不清、换塔清。
+  // 同一门槛只问一次（flags.firstAidOffer 记已问过的档）；玩家说「不看了」本局不再问（flags.firstAidNo）。
+  // 没接 SDK 时（Ads.available() 为假）精灵根本不开口——线上零变化。
   const FIRST_AID_HP = 20;   // 看完回到多少血（定值：不写百分比）
-  function hideFirstAid() {
-    const b = document.getElementById('firstAidBar');
-    if (b) b.remove();
+  function playFirstAidAd() {
+    Ads.show('firstaid', (ok, why) => {
+      if (!ok) {
+        warn(why === 'unfilled' ? '这会儿没有视频可放——先往下走。' : '视频没看完，这次不算。');
+        return;
+      }
+      const s2 = Engine.state();
+      if (!s2 || s2.over) return;
+      if (s2.hp < FIRST_AID_HP) s2.hp = FIRST_AID_HP;
+      s2.flags.firstAid = (s2.flags.firstAid | 0) + 1;
+      Ads.spend('firstaid');
+      Engine.save();
+      refreshHud();
+      log(`视频看完了——血回到 ${Math.round(s2.hp)}，接着走。`, 'good');
+    });
   }
   function refreshFirstAid() {
     const s = Engine.state();
-    const up = typeof document !== 'undefined' && document.querySelector && document.querySelector('.overlay.show');
-    if (!s || s.over || up || !window.Ads || !Ads.available()) { hideFirstAid(); return; }
+    if (!s || s.over || !window.Ads || !Ads.available()) return;
+    if (!Ads.ready || !Ads.ready('firstaid') || Ads.left('firstaid') <= 0) return;
+    if (s.flags.firstAidNo) return;
     const used = s.flags.firstAid | 0;
-    const hp = s.hp;
-    const allow = (used === 0 && hp < 10) || (used === 1 && hp < 5);
-    const left = allow ? Ads.left('firstaid') : 0;
-    if (!allow || left <= 0 || (Ads.ready && !Ads.ready('firstaid'))) { hideFirstAid(); return; }
-    let bar = document.getElementById('firstAidBar');
-    if (!bar) {
-      bar = document.createElement('div');
-      bar.id = 'firstAidBar';
-      bar.className = 'firstaid-bar';
-      document.body.appendChild(bar);
-    }
-    const healTo = FIRST_AID_HP;
-    bar.innerHTML = `<span class="fa-text">血只剩 <b>${Math.round(s.hp)}</b> · 看段视频撑住，回到 <b>${healTo}</b></span>`
-      + `<button class="fa-btn" type="button">📺 看一段</button><small class="fa-note">今日还剩 ${left} 次</small>`;
-    const btn = bar.querySelector('.fa-btn');
-    btn.addEventListener('click', () => {
-      if (btn.disabled) return;
-      btn.disabled = true;
-      btn.textContent = '视频播放中…';
-      Ads.show('firstaid', (ok, why) => {
-        if (!ok) {
-          warn(why === 'unfilled' ? '这会儿没有视频可放——先往下走。' : '视频没看完，这次不算。');
-          refreshFirstAid();
-          return;
-        }
-        const s2 = Engine.state();
-        if (!s2 || s2.over) return;
-        if (s2.hp < FIRST_AID_HP) s2.hp = FIRST_AID_HP;
-        s2.flags.firstAid = (s2.flags.firstAid | 0) + 1;
-        Ads.spend('firstaid');
-        Engine.save();
-        refreshHud();
-        hideFirstAid();
-        log(`视频看完了——血回到 ${Math.round(s2.hp)}，接着走。`, 'good');
-      });
+    const stage = (used === 0 && s.hp < 10) ? '10' : (used === 1 && s.hp < 5) ? '5' : '';
+    if (!stage) return;
+    const offered = String(s.flags.firstAidOffer || '');
+    if (offered.indexOf(stage + ',') >= 0) return;
+    s.flags.firstAidOffer = offered + stage + ',';
+    const hp = Math.round(s.hp);
+    const line = stage === '10'
+      ? `血只剩 ${hp} 了。我这儿还能求来一段视频的护持——看完回到 ${FIRST_AID_HP} 血。要不要？`
+      : `又只剩 ${hp} 了……还能求一次护持，看完回到 ${FIRST_AID_HP} 血。还要吗？`;
+    say([['精灵', line, 'calm']], {
+      autoMs: 0, cue: '',
+      choices: [
+        { id: 'ad', label: `📺 看一段 · 回到 ${FIRST_AID_HP} 血`, onPick: () => playFirstAidAd() },
+        { id: 'no', label: '不看了，接着走', plain: true, decline: true,
+          onPick: () => { const st = Engine.state(); if (st) st.flags.firstAidNo = 1; } },
+      ],
     });
   }
 
@@ -2780,14 +2784,48 @@
     }
     // 说过话就算相遇：图鉴里点亮这个人
     if (line.who && window.Portraits && Portraits.has(line.who)) Meta.metChar(line.who);
+    // 选项（低血急救）：只在最后一句出现；点外面 = 选那条「接着走」的那一项（decline）
+    const optsEl = $('dlgOpts');
+    if (optsEl) {
+      const atLast = typing.idx >= typing.lines.length - 1;
+      const showOpts = !!(typing.choices && typing.choices.length && atLast);
+      optsEl.hidden = !showOpts;
+      optsEl.innerHTML = '';
+      if (showOpts) {
+        typing.choices.forEach((c, ci) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'dlg-opt' + (c.plain ? ' plain' : '');
+          b.dataset.choice = c.id || String(ci);
+          b.textContent = c.label;
+          b.addEventListener('click', (e) => { e.stopPropagation(); pickDialogChoice(c); });
+          optsEl.appendChild(b);
+        });
+      }
+      const skipEl = $('dlgSkip');
+      if (skipEl) skipEl.style.visibility = showOpts ? 'hidden' : '';
+    }
     $('dlgCue').textContent = typing.cue || (typing.idx >= typing.lines.length - 1 ? '点击结束' : '▼');
+    if (typing.choices && typing.choices.length && typing.idx >= typing.lines.length - 1) $('dlgCue').textContent = '';
     const prev = $('dlgPrev');
     prev.disabled = typing.idx === 0;
     prev.style.visibility = typing.idx === 0 ? 'hidden' : 'visible';
     Sound.play('talk');
   }
 
+  function pickDialogChoice(c) {
+    if (!typing || !c) return;
+    typing.choices = null;
+    const cb = c.onPick;
+    closeDialog();
+    if (cb) cb();
+  }
   function advanceDialog() {
+    if (typing && typing.choices && typing.choices.length && typing.idx >= typing.lines.length - 1) {
+      const dflt = typing.choices.find((c) => c.decline) || typing.choices[typing.choices.length - 1];
+      pickDialogChoice(dflt);
+      return;
+    }
     // 自愈（2026-12-01）：浮层亮着、但没有对白对象时，旧写法是直接 return——
     // 之后每一次方向键都落进 act() 的「对白分支」翻一页空气，玩家一步也走不了，
     // 看到的正是「地图动不了」。这里把「只剩壳」的浮层当场收掉，最坏也只是少读一句。
@@ -2820,6 +2858,10 @@
     if (window.Scenes) Scenes.hide();
     const cb = typing && typing.cb;
     typing = null;
+    const oEl = $('dlgOpts');
+    if (oEl) { oEl.hidden = true; oEl.innerHTML = ''; }
+    const sk = $('dlgSkip');
+    if (sk) sk.style.visibility = '';
     $('dlgPortrait').innerHTML = '';
     lastPortraitKey = '';
     if (cb) cb();

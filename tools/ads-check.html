@@ -466,39 +466,72 @@ function clickEl(el) { el.dispatchEvent(new MouseEvent('click', { bubbles: true,
       rec('E4 ads 入口走总门', /DevGate\.allow\('ads'\)/.test(adsSrc), adsSrc ? '' : '取源码失败');
     }
 
-    // ---------- N. 低血急救位（2026-12-15 用户）：血<10 一次、血<5 再一次、一天两次 ----------
+    // ---------- N. 低血急救位（2026-12-15 用户定）：精灵开口 + 对话里选 ----------
+    // 规则：血<10 有机会看一次；血<5 再看一次；一天不超过 2 次；看完回到 20 血；不重置本层。
     {
       await load('/index.html?ads=1&dev=1&p=n#demo=0,2,5');
       w = f.contentWindow; d = f.contentDocument;
       await waitFor(() => w.__tm && w.Engine && w.Engine.state());
-      await wait(600);
+      await wait(700);
       const sN = w.Engine.state();
-      const bar = () => d.getElementById('firstAidBar');
-      sN.hp = 10; w.__tm.refreshHud(); await wait(120);
-      rec('N1 血=10 不长（门槛是严格小于）', !bar(), bar() ? '出现了' : '');
-      sN.hp = 9; w.__tm.refreshHud(); await wait(120);
-      const shown1 = !!bar();
-      rec('N2 血<10 长出急救位', shown1, shown1 ? bar().textContent.slice(0, 40) : '缺');
-      if (shown1) {
-        bar().querySelector('.fa-btn').dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      const opts = () => Array.prototype.slice.call(d.querySelectorAll('#dlgOpts .dlg-opt'));
+      const dlgOn = () => d.getElementById('dialogOverlay').classList.contains('show');
+      const shown = () => dlgOn() && opts().length > 0;
+
+      sN.hp = 10; w.__tm.refreshHud(); await wait(500);
+      rec('N1 血=10 精灵不开口（门槛是严格小于）', !shown(), '');
+
+      sN.hp = 9; w.__tm.refreshHud();
+      const ok1 = await waitFor(() => shown(), 6000);
+      const txt1 = d.getElementById('dlgText') ? d.getElementById('dlgText').textContent : '';
+      rec('N2 血<10 精灵跳出来开口', !!ok1 && /精灵/.test(txt1) && /回到 20 血/.test(txt1), txt1.slice(0, 60));
+      rec('N3 对话里给两个选项（看一段 / 接着走）', opts().length === 2
+        && /看一段/.test(opts()[0].textContent) && /接着走/.test(opts()[1].textContent),
+        opts().map((x) => x.textContent).join(' | '));
+
+      if (ok1) {
+        opts()[0].dispatchEvent(new MouseEvent('click', { bubbles: true }));
         await wait(2600);
         const s2 = w.Engine.state();
-        rec('N3 看完回到 20 血并记账', s2.hp === 20 && (s2.flags.firstAid | 0) === 1 && w.Ads.used('firstaid') === 1,
-          'hp=' + s2.hp + ' want=20 used=' + w.Ads.used('firstaid'));
-        rec('N4 看完条子收起', !bar(), bar() ? '还在' : '');
-        s2.hp = 6; w.__tm.refreshHud(); await wait(120);
-        rec('N5 血=6 且已用一次时不再长（要 <5 才给第二次）', !bar(), bar() ? '出现了' : '');
-        s2.hp = 4; w.__tm.refreshHud(); await wait(120);
-        const shown2 = !!bar();
-        rec('N6 血<5 给第二次', shown2, shown2 ? bar().textContent.slice(0, 40) : '缺');
-        if (shown2) {
-          bar().querySelector('.fa-btn').dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        rec('N4 选看广告：回到 20 血并记账', s2.hp === 20 && (s2.flags.firstAid | 0) === 1 && w.Ads.used('firstaid') === 1,
+          'hp=' + s2.hp + ' used=' + w.Ads.used('firstaid'));
+        rec('N5 对白收起', !dlgOn(), '');
+
+        s2.hp = 6; w.__tm.refreshHud(); await wait(500);
+        rec('N6 血=6 且已用一次时不再开口（要 <5 才给第二次）', !shown(), '');
+
+        s2.hp = 4; w.__tm.refreshHud();
+        const ok2 = await waitFor(() => shown(), 6000);
+        rec('N7 血<5 再开口一次', !!ok2 && opts().length === 2, '');
+        if (ok2) {
+          opts()[0].dispatchEvent(new MouseEvent('click', { bubbles: true }));
           await wait(2600);
           const s3 = w.Engine.state();
-          rec('N7 第二次用完', (s3.flags.firstAid | 0) === 2 && w.Ads.used('firstaid') === 2, 'used=' + w.Ads.used('firstaid'));
-          s3.hp = 3; w.__tm.refreshHud(); await wait(120);
-          rec('N8 今日两次用尽后不再出现', !bar(), bar() ? '还出现' : '');
+          rec('N8 第二次用完', (s3.flags.firstAid | 0) === 2 && w.Ads.used('firstaid') === 2, 'used=' + w.Ads.used('firstaid'));
+          s3.hp = 3; w.__tm.refreshHud(); await wait(500);
+          rec('N9 今日两次用尽后不再开口', !shown(), '');
         }
+      }
+
+      // 说「不看了」：本局不再问同一个门槛，血也不动
+      // 先清掉今日配额（上一段已用满 2 次；不清则新页面读到的仍是 0 次余量、精灵不开口）
+      try { w.localStorage.removeItem('towermates_ads_v1'); } catch (e) {}
+      await load('/index.html?ads=1&dev=1&p=n2#demo=0,2,5');
+      w = f.contentWindow; d = f.contentDocument;
+      await waitFor(() => w.__tm && w.Engine && w.Engine.state());
+      await wait(700);
+      const sQ = w.Engine.state();
+      sQ.hp = 8; w.__tm.refreshHud();
+      const ok3 = await waitFor(() => shown(), 6000);
+      if (ok3) {
+        opts()[1].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        await wait(400);
+        rec('N10 选「接着走」：对白收起、血不动', !dlgOn() && w.Engine.state().hp === 8, 'hp=' + w.Engine.state().hp);
+        rec('N11 说了不看：本局不再开口', w.Engine.state().flags.firstAidNo === 1, '');
+        w.Engine.state().hp = 3; w.__tm.refreshHud(); await wait(500);
+        rec('N12 拒绝后在更低的血也不再追问', !shown(), '');
+      } else {
+        rec('N10 拒绝路径：对白没出来', false, '');
       }
     }
 
