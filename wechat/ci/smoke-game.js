@@ -1110,6 +1110,77 @@ function dialogChoiceCheck(done) {
   }, 60);
 }
 
+// ⑳ 战斗面板的名字块 bsName（2026-12-16 06:0x 加练 美术 焦点B）：
+// 首遇那一战 View.foeName 把规则折进同一个块（`<em class="bs-why">精灵：规则</em>`）。
+// 底图 rect 只按单行量（308×16），paintBakedGeneric 的「按矩形裁」把第二行拦腰切掉
+// （实拍：连击规则只剩「…每一点防御的收益」，下一行「依然很高」半截压盾账）。
+// 现在按 H5 结构重排：名字行 → 规则行（warn 色）→ 盾账/提示按溢出让位、让不下收最底提示。
+function bsNameLayoutCheck() {
+  const bad = [];
+  const d = doc();
+  const nm = d.getElementById('bsName');
+  const sh = d.getElementById('bsShield');
+  const hint = d.getElementById('bsHint');
+  if (!nm || !sh || !hint) return ['shim 里缺 bsName/bsShield/bsHint（首遇规则画不出来）'];
+  const SC = (function () { try { return require(path.join(__dirname, '..', 'wxgame', 'screen-bake.js')).battleScene; } catch (e) { return null; } })();
+  const rectOf = (id) => ((SC && SC.rects) || []).find((r) => r.id === id);
+  if (!globalThis.__TM_BS_PLAN__ || !SC || !rectOf('bsName')) return ['没有 __TM_BS_PLAN__ / 烘焙 rects（battleNamePlan 没接上）'];
+  const RULE = '精灵：每回合打两下，第二下只有七成力——每一点防御的收益依然很高';
+  const NAME = '锈牙 🗡️连击';
+  nm.innerHTML = '锈牙 <i class="bs-trait">🗡️连击</i><em class="bs-why">' + RULE + '</em>';
+  sh.hidden = false;
+  sh.innerHTML = '<b>🛡 守誓之盾×2 −24%</b> <span>这一场承伤 85 → 64 · 挡下 21</span>';
+  hint.textContent = '自动战斗中 · 点击跳过';
+  let plan = null;
+  try { plan = globalThis.__TM_BS_PLAN__(); } catch (e) { return ['battleNamePlan 抛错：' + (e && e.message)]; }
+  if (!plan) return ['有 .bs-why 却没产出重排计划（退回单行裁字）'];
+  if (plan.title !== NAME) bad.push('名字行应只剩「名字 + 徽记」（实测「' + plan.title + '」）');
+  if (plan.lines.join('') !== RULE) bad.push('规则折行后丢字（' + plan.lines.join('|') + '）');
+  const bottom = plan.bottom;
+  const ruleEnd = plan.y + plan.totalH;
+  const rSh = rectOf('bsShield');
+  const rHint = rectOf('bsHint');
+  const shTop = rSh.y + (plan.shift.bsShield || 0);
+  const hiTop = rHint.y + (plan.shift.bsHint || 0);
+  if (ruleEnd + 2 > Math.min(shTop, plan.dropHint ? bottom : hiTop) + 0.01) {
+    bad.push('规则块压住下一块 / 越出面板（ruleEnd=' + ruleEnd.toFixed(1) + ' next=' + Math.min(shTop, hiTop).toFixed(1) + ' bottom=' + bottom.toFixed(1) + '）');
+  }
+  if (ruleEnd > bottom + 0.01) bad.push('规则块越过面板下沿');
+  if (!plan.dropHint && hiTop + rHint.h > bottom + 0.01) bad.push('提示行让位后越出面板');
+  if (plan.dropHint && plan.shift.bsHint) bad.push('收了提示行却还算它的让位');
+  if (shTop + rSh.h > bottom + 0.01) bad.push('盾账让位后越出面板');
+  if (plan.lines.length < 1) bad.push('规则一行都没排出来');
+  // ② 无 why（普通战斗）：不走重排
+  nm.innerHTML = '锈牙 <i class="bs-trait">🗡️连击</i>';
+  if (globalThis.__TM_BS_PLAN__() !== null) bad.push('无 why 的普通战斗也走了首遇重排');
+  // ③ hidden 的块不进让位名单（上一场的盾账残留 hidden 时不算这一场有盾）
+  nm.innerHTML = '锈牙 <i class="bs-trait">🗡️连击</i><em class="bs-why">' + RULE + '</em>';
+  sh.hidden = true;
+  const p2 = globalThis.__TM_BS_PLAN__();
+  if (!p2) bad.push('隐藏盾账时有 why 仍应产出计划');
+  else {
+    if ((p2.vis || []).indexOf('bsShield') >= 0) bad.push('hidden 的盾账仍被算进可见块（让位按残字算）');
+    if (p2.shift && p2.shift.bsShield) bad.push('hidden 的盾账还被让位');
+  }
+  bsNameCleanup();
+  return bad;
+}
+function bsNameCleanup() {
+  const d = doc();
+  const bs = d.getElementById('battleScene');
+  const nm = d.getElementById('bsName');
+  const sh = d.getElementById('bsShield');
+  const hint = d.getElementById('bsHint');
+  if (bs) bs.classList.remove('show');
+  if (nm) nm.innerHTML = '';
+  if (sh) { sh.hidden = true; sh.innerHTML = ''; }
+  if (hint) hint.textContent = '';
+  if (globalThis.__TM_PAINT__) globalThis.__TM_PAINT__();
+}
+function bsNameCheck(done) {
+  done(bsNameLayoutCheck());
+}
+
 // ⑪⑫⑬⑭⑮ 各自单独造一块、各自都绿；但真实路径里「打不过」那一刻 warn 与 stuckBar **必然同时出现**
 // （`js/main.js` 的 resolveBattle：先 `warn(...)` 再 `showStuck(...)`）。此前画布按「提示条在就让到它下面」
 // 排，360/320 上棋盘上沿只有 30px、让开一条 29px 的提示条之后一行都放不下 ⇒ **卡关条整条不画**：
@@ -1216,6 +1287,7 @@ setTimeout(() => {
         const nameBad = boardNameCheck();
         const echoBad = echoCheck();
         dialogChoiceCheck((choiceBad) => {
+          bsNameCheck((bsBad) => {
           console.log('选塔页:', towerOk ? 'OK' : 'FAIL',
             '| 立誓页:', vowOk ? 'OK' : 'FAIL',
             '| 开局:', s ? 'OK floor=' + s.floor : 'FAIL',
@@ -1227,6 +1299,7 @@ setTimeout(() => {
             '| 榜落款:', nameBad.length ? 'FAIL ' + nameBad.join('；') : 'OK',
             '| 回响屏:', echoBad.length ? 'FAIL ' + echoBad.join('；') : 'OK',
             '| 对白选项:', choiceBad.length ? 'FAIL ' + choiceBad.join('；') : 'OK',
+            '| 首遇规则:', bsBad.length ? 'FAIL ' + bsBad.join('；') : 'OK',
             '| 徽记:', pipBad.length ? 'FAIL ' + pipBad.join('；') : 'OK',
             '| 提示条:', warnBad.length ? 'FAIL ' + warnBad.join('；') : 'OK',
             '| 日志:', logBad.length ? 'FAIL ' + logBad.join('；') : 'OK',
@@ -1234,7 +1307,8 @@ setTimeout(() => {
             '| 成就卡:', toastBad.length ? 'FAIL ' + toastBad.join('；') : 'OK',
             '| 教学横幅:', guideBad.length ? 'FAIL ' + guideBad.join('；') : 'OK',
             '| 同屏挤压:', stackBad.length ? 'FAIL ' + stackBad.join('；') : 'OK');
-          process.exit(towerOk && vowOk && s && !shopBad.length && !shareBad.length && !boardBad.length && !readBad.length && !rowsBad.length && !nameBad.length && !echoBad.length && !choiceBad.length && !pipBad.length && !warnBad.length && !logBad.length && !stuckBad.length && !toastBad.length && !guideBad.length && !stackBad.length ? 0 : 1);
+          process.exit(towerOk && vowOk && s && !shopBad.length && !shareBad.length && !boardBad.length && !readBad.length && !rowsBad.length && !nameBad.length && !echoBad.length && !choiceBad.length && !bsBad.length && !pipBad.length && !warnBad.length && !logBad.length && !stuckBad.length && !toastBad.length && !guideBad.length && !stackBad.length ? 0 : 1);
+          });
         });
       }, 600);
     }, 500);

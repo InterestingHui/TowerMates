@@ -9332,6 +9332,50 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
     'BOOK_VARS.compass 兜底样例不写死层号/价目，且与现算句同口径（战备罗盘＋自动挑最省血）');
 }
 
+// ---------- 战斗面板「首遇规则行」被裁 + hidden 块残字（2026-12-16 06:0x 加练 美术 焦点B）----------
+// 首遇那一战 View.foeName 把规则塞进 bsName 同一个块（`<em class="bs-why">精灵：…</em>`），
+// 烘焙 rect 只按单行量（308×16），paintBakedGeneric 按矩形裁 ⇒ 第二行只剩半截或整行消失
+// （390 实拍「依然很高」不见、320 连第一行都断在「每一点」）。改法：battleNamePlan 重排
+// 名字行 → 规则折行 → 盾账/提示按溢出让位，让不下先收最底提示行，再压行高。
+// 顺带抓到同族真 bug：paintBakedGeneric 画 textIds 时没看 el.hidden ⇒ 上一场的盾账字残留会画进下一场。
+{
+  const e = stripComments(readSrc('wechat/wxgame/src/main-entry.js'));
+  ok(/const BS_PANEL_BOTTOM = 535;/.test(e), '面板下沿常量 BS_PANEL_BOTTOM=535（烘焙底图量得，不是拍的）');
+  const i0 = e.indexOf('function battleNamePlan');
+  const i1 = i0 >= 0 ? e.indexOf('globalThis.__TM_BS_NAME__', i0) : -1;
+  const seg = i0 >= 0 && i1 > i0 ? e.slice(i0, i1) : '';
+  ok(i0 >= 0 && i1 > i0, '找得到 battleNamePlan 那一段（找不到＝判据本身失效，别当绿）');
+  ok(seg.indexOf('class="bs-why"') >= 0 && /wrapText\(ctx, why, nm\.w/.test(seg),
+    '只认 View 写的那枚 .bs-why，规则段交给单源 wrapText 折行（不自己数宽度）');
+  ok(/if \(!mW\) return null;/.test(seg), '没有规则行的普通战斗返回 null（不走重排）');
+  ok(/if \(!e \|\| e\.hidden\) continue;/.test(seg) && /elemText\(e, ''\)/.test(seg),
+    'hidden 或空字的块不进「让位名单」（上一场残留的 hidden 盾账不算这一场有盾）');
+  ok(/BS_PANEL_BOTTOM \* \(b\.ky \|\| 1\)/.test(seg), '面板下沿按当前屏系数换算（320×568 不能用 390 的 535）');
+  ok(/dropHint/.test(seg) && /tryPlan\(/.test(seg),
+    '让位按整档试（先全让，让不下再收最底提示行，最后压行高）');
+  // paintBakedGeneric 那三处接线
+  const pg = e.indexOf('function paintBakedGeneric');
+  const pgSeg = pg >= 0 ? e.slice(pg, pg + 4200) : '';
+  ok(/id === 'battleScene' \? battleNamePlan\(ctx, b\) : null/.test(pgSeg)
+    && /_bsNameInfo = bsPlan/.test(pgSeg),
+    'paintBakedGeneric 只为 battleScene 产计划并记进 __TM_BS_NAME__');
+  ok(/if \(elR && elR\.hidden\) continue;/.test(pgSeg),
+    'paintBakedGeneric 跳过 hidden 的块（H5 的 [hidden] 由 UA 隐藏；画布先前照画上一场残字）');
+  ok(/bsPlan && bsPlan\.dropHint && r\.id === 'bsHint'\) continue/.test(pgSeg),
+    '让不下时真的不画提示行（与 plan.dropHint 同判据）');
+  ok(/r\.id === 'bsName'[\s\S]{0,700}bsPlan\.nameFs[\s\S]{0,300}bsPlan\.whyFs[\s\S]{0,300}bsPlan\.lines/.test(pgSeg),
+    'bsName 自绘：名字行 → 规则行（逐行按 plan.lines）');
+  ok(/const ry = r\.y \+ dy;/.test(pgSeg) && /ctx\.rect\(r\.x - 2, ry - 2 - sy/.test(pgSeg),
+    '后续块的让位同时作用于可见性判定/裁剪/绘制三处（只挪画不改裁＝字被裁掉一半）');
+  ok(/globalThis\.__TM_BS_PLAN__ = \(\) => \{ const b = bakeOf\('battleScene'\)/.test(e),
+    '探针 __TM_BS_PLAN__ 读 bakeOf(battleScene)（rects 在 screen-bake，不在 screens.js）');
+  const sm = stripComments(readSrc('wechat/ci/smoke-game.js'));
+  ok(/function bsNameLayoutCheck/.test(sm) && /bsNameCheck\(/.test(sm) && /__TM_BS_PLAN__/.test(sm),
+    'smoke 有首遇规则段（两档屏都跑）；读的是同一份计划，不靠源码字面');
+  ok(/screen-bake\.js/.test(sm) && /plan\.shift/.test(sm),
+    'smoke 从 screen-bake 读同一份 baked rects 核对几何（不是另抄一份坐标）');
+}
+
 console.log(`挑战码 / 触控 / 桥接 / 视图模型单测：${pass} 项通过${bad ? `，${bad} 项失败` : ''}`);
 process.exit(bad ? 1 : 0);
 

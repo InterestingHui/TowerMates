@@ -3079,6 +3079,8 @@ function paintBakedGeneric(ctx, w, h, id, b) {
   // 每次重绘都按「有绑 click 的元素」重建热区（图鉴/设置/塔友榜的关闭按钮就靠这个）
   _collectBakedHitboxes(b);
   const textIds = new Set(b.textIds || []);
+  const bsPlan = id === 'battleScene' ? battleNamePlan(ctx, b) : null;
+  if (id === 'battleScene') _bsNameInfo = bsPlan;
   ctx.textBaseline = 'middle';
   // 兜一层「内容区」裁剪：结算这类动态内容比底图长，正文会压到底部按钮、甚至溢出面板。
   // 底部 104px 留给按钮行，顶部 26px 留给标题条。
@@ -3091,10 +3093,33 @@ function paintBakedGeneric(ctx, w, h, id, b) {
   ctx.clip();
   for (const r of b.rects || []) {
     if (!r.id || !textIds.has(r.id)) continue;
-    const t = String(elemText(_ov(r.id), '')).trim();
+    const elR = _ov(r.id);
+    // hidden 的块不画（2026-12-16 06:0x）：H5 的 `[hidden]` 由 UA 隐藏，画布这里原先照画 innerHTML——
+    // 盾账在「上一场有盾、这一场没有」时残留上一次的「这一场承伤 85 → 64 · 挡下 21」，
+    // 数值是上一场的（实拍复现）。与 H5 对齐：hidden 一律不画。
+    if (elR && elR.hidden) continue;
+    const t = String(elemText(elR, '')).trim();
     if (!t) continue;
+    if (bsPlan && bsPlan.dropHint && r.id === 'bsHint') continue;
+    if (bsPlan && r.id === 'bsName') {
+      // 名字行 + 规则行（见 battleNamePlan 顶部说明）：居中、规则 warn 色、行盒按 plan
+      const cx = r.x + r.w / 2;
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#e4e8f1';
+      ctx.font = bsPlan.nameFs + 'px sans-serif';
+      ctx.fillText(bsPlan.title, cx, r.y + bsPlan.nameH / 2);
+      ctx.fillStyle = '#ffd27d';
+      ctx.font = bsPlan.whyFs + 'px sans-serif';
+      for (let i = 0; i < bsPlan.lines.length; i++) {
+        ctx.fillText(bsPlan.lines[i], cx, r.y + bsPlan.nameH + bsPlan.gap + i * bsPlan.lh + bsPlan.lh / 2);
+      }
+      ctx.textAlign = 'left';
+      continue;
+    }
     const sy = (b.__scroll || 0);
-    if (r.y + r.h < sy || r.y - sy > h) continue;   // 滚出视野的块跳过
+    const dy = bsPlan && bsPlan.shift[r.id] ? bsPlan.shift[r.id] : 0;
+    const ry = r.y + dy;
+    if (ry + r.h < sy || ry - sy > h) continue;   // 滚出视野的块跳过
     const fs = Math.max(9, Math.min(14, Math.round(r.h * 0.58)));
     ctx.font = fs + 'px sans-serif';
     ctx.fillStyle = '#cfd6e2';
@@ -3107,11 +3132,11 @@ function paintBakedGeneric(ctx, w, h, id, b) {
     // 裁到这块文本自己的矩形：结算屏正文比面板高，不裁会压到底部按钮上
     ctx.save();
     ctx.beginPath();
-    ctx.rect(r.x - 2, r.y - 2 - sy, r.w + 4, r.h + 4);
+    ctx.rect(r.x - 2, ry - 2 - sy, r.w + 4, r.h + 4);
     ctx.clip();
     const lines = wrapText(ctx, t, r.w, 6);
     const lh = Math.max(fs + 3, Math.round(r.h / Math.max(1, lines.length)));
-    const startY = r.y - sy + Math.min(r.h / 2, lh / 2);
+    const startY = ry - sy + Math.min(r.h / 2, lh / 2);
     for (let i = 0; i < lines.length; i++) ctx.fillText(lines[i], tx, startY + i * lh);
     ctx.restore();
   }
@@ -3119,6 +3144,82 @@ function paintBakedGeneric(ctx, w, h, id, b) {
   ctx.restore();
   return true;
 }
+
+// 战斗面板下沿（烘焙底图量得：pkg/ui2/screen-battleScene.png 的面板底色渐变在 CSS y 534 收口，下沿 535）
+const BS_PANEL_BOTTOM = 535;
+
+// 2026-12-16 06:0x（加练 美术 焦点B）：战斗面板的「名字块」bsName 装两种内容——
+// 平时只有名字（+ 特性徽记）一行；首遇那一战在**同一个块**里多念一句规则
+// （View.foeName：`名字 <i class="bs-trait">…</i><em class="bs-why">精灵：规则</em>`）。
+// H5 是 `.bs-why { display:block }` 自己折行、整块面板跟着撑高；画布底图是烘焙死的、
+// rect 只按单行量（390×844 下 308×16），paintBakedGeneric「裁在 r.h+4」把第二行拦腰切掉——
+// 实拍：连击规则只读到「…每一点防御的收益」，下一行「依然很高」剩半截字压在盾账上；
+// 320 档连第一行都只到「每一点」。
+// 所以这里按 H5 的结构重排：名字行居中 → 规则另起一块折行（--warn 色）→ 下面的块
+// （盾账 / 提示行）按溢出量往下让，最多让到面板下沿；让不下时先收掉最底那行提示
+// （只在 320 档 + 带盾 + 首遇同时成立时），再不行压行高。
+function battleNamePlan(ctx, b) {
+  const el = _ov('bsName');
+  const nm = (b.rects || []).find((r) => r.id === 'bsName');
+  if (!el || !nm) return null;
+  const raw = String(el.innerHTML || '');
+  const mW = raw.match(/<em[^>]*class="bs-why"[^>]*>([\s\S]*?)<\/em>/i);
+  if (!mW) return null;
+  const clean = (s) => String(s || '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+  const why = clean(mW[1]);
+  if (!why) return null;
+  const NF = 10.5, WF = 9;
+  ctx.font = NF + 'px sans-serif';
+  const title = fitEllipsis(clean(raw.slice(0, mW.index)), nm.w, (t) => ctx.measureText(t).width);
+  ctx.font = WF + 'px sans-serif';
+  const lines = wrapText(ctx, why, nm.w, 6);
+  if (!lines.length) return null;
+  const bottomSafe = BS_PANEL_BOTTOM * (b.ky || 1) - 1.5;
+  // 下面真会画的块：与主循环同判据（非 hidden 且有字）——隐藏块的残字不许算进让位
+  const vis = [];
+  for (const r of b.rects || []) {
+    if (r.id !== 'bsShield' && r.id !== 'bsHint') continue;
+    const e = _ov(r.id);
+    if (!e || e.hidden) continue;
+    if (!String(elemText(e, '')).trim()) continue;
+    vis.push(r);
+  }
+  vis.sort((a, c) => a.y - c.y);
+  const tryPlan = (nameH, gap, lh, dropHint) => {
+    const blks = vis.filter((r) => !(dropHint && r.id === 'bsHint'));
+    const nextTop = blks.length ? blks[0].y : bottomSafe;
+    const lastBottom = blks.length ? blks[blks.length - 1].y + blks[blks.length - 1].h : nm.y + nm.h;
+    const totalH = nameH + gap + lines.length * lh;
+    const extra = Math.max(0, nm.y + totalH + 2 - nextTop);
+    if (extra > bottomSafe - lastBottom + 0.01) return null;
+    const shift = {};
+    for (const r of blks) shift[r.id] = extra;
+    return { title, lines, nameH, gap, lh, shift, dropHint, totalH, nameFs: NF, whyFs: WF };
+  };
+  let plan = tryPlan(12, 1.5, 11.5, false)
+    || tryPlan(11, 1, 10.5, false)
+    || tryPlan(12, 1.5, 11.5, true)
+    || tryPlan(11, 1, 10.5, true)
+    || tryPlan(10.5, 1, 10, true);
+  if (!plan) {
+    // 兜底（现数据走不到）：不挪任何块，规则按到下一块为止能放的整行数收，末行带「…」
+    const nextTop = vis.length ? vis[0].y : bottomSafe;
+    const room = Math.max(0, Math.min(nextTop, bottomSafe) - 2 - nm.y - 12 - 1.5);
+    const maxL = Math.max(1, Math.floor(room / 11));
+    const cut = wrapText(ctx, why, nm.w, maxL);
+    plan = { title, lines: cut, nameH: 12, gap: 1.5, lh: 11, shift: {}, dropHint: false, totalH: 12 + 1.5 + cut.length * 11, nameFs: NF, whyFs: WF };
+  }
+  plan.reason = why;
+  plan.y = nm.y;
+  plan.bottom = bottomSafe;
+  plan.vis = vis.map((r) => r.id);
+  return plan;
+}
+let _bsNameInfo = null;
+globalThis.__TM_BS_NAME__ = () => _bsNameInfo;
+// 量具用：按当前 shim DOM + 烘焙 rects 现算一份首遇名字块计划（与真机同一条 battleNamePlan）
+globalThis.__TM_BS_PLAN__ = () => { const b = bakeOf('battleScene'); return b ? battleNamePlan(realCtx, b) : null; };
+
 
 // ---------- 重看提示（设置 → 重看提示）· 自绘 ----------
 // 2026-12-14 21:0x 第一次拍这一屏（`node tools/wxgame-shot.js --stage=hintbook`），屏上是
