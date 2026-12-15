@@ -48,6 +48,11 @@ const SCENES = {
   cfg: ['__closeDialog()', '__tm.openCfg(true)'],
   shop: ['__closeDialog()', '__tm.openShop()'],
   codex: ['__closeDialog()', '__tm.openCodex()'],
+  // 章末回响（2026-12-15 19:0x 加练·叙事）：给 #echoFrom 那一行留整屏证据（H5 同 wxgame 并排比）
+  echo: ['__tm.openTower({ fresh: true })', '__tm.pickTower("rust")', '__tm.chooseVow("none")', '__closeDialog()',
+    '(function(){var s=Engine.state();s.floor=2;s.flags.goal_0=s.flags.goal_1=s.flags.goal_2=true;__tm.openEcho(Engine.settleChapter(1))})()'],
+  echo2: ['__tm.openTower({ fresh: true })', '__tm.pickTower("rust")', '__tm.chooseVow("none")', '__closeDialog()',
+    '(function(){var s=Engine.state();s.flags.rings=["lamp","coin"];s.floor=5;s.flags.goal_0=s.flags.goal_1=s.flags.goal_2=true;__tm.openEcho(Engine.settleChapter(2))})()'],
 };
 
 (async () => {
@@ -88,7 +93,9 @@ const SCENES = {
 
     await send('Page.enable');
     await send('Runtime.enable');
-    await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+    // --w= / --h=：窄屏/矮屏（320×480）实拍用，默认仍是 390×844
+    const VW = Number(arg('w', '390')), VH = Number(arg('h', '844'));
+    await send('Emulation.setDeviceMetricsOverride', { width: VW, height: VH, deviceScaleFactor: 2, mobile: true });
 
     const want = arg('scene', 'title,board,dialog,cfg,shop').split(',').map((s) => s.trim()).filter(Boolean);
     for (const sc of want) {
@@ -109,7 +116,7 @@ const SCENES = {
       }
       await sleep(700);
       const png = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
-      const file = path.join(OUT, 'h5-' + sc + '.png');
+      const file = path.join(OUT, 'h5-' + sc + (VW === 390 && VH === 844 ? '' : '@' + VW) + '.png');
       fs.writeFileSync(file, Buffer.from(png.result.data, 'base64'));
       console.log('  ✓ h5', sc, (fs.statSync(file).size / 1024).toFixed(0) + 'KB');
     }

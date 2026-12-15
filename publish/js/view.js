@@ -1631,10 +1631,14 @@
     const cards = pending ? (o.choices || []).map(pick).filter(Boolean) : [];
     // 待选但一张都画不出来：面板不许再锁（状态机死角——出不去比少拿一枚贵得多）
     const stuck = pending && !cards.length;
+    // 锁环来路（2026-12-15 19:0x）：只在真摆出三张卡时出现——空卡/拿过的屏上写「三枚环」是空口报数；
+    // 句子本体在 STORY.echoFrom（原文在那，这边只决定何时露脸）
+    const from = (pending && cards.length) ? String(o.from || '') : '';
     return {
       kicker: `${o.title || ''} · 回响`,
       reward: stuck ? ECHO_REWARD_EMPTY : pending ? ECHO_REWARD_PENDING : ECHO_REWARD_TAKEN,
       muted: !pending,
+      from,
       ownedHead: `已装 ${owned.length} 枚`,
       owned,
       cards,

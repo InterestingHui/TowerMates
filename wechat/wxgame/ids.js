@@ -234,6 +234,7 @@ module.exports = [
   "echoReward",
   "echoOwned",
   "echoRings",
+  "echoFrom",
   "echoHint",
   "echoClose",
   "gateOverlay",

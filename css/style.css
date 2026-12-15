@@ -4102,6 +4102,8 @@ html.fx-low .lamp-btn.deny { animation: none; }
 .echo-ring .er-emoji { display: block; font-size: 26px; margin-bottom: 5px; filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.6)); }
 .echo-ring .er-name { display: block; font-size: var(--fs-aux); font-weight: 700; color: var(--chapter); letter-spacing: 0.5px; }
 .echo-ring .er-desc { display: block; font-size: var(--fs-tag); line-height: 1.6; color: var(--muted); margin-top: 4px; min-height: 32px; }
+.echo-from { margin: 10px 0 0; font-size: var(--fs-tag); letter-spacing: 1px; color: var(--dim); }
+.echo-from:empty { display: none; }
 .echo-hint { margin: 12px 0 0; font-size: var(--fs-tag); letter-spacing: 1px; color: var(--dim); }
 .echo-hint:empty { display: none; }
 #echoClose { margin-top: 12px; min-width: 140px; }

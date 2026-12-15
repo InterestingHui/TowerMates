@@ -5901,6 +5901,41 @@ ok(storySrcTop.indexOf('又松了一寸') < 0, '松的刻度一条线（半寸 �
     const badTooth = toothLocks.filter((ch) => ((mon[ch] && mon[ch].midLines) || [])
       .some((ln) => /第[一二三]座/.test(ln.title || '')));
     ok(badTooth.length === 0, `三只齿的 midLines 标题不再用塔号「座」（命中：${badTooth.join('、') || '无'}）`);
+
+    // ---------- 章末回响的「锁环来路」一行（2026-12-15 19:0x 加练·叙事）----------
+    // 回响面板只有「锁匠倒下了」这句总称，三张卡像凭空掉出来的（每章环池本来就按那位锁匠的
+    // 活计起名）。STORY.echoFrom 四章各一句「锁匠名 + 一个动作」；名字从 D.monsters 里
+    // chapter 等于该章的那只现取，不写死称呼；有卡才露脸（空卡/拿过的屏上写「三枚环」是空报数）。
+    const fromLines = Array.isArray(S3.echoFrom) ? S3.echoFrom : [];
+    ok(fromLines.length === 4 && fromLines.every((s) => typeof s === 'string' && s.length > 0),
+      `STORY.echoFrom 四章各一句锁环来路（实测 ${fromLines.length} 句）`);
+    const lockBoss = (ch) => Object.keys(mon).find((k) => mon[k] && mon[k].chapter === ch) || '';
+    const badFrom = [];
+    for (let c = 1; c <= 4; c++) {
+      const line = fromLines[c - 1] || '';
+      const boss = mon[lockBoss(c)] || {};
+      if (!boss.name || line.indexOf(boss.name) < 0) badFrom.push(`ch${c} 缺锁匠名「${boss.name || '?'}」`);
+      if (line.length > 14) badFrom.push(`ch${c} ${line.length} 字 > 14`);
+      if (/[道锁座]/.test(line)) badFrom.push(`ch${c} 借了道/锁/座`);
+    }
+    ok(badFrom.length === 0, `四句锁环来路都带本章锁匠的 name、≤14 字、不借道/锁/座（违规：${badFrom.join('、') || '无'}）`);
+    ok(new Set(fromLines).size === fromLines.length, '四句锁环来路互不相同（不许一句抄四章）');
+    ok(V.echoModel({ title: '墨妖', pending: true, choices: ['spare', 'twice'], owned: [], rings: GD.rings, from: fromLines[0] }).from === fromLines[0],
+      '有卡时 echoModel.from 原样带出 STORY 那句');
+    ok(V.echoModel({ title: '墨妖', pending: true, choices: ['脏 id'], owned: [], rings: GD.rings, from: fromLines[0] }).from === '',
+      '空卡时 echoModel.from 为空（没有卡就不报「三枚环」）');
+    ok(V.echoModel({ title: '墨妖', pending: false, choices: ['spare'], owned: [], rings: GD.rings, from: fromLines[0] }).from === '',
+      '已拿过（无卡）时 echoModel.from 为空');
+    ok(/from: \(S\.echoFrom && S\.echoFrom\[echo\.chapter - 1\]\) \|\| ''/.test(mainSrc),
+      'openEcho 从 STORY.echoFrom 取本章那句（索引＝chapter-1，与 echoLines 同一口径）');
+    ok(/if \(el\.echoFrom\) el\.echoFrom\.textContent = m\.from;/.test(mainSrc),
+      'openEcho 把 m.from 写进 #echoFrom（走 textContent，不拼 HTML）');
+    {
+      const iR = htmlSrc.indexOf('id="echoRings"'), iF = htmlSrc.indexOf('id="echoFrom"'), iH = htmlSrc.indexOf('id="echoHint"');
+      ok(iR > 0 && iF > iR && iH > iF, 'echoFrom 排在 echoRings 之后、echoHint 之前（三张卡之后那一行小字）');
+      ok(/\.echo-from\s*\{[^}]*font-size/.test(cssSrc) && /\.echo-from:empty\s*\{\s*display:\s*none/.test(cssSrc),
+        'echo-from 有独立小字样式且空态不占位（无卡时不画空行）');
+    }
   }
 }
 

@@ -191,6 +191,12 @@ module.exports = {
    "cls": "dlg-text"
   },
   {
+   "k": "text",
+   "id": "dlgOpts",
+   "t": "",
+   "cls": "dlg-opts"
+  },
+  {
    "k": "btn",
    "id": "dlgPrev",
    "t": "‹ 上一句",
@@ -627,13 +633,13 @@ module.exports = {
   {
    "k": "btn",
    "id": "cfgHintBook",
-   "t": "重看提示 全部台词 ›",
+   "t": "重看提示 — ›",
    "cls": "cfg-row"
   },
   {
    "k": "text",
    "id": "cfgHintBookVal",
-   "t": "全部台词 ›",
+   "t": "— ›",
    "cls": ""
   },
   {
@@ -845,6 +851,12 @@ module.exports = {
    "id": "echoRings",
    "t": "",
    "cls": "echo-rings"
+  },
+  {
+   "k": "text",
+   "id": "echoFrom",
+   "t": "",
+   "cls": "echo-from"
   },
   {
    "k": "text",

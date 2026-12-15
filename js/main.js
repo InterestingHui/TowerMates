@@ -1120,7 +1120,7 @@
     ringRow: $('ringRow'),
     echoOverlay: $('echoOverlay'), echoKicker: $('echoKicker'), echoLine: $('echoLine'),
     echoReward: $('echoReward'), echoOwned: $('echoOwned'), echoRings: $('echoRings'),
-    echoHint: $('echoHint'), echoClose: $('echoClose'),
+    echoFrom: $('echoFrom'), echoHint: $('echoHint'), echoClose: $('echoClose'),
     resetConfirmOverlay: $('resetConfirmOverlay'),
     collectionOverlay: $('collectionOverlay'), colBody: $('colBody'), colCount: $('colCount'),
   };
@@ -4428,10 +4428,13 @@
       owned: Engine.rings(),
       rings: D.rings,
       canKey: canKeyHint(),
+      // 锁环来路：句子在 STORY.echoFrom（章号 1–4），何时露脸由 View.echoModel 判（有卡才露）
+      from: (S.echoFrom && S.echoFrom[echo.chapter - 1]) || '',
     });
     paintPanelScene(el.echoScene, ECHO_SCENE[Math.max(0, Math.min(3, echo.chapter - 1))] || 'namewall');
     el.echoKicker.textContent = m.kicker;
     el.echoLine.textContent = (S.echoLines && S.echoLines[echo.chapter - 1]) || '';
+    if (el.echoFrom) el.echoFrom.textContent = m.from;
     el.echoReward.textContent = m.reward;
     el.echoReward.classList.toggle('muted', m.muted);
     // 手里已经有的环要摆出来：第 2 章起是「3 选 1 + 已有 1~3 枚」的加法题，
