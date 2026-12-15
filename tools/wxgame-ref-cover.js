@@ -35,6 +35,6 @@ for (const u of uncover) console.log(`  ✗ 未覆盖 ${u}`);
 for (const g of ghosts) console.log(`  ✗ 幽灵   ${g}（点名的文件不存在）`);
 if (!gen.ok) console.log('  ✗ 出处   assets-ref.js 不是生成器现算的结果（跑 node tools/wxgame-ref-gen.js，别手改）');
 if (uncover.length || ghosts.length || !gen.ok) {
-  console.log('\n改法：跑 `node tools/wxgame-ref-gen.js`（或 src/build.js，它每次会自动重生成）');
+  console.log('\n改法：跑 `node tools/wxgame-ref-gen.js`（或 tools/wxgame-build.js，它每次会自动重生成）');
   process.exitCode = 1;
 }

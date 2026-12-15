@@ -3656,26 +3656,62 @@ const UI_LINE_H = 15;
 // x/y/w/h 仍是最终落点（几何判据不受影响）。
 const WARN_IN_MS = 180, WARN_IN_DY = 6;
 const TOAST_IN_MS = 240, TOAST_IN_DY = 14;
+// 2026-12-15 13:0x（加练 美术 焦点C 收尾）：10:1x 只做了进场，收起仍是一帧抹掉——
+// 与 H5 的 #warnPill / #toast 各自 0.26s / 0.4s 过渡（含退场）不对称。这里补 120ms 淡出：
+// 短于进场（退场不该比进场还抢戏），只降 globalAlpha、不做位移；收起瞬间锁住上一帧真画出去的那块
+// （_warnOut.p / _toastOut.p），on 仍报 false（不挡下一句进场、不骗几何判据），到 0 即清。
+const WARN_OUT_MS = 120, TOAST_OUT_MS = 120;
 function _appearFrom(st, sig, ms) {
   const now = Date.now();
   if (st.sig !== sig) { st.sig = sig; st.at = now; }
   const k = Math.max(0, Math.min(1, (now - st.at) / ms));
   return 1 - Math.pow(1 - k, 3);
 }
+// 收起淡出：out.p = 上一帧真画出去的块（shown 帧一直指着它、at=0；第一次发现不在场时起表）
+function _fadeOutDraw(out, ms, draw) {
+  if (!out.p) return 0;
+  if (!out.at) out.at = Date.now();
+  const k = 1 - (Date.now() - out.at) / ms;
+  if (k <= 0) { out.p = null; out.at = 0; return 0; }
+  draw(Math.max(0, k));
+  return k;
+}
 const _warnAnim = { sig: '', at: 0 };
 const _toastAnim = { sig: '', at: 0 };
-let _warnPill = { on: false, lines: [], x: 0, y: 0, w: 0, h: 0, place: 'top', anim: 1 };
-globalThis.__TM_WARN__ = () => ({ on: _warnPill.on, lines: _warnPill.lines.slice(), x: _warnPill.x, y: _warnPill.y, w: _warnPill.w, h: _warnPill.h, place: _warnPill.place, anim: _warnPill.anim });
+const _warnOut = { p: null, at: 0 };
+const _toastOut = { p: null, at: 0 };
+let _warnPill = { on: false, lines: [], x: 0, y: 0, w: 0, h: 0, place: 'top', anim: 1, out: 0 };
+globalThis.__TM_WARN__ = () => ({ on: _warnPill.on, lines: _warnPill.lines.slice(), x: _warnPill.x, y: _warnPill.y, w: _warnPill.w, h: _warnPill.h, place: _warnPill.place, anim: _warnPill.anim, out: _warnPill.out });
+// 画一块提示条（进场与收起淡出共用这一份；alpha / dy 由调用方给）
+function _drawWarnPill(ctx, w, p, alpha, dy) {
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  if (dy) ctx.translate(0, dy);
+  ctx.font = '11.5px sans-serif';
+  ctx.fillStyle = p.info ? 'rgba(24,20,12,0.96)' : 'rgba(88,21,25,0.96)';
+  _roundRect(ctx, p.x, p.y, p.w, p.h, Math.min(16, p.h / 2)); ctx.fill();
+  ctx.strokeStyle = p.info ? 'rgba(232,196,106,0.5)' : 'rgba(255,107,107,0.5)';
+  ctx.lineWidth = 1;
+  _roundRect(ctx, p.x + 0.5, p.y + 0.5, p.w - 1, p.h - 1, Math.min(16, p.h / 2)); ctx.stroke();
+  ctx.fillStyle = p.info ? '#e8c46a' : '#ffb3b3';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  for (let i = 0; i < p.lines.length; i++) ctx.fillText(p.lines[i], w / 2, p.y + 7 + UI_LINE_H * i + UI_LINE_H / 2);
+  ctx.restore();
+}
 function paintWarnPill(ctx, w) {
-  _warnPill = { on: false, lines: [], x: 0, y: 0, w: 0, h: 0, place: 'top', anim: 1 };
+  _warnPill = { on: false, lines: [], x: 0, y: 0, w: 0, h: 0, place: 'top', anim: 1, out: 0 };
   let pill = null;
   try { pill = _ov('warnPill'); } catch (e) { pill = null; }
-  if (!pill) return;
+  if (!pill) { _warnOut.p = null; return; }
   let on = false;
   try { on = !!(pill.classList && pill.classList.contains('show')); } catch (e) { on = false; }
-  if (!on) { _warnAnim.sig = ''; return; }
-  const t = plainTextOf(pill).replace(/\s+/g, ' ').trim();
-  if (!t) { _warnAnim.sig = ''; return; }
+  const t = on ? plainTextOf(pill).replace(/\s+/g, ' ').trim() : '';
+  if (!on || !t) {
+    _warnAnim.sig = '';
+    _warnPill.out = _fadeOutDraw(_warnOut, WARN_OUT_MS, (k) => _drawWarnPill(ctx, w, _warnOut.p, k, 0));
+    return;
+  }
   const bb = layoutBox();
   ctx.save();
   ctx.font = '11.5px sans-serif';
@@ -3720,19 +3756,12 @@ function paintWarnPill(ctx, w) {
   let info = false;
   try { info = !!(pill.classList && pill.classList.contains('info')); } catch (e) { info = false; }
   const ek = _appearFrom(_warnAnim, lines.join('|') + '|' + slot, WARN_IN_MS);
-  ctx.globalAlpha = 0.25 + 0.75 * ek;
-  if (ek < 1) ctx.translate(0, -(1 - ek) * WARN_IN_DY);
-  ctx.fillStyle = info ? 'rgba(24,20,12,0.96)' : 'rgba(88,21,25,0.96)';
-  _roundRect(ctx, x, y, bw, bh, Math.min(16, bh / 2)); ctx.fill();
-  ctx.strokeStyle = info ? 'rgba(232,196,106,0.5)' : 'rgba(255,107,107,0.5)';
-  ctx.lineWidth = 1;
-  _roundRect(ctx, x + 0.5, y + 0.5, bw - 1, bh - 1, Math.min(16, bh / 2)); ctx.stroke();
-  ctx.fillStyle = info ? '#e8c46a' : '#ffb3b3';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  for (let i = 0; i < lines.length; i++) ctx.fillText(lines[i], w / 2, y + 7 + lh * i + lh / 2);
-  ctx.restore();
   _warnPill = { on: true, lines, x, y, w: bw, h: bh, place: slot, anim: ek };
+  _warnPill.info = info;
+  _drawWarnPill(ctx, w, _warnPill, 0.25 + 0.75 * ek, ek < 1 ? -(1 - ek) * WARN_IN_DY : 0);
+  _warnOut.p = _warnPill;   // shown 帧：退场淡出要用的末帧（收起后 at 才起表）
+  _warnOut.at = 0;
+  ctx.restore();
 }
 
 // ---------- 卡关条（2026-12-14 00:0x）----------
@@ -3817,25 +3846,57 @@ function paintStuckBar(ctx, w) {
 // （`toastTitle` / `toastName` / `toastDesc` 三块都由它写）。
 // 位置：与提示条、卡关条同一块留白（棋盘上沿），三条同时出现时按 warn → 卡关 → 吐司 竖排；
 // 留白不够就先减行（先丢描述、再丢名字），宁可少一行也不许压格子。
-let _toast = { on: false, lines: [], x: 0, y: 0, w: 0, h: 0, anim: 1 };
-globalThis.__TM_TOAST__ = () => ({ on: _toast.on, lines: _toast.lines.slice(), x: _toast.x, y: _toast.y, w: _toast.w, h: _toast.h, anim: _toast.anim });
-function paintToast(ctx, w) {
-  _toast = { on: false, lines: [], x: 0, y: 0, w: 0, h: 0, anim: 1 };
-  let el2 = null;
-  try { el2 = _ov('toast'); } catch (e) { el2 = null; }
-  if (!el2) return;
-  let on = false;
-  try { on = !!(el2.classList && el2.classList.contains('show')); } catch (e) { on = false; }
-  if (!on) { _toastAnim.sig = ''; return; }
-  const pick = (id) => { try { return plainTextOf(_ov(id)).replace(/\s+/g, ' ').trim(); } catch (e) { return ''; } };
-  const title = pick('toastTitle'), name = pick('toastName'), desc = pick('toastDesc');
-  if (!title && !name && !desc) { _toastAnim.sig = ''; return; }
-  const bb = layoutBox();
+let _toast = { on: false, lines: [], x: 0, y: 0, w: 0, h: 0, anim: 1, out: 0 };
+globalThis.__TM_TOAST__ = () => ({ on: _toast.on, lines: _toast.lines.slice(), x: _toast.x, y: _toast.y, w: _toast.w, h: _toast.h, anim: _toast.anim, out: _toast.out });
+const TOAST_PADX = 14, TOAST_STARW = 20;
+function _drawToast(ctx, p, alpha, dy) {
   ctx.save();
+  ctx.globalAlpha = alpha;
+  if (dy) ctx.translate(0, dy);
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
+  ctx.fillStyle = 'rgba(20,25,36,0.96)';
+  _roundRect(ctx, p.x, p.y, p.w, p.h, 12); ctx.fill();
+  ctx.strokeStyle = 'rgba(232,196,106,0.45)';
+  ctx.lineWidth = 1;
+  _roundRect(ctx, p.x + 0.5, p.y + 0.5, p.w - 1, p.h - 1, 12); ctx.stroke();
+  // 左侧那颗星代替 H5 的 24px emoji：canvas 不认彩色 emoji（会画成一块色），✦ 与余烬同一符号
+  ctx.fillStyle = '#e8c46a';
+  ctx.font = '13px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('✦', p.x + TOAST_PADX + 6, p.y + p.h / 2);
+  ctx.textAlign = 'left';
+  let cy = p.y + 7;
+  for (const r of p.rows) {
+    ctx.font = r.f;
+    ctx.fillStyle = r.c;
+    ctx.fillText(r.t, p.x + TOAST_PADX + TOAST_STARW, cy + r.h / 2);
+    cy += r.h;
+  }
+  ctx.restore();
+}
+function paintToast(ctx, w) {
+  _toast = { on: false, lines: [], x: 0, y: 0, w: 0, h: 0, anim: 1, out: 0 };
+  let el2 = null;
+  try { el2 = _ov('toast'); } catch (e) { el2 = null; }
+  if (!el2) { _toastOut.p = null; return; }
+  let on = false;
+  try { on = !!(el2.classList && el2.classList.contains('show')); } catch (e) { on = false; }
+  if (!on) {
+    _toastAnim.sig = '';
+    _toast.out = _fadeOutDraw(_toastOut, TOAST_OUT_MS, (k) => _drawToast(ctx, _toastOut.p, k, 0));
+    return;
+  }
+  const pick = (id) => { try { return plainTextOf(_ov(id)).replace(/\s+/g, ' ').trim(); } catch (e) { return ''; } };
+  const title = pick('toastTitle'), name = pick('toastName'), desc = pick('toastDesc');
+  if (!title && !name && !desc) {
+    _toastAnim.sig = '';
+    _toast.out = _fadeOutDraw(_toastOut, TOAST_OUT_MS, (k) => _drawToast(ctx, _toastOut.p, k, 0));
+    return;
+  }
+  const bb = layoutBox();
   const maxW = Math.min(w - 40, Math.round(bb.w - 32), 420);
-  const padX = 14, starW = 20;
+  const padX = TOAST_PADX, starW = TOAST_STARW;
   // 行序：标题（小字金）/ 名字（13px 粗）/ 描述（11px 灰）——与 H5 的三行同一顺序
   const rows = [];
   if (title) rows.push({ t: title, f: '11px sans-serif', c: '#e8c46a', h: 15 });
@@ -3855,35 +3916,18 @@ function paintToast(ctx, w) {
   if (low && fitsAboveBoard(low, bh0)) y0 = low;
   // 提示条不再有「退顶栏」那一档（2026-12-15 09:0x：最后兜底改压棋盘首行墙，y ≥ bb.y+2）⇒
   // 成就卡自己 y0=4 最多 63px 高，与它（≥ bb.y+2）不可能叠，旧的那段避让分支随之删掉。
-  if (y0 + bh0 > bb.y + bb.h) { ctx.restore(); return; }   // 极窄横屏兜底：装不下就不画，别画半张
+  if (y0 + bh0 > bb.y + bb.h) return;   // 极窄横屏兜底：装不下就不画，别画半张
   let tw = 0;
   for (const r of rows) { ctx.font = r.f; tw = Math.max(tw, ctx.measureText(r.t).width); }
   const bw = Math.min(maxW, Math.max(150, Math.ceil(tw) + padX * 2 + starW));
   const bh = bh0;
   const x = bb.x + Math.round((bb.w - bw) / 2);
   const ek = _appearFrom(_toastAnim, rows.map((r) => r.t).join('|') + '|' + y0, TOAST_IN_MS);
-  ctx.globalAlpha = 0.25 + 0.75 * ek;
-  if (ek < 1) ctx.translate(0, -(1 - ek) * TOAST_IN_DY);
-  ctx.fillStyle = 'rgba(20,25,36,0.96)';
-  _roundRect(ctx, x, y0, bw, bh, 12); ctx.fill();
-  ctx.strokeStyle = 'rgba(232,196,106,0.45)';
-  ctx.lineWidth = 1;
-  _roundRect(ctx, x + 0.5, y0 + 0.5, bw - 1, bh - 1, 12); ctx.stroke();
-  // 左侧那颗星代替 H5 的 24px emoji：canvas 不认彩色 emoji（会画成一块色），✦ 与余烬同一符号
-  ctx.fillStyle = '#e8c46a';
-  ctx.font = '13px sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText('✦', x + padX + 6, y0 + bh / 2);
-  ctx.textAlign = 'left';
-  let cy = y0 + 7;
-  for (const r of rows) {
-    ctx.font = r.f;
-    ctx.fillStyle = r.c;
-    ctx.fillText(r.t, x + padX + starW, cy + r.h / 2);
-    cy += r.h;
-  }
-  ctx.restore();
   _toast = { on: true, lines: rows.map((r) => r.t), x, y: y0, w: bw, h: bh, anim: ek };
+  _toast.rows = rows;
+  _drawToast(ctx, _toast, 0.25 + 0.75 * ek, ek < 1 ? -(1 - ek) * TOAST_IN_DY : 0);
+  _toastOut.p = _toast;   // shown 帧：退场淡出要用的末帧（收起后 at 才起表）
+  _toastOut.at = 0;
 }
 
 // ---------- 剧情/教学横幅（#guide，2026-12-14 01:0x）----------

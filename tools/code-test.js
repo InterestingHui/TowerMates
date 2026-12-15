@@ -3811,9 +3811,9 @@ ok(mainSrc.indexOf("searchParams.set('rival'") < 0, 'main.js 不许自己拼链�
   const rfs = require('fs');
   const ROOT = p.join(__dirname, '..');
   const refGen = require('./wxgame-ref-gen.js');
-  const BK = rfs.readFileSync(p.join(ROOT, 'wechat', 'wxgame', 'src', 'build.js'), 'utf8');
+  const BK = rfs.readFileSync(p.join(ROOT, 'tools', 'wxgame-build.js'), 'utf8');
   ok(/require\('[^']*wxgame-ref-gen\.js'\)/.test(BK) && /refGen\.generate\(\)/.test(BK),
-    'src/build.js 每次构建都重生成 assets-ref.js（头部写着 auto-generated 却没人生成＝护栏会静静过期）');
+    'tools/wxgame-build.js 每次构建都重生成 assets-ref.js（头部写着 auto-generated 却没人生成＝护栏会静静过期）');
   const RV = refGen.verify();
   ok(RV.ok, `assets-ref.js 与包内实存文件逐字节一致（应重生成 ${RV.count} 条，实测不一致）`);
   const built = refGen.build().files;
@@ -7820,7 +7820,7 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
 // 判据钉语义：这三条 catch 必须调 fatal()，而 fatal() 必须真退出——不钉具体写法
 // （上一轮的教训：钉三元写法会假红）。
 {
-  const bsrc = readSrc('wechat/wxgame/src/build.js');
+  const bsrc = readSrc('tools/wxgame-build.js');
   const fatalBody = (/function fatal\(label, e\) \{([\s\S]*?)\n\}/.exec(bsrc) || [])[1] || '';
   ok(/process\.exit\(1\)/.test(fatalBody), 'fatal() 必须真退出进程（只打日志＝构建继续，护栏半开）');
   ['标题图', '分包', 'assets-ref'].forEach((lab) => {
@@ -8741,10 +8741,10 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
   const gIdx = e.indexOf('function paintGuide', tIdx);
   const tSeg = tIdx >= 0 ? e.slice(tIdx, gIdx > tIdx ? gIdx : e.length) : '';
   ok(/_appearFrom\(_warnAnim,\s*lines\.join\('\|'\)\s*\+\s*'\|'\s*\+\s*slot,\s*WARN_IN_MS\)/.test(wSeg)
-    && /ctx\.globalAlpha\s*=\s*0\.25\s*\+\s*0\.75\s*\*\s*ek/.test(wSeg),
+    && /_drawWarnPill\(ctx, w, _warnPill, 0\.25 \+ 0\.75 \* ek, ek < 1 \? -\(1 - ek\) \* WARN_IN_DY : 0\)/.test(wSeg),
     '提示条用 _appearFrom 做进场（同一句不重播、新一句才从头来，alpha 随进度起）');
   ok(/_appearFrom\(_toastAnim,[\s\S]{0,60}TOAST_IN_MS\)/.test(tSeg)
-    && /ctx\.globalAlpha\s*=\s*0\.25\s*\+\s*0\.75\s*\*\s*ek/.test(tSeg),
+    && /_drawToast\(ctx, _toast, 0\.25 \+ 0\.75 \* ek, ek < 1 \? -\(1 - ek\) \* TOAST_IN_DY : 0\)/.test(tSeg),
     '成就卡用同一份 _appearFrom 做进场');
   const wms = Number((e.match(/const\s+WARN_IN_MS\s*=\s*(\d+)/) || [])[1] || 0);
   const tms = Number((e.match(/const\s+TOAST_IN_MS\s*=\s*(\d+)/) || [])[1] || 0);
@@ -8763,6 +8763,50 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
   ok(/提示条一帧硬切/.test(sm2) && /成就卡一帧硬切/.test(sm2)
     && /Date\.now = \(\) => realNowW\(\) \+ 600/.test(sm2) && /Date\.now = \(\) => realNowT\(\) \+ 600/.test(sm2),
     '冒烟对提示条与成就卡各断言「刚弹出那帧 anim<1 + 600ms 后落定到 1」');
+  // 2026-12-15 13:0x：收起也补了 120ms 淡出（10:1x 只做进场）。钉：单一 _fadeOutDraw、两处都调、
+  // 时长 120ms（短于进场 180/240，退场不抢戏）、探针带 out、冒烟断言「收起第一帧 out>0 且 +600ms 归 0」。
+  ok((e.match(/function\s+_fadeOutDraw\s*\(/g) || []).length === 1,
+    '收起淡出只有一份实现 _fadeOutDraw');
+  ok(/const WARN_OUT_MS = 120, TOAST_OUT_MS = 120;/.test(e)
+    && /_fadeOutDraw\(_warnOut, WARN_OUT_MS,/.test(wSeg) && /_fadeOutDraw\(_toastOut, TOAST_OUT_MS,/.test(tSeg),
+    '提示条与成就卡收起都走 _fadeOutDraw，120ms 同档');
+  ok(/ctx\.globalAlpha = alpha;/.test(e) && /if \(dy\) ctx\.translate\(0, dy\);/.test(e),
+    '进场与淡出共用同一份画法（只由调用方给 alpha / dy，不复制第二份绘制）');
+  ok(/out: _warnPill\.out/.test(e) && /out: _toast\.out/.test(e)
+    && /提示条收起一帧硬切/.test(sm2) && /成就卡收起一帧硬切/.test(sm2)
+    && /提示条淡出没有尽头/.test(sm2) && /成就卡淡出没有尽头/.test(sm2),
+    '探针带 out，冒烟对两卡各断言「收起第一帧 out>0（on=false）+ 600ms 后归 0」');
+}
+
+// 12-15 13:0x：主包 4MB 闸只剩 2.7KB 余量（12:0x 撞过一次红）——根因是只在仓库里跑的构建期
+// 脚本 src/build.js（9.3KB）与 esbuild 临时入口 _entry-generated.js（0.7KB）被算进了上传根。
+// 钉语义：构建期脚本不落在 wechat/wxgame/ 里 + 入口写在 tools/out/ + 主包余量真留出 ≥8KB。
+{
+  const fx = require('fs'), px = require('path');
+  const ROOTx = px.join(__dirname, '..');
+  const GAME = px.join(ROOTx, 'wechat', 'wxgame');
+  ok(fx.existsSync(px.join(ROOTx, 'tools', 'wxgame-build.js')) && !fx.existsSync(px.join(GAME, 'src', 'build.js')),
+    '小游戏构建脚本在 tools/wxgame-build.js，不在上传根 wechat/wxgame/ 里（构建期脚本不占主包 4MB 配额）');
+  ok(!fx.existsSync(px.join(GAME, 'src', '_entry-generated.js')),
+    'esbuild 入口不落在包内（写在 tools/out/，构建完不需要上传）');
+  const shipSrc = readSrc('tools/wxgame-ship.js');
+  ok(/tools\/wxgame-build\.js/.test(shipSrc) && !/wechat\/wxgame\/src\/build\.js/.test(shipSrc),
+    'ship 的「打小游戏包」步骤指向新路径');
+  ok(!/由 src\/build\.js/.test(readSrc('tools/wxgame-ref-gen.js')),
+    'assets-ref 清单头不再写旧路径（否则每次 build 都判「已更新」来回漂）');
+  const bSrc = readSrc('tools/wxgame-build.js');
+  ok(/tools',\s*'out',\s*'wxgame-entry\.tmp\.js'/.test(bSrc) && /_gen-ver\.js'\)/.test(bSrc),
+    'build 的入口写 tools/out/、版本模块写回包内 src/_gen-ver.js（两处路径各 1 份）');
+  let size = 0;
+  (function walk(d) {
+    for (const e of fx.readdirSync(d, { withFileTypes: true })) {
+      const a = px.join(d, e.name);
+      if (e.isDirectory()) { if (d === GAME && e.name === 'pkg') continue; walk(a); }
+      else size += fx.statSync(a).size;
+    }
+  })(GAME);
+  const margin = 4 * 1024 * 1024 - size;
+  ok(margin >= 8 * 1024, `小游戏主包余量 ≥8KB（包 ${(size / 1024).toFixed(1)}KB，余量 ${(margin / 1024).toFixed(1)}KB）`);
 }
 
 console.log(`挑战码 / 触控 / 桥接 / 视图模型单测：${pass} 项通过${bad ? `，${bad} 项失败` : ''}`);

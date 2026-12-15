@@ -166,7 +166,7 @@ async function pixelDiff(a, b) {
 
   if (stale.length || (extra && extra.length)) {
     const acts = [];
-    if (stale.length) acts.push('改法：node tools/wxgame-img-convert.js → node wechat/wxgame/src/build.js → node wechat/ci/smoke-game.js → 上传');
+    if (stale.length) acts.push('改法：node tools/wxgame-img-convert.js → node tools/wxgame-build.js → node wechat/ci/smoke-game.js → 上传');
     if (extra && extra.length) acts.push('多余副本：确认「目录里那张不是映射指向的那张」后直接删（看图名与本轮换过哪张图；删之前对照 assets-ext.js 的同一行）');
     console.log('\n' + acts.join('\n'));
     process.exitCode = 1;

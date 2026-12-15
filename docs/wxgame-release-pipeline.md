@@ -31,7 +31,7 @@ D:/lhui/TowerMates/               ← 游戏真源码（H5 版，21 个 JS，≈
     │   └── src/
     │       ├── dom-shim.js        ← ★ 核心：伪装浏览器的虚拟 DOM（464 行）
     │       ├── main-entry.js      ← 安装 shim + 触控路由 + 标题/选塔/立誓 canvas 渲染
-    │       └── build.js           ← 构建脚本
+    （构建脚本 12-15 起移到 tools/wxgame-build.js，不进包）
     └── ci/                        ← 上传工具（node_modules 已装好 miniprogram-ci + esbuild）
         ├── private.wx5a8d5df3a36cdbdb.key  ← 上传密钥（泄露=任何人可传你的号）
         ├── upload-game.js         ← 上传脚本
@@ -78,7 +78,7 @@ v0.1.8 起三屏都已按 `css/style.css` 的 `.ts-*` / `.tw-card` / `.vow-card`
 
 ```bash
 # ① 构建：读 TowerMates 最新源码 → 打 bundle.js + ids.js
-node D:/lhui/TowerMates/wechat/wxgame/src/build.js
+node D:/lhui/TowerMates/tools/wxgame-build.js
 
 # ② 上传：体验版进后台（version 号在 upload-game.js 里改）
 node D:/lhui/TowerMates/wechat/ci/upload-game.js
@@ -103,7 +103,7 @@ node D:/lhui/TowerMates/wechat/ci/preview.js
 | 上传密钥 | ✅ `wechat/ci/private.*.key` | 小程序后台「开发管理→开发设置→小程序代码上传密钥」重生成（需管理员扫码），新 key 放同目录 |
 | IP 白名单 | ✅ `39.144.46.172`（家宽动态 IP） | 上传报 `invalid ip` 就是 IP 变了：后台「开发设置→IP 白名单→编辑」，加当前出口 IP（报错信息里会写你的 IP），需管理员扫码验证 |
 | miniprogram-ci | ✅ `wechat/ci/node_modules` | `cd wechat/ci && npm install miniprogram-ci` |
-| esbuild | ✅ 同上（ci 目录的 node_modules） | build.js 用 `require('../../ci/node_modules/esbuild')` 引用，别在项目根另装 |
+| esbuild | ✅ 同上（ci 目录的 node_modules） | wxgame-build.js 用 `path.resolve(__dirname, '../wechat/ci/node_modules/esbuild')` 引用，别在项目根另装 |
 
 **注意**：
 - 密钥+IP 是唯一的两道门，都过了上传就全自动，**不需要**微信开发者工具 GUI（它在半盏主机上启动即退，已放弃，纯 CLI 管线绕开）

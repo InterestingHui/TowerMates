@@ -98,6 +98,7 @@ module.exports = [
   "dlgPortrait",
   "dlgWho",
   "dlgText",
+  "dlgOpts",
   "dlgPrev",
   "dlgCue",
   "dlgSkip",

@@ -42,7 +42,7 @@ function run(title, args, opts) {
   }
 
   // 3. 打小游戏包 + 冒烟
-  if (!run('打小游戏包', ['wechat/wxgame/src/build.js'], { tail: 2 }).ok) process.exit(1);
+  if (!run('打小游戏包', ['tools/wxgame-build.js'], { tail: 2 }).ok) process.exit(1);
   if (!run('脚本冒烟', ['wechat/ci/smoke-game.js'], { tail: 1 }).ok) process.exit(1);
 
   if (NO_UP) { console.log('\n[ship] --no-up：到此为止（未上传）'); return; }

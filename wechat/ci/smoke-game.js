@@ -547,6 +547,17 @@ function warnCheck() {
   globalThis.__TM_PAINT__();
   r = globalThis.__TM_WARN__();
   if (r && r.on) bad.push('提示收起后画布还留着');
+  // 2026-12-15 13:0x：收起不再一帧抹掉——第一帧 on=false 但 out>0（120ms 淡出在跑），
+  // 过 600ms（>120ms）后 out 必须归 0（淡出有尽头，别变成一条常驻半透明鬼影）。
+  if (!r || !(typeof r.out === 'number' && r.out > 0)) bad.push('提示条收起一帧硬切（out=' + (r && r.out) + '，应 >0 的淡出）');
+  if (r && !r.on) {
+    const realNowW2 = Date.now;
+    Date.now = () => realNowW2() + 600;
+    globalThis.__TM_PAINT__();
+    const r3 = globalThis.__TM_WARN__();
+    Date.now = realNowW2;
+    if (!r3 || r3.out !== 0) bad.push('提示条淡出没有尽头（+600ms 后 out=' + (r3 && r3.out) + '）');
+  }
   return bad;
 }
 
@@ -727,6 +738,16 @@ function toastCheck() {
   globalThis.__TM_PAINT__();
   r = globalThis.__TM_TOAST__();
   if (r && r.on) bad.push('成就卡收起后画布还留着');
+  // 2026-12-15 13:0x：同提示条——收起第一帧 on=false 但 out>0（淡出中），+600ms 后归 0
+  if (!r || !(typeof r.out === 'number' && r.out > 0)) bad.push('成就卡收起一帧硬切（out=' + (r && r.out) + '，应 >0 的淡出）');
+  if (r && !r.on) {
+    const realNowT2 = Date.now;
+    Date.now = () => realNowT2() + 600;
+    globalThis.__TM_PAINT__();
+    const r3 = globalThis.__TM_TOAST__();
+    Date.now = realNowT2;
+    if (!r3 || r3.out !== 0) bad.push('成就卡淡出没有尽头（+600ms 后 out=' + (r3 && r3.out) + '）');
+  }
   return bad;
 }
 

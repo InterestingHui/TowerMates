@@ -532,3 +532,10 @@
 - 顺修阻断（工程）：wechat-check 主包 4.00MB 超 4MB（改前只差 1.5KB）→ 移出过期 wxgame/README.md 到 docs/wxgame-README-legacy.md + 删 game.js.skeleton-backup（共 5.2KB）；余量只剩 2.7KB（新中待办）。
 - 加练 游戏性 焦点C＝时机未到（三处假选择待拍板，本轮榜改不引入局内选择）；变体1 诊断新记低待办：320 档名字截成「第八位勇…」丢了单字名。
 - 下轮：加练 美术；变体最久＝2 校准（09:0x）/ 3 收敛（11:0x）；首项候选＝主包余量 2.7KB（中·需拍板）或 320 名字单字名（低）。
+
+## 12-15 13:0x 自动轮（**全力** · 单轮 ~25 分钟 · **仅小游戏 0.5.140** UPLOAD_OK + PREVIEW_OK · H5/APK 零改动）
+- 判定：PROGRESS 12:25（35 分）、js 11:04；他会话未提交 ids.js 一行 dlgOpts（=上轮 build 重生成漏提交，逐字一致）⇒ 收尾入库；零交集 ⇒ 全力；ahead 0。
+- 主活1 收中待办：主包余量 2.7KB→12.5KB —— src/build.js 9.3KB git mv→tools/wxgame-build.js（5 处相对路径重算+ship/code-test/文档/提示同步）+ 删 _entry-generated.js 0.7KB（入口写 tools/out/）；code-test 2101→2111（6 钉路径/余量 + 4 钉淡出）。
+- 主活2 收 10:1x 低待办：画布提示条/成就卡收起 120ms 淡出（_fadeOutDraw + _drawWarnPill/_drawToast 绘制单源、探针加 out、on 仍 false）；smoke 两卡各 +2 断言；变异 k 恒 0.5 验红；⚠ alpha=0 刀没验红→记低待办（量具，淡出无像素证据）。
+- 加练 美术 焦点D：hero/intro4/wxcard 三资产对照 bible，3/3 无漂移。变体 2 校准写回 §阶段（退场也是可读性 + 容量让位）。
+- regress EXIT=0；ship 全绿；APK 未重打（H5 零改动）。下轮：加练 社交；变体最久＝3 收敛（11:0x）/1 诊断（12:0x）。

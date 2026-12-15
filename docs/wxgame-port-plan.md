@@ -82,7 +82,7 @@
 ## 3. 每次发版的固定动作
 
 ```bash
-node wechat/wxgame/src/build.js          # 构建（含资产拷贝）
+node tools/wxgame-build.js               # 构建（含资产拷贝；12-15 起从 wechat/wxgame/src/ 移出包）
 node wechat/ci/smoke-game.js             # Node 冒烟：标题→选塔→立誓→开局
 node tools/wxgame-shot.js                # 四屏出图，肉眼看版式（改了界面必跑）
 node wechat/ci/upload-game.js            # 上传（版本号记得递增）

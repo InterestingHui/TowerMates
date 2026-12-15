@@ -47,6 +47,7 @@
 ═══ 并行占用表（多会话必读 · 见手册【多会话并行协议】）═══
 | 会话 | 认领事项 | 时间 | 涉及文件 |
 |---|---|---|---|
+| 自动@13:0x | [已收·全力·单轮 ~25 分钟·**仅小游戏一期**（0.5.140 UPLOAD_OK + PREVIEW_OK；H5/APK 零改动）] 收 12:0x 中待办：**主包余量 2.7KB→12.5KB**（`src/build.js` 9.3KB 构建脚本 `git mv`→`tools/wxgame-build.js` + 删 `_entry-generated.js` 0.7KB 改写到 tools/out/；5 处相对路径重算+引用同步）；收 10:1x 低待办：画布提示条/成就卡**收起 120ms 淡出**（`_fadeOutDraw` + 绘制单源 `_drawWarnPill/_drawToast`，探针 `out`）；加练 美术 焦点D（hero/intro4/wxcard 三资产无漂移）+ 变体 2 校准；`code-test` 2111（+10 钉）+ smoke 两档 15 段 + regress EXIT=0 | 13:2x | tools/wxgame-build.js、wechat/wxgame/src/{main-entry.js,_gen-ver.js}、wechat/wxgame/{assets-ref.js,ids.js,version.json}、wechat/ci/{smoke-game.js,preview-qr.png}、tools/code-test.js、tools/wxgame-{ship,ref-gen,ref-cover,assets-sync}.js、docs/wxgame-*.md |
 | 自动@12:0x | [已收·全力·单轮 ~24 分钟·**仅小游戏一期**（0.5.139 UPLOAD_OK + PREVIEW_OK；H5/APK 零改动）] 加练 游戏性 焦点C（结论：三处假选择仍待拍板，本轮榜改不引入游戏内选择）+ 变体1 诊断（新记 320 名词尾截断低待办）+ **收 11:0x 中/低两条**：画布榜「勇者」列拆段（`.bd-rnote`/`.bd-vowtag`/`.bd-vowtag.is-world` 分段取、脚注第二行、行高 26/33 逐行累加）、列宽照 H5 比例现算（390 名字列 104→128、320 40→58）、名字截断走 `textfit.fitEllipsis` 必带「…」、结局与余裕徽记拆开画；`__TM_BOARD_ROWS__` 探针 + smoke `boardRowsCheck` + `code-test` 2101（9 新钉，两刀变异验红）+ regress EXIT=0。顺修：主包超 4MB（移出过期 `wxgame/README.md` 2.9KB + 死备份 2.3KB → 过闸；新记中待办余量 2.7KB） | 12:2x | wechat/wxgame/{src/main-entry.js,src/textfit.js,src/_gen-ver.js,version.json,game.js}、docs/wxgame-README-legacy.md（移入）、删 wechat/wxgame/{README.md,game.js.skeleton-backup}、wechat/ci/{smoke-game.js,preview-qr.png}、tools/code-test.js、PROGRESS.md、.workbuddy/memory/automations/**（**未碰** wechat/wxgame/ids.js（他会话未提交、已被 build 重新生成同内容）、css/style.css、publish/css/style.css、tools/first-kill-profile.js、.workbuddy/memory/MEMORY.md、.workbuddy/applications.yaml） |
 | 自动@11:0x | [已收·谨慎·单轮（实测见日志）·零运行时改动、零部署] **加练 社交 + 变体 3 收敛**：只读实拍抓到**画布榜「勇者」列把名字+脚注拍平成一行又静默腰斩**（390 实拍：「第八位勇者 · 川 剑断在」「第五位勇者 · 岩 停在」「第二位勇者 · 鸦 停在」；320 实拍：名字只剩「第八位/第五位/第二位」且无省略号）——根因 `paintBoardScreen` 的 `pickField(inner,'bd-name')` 把整段 `<span class="bd-name">` 剥标签拍平、截断循环只 `slice(0,-1)` 不补「…」；记 **中** 1 条（改法含拆段/省略号/脚注第二行/闸门）+ 低 1 条（`bd-end` 的「未竟 S」同族）；变体 3：近三轮无超阶段、G-14 ⑱/⑲ 在场、复核 2 条低待办仍成立（ship 重试返回值未判 / mock 600 坐标裁行） | 11:03 | PROGRESS.md、.workbuddy/memory/automations/**（**只读** js/**、wechat/**、css/**、tools/**、publish/**；未碰并行会话 0–11 分钟内在改并发版的 js/{main,ads}.js、css/style.css、index.html、publish/**、version.json、android/app/build.gradle、wechat/wxgame/{bundle.js,version.json}、tools/{ui-test.js,ads-check.html,first-kill-profile.js}、.workbuddy/memory/MEMORY.md、.workbuddy/applications.yaml） |
 | 自动@10:1x | [已收·全力·单轮 ~13 分钟（实测）·**仅小游戏一期**（0.5.136 UPLOAD_OK + PREVIEW_OK；H5/APK 零改动）] **加练 美术 焦点C + 变体4 六面审计**：画布提示条/成就卡硬切→滑入淡入（`_appearFrom` ease-out cubic，提示条 180ms/6px、成就卡 240ms/14px，≤ H5 0.26/0.4s 同档；探针加 `anim`，x/y/w/h 仍最终落点）；`code-test` 2082→**2090**（8 钉）、`smoke` 两档 + 4 断言（首帧 anim<1、+600ms 落定 1），两刀变异各验红；六面审计无阻断（六个工作面逐面结论见日志） | 10:2x | wechat/wxgame/{src/main-entry.js,src/_gen-ver.js,version.json}、wechat/ci/{smoke-game.js,preview-qr.png}、tools/code-test.js、PROGRESS.md（**未碰** css/style.css、publish/css/style.css（cmp 一致）/ tools/first-kill-profile.js / .workbuddy/* ＝他会话未提交、静止、零交集） |
@@ -285,6 +286,12 @@
 力气全给两件：①**触屏可读性**（没有 hover，凡是只挂在 `title` 上的解释都等于不存在）②**量具**（闸门替假话站岗比没有闸门更坏）。
 ⇒ 待办重排：触屏可读性 > 死量具/假断言 > 数值偏差（需拍板的除外）> 新内容（冻结）。
 
+**2026-12-15 13:0x 校准（变体 2，距 09:0x 四轮·复核式）**：**阶段不变**（上线调优 · 画布层同屏让位）。本轮两件事都在同一条判据上延伸：
+①**退场也是可读性**——10:1x 给提示条/成就卡补了进场（180/240ms），收起却仍是一帧抹掉；H5 的 `#warnPill`/`#toast` 过渡是双向的。
+⇒ 判据补：浮层收起同样要过渡（两卡 120ms 淡出，短于进场），且**进场与淡出必须共用一份画法**（`_drawWarnPill`/`_drawToast`），`on` 不许被淡出拖住（收起第一帧 `on=false`、`out>0`，+600ms 归 0，各有冒烟断言）。
+②**容量让位**——只在仓库里跑的构建期文件（`src/build.js`、esbuild 临时入口）占着上传根 10KB，距 4MB 闸只剩 2.7KB ⇒ 已移 `tools/`，`code-test` 钉「构建脚本不得回 `wechat/wxgame/` + 主包余量 ≥8KB」。
+排序不变：①触屏可读性/反馈真能看见 > ②量具 > ③数值面（需拍板除外）> 新内容冻结。遗留待拍板清单同上。
+
 **2026-12-15 09:0x 校准（变体 2，距 05:0x 四轮·复核式）**：**阶段不变**（上线调优 · 画布层同屏让位）。
 本轮给让位这条判据补最后一问：**「前面四档都装不下时，兜底落点去哪？」**
 样本＝`paintWarnPill` 的第五档 `y=4, place='hud'`：它是 12-13 从 H5 抄来的（H5 确实 `top:12px` 压顶栏），
@@ -408,6 +415,14 @@
 
 ## 一、待办清单
 
+### 12-15 13:0x 自动轮（全力 · 小游戏 0.5.140）新增 1 条
+
+- [ ] **低 · 提示条/成就卡淡出的 alpha 只有探针 out 见证、没有像素/截帧证据**（2026-12-15 13:0x · 低 · 量具）
+  ｜复现：把 `_drawWarnPill` 函数体第一行改成 `alpha = 0`（收起后实际画成透明）→ `wechat/ci/smoke-game.js` 仍 15 段全 OK、`code-test` 仍 2111 绿（`out` 取自 `_fadeOutDraw` 的返回值，不读像素）。
+  ｜影响：淡出「实际画出来多少」靠代码路径信任——若日后回归把 alpha 写死或漏传，闸门不会红（13:0x 变异测试里这一刀没验红，已记录）。
+  ｜改法：wxgame-shot 在收起后 ~30ms 截一帧，与全亮帧比该区域的像素差（或把 fillText/globalAlpha 的调用记进探针）。
+
+
 ### 12-15 12:0x 自动轮（全力 · 小游戏 0.5.139）新增 2 条
 
 - [ ] **低 · 320 档画布榜名字截成「第八位勇…」，名字里的「川/岩/鸦」被截掉**（2026-12-15 12:0x · 低 · 界面/社交）
@@ -415,10 +430,11 @@
   ｜影响：截断有「…」不再静默，但三个影子勇者的单字名（川/岩/鸦）在窄屏读不到；脚注「剑断在第 31 层」仍在，可与小传/图例2 对上。
   ｜改法：窄屏名字用 10px（7 字 70px 仍差 12px）不够；或窄屏把「结局」列 70→64（结局 10px）挪 6px 给名字仍不够；真要放下得让名字换行/两行名字，属版式重排，先记不改。
 
-- [ ] **中 · 小游戏主包距 4MB 闸门只剩 2.7KB 余量**（2026-12-15 12:0x · 中 · 工程/发布）
+- [x] **中 · 小游戏主包距 4MB 闸门只剩 2.7KB 余量**（2026-12-15 12:0x · 中 · 工程/发布）
   ｜复现：`node tools/wechat-check.js` ⇒ 本轮改前主包 4,194,3xx B（上限 4,194,304），本轮代码 +4.4KB 直接顶红「4.00MB 超过 4MB」；移出 `wechat/wxgame/README.md`（2,879B，2026-11-17 过期文档）与 `game.js.skeleton-backup`（2,288B，死备份）后 4,191,5xx B 才过。
   ｜影响：下一轮只要再往 `src/` 写 >2.7KB 代码就会再次撞闸（CI 实际包 3.82MB 有 360KB 余量，是本地闸门口径把 `src/build.js` 9KB 等构建期文件也算进主包）。
   ｜改法（待拍板）：①把 `src/build.js` 等只在仓库里跑的构建脚本移出 `wechat/wxgame/`；②或把闸门口径对齐 CI（按上传清单量而不是整目录）——改闸门要先证明量到的就是上传的那份。
+  ｜**2026-12-15 13:0x 结案（仅小游戏 0.5.140）**：走①——`git mv wechat/wxgame/src/build.js tools/wxgame-build.js`（9,285B；运行时 game.js 从不 require 它）+ 删 `wechat/wxgame/src/_entry-generated.js`（724B；esbuild 入口改写到 `tools/out/wxgame-entry.tmp.js`，gitignore 目录）+ `_gen-ver.js` 写回包内 `src/`（main-entry 仍 require）；主包 **4083.5KB，余量 12.5KB**（`wechat-check` ✓；CI 实际上传 `__APP__` 3,813,026B）。`code-test` 新钉 6 条：构建脚本不得回 `wechat/wxgame/`、入口不得落包内、ship 指向新路径、ref-gen 清单头不写旧路径、build 两处路径各 1 份、主包余量 ≥8KB（<8KB 判红）。
 
 ### 12-15 11:0x 自动轮（谨慎 · 加练 社交 + 变体 3 收敛 · 只读）新增 2 条
 
@@ -12464,3 +12480,17 @@ P0/P1：`ui-test` 三条假红是本轮唯一的阻断级，已修完才提交�
 - **打磨（界面/文案与代码一致 · 只磨本轮触及面）**：发现 **4** 处 / 修 **4** 处 / 留 **2** 条 —— ①名字+脚注拍平硬砍（P1，拆段+第二行+省略号）②「未竟 S」连读（P1，拆余裕徽记）③注释里写「320 档实测仍 > 80」未复测即当真（P2，改成「实拍好友榜带仍画得下（鼓手一行完整可见）」）④老 10.15 的「行数预算扣自比行」在改逐行累加后必须一起重算（P2，`availH` 仍扣 `selfH`、逐行累加带尾行 15 占位）。留：320 名字单字名截断（低·新）/ 榜行「39层」不带合计（低·旧）。
 - 自审八项：①回归 ✓（code 2101 / check / engine-test / regress EXIT=0 / smoke 两档 / ship 18-18）②边界 ✓（`fitEllipsis` 空串/0 宽/放不下/放得下四项单测；行数预算 0 行/满榜/截断尾行；无脚注无世界戳走 26 行；`nameMax` 下限 40；end 无 margin 只画结局名）③逻辑六问 ✓（无条件取反；截断循环 `while (cut.length && …)` 不会死循环；无定时器/监听新增；探针每次 `_boardRows = []` 重头记、`Object.assign({}, r)` 外发不共享引用；drawTag 改 font 后每处显式复位 11px）④残留 ✓（临时 `/tmp/me.bak.js`、`.workbuddy/r12-regress.log`、`.workbuddy/_bd*-before/after.png`、`_log1200.md` 待清/留证不入库；chrome 随脚本退出）⑤代码质量 ✓（截断单源 `textfit.fitEllipsis`；行高/列宽常量集中一处；无空 catch 新增；榜页脚不再第二份 while-slice）⑥上轮自动改动复核 ✓（11:0x 两条已当场核销；10:1x `_appearFrom`/09:0x 提示条兜底/08:15 日志预算在 smoke 两档仍绿）⑦文案与代码一致 ✓（新注释「320/390 名字列 58/128、行高 33、9.5px、3px 缝」与实拍/源码逐项对过；未改玩家文案）⑧引导四问 N/A（不改玩法/不新增角色动词，榜只是把既有脚注/徽记照 H5 画全）。
 - 下轮：加练 **美术**（四向 游戏性→美术）；变体最久＝**2 校准**（12-15 09:0x）/ 3 收敛（11:0x）；候选＝主包 4MB 余量 2.7KB（中·新）/ 320 档名字单字名被截（低·新）/ 退场硬切（低）/ 形状分支空 catch（低）/ 320×480 零行日志（低）/ 卡关条 1 行截断（低）/ 魔王战中标题锁序号（低）/ 首遇规则行只挂 1 秒（低）/ 榜行「39层」带合计（低）/ 金点未读说明（低）/ 死 CSS 986（等 css）/ 待拍板清单同上。
+
+## 12-15 13:0x 自动轮（**全力** · 单轮 ~25 分钟 · **仅小游戏一期** 0.5.140 UPLOAD_OK + PREVIEW_OK · H5/APK 零改动 · commit 见下）
+
+- 判定：`PROGRESS.md` 12:25（35 分钟）、`js/` 11:04；他人未提交＝`wechat/wxgame/ids.js`（上轮 build 重生成漏提交的那 1 行 `dlgOpts`，与 build 输出逐字一致 ⇒ 本轮收尾一并入库）+ `.workbuddy/*`，静止、零交集 ⇒ **全力**；开轮 ahead 0；占用表无 `[执行中]`。｜加练：美术 焦点D ｜打磨：动效/界面 ｜薄弱层：无（本轮为收待办+校准，未重估维度）
+- 主活 1（工程 · 收 12:0x 中待办）：**主包余量 2.7KB → 12.5KB**。`git mv wechat/wxgame/src/build.js tools/wxgame-build.js`（9,285B，运行时 game.js 从不 require 它，白占上传根配额）；删 `wechat/wxgame/src/_entry-generated.js`（724B，esbuild 临时入口改写到 `tools/out/wxgame-entry.tmp.js`）；脚本内 5 处相对路径重算（ROOT/OUT/esbuild/refGen/version，`_gen-ver.js` 写回包内 src）。同步引用：ship 打包步、code-test 两处读文件、assets-sync/ref-cover/ref-gen 文案与清单头、docs 两份。`wechat-check`：主包 4083.5KB ✓（CI 实传 `__APP__` 3,813,026B）。
+- 主活 2（收 10:1x 低待办 · 动效）：**画布提示条/成就卡收起一帧抹掉 → 120ms 淡出**。绘制抽成 `_drawWarnPill(ctx,w,p,alpha,dy)` / `_drawToast(ctx,p,alpha,dy)`（进场与淡出共用一份），新增 `_fadeOutDraw(out,ms,draw)` + `_warnOut/_toastOut`（shown 帧把上一帧真画出去的块挂 out.p、at 归 0；首次不在场才起表）；`WARN_OUT_MS = TOAST_OUT_MS = 120`（短于进场 180/240，只降 globalAlpha、无位移）；探针加 `out`、`on` 仍 false、几何不动；`TOAST_PADX=14 / TOAST_STARW=20` 两处共用常量。
+- **闸门**：`code-test` 2101→**2111**（6 钉主包余量/路径不变量 + 4 钉淡出：`_fadeOutDraw` 恰 1 份 / 两卡都调且 120ms / 绘制单源只由调用方给 alpha / 探针带 out 且冒烟四句在）；`smoke-game` 的 `warnCheck`/`toastCheck` 各 +2 断言（收起第一帧 `out>0 & on=false`；`Date.now +600` 后 `out===0`）；**变异验红**：①重建 `src/build.js`+塞 9KB 临时文件 ⇒ 2 钉红（路径+余量 -6KB）；②`k = 0.5` 恒定 ⇒ 冒烟两卡「淡出没有尽头」红；`cp` 备份复原。⚠ 第三刀（`_drawWarnPill` 首行 `alpha=0`）**没验红**——探针 out 不读像素，已记低待办（量具）。
+- **加练 美术 焦点D（风格漂移检测）**：抽 3 张最近产出资产——`assets/portraits/hero.webp`（12-14 立绘）、`assets/cg/intro4.webp`（12-14 第四幕 CG）、`assets/share/wxcard.webp`（12-14 转发卡）。对照 bible（单一暖光/冷调环境、60-30-10、一处高亮焦点、Boss 允许厚涂）：①hero 左上暖光打脸+金发、环境冷黑蓝、补丁皮甲+单边铁片＝12-14「鱼市穷小子」设定无板甲残留；②intro4 塔窗/门洞同一暖光族、门洞为唯一高亮焦点、冷蓝夜空，主角背影金发裸头无斗篷与立绘同源；③wxcard Boss 厚涂（bible 允许 CG/分享图），冷灰蓝环境红裙为唯一暖色焦点。结论：**3/3 无系统性漂移，不需要改**。
+- **变体 2 校准**：写回 §阶段（阶段不变·上线调优·画布层同屏让位）；判据补「退场也是可读性（浮层收起要过渡且与进场共用画法、on 不被拖住）」+「容量让位（构建期文件不得占上传根）」。
+- **打磨**（维度：动效/界面 · 只磨本轮触及面）：发现 2 / 修 2 / 留 1 —— ①两卡退场硬切（P2，修：120ms 淡出）②构建期脚本占上传根 10KB（P1 工程，修：移 tools/）③留：320 档画布榜名字单字名截断（低·12:0x 既有，属版式重排）。
+- 发布：**仅小游戏 0.5.140**（ship：API 审计 ✓、自测 18/18、build 787KB、冒烟两档 15 段 OK、UPLOAD_OK、PREVIEW_OK；包体见上）。H5 零字节改动 ⇒ APK 不重打（`publish/` 未动，沿「仅小游戏一期」先例）。
+- 回归：`code-test 2111` ✓ / `check` ✓ / `wechat-check` ✓ / 全量 `regress` 79 张 + 质量闸门 EXIT=0。
+- 自审八项：①回归 ✓（上；smoke 390 与 320×568 两档 15 段 OK）②边界 ✓（`_fadeOutDraw` 无 p 早退；Date.now 拨回 k>1 钳到 1；极窄屏 toast 装不下 return 不画；`_gen-ver.js` 仍写回包内 src、main-entry require 不变）③逻辑六问 ✓（无定时器/监听新增；shown 帧重置 `_warnOut.p/_toastOut.p` 不残留；`on` 不被淡出污染；无 await、探针对象每次重建不共享引用）④残留 ✓（`/tmp/me_bak.js`、`/tmp/prog_edit.js`、`.workbuddy/_rg_*.log`、`_ship1318.log` 待清；chrome 随脚本退出，复查见下）⑤代码质量 ✓（绘制单源 `_drawWarnPill/_drawToast`、淡出单源 `_fadeOutDraw`、TOAST_PADX/STARW 单源；无空 catch 新增）⑥上轮自动改动复核 ✓（12:0x 榜拆段/脚注/徽记在 smoke 15 段仍绿；ids.js 漏提交行随 build 产物入库）⑦文案与代码一致 ✓（version note/注释 120ms 与常量同；未改玩家文案）⑧引导四问 N/A（不改玩法/不新增角色动词）。
+- 下轮：加练 **社交**（四向 美术→社交）；变体最久＝3 收敛（11:0x）/ 1 诊断（12:0x）；候选＝淡出 alpha 无像素证据（低·新·量具）/ 320 档名字单字名截断（低）/ 形状分支空 catch（低）/ 320×480 零行日志（低）/ 卡关条 1 行截断（低）/ 魔王战中标题锁序号（低）/ 首遇规则行只挂 1 秒（低）/ 榜行「39层」带合计（低）/ 金点未读说明（低）/ 死 CSS 986（等 css）/ 待拍板清单同上。
