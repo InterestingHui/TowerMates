@@ -58,7 +58,16 @@
     constructor(el) { this.el = el; this.set = new Set(); }
     add(...cs) { cs.forEach((c) => this.set.add(c)); this.el._dirty = true; }
     remove(...cs) { cs.forEach((c) => this.set.delete(c)); this.el._dirty = true; }
-    toggle(c) { this.set.has(c) ? this.set.delete(c) : this.set.add(c); this.el._dirty = true; }
+    // 2026-12-15 20:0x：补第二个参数（force）——DOM 规范里 `toggle(c, force)` 是「按条件置位」。
+    // main.js 近 20 处就是这么用的（`toggle('info', tone==='info')` / `toggle('used', used)` /
+    // `toggle('muted', m.muted)`…），旧实现只认第一个参数 ⇒ 每调一次翻一次面：
+    // 画布读的 `.info`（提示条语气）/ `.used`（🛡 用光）/ `.muted`（回响奖励）全在随机翻。
+    toggle(c, force) {
+      const on = force === undefined ? !this.set.has(c) : !!force;
+      if (on) this.set.add(c); else this.set.delete(c);
+      this.el._dirty = true;
+      return on;
+    }
     contains(c) { return this.set.has(c); }
     toString() { return [...this.set].join(' '); }
   }

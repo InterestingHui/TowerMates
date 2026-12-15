@@ -1049,6 +1049,10 @@ function paintOverlays() {
   } else if (cur === 'boardOverlay') {
     _towerHitboxes = []; _vowHitboxes = [];
     paintBoardScreen(ctx, w, h);
+  } else if (cur === 'echoOverlay') {
+    // 章末回响：烘焙底图是空面板、内容全是动态 DOM ⇒ 自绘（见 paintEchoSelf 注释）
+    _towerHitboxes = []; _vowHitboxes = [];
+    paintEchoSelf(ctx, w, h);
   } else if (bakeOf(cur) && !NO_BAKE[cur] && !bakeOf(cur).forced) {
     _towerHitboxes = []; _vowHitboxes = [];
     const b = bakeOf(cur);
@@ -3266,6 +3270,328 @@ function routeHintBook(x, y) {
   return false;
 }
 
+// ---------- 章末回响（锁环三选一）· 自绘（2026-12-15 20:0x）----------
+// 这一屏的烘焙底图是拍图时的**空面板**（bake 记 forced:true），旧路落进 paintGenericOverlay：
+//   ① 把 `#echoRings` 整格拍平成一段话——三张 <button> 卡连成 4 行文字（「🔑 钥匙之环／立刻获得…」）
+//   ② 再把容器里的三颗动态按钮画成三条整宽按钮，压在最下面的「继续上楼」上
+// ⇒ 320×568 实拍：三枚候选环先以文字竖列出现一次、下面三条按钮再出现一次，第一条把「继续上楼」盖住。
+// H5 的结构（css `.echo-panel/.echo-rings/.echo-ring`）是：标题 / 正文 / 奖励 / 已装列表 /
+// 三列并排候选卡（emoji · 金名 · 说明）/ 来路 / 提示 / 可关时一颗主按钮。
+// 这里照 H5 的结构自绘；文案与显隐一律读 main.js `openEcho` 写进 DOM 的那一份，不另拟一套。
+const ECHO_RING_ID = 'echoRing';
+let _echoFrame = null;          // 本帧真画出去的版式（冒烟 `__TM_ECHO__` 据此判「卡横排 / 不叠字」）
+
+// 从 `#echoRings` 的 innerHTML 拆出候选卡（shim 的动态子节点只带 class/dataset，没有文字）
+function parseEchoRings(host) {
+  const html = String((host && (host._innerHTML || host.innerHTML)) || '');
+  return html.split(/<button/i).slice(1).map((raw) => {
+    const pick = (re) => String(((raw.match(re) || [])[1] || '')).trim();
+    return {
+      id: pick(/data-id="([^"]*)"/),
+      emoji: pick(/class="er-emoji"[^>]*>([^<]*)/),
+      name: pick(/class="er-name"[^>]*>([^<]*)/),
+      desc: pick(/class="er-desc"[^>]*>([^<]*)/),
+    };
+  }).filter((r) => r.id && r.name);
+}
+
+// 已装锁环块（章 2 起）：`<span class="eo-kicker">已装 2 枚</span>` + 每枚一行 `<b>名</b> <i>· 说明</i>`
+function parseEchoOwned(host) {
+  if (!host || host.hidden) return null;
+  const html = String(host._innerHTML || host.innerHTML || '');
+  if (!html.trim()) return null;
+  const strip = (s2) => String(s2 || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+  const head = strip(((html.match(/class="eo-kicker"[^>]*>([\s\S]*?)<\/span>/) || [])[1] || ''));
+  const rows = html.split(/class="eo-row"/).slice(1).map((raw) => {
+    const name = strip(((raw.match(/<b[^>]*>([\s\S]*?)<\/b>/) || [])[1] || ''));
+    const desc = strip(((raw.match(/<i[^>]*>([\s\S]*?)<\/i>/) || [])[1] || '')).replace(/^·\s*/, '');
+    return { name, desc };
+  }).filter((r) => r.name);
+  return { head, rows };
+}
+
+// main.js 的 renderRich 把 `**强调**` 建成 <strong> 子节点；按字符偏移把 wrapText 折出来的行
+// 切回富文本段（只认 bold，不重写一套折行——折行仍只此一份）。
+function echoRichSegs(el) {
+  const out = [];
+  for (const c of (el && el.children) || []) {
+    const t = String((c && c.textContent) || '');
+    if (t) out.push({ t, b: String((c && c.tagName) || '').toUpperCase() === 'STRONG' });
+  }
+  if (!out.length) {
+    const t = String((el && el.textContent) || '');
+    if (t) out.push({ t, b: false });
+  }
+  return out;
+}
+function drawEchoRichLine(ctx, segs, start, len, cx, y, baseFont, boldFont, baseColor, boldColor) {
+  const chunks = [];
+  let pos = 0, total = 0;
+  for (const sg of segs) {
+    const a = Math.max(start, pos), b = Math.min(start + len, pos + sg.t.length);
+    if (b > a) {
+      const t = sg.t.slice(a - pos, b - pos);
+      ctx.font = sg.b ? boldFont : baseFont;
+      const tw = ctx.measureText(t).width;
+      chunks.push({ t, b: sg.b, w: tw });
+      total += tw;
+    }
+    pos += sg.t.length;
+  }
+  let x = cx - total / 2;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
+  for (const c of chunks) {
+    ctx.font = c.b ? boldFont : baseFont;
+    ctx.fillStyle = c.b ? boldColor : baseColor;
+    ctx.fillText(c.t, x, y);
+    x += c.w;
+  }
+}
+
+function paintEchoSelf(ctx, w, h) {
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.fillStyle = 'rgba(4,6,10,0.92)';
+  ctx.fillRect(0, 0, w, h);
+  _ovHitboxes = [];
+  _echoFrame = { cards: [], close: null };
+
+  const kicker = String(elemText(_ov('echoKicker'), '') || '').trim();
+  const line = String(elemText(_ov('echoLine'), '') || '').trim();
+  const rewardEl = _ov('echoReward');
+  const reward = String(elemText(rewardEl, '') || '').trim();
+  const rewardMuted = !!(rewardEl && rewardEl.classList && rewardEl.classList.contains('muted'));
+  const owned = parseEchoOwned(_ov('echoOwned'));
+  const cards = parseEchoRings(_ov('echoRings'));
+  const from = String(elemText(_ov('echoFrom'), '') || '').trim();
+  const hintEl = _ov('echoHint');
+  const hint = String(elemText(hintEl, '') || '').trim();
+  const closeEl = _ov('echoClose');
+  const closable = !!(closeEl && !closeEl.hidden);
+
+  const padX = 12;
+  const panelW = Math.min(430, w - padX * 2);
+  const px = (w - panelW) / 2;
+  const narrow = w <= 340;
+  const inPadX = narrow ? 12 : 16;
+  const innerX = px + inPadX;
+  const innerW = panelW - inPadX * 2;
+  const cx = px + panelW / 2;
+
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'alphabetic';
+
+  // ---- 一、量：逐段折行 / 算高（先量后画：面板高度才刚好吃住内容，不会排出面板） ----
+  const kickH = kicker ? 20 : 0;
+  ctx.font = '12px sans-serif';
+  const lineLines = line ? wrapText(ctx, line, innerW, 4) : [];
+  const lineBlock = lineLines.length ? lineLines.length * 19 + 8 : 0;
+
+  ctx.font = '600 12.5px sans-serif';
+  const rewardLines = reward ? wrapText(ctx, reward, innerW, 3) : [];
+  const rewardBlock = rewardLines.length ? rewardLines.length * 18 + 10 : 0;
+
+  // 已装列表：每行「名（金）＋ · 说明（灰）」，说明按名后面的剩余宽折行（挂头缩进）
+  const fTag = 11;
+  const owPadX = 10;
+  const owW = innerW - owPadX * 2;
+  let ownedHead = '';
+  const ownedRows = [];
+  if (owned) {
+    ownedHead = owned.head;
+    for (const r of owned.rows) {
+      ctx.font = '600 11px sans-serif';
+      const nmW = ctx.measureText(r.name + ' ').width;
+      ctx.font = fTag + 'px sans-serif';
+      const dLines = wrapText(ctx, '· ' + r.desc, Math.max(30, owW - nmW), 3);
+      ownedRows.push({ name: r.name, nmW, dLines, h: Math.max(16, dLines.length * 16) });
+    }
+  }
+  const ownedBoxH = owned && (ownedHead || ownedRows.length)
+    ? 8 + (ownedHead ? 15 : 0) + ownedRows.reduce((s2, r) => s2 + r.h + 2, 0) + 4 : 0;
+  const ownedBlock = ownedBoxH ? ownedBoxH + 10 : 0;
+
+  // 候选环：三列并排（H5 `.echo-rings` flex 横排、等宽），列宽随屏宽现算
+  const n = cards.length;
+  const gap = narrow ? 6 : 9;
+  const colW = n ? (innerW - gap * (n - 1)) / n : 0;
+  const cardPadX = narrow ? 5 : 7;
+  const fEmoji = 22;
+  const fName = 11.5, fDesc = 10.5;
+  const cardInnerW = Math.max(24, colW - cardPadX * 2);
+  const cardItems = cards.map((r) => {
+    ctx.font = '600 ' + fName + 'px sans-serif';
+    const nameLines = wrapText(ctx, r.name, cardInnerW, 2);
+    ctx.font = fDesc + 'px sans-serif';
+    const descLines = wrapText(ctx, r.desc, cardInnerW, 4);
+    return Object.assign({}, r, { nameLines, descLines });
+  });
+  const cardBodyH = cardItems.reduce((m, r) => Math.max(m,
+    24 + 2 + r.nameLines.length * 15 + (r.descLines.length ? 3 + r.descLines.length * 15 : 0)), 0);
+  const cardH = cardBodyH ? 10 + cardBodyH + 10 : 0;
+  const cardsBlock = n ? cardH + 4 : 0;
+
+  ctx.font = fTag + 'px sans-serif';
+  const fromLines = from ? wrapText(ctx, from, innerW, 3) : [];
+  const fromBlock = fromLines.length ? fromLines.length * 16 + 6 : 0;
+
+  const hintSegs = echoRichSegs(hintEl);
+  ctx.font = fTag + 'px sans-serif';
+  const hintLines = hint ? wrapText(ctx, hint, innerW, 3) : [];
+  // 到上限补过「…」（wrapText 的截断记号）⇒ 行字合起来比原文短：此时按纯文本画，不用富文本切片
+  const hintTrunc = hintLines.length > 0 && hintLines.join('').length !== hint.length;
+  const hintBlock = hintLines.length ? 6 + hintLines.length * 16 + 4 : 0;
+
+  const closeH = closable ? 40 : 0;
+  const contentH = (kicker ? kickH + 6 : 0) + lineBlock + rewardBlock + ownedBlock + cardsBlock
+    + fromBlock + hintBlock + (closable ? 12 + closeH : 0);
+  const inTop = narrow ? 18 : 22, inBot = narrow ? 16 : 20;
+  const panelH = contentH + inTop + inBot;
+  const panelTop = Math.max(4, Math.round((h - panelH) / 2));
+
+  // ---- 二、画 ----
+  ctx.fillStyle = 'rgba(14,17,24,0.97)';
+  _roundRect(ctx, px, panelTop, panelW, panelH, 16); ctx.fill();
+  ctx.strokeStyle = 'rgba(232,196,106,0.26)';
+  ctx.lineWidth = 1;
+  _roundRect(ctx, px + 0.5, panelTop + 0.5, panelW - 1, panelH - 1, 16); ctx.stroke();
+
+  let y = panelTop + inTop;
+  if (kicker) {
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#e8c46a';
+    ctx.font = '700 15px sans-serif';
+    ctx.fillText(kicker, cx, y + 15);
+    y += kickH + 6;
+  }
+  if (lineLines.length) {
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#b9bfcc';
+    ctx.font = '12px sans-serif';
+    for (const ln of lineLines) { ctx.fillText(ln, cx, y + 13); y += 19; }
+    y += 8;
+  }
+  if (rewardLines.length) {
+    ctx.textAlign = 'center';
+    ctx.fillStyle = rewardMuted ? '#9aa5b8' : '#e8c46a';
+    ctx.font = '600 12.5px sans-serif';
+    for (const ln of rewardLines) { ctx.fillText(ln, cx, y + 13); y += 18; }
+    y += 10;
+  }
+  if (ownedBlock) {
+    ctx.fillStyle = 'rgba(255,255,255,0.03)';
+    _roundRect(ctx, innerX, y, innerW, ownedBoxH, 10); ctx.fill();
+    ctx.strokeStyle = 'rgba(232,196,106,0.14)';
+    _roundRect(ctx, innerX + 0.5, y + 0.5, innerW - 1, ownedBoxH - 1, 10); ctx.stroke();
+    let oy = y + 8;
+    ctx.textAlign = 'left';
+    if (ownedHead) {
+      ctx.fillStyle = '#8b93a5';
+      ctx.font = '10.5px sans-serif';
+      ctx.fillText(ownedHead, innerX + owPadX, oy + 11);
+      oy += 15;
+    }
+    for (const r of ownedRows) {
+      ctx.font = '600 11px sans-serif';
+      ctx.fillStyle = '#e8c46a';
+      ctx.fillText(r.name, innerX + owPadX, oy + 12);
+      ctx.font = fTag + 'px sans-serif';
+      ctx.fillStyle = '#9aa5b8';
+      for (let i = 0; i < r.dLines.length; i++) {
+        ctx.fillText(r.dLines[i], i === 0 ? innerX + owPadX + r.nmW : innerX + owPadX, oy + 12 + i * 16);
+      }
+      oy += r.h + 2;
+    }
+    y += ownedBoxH + 10;
+  }
+  if (n) {
+    const top = y;
+    for (let i = 0; i < n; i++) {
+      const r = cardItems[i];
+      const x = innerX + i * (colW + gap);
+      ctx.fillStyle = 'rgba(255,255,255,0.05)';
+      _roundRect(ctx, x, top, colW, cardH, 12); ctx.fill();
+      ctx.strokeStyle = 'rgba(232,196,106,0.30)';
+      _roundRect(ctx, x + 0.5, top + 0.5, colW - 1, cardH - 1, 12); ctx.stroke();
+
+      const mx = x + colW / 2;
+      let cy = top + 10;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'alphabetic';
+      ctx.fillStyle = '#ffe6b8';
+      ctx.font = fEmoji + 'px sans-serif';
+      ctx.fillText(r.emoji || '◈', mx, cy + 19);
+      cy += 24 + 2;
+      ctx.fillStyle = '#e8c46a';
+      ctx.font = '600 ' + fName + 'px sans-serif';
+      for (const ln of r.nameLines) { ctx.fillText(ln, mx, cy + 11); cy += 15; }
+      cy += 3;
+      ctx.fillStyle = '#9aa5b8';
+      ctx.font = fDesc + 'px sans-serif';
+      for (const ln of r.descLines) { ctx.fillText(ln, mx, cy + 11); cy += 15; }
+
+      _ovHitboxes.push({ id: ECHO_RING_ID, ringId: r.id, x, y: top, w: colW, h: cardH, label: r.name });
+      _echoFrame.cards.push({
+        id: r.id, emoji: r.emoji, name: r.name, desc: r.desc,
+        nameShown: r.nameLines, descShown: r.descLines,
+        x, y: top, w: colW, h: cardH,
+      });
+    }
+    y += cardH + 4;
+  }
+  if (fromLines.length) {
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#8b93a5';
+    ctx.font = fTag + 'px sans-serif';
+    for (const ln of fromLines) { ctx.fillText(ln, cx, y + 12); y += 16; }
+    y += 6;
+  }
+  if (hintLines.length) {
+    y += 6;
+    const baseF = fTag + 'px sans-serif', boldF = '600 ' + fTag + 'px sans-serif';
+    if (hintSegs.length > 1 && !hintTrunc) {
+      let off = 0;
+      for (const ln of hintLines) {
+        drawEchoRichLine(ctx, hintSegs, off, ln.length, cx, y + 12, baseF, boldF, '#9aa5b8', '#ffe6b8');
+        off += ln.length;
+        y += 16;
+      }
+    } else {
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#9aa5b8';
+      ctx.font = baseF;
+      for (const ln of hintLines) { ctx.fillText(ln, cx, y + 12); y += 16; }
+    }
+    y += 4;
+  }
+  if (closable) {
+    y += 12;
+    const bw2 = Math.max(150, Math.min(180, innerW - 20));
+    const bx2 = cx - bw2 / 2;
+    ctx.fillStyle = 'rgba(255,255,255,0.05)';
+    _roundRect(ctx, bx2, y, bw2, 40, 11); ctx.fill();
+    ctx.strokeStyle = 'rgba(232,196,106,0.42)';
+    _roundRect(ctx, bx2 + 0.5, y + 0.5, bw2 - 1, 39, 11); ctx.stroke();
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#ffe6b8';
+    ctx.font = '600 13px sans-serif';
+    const lbl = String(elemText(closeEl, '') || '').trim() || '继续上楼';
+    ctx.fillText(lbl, cx, y + 25);
+    _ovHitboxes.push({ id: 'echoClose', x: bx2, y, w: bw2, h: 40, label: lbl });
+    _echoFrame.close = { x: bx2, y, w: bw2, h: 40, label: lbl };
+    y += 40;
+  }
+
+  Object.assign(_echoFrame, {
+    kicker, line, reward, rewardMuted, from, hint, closable, cardsN: n,
+    panel: { x: px, y: panelTop, w: panelW, h: panelH },
+    contentBottom: y, contentTop: panelTop + inTop,
+  });
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
+}
+globalThis.__TM_ECHO__ = () => (_echoFrame ? JSON.parse(JSON.stringify(_echoFrame)) : null);
+
 // 通用浮层的点击：先按钮热区，再「点任意处」，最后返回 false 交给别的路由
 // 为烘焙屏登记可点热区：自测/fuzz 要能像玩家一样点到「关闭」这类按钮
 function _collectBakedHitboxes(b) {
@@ -3359,6 +3685,13 @@ function routeGenericOverlay(x, y, cur) {
     if (hb.aidId) {
       const tmA = (shim.window && shim.window.__tm) || g.__tm;
       if (tmA && tmA.pickAid) { tmA.pickAid(hb.aidId); return true; }
+      return false;
+    }
+    // 章末回响的候选环（2026-12-15 20:0x）：自绘热区，直接调 main.js 的 chooseRing——与 H5
+    // 点 `.echo-ring` 同一个入口（shim 的动态节点派发不到 main.js 绑监听的那批实例上）。
+    if (hb.ringId) {
+      const tmR = (shim.window && shim.window.__tm) || g.__tm;
+      if (tmR && typeof tmR.chooseRing === 'function') { tmR.chooseRing(hb.ringId); return true; }
       return false;
     }
     // 榜页脚「复制」：没有对应 DOM 元素可派发，直接走剪贴板（见 copyBoardCode）

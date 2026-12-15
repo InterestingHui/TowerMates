@@ -60,8 +60,12 @@ function build() {
     "  return (typeof wx !== 'undefined' && typeof wx.createImage === 'function') ? wx.createImage() : null;",
     '}',
     'module.exports = function noop() {',
+    '  var __a = __mk();',
   ];
-  for (const f of files) lines.push("  if (false) { var __a = __mk(); __a.src = '" + f + "'; }");
+  // 2026-12-15 20:2x：每行原本都重写 `if (false) { var __a = __mk(); __a.src = '…'; }`，
+  // 406 行里 `__mk()` 重复 406 次、白占 9.1KB 主包配额（12:0x 撞 4MB 闸后余量只剩几 KB）。
+  // `__a` 提成函数内一行、`if (false) __a.src = '…';` 仍保留「x.src = 字面量」与不可达语义。
+  for (const f of files) lines.push("  if (false) __a.src = '" + f + "';");
   lines.push('};', '');
   return { text: lines.join('\n'), files };
 }

@@ -7,410 +7,411 @@ function __mk() {
   return (typeof wx !== 'undefined' && typeof wx.createImage === 'function') ? wx.createImage() : null;
 }
 module.exports = function noop() {
-  if (false) { var __a = __mk(); __a.src = 'assets/bosses/ashfang.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/bosses/beimou.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/bosses/bellfang.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/bosses/mowang.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/bosses/rustfang.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/bosses/yanmo.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/bosses/zhongyao.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/101_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/101_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/101_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/101_deep_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/101_deep_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/101_deep_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/103_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/103_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/103_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/103_deep_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/103_deep_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/103_deep_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/105_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/105_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/105_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/105_deep_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/105_deep_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/105_deep_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/113_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/113_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/113_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/113_deep_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/113_deep_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/113_deep_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/116_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/116_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/116_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/116_deep_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/116_deep_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/116_deep_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/119_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/119_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/119_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/119_deep_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/119_deep_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/119_deep_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/122_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/122_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/122_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/122_deep_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/122_deep_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/122_deep_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/123_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/123_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/123_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/123_deep_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/123_deep_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/123_deep_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/125_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/125_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/125_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/125_deep_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/125_deep_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/125_deep_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/126_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/126_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/126_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/126_deep_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/126_deep_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/126_deep_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/167_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/167_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/167_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/167_deep_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/167_deep_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/167_deep_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/177_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/177_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/177_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/177_deep_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/177_deep_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/177_deep_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/37_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/37_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/37_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/37_deep_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/37_deep_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/37_deep_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/40_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/40_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/40_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/40_deep_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/40_deep_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/40_deep_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/41_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/41_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/41_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/41_deep_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/41_deep_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/41_deep_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/42_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/42_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/42_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/42_deep_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/42_deep_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/42_deep_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/43_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/43_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/43_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/43_deep_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/43_deep_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/43_deep_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/44_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/44_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/44_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/44_deep_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/44_deep_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/44_deep_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/45_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/45_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/45_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/45_deep_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/45_deep_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/45_deep_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/48_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/48_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/48_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/48_deep_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/48_deep_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/48_deep_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/49_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/49_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/49_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/49_deep_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/49_deep_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/49_deep_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/50_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/50_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/50_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/50_deep_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/50_deep_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/50_deep_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/51_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/51_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/51_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/51_deep_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/51_deep_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/51_deep_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/52_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/52_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/52_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/52_deep_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/52_deep_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/52_deep_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/53_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/53_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/53_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/53_deep_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/53_deep_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/53_deep_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/54_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/54_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/54_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/54_deep_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/54_deep_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/54_deep_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/58_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/58_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/58_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/58_deep_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/58_deep_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/58_deep_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/59_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/59_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/59_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/59_deep_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/59_deep_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/59_deep_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/61_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/61_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/61_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/61_deep_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/61_deep_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/61_deep_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/65_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/65_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/65_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/65_deep_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/65_deep_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/65_deep_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/66_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/66_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/66_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/66_deep_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/66_deep_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/66_deep_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/67_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/67_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/67_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/67_deep_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/67_deep_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/67_deep_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/68_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/68_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/68_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/68_deep_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/68_deep_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/68_deep_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/69_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/69_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/69_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/69_deep_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/69_deep_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/69_deep_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/70_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/70_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/70_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/70_deep_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/70_deep_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/70_deep_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/71_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/71_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/71_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/71_deep_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/71_deep_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/71_deep_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/72_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/72_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/72_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/72_deep_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/72_deep_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/72_deep_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/73_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/73_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/73_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/73_deep_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/73_deep_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/73_deep_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/82_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/82_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/82_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/82_deep_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/82_deep_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/82_deep_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/86_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/86_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/86_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/86_deep_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/86_deep_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/86_deep_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/87_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/87_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/87_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/87_deep_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/87_deep_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/87_deep_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/91_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/91_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/91_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/91_deep_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/91_deep_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/91_deep_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/93_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/93_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/93_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/93_deep_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/93_deep_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/93_deep_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/94_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/94_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/94_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/94_deep_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/94_deep_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/94_deep_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/95_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/95_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/95_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/95_deep_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/95_deep_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/95_deep_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/96_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/96_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/96_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/96_deep_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/96_deep_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/96_deep_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/ELDER_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/ELDER_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/ELDER_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/ELDER_deep_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/ELDER_deep_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/ELDER_deep_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/HERO_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/HERO_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/HERO_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/HERO_deep_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/HERO_deep_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/HERO_deep_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/SISTER_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/SISTER_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/SISTER_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/SISTER_deep_128.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/SISTER_deep_32.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/minions/SISTER_deep_64.png'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/share/wxcard.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'assets/title/one-ember.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/cg1/bell.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/cg1/carve.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/cg1/chapel.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/cg1/cistern.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/cg1/corridor2.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/cg1/empty.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/cg1/forge.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/cg1/gearhall.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/cg1/intro1.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/cg1/intro2.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/cg1/intro3.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/cg1/ledger.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/cg1/library.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/cg1/market.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/cg1/mirrorhall.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/cg1/ossuary.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/cg1/ridge.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/cg1/tome.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/cg1/town.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/cg1/wolfhall.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/cg2/cell.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/cg2/chapel.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/cg2/cistern.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/cg2/core.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/cg2/corridor.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/cg2/corridor2.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/cg2/dawn.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/cg2/gate.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/cg2/intro1.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/cg2/intro2.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/cg2/intro3.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/cg2/intro4.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/cg2/market.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/cg2/namewall.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/cg2/passage.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/cg2/reddoor.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/cg2/roof.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/cg2/stairs.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/cg2/throne.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/cg2/tome.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/cg2/window.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/ui/candle.png'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/ui/cheng.png'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/ui/duo.png'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/ui/heng.png'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/ui/hero.png'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/ui/mowang.png'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/ui/scene-bell.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/ui/scene-carve.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/ui/scene-cell.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/ui/scene-chapel.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/ui/scene-cistern.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/ui/scene-core.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/ui/scene-corridor.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/ui/scene-corridor2.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/ui/scene-dawn.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/ui/scene-empty.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/ui/scene-forge.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/ui/scene-gate.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/ui/scene-gearhall.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/ui/scene-intro1.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/ui/scene-intro2.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/ui/scene-intro3.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/ui/scene-intro4.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/ui/scene-ledger.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/ui/scene-library.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/ui/scene-market.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/ui/scene-mirrorhall.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/ui/scene-namewall.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/ui/scene-ossuary.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/ui/scene-passage.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/ui/scene-reddoor.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/ui/scene-ridge.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/ui/scene-roof.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/ui/scene-stairs.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/ui/scene-throne.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/ui/scene-tome.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/ui/scene-town.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/ui/scene-window.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/ui/scene-wolfhall.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/ui/vera.png'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/ui/weiluo.png'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/ui/yan.png'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/ui/yanmo.png'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/ui2/screen-altarOverlay.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/ui2/screen-battleScene.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/ui2/screen-battleScene.png'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/ui2/screen-boardOverlay.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/ui2/screen-cfgOverlay.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/ui2/screen-cfgOverlay.png'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/ui2/screen-codexOverlay.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/ui2/screen-collectionOverlay.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/ui2/screen-echoOverlay.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/ui2/screen-endOverlay.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/ui2/screen-eventOverlay.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/ui2/screen-gateOverlay.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/ui2/screen-heartOverlay.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/ui2/screen-hintBookOverlay.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/ui2/screen-hudStrip.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/ui2/screen-portraitOverlay.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/ui2/screen-prepOverlay.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/ui2/screen-shopOverlay.jpg'; }
-  if (false) { var __a = __mk(); __a.src = 'pkg/ui2/screen-tabOverlay.jpg'; }
+  var __a = __mk();
+  if (false) __a.src = 'assets/bosses/ashfang.png';
+  if (false) __a.src = 'assets/bosses/beimou.png';
+  if (false) __a.src = 'assets/bosses/bellfang.png';
+  if (false) __a.src = 'assets/bosses/mowang.png';
+  if (false) __a.src = 'assets/bosses/rustfang.png';
+  if (false) __a.src = 'assets/bosses/yanmo.png';
+  if (false) __a.src = 'assets/bosses/zhongyao.png';
+  if (false) __a.src = 'assets/minions/101_128.png';
+  if (false) __a.src = 'assets/minions/101_32.png';
+  if (false) __a.src = 'assets/minions/101_64.png';
+  if (false) __a.src = 'assets/minions/101_deep_128.png';
+  if (false) __a.src = 'assets/minions/101_deep_32.png';
+  if (false) __a.src = 'assets/minions/101_deep_64.png';
+  if (false) __a.src = 'assets/minions/103_128.png';
+  if (false) __a.src = 'assets/minions/103_32.png';
+  if (false) __a.src = 'assets/minions/103_64.png';
+  if (false) __a.src = 'assets/minions/103_deep_128.png';
+  if (false) __a.src = 'assets/minions/103_deep_32.png';
+  if (false) __a.src = 'assets/minions/103_deep_64.png';
+  if (false) __a.src = 'assets/minions/105_128.png';
+  if (false) __a.src = 'assets/minions/105_32.png';
+  if (false) __a.src = 'assets/minions/105_64.png';
+  if (false) __a.src = 'assets/minions/105_deep_128.png';
+  if (false) __a.src = 'assets/minions/105_deep_32.png';
+  if (false) __a.src = 'assets/minions/105_deep_64.png';
+  if (false) __a.src = 'assets/minions/113_128.png';
+  if (false) __a.src = 'assets/minions/113_32.png';
+  if (false) __a.src = 'assets/minions/113_64.png';
+  if (false) __a.src = 'assets/minions/113_deep_128.png';
+  if (false) __a.src = 'assets/minions/113_deep_32.png';
+  if (false) __a.src = 'assets/minions/113_deep_64.png';
+  if (false) __a.src = 'assets/minions/116_128.png';
+  if (false) __a.src = 'assets/minions/116_32.png';
+  if (false) __a.src = 'assets/minions/116_64.png';
+  if (false) __a.src = 'assets/minions/116_deep_128.png';
+  if (false) __a.src = 'assets/minions/116_deep_32.png';
+  if (false) __a.src = 'assets/minions/116_deep_64.png';
+  if (false) __a.src = 'assets/minions/119_128.png';
+  if (false) __a.src = 'assets/minions/119_32.png';
+  if (false) __a.src = 'assets/minions/119_64.png';
+  if (false) __a.src = 'assets/minions/119_deep_128.png';
+  if (false) __a.src = 'assets/minions/119_deep_32.png';
+  if (false) __a.src = 'assets/minions/119_deep_64.png';
+  if (false) __a.src = 'assets/minions/122_128.png';
+  if (false) __a.src = 'assets/minions/122_32.png';
+  if (false) __a.src = 'assets/minions/122_64.png';
+  if (false) __a.src = 'assets/minions/122_deep_128.png';
+  if (false) __a.src = 'assets/minions/122_deep_32.png';
+  if (false) __a.src = 'assets/minions/122_deep_64.png';
+  if (false) __a.src = 'assets/minions/123_128.png';
+  if (false) __a.src = 'assets/minions/123_32.png';
+  if (false) __a.src = 'assets/minions/123_64.png';
+  if (false) __a.src = 'assets/minions/123_deep_128.png';
+  if (false) __a.src = 'assets/minions/123_deep_32.png';
+  if (false) __a.src = 'assets/minions/123_deep_64.png';
+  if (false) __a.src = 'assets/minions/125_128.png';
+  if (false) __a.src = 'assets/minions/125_32.png';
+  if (false) __a.src = 'assets/minions/125_64.png';
+  if (false) __a.src = 'assets/minions/125_deep_128.png';
+  if (false) __a.src = 'assets/minions/125_deep_32.png';
+  if (false) __a.src = 'assets/minions/125_deep_64.png';
+  if (false) __a.src = 'assets/minions/126_128.png';
+  if (false) __a.src = 'assets/minions/126_32.png';
+  if (false) __a.src = 'assets/minions/126_64.png';
+  if (false) __a.src = 'assets/minions/126_deep_128.png';
+  if (false) __a.src = 'assets/minions/126_deep_32.png';
+  if (false) __a.src = 'assets/minions/126_deep_64.png';
+  if (false) __a.src = 'assets/minions/167_128.png';
+  if (false) __a.src = 'assets/minions/167_32.png';
+  if (false) __a.src = 'assets/minions/167_64.png';
+  if (false) __a.src = 'assets/minions/167_deep_128.png';
+  if (false) __a.src = 'assets/minions/167_deep_32.png';
+  if (false) __a.src = 'assets/minions/167_deep_64.png';
+  if (false) __a.src = 'assets/minions/177_128.png';
+  if (false) __a.src = 'assets/minions/177_32.png';
+  if (false) __a.src = 'assets/minions/177_64.png';
+  if (false) __a.src = 'assets/minions/177_deep_128.png';
+  if (false) __a.src = 'assets/minions/177_deep_32.png';
+  if (false) __a.src = 'assets/minions/177_deep_64.png';
+  if (false) __a.src = 'assets/minions/37_128.png';
+  if (false) __a.src = 'assets/minions/37_32.png';
+  if (false) __a.src = 'assets/minions/37_64.png';
+  if (false) __a.src = 'assets/minions/37_deep_128.png';
+  if (false) __a.src = 'assets/minions/37_deep_32.png';
+  if (false) __a.src = 'assets/minions/37_deep_64.png';
+  if (false) __a.src = 'assets/minions/40_128.png';
+  if (false) __a.src = 'assets/minions/40_32.png';
+  if (false) __a.src = 'assets/minions/40_64.png';
+  if (false) __a.src = 'assets/minions/40_deep_128.png';
+  if (false) __a.src = 'assets/minions/40_deep_32.png';
+  if (false) __a.src = 'assets/minions/40_deep_64.png';
+  if (false) __a.src = 'assets/minions/41_128.png';
+  if (false) __a.src = 'assets/minions/41_32.png';
+  if (false) __a.src = 'assets/minions/41_64.png';
+  if (false) __a.src = 'assets/minions/41_deep_128.png';
+  if (false) __a.src = 'assets/minions/41_deep_32.png';
+  if (false) __a.src = 'assets/minions/41_deep_64.png';
+  if (false) __a.src = 'assets/minions/42_128.png';
+  if (false) __a.src = 'assets/minions/42_32.png';
+  if (false) __a.src = 'assets/minions/42_64.png';
+  if (false) __a.src = 'assets/minions/42_deep_128.png';
+  if (false) __a.src = 'assets/minions/42_deep_32.png';
+  if (false) __a.src = 'assets/minions/42_deep_64.png';
+  if (false) __a.src = 'assets/minions/43_128.png';
+  if (false) __a.src = 'assets/minions/43_32.png';
+  if (false) __a.src = 'assets/minions/43_64.png';
+  if (false) __a.src = 'assets/minions/43_deep_128.png';
+  if (false) __a.src = 'assets/minions/43_deep_32.png';
+  if (false) __a.src = 'assets/minions/43_deep_64.png';
+  if (false) __a.src = 'assets/minions/44_128.png';
+  if (false) __a.src = 'assets/minions/44_32.png';
+  if (false) __a.src = 'assets/minions/44_64.png';
+  if (false) __a.src = 'assets/minions/44_deep_128.png';
+  if (false) __a.src = 'assets/minions/44_deep_32.png';
+  if (false) __a.src = 'assets/minions/44_deep_64.png';
+  if (false) __a.src = 'assets/minions/45_128.png';
+  if (false) __a.src = 'assets/minions/45_32.png';
+  if (false) __a.src = 'assets/minions/45_64.png';
+  if (false) __a.src = 'assets/minions/45_deep_128.png';
+  if (false) __a.src = 'assets/minions/45_deep_32.png';
+  if (false) __a.src = 'assets/minions/45_deep_64.png';
+  if (false) __a.src = 'assets/minions/48_128.png';
+  if (false) __a.src = 'assets/minions/48_32.png';
+  if (false) __a.src = 'assets/minions/48_64.png';
+  if (false) __a.src = 'assets/minions/48_deep_128.png';
+  if (false) __a.src = 'assets/minions/48_deep_32.png';
+  if (false) __a.src = 'assets/minions/48_deep_64.png';
+  if (false) __a.src = 'assets/minions/49_128.png';
+  if (false) __a.src = 'assets/minions/49_32.png';
+  if (false) __a.src = 'assets/minions/49_64.png';
+  if (false) __a.src = 'assets/minions/49_deep_128.png';
+  if (false) __a.src = 'assets/minions/49_deep_32.png';
+  if (false) __a.src = 'assets/minions/49_deep_64.png';
+  if (false) __a.src = 'assets/minions/50_128.png';
+  if (false) __a.src = 'assets/minions/50_32.png';
+  if (false) __a.src = 'assets/minions/50_64.png';
+  if (false) __a.src = 'assets/minions/50_deep_128.png';
+  if (false) __a.src = 'assets/minions/50_deep_32.png';
+  if (false) __a.src = 'assets/minions/50_deep_64.png';
+  if (false) __a.src = 'assets/minions/51_128.png';
+  if (false) __a.src = 'assets/minions/51_32.png';
+  if (false) __a.src = 'assets/minions/51_64.png';
+  if (false) __a.src = 'assets/minions/51_deep_128.png';
+  if (false) __a.src = 'assets/minions/51_deep_32.png';
+  if (false) __a.src = 'assets/minions/51_deep_64.png';
+  if (false) __a.src = 'assets/minions/52_128.png';
+  if (false) __a.src = 'assets/minions/52_32.png';
+  if (false) __a.src = 'assets/minions/52_64.png';
+  if (false) __a.src = 'assets/minions/52_deep_128.png';
+  if (false) __a.src = 'assets/minions/52_deep_32.png';
+  if (false) __a.src = 'assets/minions/52_deep_64.png';
+  if (false) __a.src = 'assets/minions/53_128.png';
+  if (false) __a.src = 'assets/minions/53_32.png';
+  if (false) __a.src = 'assets/minions/53_64.png';
+  if (false) __a.src = 'assets/minions/53_deep_128.png';
+  if (false) __a.src = 'assets/minions/53_deep_32.png';
+  if (false) __a.src = 'assets/minions/53_deep_64.png';
+  if (false) __a.src = 'assets/minions/54_128.png';
+  if (false) __a.src = 'assets/minions/54_32.png';
+  if (false) __a.src = 'assets/minions/54_64.png';
+  if (false) __a.src = 'assets/minions/54_deep_128.png';
+  if (false) __a.src = 'assets/minions/54_deep_32.png';
+  if (false) __a.src = 'assets/minions/54_deep_64.png';
+  if (false) __a.src = 'assets/minions/58_128.png';
+  if (false) __a.src = 'assets/minions/58_32.png';
+  if (false) __a.src = 'assets/minions/58_64.png';
+  if (false) __a.src = 'assets/minions/58_deep_128.png';
+  if (false) __a.src = 'assets/minions/58_deep_32.png';
+  if (false) __a.src = 'assets/minions/58_deep_64.png';
+  if (false) __a.src = 'assets/minions/59_128.png';
+  if (false) __a.src = 'assets/minions/59_32.png';
+  if (false) __a.src = 'assets/minions/59_64.png';
+  if (false) __a.src = 'assets/minions/59_deep_128.png';
+  if (false) __a.src = 'assets/minions/59_deep_32.png';
+  if (false) __a.src = 'assets/minions/59_deep_64.png';
+  if (false) __a.src = 'assets/minions/61_128.png';
+  if (false) __a.src = 'assets/minions/61_32.png';
+  if (false) __a.src = 'assets/minions/61_64.png';
+  if (false) __a.src = 'assets/minions/61_deep_128.png';
+  if (false) __a.src = 'assets/minions/61_deep_32.png';
+  if (false) __a.src = 'assets/minions/61_deep_64.png';
+  if (false) __a.src = 'assets/minions/65_128.png';
+  if (false) __a.src = 'assets/minions/65_32.png';
+  if (false) __a.src = 'assets/minions/65_64.png';
+  if (false) __a.src = 'assets/minions/65_deep_128.png';
+  if (false) __a.src = 'assets/minions/65_deep_32.png';
+  if (false) __a.src = 'assets/minions/65_deep_64.png';
+  if (false) __a.src = 'assets/minions/66_128.png';
+  if (false) __a.src = 'assets/minions/66_32.png';
+  if (false) __a.src = 'assets/minions/66_64.png';
+  if (false) __a.src = 'assets/minions/66_deep_128.png';
+  if (false) __a.src = 'assets/minions/66_deep_32.png';
+  if (false) __a.src = 'assets/minions/66_deep_64.png';
+  if (false) __a.src = 'assets/minions/67_128.png';
+  if (false) __a.src = 'assets/minions/67_32.png';
+  if (false) __a.src = 'assets/minions/67_64.png';
+  if (false) __a.src = 'assets/minions/67_deep_128.png';
+  if (false) __a.src = 'assets/minions/67_deep_32.png';
+  if (false) __a.src = 'assets/minions/67_deep_64.png';
+  if (false) __a.src = 'assets/minions/68_128.png';
+  if (false) __a.src = 'assets/minions/68_32.png';
+  if (false) __a.src = 'assets/minions/68_64.png';
+  if (false) __a.src = 'assets/minions/68_deep_128.png';
+  if (false) __a.src = 'assets/minions/68_deep_32.png';
+  if (false) __a.src = 'assets/minions/68_deep_64.png';
+  if (false) __a.src = 'assets/minions/69_128.png';
+  if (false) __a.src = 'assets/minions/69_32.png';
+  if (false) __a.src = 'assets/minions/69_64.png';
+  if (false) __a.src = 'assets/minions/69_deep_128.png';
+  if (false) __a.src = 'assets/minions/69_deep_32.png';
+  if (false) __a.src = 'assets/minions/69_deep_64.png';
+  if (false) __a.src = 'assets/minions/70_128.png';
+  if (false) __a.src = 'assets/minions/70_32.png';
+  if (false) __a.src = 'assets/minions/70_64.png';
+  if (false) __a.src = 'assets/minions/70_deep_128.png';
+  if (false) __a.src = 'assets/minions/70_deep_32.png';
+  if (false) __a.src = 'assets/minions/70_deep_64.png';
+  if (false) __a.src = 'assets/minions/71_128.png';
+  if (false) __a.src = 'assets/minions/71_32.png';
+  if (false) __a.src = 'assets/minions/71_64.png';
+  if (false) __a.src = 'assets/minions/71_deep_128.png';
+  if (false) __a.src = 'assets/minions/71_deep_32.png';
+  if (false) __a.src = 'assets/minions/71_deep_64.png';
+  if (false) __a.src = 'assets/minions/72_128.png';
+  if (false) __a.src = 'assets/minions/72_32.png';
+  if (false) __a.src = 'assets/minions/72_64.png';
+  if (false) __a.src = 'assets/minions/72_deep_128.png';
+  if (false) __a.src = 'assets/minions/72_deep_32.png';
+  if (false) __a.src = 'assets/minions/72_deep_64.png';
+  if (false) __a.src = 'assets/minions/73_128.png';
+  if (false) __a.src = 'assets/minions/73_32.png';
+  if (false) __a.src = 'assets/minions/73_64.png';
+  if (false) __a.src = 'assets/minions/73_deep_128.png';
+  if (false) __a.src = 'assets/minions/73_deep_32.png';
+  if (false) __a.src = 'assets/minions/73_deep_64.png';
+  if (false) __a.src = 'assets/minions/82_128.png';
+  if (false) __a.src = 'assets/minions/82_32.png';
+  if (false) __a.src = 'assets/minions/82_64.png';
+  if (false) __a.src = 'assets/minions/82_deep_128.png';
+  if (false) __a.src = 'assets/minions/82_deep_32.png';
+  if (false) __a.src = 'assets/minions/82_deep_64.png';
+  if (false) __a.src = 'assets/minions/86_128.png';
+  if (false) __a.src = 'assets/minions/86_32.png';
+  if (false) __a.src = 'assets/minions/86_64.png';
+  if (false) __a.src = 'assets/minions/86_deep_128.png';
+  if (false) __a.src = 'assets/minions/86_deep_32.png';
+  if (false) __a.src = 'assets/minions/86_deep_64.png';
+  if (false) __a.src = 'assets/minions/87_128.png';
+  if (false) __a.src = 'assets/minions/87_32.png';
+  if (false) __a.src = 'assets/minions/87_64.png';
+  if (false) __a.src = 'assets/minions/87_deep_128.png';
+  if (false) __a.src = 'assets/minions/87_deep_32.png';
+  if (false) __a.src = 'assets/minions/87_deep_64.png';
+  if (false) __a.src = 'assets/minions/91_128.png';
+  if (false) __a.src = 'assets/minions/91_32.png';
+  if (false) __a.src = 'assets/minions/91_64.png';
+  if (false) __a.src = 'assets/minions/91_deep_128.png';
+  if (false) __a.src = 'assets/minions/91_deep_32.png';
+  if (false) __a.src = 'assets/minions/91_deep_64.png';
+  if (false) __a.src = 'assets/minions/93_128.png';
+  if (false) __a.src = 'assets/minions/93_32.png';
+  if (false) __a.src = 'assets/minions/93_64.png';
+  if (false) __a.src = 'assets/minions/93_deep_128.png';
+  if (false) __a.src = 'assets/minions/93_deep_32.png';
+  if (false) __a.src = 'assets/minions/93_deep_64.png';
+  if (false) __a.src = 'assets/minions/94_128.png';
+  if (false) __a.src = 'assets/minions/94_32.png';
+  if (false) __a.src = 'assets/minions/94_64.png';
+  if (false) __a.src = 'assets/minions/94_deep_128.png';
+  if (false) __a.src = 'assets/minions/94_deep_32.png';
+  if (false) __a.src = 'assets/minions/94_deep_64.png';
+  if (false) __a.src = 'assets/minions/95_128.png';
+  if (false) __a.src = 'assets/minions/95_32.png';
+  if (false) __a.src = 'assets/minions/95_64.png';
+  if (false) __a.src = 'assets/minions/95_deep_128.png';
+  if (false) __a.src = 'assets/minions/95_deep_32.png';
+  if (false) __a.src = 'assets/minions/95_deep_64.png';
+  if (false) __a.src = 'assets/minions/96_128.png';
+  if (false) __a.src = 'assets/minions/96_32.png';
+  if (false) __a.src = 'assets/minions/96_64.png';
+  if (false) __a.src = 'assets/minions/96_deep_128.png';
+  if (false) __a.src = 'assets/minions/96_deep_32.png';
+  if (false) __a.src = 'assets/minions/96_deep_64.png';
+  if (false) __a.src = 'assets/minions/ELDER_128.png';
+  if (false) __a.src = 'assets/minions/ELDER_32.png';
+  if (false) __a.src = 'assets/minions/ELDER_64.png';
+  if (false) __a.src = 'assets/minions/ELDER_deep_128.png';
+  if (false) __a.src = 'assets/minions/ELDER_deep_32.png';
+  if (false) __a.src = 'assets/minions/ELDER_deep_64.png';
+  if (false) __a.src = 'assets/minions/HERO_128.png';
+  if (false) __a.src = 'assets/minions/HERO_32.png';
+  if (false) __a.src = 'assets/minions/HERO_64.png';
+  if (false) __a.src = 'assets/minions/HERO_deep_128.png';
+  if (false) __a.src = 'assets/minions/HERO_deep_32.png';
+  if (false) __a.src = 'assets/minions/HERO_deep_64.png';
+  if (false) __a.src = 'assets/minions/SISTER_128.png';
+  if (false) __a.src = 'assets/minions/SISTER_32.png';
+  if (false) __a.src = 'assets/minions/SISTER_64.png';
+  if (false) __a.src = 'assets/minions/SISTER_deep_128.png';
+  if (false) __a.src = 'assets/minions/SISTER_deep_32.png';
+  if (false) __a.src = 'assets/minions/SISTER_deep_64.png';
+  if (false) __a.src = 'assets/share/wxcard.jpg';
+  if (false) __a.src = 'assets/title/one-ember.jpg';
+  if (false) __a.src = 'pkg/cg1/bell.jpg';
+  if (false) __a.src = 'pkg/cg1/carve.jpg';
+  if (false) __a.src = 'pkg/cg1/chapel.jpg';
+  if (false) __a.src = 'pkg/cg1/cistern.jpg';
+  if (false) __a.src = 'pkg/cg1/corridor2.jpg';
+  if (false) __a.src = 'pkg/cg1/empty.jpg';
+  if (false) __a.src = 'pkg/cg1/forge.jpg';
+  if (false) __a.src = 'pkg/cg1/gearhall.jpg';
+  if (false) __a.src = 'pkg/cg1/intro1.jpg';
+  if (false) __a.src = 'pkg/cg1/intro2.jpg';
+  if (false) __a.src = 'pkg/cg1/intro3.jpg';
+  if (false) __a.src = 'pkg/cg1/ledger.jpg';
+  if (false) __a.src = 'pkg/cg1/library.jpg';
+  if (false) __a.src = 'pkg/cg1/market.jpg';
+  if (false) __a.src = 'pkg/cg1/mirrorhall.jpg';
+  if (false) __a.src = 'pkg/cg1/ossuary.jpg';
+  if (false) __a.src = 'pkg/cg1/ridge.jpg';
+  if (false) __a.src = 'pkg/cg1/tome.jpg';
+  if (false) __a.src = 'pkg/cg1/town.jpg';
+  if (false) __a.src = 'pkg/cg1/wolfhall.jpg';
+  if (false) __a.src = 'pkg/cg2/cell.jpg';
+  if (false) __a.src = 'pkg/cg2/chapel.jpg';
+  if (false) __a.src = 'pkg/cg2/cistern.jpg';
+  if (false) __a.src = 'pkg/cg2/core.jpg';
+  if (false) __a.src = 'pkg/cg2/corridor.jpg';
+  if (false) __a.src = 'pkg/cg2/corridor2.jpg';
+  if (false) __a.src = 'pkg/cg2/dawn.jpg';
+  if (false) __a.src = 'pkg/cg2/gate.jpg';
+  if (false) __a.src = 'pkg/cg2/intro1.jpg';
+  if (false) __a.src = 'pkg/cg2/intro2.jpg';
+  if (false) __a.src = 'pkg/cg2/intro3.jpg';
+  if (false) __a.src = 'pkg/cg2/intro4.jpg';
+  if (false) __a.src = 'pkg/cg2/market.jpg';
+  if (false) __a.src = 'pkg/cg2/namewall.jpg';
+  if (false) __a.src = 'pkg/cg2/passage.jpg';
+  if (false) __a.src = 'pkg/cg2/reddoor.jpg';
+  if (false) __a.src = 'pkg/cg2/roof.jpg';
+  if (false) __a.src = 'pkg/cg2/stairs.jpg';
+  if (false) __a.src = 'pkg/cg2/throne.jpg';
+  if (false) __a.src = 'pkg/cg2/tome.jpg';
+  if (false) __a.src = 'pkg/cg2/window.jpg';
+  if (false) __a.src = 'pkg/ui/candle.png';
+  if (false) __a.src = 'pkg/ui/cheng.png';
+  if (false) __a.src = 'pkg/ui/duo.png';
+  if (false) __a.src = 'pkg/ui/heng.png';
+  if (false) __a.src = 'pkg/ui/hero.png';
+  if (false) __a.src = 'pkg/ui/mowang.png';
+  if (false) __a.src = 'pkg/ui/scene-bell.jpg';
+  if (false) __a.src = 'pkg/ui/scene-carve.jpg';
+  if (false) __a.src = 'pkg/ui/scene-cell.jpg';
+  if (false) __a.src = 'pkg/ui/scene-chapel.jpg';
+  if (false) __a.src = 'pkg/ui/scene-cistern.jpg';
+  if (false) __a.src = 'pkg/ui/scene-core.jpg';
+  if (false) __a.src = 'pkg/ui/scene-corridor.jpg';
+  if (false) __a.src = 'pkg/ui/scene-corridor2.jpg';
+  if (false) __a.src = 'pkg/ui/scene-dawn.jpg';
+  if (false) __a.src = 'pkg/ui/scene-empty.jpg';
+  if (false) __a.src = 'pkg/ui/scene-forge.jpg';
+  if (false) __a.src = 'pkg/ui/scene-gate.jpg';
+  if (false) __a.src = 'pkg/ui/scene-gearhall.jpg';
+  if (false) __a.src = 'pkg/ui/scene-intro1.jpg';
+  if (false) __a.src = 'pkg/ui/scene-intro2.jpg';
+  if (false) __a.src = 'pkg/ui/scene-intro3.jpg';
+  if (false) __a.src = 'pkg/ui/scene-intro4.jpg';
+  if (false) __a.src = 'pkg/ui/scene-ledger.jpg';
+  if (false) __a.src = 'pkg/ui/scene-library.jpg';
+  if (false) __a.src = 'pkg/ui/scene-market.jpg';
+  if (false) __a.src = 'pkg/ui/scene-mirrorhall.jpg';
+  if (false) __a.src = 'pkg/ui/scene-namewall.jpg';
+  if (false) __a.src = 'pkg/ui/scene-ossuary.jpg';
+  if (false) __a.src = 'pkg/ui/scene-passage.jpg';
+  if (false) __a.src = 'pkg/ui/scene-reddoor.jpg';
+  if (false) __a.src = 'pkg/ui/scene-ridge.jpg';
+  if (false) __a.src = 'pkg/ui/scene-roof.jpg';
+  if (false) __a.src = 'pkg/ui/scene-stairs.jpg';
+  if (false) __a.src = 'pkg/ui/scene-throne.jpg';
+  if (false) __a.src = 'pkg/ui/scene-tome.jpg';
+  if (false) __a.src = 'pkg/ui/scene-town.jpg';
+  if (false) __a.src = 'pkg/ui/scene-window.jpg';
+  if (false) __a.src = 'pkg/ui/scene-wolfhall.jpg';
+  if (false) __a.src = 'pkg/ui/vera.png';
+  if (false) __a.src = 'pkg/ui/weiluo.png';
+  if (false) __a.src = 'pkg/ui/yan.png';
+  if (false) __a.src = 'pkg/ui/yanmo.png';
+  if (false) __a.src = 'pkg/ui2/screen-altarOverlay.jpg';
+  if (false) __a.src = 'pkg/ui2/screen-battleScene.jpg';
+  if (false) __a.src = 'pkg/ui2/screen-battleScene.png';
+  if (false) __a.src = 'pkg/ui2/screen-boardOverlay.jpg';
+  if (false) __a.src = 'pkg/ui2/screen-cfgOverlay.jpg';
+  if (false) __a.src = 'pkg/ui2/screen-cfgOverlay.png';
+  if (false) __a.src = 'pkg/ui2/screen-codexOverlay.jpg';
+  if (false) __a.src = 'pkg/ui2/screen-collectionOverlay.jpg';
+  if (false) __a.src = 'pkg/ui2/screen-echoOverlay.jpg';
+  if (false) __a.src = 'pkg/ui2/screen-endOverlay.jpg';
+  if (false) __a.src = 'pkg/ui2/screen-eventOverlay.jpg';
+  if (false) __a.src = 'pkg/ui2/screen-gateOverlay.jpg';
+  if (false) __a.src = 'pkg/ui2/screen-heartOverlay.jpg';
+  if (false) __a.src = 'pkg/ui2/screen-hintBookOverlay.jpg';
+  if (false) __a.src = 'pkg/ui2/screen-hudStrip.jpg';
+  if (false) __a.src = 'pkg/ui2/screen-portraitOverlay.jpg';
+  if (false) __a.src = 'pkg/ui2/screen-prepOverlay.jpg';
+  if (false) __a.src = 'pkg/ui2/screen-shopOverlay.jpg';
+  if (false) __a.src = 'pkg/ui2/screen-tabOverlay.jpg';
 };

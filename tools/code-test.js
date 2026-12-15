@@ -8985,6 +8985,83 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
   })(GAME);
   const margin = 4 * 1024 * 1024 - size;
   ok(margin >= 8 * 1024, `小游戏主包余量 ≥8KB（包 ${(size / 1024).toFixed(1)}KB，余量 ${(margin / 1024).toFixed(1)}KB）`);
+  // 2026-12-15 20:2x：本轮画布回响自绘把主包又顶到 -4.5KB，余量靠两处紧凑化拿回来（合计 ~17KB）：
+  // ① assets-ref.js 每行不再重复 `var __a = __mk();`（406 行省 8.9KB）② screen-bake.js 紧凑单行
+  // （17 屏缩进省 8.0KB），两个写口都写同格式，否则下次 bake/build 又胖回去。
+  const refOut = fx.readFileSync(px.join(GAME, 'assets-ref.js'), 'utf8');
+  ok(/\n  var __a = __mk\(\);\n/.test(refOut) && !/var __a = __mk\(\); __a\.src/.test(refOut),
+    'assets-ref.js 的 __mk() 提成函数内一行（每行重复一次白占 8.9KB 主包配额）');
+  const bakeWriters = [readSrc('tools/wxgame-bake.js'), readSrc('tools/wxgame-autoplay.js')];
+  ok(bakeWriters.every((s) => /JSON\.stringify\(bake\)/.test(s) && !/JSON\.stringify\(bake, null, 1\)/.test(s)),
+    'screen-bake.js 两个写口（wxgame-bake / wxgame-autoplay）都写紧凑单行（缩进占 8.0KB 主包配额）');
+  const bakeOut = fx.readFileSync(px.join(GAME, 'screen-bake.js'), 'utf8');
+  ok(/\nmodule\.exports = \{[^\n]+\};\n?$/.test(bakeOut),
+    'screen-bake.js 是单行紧凑 JSON（与写口同格式；运行时 require 只认 JSON 不看缩进）');
+}
+
+// 12-15 20:0x：章末回响（锁环三选一）——画布旧版落进 paintGenericOverlay：把 #echoRings 整格
+// 拍平成一列文字（三张 <button> 卡连成 4 行）、又把容器里的三颗动态按钮画成三条整宽按钮压在
+// 「继续上楼」上（320×568 实拍：候选环出现两次、第一条按钮盖住「继续上楼」）。现在照 H5 自绘：
+// 三列并排候选卡 + 已装列表 + 来路 + 提示（`**强调**` 保住）+ 可关时才一颗「继续上楼」。
+{
+  const e = stripComments(readSrc('wechat/wxgame/src/main-entry.js'));
+  const pe = (e.match(/function paintEchoSelf\(ctx, w, h\)[\s\S]*?\n\}/) || [''])[0];
+  ok(pe.length > 0 && /else if \(cur === 'echoOverlay'\) \{[\s\S]{0,200}paintEchoSelf\(ctx, w, h\)/.test(e),
+    'paintOverlays 的 echoOverlay 分支走自绘 paintEchoSelf（不再落进通用浮层：拍平文字＋三条整宽按钮）');
+  // 候选卡：从 #echoRings 的 innerHTML 拆（shim 的动态节点只带 class/dataset，没有文字）
+  const pr = (e.match(/function parseEchoRings\(host\)[\s\S]*?\n\}/) || [''])[0];
+  ok(pr.length > 0 && /split\(\/<button\/i\)/.test(pr) && /data-id="\(\[\^"\]\*\)"/.test(pr)
+    && /er-emoji/.test(pr) && /er-name/.test(pr) && /er-desc/.test(pr),
+    'parseEchoRings 从容器 innerHTML 拆 data-id / emoji / name / desc（不另拟一套文案）');
+  // 三列横排：列宽按屏宽现算、x 依次右移、热区挂 ringId（不是 dyn 派发）
+  ok(/const colW = n \? \(innerW - gap \* \(n - 1\)\) \/ n : 0/.test(pe) && /const x = innerX \+ i \* \(colW \+ gap\)/.test(pe)
+    && /id: ECHO_RING_ID, ringId: r\.id/.test(pe) && /_echoFrame\.cards\.push/.test(pe),
+    '候选环三列并排（列宽随屏宽现算、x 依次右移），每张卡登记 ringId 热区并进本帧探针');
+  ok(!/dynRows|pickField|elemText\(_ov\('echoRings'\)/.test(pe),
+    '回响屏不再把 echoRings 当一段文字拍平、也不走动态按钮横排（那是叠字来源）');
+  // 可关才画「继续上楼」：可关读 H5 那同一份 hidden（main.js openEcho 写）
+  ok(/const closable = !!\(closeEl && !closeEl\.hidden\)/.test(pe) && /if \(closable\) \{/.test(pe)
+    && /id: 'echoClose'/.test(pe) && /'继续上楼'/.test(pe),
+    '只有 closable（读 echoClose.hidden）时才画「继续上楼」并登记 echoClose 热区；待选屏没有假出口');
+  // 奖励灰/金读 H5 写的 .muted 类；来路读 #echoFrom；已装读 #echoOwned（hidden 时不画）
+  ok(/classList\.contains\('muted'\)/.test(pe) && /_ov\('echoFrom'\)/.test(pe)
+    && /function parseEchoOwned\(host\)[\s\S]{0,200}host\.hidden/.test(e) && /eo-row/.test(e) && /eo-kicker/.test(e),
+    '奖励金/灰读 .muted、来路读 #echoFrom、已装读 #echoOwned（hidden 时不画空框）——全读 main.js 写进 DOM 的那份');
+  // 提示里的 `**强调**`（选了不能换）：renderRich 建成 <strong>，画布按字符偏移切回富文本段
+  const rs = (e.match(/function echoRichSegs\(el\)[\s\S]*?\n\}/) || [''])[0];
+  ok(rs.length > 0 && /'STRONG'/.test(rs) && /drawEchoRichLine\(ctx, hintSegs/.test(pe) && /!hintTrunc/.test(pe),
+    '提示的 **强调**（「选了不能换」）按 <strong> 子节点分段画粗体（折行仍走唯一那份 wrapText，不另写折行）');
+  // 点击路由：ringId → __tm.chooseRing（与 H5 点 .echo-ring 同一入口）
+  ok(/if \(hb\.ringId\) \{\s*const tmR = [\s\S]{0,160}chooseRing\(hb\.ringId\)/.test(e),
+    'routeGenericOverlay 接住 hb.ringId → __tm.chooseRing（同 H5 点 .echo-ring 那条路）');
+  // 探针 + 冒烟进总判定（按本帧真画出去的版式判，不是按数据再排一遍）
+  ok(/globalThis\.__TM_ECHO__ = \(\) =>/.test(e) && /_echoFrame\.close = \{/.test(pe)
+    && /contentBottom: y, contentTop: panelTop \+ inTop/.test(pe),
+    '__TM_ECHO__ 探针导出本帧版式（卡/关闭钮/面板/内容下沿），冒烟据此判');
+  const sm = readSrc('wechat/ci/smoke-game.js');
+  ok(/function echoCheck\(\)/.test(sm) && /三张候选环不在同一行/.test(sm) && /hbs\.length !== 3/.test(sm)
+    && /待选时屏上出现了「继续上楼」/.test(sm) && /点了候选环没装上/.test(sm) && /点「继续上楼」回响屏没关/.test(sm)
+    && /const echoBad = echoCheck\(\);/.test(sm) && /!echoBad\.length/.test(sm),
+    '冒烟新增 echoCheck（三卡同行不重叠/无假出口/点卡装上关屏/已拿过只剩继续上楼）并进总判定');
+  // 回响屏禁走烘焙通用版式：bake 记 forced:true 是空面板底图的由来，别改成假底图
+  const css = readSrc('css/style.css');
+  ok(/\.echo-rings \{ display: flex; gap: 9px; align-items: stretch; \}/.test(css)
+    && /\.echo-ring:nth-child\(3\)/.test(css),
+    'H5 结构仍是三列并排卡（.echo-rings flex 横排）——画布自绘照的这份结构');
+}
+
+// 12-15 20:0x：dom-shim 的 ClassList.toggle 少了第二个参数（DOM 规范：toggle(c, force) 按条件置位）。
+// main.js 近 20 处 `toggle(cls, cond)`（提示条 .info / 🛡 .used / 回响奖励 .muted …）在旧实现里
+// 每调一次翻一次面 ⇒ 画布读到的类状态是随调用次数翻的。
+{
+  const shimSrc = readSrc('wechat/wxgame/src/dom-shim.js');
+  const tg = (shimSrc.match(/toggle\(c, force\) \{[\s\S]*?\n    \}/) || [''])[0];
+  ok(tg.length > 0 && /force === undefined \? !this\.set\.has\(c\) : !!force/.test(tg) && /return on;/.test(tg),
+    'dom-shim ClassList.toggle(c, force) 按第二个参数置位（无参才翻转），与 DOM 规范同口径');
+  const m = stripComments(readSrc('js/main.js'));
+  ok(/p\.classList\.toggle\('info', tone === 'info'\)/.test(m) && /classList\.toggle\('used', used\)/.test(m)
+    && /classList\.toggle\('muted', m\.muted\)/.test(m),
+    'main.js 确实用二参 toggle 置位（.info / .used / .muted 三处即画布会读的）——旧实现全是翻面');
 }
 
 console.log(`挑战码 / 触控 / 桥接 / 视图模型单测：${pass} 项通过${bad ? `，${bad} 项失败` : ''}`);

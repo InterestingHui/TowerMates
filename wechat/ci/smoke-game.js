@@ -515,6 +515,101 @@ function boardNameCheck() {
   return bad;
 }
 
+// ---------- ⑰e 章末回响：锁环三选一（2026-12-15 20:0x）----------
+// 画布旧版走通用浮层：把 #echoRings 拍平成一列文字，又把三颗动态按钮画成三条整宽按钮、
+// 压在「继续上楼」上（320×568 实拍）。判据走玩家那条路：开回响屏 → 看本帧自绘探头
+// `__TM_ECHO__`：三张卡必须同一行横排、互不重叠、都在面板里、热区是环卡（不是整宽按钮）；
+// 点第一张 → 装上并关屏；已拿过的屏只有一颗「继续上楼」，点它关屏。
+function echoCheck() {
+  const bad = [];
+  const tm = globalThis.window && globalThis.window.__tm;
+  const E = globalThis.window.Engine;
+  if (!tm || typeof tm.openEcho !== 'function' || typeof tm.chooseRing !== 'function' || !E) {
+    return ['__tm.openEcho / chooseRing 没导出（回响屏打不开）'];
+  }
+  const probe = globalThis.__TM_ECHO__;
+  if (typeof probe !== 'function') return ['__TM_ECHO__ 没导出（回响屏版式没有判据）'];
+  const ov = () => (globalThis.__TM_HITBOXES__().ov || []);
+  const hide = () => {
+    const o = doc().getElementById('echoOverlay');
+    if (o && o.classList) o.classList.remove('show');
+  };
+  const st0 = E.state();
+  // 回到「第一章还没挑」的状态（冒烟前段的开局流程可能碰过）
+  if (st0 && st0.flags) ['ringDone_1', 'ringPending_1', 'ringChoices_1', 'ringRound_1', 'rings'].forEach((k) => { delete st0.flags[k]; });
+  hide();
+  // ① 待选：三张候选环（H5 是三列并排卡）
+  SHIELD.__texts.length = 0;
+  tm.openEcho(E.settleChapter(1));
+  tap(1, 1);                      // 空点 ⇒ 重画整层并登记本帧热区（同各榜检查的路由入口）
+  const f = probe();
+  if (!f) return ['开了回响屏但 __TM_ECHO__ 是空（自绘没跑）'];
+  const cards = f.cards || [];
+  if (cards.length !== 3) bad.push('候选环不是三张（' + cards.length + '）');
+  else {
+    const y0 = cards[0].y;
+    if (cards.some((c) => Math.abs(c.y - y0) > 0.5)) bad.push('三张候选环不在同一行（竖列＝旧通用版式）：y=' + cards.map((c) => c.y).join('/'));
+    for (let i = 1; i < cards.length; i++) {
+      if (cards[i].x + 0.5 < cards[i - 1].x + cards[i - 1].w) bad.push('候选环横叠：' + cards[i - 1].name + ' 与 ' + cards[i].name);
+    }
+    cards.forEach((c) => {
+      if (c.x < f.panel.x - 0.5 || c.x + c.w > f.panel.x + f.panel.w + 0.5) bad.push('候选环越出面板左右：' + c.name);
+      if (!(c.nameShown || []).join('')) bad.push('候选环没画名字：' + c.id);
+      const ds = (c.descShown || []).join('');
+      if (!ds) bad.push('候选环没画说明：' + c.name);
+      else if (ds !== c.desc && !/…$/.test(ds)) bad.push('候选环说明被截断却没带「…」：' + c.name + ' → ' + ds);
+    });
+    if (f.contentBottom > f.panel.y + f.panel.h + 0.5) bad.push('回响屏内容越出面板下沿（contentBottom=' + f.contentBottom + ' > ' + (f.panel.y + f.panel.h) + '）');
+  }
+  const hbs = ov();
+  const ringHs = hbs.filter((h) => h.id === 'echoRing');
+  if (ringHs.length !== 3) bad.push('候选环可点热区不是 3 块（' + ringHs.length + '）');
+  if (hbs.length !== 3) bad.push('待选回响屏上还画了别的按钮（叠字/假出口）：' + hbs.map((h) => h.id).join(','));
+  if (f.close) bad.push('待选（不能关）时也画了「继续上楼」');
+  if (f.rewardMuted) bad.push('待选奖励行被画成 muted 灰（H5 待选是金句）');
+  const drawn = SHIELD.__texts.map(String).join('');
+  if (drawn.indexOf('选了不能换') < 0) bad.push('提示的强调句「选了不能换」没上屏');
+  if (drawn.indexOf('继续上楼') >= 0) bad.push('待选时屏上出现了「继续上楼」');
+  cards.forEach((c) => { if (drawn.indexOf(c.name) < 0) bad.push('候选环名没上屏：' + c.name); });
+  // 点第一张卡 → 装上并关屏
+  if (cards.length === 3) {
+    const first = cards[0];
+    const hb = ringHs.find((h) => h.x <= first.x + 1 && Math.abs(h.y - first.y) < 1);
+    if (!hb) bad.push('第一张候选环的热区对不上画的位置');
+    else {
+      tap(hb.x + hb.w / 2, hb.y + hb.h / 2);
+      if (show('echoOverlay')) bad.push('点了候选环回响屏没关');
+      const rings = E.rings ? E.rings() : (E.state().flags.rings || []);
+      if (rings.indexOf(first.id) < 0) bad.push('点了候选环没装上（' + first.id + ' 不在 rings 里）');
+      if (E.state().flags['ringPending_1']) bad.push('选完还挂着 ringPending_1');
+    }
+  }
+  // ② 已拿过（非待选）：只有一颗「继续上楼」，点它关屏
+  hide();
+  if (st0 && st0.flags) { st0.flags.ringDone_1 = true; st0.flags.ringRound_1 = 9; delete st0.flags.ringPending_1; }
+  SHIELD.__texts.length = 0;
+  tm.openEcho(E.settleChapter(1));
+  tap(1, 1);
+  const f2 = probe();
+  if (!f2) bad.push('已拿过的回响屏没画出来');
+  else {
+    if ((f2.cards || []).length) bad.push('已拿过的回响屏还摆着候选环');
+    if (!f2.rewardMuted) bad.push('已拿过的奖励行没画成 muted 灰');
+    if (!f2.close) bad.push('已拿过时没画「继续上楼」');
+    else if (f2.close.y < f2.panel.y - 0.5 || f2.close.y + f2.close.h > f2.panel.y + f2.panel.h + 0.5) bad.push('「继续上楼」越出面板');
+    const d2 = SHIELD.__texts.map(String).join('');
+    if (d2.indexOf('继续上楼') < 0) bad.push('已拿过时屏上没有「继续上楼」');
+    const cb = ov().find((h) => h.id === 'echoClose');
+    if (!cb) bad.push('「继续上楼」没有热区（点了没反应）');
+    else {
+      tap(cb.x + cb.w / 2, cb.y + cb.h / 2);
+      if (show('echoOverlay')) bad.push('点「继续上楼」回响屏没关');
+    }
+  }
+  hide();
+  return bad;
+}
+
 // ---------- ⑨ 货架（2026-12-13 14:0x P0 收口）----------
 // 12-13 04:1x 把货架行从 innerHTML 字符串改成真节点后，画布端的正则读到的是空串 ⇒
 // 微信里每台秤只剩标题、让价和「这一层没有货」，连买都点不动（买货热区取不到 data-id）。
@@ -998,6 +1093,7 @@ setTimeout(() => {
         const readBad = boardReadCheck();
         const rowsBad = boardRowsCheck();
         const nameBad = boardNameCheck();
+        const echoBad = echoCheck();
         console.log('选塔页:', towerOk ? 'OK' : 'FAIL',
           '| 立誓页:', vowOk ? 'OK' : 'FAIL',
           '| 开局:', s ? 'OK floor=' + s.floor : 'FAIL',
@@ -1007,6 +1103,7 @@ setTimeout(() => {
           '| 榜读法:', readBad.length ? 'FAIL ' + readBad.join('；') : 'OK',
           '| 榜拆段:', rowsBad.length ? 'FAIL ' + rowsBad.join('；') : 'OK',
           '| 榜落款:', nameBad.length ? 'FAIL ' + nameBad.join('；') : 'OK',
+          '| 回响屏:', echoBad.length ? 'FAIL ' + echoBad.join('；') : 'OK',
           '| 徽记:', pipBad.length ? 'FAIL ' + pipBad.join('；') : 'OK',
           '| 提示条:', warnBad.length ? 'FAIL ' + warnBad.join('；') : 'OK',
           '| 日志:', logBad.length ? 'FAIL ' + logBad.join('；') : 'OK',
@@ -1014,7 +1111,7 @@ setTimeout(() => {
           '| 成就卡:', toastBad.length ? 'FAIL ' + toastBad.join('；') : 'OK',
           '| 教学横幅:', guideBad.length ? 'FAIL ' + guideBad.join('；') : 'OK',
           '| 同屏挤压:', stackBad.length ? 'FAIL ' + stackBad.join('；') : 'OK');
-        process.exit(towerOk && vowOk && s && !shopBad.length && !shareBad.length && !boardBad.length && !readBad.length && !rowsBad.length && !nameBad.length && !pipBad.length && !warnBad.length && !logBad.length && !stuckBad.length && !toastBad.length && !guideBad.length && !stackBad.length ? 0 : 1);
+        process.exit(towerOk && vowOk && s && !shopBad.length && !shareBad.length && !boardBad.length && !readBad.length && !rowsBad.length && !nameBad.length && !echoBad.length && !pipBad.length && !warnBad.length && !logBad.length && !stuckBad.length && !toastBad.length && !guideBad.length && !stackBad.length ? 0 : 1);
       }, 600);
     }, 500);
   }, 600);
