@@ -563,3 +563,13 @@
 - 加练 游戏性 焦点D：设置「重看提示」右签「全部台词」不显「碰过的怪·规矩」组 ⇒ 新低待办 1 条（需画布同字复核/按需重烘 cfgOverlay）。变体1 诊断（距 12:0x 最久）：入口/首 60 秒无死路（newplayer-check ALL PASS）；宏观两条仍在（血 3474/172 待拍板、今日一塔不进榜/余烬倒挂），无新结构项。
 - 回归：code-test 2124 / check / regress EXIT=0 / ship 18-18 + smoke 15 段；APK tar 解剖新句在旧句不在，bundle 大写 u 转义核过。
 - 下轮：加练 美术（焦点A）；变体最久＝2 校准（13:0x）；候选＝重看提示右签（低·新）/ 淡出 alpha 无像素证据 / 形状分支空 catch / 320×480 零行日志 / 待拍板清单。
+
+
+## 12-15 17:0x 自动轮（**全力** · 单轮 ~17 分钟 · **两端已发** APK 1.1.25 `36a98b5f` / 小游戏 **0.5.144** · commit `0a63a494` 已推 ahead 0）
+- 判定：PROGRESS 16:18（42 分）、js 16:03；tracked 未提交只有 .workbuddy/* ⇒ 全力。
+- 主活（收 16:0x 低待办）：设置「重看提示」右签在碰过怪后报「怪规矩 N」（`View.hintBookTag(hintN, traitN)`：t>0 → `台词 21 · 怪规矩 2 ›`，否则 `全部 21 条 ›`；`refreshCfg` 走 View.traitBook 现数、`s=Engine.state()` 上移；`index.html` 静态兜底改 `— ›`）。`code-test` 2124→**2131**（+7 钉，变异验红）。
+- 证据两端：H5 `shot.html scene=cfg` 垫两条 traitSeen 回报 `cfgHintTag` + `rowOver`（320/430 ok）；画布量具新增 `stage=cfg`（wxgame-shot.js/html 改，等 cfgHintBook 热区），390/320 eval 同串、320 实拍 `.workbuddy/wxgame-cfg@320.png` 不撞；regress 79 张实拍 `tools/out/cfg.png`。
+- 加练 美术 焦点A：6 只新怪（126/48/167/177/40/41）对基准批 40 只 L/饱和/暗线全在带内、49 只 deep 同形压暗 0.80–0.81（IoU 1.000）⇒ 无漂移不改图；新量具 `tools/_minion-style-probe.html`（清单派生自 assets-ref，ALL PASS）；结论写入 bible §2.9b。
+- 变体 2 校准：阶段不变（上线调优·可发现性）；新判据「浮层新增分组→入口右签同源报出 + 夹具垫前置状态」写回 §阶段。
+- 发布：sync `36a98b5f27` → APK 1.1.25（vc28 15,741,706B，tar 解剖新串在）→ 小游戏 0.5.144（ship 18/18 + smoke 15 + UPLOAD_OK/PREVIEW_OK，bundle `怪` 核过）；regress EXIT=0；进程零残留。
+- 下轮：加练 **社交**；变体最久＝**3 收敛**（14:0x）/ 1 诊断（16:0x）；候选＝淡出 alpha 无像素证据 / 形状分支空 catch / 320×480 零行日志 / 卡关条 1 行截断 / 榜行 39 层合计 / 金点未读 / 死 CSS 986（等 css）/ 待拍板同上。
