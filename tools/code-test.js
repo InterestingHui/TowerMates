@@ -4421,6 +4421,18 @@ ok(mainSrc.indexOf("searchParams.set('rival'") < 0, 'main.js 不许自己拼链�
   ok(/const groupUnseen = !!g\.seenFlag && Object\.keys\(g\.src \|\| \{\}\)\.some\(\(key\) => !Tips\.seen\(key\)\);/.test(mjHb)
     && /class="hb-group\$\{groupUnseen \? ' has-unseen' : ''\}"/.test(mjHb),
     'main.js 按与每条 unseen 同一判据给组标题挂 has-unseen（全读过不挂，不出悬空说明）');
+  // 2026-12-16 05:0x（加练 游戏性 焦点A）：关键字过滤一条不中时，整块空掉、面板骤缩、屏上一句交代都没有
+  // （像坏了）。补空态一句（报总条数 + 给下一步动作），与榜面板 `.bd-empty` 同一条规矩。
+  const cssE = readSrc('css/style.css');
+  ok(mjHb.indexOf('<div class="hb-empty" hidden>没有匹配的台词（共 ${hbTotal} 条）· 换个词，或清空过滤框</div>') >= 0
+    && (mjHb.match(/hbTotal\+\+;/g) || []).length === 2,
+    '重看簿空态一句：报出总条数 + 下一步动作（换个词 / 清空过滤框），总数由两处条目循环现数（不另写第二份数法）');
+  ok(/const emp = list\.querySelector\('\.hb-empty'\);\s*\n\s*if \(emp\) emp\.hidden = !\(kw && hits === 0\);/.test(mjHb)
+    && /if \(hit\) \{ hits\+\+; if \(lastGroup\) lastGroup\.hidden = false; \}/.test(mjHb),
+    '过滤 0 命中才放空态（有关键字且一条没中；清空关键字立即收起、有命中不挂）');
+  ok(/\.hb-empty\s*\{[^}]*text-align:\s*center/.test(cssE)
+    && /\.hb-empty\[hidden\]\s*\{\s*display:\s*none;\s*\}/.test(cssE),
+    '空态样式居中 + 明写 [hidden]→display:none（防将来被 flex 盖掉）');
 }
 
 // 2026-12-16 00:0x（加练 美术 焦点C）：章末回响屏三张锁环卡的进场。
@@ -9311,6 +9323,13 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
   const howto = GD.howtoText({ block: 0.55, block2: 0.42, spread: 0.85 });
   ok(howto.indexOf('摆出三种打法') < 0 && howto.indexOf('自动战备') >= 0 && howto.indexOf('关掉就白打') >= 0,
     '玩法卡里的罗盘说清「自动战备开关＋自动挑最省血＋关掉就白打」（不再描述一个不弹的战前面板）');
+  // ⑦ 重看簿的兜底样例（`s` 取不到时的死路径）：不许写死层号/价目（会随货单与地图过期）
+  const bvR = /const BOOK_VARS = \{([\s\S]*?)\};/.exec(mainSrc);
+  let bvObj = null;
+  if (bvR) { try { bvObj = new Function('return {' + bvR[1] + '};')(); } catch (e) {} }
+  ok(!!bvObj && typeof bvObj.compass === 'string' && !/第\s*\d+\s*层/.test(bvObj.compass)
+    && bvObj.compass.indexOf('战备罗盘') >= 0 && bvObj.compass.indexOf('自动挑最省血') >= 0,
+    'BOOK_VARS.compass 兜底样例不写死层号/价目，且与现算句同口径（战备罗盘＋自动挑最省血）');
 }
 
 console.log(`挑战码 / 触控 / 桥接 / 视图模型单测：${pass} 项通过${bad ? `，${bad} 项失败` : ''}`);

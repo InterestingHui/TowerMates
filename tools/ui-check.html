@@ -2146,6 +2146,20 @@ async function run() {
             }).length;
             if (flt2) { flt2.value = ''; if (flt2.oninput) flt2.oninput(); }
             r.hbShownReset = shown();
+            // 2026-12-16 05:0x：关键字 0 命中 → 空态一句（报总条数 + 下一步动作）；有命中/清空即收起
+            var empEl = list.querySelector('.hb-empty');
+            var empShown = function () {
+              return empEl ? w.getComputedStyle(empEl).display !== 'none' : null;
+            };
+            r.hbEmptyInit = empShown();
+            if (flt2) { flt2.value = 'zzzz没这句'; if (flt2.oninput) flt2.oninput(); }
+            r.hbShownZero = shown();
+            r.hbEmptyZero = empShown();
+            r.hbEmptyText = empEl ? empEl.textContent : '';
+            if (flt2) { flt2.value = '格挡'; if (flt2.oninput) flt2.oninput(); }
+            r.hbEmptyHit = empShown();
+            if (flt2) { flt2.value = ''; if (flt2.oninput) flt2.oninput(); }
+            r.hbEmptyReset = empShown();
           })();
           d.getElementById('hintBookOverlay').classList.remove('show');
           return r;

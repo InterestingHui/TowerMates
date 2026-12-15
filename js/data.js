@@ -2363,7 +2363,8 @@ window.GAME_DATA = (function () {
   const stallFloors = floors.map((f, i) => (f.map.some((row) => row.includes('M')) ? i : -1)).filter((i) => i >= 0);
   // 「地上摊着一本盾谱」的层（`j` 砖，进度号）——与 stallFloors 同一条规矩：只许从地图现算。
   // 2026-12-03 07:2x：格挡那六句提示一直写「第 2 层有半部盾谱，或去第 4 层找掌柜买」，实测三条全错：
-  // `j` 砖只有锈塔第 2 层一处、齿塔货架根本不卖盾谱（engine 的 TOWER_SHOP_IDS 只有药/攻/防）、
+  // `j` 砖只有锈塔一处（12-08 起在**第 1 层 · 门厅**；当时记的「第 2 层」是旧图）、齿塔旧秤根本不卖盾谱
+  // （engine 的 TOWER_SHOP_IDS 只有药/攻/防；12-11 货单改造后按 stallGoods 走）、
   // 灰塔钟塔连砖都没有 ⇒ 玩家在灰塔缺血时被指去两台只卖前两样东西的旧秤。
   const bookFloors = floors.map((f, i) => (f.map.some((row) => row.includes('j')) ? i : -1)).filter((i) => i >= 0);
   // 「本塔、当前层及以下、货单里有这件货的摊」（0 基地图下标，由近到远）。

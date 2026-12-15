@@ -510,6 +510,12 @@ const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'tm-ui-'));
   ok(kb.hbShownAll >= 10 && kb.hbShownKw === kb.hbHitKw && kb.hbShownKw < kb.hbShownAll
     && kb.hbShownReset === kb.hbShownAll,
     `关键字过滤真藏条目（全量 ${kb.hbShownAll} → 「格挡」${kb.hbShownKw}＝命中 ${kb.hbHitKw} → 清空 ${kb.hbShownReset}）`);
+  // 2026-12-16 05:0x（加练 游戏性 焦点A）：过滤 0 命中时出空态一句（总数 + 下一步动作），
+  // 打开时不显、有命中不显、清空即收起（原来是整块空白、面板骤缩，一句交代都没有）。
+  ok(kb.hbEmptyInit === false && kb.hbEmptyZero === true && kb.hbShownZero === 0
+    && kb.hbEmptyHit === false && kb.hbEmptyReset === false
+    && /没有匹配的台词（共 \d+ 条）· 换个词，或清空过滤框/.test(String(kb.hbEmptyText || '')),
+    `过滤 0 命中出空态（初始 ${kb.hbEmptyInit} / 0 命中 ${kb.hbEmptyZero}·可见 ${kb.hbShownZero} 条 / 有命中 ${kb.hbEmptyHit} / 清空 ${kb.hbEmptyReset}，原文「${kb.hbEmptyText}」）`);
 
   // 2026-12-16 04:0x 加练·叙事：格挡台词里的 {compass} 现算（真值经 __tm.compassText 取，不抄源码）
   const cp = out.compass || {};

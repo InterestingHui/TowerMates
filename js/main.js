@@ -7556,7 +7556,9 @@
   // 少一个键就红）。真值由 `blockCompassText(当前层)` 现算，与格挡那句在战场上说的是同一份。
   const BOOK_VARS = { n: '无名塔 第 3 层', name: '新的誓约', need: '17', atk: '11', gap: '6', dmg: '2482', hp: '1450',
     defCost: '540', stall: '3', atkStep: '1', defGap: '2', monster: '锈齿', growAtk: '1', growHp: '3',
-    rounds: '4', compass: '想让它自动开，商店里有战备罗盘（第 3 层，16 金）' };
+    // compass 是兜底样例（`s` 取不到时的死路径）：12-16 04:0x 起正式路径一律由
+    // `liveVars.compass = blockCompassText(s.floor)` 覆盖；样例也别写死层号/价目（会过期）。
+    rounds: '4', compass: '想让它自动开，买下摊上的**战备罗盘**就行——撞怪自动挑最省血的打法' };
   const bookText = (t) => String(t).replace(/\{(\w+)\}/g,
     (m, k) => (BOOK_VARS[k] != null ? BOOK_VARS[k] : k));
   function richHtml(str) {
@@ -7592,12 +7594,14 @@
     const traitRows = View.traitBook(D.TRAITS, (s && s.flags) || {});
     const replay = {};
     let html = '';
+    let hbTotal = 0;
     for (const g of groups) {
       // 2026-12-16 02:0x：本组有没有没读过的（与下面每条 `unseen` 同一判据）——有才在组标题上挂
       // `.has-unseen`（CSS 据此在右端画「金点＝没读过」，全读过不画悬空图例；画布同一口径）。
       const groupUnseen = !!g.seenFlag && Object.keys(g.src || {}).some((key) => !Tips.seen(key));
       html += `<div class="hb-group${groupUnseen ? ' has-unseen' : ''}">${g.title}</div>`;
       Object.keys(g.src || {}).forEach((key) => {
+        hbTotal++;
         const row = (g.src[key] || [])[0];
         const who = Array.isArray(row) ? (row[0] || '旁白') : '旁白';
         const txt = fill(Array.isArray(row) ? row[1] : String(row || ''));
@@ -7608,25 +7612,32 @@
     if (traitRows.length) {
       html += '<div class="hb-group">碰过的怪 · 它们的规矩</div>';
       traitRows.forEach((t) => {
+        hbTotal++;
         const key = 'trait_' + t.id;
         replay[key] = [[t.who, t.line]];
         html += `<button class="hb-item" data-key="${key}" data-group="碰过的怪" data-text="${t.line.replace(/"/g, '&quot;')}"><span class="hb-who">${t.who}</span><span>${richHtml(t.line)}</span></button>`;
       });
     }
+    // 2026-12-16 05:0x（加练 游戏性 焦点A）：关键字过滤一条不中时整块空掉——面板骤缩、屏上一句交代
+    // 都没有（看着像坏了）。补一句空态并报出总条数（与榜面板 `.bd-empty` 同一条规矩：空态要说话）。
+    html += `<div class="hb-empty" hidden>没有匹配的台词（共 ${hbTotal} 条）· 换个词，或清空过滤框</div>`;
     list.innerHTML = html;
-    // 关键字过滤：按台词文本匹配，空组标题一并藏掉
+    // 关键字过滤：按台词文本匹配，空组标题一并藏掉；0 命中时把空态放出来
     const filter = $('hbFilter');
     if (filter) {
       filter.value = '';
       filter.oninput = () => {
         const kw = filter.value.trim().toLowerCase();
         let lastGroup = null;
+        let hits = 0;
         list.querySelectorAll('.hb-item, .hb-group').forEach((n) => {
           if (n.classList.contains('hb-group')) { n.hidden = true; lastGroup = n; return; }
           const hit = !kw || (n.dataset.text || '').toLowerCase().indexOf(kw) >= 0;
           n.hidden = !hit;
-          if (hit && lastGroup) lastGroup.hidden = false;
+          if (hit) { hits++; if (lastGroup) lastGroup.hidden = false; }
         });
+        const emp = list.querySelector('.hb-empty');
+        if (emp) emp.hidden = !(kw && hits === 0);
       };
     }
     list.querySelectorAll('.hb-item').forEach((b) => {

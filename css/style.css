@@ -3969,6 +3969,10 @@ html.fx-low .lamp-btn.deny { animation: none; }
 }
 .hb-search input:focus { border-color: rgba(var(--gold-rgb), 0.45); }
 .hb-list { max-height: 52vh; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; margin: 10px 0; }
+/* 2026-12-16 05:0x：关键字过滤一条不中时的空态（原来整块空掉、面板骤缩，一句交代都没有）。
+   不加 display 属性 ⇒ UA 的 hidden 生效；仍照仓里规矩写一条 [hidden]→display:none 防将来被改 flex 盖掉。 */
+.hb-empty { padding: 22px 10px; text-align: center; color: var(--muted); font-size: 12.5px; line-height: 1.6; }
+.hb-empty[hidden] { display: none; }
 .hb-group {
   font-size: var(--fs-tag); letter-spacing: 2px; color: var(--dim); margin: 6px 0 2px;
   /* 2026-12-16 02:0x：有待读条目的组，标题右端出「金点＝没读过」（与画布同一句，单源在

@@ -1474,6 +1474,11 @@
           if (lb) lb.scrollTop = lb.scrollHeight;
           if (ow) ow.scrollTop = ow.scrollHeight;
         }
+        // ?empty=1（2026-12-16 05:0x）：关键字 0 命中的空态那一屏（原来整块空白、一句交代都没有）
+        if (q.get('empty') === '1') {
+          const fe = d.getElementById('hbFilter');
+          if (fe) { fe.value = 'zzzz没这句'; if (fe.oninput) fe.oninput(); }
+        }
         await wait(250);
       } else if (scene === 'bossphase') {
         await startRun();
