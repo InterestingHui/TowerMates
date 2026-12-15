@@ -9174,6 +9174,43 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
     'applyMyName 也重编 #endCode：要有快照（lastEndSum）且当前不是占位符「——」才写');
 }
 
+// ── 画布对白选项（低血急救，2026-12-16 01:0x 阻断级）──
+// 12-15 22:12 起低血急救由精灵在对白里摆两颗选项（js/main.js renderLine 建 #dlgOpts 子按钮）。
+// main.js 用 createElement + appendChild 建的是真子节点（shim 的 innerHTML 仍空串），
+// 旧 paintGenericOverlay 只认 innerHTML 动态按钮 ⇒ 画布端两颗标签被拼成一句正文
+// 「…回到 20 血不看了，接着走」、没有可点热区，点任意处反而走 advanceDialog 的默认 decline
+// （还把 firstAidNo 置 1，这一局不再问）。钉四件事：容器不当正文 / 真子节点排按钮+热区 /
+// 路由把 click 派发回那颗按钮 / visibility:hidden 的键不画。
+{
+  const e = stripComments(readSrc('wechat/wxgame/src/main-entry.js'));
+  ok(/if \(it\.id === 'dlgOpts'\) continue;/.test(e),
+    '#dlgOpts 不充当正文（旧版把两颗选项标签拼成一句「…血不看了，接着走」）');
+  const po = (e.match(/const optBox = _ov\('dlgOpts'\)[\s\S]{0,300}/) || [''])[0];
+  ok(/optBox\.children/.test(po) && /optBox\.hidden/.test(po) && /const optList = /.test(po),
+    'paintGenericOverlay 排的是 #dlgOpts 的**真子节点**（optBox.children，不是 innerHTML 派生的 _dynChildren）');
+  ok(/const optStackH = optList\.length/.test(e) && /optList\.length \? optTop - 14/.test(e),
+    '面板高度与正文下界把 optList 算进去（组合多一颗按钮不会顶出面板/压正文）');
+  ok(/id: 'dlgOpt:' \+ \(\(k\.dataset && k\.dataset\.choice\) \|\| ki\), dlgChild: k/.test(e)
+    && /placeButtons\(optList, optTop, true\)/.test(e) && /b\.plain \? 'rgba\(232,196,106,0\.22\)'/.test(e),
+    '每颗选项登记热区（id=dlgOpt:<dataset.choice>）并带着真按钮 dlgChild；plain 走灰边（复用 placeButtons 竖排）');
+  ok(/if \(hb\.dlgChild\) \{[\s\S]{0,220}\.dispatch\('click'/.test(e),
+    'routeGenericOverlay 接住 hb.dlgChild → 派发 click 回那颗真按钮（走它自己的 onPick，不是默认 decline）');
+  ok(/if \(isAny && !optList\.length\) \{[\s\S]{0,160}点任意处继续/.test(e),
+    '有选项时底部不写「点任意处继续」（点外面＝选 decline；H5 此时把 cue/跳过都清掉）');
+  const btnFilter = (e.match(/if \(it\.k === 'btn'\) \{[\s\S]{0,260}/) || [''])[0];
+  ok(/el\.style\.visibility === 'hidden'/.test(btnFilter),
+    'visibility:hidden 的键不画（出选项时 dlgSkip 藏起、第一句 dlgPrev 藏起——与 H5 renderLine 同一份状态）');
+  const shimSrc2 = readSrc('wechat/wxgame/src/dom-shim.js');
+  ok(/this\._textSet = true;/.test(shimSrc2) && /tEl\._textSet \? '' : \(it\.t \|\| ''\)/.test(e),
+    'H5 明确清空（如选项出现时 dlgCue 的 ▼）不再退回烘焙时的旧字（dom-shim 记 _textSet）');
+  const sm2 = readSrc('wechat/ci/smoke-game.js');
+  ok(/function dialogChoiceCheck\(done\)/.test(sm2) && /对白选项没有可点热区/.test(sm2)
+    && /两个选项标签被拼成一段正文/.test(sm2) && /点了第一颗选项却没走它的回调/.test(sm2)
+    && /出选项时还画着「跳过」按钮/.test(sm2) && /dialogChoiceCheck\(\(choiceBad\) =>/.test(sm2)
+    && /!choiceBad\.length/.test(sm2),
+    '冒烟新增 dialogChoiceCheck（真子节点摆屏 → 热区/不画隐藏键/标签不拼接/点第一颗走 onPick）并进总判定');
+}
+
 console.log(`挑战码 / 触控 / 桥接 / 视图模型单测：${pass} 项通过${bad ? `，${bad} 项失败` : ''}`);
 process.exit(bad ? 1 : 0);
 

@@ -1720,13 +1720,15 @@ function paintGenericOverlay(ctx, w, h, id, contentOnly) {
   for (const it of items) {
     if (it.k === 'btn') {
       const el = _ov(it.id);
-      if (el && el.style && el.style.display === 'none') continue;
+      if (el && el.style && (el.style.display === 'none' || el.style.visibility === 'hidden')) continue;
       const t = it.t || elemText(el, '');
       if (t) btns.push({ id: it.id, t });
       continue;
     }
-    // 静态文案在 index.html 里，shim 的节点只有 id 没有文本 ⇒ 取不到就用抽取时记下的 it.t
-    const t = elemText(_ov(it.id), '') || it.t || '';
+    if (it.id === 'dlgOpts') continue;   // 选项另由 optList 排
+    const tEl = _ov(it.id);
+    // H5 写过的空串不再退回烘焙旧字
+    const t = elemText(tEl, '') || (tEl && tEl._textSet ? '' : (it.t || ''));
     if (!t) continue;
     texts.push({ k: it.k, t });
   }
@@ -1737,6 +1739,14 @@ function paintGenericOverlay(ctx, w, h, id, contentOnly) {
     if (!el) continue;
     for (const b of dynButtons(el)) dynRows.push({ container: el, ...b });
   }
+  // 对白选项：appendChild 真子节点（innerHTML 空），dynButtons 看不到
+  const optBox = _ov('dlgOpts');
+  const optList = (optBox && !optBox.hidden && optBox.children ? Array.prototype.slice.call(optBox.children) : [])
+    .filter((k) => k && elemText(k, ''))
+    .map((k, ki) => ({
+      id: 'dlgOpt:' + ((k.dataset && k.dataset.choice) || ki), dlgChild: k, t: elemText(k, ''),
+      plain: /\bplain\b/.test(String(k.className || '')),
+    }));
 
   // ---- 先量：正文折行（标题 15px，正文 12px/行 19px） ----
   const blocks = [];
@@ -1761,15 +1771,18 @@ function paintGenericOverlay(ctx, w, h, id, contentOnly) {
   //      商店/图鉴/设置这类表单屏，盒子按内容高度居中 ----
   const btnRowH = 34;
   const btnStackH = btns.length * (btnRowH + 6) + dynRows.length * (btnRowH + 4);
+  const optStackH = optList.length * (btnRowH + 6);
   let panelH, panelTop;
   if (isAny) {
-    panelH = Math.min(h * 0.46, Math.max(160, textH + btnRowH + 64));
+    panelH = Math.min(h * 0.46, Math.max(160, textH + btnRowH + 64 + optStackH));
     panelTop = h - 26 - panelH;
   } else {
-    panelH = Math.min(h - 70, Math.max(180, textH + btnStackH + 44));
+    panelH = Math.min(h - 70, Math.max(180, textH + btnStackH + optStackH + 44));
     panelTop = Math.max(52, (h - panelH) / 2);
   }
   const panelBottom = panelTop + panelH;
+  let by = isAny ? panelBottom - 16 - (btns.length ? btnRowH : 0) : 0;
+  const optTop = optList.length ? by - (btns.length ? 8 : 0) - optStackH : panelBottom;
 
   if (!contentOnly) {
     ctx.fillStyle = 'rgba(16,19,26,0.97)';
@@ -1807,7 +1820,7 @@ function paintGenericOverlay(ctx, w, h, id, contentOnly) {
     ctx.textAlign = b.center ? 'center' : 'left';
     const tx = b.center ? bx + bw / 2 : bx + 14;
     for (const ln of b.lines) {
-      if (y > panelBottom - 12) break;
+      if (y > (optList.length ? optTop - 14 : panelBottom - 12)) break;
       ctx.fillText(ln, tx, y);
       y += b.lh;
     }
@@ -1815,11 +1828,11 @@ function paintGenericOverlay(ctx, w, h, id, contentOnly) {
   }
 
   // ---- 按钮：一行放得下就并排（对白那种「上一句 / 跳过」），放不下就竖排 ----
-  const placeButtons = (list, fromY) => {
+  const placeButtons = (list, fromY, stack) => {
     const total = list.length;
     const gap = 8;
     const perW = (bw - 24 - gap * (total - 1)) / Math.max(1, total);
-    if (isAny && total <= 3) {
+    if (isAny && total <= 3 && !stack) {
       let x = bx + 12;
       list.forEach((b) => {
         ctx.fillStyle = 'rgba(255,255,255,0.045)';
@@ -1840,11 +1853,11 @@ function paintGenericOverlay(ctx, w, h, id, contentOnly) {
       if (yy + btnRowH > panelBottom - 6) break;
       ctx.fillStyle = 'rgba(255,255,255,0.04)';
       _roundRect(ctx, bx + 12, yy, bw - 24, btnRowH, 9); ctx.fill();
-      ctx.strokeStyle = 'rgba(232,196,106,0.34)';
+      ctx.strokeStyle = b.plain ? 'rgba(232,196,106,0.22)' : 'rgba(232,196,106,0.34)';
       _roundRect(ctx, bx + 12.5, yy + 0.5, bw - 25, btnRowH - 1, 9); ctx.stroke();
       ctx.textAlign = 'center';
-      ctx.fillStyle = '#ffe6b8';
-      ctx.font = '600 13px sans-serif';
+      ctx.fillStyle = b.plain ? '#b9bfcc' : '#ffe6b8';
+      ctx.font = (b.plain ? '' : '600 ') + '13px sans-serif';
       ctx.fillText(b.t, bx + bw / 2, yy + btnRowH / 2 + 4);
       _ovHitboxes.push({ ...b, x: bx + 12, y: yy, w: bw - 24, h: btnRowH });
       yy += btnRowH + 6;
@@ -1852,8 +1865,9 @@ function paintGenericOverlay(ctx, w, h, id, contentOnly) {
     return yy - fromY;
   };
 
-  let by = isAny ? panelBottom - 16 - btnRowH : y + 6;
+  if (!isAny) by = y + 6;
   placeButtons(btns, by);
+  if (optList.length) placeButtons(optList, optTop, true);
 
   // 容器里的动态按钮（货单/选项/抉择）：竖排贴在最下面
   if (dynRows.length) {
@@ -1894,7 +1908,8 @@ function paintGenericOverlay(ctx, w, h, id, contentOnly) {
     }
   }
 
-  if (isAny) {
+  // 有选项时不写「点任意处继续」（点外面＝选 decline）
+  if (isAny && !optList.length) {
     ctx.textAlign = 'center';
     ctx.fillStyle = 'rgba(154,165,184,0.45)';
     ctx.font = '10.5px sans-serif';
@@ -3739,6 +3754,11 @@ function routeGenericOverlay(x, y, cur) {
     if (hb.copyCode) { return copyBoardCode(); }
     // 榜页脚「落款」：弹微信原生键盘（见 openBoardName）
     if (hb.nameEdit) { return openBoardName(); }
+    // 对白选项：派发 click 回真按钮（回调＝pickDialogChoice）
+    if (hb.dlgChild) {
+      try { hb.dlgChild.dispatch('click', { target: hb.dlgChild, preventDefault() {}, stopPropagation() {} }); } catch (e) {}
+      return true;
+    }
     if (hb.dyn) {
       const tm = (shim.window && shim.window.__tm) || g.__tm;
       if (hb.id2 && tm && tm.chooseAltar) { tm.chooseAltar(hb.id2); return true; }

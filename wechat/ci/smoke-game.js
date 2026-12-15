@@ -595,7 +595,7 @@ function echoCheck() {
   if (hbs.length !== 3) bad.push('待选回响屏上还画了别的按钮（叠字/假出口）：' + hbs.map((h) => h.id).join(','));
   if (f.close) bad.push('待选（不能关）时也画了「继续上楼」');
   if (f.rewardMuted) bad.push('待选奖励行被画成 muted 灰（H5 待选是金句）');
-  const drawn = SHIELD.__texts.map(String).join('');
+  const drawn = SHIELD.__texts.map(String).join('\n');
   if (drawn.indexOf('选了不能换') < 0) bad.push('提示的强调句「选了不能换」没上屏');
   if (drawn.indexOf('继续上楼') >= 0) bad.push('待选时屏上出现了「继续上楼」');
   cards.forEach((c) => { if (drawn.indexOf(c.name) < 0) bad.push('候选环名没上屏：' + c.name); });
@@ -1017,6 +1017,99 @@ function guideCheck() {
 }
 
 // ---------- ⑯ 同屏挤压（2026-12-14 02:0x）----------
+// ---------- ⑲ 对白选项（低血急救，2026-12-16 01:0x）----------
+// 12-15 22:12 上线「低血急救由精灵开口、对白里选」；画布端 main.js 的 renderLine 用
+// createElement + appendChild 建的是真子节点（shim 的 innerHTML 仍是空串）⇒ 旧
+// paintGenericOverlay 看不到选项：两颗标签被拼成一句正文「…回到 20 血不看了，接着走」，
+// 屏上没有可点热区，点任意处反而走 advanceDialog 的默认项「不看了」（还把 firstAidNo 置 1）。
+// 这里照 renderLine 的写法把同一份 DOM 摆上（真子节点 + dataset.choice + click 监听），
+// 验画布：两颗标签各画各的 → 两颗热区都在 → 点第一颗派发回它的回调（不是默认 decline）。
+function dialogChoiceCheck(done) {
+  const bad = [];
+  const d = doc();
+  const dlg = d.getElementById('dialogOverlay');
+  const optsEl = d.getElementById('dlgOpts');
+  const txtEl = d.getElementById('dlgText');
+  const whoEl = d.getElementById('dlgWho');
+  const skipEl = d.getElementById('dlgSkip');
+  const prevEl = d.getElementById('dlgPrev');
+  if (!dlg || !optsEl || !txtEl) { done(['shim 里缺对白节点（对白选项测不了）']); return; }
+  dlg.classList.remove('show');
+  optsEl.hidden = true;
+  optsEl.innerHTML = '';
+  let picked = '';
+  const mk = (id, label, plain) => {
+    const b = d.createElement('button');
+    b.type = 'button';
+    b.className = 'dlg-opt' + (plain ? ' plain' : '');
+    b.dataset.choice = id;
+    b.textContent = label;
+    b.addEventListener('click', (e) => {
+      if (e && e.stopPropagation) e.stopPropagation();
+      picked = id;
+      optsEl.hidden = true; optsEl.innerHTML = '';
+      dlg.classList.remove('show');
+    });
+    return b;
+  };
+  if (whoEl) whoEl.textContent = '精灵';
+  txtEl.textContent = '血只剩 6 了。要不要看一段护持？';
+  optsEl.hidden = false;
+  optsEl.innerHTML = '';
+  optsEl.appendChild(mk('ad', '📺 看一段 · 回到 20 血', false));
+  optsEl.appendChild(mk('no', '不看了，接着走', true));
+  if (skipEl) skipEl.style.visibility = 'hidden';
+  if (prevEl) prevEl.style.visibility = 'hidden';
+  dlg.classList.add('show');
+  setTimeout(() => {
+    SHIELD.__texts.length = 0;
+    globalThis.__TM_PAINT__();
+    setTimeout(() => {
+      const hbs = globalThis.__TM_HITBOXES__().ov || [];
+      const ids = hbs.map((h) => h.id);
+      const adH = hbs.find((h) => h.id === 'dlgOpt:ad');
+      if (!adH) bad.push('对白选项没有可点热区（' + ids.join(',') + '）');
+      if (!hbs.find((h) => h.id === 'dlgOpt:no')) bad.push('「不看了」那颗没有热区');
+      if (ids.indexOf('dlgSkip') >= 0) bad.push('出选项时还画着「跳过」按钮（H5 此时 hidden）');
+      if (ids.indexOf('dlgPrev') >= 0) bad.push('第一句就画着「上一句」（H5 此时隐藏）');
+      if (adH) {
+        const drawn = SHIELD.__texts.map(String).join('/');
+        if (drawn.indexOf('血不看了') >= 0) bad.push('两个选项标签被拼成一段正文（旧 bug）');
+        if (drawn.indexOf('不看了，接着走') < 0) bad.push('选项标签没画上屏');
+        if (drawn.indexOf('点任意处继续') >= 0) bad.push('有选项时底部还写「点任意处继续」（点外面＝选不看了）');
+        tap(adH.x + adH.w / 2, adH.y + adH.h / 2);
+        if (picked !== 'ad') bad.push('点了第一颗选项却没走它的回调（picked=' + picked + '）');
+        if (dlg.classList.contains('show')) bad.push('选完选项对白没关');
+        picked = '';
+        optsEl.hidden = false;
+        optsEl.innerHTML = '';
+        optsEl.appendChild(mk('no', '不看了，接着走', true));
+        dlg.classList.add('show');
+        setTimeout(() => {
+          globalThis.__TM_PAINT__();
+          const h2 = (globalThis.__TM_HITBOXES__().ov || []).find((h) => h.id === 'dlgOpt:no');
+          if (!h2) bad.push('第二次摆选项没热区');
+          else {
+            tap(h2.x + h2.w / 2, h2.y + h2.h / 2);
+            if (picked !== 'no') bad.push('点「不看了」没走它的回调（picked=' + picked + '）');
+            if (dlg.classList.contains('show')) bad.push('点「不看了」对白没关');
+          }
+          optsEl.hidden = true; optsEl.innerHTML = '';
+          dlg.classList.remove('show');
+          if (skipEl) skipEl.style.visibility = '';
+          if (prevEl) prevEl.style.visibility = '';
+          done(bad);
+        }, 130);
+      } else {
+        optsEl.innerHTML = ''; optsEl.hidden = true; dlg.classList.remove('show');
+        if (skipEl) skipEl.style.visibility = '';
+        if (prevEl) prevEl.style.visibility = '';
+        done(bad);
+      }
+    }, 170);
+  }, 60);
+}
+
 // ⑪⑫⑬⑭⑮ 各自单独造一块、各自都绿；但真实路径里「打不过」那一刻 warn 与 stuckBar **必然同时出现**
 // （`js/main.js` 的 resolveBattle：先 `warn(...)` 再 `showStuck(...)`）。此前画布按「提示条在就让到它下面」
 // 排，360/320 上棋盘上沿只有 30px、让开一条 29px 的提示条之后一行都放不下 ⇒ **卡关条整条不画**：
@@ -1122,24 +1215,27 @@ setTimeout(() => {
         const rowsBad = boardRowsCheck();
         const nameBad = boardNameCheck();
         const echoBad = echoCheck();
-        console.log('选塔页:', towerOk ? 'OK' : 'FAIL',
-          '| 立誓页:', vowOk ? 'OK' : 'FAIL',
-          '| 开局:', s ? 'OK floor=' + s.floor : 'FAIL',
-          '| 货架:', shopBad.length ? 'FAIL ' + shopBad.join('；') : 'OK',
-          '| 转发:', shareBad.length ? 'FAIL ' + shareBad.join('；') : 'OK',
-          '| 榜下差距:', boardBad.length ? 'FAIL ' + boardBad.join('；') : 'OK',
-          '| 榜读法:', readBad.length ? 'FAIL ' + readBad.join('；') : 'OK',
-          '| 榜拆段:', rowsBad.length ? 'FAIL ' + rowsBad.join('；') : 'OK',
-          '| 榜落款:', nameBad.length ? 'FAIL ' + nameBad.join('；') : 'OK',
-          '| 回响屏:', echoBad.length ? 'FAIL ' + echoBad.join('；') : 'OK',
-          '| 徽记:', pipBad.length ? 'FAIL ' + pipBad.join('；') : 'OK',
-          '| 提示条:', warnBad.length ? 'FAIL ' + warnBad.join('；') : 'OK',
-          '| 日志:', logBad.length ? 'FAIL ' + logBad.join('；') : 'OK',
-          '| 卡关条:', stuckBad.length ? 'FAIL ' + stuckBad.join('；') : 'OK',
-          '| 成就卡:', toastBad.length ? 'FAIL ' + toastBad.join('；') : 'OK',
-          '| 教学横幅:', guideBad.length ? 'FAIL ' + guideBad.join('；') : 'OK',
-          '| 同屏挤压:', stackBad.length ? 'FAIL ' + stackBad.join('；') : 'OK');
-        process.exit(towerOk && vowOk && s && !shopBad.length && !shareBad.length && !boardBad.length && !readBad.length && !rowsBad.length && !nameBad.length && !echoBad.length && !pipBad.length && !warnBad.length && !logBad.length && !stuckBad.length && !toastBad.length && !guideBad.length && !stackBad.length ? 0 : 1);
+        dialogChoiceCheck((choiceBad) => {
+          console.log('选塔页:', towerOk ? 'OK' : 'FAIL',
+            '| 立誓页:', vowOk ? 'OK' : 'FAIL',
+            '| 开局:', s ? 'OK floor=' + s.floor : 'FAIL',
+            '| 货架:', shopBad.length ? 'FAIL ' + shopBad.join('；') : 'OK',
+            '| 转发:', shareBad.length ? 'FAIL ' + shareBad.join('；') : 'OK',
+            '| 榜下差距:', boardBad.length ? 'FAIL ' + boardBad.join('；') : 'OK',
+            '| 榜读法:', readBad.length ? 'FAIL ' + readBad.join('；') : 'OK',
+            '| 榜拆段:', rowsBad.length ? 'FAIL ' + rowsBad.join('；') : 'OK',
+            '| 榜落款:', nameBad.length ? 'FAIL ' + nameBad.join('；') : 'OK',
+            '| 回响屏:', echoBad.length ? 'FAIL ' + echoBad.join('；') : 'OK',
+            '| 对白选项:', choiceBad.length ? 'FAIL ' + choiceBad.join('；') : 'OK',
+            '| 徽记:', pipBad.length ? 'FAIL ' + pipBad.join('；') : 'OK',
+            '| 提示条:', warnBad.length ? 'FAIL ' + warnBad.join('；') : 'OK',
+            '| 日志:', logBad.length ? 'FAIL ' + logBad.join('；') : 'OK',
+            '| 卡关条:', stuckBad.length ? 'FAIL ' + stuckBad.join('；') : 'OK',
+            '| 成就卡:', toastBad.length ? 'FAIL ' + toastBad.join('；') : 'OK',
+            '| 教学横幅:', guideBad.length ? 'FAIL ' + guideBad.join('；') : 'OK',
+            '| 同屏挤压:', stackBad.length ? 'FAIL ' + stackBad.join('；') : 'OK');
+          process.exit(towerOk && vowOk && s && !shopBad.length && !shareBad.length && !boardBad.length && !readBad.length && !rowsBad.length && !nameBad.length && !echoBad.length && !choiceBad.length && !pipBad.length && !warnBad.length && !logBad.length && !stuckBad.length && !toastBad.length && !guideBad.length && !stackBad.length ? 0 : 1);
+        });
       }, 600);
     }, 500);
   }, 600);

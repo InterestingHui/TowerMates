@@ -102,6 +102,7 @@
     get textContent() { return this._text || ''; }
     set textContent(v) {
       this._text = String(v == null ? '' : v);
+      this._textSet = true;
       if (v === '' || v == null) { this.children.forEach((c) => { c.parentNode = null; }); this.children = []; }
       this._dirty = true;
     }
