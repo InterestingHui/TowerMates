@@ -468,6 +468,13 @@ function warnCheck() {
   r = globalThis.__TM_WARN__();
   if (!r || !r.on) bad.push('提示条没画出来（微信里「金币不够」这类回执全是静默）');
   else if (r.lines.join('').indexOf('金币不够') < 0) bad.push('画出来的不是提示条那句（' + r.lines.join('/') + '）');
+  // 2026-12-15 09:0x：旧兜底 `y=4, place='hud'` 在 320×568 卡关条退下沿时落回顶栏，盖掉标题与页签。
+  // 判据用版面框现算 HUD 下沿（bb.y − 6），不在夹具里写死 159。
+  if (r && r.on) {
+    if (r.place === 'hud') bad.push('提示条落回了顶栏（place=hud）');
+    const box = globalThis.__TM_BOX__ ? globalThis.__TM_BOX__() : null;
+    if (box && r.y < box.y - 6) bad.push('提示条压住 HUD（y=' + r.y + ' HUD 下沿=' + (box.y - 6) + '）');
+  }
   // 收起后必须跟着消失（否则屏幕上常驻一条早就过期的红字）
   if (p.classList) p.classList.remove('show');
   globalThis.__TM_PAINT__();
@@ -720,6 +727,10 @@ function stackCheck() {
   for (const [n, r] of [['提示条', W], ['卡关条', S]]) {
     if (!r || !r.on) continue;
     if (r.y < 0 || r.y + r.h > SH - 52) bad.push(n + '越过舞台边界（y=' + r.y + ' 底=' + (r.y + r.h) + ' 底栏顶=' + (SH - 52) + '）');
+    if (n === '提示条') {
+      const box0 = globalThis.__TM_BOX__ ? globalThis.__TM_BOX__() : null;
+      if (box0 && r.y < box0.y - 6) bad.push('同屏时提示条压住 HUD（y=' + r.y + ' HUD 下沿=' + (box0.y - 6) + ' place=' + r.place + '）');
+    }
   }
   // 再盖上成就卡：三块两两不许叠（此前卡关条与成就卡的 y 都是 187，成就卡把它整个盖了 2.4 秒）
   const t = d.getElementById('toast');

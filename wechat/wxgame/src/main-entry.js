@@ -3595,7 +3595,13 @@ function paintWarnPill(ctx, w) {
   } else if (botFree) {
     y = botY; slot = 'bottom';
   } else {
-    y = 4; slot = 'hud';      // 最后一条路：H5 本来就是 `top:12px` 压顶栏
+    // 2026-12-15 09:0x（320×568 实拍）：卡关条退到下沿（1 行）时下沿也被占、上沿只剩 22px ⇒ 旧兜底
+    // `y = 4; slot = 'hud'` 落回顶栏，实拍盖住「TOWERMATES」与页签（血/攻/金就在它下面 30px）。
+    // 现在改压棋盘**第一行**（46 层地图实测首行全是墙 `#`，`code-test` 有钉）：它只活 1.6 秒，
+    // 压一行永远走不进去的墙 < 压常驻数值 / 压页签 / 把卡关条的「防御再加 N」挤掉。
+    // 卡关条若在上沿（更高屏）就接在它下面，绝不与它竖叠。
+    y = (_stuckBar.on && _stuckBar.place === 'top') ? (_stuckBar.y + _stuckBar.h + 3) : (bb.y + 2);
+    slot = 'board';
   }
   // 配色照 H5：普通告警是暗红条 + 粉字，`.info` 是暗金条 + 金字
   let info = false;
@@ -3731,12 +3737,8 @@ function paintToast(ctx, w) {
   if (_warnPill.on && (_warnPill.place === 'top' || _warnPill.place === 'belowtop')) low = Math.max(low, _warnPill.y + _warnPill.h + 3);
   let y0 = 4;
   if (low && fitsAboveBoard(low, bh0)) y0 = low;
-  // 提示条退到顶栏（y=4）时，成就卡从它下面开始——两行字叠一起谁都读不出
-  if (_warnPill.on && _warnPill.place === 'hud'
-    && y0 < _warnPill.y + _warnPill.h && y0 + bh0 > _warnPill.y) {
-    const cand = _warnPill.y + _warnPill.h + 3;
-    if (fitsAboveBoard(cand, bh0)) y0 = cand;
-  }
+  // 提示条不再有「退顶栏」那一档（2026-12-15 09:0x：最后兜底改压棋盘首行墙，y ≥ bb.y+2）⇒
+  // 成就卡自己 y0=4 最多 63px 高，与它（≥ bb.y+2）不可能叠，旧的那段避让分支随之删掉。
   if (y0 + bh0 > bb.y + bb.h) { ctx.restore(); return; }   // 极窄横屏兜底：装不下就不画，别画半张
   let tw = 0;
   for (const r of rows) { ctx.font = r.f; tw = Math.max(tw, ctx.measureText(r.t).width); }
@@ -4319,5 +4321,8 @@ globalThis.__TM_HITBOXES__ = () => ({
   })(),
 });
 globalThis.__TM_BOARD__ = () => boardRect();
+// 中区版面框（bb.y = HUD_H + 6 ⇒ HUD 下沿 = bb.y − 6）：冒烟量「提示条不许盖 HUD」要一个现算的界，
+// 别在冒烟里写死 159（12-14 的教训：夹具里与屏无关的绝对数＝定时炸弹）。
+globalThis.__TM_BOX__ = () => layoutBox();
 globalThis.__TM_RESOLVE__ = (p) => shim.resolveAsset(p);
 globalThis.__TM_IMG__ = () => { const el = _ov('dlgPortrait'); const src = firstImgSrc(el); return { html: String((el && el.innerHTML) || '').slice(0, 60), src, hit: src ? !!(_imgCache[src] && _imgCache[src].ready) : false }; };

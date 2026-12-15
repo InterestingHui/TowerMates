@@ -8353,8 +8353,15 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
     '落点先选棋盘上沿、并按 fitsAboveBoard 判「装得下」（H5 的 fixed top:12px 会盖住烘焙顶栏的血/攻/金）');
   ok(/br\.top - bh - 2/.test(seg) && />= bb\.y - 4/.test(seg),
     '差几像素装不下时先往上挪进顶栏下沿（320 档棋盘上沿 30px 挡不住一条 29px 的提示条，但也不许因此去遮金币）');
-  ok(/'belowtop'[\s\S]{0,600}'bottom'[\s\S]{0,240}'hud'/.test(seg),
-    '落点四档：上沿 → 紧贴卡关条下面 → 棋盘下沿 → 照 H5 盖顶栏（2026-12-14 02:0x：打不过时两条必然同屏，只会「让到下面」的旧版在 360/320 上把卡关条挤没了）');
+  ok(/'belowtop'[\s\S]{0,600}'bottom'[\s\S]{0,300}'board'/.test(seg) && !/slot = 'hud'/.test(seg),
+    '落点四档：上沿 → 紧贴卡关条下面 → 棋盘下沿 → 压棋盘首行墙（2026-12-15 09:0x：旧的第五档 y=4 落回顶栏，320×568 实拍盖住标题与页签；首行墙 46 层全图实测全 #）');
+  ok(/slot = 'board'/.test(seg) && /bb\.y \+ 2/.test(seg.slice(seg.indexOf("slot = 'bottom'"))),
+    '最后兜底压在棋盘首行（bb.y+2，卡关条在上沿时接它下面），不是 y=4 的顶栏');
+}
+// 46 层首行全是墙：提示条最后的兜底「压棋盘首行」靠的就是这条地图不变量（改了哪层首行这块兜底就得换）
+{
+  ok(GD.floors.every((f) => /^#+$/.test(f.map[0])),
+    '46 层地图首行全是墙（提示条兜底「压棋盘首行」的前提）');
 }
 
 // ---------- 日志：微信里层文案/拾取/战斗行一份字都没读（2026-12-13 23:0x）----------
@@ -8477,8 +8484,8 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
   const tSeg = it >= 0 ? e.slice(it, it + 3200) : '';
   ok(/fitsAboveBoard\(low, bh0\)/.test(tSeg) && /'top' \|\| [\s\S]{0,40}'belowtop'/.test(tSeg),
     '成就卡按「棋盘上方那两块」里最低的一条往下排（旧注释写着「三条竖排」，代码只让开了提示条 ⇒ 与卡关条同位）');
-  ok(/place === 'hud'[\s\S]{0,200}fitsAboveBoard\(cand, bh0\)/.test(tSeg),
-    '提示条退到顶栏时成就卡从它下面开始（两行字叠一起谁都读不出）');
+  ok(!/place === 'hud'/.test(tSeg) && /let y0 = 4/.test(tSeg),
+    '提示条不再有「退顶栏」档（2026-12-15 09:0x）⇒ 成就卡的 hud 避让分支随之删掉；成就卡自己仍可 y0=4 盖顶栏（≤63px，与提示条 y≥bb.y+2 不可能叠）');
   const lg = e.indexOf('function paintLogLines');
   const lgSeg = lg >= 0 ? e.slice(lg, lg + 3000) : '';
   ok(/_warnPill\.place === 'bottom'/.test(lgSeg) && /_stuckBar\.place === 'bottom'/.test(lgSeg),
@@ -8568,7 +8575,10 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
   const defs = e.match(/function\s+fitsAboveBoard\s*\(/g) || [];
   ok(defs.length === 1, `fitsAboveBoard 恰好定义 1 处（现 ${defs.length}）`);
   const calls = e.match(/fitsAboveBoard\s*\(/g) || [];
-  ok(calls.length >= 5, `提示条与成就卡两个屏都真的调它（含定义共 ${calls.length} 处，应 ≥5）`);
+  // 2026-12-15 09:0x：提示条去掉 y=4 兜底后，成就卡那段「从提示条下面起排」的避让分支也删了
+  // ⇒ 含定义共 4 处（提示条 2 + 成就卡 low 1 + 定义 1）；两屏都还在调它才是这条钉要的。
+  ok(calls.length >= 4 && /fitsAboveBoard\(low, bh0\)/.test(e) && /fitsAboveBoard\(bb\.y \+ 2, bh\)/.test(e),
+    `提示条与成就卡两个屏都真的调它（含定义共 ${calls.length} 处，应 ≥4 且两屏各有一处调用）`);
   // 结构判据写在不剥注释的原文上：留一句「这里再画一次也无副作用」而函数体是空的，就是这条钉要抓的形态
   ok(!/setTimeout\(\(\)\s*=>\s*\{\s*(?:\/\/[^\n]*\s*)*\},\s*\d+\)/.test(rawEntry),
     '不许留下「函数体只有注释」的空 setTimeout（它许诺的首帧兜底从来没发生过）');
