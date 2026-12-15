@@ -48,8 +48,16 @@ function run(title, args, opts) {
   if (NO_UP) { console.log('\n[ship] --no-up：到此为止（未上传）'); return; }
 
   // 4. 上传 + 预览码（网络抖动各重试一次）
-  let up = run('上传', ['wechat/ci/upload-game.js'], { tail: 2 });
-  if (!up.ok) { run('上传（重试）', ['wechat/ci/upload-game.js'], { tail: 2 }); }
+  // 2026-12-15 16:0x：两次上传都失败时旧代码仍往下跑预览码并打印「完成」（退出码 0）——
+  // 没上去的版本被报成已发（06:0x 踩过：version note 过长致 20003 空响应，靠人看日志才发现）。
+  // 现在两次都假 ⇒ 立刻 exit 1、不打「完成」、不跑预览码。
+  const up1 = run('上传', ['wechat/ci/upload-game.js'], { tail: 2 });
+  let up = up1;
+  if (!up.ok) up = run('上传（重试）', ['wechat/ci/upload-game.js'], { tail: 2 });
+  if (!up.ok) {
+    console.error('\n[ship] 上传失败（两次都没成功）——包没上去，不算发版；稍后重跑 wxgame-ship.js');
+    process.exit(1);
+  }
   let pv = run('生成预览码', ['wechat/ci/preview.js'], { tail: 2 });
   if (!pv.ok) { pv = run('生成预览码（重试）', ['wechat/ci/preview.js'], { tail: 2 }); }
   if (!pv.ok) { console.error('\n[ship] 预览码生成失败（网络/接口），包已上传但没码；稍后单独跑 preview.js'); process.exit(1); }

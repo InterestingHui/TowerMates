@@ -47,6 +47,7 @@
 ═══ 并行占用表（多会话必读 · 见手册【多会话并行协议】）═══
 | 会话 | 认领事项 | 时间 | 涉及文件 |
 |---|---|---|---|
+| 自动@16:0x | [已收·全力·单轮 ~19 分钟·**两端已发** APK 1.1.24 `7dce5db5` / 小游戏 **0.5.143** UPLOAD_OK + PREVIEW_OK] 收 15:0x 低待办：三只齿 `midLines` 标题量词「座」与塔号撞词 → 「转」（锈齿/灰齿/钟齿各 4 句；`code-test` 2120→**2123**：主塔四锁不变、三齿共用一个量词且不用 道/锁/座、`midLines` 不再出现「第N座」；两刀变异验红）+ 收 06:0x 低待办：`tools/wxgame-ship.js` 上传两次都失败立刻 exit 1 不打「完成」不跑预览码（`code-test` +1 钉 2124）；加练 游戏性 焦点D（重看提示右签「全部台词」不显怪规矩 → 低待办 1 条）；变体1 诊断（新玩家+竞品视角；已知宏观 2 条仍开，无新结构项）；regress EXIT=0 | 16:1x | js/data.js、tools/{code-test.js,wxgame-ship.js}、index.html、version.json、publish/{index.html,version.json,js/data.js}、android/app/build.gradle、wechat/wxgame/{version.json,bundle.js,src/_gen-ver.js}、wechat/ci/preview-qr.png、dist/towermates-1.1.24-7dce5db5.apk、PROGRESS.md |
 | 自动@15:0x | [已收·全力·单轮 ~22 分钟·**两端已发** APK 1.1.23 `9c781d3612` / 小游戏 **0.5.142** UPLOAD_OK + PREVIEW_OK] 加练 叙事：魔王战中一句标题「第二道锁/第三道锁」→「第二炉/第三炉」（锁号只指锁、阶段号用守炉师活计词：页/炉/声/刀）+ 变体 6 节奏审计（三窗口同 08:15、零新增元素）；`code-test` 2117→**2120**（+3 钉，变异两刀验红）；regress EXIT=0；新记低待办 1 条（三只齿「第二座/第三座」同族） | 15:2x | js/data.js、tools/code-test.js、publish/**、index.html、version.json、android/app/build.gradle、wechat/wxgame/{bundle.js,version.json,src/_gen-ver.js}、wechat/ci/preview-qr.png、dist/towermates-1.1.23-9c781d36.apk、PROGRESS.md |
 | 自动@14:0x | [已收·全力·单轮 ~17 分钟·**仅小游戏一期**（0.5.141 UPLOAD_OK + PREVIEW_OK；H5/APK 零改动）] 加练 社交（画布榜窄屏照 H5 断点：`w<=340` 藏「步」列、`w<=380` 结局列 70→58；320 名字列 58→113px，「第八位勇者·川」读全）+ 变体 3 收敛（核销 1 条 320 名字截断）；`code-test` 2117（+6 钉）+ smoke 两档 15 段 + regress EXIT=0 | 14:1x | wechat/wxgame/src/main-entry.js、wechat/ci/smoke-game.js、tools/code-test.js、wechat/wxgame/{version.json,src/_gen-ver.js}、wechat/ci/preview-qr.png、PROGRESS.md |
 | 自动@13:0x | [已收·全力·单轮 ~25 分钟·**仅小游戏一期**（0.5.140 UPLOAD_OK + PREVIEW_OK；H5/APK 零改动）] 收 12:0x 中待办：**主包余量 2.7KB→12.5KB**（`src/build.js` 9.3KB 构建脚本 `git mv`→`tools/wxgame-build.js` + 删 `_entry-generated.js` 0.7KB 改写到 tools/out/；5 处相对路径重算+引用同步）；收 10:1x 低待办：画布提示条/成就卡**收起 120ms 淡出**（`_fadeOutDraw` + 绘制单源 `_drawWarnPill/_drawToast`，探针 `out`）；加练 美术 焦点D（hero/intro4/wxcard 三资产无漂移）+ 变体 2 校准；`code-test` 2111（+10 钉）+ smoke 两档 15 段 + regress EXIT=0 | 13:2x | tools/wxgame-build.js、wechat/wxgame/src/{main-entry.js,_gen-ver.js}、wechat/wxgame/{assets-ref.js,ids.js,version.json}、wechat/ci/{smoke-game.js,preview-qr.png}、tools/code-test.js、tools/wxgame-{ship,ref-gen,ref-cover,assets-sync}.js、docs/wxgame-*.md |
@@ -417,9 +418,17 @@
 
 ## 一、待办清单
 
+### 12-15 16:0x 自动轮（全力 · APK 1.1.24 / 小游戏 0.5.143）新增 1 条
+
+- [ ] **低 · 设置里「重看提示」行右签只写「全部台词 ›」，而「碰过的怪 · 它们的规矩」组藏在面板里**（2026-12-15 16:0x 加练·游戏性 焦点D · 低 · 界面/可理解性）
+  ｜复现：新玩家首遇特性规则只在战斗面板上挂约 1 秒（04:0x 低待办），想回看时去设置——`index.html` 的 `#cfgHintBookVal` 写「全部台词 ›」，不会让人想到 12-14 20:2x 加进重看簿第三组的「碰过的怪 · 它们的规矩」（`openHintBook` 的 `traitBook` 组）也在这儿。
+  ｜影响：重看簿第二出口本身存在且可点（390/320 实拍核过），但入口字面只承诺「台词」，新玩家找不到怪规矩。
+  ｜改法：右签改「台词 · 怪规矩」（5 字，12px 右对齐宽裕）；画布 `paintCfgSelf` 的行右签读 `elemText(_ov('cfgHintBookVal'))`（`wechat/wxgame/src/main-entry.js:2775`）——改 `index.html` 后必须 390/320 重拍设置屏复核画布同字（若取自烘焙快照则 `node tools/wxgame-bake.js --only=cfgOverlay` 重烘）；改前确认 `code-test`/smoke 没写死「全部台词」。记低待办，不在本轮开工。
+
 ### 12-15 15:0x 自动轮（全力 · APK 1.1.23 / 小游戏 0.5.142）新增 1 条
 
-- [ ] **低 · 三只齿的 `midLines` 标题用「第二座 / 第三座」，与塔号（锈塔·第一座 / 灰塔·第二座 / 钟塔·第三座）同词**（2026-12-15 15:0x 加练·叙事 · 低 · 叙事）
+- [x] **低 · 三只齿的 `midLines` 标题用「第二座 / 第三座」，与塔号（锈塔·第一座 / 灰塔·第二座 / 钟塔·第三座）同词**（2026-12-15 15:0x 加练·叙事 · 低 · 叙事）
+  ｜**2026-12-15 16:0x 结案（两端已发 APK 1.1.24 `7dce5db5` / 小游戏 0.5.143）**：十二句标题的阶段量词「座」→「**转**」（三只都是齿轮：锈齿啮合 / 灰齿余温 / 钟齿停摆，齿轮一转＝一段节奏；塔号只用「座」）。`code-test` 2120→**2123**：形断言扩到七只 Boss（四锁＋三齿）、四锁量词仍两两不同、三齿共用一个量词、三齿量词不用 道/锁/座、三齿 `midLines` 不再出现「第[一二三]座」（两刀变异验红，复原 2123 ✓）。塔字段 `title`（锈塔·第一座·啮合 / 灰塔·第二座·余温 / 钟塔·第三座·停摆）不动；钟齿正文「你走到第三座了 / 三座门都推开了」仍指塔号、合法。
   ｜复现：打锈齿（锈塔 进度 5，他 `title` 写「锈塔 · 第一座 · 啮合」）血条过半时横幅抽到 `第二座 · 合上` / `第二座 · 铁腥`（`js/data.js` 怪物 `7`）——「第二座」读作灰塔；灰齿（第二座）标题「第二座 · 余温」指自己；钟齿（第三座）标题「第二座 · 慢」指不上任何塔（它正文是「一、二、三。你走到第三座了」）。
   ｜影响：与 15:0x 修的魔王「第二道锁 / 第三道锁」**同族**（锁号 / 塔号被当阶段号用）；玩家在锈塔第一层就看到「第二座」横幅，和层名/HUD 的塔号打架。
   ｜改法（需拍板量词）：定一个与塔号不撞的词（如「第二转 · 合上」——齿轮在转），三只齿各 4 条标题同批改，并把 `code-test` 15:0x 的三条钉扩到 7 只 Boss（量词表里加「座」禁字）。
@@ -488,7 +497,8 @@
   ｜复现：`node tools/wxgame-shot.js --stage=board --w=320 --h=568`（加了表头图例/图例2/note 后带子变矮，mock 子域画布仍画在 600 坐标上，假好友行被裁掉）。
   ｜影响：量具（真 `wechat/wxgame/openDataContext/index.js` 的 `draw(canvas, rows, {w,h})` 按实际尺寸排；只是 `tools/wxgame-shot/mock.js` 替身不跟）。
   ｜改法：mock 的 `getOpenDataContext` 替身也读 `sharedCanvas.width/height` 缩放。
-- [ ] **低 · `tools/wxgame-ship.js` 两次上传都失败仍打印「完成」并退出 0**（2026-12-15 06:0x · 低 · 量具）
+- [x] **低 · `tools/wxgame-ship.js` 两次上传都失败仍打印「完成」并退出 0**（2026-12-15 06:0x · 低 · 量具）
+  ｜**2026-12-15 16:0x 结案**：`up = run('上传')` 失败后 `up = run('上传（重试）')` 取返回值；两次都假 ⇒ `console.error('[ship] 上传失败（两次都没成功）…')` + `process.exit(1)`，不再跑预览码、不打印「完成」。`code-test` +1 钉（读 `tools/wxgame-ship.js` 源码三段：重试赋值 / 失败分支 / exit 1），2123→**2124**。
   ｜复现：`wechat/ci/upload-game.js` 连续两次 `UPLOAD_FAIL` 时 ship 仍跑出预览码并打印 `[ship] 完成 · 版本 x.y.z`（退出码 0）。
   ｜影响：发布流水线会把「没上去的版本」报成已发；本轮真踩（版本说明过长导致 20003 空响应），靠人看日志才发现。
   ｜改法：`up.ok || retry.ok` 都假时 `process.exit(1)`（或不打「完成」）；顺手把 `preview-qr` 跳过。
@@ -12546,3 +12556,18 @@ P0/P1：`ui-test` 三条假红是本轮唯一的阻断级，已修完才提交�
 - 打磨（维度：叙事 · 文案与代码行为一致 · 只磨本轮触及面）：发现 **1** / 修 **1** / 留 **1** —— ①魔王战中标题把锁号当阶段号（P1 文案，改「炉」+ 3 钉）；留：三只齿「第二座 / 第三座」同族（低·新待办，需拍板量词）。顺手把 07:0x 那条待办结案。
 - 自审八项：①回归 ✓（上）②边界 ✓（`midLines` 池长 ≥3 由 check 守；标题 6–7 字 ≤ 14 上限；`bossLine` 缓存在 `flags.bossLine_*` ⇒ 已打过魔王的旧档不会改写已念过的 title，新局起新标题，不阻断）③逻辑六问 ✓（未改逻辑；无定时器 / 监听 / await 新增；`lockWord` 局部对象；正则 `^第[二三](\S)\s*·\s*\S` 无回溯风险）④残留 ✓（`$env:TEMP\tm_data_bak.js` 与 `tm_rg_*.log` / `tm_gradle_*.log` / `tm_ship_*.log` 待清；hold_backup `1515`、`1515b` 两份暂存目录留待用户点头清；chrome / node 随脚本退出，复查见下）⑤代码质量 ✓（量词规则只在 code-test 一处钉、取词规则只在 data.js 注释一处写；无空 catch 新增）⑥上轮自动改动复核 ✓（14:0x 榜窄屏断点在 `code-test 2120` 与 ship 冒烟 15 段仍绿）⑦文案与代码一致 ✓（data 注释「锁号 31/36/41/45」对自 `P.push` 文案与 story 注释；version note 的「第二炉/第三炉」与 data 一致；玩家可见文字只有四条标题变化）⑧引导四问 N/A（不改玩法 / 不新增角色动词）。
 - 下轮：加练 **游戏性**（四向 社交→叙事→游戏性）；变体最久＝**1 诊断**（12:0x）/ 2 校准（13:0x）；候选＝三只齿「第二座 / 第三座」标题（低·新·需拍板量词）/ 淡出 alpha 无像素证据（低·量具）/ 形状分支空 catch（低）/ 320×480 零行日志（低）/ 卡关条 1 行截断（低）/ 榜行「39层」带合计（低）/ 金点未读说明（低）/ 死 CSS 986（等 css）/ 待拍板清单同上。
+
+## 12-15 16:0x 自动轮（**全力** · 单轮 ~19 分钟 · **两端已发** APK 1.1.24 `7dce5db5` / 小游戏 **0.5.143** UPLOAD_OK + PREVIEW_OK · commit 见下）
+
+- 判定：`PROGRESS.md` 15:19（41 分钟）、`js/` 最新 15:16（44 分钟）；tracked 未提交只有 `.workbuddy/*`（他会话与自动记忆，零交集）⇒ **全力**；开轮 ahead 0；占用表无 `[执行中]`。｜加练：游戏性 焦点D（四向 叙事→游戏性；最近游戏性 12:0x 焦点C）｜打磨：叙事 · 同一个词两指（第五类抄件：量词）｜薄弱层：文案里的词（塔号「座」被阶段标题借走）
+- 轮次性质：收 15:0x 低待办（三齿标题量词）+ 收 06:0x 低待办（ship 上传失败仍报完成）+ **加练 游戏性 焦点D** + **变体 1 诊断**（距 12:0x 最久）。
+- 主活 1（收 15:0x 低待办）：**三只齿战中横幅标题不再把塔号「座」当阶段号**。`js/data.js` 怪物 7/8/9 的 `midLines` 各 4 条（共 12 句）：`第二座 · 合上 / 第二座 · 铁腥 / 第三座 · 松 / 第三座 · 空开` 等 → 「第二转 / 第三转」（三只都是齿轮：锈齿啮合 / 灰齿余温 / 钟齿停摆，齿轮一转＝一段节奏）。塔号「座」留给塔字段（`title` 仍「锈塔 · 第一座 · 啮合」等；钟齿正文「你走到第三座了 / 三座门都推开了」仍指塔、合法）。
+  - 闸门：`tools/code-test.js` 2120→**2123**：形断言从 4 只主塔锁扩到 **7 只 Boss**（四锁＋三齿）；「四锁量词两两不同」不变；新增「三齿共用一个量词」「三齿量词不用 道/锁/座」「三齿 midLines 不再出现 第[一二三]座」。两刀变异各验红（改回 `第二座 · 合上` ⇒ 2 红：量词不统一(座/转) + 命中 7；钟齿一句改「第二圈」⇒ 量词不统一(圈/转) 1 红），`cp` 备份复原 2123 ✓。
+- 主活 2（收 06:0x 低待办）：`tools/wxgame-ship.js` 上传重试的返回值没判——两次 `UPLOAD_FAIL` 仍跑预览码、打印「完成」、退出 0。改：`const up1 = run('上传')`；`let up = up1; if (!up.ok) up = run('上传（重试）')`；`if (!up.ok)` ⇒ error + `process.exit(1)`（不跑 `preview.js`、不打「完成」）。`code-test` +1 钉（2123→**2124**）；`node --check` ✓。
+- 发布（两端）：`sync-publish` 得 build **`7dce5db518`**（`publish/js/data.js` + `index.html` + `version.json` 同批）；APK 1.1.24（versionCode 27，15,741,307 B，`/c/Windows/System32/tar.exe -xOf` 解剖包内 `assets/public/js/data.js`：「第二转 · 合上」「第三转 · 让」在、旧「第二座 · 合上」不在）→ `apk-sync-check` ✓ 同源（打印「量的是 apk 本体」）；小游戏 **0.5.143**：ship 自测 18/18、API 审计 ✓、build 787KB、冒烟 15 段 OK、UPLOAD_OK、PREVIEW_OK（bundle 大写 `\u` 转义核过「第二转」「第三转」在、旧句不在）。
+- 回归：`code-test 2124` ✓ / `check` ✓ / 全量 `regress` **EXIT=0**（79 张 + 质量闸门，5m24s）/ `newplayer-check` ALL PASS / ship 18-18 + smoke 15 段。
+- **加练 游戏性 焦点D（新内容可理解性）**：假装刚过引导的新玩家，只靠游戏内信息找「12-14 20:2x 新加进重看簿的『碰过的怪 · 它们的规矩』」——①重看簿本身 390/320 可开可点；②但设置入口行右签写「**全部台词** ›」（`index.html #cfgHintBookVal`），第三组却是怪规矩 ⇒ 新玩家首遇特性规则只挂约 1 秒（04:0x 低待办），想回看时不会想到去「全部台词」里找；③首局立誓页的「✦」仍无名字（余烬缺解释低待办，未变）。结论：**记低待办 1 条**（改法含画布同字复核/按需重烘 cfgOverlay 与 320 复核），本轮不动（同一轮已两件）。首遇规则行 1 秒窗口仍留旧低待办（时机未到，条件＝首局节奏 64s 余量复核后）。
+- **变体 1 诊断（距 12:0x 最久；苛刻玩家＋竞品分析师）**：①入口五件（标题/开始/塔友榜/玩法/设置）仍在首屏一眼可点；立誓页 8 卡（3 可选 + 5 展柜）内容可见但不可点，符合 11-26 定稿；②新玩家前 60 秒路径 title→立誓→锈塔 1 层无死路（`newplayer-check` ALL PASS 佐证）；③**宏观两条仍在**：终局血 3474/172（`sim` 2019.8% 上限）＝血条分母与血无上限旧待拍板项；今日一塔挑矮塔不进榜、余烬价目倒挂＝既有待拍板清单；④本轮无新的结构性问题（0 条新中/高），不重复记账。
+- 打磨（维度：叙事 · 同一个词两指 · 只磨本轮触及面）：发现 **1** 处 / 修 **1** 处 / 留 **1** 条 —— ①三只齿阶段标题借塔号「座」（P1 文案：锈塔第 5 层横幅说「第二座」读成灰塔；改「转」＋闸门扩到 7 只）②留：重看提示右签「全部台词」不显怪规矩（低·本轮新，需画布同字复核）。
+- 自审八项：①回归 ✓（上；code 2124 / check / regress EXIT=0 / ship 18-18 / smoke 15 段）②边界 ✓（只改 data.js 12 条标题字符串；`midLines` 池长仍 4≥3（check 守）；`bossLine` 抽签 `% len` 不变；旧档已念过的 `flags.bossLine_*` 缓存不改写已读 title，新局起新标题；正则 `^第([二三])(\S)` 对「转」单字命中、无回溯风险）③逻辑六问 ✓（未改逻辑；无定时器/监听/await 新增；ship 改动只把返回值接住并早退，`preview.js` 在 up 成功后仍执行）④残留 ✓（`/tmp/tm_regress_1600.log`、`/tmp/data_bak_16.js`（已 rm）待清；hold 暂存 `D:\lhui\_tm_apk_hold_backup\1600` 3 项留待用户点头清；chrome 随 regress/ship 退出，复查见下）⑤代码质量 ✓（量词规则只在 code-test 一处；data 一处注释写清取词理由；无空 catch 新增；ship 判断单处）⑥上轮自动改动复核 ✓（15:0x 的魔王「第二炉/第三炉」四锁闸门在 2124 仍绿；14:0x 榜断点 / 13:0x 淡出在 smoke 15 段仍绿）⑦文案与代码一致 ✓（data 注释「三只都是齿轮」对 7/8/9 的设定；version note 只写本版；玩家可见文字只有 12 条标题变化）⑧引导四问 N/A（不改玩法/不新增角色动词）。
+- 下轮：加练 **美术**（四向 游戏性→美术；最近美术 13:0x 焦点D → 顺延焦点A）；变体最久＝**2 校准**（13:0x）/ 3 收敛（14:0x）；候选＝重看提示右签（低·新·需画布复核/重烘）/ 淡出 alpha 无像素证据（低·量具）/ 形状分支空 catch（低）/ 320×480 零行日志（低）/ 卡关条 1 行截断（低）/ 榜行「39层」带合计（低）/ 金点未读说明（低）/ 死 CSS 986（等 css）/ 待拍板清单同上。

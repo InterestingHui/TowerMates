@@ -5845,10 +5845,14 @@ ok(storySrcTop.indexOf('又松了一寸') < 0, '松的刻度一条线（半寸 �
     // （刻刀）、守炉的用「炉」（他守的那口炉）。魔王 2026-12-15 07:0x 记的那条：原写
     // 「第二道锁 · 裂 / 第三道锁 · 塔心」——同一场仗的四句拿锁号当阶段用（从第二句跳到第三句），
     // 与 07:0x「三道锁 / 六道锁」同族：一个词只许一个意思（战时台词不报锁号）。
+    // 2026-12-15 16:0x：同一条规矩扩到三只齿（锈齿/灰齿/钟齿，齿轮）——它们原写「第二座 / 第三座」，
+    // 而「座」是全作的塔号（第一座锈塔 / 第二座灰塔 / 第三座钟塔）⇒ 改「转」（齿轮一转＝一段节奏）。
     const mainLocks = ['N', 'Z', 'Y', 'U'];
+    const toothLocks = ['7', '8', '9'];
+    const allStageLocks = mainLocks.concat(toothLocks);
     const lockWord = {};
     const badShape = [];
-    mainLocks.forEach((ch) => {
+    allStageLocks.forEach((ch) => {
       const lines = (mon[ch] && mon[ch].midLines) || [];
       const words = new Set();
       lines.forEach((ln) => {
@@ -5858,11 +5862,20 @@ ok(storySrcTop.indexOf('又松了一寸') < 0, '松的刻度一条线（半寸 �
       });
       if (words.size > 1) badShape.push(ch + ':量词不统一(' + [...words].join('/') + ')');
     });
-    ok(badShape.length === 0, `主塔四锁的 midLines 标题都是「第二/第三{同一字} · 字」形（违规：${badShape.join('、') || '无'}）`);
+    ok(badShape.length === 0, `七只 Boss（四锁＋三齿）的 midLines 标题都是「第二/第三{同一字} · 字」形（违规：${badShape.join('、') || '无'}）`);
     const lw = mainLocks.map((ch) => lockWord[ch] || '?');
     ok(lw.every((x) => x !== '?' && !/[道锁座]/.test(x)),
       `战中标题的量词不报锁号/塔号（道·锁·座 不用；现为 ${mainLocks.map((ch, i) => ch + '＝' + lw[i]).join(' ')}）`);
     ok(new Set(lw).size === mainLocks.length, `四只主塔锁的阶段量词两两不同（现为 ${lw.join(' / ')}）`);
+    const tw = toothLocks.map((ch) => lockWord[ch] || '?');
+    ok(tw.every((x) => x !== '?' && !/[道锁座]/.test(x)),
+      `三只齿的战中标题量词不报塔号（道·锁·座 不用；现为 ${toothLocks.map((ch, i) => ch + '＝' + tw[i]).join(' ')}）`);
+    ok(tw.every((x) => x === tw[0]), `三只齿（都是齿轮）共用一个阶段量词（现为 ${tw.join(' / ')}）`);
+    // 塔号「第N座」只许出现在塔的字段里：三只齿的标题（title）保留「锈塔 · 第一座 · 啮合」，
+    // 但 midLines 里不许再出现「第[二三]座」这类会把阶段读成下一座塔的旧写法。
+    const badTooth = toothLocks.filter((ch) => ((mon[ch] && mon[ch].midLines) || [])
+      .some((ln) => /第[一二三]座/.test(ln.title || '')));
+    ok(badTooth.length === 0, `三只齿的 midLines 标题不再用塔号「座」（命中：${badTooth.join('、') || '无'}）`);
   }
 }
 
@@ -8848,6 +8861,9 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
   const shipSrc = readSrc('tools/wxgame-ship.js');
   ok(/tools\/wxgame-build\.js/.test(shipSrc) && !/wechat\/wxgame\/src\/build\.js/.test(shipSrc),
     'ship 的「打小游戏包」步骤指向新路径');
+  ok(/if \(!up\.ok\) up = run\('上传（重试）'/.test(shipSrc) && /if \(!up\.ok\) \{\s*console\.error\('\\n\[ship\] 上传失败/.test(shipSrc)
+    && /上传失败（两次都没成功）[\s\S]{0,120}process\.exit\(1\)/.test(shipSrc),
+    'ship 上传两次都失败 ⇒ 立刻 exit 1（不跑预览码、不打印「完成」）');
   ok(!/由 src\/build\.js/.test(readSrc('tools/wxgame-ref-gen.js')),
     'assets-ref 清单头不再写旧路径（否则每次 build 都判「已更新」来回漂）');
   const bSrc = readSrc('tools/wxgame-build.js');
