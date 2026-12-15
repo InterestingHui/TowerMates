@@ -1938,7 +1938,17 @@
   // 出口走右上转发 `wx.onShareAppMessage`）。
   // 文案对玩家是承诺，承诺必须跟着分支走（同一件事的两种说法都从这里出，不许各写一份）。
   function boardShareMode(href) { return shareBaseOk(href) ? 'link' : 'code'; }
-  function copyLabel(mode) { return mode === 'link' ? '复制挑战链接' : '复制挑战码'; }
+  // 「发出去的那件东西」叫什么：能发链接的宿主是「挑战链接」，只能发码的宿主是「挑战码」。
+  // 按钮字（「复制X」）与还没码时的提示（「先打完一局才有X」）都从这一个名词派生——
+  // 2026-12-16 03:0x：APK 上按钮已改口叫「复制挑战码」，占位提示却还写着「先打完一局才有挑战链接」
+  // （同一屏两颗东西各叫一个名，玩家以为点的是链接、其实只能发码）。
+  function shareNoun(mode) { return mode === 'link' ? '挑战链接' : '挑战码'; }
+  function copyLabel(mode) { return '复制' + shareNoun(mode); }
+  // 榜面板「发出去」那一排按钮哪几颗露脸（2026-12-16 03:0x 加练 社交）：
+  // 能发链接时两颗各做一件事（复制码 / 复制挑战链接）；只能发码时 `#btnCopyLink` 自己也变成
+  // 「复制挑战码」，与旁边的「复制码」复制的是同一串 `#myCode` ⇒ 同一动作两颗按钮，
+  // 并排摆着只会让人犹豫点哪颗（且窄屏要挤在一行）。只留「复制挑战码」那一颗。
+  function boardActs(mode) { return { code: mode === 'link', link: true }; }
   function boardHintText(mode) {
     const tail = '他爬到第几层、用了多久，会以他的落款进你的名录（没填落款的叫「挑战·朋友」）。';
     return mode === 'link'
@@ -2052,7 +2062,7 @@
     hpInt, hpLeft,
     boardModel, shopModel, codexModel, marginLine, lossModel, CODEX_CHARS, drySupplyStallLine, dryWarnLines, replacedNote,
     rivalLink, shareBaseOk, withoutRival, rivalFromSearch, RIVAL_CAP, capRivals, dedupeRivals, replacedBy, personKey,
-    boardShareMode, copyLabel, boardHintText, selfCompare, prevRunToStore, rivalNextStep,
+    boardShareMode, shareNoun, copyLabel, boardActs, boardHintText, selfCompare, prevRunToStore, rivalNextStep,
     altarModel, echoModel, eventModel, shortfallText, healPctNote,
     endScoreModel, emberDetailModel, emberDetailHtml, winBrief, deathBrief, hpLine, HP_TIGHT, briefModel, hintSweep, HINT_TTL,
     sealOf, nextSealHint, sealTarget, emberModel,

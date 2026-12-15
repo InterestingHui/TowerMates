@@ -3255,14 +3255,20 @@
     el.boardOverlay.classList.add('show');
     // 按钮字也得跟着宿主走：能发链接的说「复制挑战链接」，只能发码的说「复制挑战码」。
     // 两条分支共用 View.boardShareMode（= shareBaseOk），文案与行为不许各判一次。
+    const shareMode = View.boardShareMode(location.href);
     const copyBtn = $('btnCopyLink');
     if (copyBtn) {
-      const label = View.copyLabel(View.boardShareMode(location.href));
+      const label = View.copyLabel(shareMode);
       if (copyBtn.textContent !== label && !copyBtn._flashT) {
         copyBtn.textContent = label;
         copyBtn.dataset.label = label;   // flashBtn 复原时用这一份，别复原成另一种宿主的字
       }
     }
+    // 只能发码的宿主（APK / 本地 / 小游戏假宿主）上 `#btnCopyLink` 自己就叫「复制挑战码」，
+    // 与旁边的「复制码」复制的是同一串 ⇒ 同一动作两颗按钮并排摆（2026-12-16 03:0x 加练 社交）。
+    // 哪几颗露脸由 View.boardActs 一处判据给，不在这里再写一遍 mode === 'code'。
+    const copyCodeBtn = $('btnCopyCode');
+    if (copyCodeBtn) copyCodeBtn.hidden = !View.boardActs(shareMode).code;
     refreshBoardHint(); // 每次开榜都按「当前最好成绩」重算那行判定句
   }
   // 收码之后那句完整的话（榜面板里的提示，会换行、读得完整句）：贴码与落地两条入口共用一处，
@@ -7279,18 +7285,22 @@
     // 榜单面板与结算页共用这一条出口——两处的差别只是「从哪个元素读码」。
     function copyLinkOf(codeEl, btn) {
       const raw = (codeEl.textContent || '').trim();
+      const shareMode = View.boardShareMode(location.href);
+      // 占位提示里的名词跟着宿主喊：只能发码的宿主上说「挑战链接」会让玩家以为点的是链接
+      // （按钮自己已经叫「复制挑战码」了）。名词与按钮字同源 View.shareNoun。
+      const noCodeMsg = `先打完一局才有${View.shareNoun(shareMode)}`;
       // 「—— 打完一局就有 ——」/「—— 未达结局 ——」都是占位符：不拦的话会拼出一条 rival=—— 的链接发出去
-      if (raw.indexOf('——') === 0) { warn('先打完一局才有挑战链接'); flashBtn(btn, '还没码'); return; }
+      if (raw.indexOf('——') === 0) { warn(noCodeMsg); flashBtn(btn, '还没码'); return; }
       // APK（capacitor 的 androidScheme）里 `location.href` 是 `https://localhost/`：拼出来的
       // 链接只有自己手机能开、还缺 sharecode（网关 403）——发出去等于给对方一串打不开的地址。
       // 这种宿主上改发**码**：码在任何一端的当前版本里都能贴进榜单（链接省的那一步没有了，
       // 但至少对方真的能收到；要发链接得先有个能打开的地址）。
-      if (!View.shareBaseOk(location.href)) {
+      if (shareMode !== 'link') {
         copyText(codeEl, raw, '挑战码已复制 · 发给朋友贴进榜单', btn);
         return;
       }
       const link = View.rivalLink(location.href, raw);
-      if (!link) { warn('先打完一局才有挑战链接'); flashBtn(btn, '还没码'); return; }
+      if (!link) { warn(noCodeMsg); flashBtn(btn, '还没码'); return; }
       copyText(null, link, '挑战链接已复制 · 发给朋友点开就收下', btn);
     }
     $('btnCopyCode').addEventListener('click', () => {

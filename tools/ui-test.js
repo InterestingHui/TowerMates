@@ -168,7 +168,17 @@ const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'tm-ui-'));
   const expectedLabel = copiedIsLink ? '复制挑战链接' : '复制挑战码';
   ok(out.rivalBtnRestored === expectedLabel && out.rivalBtnRestoredClass === false,
     `1.4 秒后按钮文案自己回到原样（实测「${out.rivalBtnRestored}」，这一支该是「${expectedLabel}」）`);
-  ok(out.rivalCodeCopied === true && out.rivalCodeBtnDone === true, '「复制码」那颗走同一个出口，同样就地反馈');
+  // 2026-12-16 03:0x 加练 社交：只能发码的宿主上「复制码」与「复制挑战码」做的是同一件事
+  // （都复制 #myCode），并排两颗只会让人犹豫点哪颗 ⇒ 只许露一颗，且留下的那颗撑满整行。
+  const wantActs = copiedIsLink ? 'btnCopyCode,btnCopyLink' : 'btnCopyLink';
+  ok(out.boardActs === wantActs && out.boardCodeBtnHidden === !copiedIsLink,
+    `榜面板发码出口只露该露脸的按钮（这一支=${copiedIsLink ? '链接' : '码'}，实测可见 [${out.boardActs}] / 隐藏=${out.boardCodeBtnHidden}）`);
+  if (!copiedIsLink) {
+    ok(out.boardActsW - out.boardActSpanW <= 2,
+      `只剩一颗时它撑满整行（行宽 ${out.boardActsW}px / 按钮 ${out.boardActSpanW}px）`);
+  }
+  ok(out.rivalCodeCopied === true && out.rivalCodeBtnDone === true,
+    '「复制码」那颗仍绑着同一个出口（只能发码时被藏，可发链接时才露脸）');
   ok(out.rivalLandTaken === true && out.rivalLandFloor === 7,
     `带 ?rival= 的链接开门即收下（名录里第 ${out.rivalLandFloor} 层那条）`);
   ok(String(out.rivalLandParam).indexOf('rival=') < 0, `收下后地址栏里的 rival 参数被冲掉（实测「${out.rivalLandParam}」）`);
@@ -184,6 +194,8 @@ const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'tm-ui-'));
     `挤掉别人的时候当面说清（实测「${out.rivalCapWarn}」）`);
   ok(out.rivalNoCodeCopied === null && String(out.rivalNoCodePill).indexOf('先打完一局') >= 0 && out.rivalNoCodeBtn === true,
     `还没通关时不拼垃圾链接，提示条 + 按钮都说清原因（复制到「${out.rivalNoCodeCopied}」/ 提示「${out.rivalNoCodePill}」）`);
+  ok(String(out.rivalNoCodePill).indexOf(copiedIsLink ? '挑战链接' : '挑战码') >= 0,
+    `还没码时的提示与宿主用同一个名词（实测「${out.rivalNoCodePill}」，这一支=${copiedIsLink ? '链接' : '码'}）`);
   // 结算页的分享出口：刚通关那一刻码就在屏幕上，搬不走等于没有
   ok(out.endActsInDom === true, '结算页有「把这一局发给朋友」一颗出口');
   ok(out.endActsShown === true && /^\d+x\d+$/.test(out.endBtnSize || ''),

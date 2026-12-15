@@ -3121,8 +3121,12 @@ ok(mainSrc.indexOf('View.isMine') >= 0, '贴码时的自我识别走 view.js');
     'APK / 本机 serve 的宿主不算能发（链接发出去对方打不开）');
   ok(V.shareBaseOk('file:///D:/lhui/TowerMates/index.html') === false, '双击打开的 file: 也不算');
   ok(V.shareBaseOk('') === false && V.shareBaseOk(null) === false, '拿不到地址时保守判否（宁可发码）');
-  ok(mainSrc.indexOf('View.shareBaseOk(location.href)') > 0,
-    '复制链接前先问宿主能不能发（不问就会把 https://localhost/?rival=… 复制给玩家）');
+  // 2026-12-16 03:0x：判据收进 `shareMode` 局部量（= View.boardShareMode(location.href)，
+  // 内部就是 shareBaseOk）——旧文案钉的是 main.js 里直呼 `View.shareBaseOk(location.href)` 的字面，
+  // 改走同一判据的出口函数后字面变了、行为没变；钉改成咬行为那句分叉。
+  ok(/const shareMode = View\.boardShareMode\(location\.href\)/.test(mainSrc)
+    && /if \(shareMode !== 'link'\) \{/.test(mainSrc),
+    '复制链接前先问宿主能不能发（不问就会把 https://localhost/?rival=… 复制给玩家；判据＝boardShareMode＝shareBaseOk）');
 
   ok(V.withoutRival('https://x.test/?sharecode=A&rival=TM5.x#demo=1,2,3') === '/?sharecode=A#demo=1,2,3',
     '落地冲参数：只去掉 rival，其余参数与 hash 一个不动');
@@ -9230,6 +9234,39 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
     && /出选项时还画着「跳过」按钮/.test(sm2) && /dialogChoiceCheck\(\(choiceBad\) =>/.test(sm2)
     && /!choiceBad\.length/.test(sm2),
     '冒烟新增 dialogChoiceCheck（真子节点摆屏 → 热区/不画隐藏键/标签不拼接/点第一颗走 onPick）并进总判定');
+}
+
+// ── 2026-12-16 03:0x 加练 社交：只能发码的宿主（APK / 本地 / 小游戏假宿主）上，
+//    「复制码」与「复制挑战码」并排两颗做同一件事（都复制 #myCode）───────────────
+// 病：H5 榜面板 `.code-acts` 一直摆着两颗按钮——能发链接时各做一件事（复制码 / 复制挑战链接），
+// 只能发码时 `#btnCopyLink` 自己也变「复制挑战码」、点下去复制的还是 `#myCode` ⇒ 同一动作两颗按钮。
+// 另外还没码时的提示硬编码「先打完一局才有挑战链接」，APK 上按钮已叫「复制挑战码」⇒ 同一屏两个名。
+{
+  ok(V.shareNoun('link') === '挑战链接' && V.shareNoun('code') === '挑战码',
+    `发出去的东西叫什么跟宿主走（实测「${V.shareNoun('link')}」/「${V.shareNoun('code')}」）`);
+  ok(V.copyLabel('link') === '复制' + V.shareNoun('link')
+    && V.copyLabel('code') === '复制' + V.shareNoun('code'),
+    '按钮字由 View.shareNoun 一处派生（按钮与占位提示共用同一个名词，不各写一份）');
+  const baLink = V.boardActs('link'), baCode = V.boardActs('code');
+  ok(baLink.code === true && baLink.link === true,
+    '能发链接：两颗按钮各做一件事，都露脸');
+  ok(baCode.code === false && baCode.link === true,
+    '只能发码：藏掉「复制码」只留「复制挑战码」一颗（同一动作并排两颗只会让人犹豫点哪颗）');
+  const ms = stripComments(mainSrc);
+  ok(/copyCodeBtn\.hidden = !View\.boardActs\(shareMode\)\.code/.test(ms)
+    && /const shareMode = View\.boardShareMode\(location\.href\)/.test(ms),
+    'openBoard 一处判 shareMode、按 View.boardActs 置 #btnCopyCode.hidden（判据不在 main 另写一遍）');
+  ok(/const noCodeMsg = `先打完一局才有\$\{View\.shareNoun\(shareMode\)\}`/.test(ms)
+    && ms.indexOf("先打完一局才有挑战链接'") < 0 && ms.indexOf('先打完一局才有挑战链接"') < 0,
+    '还没码的提示跟着宿主喊「挑战码 / 挑战链接」（APK 上按钮叫复制挑战码、提示不能还写链接）');
+  ok(/if \(shareMode !== 'link'\) \{/.test(ms) && /const link = View\.rivalLink\(location\.href, raw\)/.test(ms),
+    'copyLinkOf 收码/发链分叉也读同一个 shareMode（不再另调一次 shareBaseOk）');
+  ok(cssSrc.indexOf('#btnCopyCode[hidden] { display: none; }') > 0,
+    'CSS 显式写 #btnCopyCode[hidden]{display:none}（flex 列里 UA [hidden] 被盖掉过两次前科）');
+  const uic = readSrc('tools/ui-check.html');
+  ok(/out\.boardActs = visActs\.map/.test(uic) && /out\.boardActSpanW = /.test(uic)
+    && /out\.boardCodeBtnHidden = /.test(uic),
+    'ui-check 导出榜面板可见按钮清单/按钮宽/隐藏态（computedStyle 实测，不靠源码字面）');
 }
 
 console.log(`挑战码 / 触控 / 桥接 / 视图模型单测：${pass} 项通过${bad ? `，${bad} 项失败` : ''}`);

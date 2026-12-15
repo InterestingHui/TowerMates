@@ -631,3 +631,18 @@
 - 闸门：code-test 2188→**2197**；smoke 新增第 ⑲ 段 `dialogChoiceCheck`（两档 19 项全绿）；三刀变异验红 cp 复原；`regress --no-shot` EXIT=0；`wxgame-shot` 实拍 + 点击探针（dlgOpt:ad → hp=20；dlgOpt:no → firstAidNo=1）。
 - 加练 游戏性 焦点D＝已优化（上述决策点）；打磨 交互与文案一致 发现3/修3/留0；新记 2 条低待办（泛型浮层真 DOM 直写只认 dlgOpts / 选项按钮不折行）。
 - 下轮：加练 **美术 焦点A**（最近美术 焦点C 顺延回 A）；变体最久＝**2 校准**（22:0x）/ 4 自检。
+
+## 12-16 02:0x 自动轮（**全力** · 单轮 ~24 分钟 · **两端已发** APK 1.1.32 `5e07081ca6` / 小游戏 **0.5.156** UPLOAD_OK + PREVIEW_OK · commit e8f56b97 已推）
+- 判定：PROGRESS 01:0x（31 分）、`js/` 23:06；tracked 未提交仅 `.workbuddy/*`（他会话零交集）⇒ 全力；ahead 0。
+- 加练 美术 焦点A：VERA（公主薇拉，12-15 22:32 新资产）一致性实测——L 201.4@128 / 212.5@32（SISTER 156.7/171.5、小怪上限 187.2）=有意最亮（终层唯一亮块）；S .18；暗线 .12/.01（SISTER .35/.23，32px 几乎无暗描边，但 390/320 实拍可读，不重画记档）；IoU(VERA,HERO)@32 .439≤.80；写入圣经 §2.9 + `_minion-style-probe.html` 加 VERA 行与断言（ALL PASS）。
+- 主活（P1 跨端一致）：H5 重看簿未读 `.hb-item.unseen` 由 `opacity .62` 改为同亮 + 右缘 5px 金点 + 组标题 `.has-unseen` 右端 `::after`「金点＝没读过」（与画布 HB_UNSEEN_HINT 字面相等进 code-test）。顺修同屏真缺陷：`.hb-item` 是 flex 盖掉 `[hidden]` ⇒ 关键字过滤一条不藏；补 `.hb-item[hidden]/​.hb-group[hidden]` display:none。
+- 闸门：code-test 2197→2201（+4）；ui-check/ui-test 新增 3 条行为断言（opacity 1/点宽 5px/1/2 组说明；过滤 21→2→21）；两刀变异验红；`regress` 全量 79 张 + 闸门 EXIT=0；`check`/`wechat-check` ✓。
+- 变体 2 校准（阶段不变）：新判据「display:* 改显隐须同写 [hidden]{display:none} 并量 computedStyle；两端同一语义视觉方向不许相反」写回 §阶段。
+- 下轮：加练 社交（四向 美术→社交；最近社交 23:0x）；变体最久＝3 收敛（23:0x）/ 4 自检（12-13）；候选＝泛型浮层真 DOM 通性化（低·需拍板）/ 选项按钮不折行（低）/ 入场期可点（低·需拍板）/ 淡出 alpha 无像素证据（低·量具）/ 320×480 零行日志（低）/ 首遇规则行短命（低）/ 余烬缺解释（低）/ 榜行「39层」带合计（低）/ 死 CSS 986（等 css）/ 待拍板同上。
+
+## 12-16 03:0x 自动轮（**全力** · 单轮 ~33 分钟 · **两端已发** APK 1.1.33 `f480c2b4af` / 小游戏 **0.5.157** UPLOAD_OK + PREVIEW_OK · commit 见下）
+- 判定：PROGRESS 02:2x、js 02:10；tracked 未提交只有 `.workbuddy/*`（他会话）⇒ 全力；ahead 0；占用表无 `[执行中]`。
+- 主活（加练 社交）：榜面板发码出口收口——只能发码宿主上 `.code-acts` 两颗按钮做同一件事 → `View.boardActs(mode)` 只留该露脸那颗（撑满整行）；没码提示硬编码「挑战链接」与按钮「复制挑战码」同屏两词 → `View.shareNoun(mode)` 单一名词源 + `copyLabel` 派生；`openBoard` 一处判 `shareMode`、`copyLinkOf` 分叉同读；CSS `#btnCopyCode[hidden]{display:none}`（flex 盖 UA hidden 第三次同族）。
+- 闸门：`code-test` 2201→2210（+8 钉 + 修 1 旧字面钉）；ui-check/uitest 3 新断言（337=337 撑满 / hidden=true / 提示「挑战码」）；两刀变异验红；`regress` 全量 EXIT=0（两次偶发红：opendata 2KB / ui-test bsRounds 读空，重跑绿，未记待办）。变体 3 收敛（复核）。
+- 发布：sync build `f480c2b4af` → APK 1.1.33（vc36，15,743,881 B，tar 解剖验 main/view/css 新串 + `apk-sync-check` ✓）→ 小游戏 0.5.157（ship 18/18 + 冒烟 18 段 + UPLOAD_OK/PREVIEW_OK）。**坑**：首跑 ship 前 Write version.json 未先 Read 失败 → 同号重传 0.5.156，补升 0.5.157 重发才成。
+- 下轮：加练 **游戏性**；变体最久＝**4 自检**（12-13，已 9 轮 ⇒ 六面审计）/ 1 诊断（00:0x）；候选＝攻防重立·社交两刻度·慈悲 7%（待拍板）/ 榜行 39 层合计（低）/ 泛型浮层真 DOM 通性化（低·需拍板）/ 选项按钮不折行（低）/ 淡出 alpha 无像素证据（低·量具）/ 320×480 零行日志（低）/ 首遇规则行短命（低）/ 余烬缺解释（低）/ 死 CSS 986（等 css）/ regress 偶发红（低·新·观察）。

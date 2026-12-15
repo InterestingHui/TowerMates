@@ -171,6 +171,15 @@ async function run() {
     var linkBtn = d.getElementById('btnCopyLink');
     var myCodeEl = d.getElementById('myCode');
     out.rivalBtn = !!(linkBtn && linkBtn.getBoundingClientRect().width > 40);
+    // 2026-12-16 03:0x 加练 社交：只能发码的宿主上 `#btnCopyLink` 已叫「复制挑战码」，
+    // 与旁边那颗「复制码」复制的是同一串 ⇒ 那一颗该藏起来，且留下的那颗要撑满整行。
+    var actsBox = d.querySelector('#boardOverlay .code-acts');
+    var visActs = actsBox ? Array.prototype.slice.call(actsBox.querySelectorAll('button'))
+      .filter(function (b) { return w.getComputedStyle(b).display !== 'none'; }) : [];
+    out.boardActs = visActs.map(function (b) { return b.id; }).join(',');
+    out.boardActsW = actsBox ? Math.round(actsBox.getBoundingClientRect().width) : 0;
+    out.boardActSpanW = visActs.length ? Math.round(visActs[0].getBoundingClientRect().width) : 0;
+    out.boardCodeBtnHidden = d.getElementById('btnCopyCode').hidden === true;
     if (linkBtn && myCodeEl) {
       myCodeEl.textContent = code;           // 造出「已经通关过」的状态（探针不该依赖真实通关）
       var copied = null;

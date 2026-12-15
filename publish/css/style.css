@@ -1944,6 +1944,10 @@ html.fx-low .bd-shot { animation: sceneIn var(--scene-in) ease-out both; }
 /* 复制码 / 复制链接并排一行，各占一半：挑战码有 50 多个字符，挤在同一行会把码压成四五折 */
 .code-acts { display: flex; gap: 8px; margin-top: 8px; }
 .code-acts > button { flex: 1; }
+/* 只能发码的宿主（APK / 本地预览）上「复制码」与「复制挑战码」做的是同一件事，只留后者
+   （main.js 按 View.boardActs 置 hidden）。显式写 display:none：本仓踩过 flex/display 规则
+   盖掉 UA `[hidden]` 的坑两次（`.hb-item` / `.hb-group`，2026-12-16 02:0x）。 */
+#btnCopyCode[hidden] { display: none; }
 /* 败局也有码（2026-11-29 09:5x）：这一对按钮不再在 death-mode 下藏起来——藏起来的前提是
    「点了只会说先打完一局」，而现在死亡页真的给了码，藏它就是把唯一的出口藏了。
    死亡页整块是铁灰调（见 #endOverlay.death-mode 那组），这颗按钮跟着去金，别在灰屏上亮一块金。 */
