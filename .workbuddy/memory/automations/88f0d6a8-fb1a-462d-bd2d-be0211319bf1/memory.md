@@ -766,3 +766,29 @@
 - 闸门：smoke 卡关条段真实长句（含「防御再加 4 就能扛住」且无「…」）；code-test 2340→**2344**；变异（还原旧序+旧落点）→ code-test 3 红 + smoke 320 FAIL，cp 复原；check/engine-test/全量 regress 79 张 EXIT=0 / ship 自测+冒烟两档。
 - 打磨 3 发现 2 修 1 留（320×480 整条不画→新低待办）。变体 6 节奏审计：零新增玩家元素、三窗口同 08:15。核销过期待办 1 条（满血药水已满 12-11 已无）。
 - 下轮：加练 **美术**；变体最久＝4 自检（14:0x）/ 2 校准（17:0x）/ 3 收敛（18:0x）；首项 0.5.172 复传（外因）/ 320×480 卡关条不画（低·新）/ 浮层绘制入口未复位探针态（低·审计）/ toast 卡宽高两份（低·审计）/ 320×480 长值 8.5px（低）。
+
+## 12-16 20:0x 自动轮（**全力** · 单轮 ~26 分钟 · **仅小游戏 0.5.173** 打包/自测 18/18 + 冒烟 25 段全绿，上传 3 次仍 `-10008 invalid ip: 39.144.46.37` · 未上线 · H5/APK 零改动 · commit `65d41878` 已推 ahead 0）
+- 判定：PROGRESS 19:0x 之后 40+ 分钟、js 静止；tracked 未提交只有 .workbuddy/*（他会话零交集）⇒ 全力；开轮 ahead 0。
+- 主活（加练 美术 焦点B 可读性）：**画布顶栏层名与进度轨互压**——320 档「第 1 层 · 门厅」的「厅」被金色首段压住；390 档 4 字层名「第 13 层 · 钥房·再」被轨道压住。根因＝进度轨是烘焙底图里的静态点（按「第 1 层 · 门厅」80px 拍死）。
+  修法：`wxgame-bake.js` hudStrip 的 hide/rectIds 加 `floorDots`（重烘 12 控件 + `shot2jpg`）⇒ 轨不再烘进底图；`main-entry.js` 新增纯函数 `hudFloorPlan`（层名实测右缘 + gap 8*kx → 轨起点，轨道铺到 floorDots rect 右缘，段数/now 取 `D.towerOf(st.floor)`/`Engine.state()`，segW<1 不画）＋ `paintHud` 现画三态色/段高（`_roundRect`）；探针 `__TM_HUDNAME__` 放缺图早退之前（冒烟无图也有读数）。
+- 闸门：`code-test` 2344→**2362**（含旧钉放宽为 `rectIds:[^\]]*'btnDev','btnCfg'[^\]]*\]`）；`smoke-game` 第 ㉖ 段 `hudNameCheck`（门厅 5 段 / 进度 39 二十段两例，变量名 `hudNBad` 避撞）；check / engine-test / wechat-check / regress --no-shot EXIT=0；两刀变异（gap 8→4；now 不减塔首层）验红 cp 复原；实拍 320×568/390 第 1 层与跳层 38 均整串不压。
+- 变体 4 六面审计（距 14:0x 约 9 轮）：阻断 0 / 中 0 / 低 2 记待办（浮层绘制入口未复位探针态；`paintToast` 与 `paintToastOverOverlay` 卡宽/高算式两份）。
+- 打磨：界面可读性 发现 1 处 | 修 1 处 | 留 0 处。薄弱层＝顶层状态（层名/进度轨）排版两条独立来源（烘焙图 vs 现算）。
+- 发布：小游戏 0.5.173（bundle 627KB、_gen-ver 同值、assets-ref 重生成 401 条）→ ship ×3 全 `-10008`；APK 不重打。新待办 1 条：`check.js` 颜色门只认九色字集（新名如「青门阵」会漏）。
+- 下轮：加练 **社交**；变体最久＝1 诊断（12-16 15:0x）/ 2 校准（17:0x）；首项 0.5.173 复传（外因）。
+
+
+## 12-16 21:0x 自动轮（**全力** · 单轮 ~25 分钟 · **仅小游戏 0.5.174** 已打包/自测 18/18 + 冒烟 25 段全绿，上传 2 次仍 `-10008 invalid ip: 39.144.46.37` · 未上线 · H5/APK 零改动 · commit `7d030fab` 已推 ahead 0）
+- 判定：PROGRESS 20:25、js 19:11（距 21:01 >20 分）；tracked 未提交仅 .workbuddy/*（他会话零交集）⇒ 全力；开轮 ahead 0。
+- 主活（加练 社交）：**画布塔友榜从不读 `#boardHint`**（grep main-entry.js 零命中）⇒ 默认说明 + 收码后判定句（去追/去他榜）永不显示。main-entry `paintBoardScreen` 改两段预算：`baseFoot = hasCode ? 100 : 72`，先算榜行 `baseAvail`，`hintBudget = min(bandSpaceBase − bandKeep(80), baseAvail − accBase)`，`hintBudget ≥ 20` 才 `wrapText(bw−28, ≤4 行)`，`footH = baseFoot + hintH`、`availH = bottom − footH − y − selfH`；绘在带后码前 `#9aa5b8` 11px；探针 `__TM_BOARD_HINT__`。
+- 实拍：390 默认 3 行/贴码后 2 行判定句；320×568 无码 3 行 y=422 起不压 boardPaste(474)；**320×568 有码余 7px（87−80）⇒ 不画**（记低待办）；320×480 不画。
+- 闸门：code-test 2362→**2368**；smoke `boardPasteCheck` 加 1b + 贴码后逐行断言（防名字冒充判定句）；两刀变异验红 cp 复原；check/engine-test/wechat-check ✓、全量 `regress` EXIT=0（79 张 5m06s）。
+- 变体 1 诊断（距 15:0x）+ 打磨（榜页脚提示句可读性 3 发现 / 2 修 / 1 留）。
+- 下轮：加练 **游戏性**；变体最久＝2 校准（17:0x）/ 3 收敛（18:0x）/ 4 自检（20:0x）；首项 0.5.174 复传（外因）；候选＝320 有码档提示句不画（新低）/ check 颜色门九字集 / 320×480 卡关条不画 / 浮层入口探针态 / toast 卡宽高两份。
+
+## 12-16 22:0x 自动轮（**全力** · 单轮 ~40 分钟 · **仅小游戏 0.5.175** 已打包/自测 18/18 + 冒烟 26 段全绿，上传 2 次仍 `-10008 invalid ip: 39.144.46.37` · 未上线 · H5/APK 零改动 · commit 见下）
+- 判定：PROGRESS 21:25、js 19:11；tracked 未提交仅 .workbuddy/*（他会话零交集）⇒ 全力；开轮 ahead 0。
+- 主活（加练 游戏性 焦点B）：**画布立誓页 320×568 不可滚**（contentH 734 / h 568；换一座塔 y=708 在屏外；余额 vowEmber 与说明 vowEmberNote 没读）。改 main-entry：`_vowScrollY/_vowContentH/_vowDrag` + `paintVowScreen` 偏移 sy 与内容高现算 + `wx.onTouchMove` 立誓页纵向拖动（仅超屏接）+ `wx.onTouchEnd vowDragMoved` 守卫（先于 routeOverlayTap）+ 进页归零；右上余额 `#e8c46a` / 说明句 hidden 守卫 + `screenEntryText()` 从 screens.js 取静态字（shim textContent 恒空）；探针 `__TM_VOW_SCROLL__`。
+- 闸门：code-test 2368→**2382**；smoke 新增 ㉗ vowScrollCheck（SHIELD 补 onTouchStart/Move + swipe；补 Engine.state() 双判后才抓住 guard 变异）；三刀变异验红；check/engine-test/wechat-check/全量 regress 79 张 EXIT=0（5m05s）/ smoke 两档 26 段。
+- 变体 2 校准 + 打磨（立誓页交互/文案一致）2 发现 2 修 0 留。
+- 下轮：加练 **美术**；变体最久＝3 收敛（18:0x）/ 4 自检（20:0x）；首项 0.5.175 复传（外因）；候选＝320 有码档榜提示句不画（低·上轮）/ check 颜色门九字集 / 320×480 卡关条不画 / 浮层入口探针态 / toast 卡宽高两份 / 320×480 长值 8.5px / 淡出 alpha 无像素证据 / 首遇规则行短命 / 死 CSS 986。
