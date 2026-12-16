@@ -9772,6 +9772,43 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
     'smoke 钉住「设置行在屏内 / 不重叠 / 不盖关闭 / 关闭中心不被别的热区挡住」');
 }
 
+// ---------- 画布顶栏 🏆 塔友榜（2026-12-17 00:0x 加练 社交）----------
+// 背景：H5 顶栏 #btnBoard（🏆）第 2 局起常驻（refreshStartBadges 按 !isFirstRun 显隐，局中可随时开榜
+// 收码/复制码）；画布 hudStrip 底图是**首局状态**拍的（#btnBoard 被藏），且 hudTopHits 只认 btnDev/btnCfg
+// ⇒ 微信端第 2 局起顶栏既没有 🏆 也没有热区，局中开不了榜。修法：按同一份 Meta.memory.runs 判据
+// 现画 🏆（样式照 H5 .icon-btn）+ 同一份 hudBoardRect 出热区（外扩同 .icon-btn::after），命中派发
+// #btnBoard click（openBoard 仍只有 main.js 那一条）。这里钉：判据同源 / 几何单源不压「试」/
+// 底图不重烘（hide 防叠）/ smoke 两态 + 真点开榜。
+{
+  const m0 = stripComments(readSrc('js/main.js'));
+  ok(/const metaOn = !isFirstRun\(\);/.test(m0) && /\['btnBoard', 'btnBoard2', 'btnHelp'\]/.test(m0),
+    'H5 顶栏 #btnBoard 确实按 !isFirstRun 显隐（画布判据的参照）');
+  const idx = readSrc('index.html');
+  ok(/<button class="icon-btn" id="btnBoard" title="塔友榜">🏆<\/button>/.test(idx),
+    'H5 顶栏 #btnBoard 原位在（判据来处）');
+  const e = stripComments(readSrc('wechat/wxgame/src/main-entry.js'));
+  ok(/function hudMetaOn\(\) \{[\s\S]{0,260}memory[\s\S]{0,80}runs[\s\S]{0,80}\|\| 0/.test(e),
+    'hudMetaOn 读同一份 Meta.memory.runs（同 main.js isFirstRun，不另判一局）');
+  const hbr0 = e.indexOf('function hudBoardRect()');
+  const hbr = hbr0 >= 0 ? e.slice(hbr0, hbr0 + 700) : '';
+  ok(hbr0 >= 0 && /if \(!hudMetaOn\(\)\) return null;/.test(hbr)
+    && /const dev = rects\.find\(\(it\) => it && it\.id === 'btnDev'\)/.test(hbr)
+    && /const w = Math\.round\(32 \* u\);/.test(hbr)
+    && /x: Math\.round\(\(dev\.x - 4 \* u - w\) \* 10\) \/ 10/.test(hbr),
+    'hudBoardRect 几何单源：第 2 局起才给、尺寸 32×24 设计px、排在「试」左 gap 4 且随 kx 缩');
+  ok(/const br = hudBoardRect\(\);[\s\S]{0,700}ctx\.fillText\('🏆', br\.x \+ br\.w \/ 2, br\.y \+ br\.h \/ 2 \+ 0\.5\)/.test(e),
+    'paintHud 用同一份 hudBoardRect 现画 🏆（底图没有它）');
+  ok(/const brd = hudBoardRect\(\);[\s\S]{0,300}const hx = brd\.x - 3;[\s\S]{0,160}out\.push\(\{ id: 'btnBoard', x: hx, y: brd\.y - 12, w: hw, h: brd\.h \+ 24 \}\)/.test(e),
+    'hudTopHits 给 🏆 发同一份几何的热区（外扩照 .icon-btn::after ±3/±12，右缘收到「试」左缘不叠）');
+  ok(/hide: \[[^\]]*'btnBoard'[^\]]*\]/.test(stripComments(readSrc('tools/wxgame-bake.js'))),
+    'wxgame-bake 的 hudStrip hide 含 btnBoard（重烘不会把 🏆 烤进底图叠两颗）');
+  const sm = stripComments(readSrc('wechat/ci/smoke-game.js'));
+  ok(/首局（未结算过）就给了顶栏 🏆 热区/.test(sm) && /第 2 局起顶栏没有 🏆 塔友榜热区/.test(sm)
+    && /点顶栏 🏆 打不开塔友榜/.test(sm) && /从顶栏开的榜点「关闭」关不掉/.test(sm)
+    && /顶栏 🏆 压到「试」的热区/.test(sm),
+    'smoke hudTopCheck 两态钉住：首局无热区 / 第 2 局起不压「试」不越沿 / 点开榜 / 关得掉');
+}
+
 // ---------- 画布浮层进场叠化（2026-12-16 11:0x 加练 美术 焦点C · 动效与转场）----------
 // H5 每个 `.overlay.show` 都是 `animation: fadeIn 0.18s ease-out`（css 738 行），画布此前各浮层一帧硬切。
 // 画布没有 CSS 透明度动画：切屏第一帧把主画布整幅存离屏快照（旧屏），180ms 内每帧把新屏画完再把快照

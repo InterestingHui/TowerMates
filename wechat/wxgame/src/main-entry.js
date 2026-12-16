@@ -4365,6 +4365,32 @@ function hudFloorPlan(ctx, label, fn, fd, kx, st) {
   return out;
 }
 
+// 顶栏 🏆 塔友榜（2026-12-17 00:0x 加练 社交）：H5 顶栏 #btnBoard 从第 2 局起常驻
+// （main.js refreshStartBadges 按 `!isFirstRun()`＝`(Meta.memory.runs||0) > 0` 显隐），
+// 而 hudStrip 底图是首局状态拍的——那时 #btnBoard 是 display:none（见 pkg/ui2/screen-hudStrip.jpg
+// 只有「试」「⚙」两颗）⇒ 微信端局内（第 2 局起）既看不到榜入口也点不开；H5 局中随时能开榜
+// 收码/复制码。判据照 main.js isFirstRun 原式读同一份 Meta，不另判一局。
+function hudMetaOn() {
+  try {
+    // Meta 是 main.js IIFE 里的局部 const，只经 `window.__tm.Meta` 露出（H5 的 window.Meta 没有）
+    const M = (shim.window && shim.window.__tm && shim.window.__tm.Meta) || g.Meta;
+    return !!((M && M.memory && M.memory.runs) || 0);
+  } catch (e) { return false; }
+}
+// 几何单源（画与热区共用）：尺寸照 H5 `.icon-btn`（12px 字 + padding 8×2 + 1px 边 = 32×24 设计px，
+// 拍图 btnDev 26×24 是汉字更窄）；排位照 `.brand-actions` flex gap 4px 贴在「试」左边，
+// 随烘焙系数 kx 横向缩放——不在 rects 里另塞一份（重烘时底图状态一变就会重复/错位）。
+function hudBoardRect() {
+  if (!hudMetaOn()) return null;
+  const b = SCREEN_BAKE.hudStrip;
+  const rects = (b && b.rects) || [];
+  const dev = rects.find((it) => it && it.id === 'btnDev');
+  if (!dev) return null;
+  const u = (b && b.kx) || 1;
+  const w = Math.round(32 * u);
+  return { x: Math.round((dev.x - 4 * u - w) * 10) / 10, y: dev.y, w, h: dev.h };
+}
+
 function paintHud(ctx, w, h) {
   const b = SCREEN_BAKE.hudStrip;
   const im = b && b.img ? imgOf(b.img) : null;
@@ -4382,6 +4408,23 @@ function paintHud(ctx, w, h) {
   }
   ctx.drawImage(im, 0, 0, w, HUD_H);
   ctx.textBaseline = 'middle';
+
+  // 顶栏 🏆（第 2 局起）：样式照 H5 `.icon-btn`（底 rgba(255,255,255,.055) / 线 rgba(255,255,255,.11) /
+  // 圆角 8 / 字 #a9b3c7）；热区由 hudTopHits 读同一份 hudBoardRect。
+  const br = hudBoardRect();
+  if (br) {
+    const u = (b && b.kx) || 1;
+    ctx.save();
+    ctx.fillStyle = 'rgba(255,255,255,0.055)';
+    _roundRect(ctx, br.x, br.y, br.w, br.h, 8 * u); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.11)'; ctx.lineWidth = 1;
+    _roundRect(ctx, br.x + 0.5, br.y + 0.5, br.w - 1, br.h - 1, 8 * u); ctx.stroke();
+    ctx.fillStyle = '#a9b3c7';
+    ctx.font = '12px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('🏆', br.x + br.w / 2, br.y + br.h / 2 + 0.5);
+    ctx.restore();
+  }
 
   // 楼层名（左侧，金色，12px 整串不缩）+ 进度轨（现画，见 hudFloorPlan）
   const fn = R.floorName;
@@ -4702,11 +4745,12 @@ function apTap(x, y) {
 // 探针：点一下开关（量具要知道「点了会不会真切」；真机就是 apTap 那条路）
 globalThis.__TM_APPTAP__ = (x, y) => ({ hit: apTap(x, y), on: _apRow.on, stateOn: _apRow.stateOn, state: _apRow.state });
 
-// ---------- 顶栏两颗图标：试 / ⚙（2026-12-16 08:0x）----------
+// ---------- 顶栏图标：🏆 / 试 / ⚙（试、⚙ 2026-12-16 08:0x；🏆 2026-12-17 00:0x）----------
 // 烘焙在 hudStrip 里的「试」「⚙」此前没有热区 ⇒ 微信局内点它们毫无反应：打不开设置
 // （重看提示 / 图鉴 / 连续寻路都在设置里），也进不去测试版跳层。热区来自
 // hudStrip.rects 的 btnDev / btnCfg（已进烘焙表，随 BAKE_SCALE 换算到当前屏）；
-// 命中派发 H5 同名按钮 click —— openCfg / openDev 仍只有 main.js 那一条。
+// 命中派发 H5 同名按钮 click —— openCfg / openDev / openBoard 仍只有 main.js 那一条。
+// 🏆 不在底图里（首局拍图时 H5 把它藏了）⇒ 现画 + 同一份 hudBoardRect 出热区，见上方注释。
 // 命中区照 H5 `.icon-btn::after` 撑法：左右 ±3、上下 ±12。⚙ 先判（与 H5 后面的按钮盖在前面一致）。
 function hudTopHits() {
   const b = SCREEN_BAKE.hudStrip;
@@ -4716,6 +4760,15 @@ function hudTopHits() {
     const r = rects.find((it) => it && it.id === id);
     if (!r) continue;
     out.push({ id, x: r.x - 3, y: r.y - 12, w: r.w + 6, h: r.h + 24 });
+  }
+  // 🏆 塔友榜（2026-12-17 00:0x）：第 2 局起才有（同 H5 #btnBoard 显隐）；排在最左、不压「试」
+  // 横向外扩 3px 后与「试」的热区原本会叠 2px（gap 4）⇒ 右缘收到「试」热区左缘，不串点。
+  const brd = hudBoardRect();
+  if (brd) {
+    const devHit = out.find((h) => h.id === 'btnDev');
+    const hx = brd.x - 3;
+    const hw = (devHit ? devHit.x : brd.x + brd.w) - hx;
+    out.push({ id: 'btnBoard', x: hx, y: brd.y - 12, w: hw, h: brd.h + 24 });
   }
   return out;
 }

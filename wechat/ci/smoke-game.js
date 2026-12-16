@@ -1575,6 +1575,42 @@ function hudTopCheck() {
   }
   const cx = (h) => h.x + h.w / 2, cy = (h) => h.y + h.h / 2;
   const hide = (id) => { const e = d.getElementById(id); if (e && e.classList) e.classList.remove('show'); };
+  // 顶栏 🏆 塔友榜（2026-12-17 00:0x 加练 社交）：H5 #btnBoard 第 2 局起才露（!isFirstRun），
+  // 底图是首局拍的、没有它 ⇒ 画布按 Meta.memory.runs 现画现给热区。两态都测：
+  // 首局（runs=0）没有热区；第 2 局起出现、不越顶栏、不压「试」、点它真开榜、关闭关得掉；测完还原。
+  {
+    const tmM = tm.Meta || (globalThis.window && globalThis.window.Meta);
+    if (!tmM || !tmM.memory) bad.push('读不到 Meta.memory（顶栏 🏆 显隐没有判据来源）');
+    else {
+      const runsWas = tmM.memory.runs || 0;
+      const hitOf = (id) => (globalThis.__TM_HUDTOP__() || []).filter((h) => h.id === id)[0];
+      tmM.memory.runs = 0;
+      if (globalThis.__TM_PAINT__) globalThis.__TM_PAINT__();
+      if (hitOf('btnBoard')) bad.push('首局（未结算过）就给了顶栏 🏆 热区（H5 首局不摆榜入口）');
+      tmM.memory.runs = runsWas > 0 ? runsWas : 1;
+      if (globalThis.__TM_PAINT__) globalThis.__TM_PAINT__();
+      const bh = hitOf('btnBoard');
+      if (!bh) bad.push('第 2 局起顶栏没有 🏆 塔友榜热区（微信局内开不了榜）');
+      else {
+        if (bh.x < 0 || bh.x + bh.w > SW) bad.push('顶栏 🏆 热区出屏（x=' + bh.x + ' w=' + bh.w + '）');
+        if (bh.x + bh.w > devHit.x) bad.push('顶栏 🏆 压到「试」的热区（' + (bh.x + bh.w) + ' > ' + devHit.x + '）');
+        const box1 = globalThis.__TM_BOX__ ? globalThis.__TM_BOX__() : null;
+        if (box1 && bh.y + bh.h > box1.y - 6) bad.push('顶栏 🏆 热区越过顶栏下沿');
+        hide('boardOverlay');
+        tap(cx(bh), cy(bh));
+        if (!show('boardOverlay')) bad.push('点顶栏 🏆 打不开塔友榜（微信局内收不了码）');
+        else {
+          tap(1, 1);
+          const bc = (globalThis.__TM_HITBOXES__().ov || []).filter((h) => h.id === 'boardClose')[0];
+          if (!bc) bad.push('从顶栏开的榜没有「关闭」热区');
+          else tap(cx(bc), cy(bc));
+          if (show('boardOverlay')) bad.push('从顶栏开的榜点「关闭」关不掉');
+        }
+      }
+      tmM.memory.runs = runsWas;
+      if (globalThis.__TM_PAINT__) globalThis.__TM_PAINT__();
+    }
+  }
   // ① 点 ⚙：H5 的 openCfg 走通，设置屏真的画出来（不是空浮层）
   hide('cfgOverlay'); hide('devOverlay');
   tap(cx(cfgHit), cy(cfgHit));

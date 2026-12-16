@@ -31,7 +31,10 @@ const SCREENS = [
   // 宽度拍死的静态图，换 4 字层名或 320 档时层名会压到第一颗点上（实拍）。改由 paintHud 按 H5
   // 同一条 flex 规则现画（层名 12px 全串不缩、轨道 flex:1 挤短），这里只留 rect 供对齐。
   { id: 'hudStrip', open: '', needsRun: true, clipH: 210,
-    hide: ['hpBar', 'hpText', 'statAtk', 'statDef', 'statGold', 'statLv', 'keyY', 'keyR', 'floorName', 'heroState', 'floorDots'], rectIds: ['floorName', 'heroState', 'statHp', 'hpBar', 'hpText', 'statAtk', 'statDef', 'statGold', 'statLv', 'keyY', 'keyR', 'btnDev', 'btnCfg', 'floorDots'] },
+    // 2026-12-17 00:0x：btnBoard（🏆）也不烘——它在首局本就被 H5 藏起（display:none），
+    // 第 2 局起由画布按 Meta.memory.runs 现画（paintHud/hudBoardRect）；hide 掉免得将来
+    // 在有存档的窗口里重拍时把 🏆 烤进底图、与现画的那颗叠成两颗。
+    hide: ['hpBar', 'hpText', 'statAtk', 'statDef', 'statGold', 'statLv', 'keyY', 'keyR', 'floorName', 'heroState', 'btnBoard', 'floorDots'], rectIds: ['floorName', 'heroState', 'statHp', 'hpBar', 'hpText', 'statAtk', 'statDef', 'statGold', 'statLv', 'keyY', 'keyR', 'btnDev', 'btnCfg', 'floorDots'] },
   { id: 'cfgOverlay', open: '__tm.openCfg(true)' },
   { id: 'hintBookOverlay', open: '__tm.openHintBook && __tm.openHintBook()' },
   { id: 'collectionOverlay', open: '__tm.openCollection && __tm.openCollection()' },

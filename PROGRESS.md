@@ -13137,3 +13137,19 @@ P0/P1：`ui-test` 三条假红是本轮唯一的阻断级，已修完才提交�
 - 变体 **4 自检**（六面审计；对象＝本轮标题入场 + 上段 22:0x 立誓滚动）：①状态机：`_titleIn` 起表/落定（`tPlan.done` 清 active）/清态两点（`paintGameFrame`、`paintOverlays`）**＋补第三点 `paintVowSelfPick`**（唯一不经前两者的绘制入口，`_forceVow` 兜底时 active 会残留）②时序与资源 ✓（无新增定时器/监听/异步；系统钟回拨 elapsed 夹 0 重播、前跳即 done）③数据与存档 ✓（零存档字段）④条件与数值 ✓（常量＝CSS 由 code-test 钉、`_cbz` 端点精确、`titlePlan` 全 clamp）⑤错误处理 ✓（`_titleFxLow` try/catch 只读兜底；无空 catch）⑥代码结构 ✓（`titlePlan`/`_cbz` 单源、颜色单处、探针读同一份）。**阻断 0 / 中 0 / 低 1（已顺手修）**。
 - 闸门：`code-test` 2407→**2408**（+1 钉 `paintVowSelfPick` 清态）；smoke 390×844 / 320×568 各 27 段全绿；`wxgame-build` 重打（bundle 627KB、_gen-ver 0.5.176、version tag ok）；`regress --no-shot` 上段 2407 版 EXIT=0（本段只加一行清态，重跑 code-test 与 smoke 已绿）。
 - 收尾：总用时 ~25 分钟（<45），本轮自动推进结束；commit 见 git log；上传失败属外部 IP 白名单，恢复后直接 `node tools/wxgame-ship.js`（version 0.5.176，勿再 bump）。
+
+### 12-17 00:0x 自动轮（**全力** · 单轮 ~20 分钟 · **仅小游戏 0.5.177** 已打包/自测 18/18 + 冒烟 27 段全绿，上传两次仍 `-10008 invalid ip: 39.144.46.37` · 未上线 · H5/APK 零改动）
+- 判定：PROGRESS 23:22（~38 分）、`js/` 19:11；tracked 未提交仅 `.workbuddy/*`（他会话零交集）⇒ 全力；开轮 ahead 0；占用表无 `[执行中]`。｜加练：**社交**（四向 22:0x 游戏性→23:0x 美术→**社交**）｜打磨：可点区可辨（本轮触及的顶栏图标）｜薄弱层：**烘焙底图按首局状态拍死的「第 2 局起才出现」控件**（H5 有、画布底图没有）。
+- 主活（加练 社交）：**微信局内没有 🏆 塔友榜入口**——H5 顶栏 `#btnBoard` 第 2 局起常驻（main.js refreshStartBadges 按 `!isFirstRun()` 显隐，`isFirstRun = !(Meta.memory.runs||0)`），局中随时能开榜贴码/复制码；画布 hudStrip 底图是首局状态拍的（实看 `pkg/ui2/screen-hudStrip.jpg` 只有「试」「⚙」），`hudTopHits` 也只认 btnDev/btnCfg ⇒ 第 2 局起顶栏既没图也没热区。改：`hudMetaOn()` 读同一份 `__tm.Meta.memory.runs`（第一版读 `g.Meta` 拿不到——Meta 是 main.js IIFE 局部 const，只经 `window.__tm.Meta` 露出，smoke 立刻红）；`hudBoardRect()` 单源几何（32×24 设计px 照 H5 .icon-btn、在「试」左 gap 4、随 b.kx 横缩）；paintHud 现画 🏆（底 rgba .055/线 .11/圆角 8/#a9b3c7）；hudTopHits 同一份几何出热区、右缘收到「试」热区左缘不叠（外扩 3 与 gap 4 原本叠 2px，smoke 抓出）。`wxgame-bake` hudStrip hide 加 btnBoard（未来重烘不会把 🏆 烤进底图叠两颗；现底图无变化不重烘）。
+- 闸门：`code-test` 2408→**2416**（+8：H5 显隐参照 / hudMetaOn 同源 / hudBoardRect 几何 / paintHud 现画 / hudTopHits 同几何 / bake hide / smoke 两态）；smoke `hudTopCheck` 补两态（首局无热区 / 第 2 局起不压「试」不越沿 → 真点开榜 → 关闭关得掉，测完还原 runs）；变异 1 刀（hudMetaOn 恒真）→ smoke 390「首局就给了热区」红，cp 复原；实拍 390×844 / 320×568 `.workbuddy/wxgame-game.png` / `@320`，🏆 落在「试」左不压字、两档齐全。
+- 回归：`check` ✓ / `engine-test` ✓ / `wechat-check` ✓（主包 4039KB）/ `regress --no-shot` EXIT=0 / smoke 两档 27 段全绿。
+- 变体 **1 诊断**（距 12-16 15:0x 最久；视角＝第 2 局回访玩家）：入口链全通（标题 btnBoard2 第 2 局起 / 局中 🏆 / 结算榜单），空态与读法齐（榜读法·落款·贴码由前轮补齐）；宏观两条仍待拍板（今日一塔不进榜、余烬倒挂）；无新结构项。
+- 打磨（维度：可点区可辨 · 只磨本轮触及的顶栏图标）：发现 2 处 | 修 1 处（热区与「试」叠 2px——右缘收到「试」热区左缘，smoke 钉住）| 留 1 处（H5 `.icon-btn:active` 有 scale(.94) 按压反馈，画布顶栏三颗都没有——新低待办）。
+- 发布：**仅小游戏一期**（H5 `js/css/index/publish` 零改 ⇒ APK 不重打、不跑 sync）。version **0.5.177** → `wxgame-build`（bundle 627KB、_gen-ver 同步）→ `wxgame-ship` 自测 18/18 + 冒烟 27 段全绿 → 上传两次 `-10008 invalid ip: 39.144.46.37`（0.5.165–0.177 均未上线；白名单恢复后直接 `node tools/wxgame-ship.js`，version 已是 0.5.177 不必 bump）。
+- 自审八项：①回归 ✓（code-test 2416 / check / engine-test / wechat-check / regress --no-shot / smoke 两档 / 实拍两档 / ship 自测）②边界 ✓（首局 runs=0 不画不给热区 / runs>0 才画 / `Meta` 缺失 try→false / btnDev rect 缺失返回 null / kx 缩放 320-430 / 浮层开着不抢点击沿用守卫）③逻辑六问 ✓（hudMetaOn 只读不写；hudBoardRect 单源无缓存漂移；无定时器/监听/异步；无共享引用改写；热区右缘 clamp 不叠）④残留 ✓（`cp /tmp/me.bak` 已删；截图仅 `.workbuddy/`；PowerShell 工具本轮 EPERM，进程核查没跑成——wxgame-shot/ship 自带 finally kill）⑤代码质量 ✓（几何/判据单源、无空 catch（hudMetaOn 只读兜底）、常量 32/4 有注释对应 CSS）⑥上轮自动改动复核 ✓（23:0x 标题入场 + 22:0x 立誓滚动 smoke 段仍绿）⑦文案与代码一致 ✓（version note 只写本轮实现）⑧引导四问 N/A（无新玩法/数值/角色/元素）。
+- 新待办 1 条（低）：顶栏三颗图标无按压反馈。
+- 下轮：加练 **叙事**；变体最久＝**2 校准**（12-16 22:0x）/ 3 收敛（23:0x）/ 1 诊断（15:0x 已跑）；首项＝0.5.177 复传（外因 IP 白名单）；候选＝顶栏按压反馈（低·新）/ 画布标题无余烬粒子层（低）/ 320 有码榜提示句（低·时机未到）/ check 颜色门九色字集（低）/ 其余见上。
+
+### 12-17 00:0x 自动轮新增 1 条
+
+- [ ] **低 · 画布顶栏三颗图标没有 H5 的按压反馈（`.icon-btn:active { transform: scale(0.94) }`）**（2026-12-17 00:0x 打磨 · 低 · 画布/手感）｜复现：局内点 🏆/试/⚙ 无按压变化，H5 有 0.94 缩放｜影响：手感（点中了没回应，靠浮层出现才确认）｜改法：touchStart 命中的图标记 `_hudPressAt`，paintHud 在 120ms 内按 0.94 缩画（只在命中点与绘制同源）。
