@@ -2848,6 +2848,53 @@ ok(/eventModel\(\{ event: e, shorts: e\.options\.map\(\(o\) => Engine\.eventShor
   ok(lies.length === 0, `路遇每个选项都写明码（effect 的每个数都在 tip 里；不符：${lies.join(',') || '无'}）`);
 }
 
+// 2026-12-16 10:0x 加练·游戏性 焦点C（决策质量）：**不许有「纯亏死选项」**。
+// 判据：某选项算完净账「有代价、没有任何所得」（所得＝攻/防/金币/余烬/经验/钥匙/格挡/回血/生命净增），
+// 而同屏还有不付代价的选项（纯回血、白拿、走开）⇒ 这一条只会被读出「别选」，是假选择。
+// 「两害相权」合法：每条都要付代价时（如断桥：跳过去掉血 / 绕远路掉两把黄钥匙）允许纯代价项。
+// 净血按引擎 applyEffect 的同一顺序、两个血量基点现算（100 / 500）——旧「提灯僧的灯·接过来」
+// （生命 +2、生命 −10%，12-04 小数值世界 ÷100 的残留：原为「生命上限 +200，生命 −10%」）
+// 就是这样被抓出来的：100 血净亏 8、500 血净亏 48，而同一屏另一条是回 40% 生命。
+{
+  const hpDelta = (ef, hp, maxHp) => {
+    let h = hp;
+    if (ef.maxHp) h = Math.max(1, h + ef.maxHp);
+    if (ef.healPct) h += Math.round((maxHp || h) * ef.healPct);
+    if (ef.hpPct) h = Math.max(1, h + Math.round(h * ef.hpPct));
+    if (ef.hp) h = Math.max(1, h + ef.hp);
+    return Math.round(h - hp);
+  };
+  const judge = (ef) => {
+    ef = ef || {};
+    let keyPos = false, keyNeg = false;
+    if (ef.keys) Object.keys(ef.keys).forEach((k) => {
+      if (ef.keys[k] > 0) keyPos = true;
+      if (ef.keys[k] < 0) keyNeg = true;
+    });
+    const d1 = hpDelta(ef, 100, 100), d2 = hpDelta(ef, 500, 100);
+    const gain = (ef.atk || 0) > 0 || (ef.def || 0) > 0 || (ef.gold || 0) > 0 || (ef.ember || 0) > 0
+      || (ef.exp || 0) > 0 || (ef.score || 0) > 0 || !!ef.block || (ef.healPct || 0) > 0
+      || (ef.maxHp || 0) > 0 || keyPos || d1 > 0 || d2 > 0;
+    const cost = (ef.atk || 0) < 0 || (ef.def || 0) < 0 || (ef.gold || 0) < 0 || (ef.ember || 0) < 0
+      || (ef.exp || 0) < 0 || (ef.score || 0) < 0 || keyNeg || !!ef.useBlock || (ef.healPct || 0) < 0
+      || (ef.hpPct || 0) < 0 || (ef.hp || 0) < 0 || (ef.maxHp || 0) < 0 || d1 < 0 || d2 < 0;
+    return { pureCost: cost && !gain, cost };
+  };
+  const dead = [];
+  GD.events.forEach((e) => {
+    const js = e.options.map((o) => judge(o.effect));
+    js.forEach((j, i) => {
+      if (j.pureCost && js.some((x, k) => k !== i && !x.cost)) dead.push(`${e.id}[${i}]`);
+    });
+  });
+  ok(dead.length === 0, `路遇不许有「纯亏且同屏有白拿选项」的死选项（命中：${dead.join(',') || '无'}）`);
+  const lt = GD.events.find((e) => e.id === 'lantern');
+  const o0 = lt && lt.options[0];
+  ok(!!o0 && o0.effect.atk === 1 && o0.effect.def === 1 && o0.effect.hpPct === -0.1
+    && !o0.effect.hp && /攻击 \+1/.test(o0.tip) && !/生命 \+2/.test(o0.tip),
+    '提灯僧的灯「接过来」是真取舍（攻 +1 防 +1 换 −10% 生命，同档 clockwork 价），不再是 +2 换 −10% 的纯亏');
+}
+
 // 后段「锁梁」档的新事件（2026-12-13 18:0x 定向扩展）：壁龛里那五处行李堆让玩家一路看见
 // 「八个人的行李」，却从没遇上一个真属于某个人的包——这条补那一格。钉三件：还在册、
 // 两个选项都写全（动作名/明码/回执）、价码不越出同档区间（不然它就成了后段唯一值得抽的事件）。
