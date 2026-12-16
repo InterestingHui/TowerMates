@@ -4121,9 +4121,47 @@ function gameState() {
   return (W.__tm && W.Engine && W.Engine.state) ? W.Engine.state() : null;
 }
 
+// 顶栏层名 + 进度轨的上一帧读数（2026-12-16 20:0x 焦点B）：smoke/实拍核「层名右缘 < 进度轨起点」。
+let _hudName = { text: '', fs: 12, x: 0, right: 0, dotsX: 0, dotsRight: 0, gap: 0, n: 0, now: -1, segW: 0 };
+globalThis.__TM_HUDNAME__ = () => _hudName;
+
+// 顶栏层名/进度轨的唯一排版源（画与探针共用同一份 plan）。
+// H5 是 flex：层名 12px 全串不缩（nowrap），`.floor-dots` flex:1 被挤短 ⇒ 任何宽度都不重叠。
+// 烘焙底图里那排点曾被按「第 1 层 · 门厅」80px 预留宽度拍成静态图 ⇒ 4 字层名（钥房·再）或
+// 320 档时层名压到第一颗点上（2026-12-16 20:0x 实拍）。现在 floorDots 不烘进底图（见 wxgame-bake），
+// 这里照 H5 同一套规则算：轨道从层名实测右缘 + gap 起、铺到烘焙 rect 右缘；段数/当前段取 Engine 状态
+// （与 main.js buildFloorDots / renderRelic 同式：n=tw.floors.length，now=floor−tw.floors[0]）。
+function hudFloorPlan(ctx, label, fn, fd, kx, st) {
+  const out = { text: label || '', fs: 12, x: fn ? fn.x : 0, right: 0, dotsX: 0, dotsRight: 0, gap: 0, n: 0, now: -1, segW: 0 };
+  if (!fn) return out;
+  ctx.font = '12px sans-serif';
+  const lw = ctx.measureText(out.text).width;
+  out.gap = 8 * (kx || 1);                       // H5 .floor-row gap: var(--sp-2)=8px（随烘焙系数缩放）
+  out.right = fn.x + lw;
+  out.dotsX = out.right + out.gap;
+  out.dotsRight = fd ? fd.x + fd.w : out.dotsX;
+  if (!fd || out.dotsRight - out.dotsX <= 6 || !st) return out;
+  const D2 = (typeof GAME_DATA !== 'undefined') ? GAME_DATA : null;
+  const tw = (D2 && D2.towerOf) ? D2.towerOf(st.floor) : null;
+  const n = (tw && tw.floors) ? tw.floors.length : 0;
+  const now = (tw && tw.floors) ? st.floor - tw.floors[0] : -1;
+  if (n > 0 && now >= 0) {
+    const gapD = 3;                              // H5 .floor-dots gap:3px（段间固定，不随屏缩）
+    const segW = (out.dotsRight - out.dotsX - gapD * (n - 1)) / n;
+    if (segW >= 1) { out.n = n; out.now = now; out.segW = segW; out.gapD = gapD; }
+  }
+  return out;
+}
+
 function paintHud(ctx, w, h) {
   const b = SCREEN_BAKE.hudStrip;
   const im = b && b.img ? imgOf(b.img) : null;
+  const R = {};
+  for (const r of (b && b.rects) || []) R[r.id] = r;
+  const mid = (r) => (r ? r.y + r.h / 2 : 0);
+  // 层名/轨道的 plan 先算（底图没加载好也记探针读数：smoke 里图片一律加载不了）
+  _hudName = hudFloorPlan(ctx, textOf('floorName') || '', R.floorName, R.floorDots, b && b.kx,
+    (g.Engine && g.Engine.state && g.Engine.state()) || null);
   // 底图还没加载好：先用纯色挡一下，避免棋盘从顶栏里透出来
   if (!im || !im.width) {
     ctx.fillStyle = '#0b0f16';
@@ -4131,20 +4169,37 @@ function paintHud(ctx, w, h) {
     return;
   }
   ctx.drawImage(im, 0, 0, w, HUD_H);
-
-  const R = {};
-  for (const r of b.rects || []) R[r.id] = r;
-  const mid = (r) => (r ? r.y + r.h / 2 : 0);
   ctx.textBaseline = 'middle';
 
-  // 楼层名（左侧，金色）
+  // 楼层名（左侧，金色，12px 整串不缩）+ 进度轨（现画，见 hudFloorPlan）
   const fn = R.floorName;
   if (fn) {
+    const pl = _hudName;
     ctx.textAlign = 'left';
     ctx.fillStyle = '#e8c46a';
-    ctx.font = '12px sans-serif';
-    const t = textOf('floorName') || '';
-    ctx.fillText(t, fn.x, mid(fn));
+    ctx.font = pl.fs + 'px sans-serif';
+    ctx.fillText(pl.text, fn.x, mid(fn));
+    if (pl.n > 0 && pl.segW > 0) {
+      const fd = R.floorDots;
+      const cy = fd.y + fd.h / 2;
+      for (let i = 0; i < pl.n; i++) {
+        const hh = (i === pl.now || (i + 1) % 3 === 0) ? 5 : 3;   // H5 .floor-dots i:nth-child(3n) 略高
+        const x = pl.dotsX + i * (pl.segW + pl.gapD);
+        _roundRect(ctx, x, cy - hh / 2, pl.segW, hh, 2);           // border-radius: 2px
+        if (i === pl.now) {
+          ctx.fillStyle = '#e8c46a';                               // var(--gold) + box-shadow 9px rgba(232,196,106,.8)
+          ctx.shadowColor = 'rgba(232,196,106,0.8)';
+          ctx.shadowBlur = 8;
+        } else if (i < pl.now) {
+          ctx.fillStyle = 'rgba(185,143,53,0.72)';                 // var(--gold2) #b98f35 @ opacity .72
+        } else {
+          ctx.fillStyle = 'rgba(255,255,255,0.11)';                // var(--line-regular)
+        }
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.shadowColor = 'transparent';
+      }
+    }
   }
   // 状态（头像右侧）
   const hs = R.heroState;

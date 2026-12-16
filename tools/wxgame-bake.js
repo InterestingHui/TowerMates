@@ -27,8 +27,11 @@ const OUT = path.join(PKG, 'pkg/ui2');
 // hide：拍之前要先隐掉的动态容器（列表内容每次不同，拍进来就成了假数据）
 const SCREENS = [
   // 顶栏（HUD）：只截顶部 200px，小游戏里贴这张 + 叠数值
+  // 2026-12-16 20:0x：进度轨（floorDots）不烘进底图——那排点是按「第 1 层 · 门厅」80px 预留
+  // 宽度拍死的静态图，换 4 字层名或 320 档时层名会压到第一颗点上（实拍）。改由 paintHud 按 H5
+  // 同一条 flex 规则现画（层名 12px 全串不缩、轨道 flex:1 挤短），这里只留 rect 供对齐。
   { id: 'hudStrip', open: '', needsRun: true, clipH: 210,
-    hide: ['hpBar', 'hpText', 'statAtk', 'statDef', 'statGold', 'statLv', 'keyY', 'keyR', 'floorName', 'heroState'], rectIds: ['floorName', 'heroState', 'statHp', 'hpBar', 'hpText', 'statAtk', 'statDef', 'statGold', 'statLv', 'keyY', 'keyR', 'btnDev', 'btnCfg'] },
+    hide: ['hpBar', 'hpText', 'statAtk', 'statDef', 'statGold', 'statLv', 'keyY', 'keyR', 'floorName', 'heroState', 'floorDots'], rectIds: ['floorName', 'heroState', 'statHp', 'hpBar', 'hpText', 'statAtk', 'statDef', 'statGold', 'statLv', 'keyY', 'keyR', 'btnDev', 'btnCfg', 'floorDots'] },
   { id: 'cfgOverlay', open: '__tm.openCfg(true)' },
   { id: 'hintBookOverlay', open: '__tm.openHintBook && __tm.openHintBook()' },
   { id: 'collectionOverlay', open: '__tm.openCollection && __tm.openCollection()' },

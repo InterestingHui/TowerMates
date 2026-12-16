@@ -9761,8 +9761,8 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
     'screen-bake.hudStrip 已登记 btnDev / btnCfg 的 rect');
   const idx = readSrc('index.html');
   ok(/id="btnDev"/.test(idx) && /id="btnCfg"/.test(idx), 'H5 顶栏确有 #btnDev / #btnCfg（判据的来处）');
-  ok(/rectIds: \[[^\]]*'btnDev', 'btnCfg'\]/.test(readSrc('tools/wxgame-bake.js')),
-    'wxgame-bake 的 hudStrip rectIds 含 btnDev/btnCfg（重烘时不丢两颗图标）');
+  ok(/rectIds: \[[^\]]*'btnDev', 'btnCfg'[^\]]*\]/.test(readSrc('tools/wxgame-bake.js')),
+    'wxgame-bake 的 hudStrip rectIds 含 btnDev/btnCfg（重烘时不丢两颗图标；后面追加 floorDots 不算丢）');
   // smoke：段在册 + 布局断言在册
   const sm = stripComments(readSrc('wechat/ci/smoke-game.js'));
   ok(/function hudTopCheck\(\)/.test(sm) && /const hudBad = hudTopCheck\(\);/.test(sm) && /__TM_HUDTOP__/.test(sm),
@@ -9811,6 +9811,73 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
     'smoke 有浮层进场段（390/320 两档都跑）并已接进汇总/退出码');
   ok(/浮层切屏第一帧就是硬切/.test(sm) && /进场 600ms 后还在叠旧屏/.test(sm) && /同一屏重画又触发进场/.test(sm),
     'smoke 钉住：首帧 old≈1（非硬切）/ 半程 0<old<0.5 / 600ms 落定 / 同屏不重播 / 换屏重淡入');
+}
+
+// ---------- 画布顶栏「层名 vs 进度轨」（2026-12-16 20:0x 加练 美术 焦点B · 界面可读性）----------
+// 现象：烘焙底图把进度轨按「第 1 层 · 门厅」80px 预留宽拍成静态图 ⇒ 4 字层名（钥房·再）或 320 档时
+// 12px 层名压到第一颗点上（实拍重叠 4–6px）；H5 是 flex：层名 12px 整串不缩、轨道 flex:1 挤短。
+// 改法：floorDots 不烘进底图（bake hide + rectIds）；hudFloorPlan 单源排版；paintHud 照 H5 规则现画。
+{
+  const css = stripComments(readSrc('css/style.css'));
+  ok(/\.floor-row \{[^}]*gap: var\(--sp-2\)/.test(css) && /--sp-2: 8px/.test(css),
+    'H5 .floor-row gap 8px（轨起点 = 层名右缘 + 8 的参照）');
+  ok(/\.floor-dots \{[^}]*gap: 3px/.test(css) && /\.floor-dots i \{[^}]*height: 3px/.test(css)
+    && /\.floor-dots i:nth-child\(3n\) \{ height: 5px/.test(css),
+    'H5 进度轨 gap 3px / 段高 3px / 每第 3 段 5px');
+  ok(/\.floor-dots i\.done \{ background: var\(--gold2\); opacity: 0\.72; \}/.test(css)
+    && /--gold2: #b98f35/.test(css) && /\.floor-dots i\.now \{[^}]*background: var\(--gold\);/.test(css)
+    && /--gold: #e8c46a/.test(css) && /--line-regular: rgba\(255, 255, 255, 0\.11\)/.test(css),
+    'H5 进度轨三态色值（done gold2 .72 / now gold / 未到 line-regular .11）是画布常量的来处');
+
+  const bk = stripComments(readSrc('tools/wxgame-bake.js'));
+  ok(/hide: \[[^\]]*'floorDots'\]/.test(bk) && /rectIds: \[[^\]]*'floorDots'\]/.test(bk),
+    'wxgame-bake 的 hudStrip 把 floorDots 隐掉（不烘进底图）且按 rect 记坐标');
+  const sb = readSrc('wechat/wxgame/screen-bake.js');
+  ok(/"id":"floorDots","x":111,"y":45,"w":256,"h":5/.test(sb),
+    'screen-bake.hudStrip 已登记 floorDots rect（烘焙产物实测）');
+  ok(/"id":"floorName","x":23,"y":39/.test(sb), 'floorName rect 仍在（层名仍锚在左侧）');
+
+  const e = stripComments(readSrc('wechat/wxgame/src/main-entry.js'));
+  const p0 = e.indexOf('function hudFloorPlan');
+  const p1 = p0 >= 0 ? e.indexOf('function paintHud(', p0) : -1;
+  const plan = p0 >= 0 && p1 > p0 ? e.slice(p0, p1) : '';
+  ok(p0 >= 0 && p1 > p0, '找得到 hudFloorPlan 那一段（找不到＝判据自身失效，别当绿）');
+  ok(/out\.gap = 8 \* \(kx \|\| 1\);/.test(plan) && /out\.right = fn\.x \+ lw;/.test(plan)
+    && /out\.dotsX = out\.right \+ out\.gap;/.test(plan)
+    && /out\.dotsRight = fd \? fd\.x \+ fd\.w : out\.dotsX;/.test(plan),
+    '轨起点=层名实测右缘+gap、终点=floorDots rect 右缘（对齐 H5 flex 的余量语义）');
+  ok(/const tw = \(D2 && D2\.towerOf\) \? D2\.towerOf\(st\.floor\) : null;/.test(plan)
+    && /const n = \(tw && tw\.floors\) \? tw\.floors\.length : 0;/.test(plan)
+    && /const now = \(tw && tw\.floors\) \? st\.floor - tw\.floors\[0\] : -1;/.test(plan),
+    '段数/当前段从 Engine 状态 + D.towerOf 现算（与 main.js buildFloorDots/渲染同式）');
+  ok(/const gapD = 3;/.test(plan) && /const segW = \(out\.dotsRight - out\.dotsX - gapD \* \(n - 1\)\) \/ n;/.test(plan),
+    '段宽 = 可用宽扣 gap 后均分（H5 flex:1）');
+
+  const h0 = e.indexOf('function paintHud(');
+  const h1 = h0 >= 0 ? e.indexOf('function paintPips', h0) : -1;
+  const hud = h0 >= 0 && h1 > h0 ? e.slice(h0, h1) : '';
+  ok(h0 >= 0 && h1 > h0, '找得到 paintHud 那一段');
+  ok(!/pickNote|fitEllipsis/.test(hud) && !/fillText\([^)]*\.slice\(/.test(hud),
+    'paintHud 的层名不缩字号不截字（H5 层名也 12px 整串；让位的是轨道）');
+  ok(/ctx\.fillText\(pl\.text, fn\.x, mid\(fn\)\);/.test(hud), '层名按 plan 原样整串 fillText');
+  ok(/const hh = \(i === pl\.now \|\| \(i \+ 1\) % 3 === 0\) \? 5 : 3;/.test(hud)
+    && /_roundRect\(ctx, x, cy - hh \/ 2, pl\.segW, hh, 2\);/.test(hud)
+    && /ctx\.fillStyle = '#e8c46a';[\s\S]{0,140}ctx\.shadowColor = 'rgba\(232,196,106,0\.8\)';/.test(hud)
+    && /ctx\.fillStyle = 'rgba\(185,143,53,0\.72\)';/.test(hud)
+    && /ctx\.fillStyle = 'rgba\(255,255,255,0\.11\)';/.test(hud),
+    '现画轨道三态色/段高（now 金+光晕、已走 gold2 .72、未到白 .11、每第 3 段 5px）与 H5 一致');
+  ok(/_hudName = hudFloorPlan\(/.test(hud) && /globalThis\.__TM_HUDNAME__ = /.test(e),
+    '画与探针共用同一份 hudFloorPlan（探针 __TM_HUDNAME__ 在册）');
+  const iPlan = hud.indexOf('_hudName = hudFloorPlan(');
+  const iEarly = hud.indexOf('if (!im || !im.width)');
+  ok(iPlan >= 0 && iEarly > iPlan, 'plan 在缺图早退之前算（无烘焙图也有探针读数）');
+
+  const sm = stripComments(readSrc('wechat/ci/smoke-game.js'));
+  ok(/function hudNameCheck\(\)/.test(sm) && /const hudNBad = hudNameCheck\(\);/.test(sm) && /!hudNBad\.length/.test(sm),
+    'smoke 有顶栏层名/进度轨段（390/320 两档都跑）并接进汇总/退出码');
+  ok(/层名压到进度轨/.test(sm) && /进度轨段数不对/.test(sm) && /进度轨当前段不对/.test(sm)
+    && /顶栏层名不是全串/.test(sm) && /进度轨越出屏/.test(sm),
+    'smoke 钉住：层名全串 / 右缘不压轨起点 / 段数 / 当前段 / 轨不出屏');
 }
 
 console.log(`挑战码 / 触控 / 桥接 / 视图模型单测：${pass} 项通过${bad ? `，${bad} 项失败` : ''}`);

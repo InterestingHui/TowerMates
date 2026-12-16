@@ -1730,6 +1730,43 @@ function ovEnterCheck() {
   return bad;
 }
 
+// ---------- ㉖ 顶栏层名 vs 进度轨（2026-12-16 20:0x 美术焦点B）----------
+// 现象：画布进度轨是烘进 hudStrip 底图的静态图（按「第 1 层 · 门厅」80px 预留宽度拍死），
+// 320 档或 4 字层名（钥房·再）时层名 12px 压到第一颗点上（实拍重叠 4–6px）。
+// 改法：floorDots 不再烘进底图，paintHud 照 H5 flex 规则现画（层名全串不动、轨道从层名右缘 +8 起）。
+// 判据：两档 × 短名/四字名，层名右缘必须留出间距在轨起点左侧、段数/当前段与 H5 同式（D.towerOf）。
+function hudNameCheck() {
+  const bad = [];
+  const H = globalThis.__TM_HUDNAME__;
+  const E = globalThis.window && globalThis.window.Engine;
+  const GD = globalThis.window && globalThis.window.GAME_DATA;
+  if (!H) return ['缺 __TM_HUDNAME__ 探针'];
+  if (!E || !GD || !GD.towerOf) return ['缺 Engine / GAME_DATA.towerOf'];
+  const redraw = (fn) => {
+    try { fn(); } catch (e) { bad.push('跳层抛错：' + e.message); }
+    if (globalThis.__TM_PAINT__) globalThis.__TM_PAINT__();
+    return H();
+  };
+  const cases = [
+    { fi: 0, must: '门厅' },
+    { fi: 38, must: '钥房·再' },   // 进度 39：无名塔 13 层，四字层名 + 20 段轨（最挤的一档）
+  ];
+  for (const c of cases) {
+    const s = redraw(() => { if (globalThis.window.__tm && globalThis.window.__tm.devJump) globalThis.window.__tm.devJump(c.fi); });
+    if (E.state().floor !== c.fi) { bad.push('跳不到层下标 ' + c.fi + '（floor=' + E.state().floor + '）'); continue; }
+    const tw = GD.towerOf(c.fi);
+    const n = tw.floors.length, now = c.fi - tw.floors[0];
+    if (s.text.indexOf(c.must) < 0) bad.push('顶栏层名不是全串（fi=' + c.fi + ' 读出「' + s.text + '」不含「' + c.must + '」）');
+    if (s.n !== n) bad.push('进度轨段数不对（fi=' + c.fi + ' 画 ' + s.n + ' 段 / 应 ' + n + '）');
+    if (s.now !== now) bad.push('进度轨当前段不对（fi=' + c.fi + ' now=' + s.now + ' / 应 ' + now + '）');
+    if (!(s.right <= s.dotsX - 0.5)) bad.push('层名压到进度轨（fi=' + c.fi + ' 层名右缘 ' + s.right.toFixed(1) + ' / 轨起点 ' + s.dotsX.toFixed(1) + '）');
+    if (!(s.dotsX >= s.x) || !(s.dotsRight <= SW + 0.5)) bad.push('进度轨越出屏（fi=' + c.fi + ' ' + s.dotsX.toFixed(1) + '..' + s.dotsRight.toFixed(1) + ' / 屏宽 ' + SW + '）');
+    if (!(s.segW >= 1)) bad.push('进度轨单段宽 <1px（fi=' + c.fi + ' segW=' + s.segW.toFixed(2) + '）');
+  }
+  redraw(() => { if (globalThis.window.__tm && globalThis.window.__tm.devJump) globalThis.window.__tm.devJump(0); });
+  return bad;
+}
+
 setTimeout(() => {
   // 烘焙 rect 的换算探针（2026-12-13 18:0x）：390×844 是设计稿那块屏，系数必须恰好 1:1——
   // 不等于 1 说明 applyAll 被重复调用/用了错的基准，那会把所有实拍与热区一起缩偏。
@@ -1766,6 +1803,7 @@ setTimeout(() => {
         const echoBad = echoCheck();
         const apBad = autoPrepCheck();
         const hudBad = hudTopCheck();
+        const hudNBad = hudNameCheck();
         const ovBad = ovEnterCheck();
         dialogChoiceCheck((choiceBad) => {
           bsNameCheck((bsBad) => {
@@ -1782,6 +1820,7 @@ setTimeout(() => {
             '| 回响屏:', echoBad.length ? 'FAIL ' + echoBad.join('；') : 'OK',
             '| 战备罗盘:', apBad.length ? 'FAIL ' + apBad.join('；') : 'OK',
             '| 顶栏图标:', hudBad.length ? 'FAIL ' + hudBad.join('；') : 'OK',
+            '| 层名进度轨:', hudNBad.length ? 'FAIL ' + hudNBad.join('；') : 'OK',
             '| 浮层进场:', ovBad.length ? 'FAIL ' + ovBad.join('；') : 'OK',
             '| 对白选项:', choiceBad.length ? 'FAIL ' + choiceBad.join('；') : 'OK',
             '| 首遇规则:', bsBad.length ? 'FAIL ' + bsBad.join('；') : 'OK',
@@ -1793,7 +1832,7 @@ setTimeout(() => {
             '| 浮层成就卡:', toastOvBad.length ? 'FAIL ' + toastOvBad.join('；') : 'OK',
             '| 教学横幅:', guideBad.length ? 'FAIL ' + guideBad.join('；') : 'OK',
             '| 同屏挤压:', stackBad.length ? 'FAIL ' + stackBad.join('；') : 'OK');
-          process.exit(towerOk && vowOk && s && !shopBad.length && !shareBad.length && !boardBad.length && !readBad.length && !rowsBad.length && !nameBad.length && !pasteBad.length && !echoBad.length && !apBad.length && !hudBad.length && !ovBad.length && !choiceBad.length && !bsBad.length && !pipBad.length && !warnBad.length && !logBad.length && !stuckBad.length && !toastBad.length && !toastOvBad.length && !guideBad.length && !stackBad.length ? 0 : 1);
+          process.exit(towerOk && vowOk && s && !shopBad.length && !shareBad.length && !boardBad.length && !readBad.length && !rowsBad.length && !nameBad.length && !pasteBad.length && !echoBad.length && !apBad.length && !hudBad.length && !hudNBad.length && !ovBad.length && !choiceBad.length && !bsBad.length && !pipBad.length && !warnBad.length && !logBad.length && !stuckBad.length && !toastBad.length && !toastOvBad.length && !guideBad.length && !stackBad.length ? 0 : 1);
           });
         });
       }, 600);
