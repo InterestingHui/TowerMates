@@ -1559,6 +1559,37 @@ function hudTopCheck() {
       const ccx = cx(closeH), ccy = cy(closeH);
       const blocker = rowsH.filter((h) => ccx >= h.x && ccx <= h.x + h.w && ccy >= h.y && ccy <= h.y + h.h)[0];
       if (blocker) bad.push('「关闭」中心落在 ' + blocker.id + ' 行里（点关闭会点到它）');
+      // 2026-12-16 15:0x：两列长值不许再被截成「开（演出 ×0…」——真点「快速模式」行把它打开，重画后读
+      // __TM_CFG__：值折两行、拼起来等于原文、无省略号、末行不越出卡片；测完点回去别留脏。
+      const CFG = globalThis.__TM_CFG__;
+      if (!CFG) bad.push('缺 __TM_CFG__ 探针（设置行读数）');
+      else {
+        const rowOf = (id) => ((CFG().rows) || []).filter((r) => r.id === id)[0];
+        const f0 = rowOf('cfgFast');
+        if (!f0) bad.push('设置屏读数里找不到 cfgFast 行');
+        else {
+          const wasOn = /^开/.test(f0.val);
+          const clickRow = (id) => {
+            const h = (globalThis.__TM_HITBOXES__().ov || []).filter((x) => x.id === id)[0];
+            if (h) tap(cx(h), cy(h));
+            tap(1, 1);
+          };
+          if (!wasOn) clickRow('cfgFast');
+          const c2 = CFG();
+          const r2 = (c2.rows || []).filter((r) => r.id === 'cfgFast')[0];
+          if (!r2) bad.push('点开快速模式后读数里没有 cfgFast 行');
+          else {
+            if (!/×0\.65/.test(r2.val)) bad.push('快速模式值不是原文（' + r2.val + '）');
+            if (c2.cols === 2) {
+              if (r2.lines.length < 2) bad.push('两列设置长值没折行（' + JSON.stringify(r2.lines) + '）');
+              if (r2.lines.join('') !== r2.val) bad.push('两列设置长值被截断（画了「' + r2.lines.join('／') + '」/ 原文「' + r2.val + '」）');
+              if (r2.truncated) bad.push('两列设置长值带省略号（' + r2.lines.join('／') + '）');
+              if (r2.lastBottom > r2.cardBottom + 0.5) bad.push('两列设置长值末行越出卡片（底=' + r2.lastBottom.toFixed(1) + ' / 卡底=' + r2.cardBottom + '）');
+            }
+          }
+          if (!wasOn) clickRow('cfgFast');
+        }
+      }
     }
     // 浮层开着时顶栏热区必须让路（别让点设置行时顺手又触发顶栏）
     tap(cx(devHit), cy(devHit));

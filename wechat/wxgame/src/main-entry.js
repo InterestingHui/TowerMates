@@ -2872,11 +2872,13 @@ function paintAdAidSelf(ctx, w, h) {
 
 // 设置页：烘焙底图只有一屏高，而 H5 的内容排到 1800px（下半部分「清除存档/擦除」根本够不到）。
 // 这里不套底图，改画一列紧凑行：每行 = 标签 + 当前值，点一行就派发它自己的 click。
+let _cfgRows = [], _cfgCols = 1, _cfgRowH = 0;
 function paintCfgSelf(ctx, w, h, b) {
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   ctx.fillStyle = 'rgba(6,8,12,0.94)';
   ctx.fillRect(0, 0, w, h);
   _ovHitboxes = [];
+  _cfgRows = [];
 
   const rows = (b.rects || []).filter((r) => /cfgRow|cfg-row/i.test(r.cls || '') || (!r.cls && /^cfg[A-Z]/.test(r.id || '') && !/Val$/.test(r.id)));
   const list = rows.length ? rows : [];
@@ -2896,6 +2898,7 @@ function paintCfgSelf(ctx, w, h, b) {
     rowH = Math.min(46, Math.floor(avail / perCol) - 6);
   }
   rowH = Math.max(24, rowH);
+  _cfgCols = cols; _cfgRowH = rowH;
   const gap = 8;
   const colW = cols === 1 ? bw : Math.floor((bw - gap) / cols);
   const fit = (txt, maxW) => {
@@ -2928,14 +2931,35 @@ function paintCfgSelf(ctx, w, h, b) {
     ctx.strokeStyle = 'rgba(232,196,106,0.22)';
     _roundRect(ctx, x + 0.5, y + 0.5, colW - 1, rowH - 1, 10); ctx.stroke();
     if (cols === 2) {
-      // 两列：一格里两行——标签 / 值各占一行，都按列宽截断（值只保留开头，开/关/状态词在最前）
+      // 两列：一格里两行——标签 / 值各占一行，都按列宽截断。
+      // 2026-12-16 15:0x：值太长时单行 fit 会把后半截整段吃掉（「快速模式」开＝
+      // 「开（演出 ×0.42 · 走路 ×0.65）」155px > 格宽 120 ⇒ 旧版画成「开（演出 ×0…」，
+      // 「走路 ×0.65」玩家永远看不到）。现在单行放不下就折两行（值 9.5/8.5px 两行、标签上移），
+      // 仍放不下才由 wrapText 末行补「…」；行高 32–46 都装得下（末行底 ≤ 行高）。
       ctx.textAlign = 'left';
-      ctx.fillStyle = '#dfe5ee';
-      ctx.font = '12px sans-serif';
-      ctx.fillText(fit(label, colW - 18), x + 9, y + rowH * 0.44 + 2);
-      ctx.fillStyle = 'rgba(232,196,106,0.85)';
+      const maxW = colW - 18;
       ctx.font = '10.5px sans-serif';
-      ctx.fillText(fit(val, colW - 18), x + 9, y + rowH * 0.84 + 2);
+      if (ctx.measureText(val).width > maxW) {
+        const vfs = rowH >= 38 ? 9.5 : 8.5;
+        const vgap = rowH >= 38 ? 11.5 : 9.8;
+        const lb = y + Math.max(10, rowH * 0.30);
+        ctx.font = '11.5px sans-serif';
+        ctx.fillStyle = '#dfe5ee';
+        ctx.fillText(fit(label, maxW), x + 9, lb);
+        ctx.font = vfs + 'px sans-serif';
+        ctx.fillStyle = 'rgba(232,196,106,0.85)';
+        const vlines = wrapText(ctx, val, maxW, 2);
+        vlines.forEach((ln, k) => ctx.fillText(ln, x + 9, lb + vgap * (k + 1)));
+        _cfgRows.push({ id: r.id, val, lines: vlines, fs: vfs, lastBottom: lb + vgap * vlines.length, cardBottom: y + rowH, truncated: vlines.join('').indexOf('…') >= 0 });
+      } else {
+        ctx.fillStyle = '#dfe5ee';
+        ctx.font = '12px sans-serif';
+        ctx.fillText(fit(label, maxW), x + 9, y + rowH * 0.44 + 2);
+        ctx.fillStyle = 'rgba(232,196,106,0.85)';
+        ctx.font = '10.5px sans-serif';
+        ctx.fillText(val, x + 9, y + rowH * 0.84 + 2);
+        _cfgRows.push({ id: r.id, val, lines: [val], fs: 10.5, lastBottom: y + rowH * 0.84 + 2, cardBottom: y + rowH, truncated: false });
+      }
     } else {
       // 按真实宽度截断（中文按字号算），别用「前 12 个字」这种估法
       if (ctx.measureText(label).width > bw - 120) {
@@ -2951,6 +2975,7 @@ function paintCfgSelf(ctx, w, h, b) {
       ctx.fillStyle = 'rgba(232,196,106,0.85)';
       ctx.font = '12px sans-serif';
       ctx.fillText(val, pad + bw - 14, y + rowH / 2 + 4);
+      _cfgRows.push({ id: r.id, val, lines: [val], fs: 12, lastBottom: y + rowH / 2 + 4, cardBottom: y + rowH, truncated: false });
     }
     _ovHitboxes.push({ id: r.id, x, y, w: colW, h: rowH });
   });
@@ -3069,6 +3094,7 @@ globalThis.__TM_SHOP_HITS__ = () => (_shopHitboxes || []).filter((h) => h && h.d
 // 与 `__TM_SHOP_ROWS__` 同一条理由：`_ovHitboxes` 每帧被清空，量具读它永远是空。
 globalThis.__TM_HB_ROWS__ = () => (_hbRows || []).map((r) => ({ kind: r.kind, key: r.key || '', d: r.d || 0, l: r.l || [], x: r.x, y: r.y, w: r.w, h: r.h }));
 // 组标题行右端那 6 字「金点＝没读过」这一帧画了没有（冒烟/截图据此判「金点的含义有交代」）。
+globalThis.__TM_CFG__ = () => ({ cols: _cfgCols, rowH: _cfgRowH, rows: (_cfgRows || []).map((r) => Object.assign({}, r)) });
 globalThis.__TM_HB_LEGEND__ = () => (_hbLegend ? Object.assign({}, _hbLegend) : null);
 
 // 商店：底图用 APK 的（面板/边框/按钮都是原样），货架自己画（每次货不同）

@@ -23,7 +23,9 @@ const NO_LINE_START = '，。、；：！？）〕】》」』”’～·%,.;:!?
 // 不许压在行尾：开括号 / 开引号，外加**破折号与省略号**——这两个是「两个码位拼一个标点」，
 // 留在行尾等于被拆到两行（实拍序列：只带一个「—」下来，第 3 行仍以「—」起行）。
 // 整对带到下一行后，行首出现「——」「……」是正常的，不算违规。
-const NO_LINE_END = '（〔【《「『“‘([{—…';
+// 2026-12-16 15:0x：补「×」（乘号压在行尾＝「走路 ×」／「0.65）」把倍数拆成两行，实拍 320 档设置「快速模式」）。
+// 宁可整枚乘号带到下一行跟读数走，也不让它孤零零收尾。
+const NO_LINE_END = '（〔【《「『“‘([{—…×';
 
 // 单位类符号（2026-12-14 22:0x）：它们除了不许起行，还**不许和自己前面那个数拆开**。
 // 实拍（0.5.123 重看提示·格挡那条）：第一行收在「…承伤 −45」，第二行以「%。这座塔里…」起行——
@@ -43,6 +45,15 @@ function pullDown(line, whole) {
     while (n < line.length && GLUE_PREV.test(line[line.length - 1 - n])) n++;
   }
   while (n < line.length - 1 && NO_LINE_START.indexOf(line[line.length - n]) >= 0) n++;
+  // 数字不许被劈开（2026-12-16 15:0x）：带下来那截以数字/小数点起头时，把前面连着的一整串数一起带走。
+  // 实拍 320×480 设置「快速模式」（8.5px 两行）：断在「0.65）」的「）」上，行首禁则只挪走「5」→「0.6」／「5）」。
+  if (/[0-9０-９.]/.test(line[line.length - n])) {
+    while (n < line.length - 1 && /[0-9０-９.]/.test(line[line.length - n - 1])) n++;
+  }
+  // 对称兜底（2026-12-16 15:0x）：**留下的那一截末字也不许是行尾禁则字**，是就一并带走。
+  // 实拍（320 档设置「快速模式」120px 格）：断点落在「×0.」的「.」上（行首禁则把「0」挪下来），
+  // 行尾就剩一枚孤零零的「×」——「走路 ×」／「0.65）」。把「×」也带下来成「×0.65）」。
+  while (n < line.length - 1 && NO_LINE_END.indexOf(line[line.length - n - 1]) >= 0) n++;
   if (n >= line.length) n = line.length - 1;      // 整行都是数字（「12345」）时至少留一个字，别折出空行
   return { keep: line.slice(0, -n), carry: line.slice(-n) };
 }
@@ -57,10 +68,12 @@ function wrapText(ctx, text, maxW, maxLines) {
     if (ch === '\n') { out.push(line); line = ''; continue; }
     const t = line + ch;
     if (ctx.measureText(t).width > maxW && line) {
-      // 避头尾：这一行要收尾了，看它的末字与下一行的首字
+      // 避头尾：这一行要收尾了，看它的末字与下一行的首字。
+      // 2026-12-16 15:0x：数字中间断行（末字是数字/小数点、首字也是）同样要挪——把整串读数一起带下去。
       let carry = '';
       const last = line[line.length - 1];
-      if (NO_LINE_START.indexOf(ch) >= 0 || NO_LINE_END.indexOf(last) >= 0) {
+      const numBreak = /[0-9０-９.]/.test(ch) && /[0-9０-９.]/.test(last);
+      if (NO_LINE_START.indexOf(ch) >= 0 || NO_LINE_END.indexOf(last) >= 0 || numBreak) {
         const p = pullDown(line, GLUE_UNIT.indexOf(ch) >= 0 || GLUE_UNIT.indexOf(last) >= 0);
         line = p.keep;
         carry = p.carry;

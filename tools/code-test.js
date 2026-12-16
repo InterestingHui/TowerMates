@@ -4412,6 +4412,27 @@ ok(mainSrc.indexOf("searchParams.set('rival'") < 0, 'main.js 不许自己拼链�
     const unitLine = TW.wrapText(ctxStub, '「格挡」每层一次，挡的是那一整场：承伤 −45%。到了这一层再说。', 60, 0);
     ok(unitLine.some((ln) => ln.indexOf('−45%') === 0),
       `窄宽下「−45%」整块在行首（实得「${unitLine.join('／')}」）`);
+    // 2026-12-16 15:0x：数字串与乘号不许被劈开——320 档设置「快速模式」的值
+    // 「开（演出 ×0.42 · 走路 ×0.65）」改折两行后，断点把「×0.65）」拆成「走路 ×」／「0.65）」
+    // （行首禁则只挪走「0」），8.5px 档还拆成「0.6」／「5）」。判据按真字宽扫 40–260px。
+    const ctxW = { measureText: (t) => ({ width: [...String(t)].reduce((a, c) => a + (/[\x20-\x7e·×]/.test(c) ? 5.3 : 9.5), 0) }) };
+    const fastVal = '开（演出 ×0.42 · 走路 ×0.65）';
+    const fast2 = TW.wrapText(ctxW, fastVal, 120, 2);
+    ok(fast2.length === 2 && fast2.join('') === fastVal && fast2[1].indexOf('×0.65') === 0,
+      `「快速模式」值 120px 折两行且乘号跟读数走（实得「${fast2.join('／')}」）`);
+    ok(TW.NO_LINE_END.indexOf('×') >= 0, '乘号登记在行尾禁则表里（不许孤零零收尾）');
+    const fastBad = [];
+    for (let mw = 40; mw <= 260; mw++) {
+      const L = TW.wrapText(ctxW, fastVal, mw, 2);
+      for (let i = 0; i < L.length; i++) {
+        if (i > 0 && TW.NO_LINE_START.indexOf(L[i][0]) >= 0) fastBad.push(mw + '起行');
+        if (i < L.length - 1 && TW.NO_LINE_END.indexOf(L[i][L[i].length - 1]) >= 0) fastBad.push(mw + '收尾');
+        if (i > 0 && /[0-9.]$/.test(L[i - 1]) && /^[0-9.]/.test(L[i])) fastBad.push(mw + '数字劈开');
+        if (ctxW.measureText(L[i]).width > mw + 0.01) fastBad.push(mw + '超宽');
+      }
+    }
+    ok(fastBad.length === 0,
+      `「快速模式」值扫 221 个宽度：数字不劈开、禁则字不落边（实得 ${fastBad.length} 处：${fastBad.slice(0, 3).join('、') || '无'}）`);
   }
   // 单份实现：main-entry 里不许再长出「逐字折行」那种写法（折行特有：measureText(行 + 字)）
   ok(!/measureText\((cur|line) \+ ch/.test(readSrc('wechat/wxgame/src/main-entry.js')),
@@ -9646,6 +9667,11 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
     '行热区按实际列位置/列宽登记（两列时不能还用整行宽 pad/bw）');
   ok(/const cy = h - 62;/.test(pc) && pc.indexOf('const cy = h - 62;') > pc.indexOf('list.forEach'),
     '「关闭」固定在底部、且在所有行之后画（行高由可用高度扣掉 bottom ⇒ 不会盖到关闭）');
+  ok(/const vlines = wrapText\(ctx, val, maxW, 2\);/.test(pc) && !/fillText\(fit\(val, colW - 18\)/.test(pc),
+    '两列设置长值单行放不下就折两行（wrapText 两行封顶），不再 fit 截断吃掉后半句');
+  ok(/globalThis\.__TM_CFG__ = /.test(e) && /const CFG = globalThis\.__TM_CFG__;/.test(stripComments(readSrc('wechat/ci/smoke-game.js')))
+    && /两列设置长值被截断/.test(stripComments(readSrc('wechat/ci/smoke-game.js'))),
+    '探针 __TM_CFG__ 在册，smoke 真点「快速模式」行断言长值两行不截断');
   // 烘焙表：hudStrip 两颗图标 rect 与 H5 同源；烘焙脚本 rectIds 也带上（重烘不丢）
   const sb = readSrc('wechat/wxgame/screen-bake.js');
   ok(/"id":"btnDev","x":309,"y":14,"w":26,"h":24/.test(sb) && /"id":"btnCfg","x":339,"y":14,"w":28,"h":24/.test(sb),
