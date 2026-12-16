@@ -817,3 +817,26 @@
 - 变体 6 节奏审计（只读）：摊 21 / 路遇 10 / Boss 7，最长空窗 3 层（32–34），无新缺陷。
 - 发布：H5 sync-publish（build 2196865908）+ APK 1.1.43（21968659，apk-sync-check ✓）+ 小游戏 0.5.178（自测/冒烟绿，上传 -10008 未上线）。
 - 回归：check / engine-test / lore-audit / regress --no-shot / smoke 两档全绿。
+
+
+## 2026-12-17 02:1x 自动轮（全力·单轮 ~25 分钟·T0 02:00）
+- 主活：画布顶栏 🏆/试/⚙ 按压反馈（H5 .icon-btn:active 对齐）：touchStart 命中即亮（画亮底 .16/.30）、touchEnd 即清、拖出松手不算点、兜底 1000ms、探针 __TM_HUDPRESS__。
+- 闸门 smoke 新增按压段、code-test 2424→2436、三刀变异验红；check/engine-test/wechat-check/regress --no-shot 全绿；smoke 390/320 各 27 段。
+- 变体 2 校准、打磨可点区可辨（2 修 0 留）；日志写入 PROGRESS.md。
+- 发布：仅小游戏 0.5.179 已打包/自测/冒烟通过，上传两次 -10008 invalid ip 39.144.46.37 未上线；commit 2fea8e5b 已 push（另 3cde4cb4 补：touchStart catch 不再空吞）。
+- 下轮：加练 美术（四向 01:1x 叙事→02:1x 游戏性→美术）；变体最久 3 收敛（12-16 23:0x）/ 1 诊断（12-17 00:0x）/ 5 扩展（从未）；首项＝0.5.179 复传（外因 IP 白名单）。
+
+## 12-17 03:0x 自动轮（**全力** · 单轮 ~12 分钟 · **仅小游戏 0.5.180** 已打包/自测 18/18 + 冒烟 28 段全绿，上传两次仍 `-10008 invalid ip: 39.144.46.37` · 未上线 · H5/APK 零改动）
+- 判定：PROGRESS 02:19（~41 分）、js 01:11；tracked 未提交仅 .workbuddy/*（他会话零交集）⇒ 全力；开轮 ahead 0。
+- 主活（加练 美术 焦点D + 收 12-16 23:0x 低待办）：画布标题补 H5 `#titleEmbers` 同款余烬粒子层——7–22 粒 / 三色温 / 初值偏下 / 上飘 4–13px/s / 寿命 7–15s / dt 封顶 .05s / lighter / 晕光 8.5r + 实核 .6r；sprite 懒预烘 3×32px；画在 paintTitle 末尾（z9 盖正文顶栏）；fx-low 不推进不画（drawn=0）；循环隔帧（n%2===0）约 30fps；探针 `__TM_TITLE_EMBERS__`；smoke ㉙ `titleEmbersCheck` 两档 28 段；code-test 2436→2446（+10 钉）；三刀变异验红。
+- 焦点D：最近三张资产（VERA/hero/intro4）已有实测入库且 mtime 未变 ⇒ 无漂移。变体 3 收敛：核销 2 条低待办（标题余烬=本轮；顶栏按压=02:1x），新记 1 条低（H5 点按迸发 burst 未含）。
+- 坑：dt 封顶 0.05 ⇒ smoke 要按帧拨 20×50ms；判据 x 要容横向漂出 [-220, w+220]（曾 1 粒假红）；探针不许替 low 抹零（会盖绿变异）。
+- 下轮：加练 游戏性；变体最久 1 诊断（12-17 00:0x）/ 2 校准（02:1x）/ 5 扩展（从未）；首项 0.5.180 复传（外因）。
+
+## 12-17 04:0x 自动轮（**全力** · 单轮 ~18 分钟 · **仅小游戏 0.5.181** 已打包/自测 18/18 + 冒烟 29 段全绿，上传两次仍 `-10008 invalid ip: 39.144.46.37` · 未上线 · H5/APK 零改动 · commit `ef9a3bc0` 已推 ahead 0）
+- 判定：PROGRESS 03:09（~51 分）、js 01:11；tracked 未提交仅 .workbuddy/*（零交集）⇒ 全力；开轮 ahead 0。
+- 主活（加练 社交）：**结算页「把这一局发给朋友」在微信里只弹「复制失败，请手动复制」**——`#btnEndShare` 是烘焙浮层里的 H5 按钮，走 main.js 唯一 `writeClipboard → navigator.clipboard.writeText`，而 shim 的 clipboard=null、execCommand=false、无 createRange。修：main-entry 顶部补 `shim.window.navigator.clipboard = { writeText }`（调 wx.setClipboardData；无 API reject）；Node22 的 `globalThis.navigator` 是只读 getter ⇒ 补 `Object.defineProperty(g,'navigator',{value: shim.window.navigator,…})` 让冒烟走同一份。
+- 闸门：smoke ㉚ `endShareCheck`（390/320 两档 29 段：摘浮层→开 endOverlay→#endCode 写真码→tap(4,4) 重建热区→点 btnEndShare→剪贴板收到那串→40ms 后读 `__TM_WARN__` 含「已复制」不含「复制失败」）；code-test 2446→2451（+5 钉）；两刀变异验红 cp 复原（改名 clipboard / 去 defineProperty）；check/engine-test/wechat-check/regress --no-shot EXIT=0。
+- 打磨（反馈回执）2 发现 / 1 修 / 1 留：新低待办「烘焙浮层按钮 flashBtn『已复制 ✓』画不出来（文字烘在底图、不在 textIds）」。
+- 下轮：加练 叙事；变体最久 1 诊断（00:0x）/ 2 校准（02:1x）/ 5 扩展（从未）；首项 0.5.181 复传（外因）。
+- 第 2 段（同一 T0 · 纯读 ~5 分钟 · 零改动零部署）：加练 **叙事** 体检 → 结论「碎片已成形、不需改」：lore-audit 孤儿 0 / 有键无稿 0；7 条誓约 name/desc/echo 可读且数值句对得上引擎（healPct .07 / takeMul .88 / onLock 1,1,3,25%）；「锁匠」有玩家面出处（prepName 挂「· 锁匠」/ 空态行 / 回响）；占位半截话扫描 0；悬念线 行李X→四锁匠→刻碑的→名墙 连得上。下轮：加练 游戏性。
