@@ -1848,6 +1848,85 @@ function vowScrollCheck() {
   return bad;
 }
 
+// ---------- ㉘ 标题屏入场错峰（2026-12-16 23:0x 加练 美术 焦点C）----------
+// H5 标题是整页错峰（底图 1.4s 淡入 + 各件 0.62s 上浮 13px，延迟 0.1..0.8s）；画布此前一帧硬切。
+// 判据：纯函数四拍（0 / 450 / 900 / 1600ms 错峰顺序）+ 实画重开一次用 Date.now 偏置量三拍
+// （与 ovEnterCheck 同一套）；动画起点热区就要在（不等落定才能点）。
+function titleEnterCheck() {
+  const bad = [];
+  const P = globalThis.__TM_TITLE_PLAN__, T = globalThis.__TM_TITLE__, R = globalThis.__TM_TITLE_RESTART__;
+  if (!P || !T || !R) return ['缺 __TM_TITLE__ / __TM_TITLE_PLAN__ / __TM_TITLE_RESTART__ 探针'];
+  const p0 = P(0), p450 = P(450), p900 = P(900), pEnd = P(1600);
+  if (!(p0.photo === 0 && p0.els.sigil.a === 0 && p0.els.logo.a === 0 && p0.els.main.a === 0 && p0.els.meta.a === 0)) {
+    bad.push('标题入场起点不对（t=0 应全透明，实测 photo=' + p0.photo + ' sigil=' + p0.els.sigil.a + ' main=' + p0.els.main.a + '）');
+  }
+  if (!(p0.els.sigil.dy === 13 && p0.els.logo.dy === 13 && p0.els.main.dy === 13 && p0.els.newRun.dy === 13)) {
+    bad.push('标题入场起点位移不是 13px（sigil=' + p0.els.sigil.dy + ' logo=' + p0.els.logo.dy + '）');
+  }
+  if (!(p0.els.gear.dy === 0 && p0.els.utils.dy === 0 && p0.els.meta.dy === 0)) {
+    bad.push('只淡入件（齿轮/工具行/履历）不该有位移（gear.dy=' + p0.els.gear.dy + '）');
+  }
+  if (!(p450.els.logo.a > 0 && p450.els.logo.a < 1 && p450.els.logo.dy > 0 && p450.els.logo.dy < 13)) {
+    bad.push('标题入场 450ms 标题应在上浮途中（a=' + p450.els.logo.a + ' dy=' + p450.els.logo.dy + '）');
+  }
+  if (!(p450.els.main.a === 0 && p450.els.utils.a === 0 && p450.els.meta.a === 0)) {
+    bad.push('标题件提前出现（450ms 主按钮/工具行/履历应仍为 0，实测 main=' + p450.els.main.a + '）');
+  }
+  if (!(p450.els.gear.a > 0 && p450.els.gear.a < 1)) bad.push('齿轮 450ms 应在淡入途中（a=' + p450.els.gear.a + '）');
+  if (!(p900.els.sigil.a === 1 && p900.els.sigil.dy === 0 && p900.els.logo.a === 1)) {
+    bad.push('标题入场 900ms 徽记/标题应已落定（sigil=' + p900.els.sigil.a + ' logo=' + p900.els.logo.a + '）');
+  }
+  if (!(p900.els.rule.a > 0 && p900.els.rule.a < 1 && p900.els.utils.a > 0 && p900.els.meta.a > 0)) {
+    bad.push('标题入场 900ms 线/工具行/履历应在淡入途中（rule=' + p900.els.rule.a + ' meta=' + p900.els.meta.a + '）');
+  }
+  if (!(p450.photo > 0 && p450.photo < 1 && p900.photo > p450.photo && P(1400).photo === 1)) {
+    bad.push('底图淡入 1.4s 不对（450=' + p450.photo + ' 900=' + p900.photo + ' 1400=' + P(1400).photo + '）');
+  }
+  if (!pEnd.done || !(pEnd.photo === 1 && pEnd.els.sigil.a === 1 && pEnd.els.main.a === 1 && pEnd.els.meta.a === 1 && pEnd.els.meta.dy === 0)) {
+    bad.push('标题入场 1600ms 后未落定（done=' + pEnd.done + ' meta=' + pEnd.els.meta.a + ' photo=' + pEnd.photo + '）');
+  }
+  const realNow = Date.now;
+  let off = 0;
+  Date.now = () => realNow() + off;
+  try {
+    R();   // 重开入场（at = 当前时钟）
+    const l0 = T();
+    if (!l0.on) bad.push('标题入场重开后没起表（on=false）');
+    if (!(l0.photo < 0.01)) bad.push('实画起点 photo 应透明（' + l0.photo + '）');
+    const hb = (globalThis.__TM_HITBOXES__ && globalThis.__TM_HITBOXES__().title) || [];
+    if (!hb.length) bad.push('动画起点热区不在（首帧就点不了）');
+    off = 450;
+    const l1 = T();
+    if (!(l1.on && l1.photo > 0.05 && l1.photo < 1 && l1.els.main.a === 0 && l1.els.gear.a > 0)) {
+      bad.push('实画 450ms 拍不对（on=' + l1.on + ' photo=' + l1.photo + ' main=' + l1.els.main.a + ' gear=' + l1.els.gear.a + '）');
+    }
+    off = 1700;
+    tap(1, 1);   // 空点重画（标题路由会 paintTitle）
+    const l2 = T();
+    if (l2.on) bad.push('实画 1700ms 后仍在入场（on=true）');
+    if (!(l2.photo === 1 && l2.els.meta.a === 1 && l2.els.main.dy === 0)) {
+      bad.push('实画落定后数值不对（photo=' + l2.photo + ' meta=' + l2.els.meta.a + '）');
+    }
+    // 减弱特效档（H5 html.fx-low 把整页 animation 关掉）：画布同口径直接落定
+    const S = globalThis.window && globalThis.window.__tm && globalThis.window.__tm.Settings;
+    if (!S) bad.push('拿不到 Settings（减弱特效档没法核）');
+    else {
+      const oldFx = S.fx;
+      if (oldFx !== 'low') S.cycleFx();   // fx 是只读 getter：只许走 cycleFx 同一入口
+      if (S.fx !== 'low') bad.push('设置切不到减弱档（fx=' + S.fx + '）');
+      R();
+      const l3 = T();
+      if (l3.on || l3.photo !== 1 || l3.els.meta.a !== 1 || l3.els.sigil.dy !== 0) {
+        bad.push('减弱特效档标题仍在播入场（on=' + l3.on + ' photo=' + l3.photo + ' meta=' + l3.els.meta.a + '）');
+      }
+      if (S.fx !== oldFx) S.cycleFx();    // 还原（后续流程按全效档）
+    }
+  } finally {
+    Date.now = realNow;
+  }
+  return bad;
+}
+
 setTimeout(() => {
   // 烘焙 rect 的换算探针（2026-12-13 18:0x）：390×844 是设计稿那块屏，系数必须恰好 1:1——
   // 不等于 1 说明 applyAll 被重复调用/用了错的基准，那会把所有实拍与热区一起缩偏。
@@ -1857,6 +1936,7 @@ setTimeout(() => {
     : !k ? ['没有 __TM_BAKE_K__ 探针（换算没接上）']
     : (Math.abs(k.kx - 1) > 1e-9 || Math.abs(k.ky - 1) > 1e-9) ? ['390×844 上系数不是 1:1（' + k.kx.toFixed(3) + ',' + k.ky.toFixed(3) + '）'] : [];
   if (kBad.length) { console.error('SMOKE_FAIL ' + kBad.join('；')); process.exit(1); }
+  const titleBad = titleEnterCheck();
   if (!tapBox('title')) { console.error('SMOKE_FAIL 标题屏没有热区（paintTitle 没跑？）'); process.exit(1); }
   setTimeout(() => {
     const towerOk = show('towerOverlay');
@@ -1890,6 +1970,7 @@ setTimeout(() => {
         dialogChoiceCheck((choiceBad) => {
           bsNameCheck((bsBad) => {
           console.log('选塔页:', towerOk ? 'OK' : 'FAIL',
+            '| 标题入场:', titleBad.length ? 'FAIL ' + titleBad.join('；') : 'OK',
             '| 立誓页:', vowOk ? 'OK' : 'FAIL',
             '| 立誓滚动:', vowScrollBad.length ? 'FAIL ' + vowScrollBad.join('；') : 'OK',
             '| 开局:', s ? 'OK floor=' + s.floor : 'FAIL',
@@ -1915,7 +1996,7 @@ setTimeout(() => {
             '| 浮层成就卡:', toastOvBad.length ? 'FAIL ' + toastOvBad.join('；') : 'OK',
             '| 教学横幅:', guideBad.length ? 'FAIL ' + guideBad.join('；') : 'OK',
             '| 同屏挤压:', stackBad.length ? 'FAIL ' + stackBad.join('；') : 'OK');
-          process.exit(towerOk && vowOk && !vowScrollBad.length && s && !shopBad.length && !shareBad.length && !boardBad.length && !readBad.length && !rowsBad.length && !nameBad.length && !pasteBad.length && !echoBad.length && !apBad.length && !hudBad.length && !hudNBad.length && !ovBad.length && !choiceBad.length && !bsBad.length && !pipBad.length && !warnBad.length && !logBad.length && !stuckBad.length && !toastBad.length && !toastOvBad.length && !guideBad.length && !stackBad.length ? 0 : 1);
+          process.exit(towerOk && vowOk && !titleBad.length && !vowScrollBad.length && s && !shopBad.length && !shareBad.length && !boardBad.length && !readBad.length && !rowsBad.length && !nameBad.length && !pasteBad.length && !echoBad.length && !apBad.length && !hudBad.length && !hudNBad.length && !ovBad.length && !choiceBad.length && !bsBad.length && !pipBad.length && !warnBad.length && !logBad.length && !stuckBad.length && !toastBad.length && !toastOvBad.length && !guideBad.length && !stackBad.length ? 0 : 1);
           });
         });
       }, 600);

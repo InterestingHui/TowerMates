@@ -808,6 +808,65 @@ function brokenHintText() {
   return '';
 }
 
+// ---------- 标题屏入场（2026-12-16 23:0x · 加练 美术 焦点C）----------
+// H5 标题屏是整页错峰动画：底图 1.4s 淡入（`.ts-photo img` tsPhotoIn ease-out），徽/标/线/副标/
+// 主按钮/新局行各 0.62s 上浮 13px + 淡入（tsRise cubic-bezier(.2,.7,.2,1)，延迟 0.1/0.18/0.3/
+// 0.38/0.46/0.52s），齿轮 0.8s@0.1、工具行 0.7s@0.74、底部履历 0.8s@0.8 只淡入（tsFade）。
+// 画布端此前一帧硬切出整屏（还是 30 分频重画）——首屏是玩家看到的第一个东西，补同一套错峰。
+// 热区始终按最终落点登记（与 H5 一样：元素在就能点，动画不拦手）。不缩放不 blur；一帧只多几个 alpha。
+const TITLE_PHOTO_MS = 1400;
+const TITLE_IN_MS = 620, TITLE_RISE = 13, TITLE_TOTAL_MS = 1600;
+const TITLE_DELAY = { gear: 100, sigil: 100, logo: 180, rule: 300, desc: 380, main: 460, newRun: 520, utils: 740, meta: 800 };
+const TITLE_FADE_MS = { gear: 800, utils: 700, meta: 800 };
+const _titleIn = { active: false, at: 0 };
+function _titleEnterEnd() { _titleIn.active = false; _titleIn.at = 0; }
+function _titleEnterStart() { if (!_titleIn.at) { _titleIn.at = Date.now(); _titleIn.active = true; } }
+// CSS cubic-bezier(x1,y1,x2,y2) 在 k 处的值（二分求 x(t)=k 再算 y(t)，12 步精度 ~1/4096）
+function _cbz(k, x1, y1, x2, y2) {
+  const kk = Math.max(0, Math.min(1, k));
+  if (kk <= 0) return 0;
+  if (kk >= 1) return 1;
+  let lo = 0, hi = 1;
+  for (let i = 0; i < 12; i++) {
+    const m = (lo + hi) / 2, u = 1 - m;
+    const x = 3 * u * u * m * x1 + 3 * u * m * m * x2 + m * m * m;
+    if (x < kk) lo = m; else hi = m;
+  }
+  const t = (lo + hi) / 2, u = 1 - t;
+  return 3 * u * u * t * y1 + 3 * u * t * t * y2 + t * t * t;
+}
+// 纯函数：给毫秒偏移，返回每个元素的 {a: 透明度, dy: 下移像素} 与 photo 透明度（绘制/探针同读）
+function titlePlan(elapsed) {
+  const t = Math.max(0, Number(elapsed) || 0);
+  const rise = (d) => {
+    const k = Math.max(0, Math.min(1, (t - d) / TITLE_IN_MS));
+    const p = _cbz(k, 0.2, 0.7, 0.2, 1);
+    return { a: p, dy: Math.round((1 - p) * TITLE_RISE * 10) / 10 };
+  };
+  const fade = (d, dur) => ({ a: _cbz(Math.max(0, Math.min(1, (t - d) / dur)), 0, 0, 0.58, 1), dy: 0 });
+  return {
+    done: t >= TITLE_TOTAL_MS,
+    photo: _cbz(Math.max(0, Math.min(1, t / TITLE_PHOTO_MS)), 0, 0, 0.58, 1),
+    els: {
+      gear: fade(TITLE_DELAY.gear, TITLE_FADE_MS.gear),
+      sigil: rise(TITLE_DELAY.sigil),
+      logo: rise(TITLE_DELAY.logo),
+      rule: rise(TITLE_DELAY.rule),
+      desc: rise(TITLE_DELAY.desc),
+      main: rise(TITLE_DELAY.main),
+      newRun: rise(TITLE_DELAY.newRun),
+      utils: fade(TITLE_DELAY.utils, TITLE_FADE_MS.utils),
+      meta: fade(TITLE_DELAY.meta, TITLE_FADE_MS.meta),
+    },
+  };
+}
+function _titleFxLow() {
+  try {
+    const tm = (shim.window && shim.window.__tm) || g.__tm;
+    const st = (tm && tm.Settings) || g.Settings || (shim.window && shim.window.Settings);
+    return !!(st && st.fx === 'low');
+  } catch (e) { return false; }
+}
 function paintTitle() {
   // 浮层开着时绝不许画封面：底图是异步 load 的，onload 常常晚到一步，
   // 会把已经画好的选塔/立誓/商店整屏盖掉（量具里就是这样抓到「封面压在卡上」的）。
@@ -818,13 +877,26 @@ function paintTitle() {
   const ctx = realCtx;
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   _titleHitboxes = [];
+  // H5 `html.fx-low .ts-photo img / .ts-anim … { animation: none !important }`：
+  // 设置里「画面特效·减弱」= 整页直接静态落定，不播错峰（两条入口都停，画布同口径）
+  const fxLow = _titleFxLow();
+  if (!fxLow) _titleEnterStart();
+  const tPlan = titlePlan(fxLow ? TITLE_TOTAL_MS : Date.now() - _titleIn.at);
+  if (tPlan.done) _titleIn.active = false;
+  const TE = tPlan.els;
 
   // ---- 底图：object-fit:cover + object-position:100% 50%（右对齐保住塔） ----
+  // 底垫照 H5 `.overlay.title-screen` 的 #04060a（淡入期间透出它，不是主画布清屏的 #07090f）
+  ctx.fillStyle = '#04060a';
+  ctx.fillRect(0, 0, w, h);
   ensureTitlePhoto();
   if (_titlePhoto && _titlePhoto.width > 0) {
     const iw = _titlePhoto.width, ih = _titlePhoto.height;
     const sc = Math.max(w / iw, h / ih);
+    ctx.save();
+    ctx.globalAlpha = tPlan.photo;
     ctx.drawImage(_titlePhoto, w - iw * sc, (h - ih * sc) / 2, iw * sc, ih * sc);
+    ctx.restore();
   } else {
     // 图还没到（启动首帧）或加载失败：先铺夜色，保证启动页能切走
     const grd = ctx.createLinearGradient(0, 0, 0, h);
@@ -884,10 +956,15 @@ function paintTitle() {
   let y = Math.max(56, Math.min(h - totalH - 44, (h - totalH) / 2 + 6));
 
   // 塔徽
+  ctx.save();
+  ctx.globalAlpha = TE.sigil.a; ctx.translate(0, TE.sigil.dy);
   drawSigil(ctx, cx, y + sigilH / 2, sigilW);
+  ctx.restore();
   y += sigilH + 9;
 
   // 标题：叙体 + 熔金渐变 + 0.13em 字距（实色打底再叠渐变，和 CSS 一个思路）
+  ctx.save();
+  ctx.globalAlpha = TE.logo.a; ctx.translate(0, TE.logo.dy);
   ctx.textAlign = 'center';
   ctx.textBaseline = 'alphabetic';
   ctx.font = '700 ' + logoSize.toFixed(1) + 'px "Songti SC","STSong","Noto Serif SC","Source Han Serif SC",serif';
@@ -907,10 +984,13 @@ function paintTitle() {
   lg.addColorStop(1, '#a8783c');
   ctx.fillStyle = lg;
   drawTracked(ctx, '再生魔塔', cx, baseline, logoSize * 0.13);
+  ctx.restore();
   y += logoH + 15;
 
   // 分隔线 + ✦（.ts-rule）
   const ry = Math.round(y) + 0.5;
+  ctx.save();
+  ctx.globalAlpha = TE.rule.a; ctx.translate(0, TE.rule.dy);
   const rg = ctx.createLinearGradient(cx - ruleW / 2, 0, cx + ruleW / 2, 0);
   rg.addColorStop(0, 'rgba(232,196,106,0)');
   rg.addColorStop(0.5, 'rgba(232,196,106,0.42)');
@@ -925,13 +1005,18 @@ function paintTitle() {
   ctx.font = '9px serif';
   ctx.textAlign = 'center';
   ctx.fillText('✦', cx, ry + 3.5);
+  ctx.restore();
   y += 1 + 11;
 
   // 副标（只留一个钩子）
+  ctx.save();
+  ctx.globalAlpha = TE.desc.a; ctx.translate(0, TE.desc.dy);
   ctx.fillStyle = 'rgba(214,219,230,0.7)';
   ctx.font = '12px sans-serif';
+  ctx.textAlign = 'center';
   ctx.textBaseline = 'top';
   ctx.fillText(TITLE_TAGLINE, cx, y);
+  ctx.restore();
   ctx.textBaseline = 'alphabetic';
   y += descLh;
 
@@ -939,21 +1024,29 @@ function paintTitle() {
   y += mainGap;
   const bx = cx - menuW / 2;
   const primaryId = hasSave ? 'btnContinue' : 'btnNew';
+  ctx.save();
+  ctx.globalAlpha = TE.main.a; ctx.translate(0, TE.main.dy);
   drawTitleBtn(ctx, cx, bx, y, menuW, btnH, hasSave ? '继续游戏' : '开始游戏', hasSave ? 'play' : 'flame');
+  ctx.restore();
   _titleHitboxes.push({ id: primaryId, x: bx, y: y, w: menuW, h: btnH });
   y += btnH + btnGap;
 
   if (showNewRun) {
+    ctx.save();
+    ctx.globalAlpha = TE.newRun.a; ctx.translate(0, TE.newRun.dy);
     ctx.fillStyle = 'rgba(154,165,184,0.8)';
     ctx.font = '11px sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText('开新局 · 放弃当前进度', cx, y + 14);
+    ctx.restore();
     _titleHitboxes.push({ id: 'btnNewRun', x: bx, y: y, w: menuW, h: linkH });
     y += linkH + 4;
   }
 
   // 工具行：塔友榜 · 玩法（.ts-utils）
   const utilY = y + utilH / 2 + 2;
+  ctx.save();
+  ctx.globalAlpha = TE.utils.a;
   ctx.font = '11.5px sans-serif';
   ctx.fillStyle = 'rgba(154,165,184,0.8)';
   ctx.textAlign = 'right';
@@ -963,21 +1056,27 @@ function paintTitle() {
   ctx.fillStyle = 'rgba(154,165,184,0.35)';
   ctx.textAlign = 'center';
   ctx.fillText('·', cx, utilY - 1);
+  ctx.restore();
   _titleHitboxes.push({ id: 'btnBoard2', x: cx - 70, y: y, w: 48, h: utilH });
   _titleHitboxes.push({ id: 'btnHelp', x: cx + 22, y: y, w: 48, h: utilH });
 
   // 版本号：真机上「他跑的到底是哪一版」只能靠这个，别再加一轮猜
   if (WX_VER) {
+    ctx.save();
+    ctx.globalAlpha = TE.meta.a;
     ctx.textAlign = 'right';
     ctx.textBaseline = 'alphabetic';
     ctx.fillStyle = 'rgba(154,165,184,0.45)';
     ctx.font = '10px sans-serif';
     ctx.fillText('wx ' + WX_VER, w - 10, h - 8);
+    ctx.restore();
     ctx.textAlign = 'left';
   }
 
   // ---- 顶栏：只有齿轮（.ts-chrome / .ts-gear） ----
   const gs = 40, gx = w - 14 - gs, gy = 12;
+  ctx.save();
+  ctx.globalAlpha = TE.gear.a;
   ctx.fillStyle = 'rgba(6,9,15,0.5)';
   ctx.beginPath(); ctx.arc(gx + gs / 2, gy + gs / 2, gs / 2, 0, Math.PI * 2); ctx.fill();
   ctx.strokeStyle = 'rgba(255,255,255,0.1)';
@@ -994,12 +1093,15 @@ function paintTitle() {
     ctx.lineTo(gcx + Math.cos(a2) * 8.2, gcy + Math.sin(a2) * 8.2);
     ctx.stroke();
   }
+  ctx.restore();
   _titleHitboxes.push({ id: 'btnTitleCfg', x: gx - 6, y: gy - 6, w: gs + 12, h: gs + 12 });
 
   // ---- 底部：灰字提示（.start-broken）+ 履历（.ts-meta #startEmber） ----
   // 排版照 CSS：灰字在履历**下面**（DOM 里插在 #startEmber 之后），上边一条极淡的分隔线，
   // 字号 10.5 / 行高 1.55 / 色 #b58a68。320 宽最坏是「旧数值版本」那句 60 字 ⇒ 4 行，
   // 底边距 12px，履历整体上提到灰字块之上（原来固定 h-34，有灰字时会被压在底下看不见）。
+  ctx.save();
+  ctx.globalAlpha = TE.meta.a;
   const hintTxt = brokenHintText();
   let emberY = h - 34;
   if (hintTxt) {
@@ -1029,8 +1131,16 @@ function paintTitle() {
     ctx.textAlign = 'center';
     ctx.fillText(ember.length > 30 ? ember.slice(0, 30) : ember, cx, emberY);
   }
+  ctx.restore();
   ctx.textAlign = 'center';
 }
+globalThis.__TM_TITLE__ = () => {
+  const t = _titleIn.at ? Math.max(0, Date.now() - _titleIn.at) : TITLE_TOTAL_MS;
+  const p = titlePlan(t);
+  return { on: _titleIn.active, t, photo: p.photo, els: p.els, done: p.done };
+};
+globalThis.__TM_TITLE_PLAN__ = (ms) => titlePlan(ms);
+globalThis.__TM_TITLE_RESTART__ = () => { _titleEnterEnd(); paintTitle(); };
 
 // ---------- 3.6 屏幕状态渲染器：把 shim DOM 的关键状态画上画布 ----------
 // 选塔页 / 立誓页 / 游戏内 HUD+棋盘。棋盘交由 render.js 的 loop（开局后 covered()=false 才画）。
@@ -1109,6 +1219,7 @@ function paintOverlays() {
   const w = g2.w, h = g2.h;
   const cur = currentOverlay();
   if (!cur || cur === 'startOverlay') { _ovEnterSkip(cur); paintTitle(); return; }
+  _titleEnterEnd();
   _titleHitboxes = [];
   const ctx = realCtx;
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
@@ -5312,6 +5423,7 @@ globalThis.__TM_WALKSTATE__ = () => ({ goal: _walkGoal, walking: !!_walkTimer, l
 function paintGameFrame() {
   const g2 = shim.gameScreen();
   const w = g2.w, h = g2.h;
+  _titleEnterEnd();
   // 清屏走设备像素空间：离屏棋盘是 dpr 放大的，1:1 贴上去最清晰
   realCtx.setTransform(1, 0, 0, 1, 0, 0);
   realCtx.fillStyle = '#07090f';
@@ -5597,8 +5709,9 @@ function startFrameLoop() {
         // 注意**不能**在这里把 _modalBasePainted 置真——否则一进塔就再也不贴棋盘了，
         // 对白背后永远是那张渐变（用户看到的「全黑」有一半是这么来的）。
         if (n % 2 === 0) paintOverlays();
-      } else if (n % 30 === 0) {
-        // 标题/封面：静态图，每 0.5 秒补一帧即可（也保证它是最后落笔的那一层）
+      } else if (n % 30 === 0 || _titleIn.active) {
+        // 标题/封面：静态图，每 0.5 秒补一帧即可（也保证它是最后落笔的那一层）；
+        // 入场动画跑着（≤1.6s）就逐帧画，别让错峰上浮卡成 30 分频的幻灯片
         paintTitle();
       }
     } catch (e) {

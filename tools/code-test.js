@@ -9975,6 +9975,90 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
     'smoke 钉住：超屏上推能滚到底且末项进屏 / 拖过松手不算点（界面与 Engine 状态双判）/ 下拉回顶 / 一屏放得下不滚 / 余额与说明上屏');
 }
 
+// ---------- 画布标题屏入场错峰（2026-12-16 23:0x · 加练 美术 焦点C · 动效与转场）----------
+{
+  const css = stripComments(readSrc('css/style.css'));
+  ok(/\.ts-photo img \{[^}]*animation: tsPhotoIn 1\.4s ease-out both;/.test(css)
+    && /@keyframes tsPhotoIn \{ from \{ opacity: 0; \} to \{ opacity: 1; \} \}/.test(css),
+    'H5 标题底图 1.4s 只淡入（不缩放）；画布底图 alpha 同档的参照');
+  ok(/@keyframes tsRise \{ from \{ opacity: 0; transform: translate3d\(0, 13px, 0\); \} to \{ opacity: 1; transform: none; \} \}/.test(css)
+    && /\.ts-anim \{ animation: tsRise 0\.62s cubic-bezier\(0\.2, 0\.7, 0\.2, 1\) both; \}/.test(css),
+    'H5 各件上浮 13px / 0.62s / cubic-bezier(.2,.7,.2,1)');
+  ok(/\.ts-sigil \{ animation-delay: 0\.1s; \}/.test(css) && /\.ts-logo \{ animation-delay: 0\.18s; \}/.test(css)
+    && /\.ts-rule \{ animation-delay: 0\.3s; \}/.test(css) && /\.ts-panel \.desc \{ animation-delay: 0\.38s; \}/.test(css)
+    && /#btnNew, #btnContinue \{ animation-delay: 0\.46s; \}/.test(css)
+    && /#newRunRow \{ animation: tsRise 0\.62s 0\.52s cubic-bezier\(0\.2, 0\.7, 0\.2, 1\) both; \}/.test(css)
+    && /\.ts-utils \{ animation: tsFade 0\.7s 0\.74s ease-out both; \}/.test(css)
+    && /\.ts-meta \{ animation: tsFade 0\.8s 0\.8s ease-out both; \}/.test(css)
+    && /\.ts-chrome \{[^}]*animation: tsFade 0\.8s 0\.1s ease-out both;/.test(css),
+    'H5 错峰表（徽 0.1 / 标 0.18 / 线 0.3 / 副标 0.38 / 主按钮 0.46 / 新局 0.52 / 工具 0.74 / 履历 0.8 / 齿轮 0.1）是画布常量的来处');
+
+  const e = stripComments(readSrc('wechat/wxgame/src/main-entry.js'));
+  ok(/const TITLE_PHOTO_MS = 1400;/.test(e) && /const TITLE_IN_MS = 620, TITLE_RISE = 13, TITLE_TOTAL_MS = 1600;/.test(e),
+    '画布常量对齐 H5：底图 1400ms / 上浮 620ms·13px / 全程 1600ms');
+  ok(/const TITLE_DELAY = \{ gear: 100, sigil: 100, logo: 180, rule: 300, desc: 380, main: 460, newRun: 520, utils: 740, meta: 800 \};/.test(e)
+    && /const TITLE_FADE_MS = \{ gear: 800, utils: 700, meta: 800 \};/.test(e),
+    '画布延迟表与 H5 逐项一致（齿轮/工具行/履历只淡入，其余上浮）');
+  const p0 = e.indexOf('function titlePlan(');
+  const p1 = p0 >= 0 ? e.indexOf('function paintTitle()', p0) : -1;
+  const plan = p0 >= 0 && p1 > p0 ? e.slice(p0, p1) : '';
+  ok(p0 >= 0 && p1 > p0, '找得到 titlePlan 那一段（找不到＝判据本身失效，别当绿）');
+  ok(/dy: Math\.round\(\(1 - p\) \* TITLE_RISE \* 10\) \/ 10/.test(plan) && /const p = _cbz\(k, 0\.2, 0\.7, 0\.2, 1\);/.test(plan),
+    '上浮位移按 (1-p)*13 现算、ease 用同一 cubic-bezier(.2,.7,.2,1)');
+  ok(/photo: _cbz\(Math\.max\(0, Math\.min\(1, t \/ TITLE_PHOTO_MS\)\), 0, 0, 0\.58, 1\)/.test(plan)
+    && /const fade = \(d, dur\) => \(\{ a: _cbz\(Math\.max\(0, Math\.min\(1, \(t - d\) \/ dur\)\), 0, 0, 0\.58, 1\), dy: 0 \}\)/.test(plan),
+    '底图与只淡入件用 ease-out(0,0,.58,1)，dy=0（位移只给 tsRise 件）');
+  ok(/done: t >= TITLE_TOTAL_MS/.test(plan), '落定判据按全程 1600ms');
+  ok(/function _cbz\(k, x1, y1, x2, y2\)/.test(e) && /if \(kk <= 0\) return 0;/.test(e) && /if \(kk >= 1\) return 1;/.test(e),
+    'cubic-bezier 求解器夹在 [0,1] 端点（k=0/1 精确）');
+  const t0 = e.indexOf('function paintTitle() {');
+  const t1 = t0 >= 0 ? e.indexOf('globalThis.__TM_TITLE__', t0) : -1;
+  const pt = t0 >= 0 && t1 > t0 ? e.slice(t0, t1) : '';
+  ok(t0 >= 0 && t1 > t0, '找得到 paintTitle 整段');
+  ok(/const tPlan = titlePlan\(fxLow \? TITLE_TOTAL_MS : Date\.now\(\) - _titleIn\.at\);/.test(pt) && /if \(tPlan\.done\) _titleIn\.active = false;/.test(pt),
+    '绘制读同一份 titlePlan（不另写一套时序），落定即停逐帧重画');
+  ok(/const TE = tPlan\.els;/.test(pt)
+    && /ctx\.globalAlpha = TE\.sigil\.a; ctx\.translate\(0, TE\.sigil\.dy\);/.test(pt)
+    && /ctx\.globalAlpha = TE\.logo\.a; ctx\.translate\(0, TE\.logo\.dy\);/.test(pt)
+    && /ctx\.globalAlpha = TE\.rule\.a; ctx\.translate\(0, TE\.rule\.dy\);/.test(pt)
+    && /ctx\.globalAlpha = TE\.desc\.a; ctx\.translate\(0, TE\.desc\.dy\);/.test(pt)
+    && /ctx\.globalAlpha = TE\.main\.a; ctx\.translate\(0, TE\.main\.dy\);/.test(pt)
+    && /ctx\.globalAlpha = TE\.newRun\.a; ctx\.translate\(0, TE\.newRun\.dy\);/.test(pt)
+    && /ctx\.globalAlpha = TE\.utils\.a;/.test(pt) && /ctx\.globalAlpha = TE\.gear\.a;/.test(pt) && /ctx\.globalAlpha = TE\.meta\.a;/.test(pt),
+    '八个错峰件各自 save/alpha/translate（齿轮/工具行/履历只 alpha，无位移）');
+  ok(/ctx\.globalAlpha = TE\.desc\.a; ctx\.translate\(0, TE\.desc\.dy\);\n  ctx\.fillStyle = 'rgba\(214,219,230,0\.7\)';\n  ctx\.font = '12px sans-serif';\n  ctx\.textAlign = 'center';/.test(pt),
+    '副标在自己的 save 块里显式设 textAlign=center（外层 restore 不再兜着它；实拍首跑就被画成左对齐溢出右缘）');
+  ok(/ctx\.fillStyle = '#04060a';\n  ctx\.fillRect\(0, 0, w, h\);/.test(pt), '底图淡入期间垫 H5 封面底色 #04060a（不是主画布清屏的 #07090f）');
+  ok(/html\.fx-low \.overlay\.title-screen\.show,[\s\S]{0,220}html\.fx-low \.ts-photo img \{ animation: none !important; \}/.test(css)
+    && /function _titleFxLow\(\)/.test(e) && /!!\(st && st\.fx === 'low'\)/.test(e)
+    && /if \(!fxLow\) _titleEnterStart\(\);/.test(pt) && /const tPlan = titlePlan\(fxLow \? TITLE_TOTAL_MS : Date\.now\(\) - _titleIn\.at\);/.test(pt),
+    'H5 减弱特效档（html.fx-low）整页 animation:none ⇒ 画布同口径直接落定、不起表');
+  ok(/ctx\.globalAlpha = tPlan\.photo;/.test(pt), '底图按 tPlan.photo 淡入（figure 未到前仍是夜色兜底）');
+  ok(/ctx\.globalAlpha = TE\.utils\.a;[\s\S]{0,600}_titleHitboxes\.push\(\{ id: 'btnBoard2'/.test(pt)
+    && /ctx\.restore\(\);\n  _titleHitboxes\.push\(\{ id: primaryId/.test(pt),
+    '热区在 restore 之后按最终落点登记（动画中也能点，不受 alpha/translate 影响）');
+  ok(/globalThis\.__TM_TITLE__ = \(\) => \{/.test(e) && /return \{ on: _titleIn\.active, t, photo: p\.photo, els: p\.els, done: p\.done \};/.test(e)
+    && /globalThis\.__TM_TITLE_PLAN__ = \(ms\) => titlePlan\(ms\);/.test(e)
+    && /globalThis\.__TM_TITLE_RESTART__ = \(\) => \{ _titleEnterEnd\(\); paintTitle\(\); \};/.test(e),
+    '探针 __TM_TITLE__ / __TM_TITLE_PLAN__ / __TM_TITLE_RESTART__ 在册（smoke 读同一份；on 只在落定重画后转 false）');
+  ok(/n % 30 === 0 \|\| _titleIn\.active/.test(e), '渲染循环在入场期间逐帧画标题（别被 30 分频压成幻灯片）');
+  ok(/function paintGameFrame\(\) \{[\s\S]{0,120}_titleEnterEnd\(\);/.test(e), '开局后清标题入场态（回标题重新错峰）');
+  ok(/if \(!cur \|\| cur === 'startOverlay'\) \{ _ovEnterSkip\(cur\); paintTitle\(\); return; \}\n  _titleEnterEnd\(\);/.test(e),
+    '进任何浮层即清标题入场态');
+
+  const shot = stripComments(readSrc('tools/wxgame-shot.js'));
+  ok(/__TM_TITLE__ && window\.__TM_TITLE__\(\)\.on/.test(shot), 'wxgame-shot 标题档等入场落定再拍（不把半透明帧当基线）');
+
+  const sm = stripComments(readSrc('wechat/ci/smoke-game.js'));
+  ok(/function titleEnterCheck\(\)/.test(sm) && /const titleBad = titleEnterCheck\(\);/.test(sm)
+    && /!titleBad\.length/.test(sm) && /__TM_TITLE_PLAN__/.test(sm),
+    'smoke 有标题入场段（390/320 两档都跑）并接进汇总/退出码');
+  ok(/标题入场起点不对/.test(sm) && /标题入场 1600ms 后未落定/.test(sm) && /标题件提前出现/.test(sm)
+    && /底图淡入 1\.4s 不对/.test(sm) && /实画起点 photo 应透明/.test(sm) && /实画 1700ms 后仍在入场/.test(sm)
+    && /动画起点热区不在/.test(sm) && /减弱特效档标题仍在播入场/.test(sm),
+    'smoke 钉住：t=0 全透明 dy=13 / 半程错峰（徽已定、标浮入、后件未现）/ 1600ms 全定 / 实画 0→半程→停表 / 起点热区已在 / 减弱特效档静态落定');
+}
+
 console.log(`挑战码 / 触控 / 桥接 / 视图模型单测：${pass} 项通过${bad ? `，${bad} 项失败` : ''}`);
 process.exit(bad ? 1 : 0);
 

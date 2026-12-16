@@ -184,6 +184,14 @@ const COMMON = { bundle: true, format: 'iife', target: 'es2019', platform: 'brow
         console.log('[shot] diag', stage, diag);
         throw new Error(stage + '：目标屏没画出来（热区/开局状态没出现）');
       }
+      // 标题屏入场是 1.6s 错峰（底图 1.4s 淡入 + 各件上浮）：等落定再拍，别把半透明帧当基线
+      if (stage === 'title' || stage === 'broken' || stage === 'oldworld') {
+        for (let i = 0; i < 30; i++) {
+          const on = await E('!!(window.__TM_TITLE__ && window.__TM_TITLE__().on)').catch(() => false);
+          if (!on) break;
+          await sleep(100);
+        }
+      }
       // --taps=N：到屏后再点多几下（对白要往后翻才有人物立绘）
       const taps = Number(arg('taps', '0')) || 0;
       for (let k = 0; k < taps; k++) { await E('window.__wxTap(195, 720)'); await sleep(320); }
