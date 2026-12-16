@@ -10045,6 +10045,8 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
   ok(/function paintGameFrame\(\) \{[\s\S]{0,120}_titleEnterEnd\(\);/.test(e), '开局后清标题入场态（回标题重新错峰）');
   ok(/if \(!cur \|\| cur === 'startOverlay'\) \{ _ovEnterSkip\(cur\); paintTitle\(\); return; \}\n  _titleEnterEnd\(\);/.test(e),
     '进任何浮层即清标题入场态');
+  ok(/function paintVowSelfPick\(\) \{\n  _titleEnterEnd\(\);/.test(e),
+    '自绘选卡兜底分支也清标题入场态（唯一不经 paintOverlays/paintGameFrame 的绘制入口）');
 
   const shot = stripComments(readSrc('tools/wxgame-shot.js'));
   ok(/__TM_TITLE__ && window\.__TM_TITLE__\(\)\.on/.test(shot), 'wxgame-shot 标题档等入场落定再拍（不把半透明帧当基线）');

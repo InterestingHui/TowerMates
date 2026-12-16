@@ -1334,6 +1334,7 @@ function paintVowFallback(ctx, w, h) {
 // 自绘选卡：绕开 main.js 的 DOM 渲染（真机上那条路会抛）。
 // 只列开局必有的三路，点了就 chooseVow(id)，和玩家点卡片是同一个入口。
 function paintVowSelfPick() {
+  _titleEnterEnd();   // 唯一不经 paintOverlays/paintGameFrame 的绘制入口：兜底选卡也清标题入场态
   const ctx = realCtx;
   const w = shim.gameScreen().w, h = shim.gameScreen().h;
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);

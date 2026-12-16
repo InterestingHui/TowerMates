@@ -792,3 +792,12 @@
 - 闸门：code-test 2368→**2382**；smoke 新增 ㉗ vowScrollCheck（SHIELD 补 onTouchStart/Move + swipe；补 Engine.state() 双判后才抓住 guard 变异）；三刀变异验红；check/engine-test/wechat-check/全量 regress 79 张 EXIT=0（5m05s）/ smoke 两档 26 段。
 - 变体 2 校准 + 打磨（立誓页交互/文案一致）2 发现 2 修 0 留。
 - 下轮：加练 **美术**；变体最久＝3 收敛（18:0x）/ 4 自检（20:0x）；首项 0.5.175 复传（外因）；候选＝320 有码档榜提示句不画（低·上轮）/ check 颜色门九字集 / 320×480 卡关条不画 / 浮层入口探针态 / toast 卡宽高两份 / 320×480 长值 8.5px / 淡出 alpha 无像素证据 / 首遇规则行短命 / 死 CSS 986。
+
+## 12-16 23:0x 自动轮（**全力** · 单轮 ~35 分钟 · **仅小游戏 0.5.176** 已打包/自测 18/18 + 冒烟 27 段全绿，上传两次仍 `-10008 invalid ip: 39.144.46.37` · 未上线 · H5/APK 零改动 · commit `5350b6a6` 已推 ahead 0）
+- 判定：PROGRESS 22:39（~21 分）、js 19:11；tracked 未提交仅 .workbuddy/*（他会话零交集）⇒ 全力；开轮 ahead 0。
+- 主活（加练 美术 焦点C 动效与转场）：**画布标题屏一帧硬切**（H5 整页错峰：底图 1.4s 淡入 + 8 件 0.62s 上浮 13px cubic-bezier(.2,.7,.2,1)，延迟 .1–.8s；fx-low 全停）。改 main-entry：`_cbz` + `titlePlan(elapsed)` 纯函数 + paintTitle 各件 save/alpha/translate + 底垫 #04060a + 热区按最终落点 + `_titleIn` 起表/落定/清态（paintGameFrame、paintOverlays）+ 循环 `n%30===0||active` + `_titleFxLow`（__tm.Settings.fx==='low' 落定）+ 探针 `__TM_TITLE__/PLAN/RESTART`；wxgame-shot 标题档等落定再拍。
+- 实拍抓到自引入 P1：副标 save 块漏 textAlign='center'（restore 不再兜底）→ 390 溢出右缘；补回后两档实拍整句居中。
+- 闸门：code-test 2382→**2407**；smoke 新 `titleEnterCheck`（四拍纯函数 + 实画 Date.now 偏置 + 起点热区 + fx-low 落定）两档 27 段；四刀变异验红 cp 复原；check/engine-test/wechat-check/regress --no-shot EXIT=0。
+- 变体 3 收敛（复核 8 条低待办仍成立，新记 1 低：画布标题无 H5 #titleEmbers 余烬粒子层）+ 打磨 2 发现 2 修 0 留。
+- 下轮：加练 **社交**；变体最久＝4 自检（20:0x）/ 1 诊断（15:0x）/ 2 校准（22:0x）；首项 0.5.176 复传（外因 IP 白名单）；候选＝标题余烬粒子层（低·新）/ 320 有码榜提示句不画（低）/ check 颜色门九字集 / 320×480 卡关条不画 / 浮层入口探针态 / toast 卡宽高两份 / 320×480 长值 8.5px / 淡出 alpha 无像素证据 / 320×480 零行日志 / 首遇规则行短命 / 死 CSS 986。
+- 第 2 段（同 T0，总 ~25 分钟）：加练 社交复盘（320×568 有码榜实测带 87 余 7，缩带跌破 ah>80 好友榜带整块消失 ⇒ 时机未到，只细化待办口径）+ 变体 4 自检六面（阻断 0/中 0/低 1 已修：`paintVowSelfPick` 补 `_titleEnterEnd()`）；code-test 2407→2408、smoke 两档 27 段、wxgame-build 0.5.176 重打（bundle 627KB）；上传未重试（外因 IP 白名单）。
