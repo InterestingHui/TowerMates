@@ -4158,6 +4158,69 @@ ok(mainSrc.indexOf("searchParams.set('rival'") < 0, 'main.js 不许自己拼链�
   }
 }
 
+// 层名承诺字全表（2026-12-16 18:0x 加练·叙事；收 09:2x 待办「只核了秤一条」）
+// 病：09:0x 只钉了「秤」一条（39 层秤房无摊已改钥房），同族还在：「蓝门阵」两层是 24 扇黄门、本作根本没有蓝门砖；
+// 「剑房·再」三层里 26 / 40 层没有剑（全塔只有 9 层剑房真有精钢剑）；45 层卡「药水…最痛快」实测 39 < 回环 48。
+// 判据：层名点名的可拾取物 / 门色 / 空层必须在本层地图兑现（tile 从 maps 现数、物品值从 D.items 现取），
+// 不背新名以外的文案；不要求建筑名（钟牢/王座/粮仓…）。
+{
+  const w = {}; delete require.cache[require.resolve('../js/data.js')]; global.window = w;
+  require('../js/data.js');
+  const D5 = w.GAME_DATA || global.window.GAME_DATA;
+  const tileCount = (f, chars) => f.map.reduce((a, row) => a + [...row].filter((c) => chars.indexOf(c) >= 0).length, 0);
+  const names = D5.floors.map((f) => f.name);
+  const tipsAll = D5.floors.map((f) => f.tip).join('');
+
+  // 蓝门：本作门砖只有 y 黄门 / r 红门，LEGEND 无「蓝门」；19 / 35 层是 24 扇黄门
+  ok(!D5.LEGEND['蓝'] && !/蓝门/.test(names.join('')) && !/蓝门/.test(tipsAll),
+    '层名/层卡不再出现「蓝门」（本作门砖只有 y 黄门 / r 红门，LEGEND 没有蓝门砖）');
+  ok(D5.floors[18].name === '黄门阵' && D5.floors[34].name === '黄门阵'
+    && tileCount(D5.floors[18], 'y') === 24 && tileCount(D5.floors[34], 'y') === 24,
+    `19 / 35 层名「黄门阵」与地图 24 扇黄门（实测 ${D5.floors[18].name} / ${D5.floors[34].name}）`);
+  ok(D5.floors[34].tip.indexOf('黄门阵：') === 0, '35 层卡以本层名「黄门阵：」开头（层名与层卡同称）');
+
+  // 剑房：全塔带「剑房」的层必须有剑砖（s 铁剑 / a 精钢剑 / S 断裂佩剑），且剑房只剩真有剑的那一间
+  const jf = D5.floors.map((f, i) => ({ f, i })).filter((x) => /剑房/.test(x.f.name));
+  ok(jf.length === 1 && jf[0].i === 8 && tileCount(jf[0].f, 'saS') > 0,
+    `带「剑房」的层都有剑砖（现 ${jf.length} 层：${jf.map((x) => (x.i + 1) + '·' + x.f.name).join(' / ')}）`);
+  // 26（钟塔 13 层 Boss 钟齿）/ 40（无名塔 14 层一只铁蜂）原名「剑房·再」但地图零剑砖
+  ok(D5.floors[25].name === '停钟厅' && tileCount(D5.floors[25], 'saS') === 0
+    && /钟齿/.test(D5.floors[25].tip) && tileCount(D5.floors[25], '9') === 1,
+    `26 层无剑砖已按本层实况改名（${D5.floors[25].name}：钟齿 1 只 / 剑砖 0）`);
+  ok(D5.floors[39].name === '一线廊' && tileCount(D5.floors[39], 'saS') === 0
+    && tileCount(D5.floors[39], '`') === 1 && /一只怪/.test(D5.floors[39].tip),
+    `40 层无剑砖已改名（${D5.floors[39].name}：铁蜂 1 只 / 剑砖 0）`);
+
+  // 钥房 / 空堂 / 锁芯：地图兑现
+  const kf = D5.floors.filter((f) => /钥房/.test(f.name));
+  ok(kf.length === 1 && kf.every((f) => tileCount(f, 'kL') > 0), '带「钥房」的层有钥匙砖（k/L）');
+  const kt = D5.floors.filter((f) => /空堂/.test(f.name));
+  ok(kt.length === 2 && kt.every((f) => !f.map.some((row) => [...row].some((c) => D5.monsters[c]))),
+    `带「空堂」的层零怪（${kt.length} 层，实测 0 怪）`);
+  ok(/锁芯/.test(D5.floors[45].name) && tileCount(D5.floors[45], 'K') === 1, '锁芯层有塔心石（K）');
+
+  // 45 暗厅「药水…最痛快」是假最高级：本层回血值 3×3+6×5=39，回环 17/33 层 3×8+6×4=48
+  // 只算药水类（D.items[c].type === 'hp'：红药水 3 / 大血瓶 6 / 圣水 10），剑甲宝石不是「药水」
+  const isPot = (c) => D5.items[c] && D5.items[c].type === 'hp';
+  const potVal = (f) => f.map.reduce((a, row) => a + [...row].reduce((b, c) => b + (isPot(c) ? D5.items[c].value : 0), 0), 0);
+  const vals = D5.floors.map(potVal);
+  const maxPot = Math.max(...vals);
+  const maxAt = vals.map((v, i) => (v === maxPot ? D5.floors[i].name : '')).filter(Boolean);
+  ok(potVal(D5.floors[44]) < maxPot && maxAt.every((n) => n === '回环'),
+    `45 层回血值 ${potVal(D5.floors[44])} < 全塔最大 ${maxPot}（只在 ${maxAt.join('/')}）`);
+  ok(!/药水[^。]*最/.test(D5.floors[44].tip) && /摆得齐整/.test(D5.floors[44].tip),
+    '45 层卡不再说「药水…最」（改说摆得齐整，与「并排三排」同指排布）');
+  // 通用：哪层卡写「药水…最」就须真是全塔最大层（现在一条都不许有，出现即按数据判）
+  const claim = D5.floors.filter((f) => /药水[^。]*最/.test(f.tip));
+  ok(claim.every((f) => potVal(f) === maxPot), `层卡「药水…最」只能出现在回血值最大层（现 ${claim.length} 条）`);
+
+  // check.js 落地同一条闸门（不是只在测试里判）：源码里要有五类承诺字
+  const chk = require('fs').readFileSync(require('path').join(__dirname, 'check.js'), 'utf8');
+  ok(/剑房/.test(chk) && /钥房/.test(chk) && /空堂/.test(chk) && /锁芯/.test(chk) && /DOOR_OF_COLOR/.test(chk)
+    && /没有\$\{col\}门门砖/.test(chk),
+    'check.js 的层名承诺字闸门覆盖 秤/剑房/钥房/空堂/锁芯/门色（五类都落成数据判据）');
+}
+
 // 钟塔 13 层的入场卡（2026-12-14 04:0x）
 // 旧状：整座塔只用 4 条文案——1–3 层同一句 11 字短诗念三遍，4–6 层同一段「打环」、
 // 7–9 层同一段 96 字、10–12 层同一段「层阶之钥」；而且 7–9 那段点名「石俑」，
@@ -4221,7 +4284,7 @@ ok(mainSrc.indexOf("searchParams.set('rival'") < 0, 'main.js 不许自己拼链�
   ok(nMons3(seg3[4]) === 3 && nTile3(seg3[4], 'k') === 2 && /三只怪、两把黄钥匙/.test(T(4)),
     '18 层「三只怪、两把黄钥匙」与地图一致');
 
-  // 19 蓝门阵：二十四扇黄门、只补一把钥匙、红蓝各五枚
+  // 19 黄门阵（原「蓝门阵」）：二十四扇黄门、只补一把钥匙、红蓝各五枚
   ok(nTile3(seg3[5], 'y') === 24 && /二十四扇黄门/.test(T(5)) && nTile3(seg3[5], 'k') === 1 && /只补一把钥匙/.test(T(5)),
     '19 层「二十四扇黄门 / 只补一把钥匙」与地图一致');
   ok(nTile3(seg3[5], 'f') === 5 && nTile3(seg3[5], 'l') === 5 && /各五枚/.test(T(5)), '19 层「红蓝宝石各五枚」与地图一致');

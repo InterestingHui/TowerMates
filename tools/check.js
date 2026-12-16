@@ -773,14 +773,45 @@ Object.keys(D.stallGoods).forEach((k) => {
 Object.keys(D.stallSign || {}).forEach((k) => {
   if (!D.stallGoods[k]) err(`招牌 stallSign.${k} 没有对应的货单`);
 });
-// 层名里的「秤」＝本层有摊（2026-12-16 09:0x 加练·叙事）：无名塔 13 层原叫「秤房·再」，
-// 名字是从钟塔 11 层照搬的；12-11 货单改造后那层没有摊（stallGoods 无 main:13、地图无 `M`），
-// 层卡却仍以「秤房：」开头 ⇒ 玩家按名字找秤白找。只钉一个方向：带「秤」的层必须有摊
-// （反之不要求——「钟牢」「剑房」这类名字不承诺摊）。摊是不是 M 以地图现算，不读货单。
+// 层名承诺字＝本层地图必须兑现的东西（2026-12-16 09:0x 加练·叙事立「秤」，18:0x 把 09:2x 留的整张单子核完）：
+// 名字点名的可拾取物 / 门色 / 空层，本层地图必须拿得到或真有——
+//   · 秤       → 摊（M；货单另由上面 stallGoods 段查）。无名塔 13 层原叫「秤房·再」而本层无摊（已改「钥房·再」）
+//   · 剑房     → 剑砖（s 铁剑 / a 精钢剑 / S 断裂佩剑）。两间剑房 8/25 层都有精钢剑，**40 层原名「剑房·再」却只有一只铁蜂**（已改「一线廊」）
+//   · 钥房     → 钥匙砖（k 黄 / L 红）。无名塔 13 层「钥房·再」8 黄 + 1 红 ✓
+//   · <色>门    → 本作真有这种门砖（LEGEND 只有 y 黄门 / r 红门，**没有蓝门**）且本层至少 1 扇。
+//                 19 / 35 层原名「蓝门阵」而是 24 扇黄门、层卡自己也写「二十四扇黄门」（已改「黄门阵」）
+//   · 空堂     → 零怪（monsters 表里的符号一个不许有）。15 / 43 层 ✓
+//   · 锁芯     → 塔心石（K）。46 层 ✓
+// 不要求（建筑/地点名，不点名可拾取物）：钟牢/钟廊（本作没有可拾取的「钟」，32 层「钟牢」无钟怪合法——同「王座」20/35 层无王）、
+// 粮仓/围房/卫房/卫城/西堡/南镇/岔梯/回廊/回环/冥厅/暗厅/广厅/窄廊/门厅/双厅/王座/王座前/锁前/锈王厅——交给各层「层卡写实」闸门。
+const tileOf = (f, chars) => f.map.reduce((n, row) => n + [...row].filter((c) => chars.indexOf(c) >= 0).length, 0);
+const DOOR_OF_COLOR = { 黄: 'y', 红: 'r' };
 D.floors.forEach((f, fi) => {
-  if (/秤/.test(f.name) && f.map.join('').indexOf('M') < 0) {
-    err(`「${D.towerOf(fi).name} 第 ${D.floorNo(fi)} 层 · ${f.name}」层名里有「秤」，可本层地图上没有摊（M）——玩家会按名字找秤`);
+  const tag = `「${D.towerOf(fi).name} 第 ${D.floorNo(fi)} 层 · ${f.name}」`;
+  if (/秤/.test(f.name) && tileOf(f, 'M') === 0) {
+    err(`${tag}层名里有「秤」，可本层地图上没有摊（M）——玩家会按名字找秤`);
   }
+  if (/剑房/.test(f.name) && tileOf(f, 'saS') === 0) {
+    err(`${tag}层名是剑房，可本层地图上没有剑砖（s 铁剑 / a 精钢剑 / S 断裂佩剑）——玩家会按名字找剑`);
+  }
+  if (/钥房/.test(f.name) && tileOf(f, 'kL') === 0) {
+    err(`${tag}层名是钥房，可本层地图上没有钥匙砖（k 黄 / L 红）`);
+  }
+  if (/空堂/.test(f.name) && f.map.some((row) => [...row].some((c) => D.monsters[c]))) {
+    err(`${tag}层名是空堂，可本层地图上有怪`);
+  }
+  if (/锁芯/.test(f.name) && tileOf(f, 'K') === 0) {
+    err(`${tag}层名是锁芯，可本层地图上没有塔心石（K）`);
+  }
+  const colorDoors = f.name.match(/([黄红蓝绿白黑紫金])门/g) || [];
+  colorDoors.forEach((w) => {
+    const col = w[0];
+    if (!DOOR_OF_COLOR[col]) {
+      err(`${tag}层名写「${w}」，可本作没有${col}门门砖（只有黄门 y / 红门 r）——名字承诺了不存在的门`);
+    } else if (tileOf(f, DOOR_OF_COLOR[col]) === 0) {
+      err(`${tag}层名写「${w}」，可本层地图上没有${col}门（${DOOR_OF_COLOR[col]}）`);
+    }
+  });
 });
 
 console.log(bad === 0 ? '✓ 闸门自检通过' : `✗ 共 ${bad} 个问题`);
