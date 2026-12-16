@@ -1026,14 +1026,70 @@ function currentOverlay() {
   return cur;
 }
 
+// ---------- 浮层进场叠化（2026-12-16 11:0x · 加练 美术 焦点C）----------
+// H5 每个 `.overlay.show` 都带 `animation: fadeIn 0.18s ease-out`（css 738 行）——新屏从旧屏上淡出来；
+// 画布端各浮层此前全是一帧硬切（标题→选塔、点 ⚙、开榜、弹路遇/祭坛/对白，整块突然出现）。
+// 画布没有 CSS 透明度动画：切屏那一帧先把主画布整幅存一张离屏快照（＝上一屏最后的样子），
+// 之后 180ms 内每帧把新屏画完，再把快照按 (1-k)² 叠回去（＝新屏 ease-out 淡入，与 H5 同一档）。
+// 快照失败/上下文拿不到就退回硬切（画出来比看着顺重要）；k≥1 即停叠，之后的重画把最后那点残影冲掉。
+// 注意：`_ovEnter.cur` 只在切屏时改（同一屏重画不重播），浮层收起/回标题由渲染循环与入口分支清掉。
+const OV_ENTER_MS = 180;
+const _ovEnter = { cur: '', at: 0 };
+let _ovSnapCv = null, _ovSnapCtx = null;
+function _ovEnterSkip(cur) {
+  const c = cur || '';
+  if (_ovEnter.cur !== c) { _ovEnter.cur = c; _ovEnter.at = 0; }
+}
+function _ovEnterBegin(cur) {
+  if (_ovEnter.cur === cur) return;
+  _ovEnter.cur = cur;
+  _ovEnter.at = 0;
+  try {
+    if (!_ovSnapCv) _ovSnapCv = wx.createCanvas();
+    const tw = canvas.width, th = canvas.height;
+    if (!(tw > 0) || !(th > 0)) return;
+    if (_ovSnapCv.width !== tw || _ovSnapCv.height !== th) {
+      _ovSnapCv.width = tw; _ovSnapCv.height = th;
+      _ovSnapCtx = null;
+    }
+    if (!_ovSnapCtx) _ovSnapCtx = _ovSnapCv.getContext('2d');
+    if (!_ovSnapCtx) return;
+    _ovSnapCtx.setTransform(1, 0, 0, 1, 0, 0);
+    _ovSnapCtx.globalAlpha = 1;
+    _ovSnapCtx.clearRect(0, 0, tw, th);
+    _ovSnapCtx.drawImage(canvas, 0, 0);
+    _ovEnter.at = Date.now();
+  } catch (e) { _ovEnter.at = 0; }
+}
+function _ovEnterBlend(ctx) {
+  if (!_ovEnter.at || !_ovSnapCv) return;
+  const k = Math.min(1, (Date.now() - _ovEnter.at) / OV_ENTER_MS);
+  if (k >= 1) { _ovEnter.at = 0; return; }
+  try {
+    ctx.save();
+    try {
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.globalAlpha = (1 - k) * (1 - k);
+      ctx.drawImage(_ovSnapCv, 0, 0);
+    } finally { ctx.restore(); }
+  } catch (e) { _ovEnter.at = 0; }
+}
+globalThis.__TM_OVENTER__ = () => {
+  const k = _ovEnter.at ? Math.max(0, Math.min(1, (Date.now() - _ovEnter.at) / OV_ENTER_MS)) : 1;
+  const on = !!_ovEnter.at && k < 1;
+  return { cur: _ovEnter.cur, on, k, old: on ? (1 - k) * (1 - k) : 0 };
+};
+
 function paintOverlays() {
   const g2 = shim.gameScreen();
   const w = g2.w, h = g2.h;
   const cur = currentOverlay();
-  if (!cur || cur === 'startOverlay') { paintTitle(); return; }
+  if (!cur || cur === 'startOverlay') { _ovEnterSkip(cur); paintTitle(); return; }
   _titleHitboxes = [];
   const ctx = realCtx;
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  // 切屏那一帧：先把上一屏（此刻画布上那幅）存快照，再往下画新屏（见上方 _ovEnterBegin 注释）
+  _ovEnterBegin(cur);
 
   const cw = canvas.width / DPR, chh = canvas.height / DPR;   // 以画布为准，免得游戏屏尺寸滞后
   if (cur === 'towerOverlay') {
@@ -1096,6 +1152,8 @@ function paintOverlays() {
   // 五个卡点全在浮层里触发，画在棋盘那一层会被浮层整块盖掉（第一版就是这样，
   // 玩家只看到「点了没反应、两秒后奖却到账」）。
   paintAdMock(ctx, cw, chh);
+  // 进场叠化（2026-12-16 11:0x）：新屏画完再压上一层「旧屏残影」，alpha 按 180ms 衰减到 0
+  _ovEnterBlend(ctx);
 }
 
 // 中文按字折行（canvas 没有 text-wrap）——实现搬到 `src/text-wrap.js`（2026-12-14 15:0x，顶部 require）：
@@ -5146,6 +5204,8 @@ function startFrameLoop() {
       const cur = currentOverlay();
       // 不在回响屏上就把进场计时清掉：同一批候选卡再次打开也要重新错峰入场
       if (cur !== 'echoOverlay') _echoIn.sig = '';
+      // 浮层全收起 / 回标题：清掉进场叠化态，同一屏关掉重开也重新淡入（见 _ovEnterBegin）
+      if (!cur || cur === 'startOverlay') _ovEnterSkip(cur);
       // 自愈：塔门/立誓屏在真机上偶发被主流程摘掉（openVow 之前先移除塔门，若随后抛错
       // 就只剩封面），这里记住最近 6 秒的这两个屏，掉回封面就把它重新挂上，
       // 别让玩家以为「选完塔游戏就退出了」。

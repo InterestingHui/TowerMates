@@ -1455,6 +1455,72 @@ function hudTopCheck() {
   return bad;
 }
 
+// ---------- ㉓ 浮层进场叠化（2026-12-16 11:0x 加练 美术 焦点C）----------
+// H5 每个 `.overlay.show` 都是 `fadeIn 0.18s ease-out`；画布此前一帧硬切。现在切屏第一帧先存旧屏快照，
+// 180ms 内按 (1-k)² 叠回去。这里按真实点按路径量：刚切屏那帧 on 且 old≈1（不是硬切）、半程 0<old<0.5、
+// +600ms 落定（on=false old=0，别一直压着旧屏）、同一屏空点重画不重播、换一屏（cfg→dev）重新从旧屏淡入。
+function ovEnterCheck() {
+  const bad = [];
+  const d = doc();
+  const P = globalThis.__TM_OVENTER__;
+  const HT = globalThis.__TM_HUDTOP__;
+  if (!P || !HT) return ['缺 __TM_OVENTER__ / __TM_HUDTOP__ 探针'];
+  const hits = HT();
+  const cfgHit = hits.filter((h) => h.id === 'btnCfg')[0];
+  const devHit = hits.filter((h) => h.id === 'btnDev')[0];
+  if (!cfgHit || !devHit) return ['顶栏 ⚙ / 试 热区不在（前一段应已核过）'];
+  const cx = (h) => h.x + h.w / 2, cy = (h) => h.y + h.h / 2;
+  const hide = (id) => { const e = d.getElementById(id); if (e && e.classList) e.classList.remove('show'); };
+  hide('cfgOverlay'); hide('devOverlay');
+  const realNow = Date.now;
+  let off = 0;
+  Date.now = () => realNow() + off;
+  try {
+    // ① 开设置那一帧：从旧屏整幅开始（旧帧权重 1），不是硬切
+    tap(cx(cfgHit), cy(cfgHit));
+    if (!show('cfgOverlay')) return ['点 ⚙ 打不开设置（前置段失败）'];
+    tap(1, 1);   // 空点 ⇒ 重画浮层并登记本帧热区
+    const p0 = P();
+    if (!p0 || p0.cur !== 'cfgOverlay') bad.push('进场探针没记到 cfgOverlay（' + (p0 && p0.cur) + '）');
+    if (!(p0 && p0.on && p0.old > 0.99)) bad.push('浮层切屏第一帧就是硬切（on=' + (p0 && p0.on) + ' old=' + (p0 && p0.old) + '，应旧屏整幅）');
+    // ② 半程（90ms）：旧屏正在淡出（0 < old < 0.5）
+    off = 90;
+    tap(1, 1);
+    const p1 = P();
+    if (!(p1 && p1.on && p1.old > 0.05 && p1.old < 0.5)) bad.push('进场半程旧屏权重不对（on=' + (p1 && p1.on) + ' old=' + (p1 && p1.old) + '，应 0<old<0.5）');
+    // ③ +600ms：落定，不再叠旧屏
+    off = 600;
+    tap(1, 1);
+    const p2 = P();
+    if (!p2 || p2.on || p2.old !== 0) bad.push('进场 600ms 后还在叠旧屏（on=' + (p2 && p2.on) + ' old=' + (p2 && p2.old) + '）');
+    // ④ 同一屏停着空点重画：不许重播进场
+    tap(1, 1);
+    const p3 = P();
+    if (!p3 || p3.on) bad.push('同一屏重画又触发进场（on=' + (p3 && p3.on) + '）');
+    // ⑤ 关掉设置、开跳层屏：换一屏要重新从旧屏淡入
+    const closeH = (globalThis.__TM_HITBOXES__().ov || []).filter((h) => h.id === 'cfgClose')[0];
+    if (closeH) tap(cx(closeH), cy(closeH));
+    if (show('cfgOverlay')) bad.push('设置屏点关闭关不掉');
+    off = 1000;
+    tap(cx(devHit), cy(devHit));
+    if (!show('devOverlay')) bad.push('点 试 打不开跳层屏');
+    else {
+      tap(1, 1);
+      const p4 = P();
+      if (!p4 || p4.cur !== 'devOverlay') bad.push('换屏后进场探针没跟到 devOverlay（' + (p4 && p4.cur) + '）');
+      if (!(p4 && p4.on && p4.old > 0.99)) bad.push('换屏后没有重新淡入（on=' + (p4 && p4.on) + ' old=' + (p4 && p4.old) + '）');
+      off = 5000;
+      tap(1, 1);
+      const p5 = P();
+      if (!p5 || p5.on || p5.old !== 0) bad.push('跳层屏 4 秒后还在叠旧屏（on=' + (p5 && p5.on) + ' old=' + (p5 && p5.old) + '）');
+    }
+  } finally {
+    Date.now = realNow;
+    hide('cfgOverlay'); hide('devOverlay');
+  }
+  return bad;
+}
+
 setTimeout(() => {
   // 烘焙 rect 的换算探针（2026-12-13 18:0x）：390×844 是设计稿那块屏，系数必须恰好 1:1——
   // 不等于 1 说明 applyAll 被重复调用/用了错的基准，那会把所有实拍与热区一起缩偏。
@@ -1489,6 +1555,7 @@ setTimeout(() => {
         const echoBad = echoCheck();
         const apBad = autoPrepCheck();
         const hudBad = hudTopCheck();
+        const ovBad = ovEnterCheck();
         dialogChoiceCheck((choiceBad) => {
           bsNameCheck((bsBad) => {
           console.log('选塔页:', towerOk ? 'OK' : 'FAIL',
@@ -1503,6 +1570,7 @@ setTimeout(() => {
             '| 回响屏:', echoBad.length ? 'FAIL ' + echoBad.join('；') : 'OK',
             '| 战备罗盘:', apBad.length ? 'FAIL ' + apBad.join('；') : 'OK',
             '| 顶栏图标:', hudBad.length ? 'FAIL ' + hudBad.join('；') : 'OK',
+            '| 浮层进场:', ovBad.length ? 'FAIL ' + ovBad.join('；') : 'OK',
             '| 对白选项:', choiceBad.length ? 'FAIL ' + choiceBad.join('；') : 'OK',
             '| 首遇规则:', bsBad.length ? 'FAIL ' + bsBad.join('；') : 'OK',
             '| 徽记:', pipBad.length ? 'FAIL ' + pipBad.join('；') : 'OK',
@@ -1512,7 +1580,7 @@ setTimeout(() => {
             '| 成就卡:', toastBad.length ? 'FAIL ' + toastBad.join('；') : 'OK',
             '| 教学横幅:', guideBad.length ? 'FAIL ' + guideBad.join('；') : 'OK',
             '| 同屏挤压:', stackBad.length ? 'FAIL ' + stackBad.join('；') : 'OK');
-          process.exit(towerOk && vowOk && s && !shopBad.length && !shareBad.length && !boardBad.length && !readBad.length && !rowsBad.length && !nameBad.length && !echoBad.length && !apBad.length && !hudBad.length && !choiceBad.length && !bsBad.length && !pipBad.length && !warnBad.length && !logBad.length && !stuckBad.length && !toastBad.length && !guideBad.length && !stackBad.length ? 0 : 1);
+          process.exit(towerOk && vowOk && s && !shopBad.length && !shareBad.length && !boardBad.length && !readBad.length && !rowsBad.length && !nameBad.length && !echoBad.length && !apBad.length && !hudBad.length && !ovBad.length && !choiceBad.length && !bsBad.length && !pipBad.length && !warnBad.length && !logBad.length && !stuckBad.length && !toastBad.length && !guideBad.length && !stackBad.length ? 0 : 1);
           });
         });
       }, 600);

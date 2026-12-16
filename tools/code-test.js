@@ -9536,6 +9536,48 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
     'smoke 钉住「设置行在屏内 / 不重叠 / 不盖关闭 / 关闭中心不被别的热区挡住」');
 }
 
+// ---------- 画布浮层进场叠化（2026-12-16 11:0x 加练 美术 焦点C · 动效与转场）----------
+// H5 每个 `.overlay.show` 都是 `animation: fadeIn 0.18s ease-out`（css 738 行），画布此前各浮层一帧硬切。
+// 画布没有 CSS 透明度动画：切屏第一帧把主画布整幅存离屏快照（旧屏），180ms 内每帧把新屏画完再把快照
+// 按 (1-k)² 叠回去（ease-out 淡入同档）。这里钉：时长/方向/快照早于新屏/叠化在整屏末尾/失败退回硬切/
+// 同一屏不重播/收起即清态/探针与 smoke 段在册。
+{
+  const css = stripComments(readSrc('css/style.css'));
+  ok(/\.overlay\.show \{ display: flex; animation: fadeIn 0\.18s ease-out; \}/.test(css),
+    'H5 浮层进场是 0.18s ease-out fadeIn（画布对齐的参照）');
+  const e = stripComments(readSrc('wechat/wxgame/src/main-entry.js'));
+  ok(/const OV_ENTER_MS = 180;/.test(e), '画布叠化时长 OV_ENTER_MS = 180ms（与 H5 0.18s 同档）');
+  const po0 = e.indexOf('function paintOverlays()');
+  const po1 = po0 >= 0 ? e.indexOf('function paintVowFallback', po0) : -1;
+  const po = po0 >= 0 && po1 > po0 ? e.slice(po0, po1) : '';
+  ok(po0 >= 0 && po1 > po0, '找得到 paintOverlays 那一段（找不到＝判据本身失效，别当绿）');
+  const iEarly = po.indexOf("if (!cur || cur === 'startOverlay') { _ovEnterSkip(cur); paintTitle(); return; }");
+  const iBeg = po.indexOf('_ovEnterBegin(cur);');
+  const iTower = po.indexOf("if (cur === 'towerOverlay')");
+  const iAd = po.indexOf('paintAdMock(ctx, cw, chh);');
+  const iBlend = po.indexOf('_ovEnterBlend(ctx);');
+  ok(iEarly >= 0 && iEarly < iBeg, '回标题/首屏分支清掉进场态（不然再次进同一屏不淡入）');
+  ok(iBeg > 0 && iTower > iBeg, '切屏快照在画新屏之前（_ovEnterBegin 先于任何浮层分支）');
+  ok(iAd > 0 && iBlend > iAd, '旧屏叠化在整屏画完之后（含广告演示层之上）');
+  ok(/_ovSnapCtx\.drawImage\(canvas, 0, 0\);/.test(e), '快照来源是主画布整幅（不是另画一份旧屏）');
+  ok(/if \(!_ovSnapCv\) _ovSnapCv = wx\.createCanvas\(\);/.test(e), '快照画布是离屏 wx.createCanvas（懒建、复用）');
+  ok(/ctx\.globalAlpha = \(1 - k\) \* \(1 - k\);/.test(e), '旧屏权重 (1-k)²（新屏 ease-out 淡入方向，与 H5 fadeIn 同向）');
+  ok(/catch \(e\) \{ _ovEnter\.at = 0; \}/.test(e) && /if \(!_ovSnapCtx\) return;/.test(e),
+    '快照/叠化失败或上下文拿不到退回硬切（不能因为过渡把浮层画不出来）');
+  ok(/finally \{ ctx\.restore\(\); \}/.test(e), '叠化用 save/restore 收尾（不把单位矩阵/globalAlpha 留给下一帧）');
+  ok(/if \(!_ovEnter\.at \|\| !_ovSnapCv\) return;/.test(e) && /if \(k >= 1\) \{ _ovEnter\.at = 0; return; \}/.test(e),
+    '落定（k>=1）即停叠，不长期压旧屏');
+  ok(/if \(_ovEnter\.cur === cur\) return;/.test(e), '同一屏重画不重播进场（只在切屏时起表）');
+  ok(/if \(!cur \|\| cur === 'startOverlay'\) _ovEnterSkip\(cur\);/.test(e),
+    '渲染循环里浮层收起/回标题即清进场态（关掉重开同一屏也重新淡入）');
+  ok(/globalThis\.__TM_OVENTER__ = /.test(e), '探针 __TM_OVENTER__ 在册（smoke 读同一份）');
+  const sm = stripComments(readSrc('wechat/ci/smoke-game.js'));
+  ok(/function ovEnterCheck\(\)/.test(sm) && /const ovBad = ovEnterCheck\(\);/.test(sm) && /!ovBad\.length/.test(sm) && /__TM_OVENTER__/.test(sm),
+    'smoke 有浮层进场段（390/320 两档都跑）并已接进汇总/退出码');
+  ok(/浮层切屏第一帧就是硬切/.test(sm) && /进场 600ms 后还在叠旧屏/.test(sm) && /同一屏重画又触发进场/.test(sm),
+    'smoke 钉住：首帧 old≈1（非硬切）/ 半程 0<old<0.5 / 600ms 落定 / 同屏不重播 / 换屏重淡入');
+}
+
 console.log(`挑战码 / 触控 / 桥接 / 视图模型单测：${pass} 项通过${bad ? `，${bad} 项失败` : ''}`);
 process.exit(bad ? 1 : 0);
 
