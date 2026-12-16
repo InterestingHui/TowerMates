@@ -249,8 +249,9 @@ function routeOverlayTap(x, y) {
           const doc0 = (shim && shim.document) || document;
           const twEl = (doc0 && doc0.getElementById) ? doc0.getElementById('towerOverlay') : _ov('towerOverlay');
           _lastTowerId = hb.id;
-      if (hb.st !== 'locked' && tm0 && tm0.openVow) {
+          if (hb.st !== 'locked' && tm0 && tm0.openVow) {
             if (twEl && twEl.classList) { try { twEl.classList.remove('show'); } catch (e) {} }
+            _vowScrollY = 0; _vowDrag = null;   // 每次进立誓页都从头看
             tm0.openVow(hb.id);
             // 复核：openVow 之后再摘一次（有的路径会把它重新挂上）
             if (twEl && twEl.classList && twEl.classList.contains && twEl.classList.contains('show')) {
@@ -418,6 +419,19 @@ wx.onTouchMove((ev) => {
   const t = (ev.touches && ev.touches[0]) || (ev.changedTouches && ev.changedTouches[0]);
   if (!t) return;
   const x = t.clientX ?? t.x, y = t.clientY ?? t.y;
+  // 立誓页纵向拖动（2026-12-16 22:0x）：内容比一屏高才接手势；上推（y 变小）向下滚，口径同烘焙屏
+  try {
+    if (currentOverlay() === 'vowOverlay' && _vowContentH > shim.gameScreen().h + 8) {
+      if (!_vowDrag) _vowDrag = { y, moved: false };
+      const dy = _vowDrag.y - y;
+      if (Math.abs(dy) > 2) {
+        _vowDrag.y = y; _vowDrag.moved = true;
+        _vowScrollY = Math.max(0, Math.min(_vowContentH - shim.gameScreen().h + 24, _vowScrollY + dy));
+        paintOverlays();
+      }
+      return;
+    }
+  } catch (e) {}
   // 烘焙屏纵向拖动：图鉴/结算的内容比一屏高
   try {
     const cur = currentOverlay();
@@ -439,6 +453,9 @@ wx.onTouchMove((ev) => {
 });
 wx.onTouchEnd((ev) => {
   _scrollDrag = null;
+  // 立誓页拖过的手势不算点（否则松手那一下会被当成点了某张誓约卡、直接开局）
+  const vowDragMoved = !!(_vowDrag && _vowDrag.moved);
+  _vowDrag = null;
   const t = (ev.changedTouches && ev.changedTouches[0]) || (ev.touches && ev.touches[0]);
   if (!t) return;
   const x = t.clientX ?? t.x, y = t.clientY ?? t.y;
@@ -519,6 +536,7 @@ wx.onTouchEnd((ev) => {
   // 这里不重写句子，只把它们的 `title` 抄出来画两行（`pipTap` 里那一句）。
   if (!anyOverlayShown() && pipTap(x, y)) { try { paintGameFrame(); } catch (e) {} return; }
   // 浮层屏（标题/选塔/立誓/其余 16 屏）优先
+  if (vowDragMoved) return;
   if (routeOverlayTap(x, y)) return;
   if (feedBoard('pointerup', x, y) && feedBoard('click', x, y)) return;
   shim.dispatchPointer('mouseup', x, y);
@@ -767,6 +785,12 @@ function drawTitleBtn(ctx, cx, bx, by, bw, bh, label, icon) {
 
 function styleOf(id) { const el = _ov(id); return (el && el.style && el.style.display) || ''; }
 function textOf(id) { const el = _ov(id); return (el && el.textContent) || ''; }
+// 静态文案（index.html 里的死字：main.js 只改 hidden、不写 textContent）在 shim 里 textContent 恒空，
+// 要从同一份生成的 screens.js 取（它就是从 index.html 抽的）。仅自绘屏需要（泛型屏已走 it.t 兜底）。
+function screenEntryText(overlayId, id) {
+  for (const it of (SCREENS[overlayId] || [])) if (it.id === id && it.t) return it.t;
+  return '';
+}
 
 // 首页那几条「读不出来」的灰字（`.start-broken`）：H5 里是 main.js 动态插在 #startEmber
 // 后面的 <p>，靠 CSS 排版；小游戏 CSS 全不生效 ⇒ 这里不读它，玩家就永远看不到
@@ -1528,13 +1552,28 @@ function paintTowerScreen(ctx, w, h) {
 function paintVowScreen(ctx, w, h) {
   const cardW = Math.min(430, w - 36);
   const x0 = (w - cardW) / 2;
-  let y = Math.max(52, h * 0.075);
+  // 滚动量：上限按上一帧量的内容高（首帧 _vowContentH=0 ⇒ 不滚）；一屏放得下时恒为 0（390×844 行为不变）
+  const maxSy = Math.max(0, _vowContentH - h + 24);
+  if (_vowScrollY > maxSy) _vowScrollY = maxSy;
+  if (_vowScrollY < 0) _vowScrollY = 0;
+  const sy = _vowScrollY;
+  let y = Math.max(52, h * 0.075) - sy;
 
   ctx.textAlign = 'center';
   ctx.textBaseline = 'alphabetic';
   ctx.fillStyle = 'rgba(232,196,106,0.9)';
   ctx.font = '12px sans-serif';
   drawTracked(ctx, (textOf('vowKicker') || '入 塔 立 誓').trim(), w / 2, y, 9);
+  // 余额（照 H5 `.vow-head` 右侧 #vowEmber）：画布此前没读过它 ⇒ 微信玩家只看得到 🔒 6 ✦ 的价，
+  // 看不到自己手里有多少 ✦，读不出「攒够」还差多少。字仍取同一份 DOM。
+  const emberTxt = String(textOf('vowEmber') || '').trim();
+  if (emberTxt) {
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#e8c46a';
+    ctx.font = '11.5px sans-serif';
+    ctx.fillText(emberTxt, x0 + cardW - 2, y);
+    ctx.textAlign = 'center';
+  }
   y += 24;
 
   // 这座塔（vowTower 里是 emoji + 塔名 + 副标）
@@ -1562,6 +1601,19 @@ function paintVowScreen(ctx, w, h) {
   const dLines = wrapText(ctx, '门楣上刻着：立过的誓，塔才认得你。', cardW, 2);
   for (const ln of dLines) { ctx.fillText(ln, w / 2, y + 4); y += 20; }
   y += 10;
+
+  // 「✦ 是什么」（照 H5 #vowEmberNote）：「✦ 是塔的记忆：走完一局才留下，越难越远留得越多」——
+  // H5 只要还有锁着的助力就显示、全解锁自动收掉（main.js 写 hidden）；画布此前同样没读。
+  const noteEl = _ov('vowEmberNote');
+  const noteTxt = noteEl && noteEl.hidden !== true
+    ? (String(textOf('vowEmberNote') || '').trim() || screenEntryText('vowOverlay', 'vowEmberNote'))
+    : '';
+  if (noteTxt) {
+    ctx.fillStyle = '#8b93a5';
+    ctx.font = '11px sans-serif';
+    for (const ln of wrapText(ctx, noteTxt, cardW - 8, 2)) { ctx.fillText(ln, w / 2, y + 2); y += 17; }
+    y += 6;
+  }
 
   // 誓约卡：两组模板不一样——路径卡用 vp-*，助力卡用 vc-*（照着 renderVowPanel 的实际模板抠）
   const list = _ov('vowCards');
@@ -1676,6 +1728,8 @@ function paintVowScreen(ctx, w, h) {
   ctx.fillStyle = 'rgba(154,165,184,0.8)';
   ctx.fillText('换一座塔 ›', w / 2, cy + 20);
   _vowHitboxes.push({ y: cy + 4, h: 26, x: w / 2 - 60, w: 120, name: '换一座塔', elem: _ov('vowBack') });
+  // 内容真实高（屏内 cy 已减 sy，加回来）——滚动上限据此算；一屏放得下时 h 更大 ⇒ maxSy=0
+  _vowContentH = cy + 30 + sy;
   ctx.textBaseline = 'alphabetic';
 }
 
@@ -4113,6 +4167,12 @@ function routeGenericOverlay(x, y, cur) {
 
 let _towerHitboxes = [];
 let _vowHitboxes = [];
+// 立誓页纵向滚动（2026-12-16 22:0x 加练 游戏性 焦点B）：H5 `.vow-stage` 有 `max-height:92dvh; overflow-y:auto`，
+// 320×568 上从「不立誓」到「换一座塔」排到 734px ⇒ 画布版没有滚动，后两张助力誓约（贪婪/无名）与
+// 「换一座塔」整块落在屏外：玩家在这一屏既选不到那两条、也换不了塔。手势照烘焙屏同一口径（上推＝向下滚）。
+// `_vowContentH` 由 paintVowScreen 每帧现量（末卡底加回滚动量），`__TM_VOW_SCROLL__` 给冒烟读数。
+let _vowScrollY = 0, _vowContentH = 0, _vowDrag = null;
+globalThis.__TM_VOW_SCROLL__ = () => ({ sy: _vowScrollY, contentH: _vowContentH, h: shim.gameScreen().h, drag: !!_vowDrag });
 function _roundRect(c, x, y, w2, h2, r) {
   c.beginPath();
   c.moveTo(x + r, y);

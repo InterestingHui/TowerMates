@@ -9911,6 +9911,70 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
     'smoke 钉住：默认提示句画上画布且不压码区 + 收码后判定句必须真画出来（行里名字不能冒充）');
 }
 
+// ── 画布立誓页滚动 + 余额/说明（2026-12-16 22:0x 加练 游戏性 焦点B）──
+// H5 `.vow-stage` 有 92dvh 上限 + 内滚；画布版立誓页此前没有滚动 ⇒ 320×568 上内容 ~757px，
+// 后两张助力（贪婪 40✦/无名 48✦）与「换一座塔」整块在屏外（热区 y=630/708 超过 h=568）：
+// 既选不到那两条、也换不了塔。余额 #vowEmber 与说明 #vowEmberNote 同样没读（只看得到卡的价，
+// 看不到手里还有几枚；「✦ 是塔的记忆」整句缺席）。钉：H5 的滚动口径 / 画布滚动上下界与拖动 /
+// 拖过松手不算点 / 静态字从 screens.js 取 / 余额与说明上屏 / 探针在册 / smoke 两档真滚。
+{
+  const css = stripComments(readSrc('css/style.css'));
+  ok(/\.vow-stage, \.altar-panel, \.gate-panel, \.echo-panel \{[^}]*max-height:\s*92dvh;[^}]*overflow-y:\s*auto/.test(css),
+    'H5 立誓页内容区可滚（max-height:92dvh; overflow-y:auto）——画布不滚＝两端行为分叉');
+
+  const e = stripComments(readSrc('wechat/wxgame/src/main-entry.js'));
+  const v0 = e.indexOf('function paintVowScreen(');
+  const v1 = v0 >= 0 ? e.indexOf('let _ovHitboxes = [];', v0) : -1;
+  const vow = v0 >= 0 && v1 > v0 ? e.slice(v0, v1) : '';
+  ok(v0 >= 0 && v1 > v0, '找得到 paintVowScreen 那一段（找不到＝判据自身失效）');
+  ok(/const maxSy = Math\.max\(0, _vowContentH - h \+ 24\);/.test(vow)
+    && /if \(_vowScrollY > maxSy\) _vowScrollY = maxSy;/.test(vow)
+    && /const sy = _vowScrollY;/.test(vow)
+    && /let y = Math\.max\(52, h \* 0\.075\) - sy;/.test(vow)
+    && /_vowContentH = cy \+ 30 \+ sy;/.test(vow),
+    '滚动有上下界且随内容高现算（上限 contentH-h+24、内容高=末项底+30+当前滚动量、首项按 sy 偏移）');
+  ok(/const emberTxt = String\(textOf\('vowEmber'\) \|\| ''\)\.trim\(\);/.test(vow)
+    && /ctx\.fillText\(emberTxt, x0 \+ cardW - 2, y\);/.test(vow)
+    && /ctx\.fillStyle = '#e8c46a';/.test(vow),
+    '余额 ✦ 读 H5 #vowEmber（不另写一份数）并以金色画在右上');
+  ok(/const noteEl = _ov\('vowEmberNote'\);/.test(vow)
+    && /noteEl && noteEl\.hidden !== true/.test(vow)
+    && /screenEntryText\('vowOverlay', 'vowEmberNote'\)/.test(vow),
+    '说明句受 #vowEmberNote.hidden 管（全解锁自动收掉）；静态字从 screens.js 取（shim DOM 无静态字）');
+  ok(/function screenEntryText\(overlayId, id\) \{[\s\S]{0,180}SCREENS\[overlayId\]/.test(e),
+    'screenEntryText 从生成的 screens.js 取静态字（同一份 index.html 抽取）');
+  ok(/globalThis\.__TM_VOW_SCROLL__ = \(\) => \(\{ sy: _vowScrollY, contentH: _vowContentH, h: shim\.gameScreen\(\)\.h, drag: !!_vowDrag \}\)/.test(e),
+    '探针 __TM_VOW_SCROLL__ 在册（smoke 读同一份）');
+
+  const m0 = e.indexOf('wx.onTouchMove(');
+  const m1 = e.indexOf('wx.onTouchEnd(', m0);
+  const tm = m0 >= 0 && m1 > m0 ? e.slice(m0, m1) : '';
+  ok(m0 >= 0 && m1 > m0, '找得到 wx.onTouchMove 那一段');
+  ok(/currentOverlay\(\) === 'vowOverlay' && _vowContentH > shim\.gameScreen\(\)\.h \+ 8/.test(tm)
+    && /_vowScrollY = Math\.max\(0, Math\.min\(_vowContentH - shim\.gameScreen\(\)\.h \+ 24, _vowScrollY \+ dy\)\);/.test(tm),
+    '立誓页纵向拖动只在内容超屏时接（放得下不拦手势），范围夹在 [0, contentH-h+24]');
+  ok(/_vowDrag = \{ y, moved: false \}/.test(tm) && /Math\.abs\(dy\) > 2/.test(tm)
+    && /_vowDrag\.moved = true;/.test(tm) && /paintOverlays\(\);/.test(tm),
+    '拖动位移 >2px 才记 moved 并重画（触控抖动仍算点）');
+  const te0 = e.indexOf('wx.onTouchEnd(');
+  const te = te0 >= 0 ? e.slice(te0, te0 + 5200) : '';
+  const gI = te.indexOf('if (vowDragMoved) return;');
+  const rI = te.indexOf('if (routeOverlayTap(x, y)) return;');
+  ok(/const vowDragMoved = !!\(_vowDrag && _vowDrag\.moved\);/.test(te) && /_vowDrag = null;/.test(te)
+    && gI >= 0 && rI > gI,
+    '拖过的手势松手不算点：vowDragMoved 在 routeOverlayTap 之前拦掉（不误点卡片开局）');
+  ok(/_vowScrollY = 0; _vowDrag = null;/.test(e), '每次进立誓页滚动归零（从塔卡点进来不会停在上一轮回滚位置）');
+
+  const sm = stripComments(readSrc('wechat/ci/smoke-game.js'));
+  ok(/function vowScrollCheck\(\)/.test(sm) && /const vowScrollBad = vowScrollCheck\(\);/.test(sm)
+    && /!vowScrollBad\.length/.test(sm) && /__TM_VOW_SCROLL__/.test(sm),
+    'smoke 有立誓页滚动段（390/320 两档都跑）并接进汇总/退出码');
+  ok(/上推没滚起来/.test(sm) && /滚到底「换一座塔」仍在屏外/.test(sm) && /拖完松手被当成点/.test(sm)
+    && /拖完松手把局开起来了/.test(sm) && /下拖拉不回顶部/.test(sm) && /说明句没画上屏/.test(sm)
+    && /余额 ✦ 数量没画上屏/.test(sm) && /一屏放得下却滚了/.test(sm),
+    'smoke 钉住：超屏上推能滚到底且末项进屏 / 拖过松手不算点（界面与 Engine 状态双判）/ 下拉回顶 / 一屏放得下不滚 / 余额与说明上屏');
+}
+
 console.log(`挑战码 / 触控 / 桥接 / 视图模型单测：${pass} 项通过${bad ? `，${bad} 项失败` : ''}`);
 process.exit(bad ? 1 : 0);
 

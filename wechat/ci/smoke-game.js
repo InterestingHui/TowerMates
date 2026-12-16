@@ -97,7 +97,9 @@ const chain = new Proxy(function () {}, {
   apply: () => chain,
 });
 
-const touchEndHandlers = [];
+const touchStartHandlers = [], touchEndHandlers = [], touchMoveHandlers = [];
+SHIELD.onTouchStart = (h) => touchStartHandlers.push(h);
+SHIELD.onTouchMove = (h) => touchMoveHandlers.push(h);
 SHIELD.onTouchEnd = (h) => touchEndHandlers.push(h);
 globalThis.wx = SHIELD;
 globalThis.GameGlobal = globalThis;
@@ -113,6 +115,15 @@ try {
 
 // 必须走 onTouchEnd 处理器（直接调 dispatchPointer 会绕过浮层热区路由）
 const tap = (x, y) => touchEndHandlers.forEach((h) => h({ changedTouches: [{ clientX: x, clientY: y }] }));
+// 纵向拖动（2026-12-16 22:0x）：start → 多次 move → end，走 onTouchStart/Move/End 真机同一条路
+const touchStart = (x, y) => touchStartHandlers.forEach((h) => h({ touches: [{ clientX: x, clientY: y }] }));
+const touchMove = (x, y) => touchMoveHandlers.forEach((h) => h({ touches: [{ clientX: x, clientY: y }], changedTouches: [{ clientX: x, clientY: y }] }));
+const swipe = (x, y0, y1) => {
+  touchStart(x, y0);
+  const step = y1 < y0 ? -20 : 20;
+  for (let y = y0 + step; step < 0 ? y >= y1 : y <= y1; y += step) touchMove(x, y);
+  tap(x, y1);
+};
 const doc = () => globalThis.document;
 
 const show = (id) => doc().getElementById(id).classList.contains('show');
@@ -1789,6 +1800,54 @@ function hudNameCheck() {
   return bad;
 }
 
+// ---------- ㉗ 立誓页滚动 + 余额/说明（2026-12-16 22:0x 加练 游戏性 焦点B）----------
+// H5 `.vow-stage` 有 `max-height:92dvh; overflow-y:auto`；画布版此前不接纵向拖动 ⇒ 320×568 内容 ~757px，
+// 后两张助力（贪婪 40✦ / 无名 48✦）与「换一座塔」整块在屏外，选不到也换不了；余额 ✦ N 与说明句也没读。
+// 判据：一屏放得下（390）不滚且末项在屏内；超屏（320）上推能滚到底、末项进屏、拖过松手不算点、
+// 下拉能回顶；余额/说明句真上屏。
+function vowScrollCheck() {
+  const bad = [];
+  const S0 = globalThis.__TM_VOW_SCROLL__ ? globalThis.__TM_VOW_SCROLL__() : null;
+  if (!S0) return ['缺 __TM_VOW_SCROLL__ 探针'];
+  if (!show('vowOverlay')) return ['进立誓页时 vowOverlay 没 show'];
+  const E = globalThis.window && globalThis.window.Engine;
+  const started = () => !!(E && E.state && E.state());
+  if (started()) bad.push('还没点誓约卡，局就已经开了（判据起点失效）');
+  const getHb = () => (globalThis.__TM_HITBOXES__ ? globalThis.__TM_HITBOXES__().vow : []) || [];
+  const last0 = getHb().find((b) => b.name === '换一座塔');
+  if (!last0) return ['立誓页缺「换一座塔」热区'];
+  const drawn = SHIELD.__texts.map((s) => String(s));
+  if (!drawn.some((s) => /^✦\s*\d+$/.test(s.trim()))) bad.push('余额 ✦ 数量没画上屏（#vowEmber 没读）');
+  if (drawn.join('').indexOf('是塔的记忆') < 0) bad.push('「✦ 是塔的记忆」说明句没画上屏（#vowEmberNote 没读）');
+
+  if (S0.contentH <= SH + 8) {
+    if (S0.sy !== 0) bad.push('一屏放得下却滚了（sy=' + S0.sy + '）');
+    if (last0.y + last0.h > SH + 0.5) bad.push('一屏放得下但「换一座塔」在屏外（' + (last0.y + last0.h).toFixed(0) + '>' + SH + '）');
+  } else {
+    if (S0.sy !== 0) bad.push('刚进立誓页 sy 不是 0（' + S0.sy + '）');
+    if (last0.y + last0.h <= SH) bad.push('内容超屏但「换一座塔」本来就在屏内（判据失效：' + S0.contentH + ' vs ' + SH + '）');
+    const tx = Math.round(SW / 2);
+    swipe(tx, Math.min(SH - 40, 520), 260);
+    const S1 = globalThis.__TM_VOW_SCROLL__();
+    if (!(S1.sy > 0)) bad.push('上推没滚起来（sy=' + S1.sy + '）');
+    if (S1.sy > Math.max(0, S1.contentH - SH + 24) + 0.5) bad.push('滚过头（sy=' + S1.sy + ' > max ' + (S1.contentH - SH + 24) + '）');
+    if (!show('vowOverlay')) bad.push('拖完松手被当成点（立誓页没了）');
+    if (started()) bad.push('拖完松手把局开起来了（松手被当成点中卡片）');
+    const all = getHb();
+    const last1 = all.find((b) => b.name === '换一座塔');
+    if (!last1 || last1.y + last1.h > SH + 0.5) bad.push('滚到底「换一座塔」仍在屏外（' + (last1 ? (last1.y + last1.h).toFixed(0) : '?') + '>' + SH + '）');
+    const vows = all.filter((b) => b.vowId).sort((a, b) => b.y - a.y);
+    if (!vows.length || vows[0].y < 0 || vows[0].y + vows[0].h > SH + 0.5) {
+      bad.push('滚到底最后一张助力卡不在屏内（' + (vows[0] ? vows[0].y.toFixed(0) : '?') + '）');
+    }
+    // 拉回顶部，让流程照旧点第一张卡
+    swipe(tx, 260, Math.min(SH - 40, 520));
+    const S2 = globalThis.__TM_VOW_SCROLL__();
+    if (S2.sy !== 0) bad.push('下拖拉不回顶部（sy=' + S2.sy + '）');
+  }
+  return bad;
+}
+
 setTimeout(() => {
   // 烘焙 rect 的换算探针（2026-12-13 18:0x）：390×844 是设计稿那块屏，系数必须恰好 1:1——
   // 不等于 1 说明 applyAll 被重复调用/用了错的基准，那会把所有实拍与热区一起缩偏。
@@ -1804,6 +1863,7 @@ setTimeout(() => {
     tapBox('tower', 0); // 选塔页第一张塔卡
     setTimeout(() => {
       const vowOk = show('vowOverlay');
+      const vowScrollBad = vowScrollCheck();
       tapBox('vow', 0);   // 立誓页第一条誓约
       setTimeout(() => {
         const s = globalThis.window.Engine && globalThis.window.Engine.state && globalThis.window.Engine.state();
@@ -1831,6 +1891,7 @@ setTimeout(() => {
           bsNameCheck((bsBad) => {
           console.log('选塔页:', towerOk ? 'OK' : 'FAIL',
             '| 立誓页:', vowOk ? 'OK' : 'FAIL',
+            '| 立誓滚动:', vowScrollBad.length ? 'FAIL ' + vowScrollBad.join('；') : 'OK',
             '| 开局:', s ? 'OK floor=' + s.floor : 'FAIL',
             '| 货架:', shopBad.length ? 'FAIL ' + shopBad.join('；') : 'OK',
             '| 转发:', shareBad.length ? 'FAIL ' + shareBad.join('；') : 'OK',
@@ -1854,7 +1915,7 @@ setTimeout(() => {
             '| 浮层成就卡:', toastOvBad.length ? 'FAIL ' + toastOvBad.join('；') : 'OK',
             '| 教学横幅:', guideBad.length ? 'FAIL ' + guideBad.join('；') : 'OK',
             '| 同屏挤压:', stackBad.length ? 'FAIL ' + stackBad.join('；') : 'OK');
-          process.exit(towerOk && vowOk && s && !shopBad.length && !shareBad.length && !boardBad.length && !readBad.length && !rowsBad.length && !nameBad.length && !pasteBad.length && !echoBad.length && !apBad.length && !hudBad.length && !hudNBad.length && !ovBad.length && !choiceBad.length && !bsBad.length && !pipBad.length && !warnBad.length && !logBad.length && !stuckBad.length && !toastBad.length && !toastOvBad.length && !guideBad.length && !stackBad.length ? 0 : 1);
+          process.exit(towerOk && vowOk && !vowScrollBad.length && s && !shopBad.length && !shareBad.length && !boardBad.length && !readBad.length && !rowsBad.length && !nameBad.length && !pasteBad.length && !echoBad.length && !apBad.length && !hudBad.length && !hudNBad.length && !ovBad.length && !choiceBad.length && !bsBad.length && !pipBad.length && !warnBad.length && !logBad.length && !stuckBad.length && !toastBad.length && !toastOvBad.length && !guideBad.length && !stackBad.length ? 0 : 1);
           });
         });
       }, 600);
