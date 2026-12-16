@@ -4834,9 +4834,13 @@ function paintStuckBar(ctx, w) {
   let room = (br0 && br0.h > 0) ? Math.max(0, br0.top - y - 2) : (lh * 2 + 10);
   let maxLines = room >= lh * 2 + 10 ? 2 : (room >= lh + 10 ? 1 : 0);
   // 上沿一行都放不下（超矮屏）：退到棋盘下沿那块留白；日志在 paintLogLines 里按 place 让位
+  // 2026-12-16 19:0x（加练 游戏性 焦点A · 320×568 实拍）：原来下沿按「棋盘下沿 +5 起、到面板底 −3 止」，
+  // 只剩 34px < 两行 40px ⇒ 只排得下 1 行，「防御再加 N 就能扛住」整句被「…」切掉——而这就是玩家
+  // 打不过时唯一能看到的数。底栏（认输/借力）从 g2.h-FOOT_H 起才占，面板底到它还有 4px 空着：
+  // 改成贴棋盘下沿 +1、最多落到底栏上沿之前（bb.y+bb.h-1），两行 40px 正好排下（不压棋盘也不进底栏）。
   if (!maxLines && br0 && br0.h > 0) {
-    const botTop = br0.top + br0.h + 5;
-    const botRoom = (bb.y + bb.h - 3) - botTop;
+    const botTop = br0.top + br0.h + 1;
+    const botRoom = Math.min(bb.y + bb.h - 1, shim.gameScreen().h - FOOT_H - 2) - botTop;
     if (botRoom >= lh + 10) { y = botTop; room = botRoom; place = 'bottom'; maxLines = botRoom >= lh * 2 + 10 ? 2 : 1; }
   }
   if (!maxLines) { ctx.restore(); return; }

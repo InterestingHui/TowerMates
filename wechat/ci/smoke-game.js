@@ -1002,6 +1002,20 @@ function stuckCheck() {
   if (bar.addEventListener) bar.addEventListener('click', () => { hits++; });
   if (r && r.on) tap(r.x + Math.min(40, r.w / 2), r.y + r.h / 2);
   if (!hits) bad.push('点卡关条没有反应（热区没送到 #stuckBar）');
+  // 2026-12-16 19:0x（加练 游戏性 焦点A）：真实那句（血够时带「防御再加 N 就能扛住」+ 格挡尾句）——
+  // 320×568 只排得下 1 行时被「…」切掉的正是「防御再加 4」（玩家唯一能照做的那步）；
+  // 现在先排下沿两行 ⇒ 全句读得到、不出现截断省略号。
+  txt.textContent = '';
+  txt.appendChild(d.createTextNode('掌柜 · 防御再加 4 就能扛住 · 这一战预计掉 148 血，你只有 96 · 学会格挡省三成血'));
+  bar.hidden = false;
+  globalThis.__TM_PAINT__();
+  r = globalThis.__TM_STUCKBAR__();
+  if (!r || !r.on) bad.push('真实长句的卡关条没画出来（打不过时玩家读不到差多少）');
+  else {
+    const joined = r.lines.join('');
+    if (joined.indexOf('防御再加 4 就能扛住') < 0) bad.push('卡关条把「防御再加 4 就能扛住」截掉了（' + r.lines.join('/') + '）');
+    if (joined.indexOf('…') >= 0) bad.push('卡关条两行还把句子截断（' + r.lines.join('/') + '）');
+  }
   // 收起后必须跟着消失（打赢了还挂着「差 4 点防御」是假读数）
   bar.hidden = true;
   txt.textContent = '';

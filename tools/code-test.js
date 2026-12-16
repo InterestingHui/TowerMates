@@ -8930,6 +8930,19 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
   const sm = readSrc('wechat/ci/smoke-game.js');
   ok(/function stuckCheck/.test(sm) && /__TM_STUCKBAR__/.test(sm),
     '冒烟里有卡关条这一段（空态不画 / 有内容读到那句 / 点一下要有反应 / 收起后消失）');
+  // 2026-12-16 19:0x（加练 游戏性 焦点A · 320×568 实拍）：「防御再加 N 就能扛住」原来排在掉血/现有血之后，
+  // 画布窄屏只排得下 1 行时先被「…」切掉的就是它；尾句「学了格挡能省下三成血」也长 2 字装不进两行。
+  // 三钉：①行动数先说 ②尾句压短到两行内收住 ③下沿两行按「棋盘下沿 +1 起、到底栏上沿前」排。
+  const mj0 = readSrc('js/main.js');
+  const hpLine = (mj0.split(/\r?\n/).find((l) => l.indexOf('这一战预计掉 **${vars.dmg}** 血') >= 0) || '');
+  ok(hpLine.indexOf('防御再加') >= 0 && hpLine.indexOf('防御再加') < hpLine.indexOf('这一战预计掉'),
+    '卡关条（血量型）先念「防御再加 N 就能扛住」再念掉血/现有血（窄屏截断时留下的是能做的那一步）');
+  ok(hpLine.indexOf('学会**格挡**省三成血') >= 0 && hpLine.indexOf('能省下三成血') < 0,
+    '卡关条尾句是「学会**格挡**省三成血」（320×568 两行收得住；旧句长 2 字会把「三成血」截成「…」）');
+  ok(/const botTop = br0\.top \+ br0\.h \+ 1;/.test(seg) && /bb\.y \+ bb\.h - 1/.test(seg) && /- FOOT_H - 2/.test(seg),
+    '卡关条退下沿时贴棋盘下沿 +1 起、最多落到底栏上沿之前（bb 底与 FOOT_H 之间那几像素是空的，够两行 40px）');
+  ok(/\$\{defNeed \? `防御再加 \*\*\$\{defGap\}\*\* 就能扛住 · ` : ''\}这一战预计掉/.test(hpLine),
+    '无防差（defNeed 空）时不塞这个前缀：与旧句逐字相同（不能对不需要防御的层凭空说「防御再加」）');
 }
 
 // ---------- 同屏挤压：单块全绿，同屏全没（2026-12-14 02:0x）----------

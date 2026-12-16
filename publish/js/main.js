@@ -2194,7 +2194,11 @@
         : `${speaker} · 这一战现在撑不住（你只有 **${vars.hp}** 血）`)
       : defBreak
         ? `${speaker} · 卡在${m.name}这儿？攻击还差 **${gap}** 点（要 ≥ **${need}**）`
-        : `${speaker} · 这一战预计掉 **${vars.dmg}** 血，你只有 **${vars.hp}**${defNeed ? ` · 防御再加 **${defGap}** 就能扛住` : ''}${blockTip ? ' · 学了**格挡**能省下三成血' : ''}`);
+        // 2026-12-16 19:0x（加练 游戏性 焦点A · 320×568 实拍）：「防御再加 N 就能扛住」原来排在
+        // 掉血/现有血之后，画布窄屏折不下时先被「…」切掉的正是它（玩家最需要的那一步）。
+        // 改成**能做的那一步先说**，威胁与现状随后；无防差时与旧句逐字相同。
+        // 尾句同时压短两字（「学了…能省下」→「学会…省」）：320×568 两行正好从「省下…」变成整句收住。
+        : `${speaker} · ${defNeed ? `防御再加 **${defGap}** 就能扛住 · ` : ''}这一战预计掉 **${vars.dmg}** 血，你只有 **${vars.hp}**${blockTip ? ' · 学会**格挡**省三成血' : ''}`);
     el.stuckBar.hidden = false;
     // key 仍然是 stuckDef/stuckHp（商店面板按它判「买几次攻能过」），换说话人只动 lineKey
     stuckInfo = { key, lineKey, vars, floor: s.floor, monster: m.name, blockTip };
