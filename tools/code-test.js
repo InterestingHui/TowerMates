@@ -706,6 +706,30 @@ ok(tie.rows[2].time === '1分40秒', '用时 100 秒渲染成 1分40秒');
     '成就坏档：首页必须补一行灰字说清（不能只写进 console）');
 }
 
+// 2026-12-17 01:0x 加练·叙事 + 变体6 节奏审计：文案与代码行为对账（成就称谓 / 誓约口径 / 名册错字 / 事件文本）
+// ①成就里的四把锁称谓各写各的（「守钟人钟妖」「刻名者碑魔」），名册里是「时辰之锁 / 无名之锁」，
+//   全库又没有「守钟人」「刻名者」这两个叫法——玩家在成就墙看到的是第三套称呼。
+// ②「三誓皆立」的判据只认慈悲/贪婪/铁壁三条，文案却写「三条誓约」——现有七条誓，不点名就是误导。
+// ③名册「守炉的」role 混进一个 em dash（「第—位工匠」），cap 里分明是「第一位工匠」。
+// ④路遇「钟的心脏」箱子上的字条是「余弦十年」——「余弦」没有着落（数学词），是录入残字。
+{
+  const achSrc3 = require('fs').readFileSync(require('path').join(__dirname, '..', 'js', 'achievements.js'), 'utf8');
+  const vwSrc3 = require('fs').readFileSync(require('path').join(__dirname, '..', 'js', 'view.js'), 'utf8');
+  const vwNoC3 = vwSrc3.split(String.fromCharCode(47) + String.fromCharCode(47)).map((x, i) => (i === 0 ? x : x.replace(/^[^\n]*/, ''))).join('');
+  ok(achSrc3.indexOf('守钟人') < 0 && achSrc3.indexOf('刻名者') < 0, '成就称谓不用第三套叫法（守钟人/刻名者）');
+  ok(achSrc3.indexOf('击败时辰之锁的钟妖') >= 0 && /role: '时辰之锁'/.test(vwNoC3), '钟妖成就称谓与名册同一把锁（时辰之锁）');
+  ok(achSrc3.indexOf('击败无名之锁的碑魔') >= 0 && /role: '无名之锁'/.test(vwNoC3), '碑魔成就称谓与名册同一把锁（无名之锁）');
+  const vowAll = (achSrc3.match(/id: 'vow_all'[^}]*}/) || [''])[0];
+  ok(/慈悲/.test(vowAll) && /贪婪/.test(vowAll) && /铁壁/.test(vowAll), '三誓成就的文案点名是哪三条誓（不写含糊的「三条誓约」）');
+  ok(/f.vow === 'mercy'/.test(achSrc3) && /f.vow === 'greed'/.test(achSrc3) && /f.vow === 'guard'/.test(achSrc3)
+    && /isUnlocked\('vow_mercy'\) && isUnlocked\('vow_greed'\) && isUnlocked\('vow_guard'\)/.test(achSrc3),
+    '三誓成就的判据仍是慈悲/贪婪/铁壁三条（文案与判据同三条）');
+  ok(/role: '第一位工匠'/.test(vwNoC3) && /守炉的 · 第一位工匠/.test(vwSrc3), '名册守炉的 role 写「第一位工匠」（不是 em dash）');
+  ok(vwNoC3.indexOf('第—位') < 0, '名册里不再有 em dash 冒充的「第—位」');
+  const dSrc3 = require('fs').readFileSync(require('path').join(__dirname, '..', 'js', 'data.js'), 'utf8');
+  ok(dSrc3.indexOf('余弦十年') < 0 && /逾十年，勿动/.test(dSrc3), '路遇「钟的心脏」字条不再写「余弦十年」');
+}
+
 // 首页「进度读不出来」这句 P0 提示（2026-12-03 量具）：`vp-check` 的三键同坏一档走折叠支——
 // 只留「进度」那句 +「（另有成就、设置记录也读不出来）」，所以**原句**从上线起没被任何闸门量过
 // （`storage-check` S12–S15 只覆盖 noStore，`brokenSaveHint` 只有一条存在性断言）。

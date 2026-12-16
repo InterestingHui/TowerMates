@@ -801,3 +801,19 @@
 - 变体 3 收敛（复核 8 条低待办仍成立，新记 1 低：画布标题无 H5 #titleEmbers 余烬粒子层）+ 打磨 2 发现 2 修 0 留。
 - 下轮：加练 **社交**；变体最久＝4 自检（20:0x）/ 1 诊断（15:0x）/ 2 校准（22:0x）；首项 0.5.176 复传（外因 IP 白名单）；候选＝标题余烬粒子层（低·新）/ 320 有码榜提示句不画（低）/ check 颜色门九字集 / 320×480 卡关条不画 / 浮层入口探针态 / toast 卡宽高两份 / 320×480 长值 8.5px / 淡出 alpha 无像素证据 / 320×480 零行日志 / 首遇规则行短命 / 死 CSS 986。
 - 第 2 段（同 T0，总 ~25 分钟）：加练 社交复盘（320×568 有码榜实测带 87 余 7，缩带跌破 ah>80 好友榜带整块消失 ⇒ 时机未到，只细化待办口径）+ 变体 4 自检六面（阻断 0/中 0/低 1 已修：`paintVowSelfPick` 补 `_titleEnterEnd()`）；code-test 2407→2408、smoke 两档 27 段、wxgame-build 0.5.176 重打（bundle 627KB）；上传未重试（外因 IP 白名单）。
+
+
+## 12-17 00:0x 自动轮（**全力** · 单轮 ~20 分钟 · **仅小游戏 0.5.177** 已打包/自测 18/18 + 冒烟 27 段全绿，上传两次仍 `-10008 invalid ip: 39.144.46.37` · 未上线 · H5/APK 零改动 · commit `a7ac6d3d` 已推 ahead 0）
+- 判定：PROGRESS 23:22、js 19:11；tracked 未提交仅 .workbuddy/*（他会话零交集）⇒ 全力；开轮 ahead 0。
+- 主活（加练 社交）：**画布局内顶栏缺 🏆 塔友榜入口**（hudStrip 底图按首局状态拍死，H5 `#btnBoard` 第 2 局起才由 refreshStartBadges 露出）→ main-entry `hudMetaOn()`（读 `shim.window.__tm.Meta.memory.runs`，Meta 只在 __tm 上）+ `hudBoardRect()` 单源几何（32×24、gap 4、随 kx）+ paintHud 现画 🏆 + hudTopHits 热区右缘收到「试」左缘（外扩 3 与 gap 4 原叠 2px）；wxgame-bake hudStrip hide 加 btnBoard。smoke hudTopCheck 补两态（首局无热区 / 第 2 局起可开榜可关）。
+- 闸门：code-test 2408→**2416**；smoke 390/320 27 段；check/engine-test/wechat-check/regress --no-shot EXIT=0；变异 1 刀验红 cp 复原；实拍 390×844 / 320×568（`.workbuddy/wxgame-game.png` / `@320.png`）。
+- 变体 1 诊断（距 12-16 15:0x 最久）：入口链全通、空态与读法齐；宏观两条（今日一塔不进榜 / 余烬倒挂）仍待拍板；无新结构项。
+- 打磨（可点区可辨）：发现 2 / 修 1 / 留 1（新低待办：画布顶栏三颗无按压反馈）。
+- 坑：`g.Meta`/`window.Meta` 拿不到（Meta 是 main.js IIFE 局部 const）；bundle.js 未变（只装 js/*.js，main-entry 直传）；version note 只留本版。
+- 下轮：加练 **叙事**；变体最久＝2 校准（12-16 22:0x）/ 3 收敛（23:0x）；首项＝0.5.177 复传（外因 IP 白名单）。
+
+## 2026-12-17 01:1x（本轮：执行 1 轮 · 全力 · ~15 分钟）
+- 加练·叙事：成就称谓统一名册锁名（时辰之锁的钟妖 / 无名之锁的碑魔）、三誓皆立 desc 点名慈悲/贪婪/铁壁、名册「第—位工匠」→「第一位工匠」、路遇「余弦十年」→「逾十年，勿动」；code-test 2416→2424。
+- 变体 6 节奏审计（只读）：摊 21 / 路遇 10 / Boss 7，最长空窗 3 层（32–34），无新缺陷。
+- 发布：H5 sync-publish（build 2196865908）+ APK 1.1.43（21968659，apk-sync-check ✓）+ 小游戏 0.5.178（自测/冒烟绿，上传 -10008 未上线）。
+- 回归：check / engine-test / lore-audit / regress --no-shot / smoke 两档全绿。

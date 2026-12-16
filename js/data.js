@@ -2172,7 +2172,7 @@ window.GAME_DATA = (function () {
     },
     {
       id: 'clockwork', tier: 'c', name: '钟的心脏', emoji: '⚙️',
-      text: '一整箱旧机件堆在墙角，每件都停在同一刻。箱子上写着：余弦十年，勿动。',
+      text: '一整箱旧机件堆在墙角，每件都停在同一刻。箱子上写着：逾十年，勿动。',
       options: [
         { label: '拨快一格', tip: '攻击 +1，防御 +1，生命 −10%', effect: { atk: 1, def: 1, hpPct: -0.1 }, msg: '机件咬合的声音从脚底传上来。塔比刚才年轻了一点。' },
         { label: '依着字条放下', tip: '回复 25% 生命', effect: { healPct: 0.25 }, msg: '你松开手。箱盖合上时，有一只自己转了半圈。' },
