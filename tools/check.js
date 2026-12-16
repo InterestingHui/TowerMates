@@ -773,6 +773,15 @@ Object.keys(D.stallGoods).forEach((k) => {
 Object.keys(D.stallSign || {}).forEach((k) => {
   if (!D.stallGoods[k]) err(`招牌 stallSign.${k} 没有对应的货单`);
 });
+// 层名里的「秤」＝本层有摊（2026-12-16 09:0x 加练·叙事）：无名塔 13 层原叫「秤房·再」，
+// 名字是从钟塔 11 层照搬的；12-11 货单改造后那层没有摊（stallGoods 无 main:13、地图无 `M`），
+// 层卡却仍以「秤房：」开头 ⇒ 玩家按名字找秤白找。只钉一个方向：带「秤」的层必须有摊
+// （反之不要求——「钟牢」「剑房」这类名字不承诺摊）。摊是不是 M 以地图现算，不读货单。
+D.floors.forEach((f, fi) => {
+  if (/秤/.test(f.name) && f.map.join('').indexOf('M') < 0) {
+    err(`「${D.towerOf(fi).name} 第 ${D.floorNo(fi)} 层 · ${f.name}」层名里有「秤」，可本层地图上没有摊（M）——玩家会按名字找秤`);
+  }
+});
 
 console.log(bad === 0 ? '✓ 闸门自检通过' : `✗ 共 ${bad} 个问题`);
 process.exit(bad === 0 ? 0 : 1);
