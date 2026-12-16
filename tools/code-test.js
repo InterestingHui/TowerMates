@@ -2847,6 +2847,35 @@ ok(/eventModel\(\{ event: e, shorts: e\.options\.map\(\(o\) => Engine\.eventShor
   }));
   ok(lies.length === 0, `路遇每个选项都写明码（effect 的每个数都在 tip 里；不符：${lies.join(',') || '无'}）`);
 }
+// 2026-12-16 14:0x 加练·游戏性 焦点D：明码「写全」还不等于「说准」——
+// 「独臂老兵·讨教格挡」的 effect 是 `{block:true, def:1}`（applyEffect 无条件 +1 防、grantBlock 幂等），
+// 旧 tip 却写「若已会，防御 +1」：首次学也白得 1 防（报价只写了一半收益），而回执「你学会了格挡」
+// 在已会时也不成立。判据两条：①任何路遇 tip 不许用「若已…」条件句（引擎 effect 没有条件分支，
+// 条件句只会让报价与到账对不上）②授予格挡的选项：回执不许断言「学会了」（grantBlock 可能 no-op），
+// tip 必须无条件写出同一选项里的无条件数值收益。
+{
+  const cond = [];
+  GD.events.forEach((e) => e.options.forEach((o, i) => {
+    if (/若已|如果已|若你已/.test(o.tip || '')) cond.push(`${e.id}[${i}]`);
+  }));
+  ok(cond.length === 0, `路遇明码不写「若已会」这类条件句（引擎 effect 无条件执行；命中：${cond.join(',') || '无'}）`);
+  const blk = [];
+  GD.events.forEach((e) => e.options.forEach((o, i) => {
+    const ef = o.effect || {};
+    if (!ef.block) return;
+    if (/学会了/.test(o.msg || '')) blk.push(`${e.id}[${i}] 回执说「学会了」（已会时 grantBlock 是 no-op）`);
+    const KW2 = { atk: '攻击', def: '防御', gold: '金币', ember: '余烬' };
+    Object.keys(ef).forEach((k) => {
+      if (k === 'block' || KW2[k] === undefined) return;
+      if (!(o.tip.indexOf(KW2[k]) >= 0 && o.tip.indexOf(String(Math.abs(ef[k]))) >= 0)) blk.push(`${e.id}[${i}] ${k} 没写进 tip`);
+    });
+  }));
+  ok(blk.length === 0, `授予格挡的路遇选项：回执不假称「学会了」、同选项数值收益无条件写进 tip（命中：${blk.join(',') || '无'}）`);
+  const vOpt = GD.events.find((e) => e.id === 'veteran');
+  const vBlk = vOpt && vOpt.options.filter((o) => o.effect && o.effect.block)[0];
+  ok(!!vBlk && /防御 \+1/.test(vBlk.tip) && !/若已会/.test(vBlk.tip),
+    '「独臂老兵·讨教格挡」明码两态都真：学会格挡；防御 +1（首次也加，不再写「若已会」）');
+}
 
 // 2026-12-16 10:0x 加练·游戏性 焦点C（决策质量）：**不许有「纯亏死选项」**。
 // 判据：某选项算完净账「有代价、没有任何所得」（所得＝攻/防/金币/余烬/经验/钥匙/格挡/回血/生命净增），

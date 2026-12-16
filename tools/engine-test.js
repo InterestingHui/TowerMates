@@ -748,6 +748,20 @@ ok(E.eventCost(D.events.find((e) => e.id === 'well').options[1]) === E.eventShor
   ok(tipLine.indexOf('−' + pct + '%') >= 0, `商店「半部盾谱」副标题写的也是 −${pct}%`);
 }
 
+// 2026-12-16 14:0x 加练·游戏性 焦点D：「讨教格挡」明码两项在两态都到账
+// （effect `{block:true, def:1}`：首次学会也 +1 防；已会再选 grantBlock 幂等、def 照给）。
+{
+  E.newGame(null, { tower: 'main' });
+  let st = E.state();
+  const def0 = st.def;
+  ok(!st.flags.hasBlock, '新局初始还没有格挡');
+  E.resolveEvent('veteran', 1);
+  ok(st.flags.hasBlock === true && st.def === def0 + 1, '首次「讨教格挡」：学会格挡 + 防御 +1（两项都到账）');
+  const def1 = st.def;
+  E.resolveEvent('veteran', 1);
+  ok(st.def === def1 + 1, '已会格挡再「讨教格挡」：防御 +1 照给（明码不写条件句）');
+}
+
 E.newGame(null, { tower: 'main' }); s = E.state();
 s.floor = 4; s.x = 1; s.y = 1;
 let d0 = s.def;
