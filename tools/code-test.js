@@ -467,6 +467,10 @@ ok(crushed.rows[1].name === '第五位勇者·岩' && crushed.rows[2].name === '
 ok(crushed.rows[2].note === '停在第 2 层', '影子脚注挂在对应名字上');
 ok(crushed.rows[0].vowTag === '羽', '誓约徽记取 tag 末字（首字会撞：重压/重金）');
 ok(crushed.rows[2].vowTag === '' || crushed.rows[2].vowTag, '不立誓行不挂徽记（影子强制 none）');
+// 2026-12-16 17:0x 加练 社交：徽记只有一个字（列宽塞不下全称）⇒ 全称必须交给「点一行读出来」的那句话
+// 与格子的 title，否则榜上那枚字（压/羽/色/金/行/名）没有任何一处说得出它是什么。
+ok(crushed.rows[0].vowName === '慈悲之誓', '誓约行交出全称（vowName），不只交末字徽记');
+ok(crushed.rows[2].vowName === '', '不立誓行没有全称（与 vowTag 空同一判据）');
 
 // 「榜上没有我」这两种情况都要有一句话（2026-11-27 加练社交）。
 // 影子勇者的行一直在，所以「一局都没通关」的玩家**永远看不到空态**：他看见三位影子 + 贴码朋友，
@@ -1361,6 +1365,9 @@ const mainCode = stripComments(mainSrc);
   ok(mainCode.indexOf('data-tip="${boardRowTip(r)}"') >= 0
     && /boardRowTip = \(r\) =>/.test(mainCode) && /boardRowTip[\s\S]{0,400}D\.floorLabel\(r\.floor\)/.test(mainCode),
     '榜单行带着自己那句读法（层号换算 + 余裕是什么），数字按行现算');
+  ok(/vowName \? ` · 誓约「\$\{r\.vowName\}」` : ''/.test(mainCode)
+    && /bd-vowtag" title="\$\{r\.vowName \? `誓约「\$\{r\.vowName\}」` : ''\}"/.test(mainCode),
+    '誓约徽记的全称进两句：整行 data-tip（触屏点开读）+ 徽记 title（桌面悬停）');
   ok(/\.bd-row \{ cursor: pointer; \}/.test(cssSrc) && !/\.bd-end, \.bd-floor, \.bd-margin \{ cursor/.test(cssSrc),
     'cursor 挂在整行上，不许挂在三格里（挂格上等于宣称 16px 高的东西可以点）');
   // 榜行模板里不许出现监听器：它每次重写都会跑一遍，挂在这里的 listener 必然叠层。

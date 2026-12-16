@@ -409,12 +409,12 @@ if (!process.argv.includes('--no-shot')) {
         // 探针点一下 `.bd-floor` 并比对提示条里的字与那一格的 `title` —— 量的不是「onclick 写没写」，
         // 是「点下去有没有话出来、出来的是不是这一格的话」。另一条量余裕格的标题里有没有那一行的档位字母
         // （这两句此前是通用话：格子里是字母 A，标题却说「剩下多少血」）。
-        const bt = (/taptip=([^\s<]*)\s+grade=([^\s<]*)\s+clamp=(\d)\s+endtip=([^\s<]*)/.exec(t)) || [];
-        const btOk = bt[1] === 'in' && bt[2] === 'in' && bt[3] === '1' && bt[4] === 'in';
+        const bt = (/taptip=([^\s<]*)\s+grade=([^\s<]*)\s+clamp=(\d)\s+endtip=([^\s<]*)\s+vowtip=([^\s<]*)/.exec(t)) || [];
+        const btOk = bt[1] === 'in' && bt[2] === 'in' && bt[3] === '1' && bt[4] === 'in' && bt[5] === 'in';
         if (!btOk) failAt(false);
         okBdTip = btOk;
         bdTipLine = bt[1]
-          ? `（点格=${bt[1]} / 档位=${bt[2]} / 不截断=${bt[3] || '?'} / 结局格各说各的=${bt[4] || '?'}）`
+          ? `（点格=${bt[1]} / 档位=${bt[2]} / 不截断=${bt[3] || '?'} / 结局格各说各的=${bt[4] || '?'} / 誓约徽记=${bt[5] || '?'}）`
           : '（读不到 taptip=）';
         console.log((btOk ? '✓' : '✗') + ' 榜的三格点一下就念出来（触屏补 hover）' + bdTipLine);
         // 「和自己比」那一行（2026-12-13 上屏）：你要的那句「这一局比上一局深了还是浅了」——

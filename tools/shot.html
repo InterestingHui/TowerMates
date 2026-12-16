@@ -1333,8 +1333,16 @@
               const tip = norm(cell.getAttribute('title'));
               return !own || tip.indexOf(own) < 0;
             }).length;
+            // 誓约徽记（2026-12-16 17:0x 加练 社交）：榜行那枚字（压/羽/色/金…）此前哪一处都说不出全称。
+            // 断言派生态：徽记 title 必须以「誓约「」开头，且同一行的 data-tip 里装着同一句。
+            const vt = d.querySelector('#boardList .bd-vowtag:not(.is-world)');
+            const vtTitle = vt ? norm(vt.getAttribute('title')) : '';
+            const vtRow = vt ? vt.closest('.bd-row') : null;
+            const okVow = !!vt && vtTitle.indexOf('誓约「') === 0
+              && !!vtRow && norm(vtRow.getAttribute('data-tip')).indexOf(vtTitle) >= 0;
             q2push('taptip=' + (okTap ? 'in' : 'MISS') + ' grade=' + (okGrade ? 'in' : 'MISS')
               + ' clamp=' + (clipOk ? 1 : 0) + ' endtip=' + (badEnd === 0 ? 'in' : badEnd + 'bad')
+              + ' vowtip=' + (okVow ? 'in' : 'MISS')
               + ' t=' + got.slice(0, 16));
           }
           // 「和自己比」（2026-12-13）：这一行必须真的上屏、措辞按层差现算、且不压住下面那颗「关闭」。

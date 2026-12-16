@@ -3122,14 +3122,17 @@
   const boardRowTip = (r) => {
     if (!(r.floor > 0)) return '';
     const head = `四塔合计第 ${r.floor} 层（${D.floorLabel(r.floor)}）`;
+    // 徽记只有一个字（`bd-vowtag`：重压之誓→「压」），点开这一行要能听到全称——
+    // 名字列与表头都放不下全称（列宽 26–30px），这句是唯一出口（2026-12-16 17:0x 加练 社交）。
+    const vow = r.vowName ? ` · 誓约「${r.vowName}」` : '';
     // 旧版的行必须先说清「这个数不是这条尺子上的」——不然玩家会拿它跟下面几行比高低。
     // 只说「没有世界戳、分不清」，不替它断言是哪一版数值：v8 码横跨换数值那道线（见 view.js NOTE_WORLD）。
     return (r.worldTag ? `${r.worldTag}＝${View.WORLD_WHY}，分不清是这一版数值还是上一版打的——不跟这一版比。` : '')
-      + head + (r.margin ? ` · 决战余裕 ${r.margin}（打完碑魔剩的血）` : '');
+      + head + vow + (r.margin ? ` · 决战余裕 ${r.margin}（打完碑魔剩的血）` : '');
   };
   const boardRowHtml = (r) => `<div class="bd-row ${r.mine ? 'mine' : ''} ${r.rival ? 'rival' : ''}" data-tip="${boardRowTip(r)}">
         <span class="bd-rank">${r.rank}</span>
-        <span class="bd-name">${r.name}${r.note ? `<br><i class="bd-rnote">${r.note}</i>` : ''}${r.vowTag ? `<i class="bd-vowtag">${r.vowTag}</i>` : ''}${r.worldTag ? `<br><i class="bd-vowtag is-world">${r.worldTag}</i>` : ''}</span>
+        <span class="bd-name">${r.name}${r.note ? `<br><i class="bd-rnote">${r.note}</i>` : ''}${r.vowTag ? `<i class="bd-vowtag" title="${r.vowName ? `誓约「${r.vowName}」` : ''}">${r.vowTag}</i>` : ''}${r.worldTag ? `<br><i class="bd-vowtag is-world">${r.worldTag}</i>` : ''}</span>
         <span class="bd-end ${r.ended ? 't' : ''}" title="${boardEndTip(r)}">${r.end}${r.margin
       ? `<i class="bd-margin" title="${boardMarginTip(r.margin)}">${r.margin}</i>`
       : ''}</span>
