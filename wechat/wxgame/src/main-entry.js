@@ -413,6 +413,15 @@ wx.onTouchStart((ev) => {
   if (!t) return;
   const x = t.clientX ?? t.x, y = t.clientY ?? t.y;
   if (feedBoard('pointerdown', x, y)) return;
+  // 顶栏三颗图标按下去当场亮一下（2026-12-17 02:1x 加练 游戏性 焦点A · 手感回归）：
+  // H5 `.icon-btn:active` 按下去就有 scale(.94)；画布此前要等 touchEnd 把浮层画出来才有回应，
+  // 轻点（按下到松手 <1 帧）时像没点上。只认局内且无浮层；命中记 _hudPress，paintHud 同一帧画亮底。
+  try {
+    if (!anyOverlayShown() && gameState()) {
+      const hid = hudTopHitAt(x, y);
+      if (hid) { _hudPress = { id: hid, at: Date.now() }; paintGameFrame(); }
+    }
+  } catch (e) {}
   shim.dispatchPointer('mousedown', x, y);
 });
 wx.onTouchMove((ev) => {
@@ -453,6 +462,7 @@ wx.onTouchMove((ev) => {
 });
 wx.onTouchEnd((ev) => {
   _scrollDrag = null;
+  _hudPress = null;   // 顶栏图标按压态松手即清（同 H5 :active；重画在下面各分支里发生）
   // 立誓页拖过的手势不算点（否则松手那一下会被当成点了某张誓约卡、直接开局）
   const vowDragMoved = !!(_vowDrag && _vowDrag.moved);
   _vowDrag = null;
@@ -4391,6 +4401,52 @@ function hudBoardRect() {
   return { x: Math.round((dev.x - 4 * u - w) * 10) / 10, y: dev.y, w, h: dev.h };
 }
 
+// 顶栏图标按压反馈（2026-12-17 02:1x 加练 游戏性 焦点A · 手感回归）：H5 `.icon-btn:active { transform: scale(.94) }`
+// 三颗（🏆/试/⚙）此前按下去毫无变化，要等 touchEnd 把浮层画出来才知道点中了。烘焙底图里的「试」「⚙」
+// 没法只缩那一块（整条底图是一张图）⇒ 三颗统一压「亮底 + 提亮边线」：底色 .055→.16、边线 .11→.30
+// （同 H5 .icon-btn 的色值只提透明度，圆角 8·随 kx）。按住期间逐帧画；松手（touchEnd）即清。
+let _hudPress = null;       // { id: 'btnBoard' | 'btnDev' | 'btnCfg', at: 按下时刻 }
+let _hudPressDrawn = null;  // 上一帧真画了按压态的那颗 id（探针读它，证明不是只改状态）
+const HUD_PRESS_MAX = 1000; // 兜底：touchEnd 丢了也不让高亮粘住
+// 三颗图标「看得见的那块」矩形单源：试/⚙ 来自烘焙表 rects，🏆 来自 hudBoardRect
+function hudIconRects() {
+  const b = SCREEN_BAKE.hudStrip;
+  const rects = (b && b.rects) || [];
+  const out = [];
+  const br = hudBoardRect();
+  if (br) out.push({ id: 'btnBoard', x: br.x, y: br.y, w: br.w, h: br.h });
+  for (const id of ['btnDev', 'btnCfg']) {
+    const r = rects.find((it) => it && it.id === id);
+    if (r) out.push({ id, x: r.x, y: r.y, w: r.w, h: r.h });
+  }
+  return out;
+}
+// 按下那一刻命中哪颗（与 hudTopTap 同一份 hudTopHits 热区、同一判定顺序：⚙ → 试 → 🏆）
+function hudTopHitAt(x, y) {
+  for (const hb of hudTopHits()) {
+    if (x >= hb.x && x <= hb.x + hb.w && y >= hb.y && y <= hb.y + hb.h) return hb.id;
+  }
+  return null;
+}
+
+// 按在图标上时画的那层亮底（单源）：paintHud 两处调它——底图未就绪的兜底帧、正常帧 🏆 之后。
+// 过期（HUD_PRESS_MAX 兜底）自清；本帧真画了就记 _hudPressDrawn＝那颗 id（探针读它）。
+function paintHudPress(ctx, b) {
+  _hudPressDrawn = null;
+  if (!_hudPress) return;
+  if (Date.now() - _hudPress.at > HUD_PRESS_MAX) { _hudPress = null; return; }
+  const pr = hudIconRects().find((r) => r.id === _hudPress.id);
+  if (!pr) return;
+  const pu = (b && b.kx) || 1;
+  ctx.save();
+  ctx.fillStyle = 'rgba(255,255,255,0.16)';
+  _roundRect(ctx, pr.x, pr.y, pr.w, pr.h, 8 * pu); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.3)'; ctx.lineWidth = 1;
+  _roundRect(ctx, pr.x + 0.5, pr.y + 0.5, pr.w - 1, pr.h - 1, 8 * pu); ctx.stroke();
+  ctx.restore();
+  _hudPressDrawn = pr.id;
+}
+
 function paintHud(ctx, w, h) {
   const b = SCREEN_BAKE.hudStrip;
   const im = b && b.img ? imgOf(b.img) : null;
@@ -4404,6 +4460,7 @@ function paintHud(ctx, w, h) {
   if (!im || !im.width) {
     ctx.fillStyle = '#0b0f16';
     ctx.fillRect(0, 0, w, HUD_H);
+    paintHudPress(ctx, b);   // 底图还没加载好也照样有按压反馈（按下那一下不能没回应）
     return;
   }
   ctx.drawImage(im, 0, 0, w, HUD_H);
@@ -4425,6 +4482,9 @@ function paintHud(ctx, w, h) {
     ctx.fillText('🏆', br.x + br.w / 2, br.y + br.h / 2 + 0.5);
     ctx.restore();
   }
+
+  // 按压反馈（2026-12-17 02:1x）：画在图标之上；按住期间每帧画，松手后第一帧清态
+  paintHudPress(ctx, b);
 
   // 楼层名（左侧，金色，12px 整串不缩）+ 进度轨（现画，见 hudFloorPlan）
   const fn = R.floorName;
@@ -4786,6 +4846,8 @@ function hudTopTap(x, y) {
 // 探针：本帧热区（随屏幕换算）+ 按坐标点一下（冒烟走同一条 touchEnd 路由，不绕开它）
 globalThis.__TM_HUDTOP__ = () => hudTopHits().map((hb) => Object.assign({}, hb));
 globalThis.__TM_HUDTAP__ = (x, y) => hudTopTap(x, y);
+// 探针：按压态（id＝当下按着哪颗，drawn＝上一帧 paintHud 真画了哪颗，max＝兜底上限）
+globalThis.__TM_HUDPRESS__ = () => ({ id: _hudPress ? _hudPress.id : null, drawn: _hudPressDrawn, max: HUD_PRESS_MAX });
 
 // ---------- 测试版 · 跳层（2026-12-16 08:0x）----------
 // H5 的 #devOverlay 是四座塔 46 层的跳层面板（openDev 把 <button class="dev-floor" data-f>

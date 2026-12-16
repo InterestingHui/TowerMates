@@ -10122,6 +10122,52 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
     'smoke 钉住：t=0 全透明 dy=13 / 半程错峰（徽已定、标浮入、后件未现）/ 1600ms 全定 / 实画 0→半程→停表 / 起点热区已在 / 减弱特效档静态落定');
 }
 
+// ---------- 画布顶栏图标按压反馈（2026-12-17 02:1x 加练 游戏性 焦点A · 手感回归）----------
+// H5 `.icon-btn:active { transform: scale(0.94) }`：按下去当场变。画布三颗（🏆/试/⚙）此前要等 touchEnd
+// 把浮层画出来才有回应。烘焙底图里的「试」「⚙」不能只缩那一块 ⇒ 三颗统一「亮底 + 提亮边线」
+// （底色 .055→.16 / 线 .11→.30，同 H5 色值只提透明度）。这里钉：H5 参照在 / 状态与兜底 / 触摸开始只在
+// 局内无浮层时命中理区并当场重画 / 松手即清 / paintHud 真画（探针 drawn）/ 探针与 smoke 段在册。
+{
+  const css = stripComments(readSrc('css/style.css'));
+  ok(/\.icon-btn:active \{ transform: scale\(0\.94\); \}/.test(css),
+    'H5 .icon-btn:active 按下即 scale(0.94)（画布按压反馈的参照）');
+  const e = stripComments(readSrc('wechat/wxgame/src/main-entry.js'));
+  ok(/let _hudPress = null;[\s\S]{0,200}const HUD_PRESS_MAX = 1000;/.test(e),
+    '画布有按压态状态 + 兜底上限（touchEnd 丢了也不让高亮粘住）');
+  ok(/function hudIconRects\(\) \{[\s\S]{0,260}hudBoardRect\(\)[\s\S]{0,200}for \(const id of \['btnDev', 'btnCfg'\]\)/.test(e),
+    'hudIconRects 三颗看得见的矩形单源（🏆 来自 hudBoardRect、试/⚙ 来自烘焙 rects，不另写坐标）');
+  ok(/function hudTopHitAt\(x, y\) \{[\s\S]{0,200}for \(const hb of hudTopHits\(\)\)/.test(e),
+    'hudTopHitAt 与 hudTopTap 同一份 hudTopHits 热区（按下与松手命中同一块）');
+  ok(/if \(feedBoard\('pointerdown', x, y\)\) return;\s*try \{\n    if \(!anyOverlayShown\(\) && gameState\(\)\) \{\n      const hid = hudTopHitAt\(x, y\);\n      if \(hid\) \{ _hudPress = \{ id: hid, at: Date\.now\(\) \}; paintGameFrame\(\); \}/.test(e),
+    'touchStart：局内且无浮层时命中原地点亮（记 _hudPress 并立刻 paintGameFrame，不等下一帧）');
+  const te0 = e.indexOf('wx.onTouchEnd((ev) => {');
+  ok(te0 >= 0 && /wx\.onTouchEnd\(\(ev\) => \{\n  _scrollDrag = null;\n  _hudPress = null;/.test(e),
+    'touchEnd 一进来就清按压态（松手即灭，同 H5 :active）');
+  const pp0 = e.indexOf('function paintHudPress(ctx, b) {');
+  const pp1 = pp0 >= 0 ? e.indexOf('function paintHud(ctx, w, h) {', pp0) : -1;
+  const pp = pp0 >= 0 && pp1 > pp0 ? e.slice(pp0, pp1) : '';
+  ok(pp0 >= 0 && pp1 > pp0, '找得到 paintHudPress 那一段（找不到＝判据本身失效，别当绿）');
+  ok(/_hudPressDrawn = null;\n  if \(!_hudPress\) return;\n  if \(Date\.now\(\) - _hudPress\.at > HUD_PRESS_MAX\) \{ _hudPress = null; return; \}/.test(pp),
+    'paintHudPress 每帧先清 drawn、超兜底上限自清（不粘住）');
+  ok(/const pr = hudIconRects\(\)\.find\(\(r\) => r\.id === _hudPress\.id\);/.test(pp)
+    && /ctx\.fillStyle = 'rgba\(255,255,255,0\.16\)';/.test(pp)
+    && /_roundRect\(ctx, pr\.x, pr\.y, pr\.w, pr\.h, 8 \* pu\); ctx\.fill\(\);/.test(pp)
+    && /ctx\.strokeStyle = 'rgba\(255,255,255,0\.3\)'; ctx\.lineWidth = 1;/.test(pp)
+    && /_hudPressDrawn = pr\.id;/.test(pp),
+    'paintHudPress 用同一份 hudIconRects 画亮底（.16/.30 与 H5 .icon-btn 色值同源），并记下真画了哪颗');
+  const ph0 = e.indexOf('function paintHud(ctx, w, h) {');
+  const ph = ph0 >= 0 ? e.slice(ph0, ph0 + 5200) : '';
+  const phCalls = (ph.match(/paintHudPress\(ctx, b\);/g) || []).length;
+  ok(phCalls === 2 && /paintHudPress\(ctx, b\);\s*return;/.test(ph),
+    'paintHud 两处都调同一份 paintHudPress（底图未就绪的兜底帧 + 正常帧 🏆 之后）');
+  ok(/globalThis\.__TM_HUDPRESS__ = \(\) => \(\{ id: _hudPress \? _hudPress\.id : null, drawn: _hudPressDrawn, max: HUD_PRESS_MAX \}\);/.test(e),
+    '探针 __TM_HUDPRESS__ 在册（id / drawn / max）');
+  const sm = stripComments(readSrc('wechat/ci/smoke-game.js'));
+  ok(/按顶栏 ⚙ 没有按压反馈/.test(sm) && /松手后按压态没清/.test(sm) && /空白处按下也亮了按压态/.test(sm)
+    && /按下 ⚙ 在空白处松手却开了浮层/.test(sm),
+    'smoke hudTopCheck 钉住：按图标当场亮（state 与 drawn 同颗）/ 松手即清 / 空白不误亮 / 按下拖到空白松手不算点');
+}
+
 console.log(`挑战码 / 触控 / 桥接 / 视图模型单测：${pass} 项通过${bad ? `，${bad} 项失败` : ''}`);
 process.exit(bad ? 1 : 0);
 

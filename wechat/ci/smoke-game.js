@@ -1611,6 +1611,31 @@ function hudTopCheck() {
       if (globalThis.__TM_PAINT__) globalThis.__TM_PAINT__();
     }
   }
+  // ② 顶栏图标按压反馈（2026-12-17 02:1x 加练 游戏性 焦点A · 手感回归）：H5 `.icon-btn:active` 按下即变。
+  // touchStart 命中图标那一帧就得画出按压态（__TM_HUDPRESS__.drawn 读 paintHud 真画了哪颗）；
+  // 空白处按下不许误亮；按下 ⚙ 后在空白处松手不算点（不开浮层）且按压态随即清掉。
+  {
+    const HP = globalThis.__TM_HUDPRESS__;
+    hide('cfgOverlay'); hide('devOverlay');
+    if (typeof HP !== 'function') bad.push('缺 __TM_HUDPRESS__ 探针（顶栏按压反馈没有可读证据）');
+    else {
+      touchStart(cx(cfgHit), cy(cfgHit));
+      const p1 = HP();
+      if (!p1.id || p1.drawn !== p1.id) bad.push('按顶栏 ⚙ 没有按压反馈（state=' + p1.id + ' drawn=' + p1.drawn + '）');
+      else if (p1.id !== 'btnCfg') bad.push('按 ⚙ 亮成了 ' + p1.id);
+      // 按下 ⚙ 后在空白处松手：不算点（不开设置），且按压态被清掉
+      tap(1, 1);
+      if (show('cfgOverlay') || show('devOverlay')) bad.push('按下 ⚙ 在空白处松手却开了浮层（松手不该算点）');
+      if (globalThis.__TM_PAINT__) globalThis.__TM_PAINT__();
+      const p2 = HP();
+      if (p2.id || p2.drawn) bad.push('松手后按压态没清（state=' + p2.id + ' drawn=' + p2.drawn + '）');
+      // 空白处按下：不许亮
+      touchStart(1, 1);
+      const p3 = HP();
+      if (p3.id) bad.push('空白处按下也亮了按压态（' + p3.id + '）');
+      tap(1, 1);
+    }
+  }
   // ① 点 ⚙：H5 的 openCfg 走通，设置屏真的画出来（不是空浮层）
   hide('cfgOverlay'); hide('devOverlay');
   tap(cx(cfgHit), cy(cfgHit));
