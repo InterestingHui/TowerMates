@@ -2057,11 +2057,28 @@
       return String(new URLSearchParams(String(search == null ? '' : search)).get('rival') || '').trim();
     } catch (e) { return ''; }
   }
+  // 贴码框 / 微信剪贴板里拿到的不一定只是一串裸码（2026-12-16 12:0x 加练 社交）：
+  // 朋友从网页端发来的是整条挑战链接（`…?rival=TM9.xxx`），在聊天里转一手又可能带前后话
+  // （「帮我看看 TM9.xxx 这局」）。旧实现把整段字直接喂给 decodeChallenge ⇒ 一律「码读不出来」。
+  // 这里只负责「从一段字里把码摘出来」：先认链接里的 rival 参数（URL 解码），再认码本身
+  // （`TM<数字>.` 起、base64url 字符止）；都认不出就把原字 trim 回给调用方（让解码器照旧报读不出来）。
+  function extractRivalCode(raw) {
+    const t = String(raw == null ? '' : raw).trim();
+    if (!t) return '';
+    const m = /[?&]rival=([^&#\s]+)/.exec(t);
+    if (m) {
+      let c = m[1];
+      try { c = decodeURIComponent(c); } catch (e) {}
+      return String(c || '').trim();
+    }
+    const mm = /\bTM\d+\.[A-Za-z0-9_\-+/=]+/.exec(t);
+    return mm ? mm[0] : t;
+  }
 
   return {
     hpInt, hpLeft,
     boardModel, shopModel, codexModel, marginLine, lossModel, CODEX_CHARS, drySupplyStallLine, dryWarnLines, replacedNote,
-    rivalLink, shareBaseOk, withoutRival, rivalFromSearch, RIVAL_CAP, capRivals, dedupeRivals, replacedBy, personKey,
+    rivalLink, shareBaseOk, withoutRival, rivalFromSearch, extractRivalCode, RIVAL_CAP, capRivals, dedupeRivals, replacedBy, personKey,
     boardShareMode, shareNoun, copyLabel, boardActs, boardHintText, selfCompare, prevRunToStore, rivalNextStep,
     altarModel, echoModel, eventModel, shortfallText, healPctNote,
     endScoreModel, emberDetailModel, emberDetailHtml, winBrief, deathBrief, hpLine, HP_TIGHT, briefModel, hintSweep, HINT_TTL,

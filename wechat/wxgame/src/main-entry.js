@@ -1154,6 +1154,9 @@ function paintOverlays() {
   paintAdMock(ctx, cw, chh);
   // 进场叠化（2026-12-16 11:0x）：新屏画完再压上一层「旧屏残影」，alpha 按 180ms 衰减到 0
   _ovEnterBlend(ctx);
+  // 浮层开着时的提示条（2026-12-16 12:0x）：浮层是整屏不透明的，而提示条只在 paintGameFrame 里画
+  // ⇒ 榜行解读 / 贴码回执这类「浮层内触发的 warn」以前在真机上一闪都看不见（每两帧重画浮层就盖掉）。
+  paintWarnOverOverlay(ctx, cw, chh);
 }
 
 // 中文按字折行（canvas 没有 text-wrap）——实现搬到 `src/text-wrap.js`（2026-12-14 15:0x，顶部 require）：
@@ -1984,6 +1987,18 @@ function paintGenericOverlay(ctx, w, h, id, contentOnly) {
 
 // ---------- 塔友榜（6 列：位/勇者/结局/层/步/用时）----------
 // 不套通用竖排版式：榜单是一张表，套竖排会变成「一堆句子叠在面板里」（用户截图里那面字墙）。
+// 榜页脚的次级按钮皮（「复制」「贴朋友的码」同一套）：10px 字 + 金边细框
+function _drawBoardPill(ctx, txt, x, y, w, h) {
+  ctx.fillStyle = 'rgba(232,196,106,0.14)';
+  _roundRect(ctx, x, y, w, h, 8); ctx.fill();
+  ctx.strokeStyle = 'rgba(232,196,106,0.34)'; ctx.lineWidth = 1;
+  _roundRect(ctx, x + 0.5, y + 0.5, w - 1, h - 1, 8); ctx.stroke();
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#ffe6b8';
+  ctx.font = '10px sans-serif';
+  ctx.fillText(txt, x + w / 2, y + 15);
+  ctx.textAlign = 'left';
+}
 function paintBoardScreen(ctx, w, h) {
   const bw = Math.min(430, w - 20), bx = (w - bw) / 2;
   ctx.fillStyle = 'rgba(4,6,10,0.94)';
@@ -2335,6 +2350,10 @@ function paintBoardScreen(ctx, w, h) {
   if (hasCode) {
     const cwBtn = 44, chb = 22, cyb = codeBandTop + 1;
     const cxb = bx + bw - 14 - cwBtn;
+    // 榜页脚「贴码」（2026-12-16 12:0x 加练 社交）：H5 榜面板有「贴朋友的挑战码」输入框+贴码，
+    // 微信画布端此前**一个字都没有** ⇒ 朋友发来一串码（APK/网页端复制出来的就是码）在微信里无处可贴。
+    // 放「复制」左边同高；名字胶囊的可排宽度跟着让出 66px（320 档仍够「落款：未填 ✎」）。
+    const pwb = 60, pxb = cxb - 6 - pwb;
     ctx.font = '11px sans-serif';
     ctx.textAlign = 'left';
     ctx.fillStyle = '#8b93a5';
@@ -2347,7 +2366,7 @@ function paintBoardScreen(ctx, w, h) {
     const nameTxt = '落款：' + (nameNow || '未填') + ' ✎';
     const labelW = Math.ceil(ctx.measureText(codeLabel).width);
     const npx = bx + 14 + labelW + 10;
-    const nMaxW = Math.max(40, cxb - 14 - npx);
+    const nMaxW = Math.max(40, pxb - 4 - npx);
     ctx.font = '10px sans-serif';
     const nameShown = fitEllipsis(nameTxt, nMaxW, (s) => ctx.measureText(s).width);
     const pillW = Math.ceil(ctx.measureText(nameShown).width) + 12;
@@ -2361,6 +2380,9 @@ function paintBoardScreen(ctx, w, h) {
     ctx.fillText(nameShown, npx + pillW / 2, pillY + 13);
     ctx.textAlign = 'left';
     _ovHitboxes.push({ id: 'boardName', nameEdit: 1, x: npx - 4, y: pillY - 4, w: pillW + 8, h: pillH + 8 });
+    // 贴码按钮（同「复制」一档：10px 字 + 金边描框；热区外扩 2px）
+    _drawBoardPill(ctx, '贴朋友的码', pxb, cyb, pwb, chb);
+    _ovHitboxes.push({ id: 'boardPaste', pasteCode: 1, x: pxb - 2, y: cyb - 2, w: pwb + 4, h: chb + 4 });
     ctx.font = '11px sans-serif';
     ctx.fillStyle = 'rgba(232,196,106,0.14)';
     _roundRect(ctx, cxb, cyb, cwBtn, chb, 8); ctx.fill();
@@ -2390,8 +2412,12 @@ function paintBoardScreen(ctx, w, h) {
     // 用与「我的码」标签同一个灰（#8b93a5）：#6b7180 在 10.5px 上只有 3.8:1，
     // 而这行是这一屏唯一一句「这里有码」的话，暗过列表的辅助字就本末倒置了。
     ctx.fillStyle = '#8b93a5';
-    const ht = fitEllipsis(hint, bw - 28, (s) => ctx.measureText(s).width);
+    // 无码的人也收得了朋友的码（H5 的贴码框也在——不跟「我的码」绑在一起）⇒ 贴码按钮两态都摆
+    const pwb2 = 60, pxb2 = bx + bw - 14 - pwb2, pyb2 = bottom - 71;
+    const ht = fitEllipsis(hint, bw - 28 - (pwb2 + 6), (s) => ctx.measureText(s).width);
     ctx.fillText(ht, bx + 14, bottom - 57);
+    _drawBoardPill(ctx, '贴朋友的码', pxb2, pyb2, pwb2, 22);
+    _ovHitboxes.push({ id: 'boardPaste', pasteCode: 1, x: pxb2 - 2, y: pyb2 - 1, w: pwb2 + 4, h: 24 });
   }
 
   const cw = Math.min(220, bw - 60);
@@ -3879,6 +3905,39 @@ function copyBoardCode() {
   return false;
 }
 
+// 榜页脚「贴朋友的码」（2026-12-16 12:0x 加练 社交）：H5 榜面板底部有贴码输入框 + 贴码按钮，
+// 微信画布端此前没有入口——朋友在 APK/网页端复制出来的是**一串码**（不是转发卡片），
+// 微信里收到这串字的人没有地方贴，社交闭环在微信端就是单行道。
+// 画布没有可输入的框 ⇒ 读系统剪贴板（wx.getClipboardData），把字交给 `__tm.pasteCode`
+// （与 H5 贴码同一个入口：解码/查重/判定句/进榜回执全在 main.js 那一份，这里不重判）。
+// 摘码（链接里带 `?rival=`、聊天里带前后话）走 `View.extractRivalCode`，与 H5 贴码同一份。
+// 失败/空剪贴板用 `__tm.warn` 说清下一步（画布提示条）。
+function pasteBoardCode() {
+  const tm = (shim.window && shim.window.__tm) || g.__tm;
+  if (!tm || typeof tm.pasteCode !== 'function') return false;
+  const say = (msg) => { try { if (typeof tm.warn === 'function') tm.warn(msg, null, 'info'); } catch (e) {} };
+  const feed = (raw) => {
+    try {
+      const V = (shim.window && shim.window.View) || g.View;
+      const t = String(raw == null ? '' : raw).trim();
+      const code = V && typeof V.extractRivalCode === 'function' ? V.extractRivalCode(t) : t;
+      if (!code) { say('剪贴板是空的——先把朋友发来的挑战码复制下来，再点这里'); return; }
+      tm.pasteCode(code);
+    } catch (e) { globalThis.__TM_ERR__ = 'paste code: ' + String((e && e.message) || e); }
+  };
+  try {
+    if (typeof wx !== 'undefined' && typeof wx.getClipboardData === 'function') {
+      wx.getClipboardData({
+        success: (res) => feed(res && res.data),
+        fail: () => say('读不到剪贴板——先把朋友发来的挑战码复制下来，再点这里'),
+      });
+      return true;
+    }
+  } catch (e) { globalThis.__TM_ERR__ = 'paste code: ' + String((e && e.message) || e); }
+  say('这个微信版本读不了剪贴板');
+  return true;
+}
+
 // 榜页脚「落款」（2026-12-15 18:0x 加练 社交）：画布没有可输入的 DOM 框 ⇒ 弹微信原生键盘
 // （wx.showKeyboard）。回调只注册一次（连点不叠监听）；字一律交 __tm.setMyName（与 H5 同一写口，
 // 本文件不另洗字/不另码）；confirm 与 complete 都接同一个幂等写口；没键盘 API 就提示一句实话。
@@ -3950,6 +4009,8 @@ function routeGenericOverlay(x, y, cur) {
     }
     // 榜页脚「复制」：没有对应 DOM 元素可派发，直接走剪贴板（见 copyBoardCode）
     if (hb.copyCode) { return copyBoardCode(); }
+    // 榜页脚「贴朋友的码」：读剪贴板 → 交 __tm.pasteCode（见 pasteBoardCode）
+    if (hb.pasteCode) { return pasteBoardCode(); }
     // 榜页脚「落款」：弹微信原生键盘（见 openBoardName）
     if (hb.nameEdit) { return openBoardName(); }
     // 对白选项：派发 click 回真按钮（回调＝pickDialogChoice）
@@ -4661,6 +4722,40 @@ function paintWarnPill(ctx, w) {
   _drawWarnPill(ctx, w, _warnPill, 0.25 + 0.75 * ek, ek < 1 ? -(1 - ek) * WARN_IN_DY : 0);
   _warnOut.p = _warnPill;   // shown 帧：退场淡出要用的末帧（收起后 at 才起表）
   _warnOut.at = 0;
+  ctx.restore();
+}
+
+// 浮层开着时的提示条（2026-12-16 12:0x）：浮层每两帧整屏重画，而提示条只在 paintGameFrame 里画
+// ⇒ 浮层里触发的 tm.warn（榜行解读、贴朋友码的回执、落款提示…）在真机上一闪都看不见。
+// 这里在 paintOverlays 末尾补画同一份 #warnPill（字仍只有 main.js 一份），落点照 H5 的 top:12px，
+// 画在浮层之上；探针 _warnPill 同步更新，冒烟按「不强制重画游戏帧」的真路径断言。
+function paintWarnOverOverlay(ctx, w, h) {
+  let pill = null;
+  try { pill = _ov('warnPill'); } catch (e) { pill = null; }
+  if (!pill) return;
+  let on = false;
+  try { on = !!(pill.classList && pill.classList.contains('show')); } catch (e) { on = false; }
+  const t = on ? plainTextOf(pill).replace(/\s+/g, ' ').trim() : '';
+  if (!on || !t) {
+    _warnPill = { on: false, lines: [], x: 0, y: 0, w: 0, h: 0, place: 'top', anim: 1, out: 0 };
+    return;
+  }
+  ctx.save();
+  ctx.font = '11.5px sans-serif';
+  const maxW = Math.min(w - 24, 420);
+  const lines = wrapText(ctx, t, Math.max(80, maxW - 28), 3);
+  const lh = UI_LINE_H;
+  let tw = 0;
+  for (const ln of lines) tw = Math.max(tw, ctx.measureText(ln).width);
+  const bw = Math.min(maxW, Math.max(96, Math.ceil(tw) + 28));
+  const bh = lines.length * lh + 14;
+  const x = (w - bw) / 2;
+  const y = 12;
+  let info = false;
+  try { info = !!(pill.classList && pill.classList.contains('info')); } catch (e) { info = false; }
+  const ek = _appearFrom(_warnAnim, lines.join('|') + '|overlay', WARN_IN_MS);
+  _warnPill = { on: true, lines, x, y, w: bw, h: bh, place: 'overlay', anim: ek, info };
+  _drawWarnPill(ctx, w, _warnPill, 0.25 + 0.75 * ek, ek < 1 ? -(1 - ek) * WARN_IN_DY : 0);
   ctx.restore();
 }
 

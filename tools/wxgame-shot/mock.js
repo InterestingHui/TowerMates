@@ -119,6 +119,11 @@
       try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(s); } catch (e) {}
       if (o && typeof o.success === 'function') o.success({});
     },
+    // 读剪贴板（2026-12-16 12:0x）：榜页脚「贴朋友的码」调 wx.getClipboardData。
+    // 与 setClipboardData 共用 handlers.clip（先 set 再 get 就是「先复制、再来贴」的那条路）。
+    getClipboardData: function (o) {
+      if (o && typeof o.success === 'function') o.success({ data: String(handlers.clip || '') });
+    },
     // 键盘（2026-12-15 18:0x）：榜页脚「落款」调 wx.showKeyboard / onKeyboardConfirm / onKeyboardComplete。
     // 量具只登记不真弹（原生键盘是重复不了的平台界面）；与 smoke-game.js 的 SHIELD 同一套契约。
     showKeyboard: function (o) { handlers.kb = o; if (o && typeof o.success === 'function') o.success({}); },

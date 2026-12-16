@@ -3294,7 +3294,8 @@
   // 贴码：解码 → 查重 → 以幽灵行进榜
   function pasteChallenge() {
     const input = $('pasteCode');
-    const code = (input.value || '').trim();
+    // 贴进来的可能是一整条消息或挑战链接（见 View.extractRivalCode）：先从里面把码摘出来
+    const code = View.extractRivalCode(input.value);
     if (!code) { warn('先贴进一个挑战码'); return; }
     const rec = decodeChallenge(code);
     if (!rec) { warn('这个码读不出来——让朋友复制完整的挑战码'); return; }

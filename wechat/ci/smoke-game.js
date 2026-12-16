@@ -65,6 +65,13 @@ const SHIELD = {
     SHIELD.__clip = String((o && o.data) || '');
     if (o && typeof o.success === 'function') o.success({});
   },
+  // 读剪贴板（2026-12-16 12:0x）：榜页脚「贴朋友的码」调 wx.getClipboardData，与上面共用 __clip
+  // （先 set 再 get 就是「朋友复制了码 → 我读剪贴板贴进来」那条路）。
+  getClipboardData: (o) => {
+    SHIELD.__clipReads = (SHIELD.__clipReads || 0) + 1;
+    if (o && typeof o.success === 'function') o.success({ data: String(SHIELD.__clip || '') });
+  },
+  __clipReads: 0,
   // 键盘（2026-12-15 18:0x）：榜页脚「落款」在真机弹 wx.showKeyboard。接住调用与两条回调——
   // 不接的话 `openBoardName()` 一进就退回「版本打不开键盘」，「点了没弹 / 回调没落盘」本地测不出。
   __kb: null, __kbConfirm: null, __kbComplete: null,
@@ -511,6 +518,97 @@ function boardNameCheck() {
   }
   // 复位：落款写口也清回空，别污染后面的检查（Meta 跨局存）
   tm.setMyName('');
+  wipe();
+  return bad;
+}
+
+// ---------- ⑰f 榜页脚「贴朋友的码」（2026-12-16 12:0x 加练 社交）----------
+// H5 榜面板底部有「贴朋友的挑战码」输入框 + 贴码按钮；微信画布端此前一个入口都没有
+// ⇒ 朋友从 APK/网页端复制来的**一串码**（不是转发卡片），在微信里收到的人无处可贴。
+// 判据走玩家那条路：开榜 → 热区里有「贴朋友的码」→ 剪贴板放朋友码 → 点它 → 名录进人、
+// 判定句写进 #boardHint、名字画上画布；链接（?rival=）与带前后话的字也认（同一份 extractRivalCode）；
+// 空剪贴板说清下一步、不进榜；无码态（第一局还没打完）也摆这颗按钮。
+function boardPasteCheck() {
+  const bad = [];
+  const tm = globalThis.window && globalThis.window.__tm;
+  const Ch = globalThis.window && globalThis.window.Challenge;
+  if (!tm || typeof tm.openBoard !== 'function' || !Ch) return ['__tm.openBoard / Challenge 没导出'];
+  if (typeof tm.pasteCode !== 'function') return ['__tm.pasteCode 没导出（画布贴码没处落）'];
+  const D0 = doc();
+  const wNow = Ch.WORLD;
+  const mkRec = (name, floor) => ({ name, floor, level: 18, steps: 500, time: 400, ending: 'plain', vow: 'none', seal: '', goals: 0, margin: '', daily: '', fs: 46, w: wNow });
+  const codeOf = (name, floor) => Ch.encode(mkRec(name, floor));
+  const KEYS = ['tm_towermates_board', 'tm_towermates_rivals', 'tm_towermates_lastrun', 'tm_towermates_prevrun'];
+  const ovs = () => (globalThis.__TM_HITBOXES__().ov || []);
+  const rivals = () => { try { return JSON.parse(SHIELD.__mem.get('tm_towermates_rivals') || '[]'); } catch (e) { return []; } };
+  const wipe = () => {
+    KEYS.forEach((k) => SHIELD.__mem.delete(k));
+    SHIELD.__clip = '';
+    const ov = D0.getElementById('boardOverlay');
+    if (ov && ov.classList) ov.classList.remove('show');
+  };
+  // 1) 有码态：贴码按钮热区在、不压「复制」「关闭」、不出屏
+  wipe();
+  SHIELD.__mem.set('tm_towermates_lastrun', JSON.stringify(mkRec('你', 15)));
+  tm.openBoard();
+  tap(4, 4);
+  const hb = ovs().find((b) => b.id === 'boardPaste');
+  if (!hb) bad.push('榜页脚没有「贴朋友的码」热区（画着点不动）');
+  else {
+    const copy = ovs().find((b) => b.id === 'boardCopyCode');
+    const close = ovs().find((b) => b.id === 'boardClose');
+    if (copy && hb.x + hb.w > copy.x) bad.push('「贴朋友的码」压到了「复制」按钮（' + (hb.x + hb.w) + ' > ' + copy.x + '）');
+    if (close && hb.y + hb.h > close.y) bad.push('「贴朋友的码」压到了关闭按钮');
+    if (hb.x < 0 || hb.x + hb.w > SW) bad.push('「贴朋友的码」跑出屏幕（x=' + hb.x + ' w=' + hb.w + '）');
+    // 2) 剪贴板里是朋友码 → 点它 → 真读剪贴板、名录进人、判定句、名字上屏
+    SHIELD.__clip = codeOf('阿明', 30);
+    const reads0 = SHIELD.__clipReads || 0;
+    tap(hb.x + hb.w / 2, hb.y + hb.h / 2);
+    if ((SHIELD.__clipReads || 0) <= reads0) bad.push('点「贴朋友的码」没读剪贴板（wx.getClipboardData 没调用）');
+    const rs = rivals();
+    if (rs.length !== 1) bad.push('贴了朋友的码，名录没进人（' + rs.length + '）');
+    else if (String(rs[0].name || '') !== '阿明') bad.push('名录里的名字不对（' + rs[0].name + '）');
+    const hintDom = String((D0.getElementById('boardHint') || {}).textContent || '');
+    if (hintDom.indexOf('阿明') < 0) bad.push('贴码后的判定句没写进 #boardHint（' + hintDom.slice(0, 30) + '）');
+    SHIELD.__texts.length = 0;
+    tap(4, 4);
+    const drawn = SHIELD.__texts.map((s) => String(s)).join('');
+    if (drawn.indexOf('阿明') < 0) bad.push('贴进来的朋友名字没画上画布榜');
+  }
+  // 3) 剪贴板里是挑战链接（?rival=）+ 前后话 → 也认（与 H5 贴码同用 extractRivalCode）
+  wipe();
+  SHIELD.__mem.set('tm_towermates_lastrun', JSON.stringify(mkRec('你', 15)));
+  tm.openBoard();
+  tap(4, 4);
+  const hb2 = ovs().find((b) => b.id === 'boardPaste');
+  SHIELD.__clip = '帮我看看 https://example.invalid/?rival=' + codeOf('小北', 20) + ' 这局';
+  if (hb2) tap(hb2.x + hb2.w / 2, hb2.y + hb2.h / 2);
+  const rs2 = rivals();
+  if (rs2.length !== 1 || String(rs2[0].name || '') !== '小北') {
+    bad.push('贴链接 / 带前后话的码没摘出来（' + JSON.stringify(rs2.map((r) => r.name)) + '）');
+  }
+  // 4) 空剪贴板：说清下一步、不进榜
+  wipe();
+  const wp = D0.getElementById('warnPill');
+  if (wp) { if (wp.classList) wp.classList.remove('show'); wp.textContent = ''; }
+  SHIELD.__mem.set('tm_towermates_lastrun', JSON.stringify(mkRec('你', 15)));
+  tm.openBoard();
+  tap(4, 4);
+  const hb3 = ovs().find((b) => b.id === 'boardPaste');
+  SHIELD.__clip = '';
+  if (hb3) tap(hb3.x + hb3.w / 2, hb3.y + hb3.h / 2);
+  if (rivals().length) bad.push('空剪贴板也往名录里塞了人');
+  // 空点一下 → routeOverlayTap 先 paintOverlays（真路径，不强制重画游戏帧）→ 浮层上的提示条探针
+  tap(4, 4);
+  const w3 = globalThis.__TM_WARN__ ? globalThis.__TM_WARN__() : null;
+  const warnDom = w3 && w3.on ? w3.lines.join('') : '';
+  if (!w3 || !w3.on) bad.push('空剪贴板点了贴码，浮层上没画出提示条（真机看不见）');
+  else if (warnDom.indexOf('剪贴板') < 0) bad.push('空剪贴板点了贴码没有提示（' + warnDom.slice(0, 30) + '）');
+  // 5) 无码态（第一局还没打完）也摆贴码按钮（H5 贴码框不跟我的码绑在一起）
+  wipe();
+  tm.openBoard();
+  tap(4, 4);
+  if (!ovs().some((b) => b.id === 'boardPaste')) bad.push('没码时「贴朋友的码」整块不画（第一局的人收不了朋友的码）');
   wipe();
   return bad;
 }
@@ -1477,12 +1575,14 @@ function ovEnterCheck() {
   Date.now = () => realNow() + off;
   try {
     // ① 开设置那一帧：从旧屏整幅开始（旧帧权重 1），不是硬切
+    // 阈值 0.5 而不是 0.99：Date.now 是真时钟，画这一帧本身就要 1–5ms，0.99 只给 0.9ms 余量
+    // （2026-12-16 12:0x 实测 old=0.9889 就过了 1ms 判红，是量具的钟抖、不是进场坏了）。硬切＝old 0。
     tap(cx(cfgHit), cy(cfgHit));
     if (!show('cfgOverlay')) return ['点 ⚙ 打不开设置（前置段失败）'];
     tap(1, 1);   // 空点 ⇒ 重画浮层并登记本帧热区
     const p0 = P();
     if (!p0 || p0.cur !== 'cfgOverlay') bad.push('进场探针没记到 cfgOverlay（' + (p0 && p0.cur) + '）');
-    if (!(p0 && p0.on && p0.old > 0.99)) bad.push('浮层切屏第一帧就是硬切（on=' + (p0 && p0.on) + ' old=' + (p0 && p0.old) + '，应旧屏整幅）');
+    if (!(p0 && p0.on && p0.old > 0.5)) bad.push('浮层切屏第一帧就是硬切（on=' + (p0 && p0.on) + ' old=' + (p0 && p0.old) + '，应旧屏整幅）');
     // ② 半程（90ms）：旧屏正在淡出（0 < old < 0.5）
     off = 90;
     tap(1, 1);
@@ -1508,7 +1608,7 @@ function ovEnterCheck() {
       tap(1, 1);
       const p4 = P();
       if (!p4 || p4.cur !== 'devOverlay') bad.push('换屏后进场探针没跟到 devOverlay（' + (p4 && p4.cur) + '）');
-      if (!(p4 && p4.on && p4.old > 0.99)) bad.push('换屏后没有重新淡入（on=' + (p4 && p4.on) + ' old=' + (p4 && p4.old) + '）');
+      if (!(p4 && p4.on && p4.old > 0.5)) bad.push('换屏后没有重新淡入（on=' + (p4 && p4.on) + ' old=' + (p4 && p4.old) + '）');
       off = 5000;
       tap(1, 1);
       const p5 = P();
@@ -1552,6 +1652,7 @@ setTimeout(() => {
         const readBad = boardReadCheck();
         const rowsBad = boardRowsCheck();
         const nameBad = boardNameCheck();
+        const pasteBad = boardPasteCheck();
         const echoBad = echoCheck();
         const apBad = autoPrepCheck();
         const hudBad = hudTopCheck();
@@ -1567,6 +1668,7 @@ setTimeout(() => {
             '| 榜读法:', readBad.length ? 'FAIL ' + readBad.join('；') : 'OK',
             '| 榜拆段:', rowsBad.length ? 'FAIL ' + rowsBad.join('；') : 'OK',
             '| 榜落款:', nameBad.length ? 'FAIL ' + nameBad.join('；') : 'OK',
+            '| 榜贴码:', pasteBad.length ? 'FAIL ' + pasteBad.join('；') : 'OK',
             '| 回响屏:', echoBad.length ? 'FAIL ' + echoBad.join('；') : 'OK',
             '| 战备罗盘:', apBad.length ? 'FAIL ' + apBad.join('；') : 'OK',
             '| 顶栏图标:', hudBad.length ? 'FAIL ' + hudBad.join('；') : 'OK',
@@ -1580,7 +1682,7 @@ setTimeout(() => {
             '| 成就卡:', toastBad.length ? 'FAIL ' + toastBad.join('；') : 'OK',
             '| 教学横幅:', guideBad.length ? 'FAIL ' + guideBad.join('；') : 'OK',
             '| 同屏挤压:', stackBad.length ? 'FAIL ' + stackBad.join('；') : 'OK');
-          process.exit(towerOk && vowOk && s && !shopBad.length && !shareBad.length && !boardBad.length && !readBad.length && !rowsBad.length && !nameBad.length && !echoBad.length && !apBad.length && !hudBad.length && !ovBad.length && !choiceBad.length && !bsBad.length && !pipBad.length && !warnBad.length && !logBad.length && !stuckBad.length && !toastBad.length && !guideBad.length && !stackBad.length ? 0 : 1);
+          process.exit(towerOk && vowOk && s && !shopBad.length && !shareBad.length && !boardBad.length && !readBad.length && !rowsBad.length && !nameBad.length && !pasteBad.length && !echoBad.length && !apBad.length && !hudBad.length && !ovBad.length && !choiceBad.length && !bsBad.length && !pipBad.length && !warnBad.length && !logBad.length && !stuckBad.length && !toastBad.length && !guideBad.length && !stackBad.length ? 0 : 1);
           });
         });
       }, 600);

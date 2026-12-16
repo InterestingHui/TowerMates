@@ -3184,6 +3184,17 @@ ok(mainSrc.indexOf('View.isMine') >= 0, '贴码时的自我识别走 view.js');
   ok(V.rivalFromSearch('?rival=%20' + code5 + '%20') === code5, '前后空白要吃掉（聊天软件常在链接尾部带空格）');
   ok(V.rivalFromSearch('?sharecode=A') === '' && V.rivalFromSearch('') === '' && V.rivalFromSearch(null) === '',
     '没有 rival 参数时返回空串');
+
+  // 2026-12-16 12:0x：贴码先摘码（朋友转来的是整段聊天/整条链接，不一定是干净的裸码）
+  ok(V.extractRivalCode('  ' + code5 + '\n ') === code5, '裸码前后空白/换行要吃掉');
+  ok(V.extractRivalCode('帮我看看 https://x.test/?sharecode=A&rival=' + code5 + ' 这局') === code5,
+    '整条链接带前后话：从 ?rival= 里摘码');
+  ok(V.extractRivalCode('https://x.test/?rival=' + encodeURIComponent(code5) + '&x=1') === code5,
+    '链接里的码被转义过也要解回来（& / # 后面的参数不带进来）');
+  ok(V.extractRivalCode('朋友说：TM5.ABC-def_123 你试试') === 'TM5.ABC-def_123',
+    '没有链接时从聊天里认 TM<n>. 码');
+  ok(V.extractRivalCode('') === '' && V.extractRivalCode(null) === '' && V.extractRivalCode('   ') === '',
+    '空输入返回空串（调用方据此提示，不把空串送去 decode）');
 }
 // 源码契约：这一串只许在 view.js 里拼（main.js 再手写一份就会漏 sharecode / 叠参数）
 ok(mainSrc.indexOf('View.rivalLink') >= 0 && mainSrc.indexOf('View.rivalFromSearch') >= 0
@@ -9118,6 +9129,63 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
     '量具 wx 替身补了键盘三个 API（API 差异审计不报「真机有、量具没有」）');
   ok(/id="myName"[^>]*maxlength="8"/.test(readSrc('index.html')),
     'H5 #myName 输入框仍在（同一份落款的另一条入口）');
+}
+
+// ── 榜页脚「贴朋友的码」画布入口（2026-12-16 12:0x 加练 社交）──
+// H5 榜面板底部有 #pasteCode / #btnPasteCode；微信画布端此前没有入口 ⇒ 朋友在 APK/网页端
+// 复制来的一串码在微信里无处可贴（社交闭环在微信端是单行道）。画布读系统剪贴板
+// （wx.getClipboardData）交 `__tm.pasteCode`，与 H5 贴码同一入口；摘码走 View.extractRivalCode 同一份。
+{
+  const v = stripComments(readSrc('js/view.js'));
+  const ex = (v.match(/function extractRivalCode\(raw\)[\s\S]*?\n  \}/) || [''])[0];
+  ok(ex.length > 0 && /\[\?&\]rival=/.test(ex) && /decodeURIComponent/.test(ex) && /TM\\d\+\\\./.test(ex),
+    'View.extractRivalCode：链接里取 ?rival=（解转义）/ 聊天里认 TM<n>. 码 / 裸码兜底');
+  ok(/rivalFromSearch,\s*extractRivalCode,/.test(v), 'extractRivalCode 从 View 导出');
+  const m2 = stripComments(readSrc('js/main.js'));
+  const pc2 = (m2.match(/function pasteChallenge\(\)[\s\S]*?\n  \}/) || [''])[0];
+  ok(/View\.extractRivalCode\(input\.value\)/.test(pc2), 'H5 贴码框先过 extractRivalCode（整条链接/聊天也能贴）');
+  const e2 = stripComments(readSrc('wechat/wxgame/src/main-entry.js'));
+  const pill2 = (e2.match(/function _drawBoardPill\(ctx, txt, x, y, w, h\)[\s\S]*?\n\}/) || [''])[0];
+  ok(pill2.length > 0 && /_roundRect\(ctx, x, y, w, h, 8\); ctx\.fill\(\)/.test(pill2)
+    && /_roundRect\(ctx, x \+ 0\.5, y \+ 0\.5, w - 1, h - 1, 8\); ctx\.stroke\(\)/.test(pill2)
+    && /ctx\.fillText\(txt, x \+ w \/ 2/.test(pill2),
+    '_drawBoardPill 画金边圆角小按钮（底 + 描边 + 居中字）');
+  const pb2 = (e2.match(/function paintBoardScreen\(ctx, w, h\)[\s\S]*?\n\}/) || [''])[0];
+  ok((pb2.match(/id: 'boardPaste', pasteCode: 1/g) || []).length === 2 && /_drawBoardPill\(ctx, '贴朋友的码'/.test(pb2),
+    '有码态与无码态都摆「贴朋友的码」热区（pasteCode: 1，画与点同处一份）');
+  const hasAt2 = pb2.indexOf('if (hasCode) {');
+  const hasSeg2 = hasAt2 >= 0 ? pb2.slice(hasAt2, pb2.indexOf('} else {', hasAt2)) : '';
+  const noSeg2 = hasAt2 >= 0 ? pb2.slice(pb2.indexOf('} else {', hasAt2)) : '';
+  ok(hasSeg2.indexOf("id: 'boardPaste'") >= 0 && noSeg2.indexOf("id: 'boardPaste'") >= 0,
+    '贴码不只在有码态出现（H5 贴码框不跟「我的码」绑在一起：第一局没打完也能贴朋友的码）');
+  const fn2 = (e2.match(/function pasteBoardCode\(\)[\s\S]*?\n\}/) || [''])[0];
+  ok(fn2.length > 0 && /wx\.getClipboardData\(/.test(fn2) && /tm\.pasteCode\(code\)/.test(fn2)
+    && /extractRivalCode\(t\)/.test(fn2) && /剪贴板/.test(fn2) && /fail:\s*\(\)\s*=>\s*say/.test(fn2),
+    'pasteBoardCode：读 wx.getClipboardData → 摘码 → 交 __tm.pasteCode；空/读不到/无 API 都说清下一步');
+  ok(!/Challenge\.decode|Challenge\.adopt|decodeChallenge|Challenge\.encode/.test(fn2),
+    '画布端不另解码/另进名录（判定句与进榜回执只在 main.js pasteChallenge 一份）');
+  ok(/if \(hb\.pasteCode\) \{ return pasteBoardCode\(\); \}/.test(e2),
+    'routeGenericOverlay 接住 hb.pasteCode（点热区走 pasteBoardCode）');
+  const mock2 = readSrc('tools/wxgame-shot/mock.js');
+  ok(/getClipboardData:\s*function/.test(mock2) && /handlers\.clip/.test(mock2),
+    '量具 wx 替身补了 getClipboardData（与 setClipboardData 共 handlers.clip）');
+  const sm3 = readSrc('wechat/ci/smoke-game.js');
+  ok(/function boardPasteCheck\(\)/.test(sm3) && /getClipboardData:\s*\(o\)\s*=>/.test(sm3)
+    && /const pasteBad = boardPasteCheck\(\);/.test(sm3) && /!pasteBad\.length/.test(sm3),
+    '冒烟新增 boardPasteCheck（热区/读剪贴板/进榜/链接摘码/空剪贴板提示/无码态）并进总判定');
+  const bpSeg = sm3.slice(sm3.indexOf('function boardPasteCheck'), sm3.indexOf('function boardPasteCheck') + 6000);
+  ok(/__TM_WARN__\(\)/.test(bpSeg) && /tap\(4, 4\);/.test(bpSeg) && !/__TM_PAINT__\(\)/.test(bpSeg),
+    '空剪贴板那条提示按画布提示条探针读，且走浮层真重画路径（不靠强制重画游戏帧）');
+  // 浮层整屏不透明、提示条只在 paintGameFrame 里画 ⇒ 浮层里触发的 warn（榜行解读/贴码回执）以前在真机看不见
+  const ow = (e2.match(/function paintWarnOverOverlay\(ctx, w, h\)[\s\S]*?\n\}/) || [''])[0];
+  ok(ow.length > 0 && /_ov\('warnPill'\)/.test(ow) && /_drawWarnPill\(/.test(ow) && /place: 'overlay'/.test(ow),
+    'paintWarnOverOverlay 读同一份 #warnPill、用同一份 _drawWarnPill 画在浮层上');
+  const poIdx = e2.indexOf('function paintOverlays()');
+  const poSeg = poIdx >= 0 ? e2.slice(poIdx, e2.indexOf('function paintAdMock', poIdx)) : '';
+  ok(/paintWarnOverOverlay\(ctx, cw, chh\);/.test(poSeg)
+    && poSeg.indexOf('_ovEnterBlend(ctx);') >= 0
+    && poSeg.indexOf('paintWarnOverOverlay(ctx, cw, chh);') > poSeg.indexOf('_ovEnterBlend(ctx);'),
+    'paintOverlays 末尾（进场叠化之后）补画浮层提示条，压在浮层之上');
 }
 
 // 12-15 13:0x：主包 4MB 闸只剩 2.7KB 余量（12:0x 撞过一次红）——根因是只在仓库里跑的构建期
