@@ -9417,6 +9417,73 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
     'smoke 有战备罗盘段（390/320 两档都跑）：状态字上屏 / 点一下真翻转 / 回执上屏 / 连点归位');
 }
 
+// ---------- 画布顶栏「试」「⚙」可点 + 测试版跳层自绘 + 矮屏设置两列（2026-12-16 08:0x）----------
+// 背景：07:0x 变体 1 诊断实测——烘焙进 hudStrip 的两颗图标没有热区（点了没反应，局内打不开设置）；
+// 「测试版 · 跳层」此前走通用浮层：devBody 拍平成数字墙、46 层被 dynButtons 截到 24 个。
+// 修法：hudStrip 补 btnDev/btnCfg rect（也进烘焙 rectIds）→ 触摸路由按热区派发 H5 同名按钮 click；
+// devOverlay 改成自绘（parseDevGroups 只读 H5 写下的 innerHTML，点一层调 __tm.devJump → main.js devJumpTo 单一份）。
+// 顺带抓到并修：paintCfgSelf 在矮屏（320×568）上 16 行按最低 30 行高排不下，行盖过「关闭」热区 ⇒
+// 点「关闭」实际命中「重看序章」；改成一列放不下就两列（标签/值上下两行），行高按可用高度现推。
+{
+  const m0 = stripComments(readSrc('js/main.js'));
+  ok(/function devJumpTo\(fi\) \{/.test(m0), 'main.js 抽出 devJumpTo（跳层的唯一实现）');
+  ok(/devJump: \(fi\) => devJumpTo\(Number\(fi\)\)/.test(m0), '__tm.devJump 委托 devJumpTo（画布不另写跳层逻辑）');
+  const devL = /el\.devBody\.addEventListener\('click',[\s\S]{0,220}devJumpTo\(Number\(b\.getAttribute\('data-f'\)\)\)/.exec(m0);
+  ok(!!devL && !/Engine\.devJump\(/.test(devL[0]),
+    'H5 的 .dev-floor 监听也走 devJumpTo（同一份实现，不再内联 Engine.devJump）');
+
+  const e = stripComments(readSrc('wechat/wxgame/src/main-entry.js'));
+  ok(/devOverlay/.test(/const OVERLAY_IDS = \[([\s\S]*?)\];/.exec(e)?.[1] || ''),
+    '画布 OVERLAY_IDS 含 devOverlay（currentOverlay/anyOverlayShown 才认得它）');
+  ok(/else if \(cur === 'devOverlay'\) paintDevSelf\(ctx, w, h\);/.test(e), 'paintOverlays 的 devOverlay 走自绘 paintDevSelf（不进通用浮层）');
+  ok(/function hudTopHits\(\)/.test(e) && /for \(const id of \['btnCfg', 'btnDev'\]\)/.test(e)
+    && /x: r\.x - 3, y: r\.y - 12, w: r\.w \+ 6, h: r\.h \+ 24/.test(e),
+    '顶栏两颗图标热区来自 hudStrip 的 btnCfg/btnDev 且向外扩（照 H5 .icon-btn::after 撑法）');
+  ok(/function hudTopTap\(x, y\) \{[\s\S]{0,260}const btn = _ov\(hb\.id\);[\s\S]{0,80}btn\.click\(\)/.test(e),
+    '点顶栏派发 H5 同名按钮 click（openCfg/openDev 仍只有 main.js 那一条）');
+  ok(/globalThis\.__TM_HUDTOP__ = /.test(e) && /globalThis\.__TM_HUDTAP__ = /.test(e),
+    '探针 __TM_HUDTOP__ / __TM_HUDTAP__ 在册');
+  const te0 = e.indexOf('wx.onTouchEnd');
+  const te = te0 >= 0 ? e.slice(te0, te0 + 6800) : '';
+  ok(/if \(!anyOverlayShown\(\) && hudTopTap\(x, y\)\)/.test(te)
+    && te.indexOf('hudTopTap(x, y)') >= 0 && te.indexOf('hudTopTap(x, y)') < te.indexOf('apTap(x, y)'),
+    'touchEnd 路由：浮层全关时先认顶栏（在战备罗盘 apTap 之前），浮层开着时不抢点击');
+  ok(/function parseDevGroups\(\)/.test(e) && /dev-tower-name/.test(e) && /dev-floor/.test(e),
+    '跳层屏数据只读 H5 写下的 devBody innerHTML（parseDevGroups 不另排一份地图）');
+  ok(/if \(hb\.devFi != null\) \{[\s\S]{0,300}tmD\.devJump\(hb\.devFi\)/.test(e),
+    '自绘楼层热区（hb.devFi）转调 __tm.devJump（与 H5 点 .dev-floor 同一份实现）');
+  ok(/globalThis\.__TM_DEV__ = /.test(e), '探针 __TM_DEV__ 在册');
+  // 设置屏（paintCfgSelf）：矮屏两列自适应 + 关闭固定在底部
+  const pc0 = e.indexOf('function paintCfgSelf');
+  const pc1 = pc0 >= 0 ? e.indexOf('function _elClickable', pc0) : -1;
+  const pc = pc0 >= 0 && pc1 > pc0 ? e.slice(pc0, pc1) : '';
+  ok(pc0 >= 0 && pc1 > pc0, '找得到 paintCfgSelf 那一段（找不到＝判据本身失效，别当绿）');
+  ok(!/Math\.max\(30, Math\.min\(46, Math\.floor\(avail/.test(pc),
+    '设置行高不再写死下限 30（矮屏排不下的根因）');
+  ok(/let cols = 1, perCol = n, rowH = Math\.min\(46, Math\.floor\(avail \/ n\) - 6\);/.test(pc)
+    && /if \(rowH < 24\) \{[\s\S]{0,120}cols = 2;[\s\S]{0,80}perCol = Math\.ceil\(n \/ cols\);/.test(pc)
+    && /rowH = Math\.max\(24, rowH\);/.test(pc),
+    'paintCfgSelf 一列排不下（行高 < 24）就改两列，行高从可用高度现推且不低于 24');
+  ok(/_ovHitboxes\.push\(\{ id: r\.id, x, y, w: colW, h: rowH \}\);/.test(pc),
+    '行热区按实际列位置/列宽登记（两列时不能还用整行宽 pad/bw）');
+  ok(/const cy = h - 62;/.test(pc) && pc.indexOf('const cy = h - 62;') > pc.indexOf('list.forEach'),
+    '「关闭」固定在底部、且在所有行之后画（行高由可用高度扣掉 bottom ⇒ 不会盖到关闭）');
+  // 烘焙表：hudStrip 两颗图标 rect 与 H5 同源；烘焙脚本 rectIds 也带上（重烘不丢）
+  const sb = readSrc('wechat/wxgame/screen-bake.js');
+  ok(/"id":"btnDev","x":309,"y":14,"w":26,"h":24/.test(sb) && /"id":"btnCfg","x":339,"y":14,"w":28,"h":24/.test(sb),
+    'screen-bake.hudStrip 已登记 btnDev / btnCfg 的 rect');
+  const idx = readSrc('index.html');
+  ok(/id="btnDev"/.test(idx) && /id="btnCfg"/.test(idx), 'H5 顶栏确有 #btnDev / #btnCfg（判据的来处）');
+  ok(/rectIds: \[[^\]]*'btnDev', 'btnCfg'\]/.test(readSrc('tools/wxgame-bake.js')),
+    'wxgame-bake 的 hudStrip rectIds 含 btnDev/btnCfg（重烘时不丢两颗图标）');
+  // smoke：段在册 + 布局断言在册
+  const sm = stripComments(readSrc('wechat/ci/smoke-game.js'));
+  ok(/function hudTopCheck\(\)/.test(sm) && /const hudBad = hudTopCheck\(\);/.test(sm) && /__TM_HUDTOP__/.test(sm),
+    'smoke 有顶栏图标段（390×844 与 320×568 两档都跑）并已接进汇总');
+  ok(/设置行盖到「关闭」上/.test(sm) && /「关闭」中心落在/.test(sm) && /两行设置热区重叠/.test(sm),
+    'smoke 钉住「设置行在屏内 / 不重叠 / 不盖关闭 / 关闭中心不被别的热区挡住」');
+}
+
 console.log(`挑战码 / 触控 / 桥接 / 视图模型单测：${pass} 项通过${bad ? `，${bad} 项失败` : ''}`);
 process.exit(bad ? 1 : 0);
 

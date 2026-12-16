@@ -1331,6 +1331,130 @@ function stackCheck() {
   return bad;
 }
 
+// ---------- ㉒ 顶栏两颗图标：试 / ⚙（2026-12-16 08:0x）----------
+// 烘焙进 hudStrip 的「试」「⚙」此前没有热区 ⇒ 微信局内点了没反应：打不开设置（重看提示 /
+// 图鉴 / 连续寻路都在里面），也进不去测试版跳层。设置里那行「测试版 · 跳层」打开的是同一个
+// devOverlay，画布此前落进通用浮层 ⇒ 数字墙 + 46 层被砍到 24 个（390 实拍）。
+// 判据走玩家那条路：按探针给的顶栏热区真点 → H5 的 cfgOverlay / devOverlay 真的 show →
+// 画一帧读自绘探针 → 点关闭 / 点一层 → 屏关了、楼层真的换了。
+function hudTopCheck() {
+  const bad = [];
+  const d = doc();
+  const tm = globalThis.window && globalThis.window.__tm;
+  const E = globalThis.window && globalThis.window.Engine;
+  const GD = globalThis.window && globalThis.window.GAME_DATA;
+  if (!globalThis.__TM_HUDTOP__ || !globalThis.__TM_HUDTAP__ || !globalThis.__TM_DEV__ || !globalThis.__TM_PAINT__) {
+    return ['缺 __TM_HUDTOP__ / __TM_HUDTAP__ / __TM_DEV__ / __TM_PAINT__ 探针'];
+  }
+  const hits = globalThis.__TM_HUDTOP__();
+  // 清场（2026-12-16 08:0x）：上一批检查结束时，首局的序章对白可能还在播（320 档实测残留
+  // typing.key='intro'）——画布端对白开着时顶栏必须让路，这是对的，但本段量的是顶栏本身。
+  // 像玩家那样连点把在播的对白翻完（走真 touchEnd 路径），不用 remove('show') 假装它没开。
+  for (let i = 0; i < 24 && show('dialogOverlay'); i++) {
+    tap(SW / 2, SH / 2);
+  }
+  if (show('dialogOverlay')) {
+    return ['开场对白清不掉（点了 ' + 24 + ' 下仍挂着），后面顶栏测不了'];
+  }
+  const cfgHit = hits.filter((h) => h.id === 'btnCfg')[0];
+  const devHit = hits.filter((h) => h.id === 'btnDev')[0];
+  if (!cfgHit || !devHit) return ['顶栏热区缺 ⚙ / 试（' + hits.map((h) => h.id).join(',') + '）'];
+  for (const h of [cfgHit, devHit]) {
+    if (h.x < 0 || h.x + h.w > SW) bad.push(h.id + ' 热区出屏（x=' + h.x + ' w=' + h.w + '）');
+    const box0 = globalThis.__TM_BOX__ ? globalThis.__TM_BOX__() : null;
+    if (box0 && h.y + h.h > box0.y - 6) bad.push(h.id + ' 热区越过顶栏下沿（底=' + (h.y + h.h) + '）');
+  }
+  const cx = (h) => h.x + h.w / 2, cy = (h) => h.y + h.h / 2;
+  const hide = (id) => { const e = d.getElementById(id); if (e && e.classList) e.classList.remove('show'); };
+  // ① 点 ⚙：H5 的 openCfg 走通，设置屏真的画出来（不是空浮层）
+  hide('cfgOverlay'); hide('devOverlay');
+  tap(cx(cfgHit), cy(cfgHit));
+  if (!show('cfgOverlay')) bad.push('点顶栏 ⚙ 打不开设置（微信局内打不开设置）');
+  else {
+    tap(1, 1);   // 空点 ⇒ 重画浮层并登记本帧热区
+    const ov = globalThis.__TM_HITBOXES__().ov || [];
+    const closeH = ov.filter((h) => h.id === 'cfgClose')[0];
+    if (!closeH) bad.push('设置屏没画出来（没有 cfgClose 热区）');
+    else {
+      // 2026-12-16 08:0x：矮屏上 16 行曾盖过「关闭」（点关闭命中「重看序章」⇒ 设置关了、序章重播）。
+      // 钉住：所有行在屏内、互不重叠、都在「关闭」上方，「关闭」中心不落在任何别的热区里。
+      const rowsH = ov.filter((h) => h.id !== 'cfgClose');
+      if (!rowsH.length) bad.push('设置屏一行都没画（热区为空）');
+      rowsH.forEach((h) => {
+        if (h.x < -0.5 || h.x + h.w > SW + 0.5 || h.y < -0.5 || h.y + h.h > SH + 0.5) {
+          bad.push('设置行出屏（' + h.id + ' y=' + h.y + ' 底=' + (h.y + h.h) + ' / 屏高 ' + SH + '）');
+        }
+        if (h.y + h.h > closeH.y + 0.5) bad.push('设置行盖到「关闭」上（' + h.id + ' 底=' + (h.y + h.h) + ' / 关闭顶=' + closeH.y + '）');
+      });
+      for (let i = 0; i < rowsH.length; i++) {
+        for (let j = i + 1; j < rowsH.length; j++) {
+          const a = rowsH[i], b = rowsH[j];
+          const ox = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
+          const oy = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+          if (ox > 0.5 && oy > 0.5) bad.push('两行设置热区重叠（' + a.id + ' × ' + b.id + '）');
+        }
+      }
+      const ccx = cx(closeH), ccy = cy(closeH);
+      const blocker = rowsH.filter((h) => ccx >= h.x && ccx <= h.x + h.w && ccy >= h.y && ccy <= h.y + h.h)[0];
+      if (blocker) bad.push('「关闭」中心落在 ' + blocker.id + ' 行里（点关闭会点到它）');
+    }
+    // 浮层开着时顶栏热区必须让路（别让点设置行时顺手又触发顶栏）
+    tap(cx(devHit), cy(devHit));
+    if (show('devOverlay')) bad.push('浮层开着时顶栏热区还在抢点击（打开跳层屏）');
+    if (!show('cfgOverlay')) bad.push('浮层开着时顶栏点击把设置关掉了');
+    if (closeH) tap(cx(closeH), cy(closeH));
+    if (show('cfgOverlay')) bad.push('设置屏点「关闭」关不掉');
+  }
+  // ② 点 试：跳层屏自绘（四组塔 + 全部楼层 + 当前层金框 + 每层热区都在面板里）
+  hide('cfgOverlay'); hide('devOverlay');
+  tap(cx(devHit), cy(devHit));
+  if (!show('devOverlay')) bad.push('点顶栏 试 打不开测试版跳层');
+  else {
+    tap(1, 1);
+    const f = globalThis.__TM_DEV__();
+    if (!f) bad.push('开了跳层屏但 __TM_DEV__ 是空（自绘没跑）');
+    else {
+      const total = GD && GD.floors ? GD.floors.length : 46;
+      if (f.groups !== 4) bad.push('跳层屏塔组不是 4 组（' + f.groups + '）');
+      if (f.floors !== total) bad.push('跳层屏楼层没画全（画了 ' + f.floors + ' / 共 ' + total + ' 层）');
+      const fh = (f.hits || []).filter((h) => h.fi != null);
+      if (fh.length !== total) bad.push('可点楼层热区不是 ' + total + ' 个（' + fh.length + '）');
+      fh.forEach((h) => {
+        if (h.x < f.panel.x - 0.5 || h.x + h.w > f.panel.x + f.panel.w + 0.5) bad.push('楼层按钮越出面板左右（fi=' + h.fi + '）');
+        if (h.y < f.panel.y - 0.5 || h.y + h.h > f.panel.y + f.panel.h + 0.5) bad.push('楼层按钮越出面板上下（fi=' + h.fi + '）');
+        if (h.y + h.h > f.close.y + 0.5) bad.push('楼层按钮压到「关闭」上（fi=' + h.fi + '）');
+      });
+      if (!(f.close && f.close.x >= f.panel.x && f.close.y + f.close.h <= f.panel.y + f.panel.h + 0.5)) bad.push('跳层屏「关闭」越出面板');
+      if (f.curFi !== (E && E.state() ? E.state().floor : -1)) bad.push('跳层屏没标出当前层（curFi=' + f.curFi + '）');
+      // 真点一层（进度 20 ＝ 钟塔 7 层 → 下标 19）：楼真的换了、屏关了
+      const target = fh.filter((h) => h.fi === 19)[0];
+      if (!target) bad.push('找不到第 20 层那颗按钮（fi=19）');
+      else {
+        const before = E.state().floor;
+        tap(cx(target), cy(target));
+        if (E.state().floor !== 19) bad.push('点跳层按钮楼层没换（' + before + ' → ' + E.state().floor + '）');
+        if (show('devOverlay')) bad.push('跳完层跳层屏没关');
+        // 再开一次：当前层金框跟到 19；点「关闭」关得掉
+        tap(cx(devHit), cy(devHit));
+        if (!show('devOverlay')) bad.push('跳完层后再次点 试 打不开跳层屏');
+        else {
+          tap(1, 1);
+          const f2 = globalThis.__TM_DEV__();
+          if (!f2 || f2.curFi !== 19) bad.push('跳完后当前层没跟到 19（curFi=' + (f2 && f2.curFi) + '）');
+          if (f2 && f2.close) tap(cx(f2.close), cy(f2.close));
+          if (show('devOverlay')) bad.push('跳层屏点「关闭」关不掉');
+        }
+      }
+    }
+  }
+  // 清场：回到第一层并收起浮层（别给后续检查留脏）
+  hide('cfgOverlay'); hide('devOverlay');
+  if (tm && typeof tm.devJump === 'function' && E && E.state && E.state() && E.state().floor !== 0) {
+    try { tm.devJump(0); } catch (e) {}
+  }
+  return bad;
+}
+
 setTimeout(() => {
   // 烘焙 rect 的换算探针（2026-12-13 18:0x）：390×844 是设计稿那块屏，系数必须恰好 1:1——
   // 不等于 1 说明 applyAll 被重复调用/用了错的基准，那会把所有实拍与热区一起缩偏。
@@ -1364,6 +1488,7 @@ setTimeout(() => {
         const nameBad = boardNameCheck();
         const echoBad = echoCheck();
         const apBad = autoPrepCheck();
+        const hudBad = hudTopCheck();
         dialogChoiceCheck((choiceBad) => {
           bsNameCheck((bsBad) => {
           console.log('选塔页:', towerOk ? 'OK' : 'FAIL',
@@ -1377,6 +1502,7 @@ setTimeout(() => {
             '| 榜落款:', nameBad.length ? 'FAIL ' + nameBad.join('；') : 'OK',
             '| 回响屏:', echoBad.length ? 'FAIL ' + echoBad.join('；') : 'OK',
             '| 战备罗盘:', apBad.length ? 'FAIL ' + apBad.join('；') : 'OK',
+            '| 顶栏图标:', hudBad.length ? 'FAIL ' + hudBad.join('；') : 'OK',
             '| 对白选项:', choiceBad.length ? 'FAIL ' + choiceBad.join('；') : 'OK',
             '| 首遇规则:', bsBad.length ? 'FAIL ' + bsBad.join('；') : 'OK',
             '| 徽记:', pipBad.length ? 'FAIL ' + pipBad.join('；') : 'OK',
@@ -1386,7 +1512,7 @@ setTimeout(() => {
             '| 成就卡:', toastBad.length ? 'FAIL ' + toastBad.join('；') : 'OK',
             '| 教学横幅:', guideBad.length ? 'FAIL ' + guideBad.join('；') : 'OK',
             '| 同屏挤压:', stackBad.length ? 'FAIL ' + stackBad.join('；') : 'OK');
-          process.exit(towerOk && vowOk && s && !shopBad.length && !shareBad.length && !boardBad.length && !readBad.length && !rowsBad.length && !nameBad.length && !echoBad.length && !apBad.length && !choiceBad.length && !bsBad.length && !pipBad.length && !warnBad.length && !logBad.length && !stuckBad.length && !toastBad.length && !guideBad.length && !stackBad.length ? 0 : 1);
+          process.exit(towerOk && vowOk && s && !shopBad.length && !shareBad.length && !boardBad.length && !readBad.length && !rowsBad.length && !nameBad.length && !echoBad.length && !apBad.length && !hudBad.length && !choiceBad.length && !bsBad.length && !pipBad.length && !warnBad.length && !logBad.length && !stuckBad.length && !toastBad.length && !guideBad.length && !stackBad.length ? 0 : 1);
           });
         });
       }, 600);

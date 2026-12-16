@@ -510,6 +510,8 @@ wx.onTouchEnd((ev) => {
       if (sb && sb.click) { sb.click(); try { paintGameFrame(); } catch (e) {} return; }
     } catch (e) { globalThis.__TM_ERR__ = String((e && e.stack) || e); }
   }
+  // 顶栏「试」「⚙」（2026-12-16 08:0x）：烘焙进 hudStrip 的两颗图标此前没有热区（点了没反应）
+  if (!anyOverlayShown() && hudTopTap(x, y)) { try { paintGameFrame(); } catch (e) {} return; }
   // 战备罗盘开关（2026-12-16 07:0x）：烘焙顶栏右下那颗胶囊，命中就派发 H5 #autoPrepBtn 的 click
   // （toggle + 音效 + 震动 + warn 顶栏提示条全走 main.js 那一条，同 giveUp/stuckBar）。
   if (!anyOverlayShown() && apTap(x, y)) { try { paintGameFrame(); } catch (e) {} return; }
@@ -1042,12 +1044,13 @@ function paintOverlays() {
     ctx.fillStyle = 'rgba(4,6,10,0.88)'; ctx.fillRect(0, 0, cw, chh);
     try { paintVowScreen(ctx, w, h); _towerHitboxes = []; }
     catch (e) { __TM_ERR__ = String((e && e.stack) || e); try { paintVowFallback(ctx, w, h); _towerHitboxes = []; } catch (e2) {} }
-  } else if (cur === 'altarOverlay' || cur === 'cfgOverlay' || cur === 'eventOverlay' || cur === 'adAidOverlay') {
+  } else if (cur === 'altarOverlay' || cur === 'cfgOverlay' || cur === 'eventOverlay' || cur === 'adAidOverlay' || cur === 'devOverlay') {
     // 自绘屏：热区来自自己的排版，**进 paintOverlays 就画**，不依赖烘焙分支是否命中
     _towerHitboxes = []; _vowHitboxes = [];
     if (cur === 'altarOverlay') paintAltarSelf(ctx, w, h, bakeOf(cur) || {});
     else if (cur === 'eventOverlay') paintEventSelf(ctx, w, h, bakeOf(cur) || {});
     else if (cur === 'adAidOverlay') paintAdAidSelf(ctx, w, h);
+    else if (cur === 'devOverlay') paintDevSelf(ctx, w, h);
     else paintCfgSelf(ctx, w, h, bakeOf(cur) || {});
   } else if (cur === 'boardOverlay') {
     _towerHitboxes = []; _vowHitboxes = [];
@@ -2794,9 +2797,28 @@ function paintCfgSelf(ctx, w, h, b) {
   const list = rows.length ? rows : [];
   const top = 74, bottom = 96;
   const avail = h - top - bottom;
-  const rowH = Math.max(30, Math.min(46, Math.floor(avail / Math.max(1, list.length)) - 6));
   const pad = 18;
   const bw = w - pad * 2;
+  // 2026-12-16 08:0x（收 ⚙ 顶栏图标）：矮屏（320×568 / 320×480）上 16 行按一列排不下——
+  // 旧写法行高下限写死 30，16×(30+6)-6=570 > 可用 398，行盖过底部「关闭」，而热区里行排在前，
+  // 点「关闭」实际点到的是「重看序章」（关掉设置还重播序章）。一列排不下就改两列（标签在上、
+  // 值在下），行高从可用高度现推：保证每行 + 关闭都在屏内、互不重叠、触控高度 ≥ 24。
+  const n = Math.max(1, list.length);
+  let cols = 1, perCol = n, rowH = Math.min(46, Math.floor(avail / n) - 6);
+  if (rowH < 24) {
+    cols = 2;
+    perCol = Math.ceil(n / cols);
+    rowH = Math.min(46, Math.floor(avail / perCol) - 6);
+  }
+  rowH = Math.max(24, rowH);
+  const gap = 8;
+  const colW = cols === 1 ? bw : Math.floor((bw - gap) / cols);
+  const fit = (txt, maxW) => {
+    if (ctx.measureText(txt).width <= maxW) return txt;
+    let cut = txt;
+    while (cut.length > 1 && ctx.measureText(cut + '…').width > maxW) cut = cut.slice(0, -1);
+    return cut + '…';
+  };
 
   ctx.textAlign = 'center';
   ctx.textBaseline = 'alphabetic';
@@ -2805,33 +2827,47 @@ function paintCfgSelf(ctx, w, h, b) {
   ctx.fillText('设置', w / 2, 46);
 
   list.forEach((r, i) => {
-    const y = top + i * (rowH + 6);
+    const c = cols === 1 ? 0 : Math.floor(i / perCol);
+    const ri = cols === 1 ? i : (i % perCol);
+    const x = pad + c * (colW + gap);
+    const y = top + ri * (rowH + 6);
     const el = _ov(r.id);
     // 标签优先用烘焙时抓到的文字（行标签在 <span> 里，shim 读不到），其次 deepText，最后 id
     let label = String(r.text || '').replace(/\s+/g, ' ').trim();
     if (!label) label = String(deepText(el) || '').replace(/\s+/g, ' ').trim();
     if (!label) label = String(r.id);
-    // 按真实宽度截断（中文按字号算），别用「前 12 个字」这种估法
-    if (ctx.measureText(label).width > bw - 120) {
-      let cut = label;
-      while (cut.length > 2 && ctx.measureText(cut + '…').width > bw - 120) cut = cut.slice(0, -1);
-      label = cut + '…';
-    }
     const valEl = _ov(String(r.id) + 'Val');
     const val = String(elemText(valEl, '') || '').trim();
     ctx.fillStyle = 'rgba(255,255,255,0.05)';
-    _roundRect(ctx, pad, y, bw, rowH, 10); ctx.fill();
+    _roundRect(ctx, x, y, colW, rowH, 10); ctx.fill();
     ctx.strokeStyle = 'rgba(232,196,106,0.22)';
-    _roundRect(ctx, pad + 0.5, y + 0.5, bw - 1, rowH - 1, 10); ctx.stroke();
-    ctx.textAlign = 'left';
-    ctx.fillStyle = '#dfe5ee';
-    ctx.font = '13px sans-serif';
-    ctx.fillText(label, pad + 14, y + rowH / 2 + 4);
-    ctx.textAlign = 'right';
-    ctx.fillStyle = 'rgba(232,196,106,0.85)';
-    ctx.font = '12px sans-serif';
-    ctx.fillText(val, pad + bw - 14, y + rowH / 2 + 4);
-    _ovHitboxes.push({ id: r.id, x: pad, y, w: bw, h: rowH });
+    _roundRect(ctx, x + 0.5, y + 0.5, colW - 1, rowH - 1, 10); ctx.stroke();
+    if (cols === 2) {
+      // 两列：一格里两行——标签 / 值各占一行，都按列宽截断（值只保留开头，开/关/状态词在最前）
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#dfe5ee';
+      ctx.font = '12px sans-serif';
+      ctx.fillText(fit(label, colW - 18), x + 9, y + rowH * 0.44 + 2);
+      ctx.fillStyle = 'rgba(232,196,106,0.85)';
+      ctx.font = '10.5px sans-serif';
+      ctx.fillText(fit(val, colW - 18), x + 9, y + rowH * 0.84 + 2);
+    } else {
+      // 按真实宽度截断（中文按字号算），别用「前 12 个字」这种估法
+      if (ctx.measureText(label).width > bw - 120) {
+        let cut = label;
+        while (cut.length > 2 && ctx.measureText(cut + '…').width > bw - 120) cut = cut.slice(0, -1);
+        label = cut + '…';
+      }
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#dfe5ee';
+      ctx.font = '13px sans-serif';
+      ctx.fillText(label, pad + 14, y + rowH / 2 + 4);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = 'rgba(232,196,106,0.85)';
+      ctx.font = '12px sans-serif';
+      ctx.fillText(val, pad + bw - 14, y + rowH / 2 + 4);
+    }
+    _ovHitboxes.push({ id: r.id, x, y, w: colW, h: rowH });
   });
 
   // 关闭
@@ -3863,6 +3899,13 @@ function routeGenericOverlay(x, y, cur) {
       try { hb.dlgChild.dispatch('click', { target: hb.dlgChild, preventDefault() {}, stopPropagation() {} }); } catch (e) {}
       return true;
     }
+    // 测试版 · 跳层（2026-12-16 08:0x）：自绘楼层热区，直接调 main.js 的 devJump
+    // （与 H5 点 `.dev-floor` 同一份实现：引擎 devJump + 收屏 + 环境切换 + 日志）。
+    if (hb.devFi != null) {
+      const tmD = (shim.window && shim.window.__tm) || g.__tm;
+      if (tmD && typeof tmD.devJump === 'function') { tmD.devJump(hb.devFi); return true; }
+      return false;
+    }
     if (hb.dyn) {
       const tm = (shim.window && shim.window.__tm) || g.__tm;
       if (hb.id2 && tm && tm.chooseAltar) { tm.chooseAltar(hb.id2); return true; }
@@ -4245,6 +4288,150 @@ function apTap(x, y) {
 }
 // 探针：点一下开关（量具要知道「点了会不会真切」；真机就是 apTap 那条路）
 globalThis.__TM_APPTAP__ = (x, y) => ({ hit: apTap(x, y), on: _apRow.on, stateOn: _apRow.stateOn, state: _apRow.state });
+
+// ---------- 顶栏两颗图标：试 / ⚙（2026-12-16 08:0x）----------
+// 烘焙在 hudStrip 里的「试」「⚙」此前没有热区 ⇒ 微信局内点它们毫无反应：打不开设置
+// （重看提示 / 图鉴 / 连续寻路都在设置里），也进不去测试版跳层。热区来自
+// hudStrip.rects 的 btnDev / btnCfg（已进烘焙表，随 BAKE_SCALE 换算到当前屏）；
+// 命中派发 H5 同名按钮 click —— openCfg / openDev 仍只有 main.js 那一条。
+// 命中区照 H5 `.icon-btn::after` 撑法：左右 ±3、上下 ±12。⚙ 先判（与 H5 后面的按钮盖在前面一致）。
+function hudTopHits() {
+  const b = SCREEN_BAKE.hudStrip;
+  const rects = (b && b.rects) || [];
+  const out = [];
+  for (const id of ['btnCfg', 'btnDev']) {
+    const r = rects.find((it) => it && it.id === id);
+    if (!r) continue;
+    out.push({ id, x: r.x - 3, y: r.y - 12, w: r.w + 6, h: r.h + 24 });
+  }
+  return out;
+}
+function hudTopTap(x, y) {
+  for (const hb of hudTopHits()) {
+    if (x < hb.x || x > hb.x + hb.w || y < hb.y || y > hb.y + hb.h) continue;
+    try {
+      const btn = _ov(hb.id);
+      if (btn && btn.click) btn.click();
+    } catch (e) { globalThis.__TM_ERR__ = String((e && e.stack) || e); }
+    return true;
+  }
+  return false;
+}
+// 探针：本帧热区（随屏幕换算）+ 按坐标点一下（冒烟走同一条 touchEnd 路由，不绕开它）
+globalThis.__TM_HUDTOP__ = () => hudTopHits().map((hb) => Object.assign({}, hb));
+globalThis.__TM_HUDTAP__ = (x, y) => hudTopTap(x, y);
+
+// ---------- 测试版 · 跳层（2026-12-16 08:0x）----------
+// H5 的 #devOverlay 是四座塔 46 层的跳层面板（openDev 把 <button class="dev-floor" data-f>
+// 写进 #devBody）。画布此前走通用浮层：devBody 拍平成一行数字墙、46 个楼层被 dynButtons
+// 砍到 24 个、关闭键挤在中间（390 实拍）。这里按 H5 的网格自绘：四组「塔名 · 层数」
+// + 楼层号按钮网格 + 当前层金框；数据只读 H5 写下的 innerHTML（唯一来源，不另排一份地图）。
+// 点一层调 __tm.devJump（main.js 的 devJumpTo 单一份：引擎 devJump + 收屏 + 环境切换 + 日志）。
+function parseDevGroups() {
+  const html = String(((_ov('devBody') || {}).innerHTML) || '');
+  const out = [];
+  const blockRe = /<div class="dev-tower"><div class="dev-tower-head"><span class="dev-tower-name">([\s\S]*?)<\/span><span class="dev-tower-meta">([\s\S]*?)<\/span><\/div><div class="dev-floors">([\s\S]*?)<\/div><\/div>/g;
+  let m;
+  while ((m = blockRe.exec(html)) && out.length < 8) {
+    const floors = [];
+    const btnRe = /<button class="dev-floor( now)?" data-f="(\d+)">([^<]*)<\/button>/g;
+    let b;
+    while ((b = btnRe.exec(m[3])) && floors.length < 64) {
+      floors.push({ fi: Number(b[2]), now: !!b[1], label: String(b[3] || '').replace(/\s+/g, ' ').trim() });
+    }
+    out.push({ name: String(m[1] || '').replace(/\s+/g, ' ').trim(), meta: String(m[2] || '').replace(/\s+/g, ' ').trim(), floors });
+  }
+  return out;
+}
+let _devFrame = null;
+globalThis.__TM_DEV__ = () => (_devFrame ? JSON.parse(JSON.stringify(_devFrame)) : null);
+function paintDevSelf(ctx, w, h) {
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.fillStyle = 'rgba(6,8,12,0.94)';
+  ctx.fillRect(0, 0, w, h);
+  _ovHitboxes = [];
+  const groups = parseDevGroups();
+  const compact = h < 640;
+  const pad = 14, pw = w - pad * 2;
+  const top = compact ? 14 : 22, bottom = h - (compact ? 14 : 22);
+  ctx.fillStyle = 'rgba(16,19,26,0.98)';
+  _roundRect(ctx, pad, top, pw, bottom - top, 16); ctx.fill();
+  ctx.strokeStyle = 'rgba(232,196,106,0.22)';
+  ctx.lineWidth = 1;
+  _roundRect(ctx, pad + 0.5, top + 0.5, pw - 1, bottom - top - 1, 16); ctx.stroke();
+
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = '#e8c46a';
+  ctx.font = '700 16px sans-serif';
+  ctx.fillText('测试版 · 跳层', w / 2, top + (compact ? 26 : 30));
+  ctx.fillStyle = 'rgba(200,210,225,0.6)';
+  ctx.font = '11px sans-serif';
+  ctx.fillText('点任意一层直接过去', w / 2, top + (compact ? 42 : 48));
+
+  const innerX = pad + 14, innerW = pw - 28;
+  const btnH = compact ? 22 : 24, rowGap = compact ? 3 : 4;
+  const headH = compact ? 16 : 18, groupGap = compact ? 6 : 8;
+  const gap = 5;
+  let cols = Math.floor((innerW + gap) / 50);
+  cols = Math.max(4, Math.min(8, cols));
+  const cellW = (innerW - gap * (cols - 1)) / cols;
+  const closeH = compact ? 36 : 40;
+  const closeY = bottom - closeH - (compact ? 10 : 12);
+  const limit = closeY - 6;
+  let y = top + (compact ? 56 : 62);
+  let floorsShown = 0, curFi = -1;
+  for (const g of groups) {
+    if (y + headH > limit) break;
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#e6e9f2';
+    ctx.font = '700 12.5px sans-serif';
+    ctx.fillText(g.name, innerX, y + 12);
+    const nw = ctx.measureText(g.name).width;
+    ctx.fillStyle = '#8b93a5';
+    ctx.font = '10px sans-serif';
+    ctx.fillText(g.meta, innerX + nw + 8, y + 12);
+    y += headH;
+    for (let i = 0; i < g.floors.length; i += cols) {
+      if (y + btnH > limit) break;
+      const row = g.floors.slice(i, i + cols);
+      for (let j = 0; j < row.length; j++) {
+        const f = row[j];
+        const x = innerX + j * (cellW + gap);
+        ctx.fillStyle = f.now ? 'rgba(232,196,106,0.16)' : 'rgba(255,255,255,0.045)';
+        _roundRect(ctx, x, y, cellW, btnH, 7); ctx.fill();
+        ctx.strokeStyle = f.now ? 'rgba(232,196,106,0.85)' : 'rgba(232,196,106,0.2)';
+        _roundRect(ctx, x + 0.5, y + 0.5, cellW - 1, btnH - 1, 7); ctx.stroke();
+        ctx.textAlign = 'center';
+        ctx.fillStyle = f.now ? '#ffe6b8' : '#b9bfcc';
+        ctx.font = '11px sans-serif';
+        ctx.fillText(f.label, x + cellW / 2, y + btnH / 2 + 4);
+        _ovHitboxes.push({ devFi: f.fi, x, y, w: cellW, h: btnH });
+        floorsShown++;
+        if (f.now) curFi = f.fi;
+      }
+      y += btnH;
+      if (i + cols < g.floors.length) y += rowGap;
+    }
+    y += groupGap;
+  }
+  ctx.textAlign = 'center';
+  ctx.fillStyle = 'rgba(232,196,106,0.16)';
+  _roundRect(ctx, innerX, closeY, innerW, closeH, 11); ctx.fill();
+  ctx.strokeStyle = 'rgba(232,196,106,0.45)';
+  _roundRect(ctx, innerX + 0.5, closeY + 0.5, innerW - 1, closeH - 1, 11); ctx.stroke();
+  ctx.fillStyle = '#ffe6b8';
+  ctx.font = '600 14px sans-serif';
+  ctx.fillText('关闭', w / 2, closeY + closeH / 2 + 5);
+  _ovHitboxes.push({ id: 'devClose', x: innerX, y: closeY, w: innerW, h: closeH });
+  ctx.textAlign = 'left';
+  _devFrame = {
+    panel: { x: pad, y: top, w: pw, h: bottom - top },
+    groups: groups.length, floors: floorsShown, curFi,
+    close: { x: innerX, y: closeY, w: innerW, h: closeH },
+    hits: _ovHitboxes.map((hb) => ({ fi: hb.devFi != null ? hb.devFi : null, id: hb.id || '', x: hb.x, y: hb.y, w: hb.w, h: hb.h })),
+  };
+}
 
 // 棋盘在主画布上的真实矩形（CSS 像素）。触摸要按它换算格子，否则点哪儿都偏。
 let _boardRect = { left: 0, top: 0, w: 0, h: 0 };

@@ -7355,18 +7355,12 @@
       });
     }
     $('devClose').addEventListener('click', closeDev);
+    // 跳层只有这一份实现：H5 的委托监听与小游戏画布的 `__tm.devJump` 都落在这里
+    // （画布侧 shim 的 Elem 没有 closest，委托监听收不到画布派发的 click ⇒ 不能靠模拟点击）。
     el.devBody.addEventListener('click', (e) => {
       const b = e.target.closest && e.target.closest('.dev-floor');
       if (!b) return;
-      const fi = Number(b.getAttribute('data-f'));
-      const r = Engine.devJump(fi);
-      if (!r || r.type !== 'floor') { warn((r && r.msg) || '跳不过去'); return; }
-      closeDev();
-      const s = Engine.state();
-      Renderer.setAmbient(s.floor);
-      Renderer.fade(420);
-      refreshHud();
-      log(r.msg, 'gold');
+      devJumpTo(Number(b.getAttribute('data-f')));
     });
     $('btnHelp').addEventListener('click', () => { openCfg(true); });
     // 标题页右上角的齿轮（2026-12-03）：首屏唯一常驻的工具入口。设置面板本身已经能空局打开
@@ -7675,6 +7669,18 @@
     el.devOverlay.classList.add('show');
   }
   function closeDev() { el.devOverlay.classList.remove('show'); }
+  // 从测试版 · 跳层屏跳去某层（坐标/菜单点选与小游戏画布共用）：成功就收屏并落日志，失败用引擎那句 warn。
+  function devJumpTo(fi) {
+    const r = Engine.devJump(fi);
+    if (!r || r.type !== 'floor') { warn((r && r.msg) || '跳不过去'); return false; }
+    closeDev();
+    const s = Engine.state();
+    Renderer.setAmbient(s.floor);
+    Renderer.fade(420);
+    refreshHud();
+    log(r.msg, 'gold');
+    return true;
+  }
   function refreshCfg() {
     applyFxClass(); // 画面特效开关：CSS 循环动效跟着一起停/恢复（见 applyFxClass 的注释）
     $('cfgFxVal').textContent = Settings.fx === 'low' ? '减弱' : '全开';
@@ -8825,6 +8831,9 @@
     // `myName()` 给画布那颗胶囊念当前落款（唯一来源仍是 Meta.name）。
     setMyName: (v) => applyMyName(v),
     myName: () => Meta.name,
+    // 测试版 · 跳层（2026-12-16 08:0x）：画布自绘 devOverlay 的热区点一层就转调这里，
+    // 与 H5 点 `.dev-floor` 同一份实现（引擎 devJump + 收屏 + 环境切换 + 记日志）。
+    devJump: (fi) => devJumpTo(Number(fi)),
     // 榜页签（2026-12-15 06:0x 加练 社交）：画布端页签是自绘热区，没有可派发的 DOM 按钮
     // （shim 的 btab 是空壳，真监听在 openBoard 里那次 innerHTML 后绑的节点上）。只转调这里——
     // `boardFilter` 与「点页签 → 重开榜」仍只有 openBoard 里那一段，不在画布再存一份筛选状态。

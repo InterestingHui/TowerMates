@@ -28,7 +28,7 @@ const OUT = path.join(PKG, 'pkg/ui2');
 const SCREENS = [
   // 顶栏（HUD）：只截顶部 200px，小游戏里贴这张 + 叠数值
   { id: 'hudStrip', open: '', needsRun: true, clipH: 210,
-    hide: ['hpBar', 'hpText', 'statAtk', 'statDef', 'statGold', 'statLv', 'keyY', 'keyR', 'floorName', 'heroState'], rectIds: ['floorName', 'heroState', 'statHp', 'hpBar', 'hpText', 'statAtk', 'statDef', 'statGold', 'statLv', 'keyY', 'keyR'] },
+    hide: ['hpBar', 'hpText', 'statAtk', 'statDef', 'statGold', 'statLv', 'keyY', 'keyR', 'floorName', 'heroState'], rectIds: ['floorName', 'heroState', 'statHp', 'hpBar', 'hpText', 'statAtk', 'statDef', 'statGold', 'statLv', 'keyY', 'keyR', 'btnDev', 'btnCfg'] },
   { id: 'cfgOverlay', open: '__tm.openCfg(true)' },
   { id: 'hintBookOverlay', open: '__tm.openHintBook && __tm.openHintBook()' },
   { id: 'collectionOverlay', open: '__tm.openCollection && __tm.openCollection()' },
