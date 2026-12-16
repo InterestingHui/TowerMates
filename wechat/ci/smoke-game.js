@@ -646,6 +646,54 @@ function boardPasteCheck() {
   return bad;
 }
 
+// ---------- 结算页「把这一局发给朋友」（2026-12-17 04:0x 加练 社交）----------
+// 结算面板底部那颗出口走 H5 的 `copyLinkOf → copyText → writeClipboard`，而小游戏 shim 里
+// `navigator.clipboard` 是 null、`document.execCommand()` 恒 false、`document.createRange` 也不存在
+// ⇒ 真机点下去必落「复制失败，请手动复制」，而画布上没有可以手动选中的文字。
+// 判据走玩家那条路：开结算浮层 → 点热区 → 剪贴板真收到屏上那串码 + 回执是「已复制」不是「复制失败」。
+function endShareCheck(done) {
+  const bad = [];
+  const Ch = globalThis.window && globalThis.window.Challenge;
+  const D0 = doc();
+  if (!Ch) { done(['缺 Challenge']); return; }
+  const ov = D0.getElementById('endOverlay');
+  const codeEl = D0.getElementById('endCode');
+  if (!ov || !codeEl) { done(['endOverlay / endCode 不在 shim 注册表里']); return; }
+  // 前面的榜检查可能还开着浮层：摘掉只留结算屏（currentOverlay 取列表最后一个）
+  ['boardOverlay', 'towerOverlay', 'vowOverlay', 'cfgOverlay'].forEach((id) => {
+    const o = D0.getElementById(id);
+    if (o && o.classList) o.classList.remove('show');
+  });
+  // 真码（不是占位符）：copyLinkOf 会把「——」开头判成「还没码」
+  const code = Ch.encode({ name: '鼓手', floor: 18, level: 20, steps: 500, time: 420, ending: 'plain', vow: 'none', seal: '', goals: 0, margin: '', daily: '', fs: 46, w: Ch.WORLD });
+  const oldTxt = codeEl.textContent;
+  codeEl.textContent = code;
+  ov.classList.add('show');
+  tap(4, 4);   // 空点 ⇒ 重画浮层并登记本帧热区
+  const hb = (globalThis.__TM_HITBOXES__().ov || []).find((b) => b.id === 'btnEndShare');
+  if (!hb) {
+    bad.push('结算浮层里没有「把这一局发给朋友」热区（烘焙 rect 丢了 / 元素不可点）');
+    ov.classList.remove('show');
+    codeEl.textContent = oldTxt;
+    done(bad);
+    return;
+  }
+  SHIELD.__clip = '';
+  tap(hb.x + hb.w / 2, hb.y + hb.h / 2);
+  if (SHIELD.__clip !== code) bad.push('点了「把这一局发给朋友」剪贴板没收到屏上那串码（收到「' + String(SHIELD.__clip).slice(0, 12) + '」）');
+  // 回执（writeClipboard 的 then 在微任务里）：等一拍再读提示条探针
+  setTimeout(() => {
+    tap(4, 4);
+    const w = globalThis.__TM_WARN__ ? globalThis.__TM_WARN__() : null;
+    const wt = w && w.on ? w.lines.join('') : '';
+    if (wt.indexOf('复制失败') >= 0) bad.push('点了「把这一局发给朋友」弹出「' + wt.slice(0, 20) + '」（真机复制不了）');
+    else if (wt.indexOf('已复制') < 0) bad.push('点了「把这一局发给朋友」没有复制成功回执（' + (wt || '无提示条') + '）');
+    ov.classList.remove('show');
+    codeEl.textContent = oldTxt;
+    done(bad);
+  }, 40);
+}
+
 // ---------- ⑰e 章末回响：锁环三选一（2026-12-15 20:0x）----------
 // 画布旧版走通用浮层：把 #echoRings 拍平成一列文字，又把三颗动态按钮画成三条整宽按钮、
 // 压在「继续上楼」上（320×568 实拍）。判据走玩家那条路：开回响屏 → 看本帧自绘探头
@@ -2076,6 +2124,7 @@ setTimeout(() => {
         const hudBad = hudTopCheck();
         const hudNBad = hudNameCheck();
         const ovBad = ovEnterCheck();
+        endShareCheck((endShareBad) => {
         dialogChoiceCheck((choiceBad) => {
           bsNameCheck((bsBad) => {
           console.log('选塔页:', towerOk ? 'OK' : 'FAIL',
@@ -2096,6 +2145,7 @@ setTimeout(() => {
             '| 顶栏图标:', hudBad.length ? 'FAIL ' + hudBad.join('；') : 'OK',
             '| 层名进度轨:', hudNBad.length ? 'FAIL ' + hudNBad.join('；') : 'OK',
             '| 浮层进场:', ovBad.length ? 'FAIL ' + ovBad.join('；') : 'OK',
+            '| 结算转发:', endShareBad.length ? 'FAIL ' + endShareBad.join('；') : 'OK',
             '| 对白选项:', choiceBad.length ? 'FAIL ' + choiceBad.join('；') : 'OK',
             '| 首遇规则:', bsBad.length ? 'FAIL ' + bsBad.join('；') : 'OK',
             '| 徽记:', pipBad.length ? 'FAIL ' + pipBad.join('；') : 'OK',
@@ -2106,7 +2156,8 @@ setTimeout(() => {
             '| 浮层成就卡:', toastOvBad.length ? 'FAIL ' + toastOvBad.join('；') : 'OK',
             '| 教学横幅:', guideBad.length ? 'FAIL ' + guideBad.join('；') : 'OK',
             '| 同屏挤压:', stackBad.length ? 'FAIL ' + stackBad.join('；') : 'OK');
-          process.exit(towerOk && vowOk && !titleBad.length && !titleEmbBad.length && !vowScrollBad.length && s && !shopBad.length && !shareBad.length && !boardBad.length && !readBad.length && !rowsBad.length && !nameBad.length && !pasteBad.length && !echoBad.length && !apBad.length && !hudBad.length && !hudNBad.length && !ovBad.length && !choiceBad.length && !bsBad.length && !pipBad.length && !warnBad.length && !logBad.length && !stuckBad.length && !toastBad.length && !toastOvBad.length && !guideBad.length && !stackBad.length ? 0 : 1);
+          process.exit(towerOk && vowOk && !titleBad.length && !titleEmbBad.length && !vowScrollBad.length && s && !shopBad.length && !shareBad.length && !boardBad.length && !readBad.length && !rowsBad.length && !nameBad.length && !pasteBad.length && !echoBad.length && !apBad.length && !hudBad.length && !hudNBad.length && !ovBad.length && !endShareBad.length && !choiceBad.length && !bsBad.length && !pipBad.length && !warnBad.length && !logBad.length && !stuckBad.length && !toastBad.length && !toastOvBad.length && !guideBad.length && !stackBad.length ? 0 : 1);
+          });
           });
         });
       }, 600);

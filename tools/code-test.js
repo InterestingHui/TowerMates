@@ -10202,6 +10202,26 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
     'smoke hudTopCheck 钉住：按图标当场亮（state 与 drawn 同颗）/ 松手即清 / 空白不误亮 / 按下拖到空白松手不算点');
 }
 
+// ---------- 画布剪贴板桥：结算页「把这一局发给朋友」（2026-12-17 04:0x 加练 社交）----------
+// H5 结算面板底部那颗出口走 main.js 唯一那份 `writeClipboard → navigator.clipboard.writeText`；
+// 小游戏 shim 的 navigator.clipboard 是 null、execCommand 恒 false、也没有 createRange ⇒ 点下去必弹
+// 「复制失败，请手动复制」（画布上没有可手动选中的文字）。这里钉：桥只补平台能力 / 无 wx 明确 reject /
+// 冒烟宿主也能接到同一份 navigator / smoke 结算转发段在册并钉住真复制成功。
+{
+  const e = stripComments(readSrc('wechat/wxgame/src/main-entry.js'));
+  ok(/shim\.window\.navigator\.clipboard = \{[\s\S]{0,140}writeText\(text\) \{[\s\S]{0,280}wx\.setClipboardData\(\{[\s\S]{0,200}success: \(\) => res\(\)/.test(e),
+    '小游戏补 navigator.clipboard.writeText 桥（wx.setClipboardData；只补能力，文案/占位符判别仍只有 main.js 一份）');
+  ok(/typeof wx === 'undefined' \|\| typeof wx\.setClipboardData !== 'function'\) \{ rej\(new Error\('no clipboard'\)\); return; \}/.test(e),
+    '没有 wx.setClipboardData 时明确 reject（走 H5 原兜底，不假装已复制）');
+  ok(/try \{ Object\.defineProperty\(g, 'navigator', \{ value: shim\.window\.navigator, configurable: true, writable: true \}\); \} catch \(e\) \{\}/.test(e),
+    '冒烟宿主（Node 22 的 navigator 只读 getter）也接到同一份 shim navigator——否则桥补了 H5 也读不到');
+  const sm = stripComments(readSrc('wechat/ci/smoke-game.js'));
+  ok(/function endShareCheck\(done\) \{[\s\S]{0,1600}btnEndShare/.test(sm) && /endShareCheck\(\(endShareBad\) => \{/.test(sm) && /!endShareBad\.length/.test(sm),
+    'smoke 有结算转发段并进汇总/退出码（390/320 两档都跑）');
+  ok(/剪贴板没收到屏上那串码/.test(sm) && /没有复制成功回执/.test(sm) && /wt\.indexOf\('复制失败'\) >= 0/.test(sm),
+    'smoke 钉住：点热区 → 剪贴板收到屏上那串码 / 不弹复制失败 / 有已复制回执');
+}
+
 console.log(`挑战码 / 触控 / 桥接 / 视图模型单测：${pass} 项通过${bad ? `，${bad} 项失败` : ''}`);
 process.exit(bad ? 1 : 0);
 

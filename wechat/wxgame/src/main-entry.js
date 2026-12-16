@@ -46,6 +46,25 @@ gameElem.style.height = sysInfo.screenHeight + 'px';
 // WXBridge（js/wxbridge.js）读的是 window.wx；shim 的 window 是假对象，得把真 wx 挂上去，
 // 否则「结算上报 + 请子域画榜」两条都会静默降级成空实现。
 try { shim.window.wx = wx; } catch (e) {}
+// 剪贴板桥（2026-12-17 04:0x 加练 社交）：H5 侧所有「复制」出口（结算页「把这一局发给朋友」、
+// 榜面板的复制按钮……）都走 main.js 那一份 `writeClipboard` → `navigator.clipboard.writeText`。
+// 小游戏里 shim 的 navigator.clipboard 是 null、execCommand 恒 false、也没有 createRange ⇒
+// 结算页底部那颗点下去只会显示「复制失败，请手动复制」，而画布上没有可手动选中的文字。
+// 这里只补平台能力（wx.setClipboardData），占位符判别 / 文案 / 回执仍只有 main.js 一份。
+try {
+  shim.window.navigator.clipboard = {
+    writeText(text) {
+      return new Promise((res, rej) => {
+        if (typeof wx === 'undefined' || typeof wx.setClipboardData !== 'function') { rej(new Error('no clipboard')); return; }
+        wx.setClipboardData({
+          data: String(text == null ? '' : text),
+          success: () => res(),
+          fail: (e) => rej(e || new Error('setClipboardData fail')),
+        });
+      });
+    },
+  };
+} catch (e) {}
 // 按住选路圆盘（js/touch.js）：2026-12-11 起小游戏也接这套手势——用户要求「按住出轮盘」在新手引导里出现，
 // 两个版本得是同一件事。真机手指按得比鼠标久，按住时限从 220ms 放宽到 380ms，
 // 否则「点一下没走、反而冒出个盘」的老毛病会回来。
@@ -61,6 +80,9 @@ g.document = shim.document;
 globalThis.__realRAF__ = typeof requestAnimationFrame !== 'undefined' ? requestAnimationFrame : (fn) => setTimeout(() => fn(Date.now()), 16);
 globalThis.__realCAF__ = typeof cancelAnimationFrame !== 'undefined' ? cancelAnimationFrame : clearTimeout;
 g.navigator = shim.window.navigator;
+// Node 22（冒烟）里 globalThis.navigator 是只读 getter（没有 setter），上面那行赋值会静默失效
+// ⇒ H5 代码读到的还是宿主 navigator、与真机不是同一份（剪贴板桥就白补了）。这里补一次 defineProperty。
+try { Object.defineProperty(g, 'navigator', { value: shim.window.navigator, configurable: true, writable: true }); } catch (e) {}
 g.location = shim.window.location;
 g.localStorage = shim.window.localStorage;
 g.sessionStorage = shim.window.localStorage;
