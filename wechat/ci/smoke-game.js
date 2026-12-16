@@ -1075,6 +1075,70 @@ function toastCheck() {
   return bad;
 }
 
+// ---------- ⑭b 浮层上的成就卡（2026-12-16 13:0x）----------
+// 成就卡只在 paintGameFrame 里画，浮层整屏不透明 ⇒ 浮层里触发的 toast（收下挑战成功 / 解锁成就）
+// 在真机被盖住。判据：开榜浮层 → 三块 toast DOM 写内容 + .show → 空点一下（走浮层真重画路径，
+// 不强制重画游戏帧）→ 探针必须来自浮层分支（place=overlay）、三行都在、不出屏；与浮层提示条
+// 同屏时排在它下面不叠；收起后不留着。
+function toastOverlayCheck() {
+  const bad = [];
+  const d = doc();
+  const t = d.getElementById('toast');
+  if (!t) return ['shim 里没有 #toast（浮层成就卡无从造场景）'];
+  if (!globalThis.__TM_TOAST__ || !globalThis.__TM_WARN__) return ['缺 __TM_TOAST__ / __TM_WARN__ 探针'];
+  const tm = globalThis.window && globalThis.window.__tm;
+  if (!tm || typeof tm.openBoard !== 'function') return ['__tm.openBoard 没导出'];
+  const put = (id, s) => {
+    const e = d.getElementById(id);
+    if (!e) return false;
+    e.textContent = '';
+    e.appendChild(d.createTextNode(s));
+    return true;
+  };
+  const wp = d.getElementById('warnPill');
+  tm.openBoard();
+  tap(4, 4);   // 浮层真重画（routeOverlayTap → paintOverlays）
+  if (wp && wp.classList) wp.classList.remove('show');
+  if (t.classList) t.classList.remove('show');
+  put('toastTitle', '成就解锁 · 3/12');
+  put('toastName', '初鸣');
+  put('toastDesc', '击败第一只怪物');
+  if (t.classList) t.classList.add('show');
+  tap(4, 4);
+  let r = globalThis.__TM_TOAST__();
+  if (!r || !r.on) bad.push('浮层开着时成就卡没画出来（微信里在榜/设置里解锁成就＝屏幕没动静）');
+  else {
+    if (r.place !== 'overlay') bad.push('浮层里的成就卡不是浮层分支画的（place=' + r.place + '）');
+    const all = r.lines.join('|');
+    if (all.indexOf('3/12') < 0 || all.indexOf('初鸣') < 0 || all.indexOf('击败第一只怪物') < 0) {
+      bad.push('浮层成就卡三行没读全（画出来的是：' + all + '）');
+    }
+    if (r.x < 0 || r.x + r.w > SW || r.y < 0 || r.y + r.h > SH) {
+      bad.push('浮层成就卡出屏（x=' + r.x + ' y=' + r.y + ' w=' + r.w + ' h=' + r.h + '）');
+    }
+    if (!(typeof r.anim === 'number' && r.anim >= 0 && r.anim < 1)) bad.push('浮层成就卡进场一帧硬切（anim=' + r.anim + '，应 <1）');
+  }
+  // 与浮层提示条同屏：提示条在 y=12，成就卡排在它下面、不叠
+  if (wp) {
+    wp.textContent = '';
+    wp.appendChild(d.createTextNode('榜上这一行的解读'));
+    if (wp.classList) wp.classList.add('show');
+    tap(4, 4);
+    const W = globalThis.__TM_WARN__(), T = globalThis.__TM_TOAST__();
+    if (!W || !W.on || W.place !== 'overlay') bad.push('浮层提示条没出来（浮层成就卡让位的前置没造出来）');
+    else if (!T || !T.on) bad.push('浮层提示条出来时成就卡被挤掉了');
+    else if (T.y < W.y + W.h) bad.push('浮层成就卡与浮层提示条竖叠（卡 y=' + T.y + ' 提示条底=' + (W.y + W.h) + '）');
+  }
+  if (wp && wp.classList) wp.classList.remove('show');
+  if (t.classList) t.classList.remove('show');
+  tap(4, 4);
+  r = globalThis.__TM_TOAST__();
+  if (r && r.on) bad.push('浮层成就卡收起后画布还留着');
+  const ov = d.getElementById('boardOverlay');
+  if (ov && ov.classList) ov.classList.remove('show');
+  return bad;
+}
+
 // ---------- ⑮ 教学/剧情横幅（2026-12-14 01:0x）----------
 // H5 的 `#guide` 是贴底那颗胶囊，全游戏只有三条一次性教学走它（walk「点格子会自己走过去」/
 // pad1「圆盘只亮一边」/ chain「拦路的怪一只一只打」），而那三条正是**首分钟的核心操作说明**。
@@ -1645,6 +1709,7 @@ setTimeout(() => {
         const logBad = logCheck();
         const stuckBad = stuckCheck();
         const toastBad = toastCheck();
+        const toastOvBad = toastOverlayCheck();
         const guideBad = guideCheck();
         const stackBad = stackCheck();
         const shareBad = shareCheck();
@@ -1680,9 +1745,10 @@ setTimeout(() => {
             '| 日志:', logBad.length ? 'FAIL ' + logBad.join('；') : 'OK',
             '| 卡关条:', stuckBad.length ? 'FAIL ' + stuckBad.join('；') : 'OK',
             '| 成就卡:', toastBad.length ? 'FAIL ' + toastBad.join('；') : 'OK',
+            '| 浮层成就卡:', toastOvBad.length ? 'FAIL ' + toastOvBad.join('；') : 'OK',
             '| 教学横幅:', guideBad.length ? 'FAIL ' + guideBad.join('；') : 'OK',
             '| 同屏挤压:', stackBad.length ? 'FAIL ' + stackBad.join('；') : 'OK');
-          process.exit(towerOk && vowOk && s && !shopBad.length && !shareBad.length && !boardBad.length && !readBad.length && !rowsBad.length && !nameBad.length && !pasteBad.length && !echoBad.length && !apBad.length && !hudBad.length && !ovBad.length && !choiceBad.length && !bsBad.length && !pipBad.length && !warnBad.length && !logBad.length && !stuckBad.length && !toastBad.length && !guideBad.length && !stackBad.length ? 0 : 1);
+          process.exit(towerOk && vowOk && s && !shopBad.length && !shareBad.length && !boardBad.length && !readBad.length && !rowsBad.length && !nameBad.length && !pasteBad.length && !echoBad.length && !apBad.length && !hudBad.length && !ovBad.length && !choiceBad.length && !bsBad.length && !pipBad.length && !warnBad.length && !logBad.length && !stuckBad.length && !toastBad.length && !toastOvBad.length && !guideBad.length && !stackBad.length ? 0 : 1);
           });
         });
       }, 600);

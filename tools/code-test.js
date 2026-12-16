@@ -8851,7 +8851,7 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
 // ⑤真的进每帧合成（在卡关条之后、日志之前）⑥「有意盖顶栏」是决定，不是漏了让位 ⑦冒烟有这一段
 {
   const e = stripComments(readSrc('wechat/wxgame/src/main-entry.js'));
-  const i1 = e.indexOf('function paintToast');
+  const i1 = e.indexOf('function toastRows');
   const i2 = i1 >= 0 ? e.indexOf('function paintLogLines', i1) : -1;
   const seg = i1 >= 0 ? e.slice(i1, i2 > i1 ? i2 : e.length) : '';
   ok(i1 >= 0 && i2 > i1, '找得到成就卡那一段（找不到＝这条判据本身失效，别当绿）');
@@ -9063,6 +9063,8 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
   ok(/globalThis\.__TM_WARN__\s*=\s*\(\)\s*=>\s*\(\{[^}]*anim:\s*_warnPill\.anim/.test(e)
     && /globalThis\.__TM_TOAST__\s*=\s*\(\)\s*=>\s*\(\{[^}]*anim:\s*_toast\.anim/.test(e),
     '两个探针都带 anim（冒烟靠它判「不是硬切」与「会落定」）');
+  ok(/globalThis\.__TM_TOAST__\s*=\s*\(\)\s*=>\s*\(\{[^}]*place:\s*_toast\.place/.test(e),
+    '成就卡探针带 place（否则冒烟「是不是浮层分支画的」永远读到 undefined——本轮真踩过）');
   ok(/_warnPill\s*=\s*\{\s*on:\s*true,\s*lines,\s*x,\s*y,\s*w:\s*bw,\s*h:\s*bh,\s*place:\s*slot,\s*anim:\s*ek\s*\}/.test(e)
     && /_toast\s*=\s*\{\s*on:\s*true,\s*lines:[^,]+,\s*x,\s*y:\s*y0,\s*w:\s*bw,\s*h:\s*bh,\s*anim:\s*ek\s*\}/.test(e),
     '探针的 x/y/w/h 仍是最终落点（位移只进 ctx.translate，不改几何字段）');
@@ -9186,6 +9188,33 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
     && poSeg.indexOf('_ovEnterBlend(ctx);') >= 0
     && poSeg.indexOf('paintWarnOverOverlay(ctx, cw, chh);') > poSeg.indexOf('_ovEnterBlend(ctx);'),
     'paintOverlays 末尾（进场叠化之后）补画浮层提示条，压在浮层之上');
+}
+
+// ---------- 画布浮层上的成就卡（2026-12-16 13:0x）----------
+// 成就卡只在 paintGameFrame 里画，浮层整屏不透明 ⇒ 浮层里触发的 toast 在真机被盖住
+// （与 12:0x 的 #warnPill 同族）。钉：行规格单源（toastRows，paintToast/paintToastOverOverlay 同读）。
+{
+  const e = stripComments(readSrc('wechat/wxgame/src/main-entry.js'));
+  ok(/function toastRows\(\) \{[\s\S]*?\n\}/.test(e), 'toastRows() 单源：成就卡三行抽成一份（两个绘制口共用）');
+  const pt0 = e.indexOf('function paintToast(ctx, w)');
+  const pt1 = pt0 >= 0 ? e.indexOf('let _guideState', pt0) : -1;
+  const ptSeg = pt0 >= 0 && pt1 > pt0 ? e.slice(pt0, pt1) : '';
+  ok(pt0 >= 0 && pt1 > pt0, '找得到 paintToast 那一段（找不到＝判据本身失效，别当绿）');
+  ok(/const rows = toastRows\(\);/.test(ptSeg) && !/rows\.push\(\{ t: title/.test(ptSeg),
+    'paintToast 改读 toastRows()（不在 paintToast 里内联第二份行规格）');
+  const to = (e.match(/function paintToastOverOverlay\(ctx, w, h\)[\s\S]*?\n\}/) || [''])[0];
+  ok(to.length > 0 && /toastRows\(\)/.test(to) && /_drawToast\(/.test(to) && /place: 'overlay'/.test(to),
+    'paintToastOverOverlay 读同一份 toast DOM、用同一份 _drawToast 画在浮层上');
+  ok(/_warnPill\.on && _warnPill\.place === 'overlay'/.test(to) && /_warnPill\.y \+ _warnPill\.h/.test(to),
+    '浮层提示条在时成就卡排在它下面不竖叠（对齐 H5 #warnPill.show ~ #toast.show）');
+  const poIdx = e.indexOf('function paintOverlays()');
+  const poSeg = poIdx >= 0 ? e.slice(poIdx, e.indexOf('function paintAdMock', poIdx)) : '';
+  ok(poSeg.indexOf('paintWarnOverOverlay(ctx, cw, chh);') >= 0
+    && poSeg.indexOf('paintToastOverOverlay(ctx, cw, chh);') > poSeg.indexOf('paintWarnOverOverlay(ctx, cw, chh);'),
+    'paintOverlays 末尾在浮层提示条之后补画浮层成就卡（压在浮层之上）');
+  const sm = stripComments(readSrc('wechat/ci/smoke-game.js'));
+  ok(/function toastOverlayCheck\(\)/.test(sm) && /const toastOvBad = toastOverlayCheck\(\);/.test(sm) && /!toastOvBad\.length/.test(sm),
+    'smoke 新增 toastOverlayCheck（浮层成就卡 place=overlay / 三行 / 不出屏 / 不叠提示条 / 收起消失）并进汇总');
 }
 
 // 12-15 13:0x：主包 4MB 闸只剩 2.7KB 余量（12:0x 撞过一次红）——根因是只在仓库里跑的构建期

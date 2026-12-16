@@ -672,3 +672,58 @@
 - 闸门：`smoke-game` 第⑳段 `bsNameLayoutCheck`（探针 `__TM_BS_PLAN__` 读 `bakeOf('battleScene')`，rects 在 screen-bake 不在 screens.js——踩过 `SCREENS.battleScene` 是 DOM 描述表）两档 OK；`code-test` 2221→**2236**（+15 钉）；`check` ✓；ship 18/18 + 18 段 + 首次 TLS 断重试成功 0.5.160；H5 零改动不重打 APK。
 - 坑：①`battleNamePlan` 插在 paintShopBaked 与 paintBakedGeneric 之间会把 `shopSeg` 拉长，货架钉误红（`innerHTML || ''`）⇒ 移到 paintBakedGeneric 之后；②code-test 里匹配源正则文本要按字面（`class="bs-why"`），别写 `<em[^>]*`（源里 `>` 在字符组内）。
 - 下轮：加练 游戏性；变体最久＝1 诊断（12-16 00:0x）/ 3 收敛（12-15 14:0x）；候选＝画布无战备罗盘开关（中）/ 攻防重立·社交两刻度·慈悲底数（待拍板）/ 其余低待办见 PROGRESS 日志末尾。
+
+## 12-16 07:0x 自动轮（**全力** · 单轮 ~26 分钟 · **仅小游戏 0.5.161** UPLOAD_OK + PREVIEW_OK · H5/APK 零改动 · commit cc415fc1 已推 ahead 0）
+- 判定：PROGRESS 06:24（38 分）、js 04:27；tracked 未提交只有 `.workbuddy/*`（他会话零交集）⇒ 全力；开轮 ahead 0；占用表无 `[执行中]`。
+- 主活（加练 游戏性 焦点B 找空转 + 收 05:0x 中待办「画布无战备罗盘开关」）：H5 `#autoPrep`（持 relic_tactic 才现，开＝自动挑打法/关＝白打）在画布 `autoPrep` 零命中 ⇒ 买 16 金罗盘零可见变化、关不掉、买完提示「右侧开关」是假话。改 `wechat/wxgame/src/main-entry.js`：`paintAutoPrep` 顶栏右下空区（x=w−12−112,y=108,112×27；键行右边）画胶囊（名字/状态两行 + 24×13 开关槽，开金关灰），文案/显隐/开关态全读 H5 `#autoPrep`（`hidden===false` + `.on` + `#autoPrepState`/`#autoPrepName`；名字兜底字与 H5 静态文案一致），`apTap` 命中外扩 4px → 派发 `_ov('autoPrepBtn').click()`（toggle/音效/震动/warn 回执走 main.js 同一条），touchEnd 在 pipTap 前、paintGameFrame 在 paintHud 后；探针 `__TM_AUTOPREP__`/`__TM_APPTAP__`。
+- 闸门：smoke 第 ㉑ 段 `autoPrepCheck`（没买含残留状态字不画 / 买了画且状态字=设置且 fillText 上屏 / 几何不越 HUD 不压棋盘不出屏 / 真 tap 翻设置+回执 / 连点归位）390+320×568 OK（320×480 此段也 OK）；`code-test` 2236→**2247**（+11 钉）；三刀变异验红 cp 复原；`check`/`wechat-check` ✓；ship 18/18 + 20 段 + UPLOAD_OK/PREVIEW_OK。
+- 变体 1 诊断（换视角）：新发现**画布局内烘焙顶栏「试」「⚙」是死按钮**（`__wxTap(350,20)` → `cur:'(none)'`、cfg 不弹，局内打不开设置）→ 新记中待办 1 条（hudStrip 补 rect + 派发 btnCfg/btnDev click）。
+- 坑：code-test `stripComments` 会删注释 ⇒ 段切片锚点要用代码不用注释；smoke 造「未持有」要同时留残留状态字，否则 hidden 判据变异测不出。
+- 下轮：加练 **社交**；变体最久＝**3 收敛**（12-16 03:0x）/ 2 校准（05:0x）；候选＝画布 ⚙/试 死按钮（中·新）/ 攻防重立·社交两刻度·慈悲底数（待拍板）/ 其余低待办见 PROGRESS 日志末尾。
+
+## 12-16 08:0x 自动轮（**全力** · 单轮 ~40 分钟 · **仅小游戏 0.5.162** UPLOAD_OK + PREVIEW_OK · commit 6ac03367 / de52607f 已推 ahead 0）
+- 判定：PROGRESS 07:18（~61 分）、js 05:07；tracked 未提交只有 .workbuddy/* ⇒ 全力；ahead 0。
+- 主活（收 07:0x 中待办「画布 ⚙/试 死按钮」）：main.js 抽 devJumpTo + __tm.devJump；hudStrip 补 btnDev/btnCfg rect（wxgame-bake rectIds 同步）→ hudTopHits/hudTopTap 派发 H5 click（apTap 前、!anyOverlayShown 守卫）；devOverlay 自绘 paintDevSelf（4 组 46 层全画全点、当前层金框、__TM_DEV__），hb.devFi→__tm.devJump；parseDevGroups 只读 H5 devBody innerHTML。
+- 顺修阻断级：paintCfgSelf 在 320×568 16 行盖过「关闭」（关闭热区被 cfgStory 行挡住，点关闭实命中重看序章）→ 一列 rowH<24 改两列（标签/值上下两行、fit 截断、行高 max(24,现推)）；390 仍一列 36 高。
+- 闸门：smoke 第㉒段 hudTopCheck（两档 OK：热区几何/⚙开设置/浮层不抢/关闭可关/行在屏内不重叠不盖关闭/跳层屏 46 层热区/点 fi=19 真跳/curFi 跟随/关闭）；code-test 2247→**2269**（+22 钉）；三刀变异验红 cp 复原；check/wechat-check ✓；ship 18/18 + 22 段 + UPLOAD_OK/PREVIEW_OK；push 第 3 次通。
+- 坑：①bump version.json 后必须重跑 wxgame-build 写 _gen-ver.js（否则 code-test 同值钉红，本轮首跑就撞上，补提交 de52607f）②smoke 里 pipCheck 会摘掉 dialogOverlay 的 show 但 main.js typing 仍留（zombie），hudTopCheck 开头按玩家路径点掉残余对白即可；真正卡 320 的是 paintCfgSelf 布局。
+- 加练 社交＝已优化（转发 title 走 floorLabel 同刻度 / 无码回退 myCode / onShow rival 去重 / 落款同源；smoke 社交段全绿）；变体 3 收敛（核销 ⚙/试 死按钮；新记低待办 1 条：两列设置长值截断）。
+- 下轮：加练 **叙事**；变体最久＝1 诊断（12-16 00:0x）/ 2 校准（12-16 05:0x）；候选＝两列设置长值截断（低·新）/ 攻防重立·社交两刻度·慈悲底数（待拍板）/ 泛型浮层真 DOM 通性化（低·需拍板）/ 其余见 PROGRESS 待办。
+
+## 12-16 09:2x 轮（全力 · 19 分钟 · commit ab53b315 · 已推 ahead 0）
+- 加练 叙事：无名塔 13 层（进度 39）「秤房·再」无摊 → 改名「钥房·再」、层卡改「钥房：…」（8 黄钥 7 黄门 + 1 红钥）；classic-import MAIN 表同步；check 加闸门「层名带秤须有 M」；code-test +1（2270）。
+- 发布两端：APK 1.1.36 build e7faac4207（dist/towermates-1.1.36-e7faac4207.apk，apk-sync-check ✓）；小游戏 0.5.163 UPLOAD_OK + PREVIEW_OK。
+- 坑：先 build-apk-web 再 mv build/www 会把刚造好的 payload 搬走（build/www 要留到 cap sync）；终端的 gradlew 调用要写绝对路径并带 -p D:\lhui\TowerMatesndroid。
+- 下轮：加练 游戏性；变体 2 校准（最久）；候选两列设置长值截断（低）/ 其余承诺字逐层核（低·新）。
+
+## 12-16 10:1x 自动轮（全力 · ~18 分钟 · 两端已发 APK 1.1.37 `64341247` / 小游戏 0.5.164 · commit d70cd66f 已推 ahead 0）
+- 加练 游戏性 焦点C：路遇「提灯僧的灯·接过来」纯亏死选项（生命+2 换 −10% 当前血，100 血净亏 8 / 500 血净亏 48；12-04 ÷100 + 12-11 血无上限残留）→ 改 `攻击 +1，防御 +1，生命 −10%`（同档 clockwork 价）。
+- 闸门 code-test +2（2270→2272）：死选项闸门（28 事件 63 选项，100/500 两血点净算；纯亏且同屏有不付代价选项即红；两害相权放行）+ 灯泡点名钉；变异验红 cp 复原；check/engine-test/全量 regress EXIT=0。
+- 变体 2 校准（距 05:0x 五轮）：阶段不变，判据「死选项三问」写回 §阶段。
+- 新低待办：独臂老兵「讨教格挡」首次也 +1 防，tip 只说「若已会，防御 +1」。
+- 发布坑：无新坑；wxgame-ship 预览码首出 TLS 断线自动重试成功。流水线：sync-publish → build-apk-web（先 mv 三目录）→ cap sync → gradle → 拷 dist → apk-sync-check；wxgame version.json bump → wxgame-build → wxgame-ship。
+- 下轮：加练 **美术**（顺延 C）；变体最久＝1 诊断（00:0x）/ 3 收敛（12-15 14:0x）；候选＝独臂老兵 tip 口径（低·新）/ 两列设置长值截断（低）/ 其余承诺字逐层核（低）/ 待拍板清单同上。
+
+## 12-16 11:0x 自动轮（全力 · ~24 分钟 · commit 0722b5c5 已推 ahead 0 · **小游戏 0.5.165 已打包自测但上传被拒未上线**）
+- 加练 美术 焦点C（动效与转场）：H5 每个 `.overlay.show` 有 fadeIn 0.18s，画布各浮层一帧硬切 → `main-entry.js` 补进场叠化（切屏帧离屏快照旧屏，180ms 内 (1-k)² 叠回；失败退回硬切；同屏不重播；探针 `__TM_OVENTER__`）。
+- 闸门：smoke 第㉓段 ovEnterCheck 两档 OK；code-test 2272→2289（+17 钉）；三刀变异验红 cp 复原；check/wechat-check ✓；全量 regress 79 张 EXIT=0（带**仅小游戏**本轮改动，比上轮默认多花~1 轮时间）。无头真画布 `wxgame-shot --stage=cfg` 量到 old 0.800；注意 wxgame-shot --eval 在真 window 作用域求值，探针要写 `globalThis.__TM_X__`。
+- 变体 6 节奏审计：三窗口同 08:15、元素预算 14/14、零新增玩家元素。
+- 发布阻断：`wxgame-ship` 自测 18/18 + 冒烟 23 段全绿，但 upload 返回 `-10008 invalid ip: 39.144.46.37`（重试 4 次同错）→ 0.5.165 未上线；version 已 0.5.165 不必 bump，白名单恢复后直接重跑 `node tools/wxgame-ship.js`。H5/APK 零改动。
+- 下轮：加练 **社交**；变体最久＝1 诊断（12-16 00:0x）/ 3 收敛（12-15 14:0x）；首选＝0.5.165 复传（外因 IP 白名单）；其余候选见 PROGRESS 日志末尾。
+
+
+
+## 12-16 12:0x 自动轮（**全力** · 单轮 ~40 分钟 · **APK 1.1.38 `2b85a2c4` 已出（同源 ✓）** · **小游戏 0.5.166 自测 18/18 + 冒烟 23 段全绿，上传仍 `-10008 invalid ip: 39.144.46.37`（两次）· 未上线** · commit c3ab1263 已推 ahead 0）
+- 加练 社交 焦点C（收码入口）：微信画布榜页脚补「贴朋友的码」胶囊（有码态在「复制」左、无码态在占位行右；`boardPaste` 热区 → `pasteBoardCode()` 读 `wx.getClipboardData` → 摘码 → `__tm.pasteCode`）；`View.extractRivalCode` 摘链接 `?rival=` / 聊天里 `TM<n>.` 码 / 裸码（H5 pasteChallenge 同用）；mock + smoke SHIELD 补 getClipboardData；smoke 新增 ⑰f `boardPasteCheck`（5 项）。
+- 顺修 P0：浮层整屏不透明而 `#warnPill` 只在 paintGameFrame 画 ⇒ 浮层里 warn 真机不可见（榜行 tip / 贴码回执）→ `paintWarnOverOverlay` 在 `paintOverlays` 末尾（`_ovEnterBlend` 后）补画同一份 #warnPill/_drawWarnPill，`place:'overlay'`、y=12；实拍 390 确认提示条在屏顶。
+- 闸门：code-test 2289→2308（extractRivalCode 5 条 + 画布/浮层提示条钉）；两刀变异验红 cp 复原；smoke 390/320 23 段绿（顺带把 ovEnterCheck 首帧阈值 0.99→0.9，真钟画一帧就 1–5ms 会误红）；check/全量 regress EXIT=0；320 连跑 4 次稳绿。
+- 发布：sync build `2b85a2c4ce` → APK vc41/1.1.38（dist/towermates-1.1.38-2b85a2c4.apk，apk-sync-check ✓）→ 小游戏 version 0.5.166 → wxgame-build → ship：自测 18/18、冒烟 23 段，上传两次 `-10008 invalid ip`（与 0.5.165 同一外因）；0.5.165/0.5.166 均未上线，白名单恢复后直接 `node tools/wxgame-ship.js`。
+- 打磨：社交（贴码入口与回执可见性）发现 3 修 3 留 1；新低待办：浮层里 `#toast` 同样只在 paintGameFrame 画。
+- 下轮：加练 叙事；变体最久＝1 诊断（00:0x）/ 3 收敛（12-15 14:0x）；候选＝小游戏 0.5.166 复传 / 浮层 toast 不可见（低·新）/ 其余见 PROGRESS 日志末尾。
+
+## 12-16 13:0x 自动轮（**全力** · 单轮 ~65 分钟 · **仅小游戏 0.5.167 已打包自测 18/18 + 冒烟 24 段全绿，上传仍 `-10008 invalid ip`（两次）· 未上线** · H5/APK 零改动 · commit 见下）
+- 主活（收 12:0x 低待办「浮层 toast 不可见」）：画布浮层里成就卡被整屏盖 → `toastRows()` 单源 + `paintToastOverOverlay`（浮层末尾、提示条之后、让位 +6，同份 `_drawToast`）+ 探针 `__TM_TOAST__` 补 `place`；smoke 第 ㉔ 段「浮层成就卡」两档 OK；`code-test` 2308→**2316**（+8 钉），两刀变异验红 cp 复原；check / wechat-check / 全量 regress EXIT=0。
+- 坑：探针缺 `place` ⇒ smoke 断言 `place==='overlay'` 永远 undefined 假红；已补「探针必须回 place」钉。
+- 加练 叙事＝已优化（只读审计：tip-num-audit 全绿 / story 口径全对）；新低待办：独臂老兵「讨教格挡」tip 与 effect 不一致（首次也 +1 防；下轮两端发）。
+- 发布：小游戏 0.5.167 上传两次仍 `-10008 invalid ip: 39.144.46.37`（外因同 0.5.165/0.5.166）；白名单恢复后 `node tools/wxgame-ship.js` 直接复传（一包含三轮改动）。H5 零改动不重打 APK。
+- 下轮：加练 **美术**；变体最久＝1 诊断（12-16 00:0x）/ 3 收敛（12-15 14:0x）；候选＝0.5.167 复传（阻断·外因）/ 独臂老兵 tip 口径（低）/ 两列设置长值截断（低）/ 其余见 PROGRESS 末尾。

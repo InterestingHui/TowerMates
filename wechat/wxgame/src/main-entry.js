@@ -1157,6 +1157,7 @@ function paintOverlays() {
   // 浮层开着时的提示条（2026-12-16 12:0x）：浮层是整屏不透明的，而提示条只在 paintGameFrame 里画
   // ⇒ 榜行解读 / 贴码回执这类「浮层内触发的 warn」以前在真机上一闪都看不见（每两帧重画浮层就盖掉）。
   paintWarnOverOverlay(ctx, cw, chh);
+  paintToastOverOverlay(ctx, cw, chh);
 }
 
 // 中文按字折行（canvas 没有 text-wrap）——实现搬到 `src/text-wrap.js`（2026-12-14 15:0x，顶部 require）：
@@ -4759,6 +4760,7 @@ function paintWarnOverOverlay(ctx, w, h) {
   ctx.restore();
 }
 
+
 // ---------- 卡关条（2026-12-14 00:0x）----------
 // H5 的 `#stuckBar` 是 DOM+CSS：打不过的那一刻挂在顶栏里一直不撤，写着
 // 「掌柜 · 这一战预计掉 148 血，你只有 96 · 防御再加 4 就能扛住」，点条子听掌柜把办法说完。
@@ -4841,8 +4843,8 @@ function paintStuckBar(ctx, w) {
 // （`toastTitle` / `toastName` / `toastDesc` 三块都由它写）。
 // 位置：与提示条、卡关条同一块留白（棋盘上沿），三条同时出现时按 warn → 卡关 → 吐司 竖排；
 // 留白不够就先减行（先丢描述、再丢名字），宁可少一行也不许压格子。
-let _toast = { on: false, lines: [], x: 0, y: 0, w: 0, h: 0, anim: 1, out: 0 };
-globalThis.__TM_TOAST__ = () => ({ on: _toast.on, lines: _toast.lines.slice(), x: _toast.x, y: _toast.y, w: _toast.w, h: _toast.h, anim: _toast.anim, out: _toast.out });
+let _toast = { on: false, lines: [], x: 0, y: 0, w: 0, h: 0, anim: 1, out: 0, place: '' };
+globalThis.__TM_TOAST__ = () => ({ on: _toast.on, lines: _toast.lines.slice(), x: _toast.x, y: _toast.y, w: _toast.w, h: _toast.h, anim: _toast.anim, out: _toast.out, place: _toast.place || '' });
 const TOAST_PADX = 14, TOAST_STARW = 20;
 function _drawToast(ctx, p, alpha, dy) {
   ctx.save();
@@ -4870,8 +4872,19 @@ function _drawToast(ctx, p, alpha, dy) {
   }
   ctx.restore();
 }
+// 成就卡三行（标题 / 名字 / 描述）只读 H5 那三块 DOM；行序与字号同 H5（标题小字金 / 名字 13px 粗 / 描述 11px 灰）。
+// 2026-12-16 13:0x：从 paintToast 里抽出来，浮层上的 paintToastOverOverlay 共用这一份（不抄第二份行规格）。
+function toastRows() {
+  const pick = (id) => { try { return plainTextOf(_ov(id)).replace(/\s+/g, ' ').trim(); } catch (e) { return ''; } };
+  const title = pick('toastTitle'), name = pick('toastName'), desc = pick('toastDesc');
+  const rows = [];
+  if (title) rows.push({ t: title, f: '11px sans-serif', c: '#e8c46a', h: 15 });
+  if (name) rows.push({ t: name, f: '700 13px sans-serif', c: '#ffffff', h: 19 });
+  if (desc) rows.push({ t: desc, f: '11px sans-serif', c: 'rgba(170,180,196,0.95)', h: 15 });
+  return rows;
+}
 function paintToast(ctx, w) {
-  _toast = { on: false, lines: [], x: 0, y: 0, w: 0, h: 0, anim: 1, out: 0 };
+  _toast = { on: false, lines: [], x: 0, y: 0, w: 0, h: 0, anim: 1, out: 0, place: '' };
   let el2 = null;
   try { el2 = _ov('toast'); } catch (e) { el2 = null; }
   if (!el2) { _toastOut.p = null; return; }
@@ -4882,9 +4895,8 @@ function paintToast(ctx, w) {
     _toast.out = _fadeOutDraw(_toastOut, TOAST_OUT_MS, (k) => _drawToast(ctx, _toastOut.p, k, 0));
     return;
   }
-  const pick = (id) => { try { return plainTextOf(_ov(id)).replace(/\s+/g, ' ').trim(); } catch (e) { return ''; } };
-  const title = pick('toastTitle'), name = pick('toastName'), desc = pick('toastDesc');
-  if (!title && !name && !desc) {
+  const rows = toastRows();
+  if (!rows.length) {
     _toastAnim.sig = '';
     _toast.out = _fadeOutDraw(_toastOut, TOAST_OUT_MS, (k) => _drawToast(ctx, _toastOut.p, k, 0));
     return;
@@ -4892,11 +4904,6 @@ function paintToast(ctx, w) {
   const bb = layoutBox();
   const maxW = Math.min(w - 40, Math.round(bb.w - 32), 420);
   const padX = TOAST_PADX, starW = TOAST_STARW;
-  // 行序：标题（小字金）/ 名字（13px 粗）/ 描述（11px 灰）——与 H5 的三行同一顺序
-  const rows = [];
-  if (title) rows.push({ t: title, f: '11px sans-serif', c: '#e8c46a', h: 15 });
-  if (name) rows.push({ t: name, f: '700 13px sans-serif', c: '#ffffff', h: 19 });
-  if (desc) rows.push({ t: desc, f: '11px sans-serif', c: 'rgba(170,180,196,0.95)', h: 15 });
   // 与前面两条不同，成就卡**有权盖住顶栏**：H5 那张卡就是 `position:fixed; top:12px`，压的正是 HUD。
   // 它是「解锁的那一刻」的回报，只在屏幕上待 2.4–3.2 秒；而卡关条/提示条是玩家要照着做事的读数，
   // 那两条才必须让开血攻金。这里不做留白减行，只把卡宽按屏宽夹住。
@@ -4923,6 +4930,39 @@ function paintToast(ctx, w) {
   _drawToast(ctx, _toast, 0.25 + 0.75 * ek, ek < 1 ? -(1 - ek) * TOAST_IN_DY : 0);
   _toastOut.p = _toast;   // shown 帧：退场淡出要用的末帧（收起后 at 才起表）
   _toastOut.at = 0;
+}
+
+// 浮层开着时的成就卡（2026-12-16 13:0x）：与上一条同族——成就卡只在 paintGameFrame 里画，
+// 浮层整屏不透明 ⇒ 在浮层里触发的 toast（收下挑战成功 / 解锁成就 …）被盖住，真机看不见。
+// 字仍只有 main.js 那一份（三块 DOM 走 toastRows()），落点照 H5 的 top:12px；与浮层提示条
+// 同屏时排在它下面（H5 `#warnPill.show ~ #toast.show` 下挪 96px 同义）。进场同 paintToast。
+function paintToastOverOverlay(ctx, w, h) {
+  let el2 = null;
+  try { el2 = _ov('toast'); } catch (e) { el2 = null; }
+  if (!el2) return;
+  let on = false;
+  try { on = !!(el2.classList && el2.classList.contains('show')); } catch (e) { on = false; }
+  const rows = on ? toastRows() : [];
+  if (!on || !rows.length) {
+    _toast = { on: false, lines: [], x: 0, y: 0, w: 0, h: 0, anim: 1, out: 0, place: 'overlay' };
+    return;
+  }
+  ctx.save();
+  const maxW = Math.min(w - 24, 420);
+  const padX = TOAST_PADX, starW = TOAST_STARW;
+  let tw = 0;
+  for (const r of rows) { ctx.font = r.f; tw = Math.max(tw, ctx.measureText(r.t).width); }
+  const bw = Math.min(maxW, Math.max(150, Math.ceil(tw) + padX * 2 + starW));
+  const bh = rows.reduce((a, r) => a + r.h, 0) + 14;
+  let y0 = 12;
+  if (_warnPill.on && _warnPill.place === 'overlay') y0 = Math.max(y0, _warnPill.y + _warnPill.h + 6);
+  if (y0 + bh > h) { ctx.restore(); return; }
+  const x = (w - bw) / 2;
+  const ek = _appearFrom(_toastAnim, rows.map((r) => r.t).join('|') + '|overlay', TOAST_IN_MS);
+  _toast = { on: true, lines: rows.map((r) => r.t), x, y: y0, w: bw, h: bh, anim: ek, out: 0, place: 'overlay' };
+  _toast.rows = rows;
+  _drawToast(ctx, _toast, 0.25 + 0.75 * ek, ek < 1 ? -(1 - ek) * TOAST_IN_DY : 0);
+  ctx.restore();
 }
 
 // ---------- 剧情/教学横幅（#guide，2026-12-14 01:0x）----------
