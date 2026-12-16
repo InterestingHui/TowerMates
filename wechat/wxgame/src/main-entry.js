@@ -3776,8 +3776,8 @@ function battleNamePlan(ctx, b) {
   const NF = 10.5, WF = 9;
   ctx.font = NF + 'px sans-serif';
   const title = fitEllipsis(clean(raw.slice(0, mW.index)), nm.w, (t) => ctx.measureText(t).width);
-  ctx.font = WF + 'px sans-serif';
-  const lines = wrapText(ctx, why, nm.w, 6);
+  const linesFor = (wf) => { ctx.font = wf + 'px sans-serif'; return wrapText(ctx, why, nm.w, 6); };
+  const lines = linesFor(WF);
   if (!lines.length) return null;
   const bottomSafe = BS_PANEL_BOTTOM * (b.ky || 1) - 1.5;
   // 下面真会画的块：与主循环同判据（非 hidden 且有字）——隐藏块的残字不许算进让位
@@ -3790,22 +3790,31 @@ function battleNamePlan(ctx, b) {
     vis.push(r);
   }
   vis.sort((a, c) => a.y - c.y);
-  const tryPlan = (nameH, gap, lh, dropHint) => {
+  const tryPlan = (nameH, gap, lh, dropHint, wf) => {
+    const whyFs = wf || WF;
+    const py = wf ? linesFor(whyFs) : lines;
     const blks = vis.filter((r) => !(dropHint && r.id === 'bsHint'));
     const nextTop = blks.length ? blks[0].y : bottomSafe;
     const lastBottom = blks.length ? blks[blks.length - 1].y + blks[blks.length - 1].h : nm.y + nm.h;
-    const totalH = nameH + gap + lines.length * lh;
+    const totalH = nameH + gap + py.length * lh;
     const extra = Math.max(0, nm.y + totalH + 2 - nextTop);
     if (extra > bottomSafe - lastBottom + 0.01) return null;
     const shift = {};
     for (const r of blks) shift[r.id] = extra;
-    return { title, lines, nameH, gap, lh, shift, dropHint, totalH, nameFs: NF, whyFs: WF };
+    return { title, lines: py, nameH, gap, lh, shift, dropHint, totalH, nameFs: NF, whyFs };
   };
+  // 2026-12-17 07:0x（收 12-17 05:0x 变体4 留的低待办 · 320×480 首遇规则）：最矮屏 ky≈0.57 把
+  // 面板压到 bsName 247.4 / bsShield 259.3 / bsHint 289.5 / 下沿 302.8 —— 名字块与下一个块
+  // 之间只有 ~12px，原五档最小一档（11+1+3 行×10.5）仍让不开（余量 17.3），落到「不挪块、只留
+  // 一行且丢字」的兜底（实拍：规则被截断、压在盾账上）。加最后一档小字（名 9 / 规则 8 / 行高 8）：
+  // 规则 32 字在 252.7 宽折两行＝17px，收掉提示行后盾账让 16.1px 正好进下沿。只在上面五档都
+  // 让不开时才走（390 档 与 320×568 走前几档，行为不变）。
   let plan = tryPlan(12, 1.5, 11.5, false)
     || tryPlan(11, 1, 10.5, false)
     || tryPlan(12, 1.5, 11.5, true)
     || tryPlan(11, 1, 10.5, true)
-    || tryPlan(10.5, 1, 10, true);
+    || tryPlan(10.5, 1, 10, true)
+    || tryPlan(9, 1, 8, true, 8);
   if (!plan) {
     // 兜底（现数据走不到）：不挪任何块，规则按到下一块为止能放的整行数收，末行带「…」
     const nextTop = vis.length ? vis[0].y : bottomSafe;

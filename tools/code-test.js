@@ -2955,6 +2955,60 @@ ok(/eventModel\(\{ event: e, shorts: e\.options\.map\(\(o\) => Engine\.eventShor
     '提灯僧的灯「接过来」是真取舍（攻 +1 防 +1 换 −10% 生命，同档 clockwork 价），不再是 +2 换 −10% 的纯亏');
 }
 
+// 2026-12-17 07:0x 加练·游戏性 焦点C（决策质量）：**同一条路遇里不许有「被严格支配」的选项**。
+// 死选项闸门（上）只抓「有代价、零所得」；这里抓更隐蔽的一种：所得的每一项都不比同屏另一项多、
+// 还白白多付一项代价——玩家只要看懂了就永远不选它，摆在那儿是假选择。
+// 判据：把 effect 摊成同一组分量（攻/防/金/余烬/两档血点的净血/各色钥匙/格挡/用掉格挡），
+// 两个血量基点（100 / 500，maxHp=hp）都逐项 ≥ 另一项且至少一项 > ⇒ 被支配。
+// 现成命中：veteran[0]「跟他学举盾」原为 `{def:1, atk:-1}`，被 [1]「讨教格挡」`{block:true, def:1}`
+// 严格支配（已会格挡时 grantBlock 幂等、防御同样 +1；首次更不用说还白得格挡）——设计笔记
+// （docs/polish-notes.md §二十一）记的本就是「防御 +2、攻击 −1」，是经典导入时漂成了 +1。
+{
+  const vDelta = (ef, hp) => {
+    let h = hp;
+    if (ef.maxHp) h = Math.max(1, h + ef.maxHp);
+    if (ef.healPct) h += Math.round((hp || h) * ef.healPct);
+    if (ef.hpPct) h = Math.max(1, h + Math.round(h * ef.hpPct));
+    if (ef.hp) h = Math.max(1, h + ef.hp);
+    return Math.round(h - hp);
+  };
+  const vecOf = (ef, hp) => {
+    ef = ef || {};
+    const v = {
+      atk: ef.atk || 0, def: ef.def || 0, gold: ef.gold || 0, ember: ef.ember || 0,
+      hp: vDelta(ef, hp), block: ef.block ? 1 : 0, useBlock: -(ef.useBlock || 0),
+    };
+    Object.keys(ef.keys || {}).forEach((k) => { v['key_' + k] = ef.keys[k]; });
+    return v;
+  };
+  const dom = [];
+  GD.events.forEach((e) => {
+    for (let i = 0; i < e.options.length; i++) {
+      for (let j = 0; j < e.options.length; j++) {
+        if (i === j) continue;
+        let geAll = true, anyStrict = false;
+        for (const hp of [100, 500]) {
+          const a = vecOf(e.options[i].effect, hp), b = vecOf(e.options[j].effect, hp);
+          for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) {
+            const av = a[k] || 0, bv = b[k] || 0;
+            if (av < bv) { geAll = false; break; }
+            if (av > bv) anyStrict = true;
+          }
+          if (!geAll) break;
+        }
+        if (geAll && anyStrict) dom.push(`${e.id}[${j}]「${e.options[j].label}」被[${i}]「${e.options[i].label}」支配`);
+      }
+    }
+  });
+  ok(dom.length === 0, `路遇同屏不许有「每一项都 ≤ 另一项且至少一项更差」的被支配选项（命中：${dom.join('；') || '无'}）`);
+  const vet = GD.events.find((e) => e.id === 'veteran');
+  const v0 = vet && vet.options[0], v1 = vet && vet.options[1];
+  ok(!!v0 && v0.effect.def === 2 && v0.effect.atk === -1
+    && /防御 \+2/.test(v0.tip) && !/防御 \+1/.test(v0.tip)
+    && !!v1 && v1.effect.def === 1 && !!v1.effect.block,
+    '独臂老兵「跟他学举盾」是真取舍：防御 +2 换攻击 −1（设计笔记 §二十一 原值），不再被「讨教格挡（格挡 + 防御 +1）」白白支配');
+}
+
 // 后段「锁梁」档的新事件（2026-12-13 18:0x 定向扩展）：壁龛里那五处行李堆让玩家一路看见
 // 「八个人的行李」，却从没遇上一个真属于某个人的包——这条补那一格。钉三件：还在册、
 // 两个选项都写全（动作名/明码/回执）、价码不越出同档区间（不然它就成了后段唯一值得抽的事件）。
@@ -9707,6 +9761,9 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
     'smoke 有首遇规则段（两档屏都跑）；读的是同一份计划，不靠源码字面');
   ok(/screen-bake\.js/.test(sm) && /plan\.shift/.test(sm),
     'smoke 从 screen-bake 读同一份 baked rects 核对几何（不是另抄一份坐标）');
+  ok(/tryPlan\(9, 1, 8, true, 8\)/.test(seg) && /const py = wf \? linesFor\(whyFs\) : lines;/.test(seg)
+    && /const linesFor = \(wf\)/.test(seg) && /nameFs: NF, whyFs \}/.test(seg),
+    '最矮屏（320×480）第 6 档：名 9 / 规则 8px（按新字号重折行，不沿用 9px 的行）/ 行高 8 + 收提示行——只在前面五档让不开时才走');
 }
 
 // ---------- 画布战备罗盘开关（2026-12-16 07:0x 加练 游戏性 · 收中待办「画布无战备罗盘开关」）----------
@@ -10060,6 +10117,10 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
     && /拖完松手把局开起来了/.test(sm) && /下拖拉不回顶部/.test(sm) && /说明句没画上屏/.test(sm)
     && /余额 ✦ 数量没画上屏/.test(sm) && /一屏放得下却滚了/.test(sm),
     'smoke 钉住：超屏上推能滚到底且末项进屏 / 拖过松手不算点（界面与 Engine 状态双判）/ 下拉回顶 / 一屏放得下不滚 / 余额与说明上屏');
+  ok(/反复上推仍滚不到底/.test(sm) && /let S1 = globalThis\.__TM_VOW_SCROLL__\(\);/.test(sm)
+    && /let S2 = globalThis\.__TM_VOW_SCROLL__\(\);/.test(sm) && /\{ S1 = nx; break; \}/.test(sm)
+    && /\{ S2 = nx; break; \}/.test(sm),
+    '最矮屏（320×480）一屏手势行程走不满：上推/下拖各反复滑到顶底（最多 5 次）并断言真到了（滚不动时不允许假绿）');
 }
 
 // ---------- 画布标题屏入场错峰（2026-12-16 23:0x · 加练 美术 焦点C · 动效与转场）----------

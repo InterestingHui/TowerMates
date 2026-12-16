@@ -1966,9 +1966,21 @@ function vowScrollCheck() {
     if (last0.y + last0.h <= SH) bad.push('内容超屏但「换一座塔」本来就在屏内（判据失效：' + S0.contentH + ' vs ' + SH + '）');
     const tx = Math.round(SW / 2);
     swipe(tx, Math.min(SH - 40, 520), 260);
-    const S1 = globalThis.__TM_VOW_SCROLL__();
+    // 2026-12-17 07:0x：320×480 一屏只够 180px 手势行程（520→260 走不满），而内容高 734、
+    // maxSy≈301 ⇒ 单手滑到不了底（不是滚不动，是探针把「滚到底」当一次滑到了）。照真玩家
+    // 反复上推，直到 sy 不再增长（最多 5 次），再判末项进屏。
+    let S1 = globalThis.__TM_VOW_SCROLL__();
     if (!(S1.sy > 0)) bad.push('上推没滚起来（sy=' + S1.sy + '）');
+    for (let k = 0; k < 5; k++) {
+      const want = Math.max(0, S1.contentH - SH + 24);
+      if (S1.sy >= want - 0.5) break;
+      swipe(tx, Math.min(SH - 40, 520), 260);
+      const nx = globalThis.__TM_VOW_SCROLL__();
+      if (!(nx.sy > S1.sy + 0.5)) { S1 = nx; break; }
+      S1 = nx;
+    }
     if (S1.sy > Math.max(0, S1.contentH - SH + 24) + 0.5) bad.push('滚过头（sy=' + S1.sy + ' > max ' + (S1.contentH - SH + 24) + '）');
+    if (S1.sy < Math.max(0, S1.contentH - SH + 24) - 0.5) bad.push('反复上推仍滚不到底（sy=' + S1.sy.toFixed(1) + ' / max ' + (S1.contentH - SH + 24).toFixed(1) + '）');
     if (!show('vowOverlay')) bad.push('拖完松手被当成点（立誓页没了）');
     if (started()) bad.push('拖完松手把局开起来了（松手被当成点中卡片）');
     const all = getHb();
@@ -1978,9 +1990,15 @@ function vowScrollCheck() {
     if (!vows.length || vows[0].y < 0 || vows[0].y + vows[0].h > SH + 0.5) {
       bad.push('滚到底最后一张助力卡不在屏内（' + (vows[0] ? vows[0].y.toFixed(0) : '?') + '）');
     }
-    // 拉回顶部，让流程照旧点第一张卡
+    // 拉回顶部，让流程照旧点第一张卡（与上推同：一屏行程不够就反复下拖，最多 5 次）
     swipe(tx, 260, Math.min(SH - 40, 520));
-    const S2 = globalThis.__TM_VOW_SCROLL__();
+    let S2 = globalThis.__TM_VOW_SCROLL__();
+    for (let k = 0; k < 5 && S2.sy > 0.5; k++) {
+      swipe(tx, 260, Math.min(SH - 40, 520));
+      const nx = globalThis.__TM_VOW_SCROLL__();
+      if (!(nx.sy < S2.sy - 0.5)) { S2 = nx; break; }
+      S2 = nx;
+    }
     if (S2.sy !== 0) bad.push('下拖拉不回顶部（sy=' + S2.sy + '）');
   }
   return bad;
