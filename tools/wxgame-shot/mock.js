@@ -14,7 +14,7 @@
     if (qw > 0 && qh > 0) DESIGN = { w: qw, h: qh, dpr: 2 };
   } catch (e) {}
   var canvases = [];
-  var handlers = { start: [], move: [], end: [], show: [], share: null, clip: '' };
+  var handlers = { start: [], move: [], end: [], cancel: [], show: [], share: null, clip: '' };
 
   // 真机的 wx canvas 对「非图片」的 drawImage 参数是静默画不出来，Chrome 会直接抛错。
   // 量具按真机行为对齐，否则 shim 造出来的假 canvas 元素（余烬光点等）会把整包打挂。
@@ -105,6 +105,9 @@
     onTouchStart: function (f) { handlers.start.push(f); },
     onTouchMove: function (f) { handlers.move.push(f); },
     onTouchEnd: function (f) { handlers.end.push(f); },
+    // touchcancel（2026-12-17 06:0x）：主入口 05:2x 起挂了 wx.onTouchCancel 清按压/拖动状态；
+    // 量具此前没有这个入口（api-audit 报「用了但量具没实现」）⇒ 只登记，测试要用时从 __wxHandlers.cancel 触发。
+    onTouchCancel: function (f) { handlers.cancel.push(f); },
     // 前台回归 / 转发 / 剪贴板 / 启动参数（2026-12-14 02:0x）：这五个 API 入口里真的在用，
     // 量具里却一个都没有 ⇒ 量具上「什么都不发生」，真机上有行为（最典型的「本地全绿、真机坏」温床；
     // `tools/wxgame-api-audit.js` 一直为此报红，`wxgame-ship` 因此走不到一键）。这里给与

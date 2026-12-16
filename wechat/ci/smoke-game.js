@@ -670,27 +670,50 @@ function endShareCheck(done) {
   codeEl.textContent = code;
   ov.classList.add('show');
   tap(4, 4);   // 空点 ⇒ 重画浮层并登记本帧热区
-  const hb = (globalThis.__TM_HITBOXES__().ov || []).find((b) => b.id === 'btnEndShare');
-  if (!hb) {
-    bad.push('结算浮层里没有「把这一局发给朋友」热区（烘焙 rect 丢了 / 元素不可点）');
-    ov.classList.remove('show');
-    codeEl.textContent = oldTxt;
-    done(bad);
-    return;
+  // 2026-12-17 06:0x（加练 美术 焦点B）：烘焙底图是首屏截图——「把这一局发给朋友」在设计稿 y=1333（屏高 844），
+  // 既没烘进底图、也不在 textIds 里 ⇒ 以前滚到最底也看不见它，只留一个点得中的空热区（上一版的 tap 打在
+  // 屏外静态 rect 上，测的是「看不见的按钮能不能点」）。这里按玩家那条路量：滚动之前不该在；拖到底必须真画出来
+  // 且在裁剪带之上；点它剪贴板收到码、字换成「已复制 ✓」并亮（`.done`）；1.4 秒后字换回原文案。
+  const probe = () => (typeof globalThis.__TM_FLOWBTN_OF__ === 'function' ? globalThis.__TM_FLOWBTN_OF__('endOverlay') : null);
+  const fb0 = probe();
+  if (!fb0) bad.push('没有 __TM_FLOWBTN_OF__ 探针（折叠线下的烘焙按钮没接探针）');
+  else if (fb0.some((b) => b.id === 'btnEndShare')) bad.push('还没滚动就画了「把这一局发给朋友」（它本来在折叠线以下）');
+  // 拖动滚到底（与玩家同一条手势：start → move×N → end；松手点落在面板标题上方，不命中任何按钮）
+  touchStart(SW / 2, SH - 30);
+  for (let i = 1; i <= 16; i++) touchMove(SW / 2, SH - 30 - i * 70);
+  tap(SW / 2, 8);
+  const fb = probe() || [];
+  const btn = fb.find((b) => b.id === 'btnEndShare');
+  if (!btn) bad.push('滚到底「把这一局发给朋友」还是没画出来（折叠线下的烘焙按钮没补画）');
+  else {
+    if (String(btn.text).indexOf('把这一局发给朋友') < 0) bad.push('按钮字不对（' + btn.text + '）');
+    if (btn.y + btn.h > SH - 104 + 1) bad.push('按钮画进了底部裁剪带（y+h=' + (btn.y + btn.h) + ' > ' + (SH - 104) + '）');
+    if (btn.y < 96) bad.push('按钮滚到标题条上了（y=' + btn.y + '）');
   }
   SHIELD.__clip = '';
-  tap(hb.x + hb.w / 2, hb.y + hb.h / 2);
+  if (btn) tap(btn.x + btn.w / 2, btn.y + btn.h / 2);
   if (SHIELD.__clip !== code) bad.push('点了「把这一局发给朋友」剪贴板没收到屏上那串码（收到「' + String(SHIELD.__clip).slice(0, 12) + '」）');
-  // 回执（writeClipboard 的 then 在微任务里）：等一拍再读提示条探针
+  // 回执（writeClipboard 的 then 在微任务里）：等一拍再读提示条探针 + 按钮亮态
   setTimeout(() => {
     tap(4, 4);
     const w = globalThis.__TM_WARN__ ? globalThis.__TM_WARN__() : null;
     const wt = w && w.on ? w.lines.join('') : '';
     if (wt.indexOf('复制失败') >= 0) bad.push('点了「把这一局发给朋友」弹出「' + wt.slice(0, 20) + '」（真机复制不了）');
     else if (wt.indexOf('已复制') < 0) bad.push('点了「把这一局发给朋友」没有复制成功回执（' + (wt || '无提示条') + '）');
-    ov.classList.remove('show');
-    codeEl.textContent = oldTxt;
-    done(bad);
+    const fb2 = probe() || [];
+    const b2 = fb2.find((b) => b.id === 'btnEndShare');
+    if (!b2) bad.push('点完后「把这一局发给朋友」不见了');
+    else if (String(b2.text).indexOf('已复制') < 0 || !b2.done) bad.push('点完按钮没换字/没亮（text=' + b2.text + ' done=' + b2.done + '）');
+    setTimeout(() => {
+      tap(4, 4);
+      const fb3 = probe() || [];
+      const b3 = fb3.find((b) => b.id === 'btnEndShare');
+      if (!b3) bad.push('1.4 秒后按钮不见了');
+      else if (String(b3.text).indexOf('把这一局发给朋友') < 0 || b3.done) bad.push('1.4 秒后按钮没换回原文案（text=' + b3.text + ' done=' + b3.done + '）');
+      ov.classList.remove('show');
+      codeEl.textContent = oldTxt;
+      done(bad);
+    }, 1500);
   }, 40);
 }
 

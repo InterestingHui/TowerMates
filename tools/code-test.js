@@ -10255,6 +10255,54 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
     'smoke 钉住：点热区 → 剪贴板收到屏上那串码 / 不弹复制失败 / 有已复制回执');
 }
 
+// ---------- 画布滚动浮层：裁剪带下的按钮现画 + 吸底行命中不随滚动偏移（2026-12-17 06:0x 加练 美术 焦点B 可读性）----------
+// 烘焙底图是「首屏截图」：结算页 #btnEndShare（设计稿 y=1333、屏高 844）既没烘进图、又不在 textIds；
+// 旧 _ovMaxScroll 按整屏高算 ⇒ 滚到最底还差 80px 落在裁剪带下面（结算转发按钮/图鉴成就末段都看不见），
+// 底图里的吸底主操作行（sticky）又不随内容滚，命中却统一减滚动量 ⇒ 拖过之后点「再来一局/关闭」没反应。
+{
+  const e = stripComments(readSrc('wechat/wxgame/src/main-entry.js'));
+  ok(/const OV_CLIP_BOTTOM = 104;[\s\S]{0,160}function _ovMaxScroll\(b\) \{[\s\S]{0,140}shim\.gameScreen\(\)\.h - OV_CLIP_BOTTOM[\s\S]{0,80}_ovContentH\(b\) - view \+ 12/.test(e),
+    '滚动上限按内容区裁剪带（屏高 − OV_CLIP_BOTTOM）算，不再按整屏高（旧式滚到底差 80px 在裁剪带下面）');
+  ok(/ctx\.rect\(6, clipTop, w - 12, Math\.max\(40, h - clipTop - \(scrollable \? OV_CLIP_BOTTOM : 130\)\)\)/.test(e),
+    '裁剪矩形与滚动上限读同一个 OV_CLIP_BOTTOM（两处各写一个数就会「滚到底还差一截」）');
+  ok(/function foldBtnPlan\(h, id, b, sy\) \{[\s\S]{0,220}if \(!r\.id \|\| r\.tag !== 'BUTTON' \|\| r\.y < h\) continue;/.test(e),
+    'foldBtnPlan 只取折叠线以下（r.y ≥ 屏高）的 BUTTON（已烘进底图的不重画）');
+  ok(/const text = String\(elemText\(el, ''\)\)\.trim\(\) \|\| String\(r\.text \|\| ''\)\.trim\(\);/.test(e)
+    && /const done = !!\(el\.classList && el\.classList\.contains\('done'\)\);/.test(e)
+    && /ovEnd\.classList\.contains\('death-mode'\)/.test(e),
+    '按钮文字/亮态/死亡页都读元素本体（textContent＝main.js flashBtn 写的字，.done＝flashBtn 加的类）');
+  ok(/if \(death\) st = \{ bg: 'rgba\(174,184,198,0\.06\)', bd: 'rgba\(174,184,198,0\.4\)', fg: '#a9b3c7' \};/.test(e)
+    && /else if \(done\) st = \{ bg: 'rgba\(232,196,106,0\.26\)', bd: 'rgba\(232,196,106,0\.62\)', fg: '#fff3d0' \};/.test(e)
+    && /else st = \{ bg: 'rgba\(232,196,106,0\.1\)', bd: 'rgba\(232,196,106,0\.38\)', fg: '#e8c46a' \};/.test(e),
+    '三态配色与 css #btnEndShare / .done / death-mode 同值（画布手绘只能对齐这一份）');
+  const css = stripComments(readSrc('css/style.css'));
+  ok(/#btnEndShare\.done \{[\s\S]{0,140}background: rgba\(232, 196, 106, 0\.26\);[\s\S]{0,80}border-color: rgba\(232, 196, 106, 0\.62\);[\s\S]{0,40}color: #fff3d0;/.test(css),
+    '参照规则仍在 css（#btnEndShare.done 一改色，上面那条同值钉就该跟着红）');
+  const pb0 = e.indexOf('function paintBakedGeneric(ctx, w, h, id, b) {');
+  const pb = pb0 >= 0 ? e.slice(pb0, pb0 + 5200) : '';
+  ok(pb0 >= 0 && /_foldBtns = paintBakedFoldButtons\(ctx, h, id, b, b\.__scroll \|\| 0\);/.test(pb),
+    'paintBakedGeneric 画完文字后调 paintBakedFoldButtons 并把本帧真画的按钮记进 _foldBtns');
+  ok(/function paintOverlays\(\) \{\n  _foldBtns = \[\];/.test(e),
+    'paintOverlays 每帧先清 _foldBtns（这一帧没画烘焙浮层就没有折叠线按钮，探针不撒谎）');
+  ok(/globalThis\.__TM_FLOWBTN__ = \(\) => _foldBtns\.map\(\(b\) => \(\{ \.\.\.b \}\)\);/.test(e)
+    && /globalThis\.__TM_FLOWBTN_OF__ = \(id, sy\) => \{[\s\S]{0,220}foldBtnPlan\(shim\.gameScreen\(\)\.h, id, b, s\)/.test(e),
+    '探针 __TM_FLOWBTN__ / __TM_FLOWBTN_OF__ 在册且走同一份 foldBtnPlan（冒烟无底图也能对账）');
+  ok(/const OV_STICKY_IDS = \{ endOverlay: \['btnAgain', 'btnBoard3'\], collectionOverlay: \['colClose'\] \};/.test(e),
+    '吸底主操作行列了名单（结算页再来一局/榜单 + 图鉴关闭）');
+  ok(/const dy = \(r\.id && stickyIds\.indexOf\(r\.id\) >= 0\) \? 0 : sy;/.test(e)
+    && /y < r\.y - dy \|\| y > r\.y - dy \+ r\.h/.test(e),
+    'routeBaked 吸底行命中不减滚动量（底图里它钉在面板底边不随内容滚）');
+  const sm = stripComments(readSrc('wechat/ci/smoke-game.js'));
+  ok(/__TM_FLOWBTN_OF__\('endOverlay'\)/.test(sm) && /还没滚动就画了「把这一局发给朋友」/.test(sm)
+    && /折叠线下的烘焙按钮没补画/.test(sm) && /按钮画进了底部裁剪带/.test(sm) && /按钮滚到标题条上了/.test(sm),
+    'smoke endShareCheck 按玩家路径量：滚前不画 / 拖到底真画出来 / 在裁剪带之上且不压标题条');
+  ok(/点完按钮没换字\/没亮/.test(sm) && /1\.4 秒后按钮没换回原文案/.test(sm) && /touchStart\(SW \/ 2, SH - 30\)/.test(sm),
+    'smoke 钉住：点击后按钮换字且亮 .done，1.4 秒后换回原文案；滚动用真实拖动手势');
+  const mk = stripComments(readSrc('tools/wxgame-shot/mock.js'));
+  ok(/onTouchCancel: function \(f\) \{ handlers\.cancel\.push\(f\); \}/.test(mk) && /cancel: \[\]/.test(mk),
+    '量具 mock 补 wx.onTouchCancel（05:2x 主入口挂了这个监听；api-audit --strict 要求「用了就得模拟」）');
+}
+
 console.log(`挑战码 / 触控 / 桥接 / 视图模型单测：${pass} 项通过${bad ? `，${bad} 项失败` : ''}`);
 process.exit(bad ? 1 : 0);
 

@@ -209,7 +209,15 @@ function _ovContentH(b) {
   for (const r of (b && b.rects) || []) m = Math.max(m, (r.y || 0) + (r.h || 0));
   return m;
 }
-function _ovMaxScroll(b) { return Math.max(0, _ovContentH(b) - shim.gameScreen().h + 24); }
+// 内容区裁剪给底部留的 104px（吸底的「再来一局/榜单」条也在这条带里）：滚动上限必须按它算。
+// 旧式 `_ovContentH - h + 24` 按整屏高算 ⇒ 滚到最底，内容下沿还差 80px 落在裁剪带下面：
+// 结算页滚到底，「挑战码」值被切一半、「把这一局发给朋友」整颗在裁剪带外（只留一个能点的空热区）；
+// 图鉴滚到底，成就末段 80px 永远看不到（2026-12-17 06:0x 实拍 + 逐屏算 rects 确认）。
+const OV_CLIP_BOTTOM = 104;
+function _ovMaxScroll(b) {
+  const view = Math.max(0, shim.gameScreen().h - OV_CLIP_BOTTOM);
+  return Math.max(0, _ovContentH(b) - view + 12);
+}
 function _ovScrollOf(id, b) { return Math.max(0, Math.min(_ovMaxScroll(b), _ovScroll[id] || 0)); }
 let _dlgIdleAt = 0;   // 对白层「挂着 show 但没内容」的起始时刻
 // 探针：把 UI 内部状态暴露出来（真机排查时同一条信息也画在左下角）
@@ -1384,6 +1392,7 @@ globalThis.__TM_OVENTER__ = () => {
 };
 
 function paintOverlays() {
+  _foldBtns = [];   // 每帧重算：这一帧没画烘焙浮层就没有折叠线按钮（探针不撒谎）
   const g2 = shim.gameScreen();
   const w = g2.w, h = g2.h;
   const cur = currentOverlay();
@@ -3383,12 +3392,20 @@ function _elClickable(el) {
   }
   return false;
 }
+// 吸底的「主操作行」（H5 `.panel > .actions { position: sticky; bottom: -18px }`）：内容比一屏高时
+// 它钉在面板底边、不随内容滚。烘焙 rect 记的是拍图那一刻（scrollTop=0）的位置，视觉上它也烘在底图里
+// 固定不动 ⇒ 命中判据不许减滚动量。旧版对所有 rect 统一减：滚过之后点「再来一局 / 榜单」落到正文区，
+// 点了没反应（2026-12-17 06:0x 实拍：endOverlay 拖到底点「再来一局」overlay 一动不动）；
+// 图鉴的「关闭」同一条规则、同一个后果。
+const OV_STICKY_IDS = { endOverlay: ['btnAgain', 'btnBoard3'], collectionOverlay: ['colClose'] };
 function routeBaked(x, y, b) {
   const rects = b.rects || [];
   let fallback = null;
   const sy = (b.__scroll || _ovScrollOf(_bakedCur, b) || 0);
+  const stickyIds = OV_STICKY_IDS[_bakedCur] || [];
   for (const r of rects) {
-    if (x < r.x || x > r.x + r.w || y < r.y - sy || y > r.y - sy + r.h) continue;
+    const dy = (r.id && stickyIds.indexOf(r.id) >= 0) ? 0 : sy;   // 吸底行不减滚动量
+    if (x < r.x || x > r.x + r.w || y < r.y - dy || y > r.y - dy + r.h) continue;
     if (!r.id) continue;
     const el = _ov(r.id);
     if (!el) continue;
@@ -3598,6 +3615,67 @@ function paintShopBaked(ctx, w, h, b) {
 // 手绘版式与 APK 差得远（24 屏里 16 屏是这个问题），这一层是把差距一次性抹平的关键。
 const NO_BAKE = { startOverlay: 1, boardOverlay: 1, resetConfirmOverlay: 1, dialogOverlay: 1 };
 
+// ── 折叠线下的烘焙按钮（2026-12-17 06:0x 加练 美术 焦点B 可读性）──
+// 烘焙底图是「首屏截图」：拍图那一刻还在折叠线以下（rect.y ≥ 屏高）的控件根本没进图里。
+// 结算页的 #btnEndShare（设计稿 y=1333 vs 屏高 844）就是这样一颗：它又不在 textIds 里（字是烘死的），
+// 于是画布上滚到最底也看不见它——只留一个点得中、点了真的会复制的空热区；就算画出来，
+// `flashBtn` 把字换成「已复制 ✓」也看不见（textContent 改了、屏上没反应）。
+// 这里按 rect 现画：文字读元素 textContent（拒绝态「还没码」/ 成功态「已复制 ✓」都走 main.js 那一份），
+// 亮态读 classList.contains('done')（= flashBtn 加的类），死亡页读 endOverlay 的 death-mode——
+// 三套色直接抄 css `#btnEndShare` 的普通 / .done / `#endOverlay.death-mode .code-acts .si-buy` 三条规则。
+let _foldBtns = [];
+globalThis.__TM_FLOWBTN__ = () => _foldBtns.map((b) => ({ ...b }));
+function foldBtnPlan(h, id, b, sy) {
+  const list = [];
+  for (const r of b.rects || []) {
+    if (!r.id || r.tag !== 'BUTTON' || r.y < h) continue;   // 折叠线以上（已经烘进底图）的按钮不动
+    const el = _ov(r.id);
+    if (!el) continue;
+    const text = String(elemText(el, '')).trim() || String(r.text || '').trim();
+    if (!text) continue;
+    const ry = r.y - sy;
+    if (ry + r.h < 0 || ry > h) continue;                   // 还在屏外
+    const done = !!(el.classList && el.classList.contains('done'));
+    const ovEnd = id === 'endOverlay' ? _ov('endOverlay') : null;
+    const death = !!(ovEnd && ovEnd.classList && ovEnd.classList.contains('death-mode'));
+    let st;
+    if (death) st = { bg: 'rgba(174,184,198,0.06)', bd: 'rgba(174,184,198,0.4)', fg: '#a9b3c7' };
+    else if (done) st = { bg: 'rgba(232,196,106,0.26)', bd: 'rgba(232,196,106,0.62)', fg: '#fff3d0' };
+    else st = { bg: 'rgba(232,196,106,0.1)', bd: 'rgba(232,196,106,0.38)', fg: '#e8c46a' };
+    list.push({ id: r.id, x: r.x, y: ry, w: r.w, h: r.h, text, done, death, st });
+  }
+  return list;
+}
+// 探针：按当前滚动位置算这一帧该画哪些折叠线按钮（冒烟里没有底图 ⇒ 走兜底 painter，
+// 真画由 wxgame-shot 实拍核；这里与 paintBakedFoldButtons 读同一份 foldBtnPlan）
+globalThis.__TM_FLOWBTN_OF__ = (id, sy) => {
+  const b = bakeOf(id);
+  if (!b) return null;
+  const s = sy == null ? _ovScrollOf(id, b) : sy;
+  return foldBtnPlan(shim.gameScreen().h, id, b, s).map((o) => ({ ...o, st: { ...o.st } }));
+};
+function paintBakedFoldButtons(ctx, h, id, b, sy) {
+  const list = foldBtnPlan(h, id, b, sy);
+  for (const it of list) {
+    const rad = Math.min(8, it.h / 2);
+    // 先垫不透底的实色（同 .panel 底色）：底图这一格里可能压着别的字，半透明叠上去会透出来
+    ctx.fillStyle = '#0a0e15';
+    _roundRect(ctx, it.x, it.y, it.w, it.h, rad); ctx.fill();
+    ctx.fillStyle = it.st.bg;
+    _roundRect(ctx, it.x, it.y, it.w, it.h, rad); ctx.fill();
+    ctx.strokeStyle = it.st.bd; ctx.lineWidth = 1;
+    _roundRect(ctx, it.x + 0.5, it.y + 0.5, it.w - 1, it.h - 1, rad); ctx.stroke();
+    ctx.font = Math.max(10, Math.min(12, Math.round(it.h * 0.4))) + 'px sans-serif';
+    ctx.fillStyle = it.st.fg;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(it.text, it.x + it.w / 2, it.y + it.h / 2 + 0.5);
+  }
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  return list.map((it) => ({ id: it.id, x: it.x, y: it.y, w: it.w, h: it.h, text: it.text, done: it.done, death: it.death }));
+}
+
 function paintBakedGeneric(ctx, w, h, id, b) {
   if (!drawBaked(ctx, b, w, h)) return false;
   b.__scroll = _ovScrollOf(id, b);
@@ -3614,7 +3692,7 @@ function paintBakedGeneric(ctx, w, h, id, b) {
   // 会滚动的屏（图鉴/结算）内容要在标题条下面、关闭按钮上面裁剪，否则文字会压到标题上
   const scrollable = _ovContentH(b) > h + 8;
   const clipTop = scrollable ? Math.max(96, (b.__clipTop || 96)) : 26;
-  ctx.rect(6, clipTop, w - 12, Math.max(40, h - clipTop - (scrollable ? 104 : 130)));
+  ctx.rect(6, clipTop, w - 12, Math.max(40, h - clipTop - (scrollable ? OV_CLIP_BOTTOM : 130)));
   ctx.clip();
   for (const r of b.rects || []) {
     if (!r.id || !textIds.has(r.id)) continue;
@@ -3665,6 +3743,8 @@ function paintBakedGeneric(ctx, w, h, id, b) {
     for (let i = 0; i < lines.length; i++) ctx.fillText(lines[i], tx, startY + i * lh);
     ctx.restore();
   }
+  // 折叠线下的烘焙按钮（见 paintBakedFoldButtons）：现画 + 记探针（探针只记这一帧真画上去的）
+  _foldBtns = paintBakedFoldButtons(ctx, h, id, b, b.__scroll || 0);
   ctx.textAlign = 'left';
   ctx.restore();
   return true;
