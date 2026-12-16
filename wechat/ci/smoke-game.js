@@ -1988,6 +1988,53 @@ function titleEnterCheck() {
   return bad;
 }
 
+// ---------- ㉙ 标题余烬粒子层（2026-12-17 03:0x 加练 美术 焦点D）----------
+// H5 标题屏有一层 #titleEmbers（十余粒余烬慢飘，见 js/title.js），画布此前只有静态底图 + 入场错峰。
+// 判据：高特效档画满 n 粒（7..22）且位置/透明度在图内 → 拨时钟多帧重画后余烬真在飘 →
+// 减弱特效档整层不画（drawn=0）→ 切回高特效档又画回来。
+function titleEmbersCheck() {
+  const bad = [];
+  const E = globalThis.__TM_TITLE_EMBERS__, R = globalThis.__TM_TITLE_RESTART__;
+  if (!E || !R) return ['缺 __TM_TITLE_EMBERS__ 探针'];
+  const S = globalThis.window && globalThis.window.__tm && globalThis.window.__tm.Settings;
+  if (!S) return ['拿不到 Settings（余烬减弱档没法核）'];
+  const realNow = Date.now;
+  const oldFx = S.fx;
+  let off = 0;
+  Date.now = () => realNow() + off;
+  try {
+    if (S.fx === 'low') S.cycleFx();
+    R();
+    const e0 = E();
+    if (!(e0.n >= 7 && e0.n <= 22)) bad.push('余烬粒数不在 7..22（' + e0.n + '）');
+    if (!(e0.on && e0.drawn === e0.n)) bad.push('高特效档标题没画余烬（on=' + e0.on + ' drawn=' + e0.drawn + ' n=' + e0.n + '）');
+    if (e0.w !== SW || e0.h !== SH) bad.push('余烬画布尺寸不对（' + e0.w + 'x' + e0.h + ' vs ' + SW + 'x' + SH + '）');
+    // x 允许飘出左右缘（同 H5：只靠长度寿命退场，最远约 10px/s × 15s）；y 上界 h+60 是重生落点
+    const out = e0.list.filter((p) => !(p.x >= -220 && p.x <= SW + 220 && p.y >= -24 && p.y <= SH + 60 && p.a > 0 && p.a <= 1 && p.tint >= 0 && p.tint < 3));
+    if (out.length) bad.push('余烬粒子越界/坏值（' + out.length + ' 粒）');
+    const before = e0.list.map((p) => p.y);
+    // dt 封顶 0.05s/帧：拨 2s 一次不够（最多走 0.65px），按真实节奏拨 20 帧×50ms
+    for (let i = 0; i < 20; i++) { off += 50; tap(1, 1); }   // 空点 → 标题路由重画并推进
+    const e1 = E();
+    const moved = e1.list.filter((p, i) => Math.abs(p.y - before[i]) > 0.5).length;
+    if (!(moved >= Math.ceil(e1.n * 0.6))) bad.push('余烬没在飘（动 ' + moved + '/' + e1.n + ' 粒）');
+    if (!(e1.frames - e0.frames >= 20)) bad.push('余烬帧计数没涨够（' + e0.frames + '→' + e1.frames + '）');
+    // 减弱特效档：整层不画（同 H5 html.fx-low）
+    S.cycleFx();   // → low
+    R();
+    const e2 = E();
+    if (!(e2.low && !e2.on && e2.drawn === 0)) bad.push('减弱特效档仍在画余烬（low=' + e2.low + ' on=' + e2.on + ' drawn=' + e2.drawn + '）');
+    S.cycleFx();   // → full
+    R();
+    const e3 = E();
+    if (!(e3.on && e3.drawn === e3.n)) bad.push('切回高特效档余烬没回来（on=' + e3.on + ' drawn=' + e3.drawn + '）');
+  } finally {
+    Date.now = realNow;
+    if (S.fx !== oldFx) S.cycleFx();
+  }
+  return bad;
+}
+
 setTimeout(() => {
   // 烘焙 rect 的换算探针（2026-12-13 18:0x）：390×844 是设计稿那块屏，系数必须恰好 1:1——
   // 不等于 1 说明 applyAll 被重复调用/用了错的基准，那会把所有实拍与热区一起缩偏。
@@ -1998,6 +2045,7 @@ setTimeout(() => {
     : (Math.abs(k.kx - 1) > 1e-9 || Math.abs(k.ky - 1) > 1e-9) ? ['390×844 上系数不是 1:1（' + k.kx.toFixed(3) + ',' + k.ky.toFixed(3) + '）'] : [];
   if (kBad.length) { console.error('SMOKE_FAIL ' + kBad.join('；')); process.exit(1); }
   const titleBad = titleEnterCheck();
+  const titleEmbBad = titleEmbersCheck();
   if (!tapBox('title')) { console.error('SMOKE_FAIL 标题屏没有热区（paintTitle 没跑？）'); process.exit(1); }
   setTimeout(() => {
     const towerOk = show('towerOverlay');
@@ -2032,6 +2080,7 @@ setTimeout(() => {
           bsNameCheck((bsBad) => {
           console.log('选塔页:', towerOk ? 'OK' : 'FAIL',
             '| 标题入场:', titleBad.length ? 'FAIL ' + titleBad.join('；') : 'OK',
+            '| 标题余烬:', titleEmbBad.length ? 'FAIL ' + titleEmbBad.join('；') : 'OK',
             '| 立誓页:', vowOk ? 'OK' : 'FAIL',
             '| 立誓滚动:', vowScrollBad.length ? 'FAIL ' + vowScrollBad.join('；') : 'OK',
             '| 开局:', s ? 'OK floor=' + s.floor : 'FAIL',
@@ -2057,7 +2106,7 @@ setTimeout(() => {
             '| 浮层成就卡:', toastOvBad.length ? 'FAIL ' + toastOvBad.join('；') : 'OK',
             '| 教学横幅:', guideBad.length ? 'FAIL ' + guideBad.join('；') : 'OK',
             '| 同屏挤压:', stackBad.length ? 'FAIL ' + stackBad.join('；') : 'OK');
-          process.exit(towerOk && vowOk && !titleBad.length && !vowScrollBad.length && s && !shopBad.length && !shareBad.length && !boardBad.length && !readBad.length && !rowsBad.length && !nameBad.length && !pasteBad.length && !echoBad.length && !apBad.length && !hudBad.length && !hudNBad.length && !ovBad.length && !choiceBad.length && !bsBad.length && !pipBad.length && !warnBad.length && !logBad.length && !stuckBad.length && !toastBad.length && !toastOvBad.length && !guideBad.length && !stackBad.length ? 0 : 1);
+          process.exit(towerOk && vowOk && !titleBad.length && !titleEmbBad.length && !vowScrollBad.length && s && !shopBad.length && !shareBad.length && !boardBad.length && !readBad.length && !rowsBad.length && !nameBad.length && !pasteBad.length && !echoBad.length && !apBad.length && !hudBad.length && !hudNBad.length && !ovBad.length && !choiceBad.length && !bsBad.length && !pipBad.length && !warnBad.length && !logBad.length && !stuckBad.length && !toastBad.length && !toastOvBad.length && !guideBad.length && !stackBad.length ? 0 : 1);
           });
         });
       }, 600);

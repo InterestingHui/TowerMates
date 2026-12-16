@@ -10120,6 +10120,40 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
     && /底图淡入 1\.4s 不对/.test(sm) && /实画起点 photo 应透明/.test(sm) && /实画 1700ms 后仍在入场/.test(sm)
     && /动画起点热区不在/.test(sm) && /减弱特效档标题仍在播入场/.test(sm),
     'smoke 钉住：t=0 全透明 dy=13 / 半程错峰（徽已定、标浮入、后件未现）/ 1600ms 全定 / 实画 0→半程→停表 / 起点热区已在 / 减弱特效档静态落定');
+
+  // ---------- 画布标题余烬粒子层（2026-12-17 03:0x 加练 美术 焦点D）----------
+  const eh0 = e.indexOf('const TITLE_EMB_TINTS');
+  const eh1 = eh0 >= 0 ? e.indexOf('function paintTitle()', eh0) : -1;
+  const emb = eh0 >= 0 && eh1 > eh0 ? e.slice(eh0, eh1) : '';
+  ok(eh0 >= 0 && eh1 > eh0, '找得到标题余烬那一段（找不到＝判据本身失效，别当绿）');
+  ok(/const TITLE_EMB_TINTS = \['#ffc37a', '#ff9a4a', '#ff6a26'\];/.test(emb)
+    && /const TITLE_EMB_MIN = 7, TITLE_EMB_MAX = 22;/.test(emb)
+    && /Math\.round\(\(w \* h\) \/ 24000\)/.test(emb),
+    '余烬参数对齐 H5 js/title.js：三色温 / 7–22 粒 / 每 24000px² 一粒');
+  ok(/Math\.pow\(Math\.random\(\), 0\.62\)/.test(emb) && /0\.12 \+ 0\.88 \*/.test(emb)
+    && /vy: -\(4 \+ Math\.random\(\) \* 9\)/.test(emb) && /7 \+ Math\.random\(\) \* 8/.test(emb),
+    '余烬生成口径同 title.js（初始偏下 / 上飘 4–13px/s / 寿命 7–15s）');
+  ok(/Math\.min\(1, p\.life \* 1\.2\)/.test(emb) && /1 - p\.life \/ p\.max/.test(emb)
+    && /0\.72 \+ 0\.28 \* Math\.sin\(p\.ph \+ p\.life \* 3\.1\)/.test(emb)
+    && /0\.42 \+ 0\.58 \* Math\.min\(1, p\.y \/ Math\.max\(1, h\)\)/.test(emb)
+    && /p\.r \* 8\.5/.test(emb) && /p\.r \* 0\.6/.test(emb),
+    '余烬绘制口径同 title.js（淡入淡出/闪烁/高度渐显/晕光 8.5r + 实核 0.6r）');
+  ok(/globalCompositeOperation = 'lighter'/.test(emb) && /p\.y < -24 \|\| p\.life > p\.max/.test(emb)
+    && /Math\.min\(0\.05, Math\.max\(0, \(now - _titleEmb\.last\) \/ 1000\)\)/.test(emb),
+    '加法混合 / 到顶或到期回屏幕下沿重生 / dt 封顶 0.05s（切后台不瞬移）');
+  ok(/const embOn = !fxLow;/.test(pt) && /if \(embOn\) _titleEmbAdvance\(w, h\); else _titleEmb\.drawn = 0;/.test(pt)
+    && /if \(embOn\) \{\n    try \{ _titleEmbDraw\(ctx, w, h\); \} catch \(e\) \{ _titleEmb\.drawn = 0; \}\n  \}/.test(pt),
+    'fx-low 不推进也不画（清读数）；绘制在 paintTitle 末尾（盖在正文/顶栏之上，同 H5 z-index 9）');
+  ok(/\(n % 2 === 0 && !_titleFxLow\(\)\)/.test(e), '渲染循环给余烬隔帧重画（约 30fps，慢飘足够）');
+  ok(/globalThis\.__TM_TITLE_EMBERS__ = \(\) => \{/.test(e) && /on: !low && _titleEmb\.drawn > 0/.test(e)
+    && /drawn: _titleEmb\.drawn/.test(e),
+    '探针 __TM_TITLE_EMBERS__ 在册：drawn 如实报真画了几粒（不在 low 档替它抹零），on 只在非减弱档且真画了余烬时为真');
+  ok(/function titleEmbersCheck\(\)/.test(sm) && /const titleEmbBad = titleEmbersCheck\(\);/.test(sm)
+    && /!titleEmbBad\.length/.test(sm),
+    'smoke 有余烬段并进汇总/退出码');
+  ok(/余烬粒数不在 7\.\.22/.test(sm) && /余烬没在飘/.test(sm) && /减弱特效档仍在画余烬/.test(sm)
+    && /切回高特效档余烬没回来/.test(sm),
+    'smoke 钉住：高特效档画满 n 粒且在图内 / 时钟推进后真在动 / 减弱档整层不画 / 切回又画');
 }
 
 // ---------- 画布顶栏图标按压反馈（2026-12-17 02:1x 加练 游戏性 焦点A · 手感回归）----------

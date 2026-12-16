@@ -877,6 +877,113 @@ function _titleFxLow() {
     return !!(st && st.fx === 'low');
   } catch (e) { return false; }
 }
+
+// ---------- 标题余烬粒子层（2026-12-17 03:0x · 加练 美术 焦点D · 对齐 H5 js/title.js）----------
+// H5 标题屏在底图之上有一层 `#titleEmbers`（z-index 9，盖在正文/顶栏上面）：十来粒余烬从地面/塔门
+// 慢慢升起（初始 y 偏下、向上 4–13px/s、左右轻摆+闪烁、三档色温），把「这地方还在烧」画出来；
+// fx-low 整层静态落定。画布端此前只有静态底图 + 入场错峰，没有这层。
+// 口径照 title.js：粒数 clamp(round(w*h/24000), 7, 22)、初始 y pow(rand,0.62) 偏下、
+// 三色 #ffc37a/#ff9a4a/#ff6a26、dt 封顶 0.05s、到顶/到期在屏幕下沿重新生成、加法混合。
+// 只画不碰状态：失败最多是没这层氛围，不影响「开始游戏」；点按迸溅（title.js burst）不在此层。
+const TITLE_EMB_TINTS = ['#ffc37a', '#ff9a4a', '#ff6a26'];
+const TITLE_EMB_MIN = 7, TITLE_EMB_MAX = 22;
+let _titleEmbSpr = null;
+const _titleEmb = { w: 0, h: 0, list: [], last: 0, drawn: 0, frames: 0 };
+function _titleEmbSprites() {
+  if (_titleEmbSpr) return _titleEmbSpr;
+  const out = [];
+  for (let i = 0; i < TITLE_EMB_TINTS.length; i++) {
+    const c = wx.createCanvas();
+    c.width = 32; c.height = 32;
+    const gc = c.getContext('2d');
+    const col = TITLE_EMB_TINTS[i];
+    const n2 = parseInt(col.slice(1), 16);
+    const rgb = ((n2 >> 16) & 255) + ',' + ((n2 >> 8) & 255) + ',' + (n2 & 255);
+    const grd = gc.createRadialGradient(16, 16, 0, 16, 16, 16);
+    grd.addColorStop(0, col);
+    grd.addColorStop(0.3, col);
+    grd.addColorStop(0.62, 'rgba(' + rgb + ',0.32)');
+    grd.addColorStop(1, 'rgba(' + rgb + ',0)');
+    gc.fillStyle = grd;
+    gc.beginPath(); gc.arc(16, 16, 16, 0, Math.PI * 2); gc.fill();
+    out.push(c);
+  }
+  _titleEmbSpr = out;
+  return out;
+}
+function _titleEmbCount(w, h) {
+  return Math.max(TITLE_EMB_MIN, Math.min(TITLE_EMB_MAX, Math.round((w * h) / 24000)));
+}
+function _titleEmbMake(initial, w, h) {
+  const y = initial ? h * (0.12 + 0.88 * Math.pow(Math.random(), 0.62)) : h + 5 + Math.random() * 55;
+  return {
+    x: Math.random() * w,
+    y,
+    vy: -(4 + Math.random() * 9),
+    drift: 3 + Math.random() * 6,
+    ph: Math.random() * Math.PI * 2,
+    sp: 0.5 + Math.random(),
+    r: 1 + Math.random() * 1.5,
+    a: (0.3 + Math.random() * 0.4) * (0.4 + 0.6 * (y / Math.max(1, h))),
+    life: 0,
+    max: 7 + Math.random() * 8,
+    tint: (Math.random() * TITLE_EMB_TINTS.length) | 0,
+  };
+}
+function _titleEmbSync(w, h) {
+  if (_titleEmb.w === w && _titleEmb.h === h && _titleEmb.list.length) return;
+  _titleEmb.w = w; _titleEmb.h = h;
+  const n2 = _titleEmbCount(w, h);
+  const list = [];
+  for (let i = 0; i < n2; i++) list.push(_titleEmbMake(true, w, h));
+  _titleEmb.list = list;
+  _titleEmb.last = 0;
+}
+// 按真实时钟推进（dt 封顶 0.05s：切后台回来不会瞬移）
+function _titleEmbAdvance(w, h) {
+  _titleEmbSync(w, h);
+  const now = Date.now();
+  const dt = _titleEmb.last ? Math.min(0.05, Math.max(0, (now - _titleEmb.last) / 1000)) : 0;
+  _titleEmb.last = now;
+  _titleEmb.frames++;
+  const list = _titleEmb.list;
+  for (let i = 0; i < list.length; i++) {
+    const p = list[i];
+    p.life += dt;
+    p.x += (p.drift * 0.35 + Math.sin(p.ph + p.life * p.sp) * 9) * dt;
+    p.y += p.vy * dt;
+    if (p.y < -24 || p.life > p.max) {
+      const np = _titleEmbMake(false, w, h);
+      for (const k in np) p[k] = np[k];
+    }
+  }
+}
+function _titleEmbDraw(ctx, w, h) {
+  const spr = _titleEmbSprites();
+  const list = _titleEmb.list;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < list.length; i++) {
+    const p = list[i];
+    const fadeIn = Math.min(1, p.life * 1.2);
+    const fadeOut = Math.max(0, 1 - p.life / p.max);
+    const flicker = 0.72 + 0.28 * Math.sin(p.ph + p.life * 3.1);
+    const size = p.r * 8.5;
+    const heightFade = 0.42 + 0.58 * Math.min(1, p.y / Math.max(1, h));
+    const a = p.a * fadeIn * fadeOut * flicker * heightFade;
+    ctx.globalAlpha = Math.min(1, a * 0.8);
+    ctx.drawImage(spr[p.tint], p.x - size / 2, p.y - size / 2, size, size);
+    // 实心核（同 title.js）：只有晕光时手机上缩成 1px 就等于没有
+    ctx.globalAlpha = Math.min(1, a * 1.6);
+    ctx.fillStyle = '#ffe0b0';
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, Math.max(1, p.r * 0.6), 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  ctx.restore();
+  _titleEmb.drawn = list.length;
+}
 function paintTitle() {
   // 浮层开着时绝不许画封面：底图是异步 load 的，onload 常常晚到一步，
   // 会把已经画好的选塔/立誓/商店整屏盖掉（量具里就是这样抓到「封面压在卡上」的）。
@@ -894,6 +1001,9 @@ function paintTitle() {
   const tPlan = titlePlan(fxLow ? TITLE_TOTAL_MS : Date.now() - _titleIn.at);
   if (tPlan.done) _titleIn.active = false;
   const TE = tPlan.els;
+  // 余烬粒子：fx-low 不推进也不画（同 H5 整层停）；高特效档按真实时钟推进
+  const embOn = !fxLow;
+  if (embOn) _titleEmbAdvance(w, h); else _titleEmb.drawn = 0;
 
   // ---- 底图：object-fit:cover + object-position:100% 50%（右对齐保住塔） ----
   // 底垫照 H5 `.overlay.title-screen` 的 #04060a（淡入期间透出它，不是主画布清屏的 #07090f）
@@ -1143,6 +1253,10 @@ function paintTitle() {
   }
   ctx.restore();
   ctx.textAlign = 'center';
+  // ---- 余烬粒子层（H5 #titleEmbers z-index 9：盖在正文与顶栏之上，不拦手） ----
+  if (embOn) {
+    try { _titleEmbDraw(ctx, w, h); } catch (e) { _titleEmb.drawn = 0; }
+  }
 }
 globalThis.__TM_TITLE__ = () => {
   const t = _titleIn.at ? Math.max(0, Date.now() - _titleIn.at) : TITLE_TOTAL_MS;
@@ -1151,6 +1265,17 @@ globalThis.__TM_TITLE__ = () => {
 };
 globalThis.__TM_TITLE_PLAN__ = (ms) => titlePlan(ms);
 globalThis.__TM_TITLE_RESTART__ = () => { _titleEnterEnd(); paintTitle(); };
+globalThis.__TM_TITLE_EMBERS__ = () => {
+  const low = _titleFxLow();
+  const list = _titleEmb.list;
+  return {
+    on: !low && _titleEmb.drawn > 0,
+    low, w: _titleEmb.w, h: _titleEmb.h,
+    n: list.length, drawn: _titleEmb.drawn,
+    frames: _titleEmb.frames,
+    list: list.map((p) => ({ x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10, r: p.r, a: p.a, tint: p.tint, life: p.life })),
+  };
+};
 
 // ---------- 3.6 屏幕状态渲染器：把 shim DOM 的关键状态画上画布 ----------
 // 选塔页 / 立誓页 / 游戏内 HUD+棋盘。棋盘交由 render.js 的 loop（开局后 covered()=false 才画）。
@@ -5825,9 +5950,9 @@ function startFrameLoop() {
         // 注意**不能**在这里把 _modalBasePainted 置真——否则一进塔就再也不贴棋盘了，
         // 对白背后永远是那张渐变（用户看到的「全黑」有一半是这么来的）。
         if (n % 2 === 0) paintOverlays();
-      } else if (n % 30 === 0 || _titleIn.active) {
-        // 标题/封面：静态图，每 0.5 秒补一帧即可（也保证它是最后落笔的那一层）；
-        // 入场动画跑着（≤1.6s）就逐帧画，别让错峰上浮卡成 30 分频的幻灯片
+      } else if (n % 30 === 0 || _titleIn.active || (n % 2 === 0 && !_titleFxLow())) {
+        // 标题/封面：静态图每 0.5 秒补一帧兜底；入场动画（≤1.6s）与余烬粒子（高特效档，隔帧约 30fps）
+        // 逐帧画——余烬是慢飘（4–13px/s），30fps 足够顺，省掉一半整屏重绘。
         paintTitle();
       }
     } catch (e) {

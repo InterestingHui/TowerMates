@@ -47,6 +47,7 @@
 ═══ 并行占用表（多会话必读 · 见手册【多会话并行协议】）═══
 | 会话 | 认领事项 | 时间 | 涉及文件 |
 |---|---|---:|---|
+| 自动@03:0x | [已收·全力·单轮 ~45 分钟·**仅小游戏 0.5.180** 已打包/自测 18/18 + 冒烟 28 段全绿，上传两次仍 `-10008 invalid ip: 39.144.46.37` · 未上线；H5/APK 零改动] 加练 **美术 焦点D** + 收低待办「画布标题屏无余烬粒子层」：`main-entry` 补 `#titleEmbers` 同款余烬（三色温 7–22 粒 / 初值偏下 / 上飘 4–13px/s / dt 封顶 .05s / lighter 混合 / 晕光 8.5r + 实核 .6r，绘制在 paintTitle 末尾盖正文与顶栏之上）；fx-low 不推进不画（`drawn=0`）；循环隔帧（约 30fps）；探针 `__TM_TITLE_EMBERS__`；smoke 新增 ㉙ `titleEmbersCheck` 两档；`code-test` 2436→**2446**（+10 钉）；三刀变异验红 | 03:4x | wechat/wxgame/src/{main-entry.js,_gen-ver.js}、wechat/wxgame/version.json、wechat/ci/smoke-game.js、tools/code-test.js、PROGRESS.md（**未碰** js/**、css/**、publish/**、android/**、assets/**、bundle.js＝仅装 js/*.js；.workbuddy/*＝他会话未提交、静止、零交集） |
 | 自动@02:1x | [已收·全力·单轮 ~30 分钟·**仅小游戏 0.5.179** 已打包/自测 + 冒烟 27 段全绿，上传结果见日志 · H5/APK 零改动] 加练 **游戏性 焦点A（手感回归）**：画布顶栏三颗图标（🏆/试/⚙）按下无任何变化（H5 `.icon-btn:active` 按下即缩）→ touchStart 命中即记 `_hudPress` 并当场重画，`paintHudPress` 单源画亮底（.16/.30 同 H5 色值只提透明，底图兜底帧也调），touchEnd 即清（拖到空白松手不算点），兜底上限 1000ms，探针 `__TM_HUDPRESS__`；code-test 2424→**2436**、smoke 新增按压段、三刀变异验红、check/engine-test/wechat-check/regress --no-shot 全 EXIT=0；变体 2 校准（反馈两拍：按下去与事成了） | 02:3x | wechat/wxgame/src/{main-entry.js,_gen-ver.js}、wechat/wxgame/version.json、wechat/ci/smoke-game.js、tools/code-test.js、PROGRESS.md（**未碰** js/**、css/**、publish/**、android/**、assets/**＝H5/APK 零改动；.workbuddy/*＝他会话未提交、零交集） |
 | 自动@23:0x | [已收·全力·两段 ~25 分钟·**仅小游戏 0.5.176** 已打包/自测 18/18 + 冒烟 **27 段**全绿，上传两次仍 `-10008 invalid ip: 39.144.46.37` · 未上线；H5/APK 零改动] 加练 **美术 焦点C（动效与转场）**：画布标题屏此前一帧硬切 → 补 H5 同套错峰入场（底图 1.4s 淡入 + 徽/标/线/副标/按钮/新局/工具行/履历/齿轮 0.62s 上浮 13px·延迟 0.1–0.8s，`_cbz`+`titlePlan` 单源，fx-low 直接落定，热区起点即可点，探针 `__TM_TITLE__/PLAN/RESTART`）；实拍抓到并修副标 save 块漏 `textAlign='center'` 溢出右缘；`wxgame-shot` 标题档等落定再拍；`code-test` 2382→**2408**、smoke 新 `titleEnterCheck`（两档 27 段）、四刀变异验红；check/engine-test/wechat-check/regress --no-shot EXIT=0；变体 3 收敛 + 自检（复核 8 条低待办仍成立、补 paintVowSelfPick 清标题态，新记低待办 1 条：画布标题无余烬粒子层）；加练 社交复盘 320 有码档提示句（量具实测带 87/余 7、缩带会跌破 ah>80 ⇒ 时机未到仅固化改法） | 23:2x | wechat/wxgame/src/{main-entry.js,_gen-ver.js}、wechat/wxgame/version.json、wechat/ci/smoke-game.js、tools/{code-test.js,wxgame-shot.js}、PROGRESS.md（**未碰** js/**、css/**、publish/**、android/**、assets/**＝H5/APK 零改动；.workbuddy/*＝他会话未提交、零交集） |
 | 自动@17:0x | [已收·全力·单轮 ~25 分钟·**两端已出包**：APK 1.1.40 `1cc711dc` 已出（apk-sync-check ✓，dist/towermates-1.1.40-1cc711dc.apk）；小游戏 0.5.170 已打包/自测 18/18/冒烟 24 段全绿，上传仍被微信拒（`-10008 invalid ip: 39.144.46.37`，两次）· 未上线] 加练 **社交**：榜行誓约徽记（`bd-vowtag` 单字：压/羽/色/金/行/名）全站没有一处说得出全称 → `View.boardModel` 行多交 `vowName`（同「不立誓＝空」判据），H5 徽记挂 `title="誓约「…」"`、整行 `data-tip` 追加「· 誓约「重压之誓」」；画布榜读同一份 `data-tip` 自动跟上（画布零代码改动）；`code-test` 2324→**2327**（两刀变异验红）；`shot.html` board 场景 + `regress` 新断言 `vowtip=in`、同屏 `clamp=1`；核销低待办「榜行 39 层不带合计」（常驻图例已答、层列 26–30px 塞不下）；变体 2 校准写回 §阶段 | 17:1x | js/{view,main}.js、publish/{index.html,version.json,js/{view,main}.js}、index.html、version.json、android/app/build.gradle、dist/towermates-1.1.40-1cc711dc.apk、wechat/wxgame/{version.json,bundle.js,src/_gen-ver.js}、tools/{code-test.js,shot.html,regress.js}、PROGRESS.md（**未碰** css/**、assets/**、.workbuddy/memory/*＝他会话未提交、零交集） |
@@ -13134,7 +13135,7 @@ P0/P1：`ui-test` 三条假红是本轮唯一的阻断级，已修完才提交�
 
 ### 12-16 23:0x 自动轮新增 1 条
 
-- [ ] **低 · 画布标题屏没有 H5 的余烬粒子层（`#titleEmbers` / `js/title.js`）**（2026-12-16 23:0x 加练 美术 焦点C · 低 · 画布/氛围）｜复现：标题屏两版对比——H5 底图前有一层 canvas 余烬飘散 + 点按 burst（`window.__tmTitleFx`），画布只有静态底图 + 入场错峰｜影响：观感（非功能；不动可读性）｜改法：照 `main-entry` 现画粒子（十几颗、`Date.now` 驱动、fx-low 不画），或并入标题帧循环。
+- [x] **已收（12-17 03:0x · 画布标题余烬粒子层落地：7–22 粒慢飘、三色温、fx-low 整层不画、探针 `__TM_TITLE_EMBERS__`、smoke ㉙；H5 的点按迸溅 burst 未含，另记）**：原：**低 · 画布标题屏没有 H5 的余烬粒子层（`#titleEmbers` / `js/title.js`）**（2026-12-16 23:0x 加练 美术 焦点C · 低 · 画布/氛围）｜复现：标题屏两版对比——H5 底图前有一层 canvas 余烬飘散 + 点按 burst（`window.__tmTitleFx`），画布只有静态底图 + 入场错峰｜影响：观感（非功能；不动可读性）｜改法：照 `main-entry` 现画粒子（十几颗、`Date.now` 驱动、fx-low 不画），或并入标题帧循环。
 
 ### 12-16 23:2x 自动轮（第 2 段 · 同一 T0，总用时 ~25 分钟 · **仅小游戏 0.5.176** 重打 bundle 627KB + 自测/冒烟 27 段全绿，上传仍被拒 `-10008` · 未上线）
 - 加练 **社交（复盘）**：核低待办「320 宽有码档榜页脚提示句不画」——量具 `--stage=board --w=320 --h=568` 实测：4 行末行 272..296（y=312）、贴码/复制 y=453、关闭 500；有码 `footH=100`（码区 92 + 呼吸 8），好友榜带 87、余 7px<20 不够 1 行（16+4）；若照待办「缩带到 64」→ `ah=67≤80`，`if (ah > 80)` 好友榜带整块不画（社交主体没了，更坏）。结论：**时机未到**——不是改阈值能了事，得压码区（把落款胶囊/复制并一行）或把收码判定句改走提示条；不改代码，改法口径记待办。
@@ -13156,7 +13157,7 @@ P0/P1：`ui-test` 三条假红是本轮唯一的阻断级，已修完才提交�
 
 ### 12-17 00:0x 自动轮新增 1 条
 
-- [ ] **低 · 画布顶栏三颗图标没有 H5 的按压反馈（`.icon-btn:active { transform: scale(0.94) }`）**（2026-12-17 00:0x 打磨 · 低 · 画布/手感）｜复现：局内点 🏆/试/⚙ 无按压变化，H5 有 0.94 缩放｜影响：手感（点中了没回应，靠浮层出现才确认）｜改法：touchStart 命中的图标记 `_hudPressAt`，paintHud 在 120ms 内按 0.94 缩画（只在命中点与绘制同源）。
+- [x] **已收（12-17 02:1x · 画布顶栏三颗图标按压亮底 `paintHudPress` + 探针 `__TM_HUDPRESS__`，smoke 顶栏段已测）**：原：**低 · 画布顶栏三颗图标没有 H5 的按压反馈（`.icon-btn:active { transform: scale(0.94) }`）**（2026-12-17 00:0x 打磨 · 低 · 画布/手感）｜复现：局内点 🏆/试/⚙ 无按压变化，H5 有 0.94 缩放｜影响：手感（点中了没回应，靠浮层出现才确认）｜改法：touchStart 命中的图标记 `_hudPressAt`，paintHud 在 120ms 内按 0.94 缩画（只在命中点与绘制同源）。
 ### 12-17 01:1x 自动轮（全力 · 单轮 ~15 分钟）
 
 - 加练·叙事（文案与机制/设定对账，四周轮换最久未做）：
@@ -13181,3 +13182,18 @@ P0/P1：`ui-test` 三条假红是本轮唯一的阻断级，已修完才提交�
 - 变体 **2 校准**（距 12-16 22:0x 五轮）：阶段不变（上线调优 · 触屏可读性/可发现性）；判据追加：**反馈分两拍——「按下去」与「事成了」**：H5 有 `:active` 的控件，画布必须在 touchStart 同一帧给出按下态（探针记「真画了哪颗」不只记状态），松手即清、拖出松手不算点；烘焙底图不能缩的图标用同色值提透明的亮底，不换色另立一套。写回 §阶段。
 - 打磨（维度：可点区可辨 · 只磨本轮触及的顶栏图标）：发现 2 处 | 修 2 处 | 留 0——①H5 按下即变、画布无按下态（P1，修）②底图未就绪的兜底帧也没有按压反馈（P1，修，两处同调 `paintHudPress`）。
 - 发布：**仅小游戏一期**（H5 `js/css/index/publish` 零改动 ⇒ APK 不重打、不跑 sync）。`version.json` **0.5.179** → `wxgame-build`（bundle 627KB、_gen-ver 0.5.179、version tag ok）→ `wxgame-ship` 自测 + 冒烟 27 段全绿后进到上传，两次 `-10008 invalid ip: 39.144.46.37`（0.5.165–0.179 均未上线；白名单恢复后直接 `node tools/wxgame-ship.js`，version 已是 0.5.179 不必 bump）。
+
+
+### 12-17 03:0x 自动轮（**全力** · 单轮 ~12 分钟实测 · **仅小游戏 0.5.180** 已打包/自测 18/18 + 冒烟 28 段全绿，上传两次仍 `-10008 invalid ip: 39.144.46.37`（0.5.165–0.180 均未上线）· H5/APK 零改动 · commit 见下）
+- 判定：`PROGRESS.md` 02:19（~41 分钟）、`js/` 01:11；tracked 未提交仅 `.workbuddy/*`（他会话、零交集）⇒ **全力**；开轮 ahead 0；占用表无 `[执行中]`。｜加练：**美术 焦点D**（四向 01:1x 叙事→02:1x 游戏性→**美术**；焦点顺延 C→D）｜打磨：标题屏氛围一致（只磨本轮触及的标题余烬层）｜薄弱层：**H5 有一层氛围动效，画布只搬了静态底图**（入场错峰刚补齐，余烬层还缺）。
+- 开轮先复传 0.5.179 → 仍 `-10008`；收尾 ship 0.5.180 两次仍 `-10008`（外因 IP 白名单未恢复；恢复后 `node tools/wxgame-ship.js` 直接复传，version 已是 0.5.180 不必 bump）。
+- 主活（加练 **美术 焦点D** + 收 12-16 23:0x 低待办「画布标题屏无余烬粒子层」）：`main-entry.js` 补 `#titleEmbers` 同款余烬——口径照 `js/title.js`：三色温 `#ffc37a/#ff9a4a/#ff6a26`、粒数 `clamp(round(w*h/24000), 7, 22)`、初始 y `pow(rand,0.62)` 偏下、上飘 4–13px/s、寿命 7–15s、淡入淡出/闪烁/高度渐显、晕光 8.5r + 实核 0.6r、`lighter` 加法混合、到顶/到期在屏幕下沿重生、dt 封顶 0.05s；3 张 32px 光点 sprite 懒预烘（`wx.createCanvas` 离屏）；画在 `paintTitle` 末尾（同 H5 z-index 9 盖在正文/顶栏之上，不拦手）；fx-low 整层不推进不画（`drawn=0`）；渲染循环改 `n % 30 === 0 || _titleIn.active || (n % 2 === 0 && !_titleFxLow())`（隔帧约 30fps，慢飘足够）；探针 `__TM_TITLE_EMBERS__`。
+- 闸门：`code-test` 2436→**2446**（+10 钉：参数/生成/绘制口径、lighter/dt 封顶、fx-low 守卫与绘制落点、隔帧条件、探针、smoke 段）；smoke 新增 ㉙ `titleEmbersCheck`（390/320 两档 28 段全 OK：粒数 7..22 且在图内 → 按真实节奏拨 20 帧×50ms 后 ≥60% 粒子真在动 → fx-low `drawn=0`/`on=false` → 切回又画满）；三刀变异验红 cp 复原（`embOn=true` → smoke「减弱特效档仍在画余烬」；去 `else _titleEmb.drawn = 0` → 同；dt 封顶 .05→5.0 → code-test 1 红）；`check` ✓ / `wechat-check` ✓ / `regress --no-shot` EXIT=0（code-test 2446 / engine 853 / fuzz 0 违规）。
+- 焦点D（风格漂移检测）：最近三张产出——VERA（12-15，12-16 02:0x 焦点A 已对 bible §2.9 实测入库）、hero/intro4（12-14，12-16 15:0x 焦点D 已核）——资产文件 mtime 本轮零变化、无新资产 ⇒ 无漂移，不重跑/不改图（复量入口 `node tools/probe-page.js _minion-style-probe.html`）。
+- 变体 **3 收敛**（距 12-16 23:0x 最久）：核销 2 条低待办（画布标题余烬层＝本轮收；画布顶栏图标按压反馈＝02:1x 已修未勾）；复核其余低待办仍成立（浮层 OverOverlay 探针态 / toast 卡宽高两份 / 320×480 卡关条不画 / 320 有码榜提示句 / check 颜色门 / 淡出 alpha 像素证据 / 首遇规则行短命 等）；无重复/过期；新记低待办 1 条（H5 标题点按迸溅 `burst` 火星，画布未含）。
+- 打磨（维度：标题屏氛围一致 · 只磨本轮触及的标题余烬层）：发现 1 处 | 修 1 处 | 留 0 —— 画布标题有底图+入场错峰但无 H5 余烬层（P2，本轮补；层级同 H5 盖正文/顶栏之上）。
+- 坑（三条都是本轮变异/判据踩出来的）：①dt 封顶 0.05s ⇒ smoke 拨 2s 一次最多走 0.65px，必须按帧拨（20×50ms）；②余烬 x 会随寿命横向漂出左右缘（同 H5 不折返），判据写 `x∈[0,w]` 在变异跑时抓到 1 粒越界假红——放 `[-220, w+220]`；③探针不许替 low 档抹零（`drawn: low ? 0 : …` 会把「low 仍画」的变异盖绿），改如实报 `_titleEmb.drawn`。
+- 回归：`code-test` 2446 / `check` ✓ / `wechat-check` ✓ / smoke 390×844 与 320×568 各 28 段 / `regress --no-shot` EXIT=0 / ship 自测 18/18 + 冒烟 28 段；进程零残留。
+- 下轮：加练 **游戏性**（四向 02:1x 游戏性→03:0x 美术→游戏性）；变体最久＝**1 诊断**（12-17 00:0x）/ 2 校准（12-17 02:1x）/ 5 扩展（从未）；首项＝0.5.180 复传（外因 IP 白名单）。
+
+- [ ] **低 · 画布标题余烬没有 H5 的点按迸溅火星（`js/title.js` `burst`：点按钮/任意处冒出 12–20 颗短命火星，life 0.45–1.15s、重力 26、初速 36–170）**（2026-12-17 03:0x 加练 美术 焦点D · 低 · 画布/氛围）｜复现：H5 点「开始游戏」/齿轮时按钮处迸一把火星，画布只有入场错峰+静态余烬｜影响：观感（非功能）｜改法：`_titleEmbMake` 旁边加 sparks 表（同 sprite），在标题触控命中点 push（`_titleHitboxes` 已有最终落点），fx-low 不迸；`__TM_TITLE_EMBERS__` 加 `sparks` 计数 + smoke 一条。
