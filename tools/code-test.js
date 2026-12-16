@@ -8944,8 +8944,8 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
     '行数按棋盘上沿剩余空间减（H5 是文档流会把棋盘推移，画布没有重排 ⇒ 减行，宁可少一行也不压格子）');
   ok(/br0\.top - y/.test(seg) && /maxLines/.test(seg) && !/_warnPill/.test(seg),
     '落点由卡关条自己先占、不读提示条的位置（打不过那一刻两条必然同屏：让位会让到一行都放不下 ⇒ 整条不画）');
-  ok(/place = 'bottom'/.test(seg) && /place \};/.test(seg),
-    '上沿一行都放不下时退到棋盘下沿，并且把落点记进 place（提示条与日志都按它让位）');
+  ok(/place = 'bottom'/.test(seg) && /place, compact \};/.test(seg),
+    '上沿一行都放不下时退到棋盘下沿，并且把落点记进 place（提示条与日志都按它让位）；探针同时带 compact');
   const fr = e.indexOf('function paintGameFrame');
   const frameSeg = fr >= 0 ? e.slice(fr, fr + 2000) : '';
   ok(/paintStuckBar\(realCtx, w\)[\s\S]{0,80}paintWarnPill\(realCtx, w\)[\s\S]{0,160}paintLogLines\(realCtx, w\)/.test(frameSeg),
@@ -8968,6 +8968,32 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
     '卡关条退下沿时贴棋盘下沿 +1 起、最多落到底栏上沿之前（bb 底与 FOOT_H 之间那几像素是空的，够两行 40px）');
   ok(/\$\{defNeed \? `防御再加 \*\*\$\{defGap\}\*\* 就能扛住 · ` : ''\}这一战预计掉/.test(hpLine),
     '无防差（defNeed 空）时不塞这个前缀：与旧句逐字相同（不能对不需要防御的层凭空说「防御再加」）');
+}
+
+// ---------- 卡关条紧凑款：320×480 上下沿都排不下一行 → 整条不画（2026-12-17 05:0x 加练 游戏性 焦点B）----------
+// 320×480 实测：上沿 2px、下沿 12.5px（< 一行 25px）⇒ maxLines=0 直接 return，最矮屏打不过那一刻屏幕上一个数都没有。
+// 46 层首行全是墙（上一块的 map 不变量）：1 行紧凑款压棋盘首行（19px ≤ 一格 20px），「防御再加 N 就能扛住」先说。
+// 三钉：①无房间时改走 board 紧凑 1 行（不是 return）②padY/圆角按 compact 收紧、探针带 compact
+// ③提示条遇到 place=board 接在卡关条下面竖排（不许把「防御再加 N」盖掉，同屏挤压段量这条）。
+{
+  const e = stripComments(readSrc('wechat/wxgame/src/main-entry.js'));
+  const i1 = e.indexOf('function paintStuckBar');
+  const i2 = i1 >= 0 ? e.indexOf('function paintToast', i1) : -1;
+  const seg = i1 >= 0 ? e.slice(i1, i2 > i1 ? i2 : e.length) : '';
+  ok(/if \(!maxLines && br0 && br0\.h > 0\) \{ compact = true; place = 'board'; y = br0\.top; maxLines = 1; \}/.test(seg),
+    '上下沿都排不下时改为紧凑 1 行压棋盘首行（place=board，y=棋盘顶，maxLines=1），不再直接 return 整条不画');
+  ok(/const padY = compact \? 2 : 5;/.test(seg) && /const bh = lines\.length \* lh \+ padY \* 2;/.test(seg)
+    && /const rr = compact \? 4 : 9;/.test(seg),
+    '紧凑款按 padY=2 / 圆角 4 收紧（15+4=19px ≤ 一格 20px 才能压在首行不越进第二行）');
+  ok(/compact: !!_stuckBar\.compact/.test(e) && /_stuckBar = \{ on: true, lines, x, y, w: bw, h: bh, place, compact \};/.test(seg),
+    '探针与状态都带 compact（几何判据要能分辨紧凑款，别只按 y/h 猜）');
+  const ip = e.indexOf('function paintWarnPill');
+  const wSeg = ip >= 0 && i1 > ip ? e.slice(ip, i1) : '';
+  ok(/_stuckBar\.place === 'board'\)[\s\S]{0,200}_stuckBar\.y \+ _stuckBar\.h \+ 3/.test(wSeg),
+    '提示条遇 place=board 时接在卡关条正下方 3px（常驻带数字的块先占；不许把「防御再加 N」盖掉）');
+  const sm = readSrc('wechat/ci/smoke-game.js');
+  ok(/r\.place === 'board'/.test(sm) && /r\.compact/.test(sm) && /紧凑卡关条高过一格/.test(sm),
+    '冒烟卡关条段有紧凑款分支（贴棋盘首行、≤ 一格、探针 compact 为真）');
 }
 
 // ---------- 同屏挤压：单块全绿，同屏全没（2026-12-14 02:0x）----------
@@ -10196,6 +10222,13 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
     'paintHud 两处都调同一份 paintHudPress（底图未就绪的兜底帧 + 正常帧 🏆 之后）');
   ok(/globalThis\.__TM_HUDPRESS__ = \(\) => \(\{ id: _hudPress \? _hudPress\.id : null, drawn: _hudPressDrawn, max: HUD_PRESS_MAX \}\);/.test(e),
     '探针 __TM_HUDPRESS__ 在册（id / drawn / max）');
+  // 变体4 自检·时序面（2026-12-17 05:2x）：系统打断手势只发 cancel 不发 end ⇒ 亮底/拖动状态会原地粘住
+  const tc0 = e.indexOf("if (typeof wx.onTouchCancel === 'function') {");
+  const tcSeg = tc0 >= 0 ? e.slice(tc0, tc0 + 420) : '';
+  ok(tc0 >= 0 && /_scrollDrag = null;\s*_vowDrag = null;\s*if \(_hudPress\) \{ _hudPress = null; try \{ paintGameFrame\(\); \} catch \(e\) \{\} \}/.test(tcSeg),
+    'touchcancel：清 _scrollDrag/_vowDrag/_hudPress 并重画（无按压态时不白画）');
+  ok(tcSeg && !/dispatchPointer|feedBoard/.test(tcSeg),
+    'touchcancel 不派发 click/pointerup（打断不是点击，否则松手会误触棋盘/按钮）');
   const sm = stripComments(readSrc('wechat/ci/smoke-game.js'));
   ok(/按顶栏 ⚙ 没有按压反馈/.test(sm) && /松手后按压态没清/.test(sm) && /空白处按下也亮了按压态/.test(sm)
     && /按下 ⚙ 在空白处松手却开了浮层/.test(sm),

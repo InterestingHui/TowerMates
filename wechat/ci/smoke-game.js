@@ -1075,6 +1075,11 @@ function stuckCheck() {
       if (r.place === 'bottom') {
         if (r.y < bot - 0.5) bad.push('卡关条（下沿）压住了棋盘（顶=' + r.y + ' 棋盘底=' + bot + '）');
         if (r.y + r.h > SH - 52 + 0.5) bad.push('卡关条（下沿）越过底栏（底=' + (r.y + r.h) + '）');
+      } else if (r.place === 'board') {
+        // 2026-12-17 05:0x 紧凑款（320×480 上下沿都排不下一行）：只许压棋盘首行这一格（行高 20px，贴顶）
+        if (Math.abs(r.y - br.top) > 1) bad.push('紧凑卡关条没贴棋盘首行（y=' + r.y + ' 棋盘顶=' + br.top + '）');
+        if (r.h > 21) bad.push('紧凑卡关条高过一格（h=' + r.h + '）');
+        if (!r.compact) bad.push('压首行却没标 compact（几何判据看不出来是紧凑款）');
       } else if (r.y + r.h > br.top + 0.5) bad.push('卡关条压住了棋盘（底=' + (r.y + r.h) + ' 棋盘顶=' + br.top + '）');
     }
   }
@@ -1095,7 +1100,8 @@ function stuckCheck() {
   else {
     const joined = r.lines.join('');
     if (joined.indexOf('防御再加 4 就能扛住') < 0) bad.push('卡关条把「防御再加 4 就能扛住」截掉了（' + r.lines.join('/') + '）');
-    if (joined.indexOf('…') >= 0) bad.push('卡关条两行还把句子截断（' + r.lines.join('/') + '）');
+    if (!r.compact && joined.indexOf('…') >= 0) bad.push('卡关条两行还把句子截断（' + r.lines.join('/') + '）');
+    if (r.compact && (r.place !== 'board' || r.lines.length !== 1)) bad.push('紧凑款落点/行数不对（' + r.place + ' / ' + r.lines.length + ' 行）');
   }
   // 收起后必须跟着消失（打赢了还挂着「差 4 点防御」是假读数）
   bar.hidden = true;

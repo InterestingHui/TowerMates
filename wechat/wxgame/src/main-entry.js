@@ -416,7 +416,9 @@ function feedBoard(type, x, y) {
   // 点格走路走我们自己的走位器：坐标 → 格子，然后整段走完。
   if (type === 'click') {
     try {
-      const cols = 13, rows = 13;   // 棋盘恒为 13×13（见 render.js）
+      // 46 层现图实测全是 13×13；render.js 的 COLS/ROWS 是跟着当前层 map 变的，
+      // 这里写死会在换图尺寸时静默点偏（2026-12-17 05:2x 自检留待办：改从当前层 map 取）
+      const cols = 13, rows = 13;
       const cx = Math.floor((x - r.left) / (r.w / cols));
       const cy = Math.floor((y - r.top) / (r.h / rows));
       const s0 = g.Engine && g.Engine.state ? g.Engine.state() : null;
@@ -574,6 +576,16 @@ wx.onTouchEnd((ev) => {
   shim.dispatchPointer('mouseup', x, y);
   shim.dispatchPointer('click', x, y);
 });
+// 手势被系统打断（来电、切后台、通知栏下拉……）时 wx 只发 cancel 不发 end（2026-12-17 05:2x
+// 变体4 自检·时序面）：拖动状态与顶栏按压亮底会原地粘住——亮底是画在画布上的静态像素，没人重画
+// 就一直留在屏上（HUD_PRESS_MAX 只在重画时判）。这里对齐 onTouchEnd 的清态部分，不派发 click。
+if (typeof wx.onTouchCancel === 'function') {
+  wx.onTouchCancel(() => {
+    _scrollDrag = null;
+    _vowDrag = null;
+    if (_hudPress) { _hudPress = null; try { paintGameFrame(); } catch (e) {} }
+  });
+}
 
 // ---------- 2.9 冷启动带码：转发消息的 query 塞回 location.search ----------
 // 小游戏没有地址栏：朋友点开转发消息进来时，码在 `wx.getLaunchOptionsSync().query` 里，
@@ -5251,7 +5263,11 @@ function paintWarnPill(ctx, w) {
     && botY + bh <= (_guideState.on ? _guideState.y - 2 : Infinity);
   let y = bb.y + 2;
   let slot = 'top';
-  if (_stuckBar.on && _stuckBar.place === 'top' && fitsAboveBoard(_stuckBar.y + _stuckBar.h + 3, bh)) {
+  if (_stuckBar.on && _stuckBar.place === 'board') {
+    // 2026-12-17 05:0x：最矮屏卡关条本身压着棋盘首行（紧凑 1 行）——提示条接在它正下方竖排
+    // （同「常驻带数字的块先占」顺序），不许把「防御再加 N 就能扛住」盖掉（同屏挤压段量这条）。
+    y = _stuckBar.y + _stuckBar.h + 3; slot = 'board';
+  } else if (_stuckBar.on && _stuckBar.place === 'top' && fitsAboveBoard(_stuckBar.y + _stuckBar.h + 3, bh)) {
     y = _stuckBar.y + _stuckBar.h + 3; slot = 'belowtop';   // 竖排：紧贴卡关条下面（同屏的第一选择）
   } else if (!(_stuckBar.on && _stuckBar.place === 'top') && fitsAboveBoard(bb.y + 2, bh)) {
     y = bb.y + 2; slot = 'top';
@@ -5325,10 +5341,10 @@ function paintWarnOverOverlay(ctx, w, h) {
 // 字仍然只有 main.js 那一份（`renderRich` 写进 #stuckText），这边一个字不写。
 // 位置与 warnPill 同一块留白（棋盘上沿，第 1 行基本是墙），两条同时出现时竖排错开——
 // 卡关条常驻、提示条闪现，压在一起等于让「金币不够」把「差 4 点防御」盖掉。
-let _stuckBar = { on: false, lines: [], x: 0, y: 0, w: 0, h: 0, place: 'top' };
-globalThis.__TM_STUCKBAR__ = () => ({ on: _stuckBar.on, lines: _stuckBar.lines.slice(), x: _stuckBar.x, y: _stuckBar.y, w: _stuckBar.w, h: _stuckBar.h, place: _stuckBar.place });
+let _stuckBar = { on: false, lines: [], x: 0, y: 0, w: 0, h: 0, place: 'top', compact: false };
+globalThis.__TM_STUCKBAR__ = () => ({ on: _stuckBar.on, lines: _stuckBar.lines.slice(), x: _stuckBar.x, y: _stuckBar.y, w: _stuckBar.w, h: _stuckBar.h, place: _stuckBar.place, compact: !!_stuckBar.compact });
 function paintStuckBar(ctx, w) {
-  _stuckBar = { on: false, lines: [], x: 0, y: 0, w: 0, h: 0, place: 'top' };
+  _stuckBar = { on: false, lines: [], x: 0, y: 0, w: 0, h: 0, place: 'top', compact: false };
   let bar = null;
   try { bar = _ov('stuckBar'); } catch (e) { bar = null; }
   if (!bar) return;
@@ -5372,27 +5388,35 @@ function paintStuckBar(ctx, w) {
     const botRoom = Math.min(bb.y + bb.h - 1, shim.gameScreen().h - FOOT_H - 2) - botTop;
     if (botRoom >= lh + 10) { y = botTop; room = botRoom; place = 'bottom'; maxLines = botRoom >= lh * 2 + 10 ? 2 : 1; }
   }
+  // 2026-12-17 05:0x（加练 游戏性 焦点B · 320×480 实测：上沿 2px、下沿 12.5px，两档都排不下一行）：
+  // 此前这里直接 return ⇒ 最矮屏打不过那一刻屏幕上**一个数都没有**（最严重的空转）。46 层首行全是墙
+  // （code-test 有地图不变量钉着：不可走、无怪、无砖）：把 1 行紧凑款压在棋盘首行（19px ≤ 一格 20px），
+  // 首句就是「防御再加 N 就能扛住」；末尾截断带「…」但能做的那一步不会被切掉。行数仍只有 1 行。
+  let compact = false;
+  if (!maxLines && br0 && br0.h > 0) { compact = true; place = 'board'; y = br0.top; maxLines = 1; }
   if (!maxLines) { ctx.restore(); return; }
   const lines = wrapText(ctx, t, Math.max(80, bw - padL - padR - hintW), maxLines);
-  const bh = lines.length * lh + 10;
+  const padY = compact ? 2 : 5;
+  const rr = compact ? 4 : 9;
+  const bh = lines.length * lh + padY * 2;
   ctx.fillStyle = 'rgba(46,19,21,0.95)';
-  _roundRect(ctx, x, y, bw, bh, 9); ctx.fill();
+  _roundRect(ctx, x, y, bw, bh, rr); ctx.fill();
   ctx.strokeStyle = 'rgba(255,138,128,0.34)';
   ctx.lineWidth = 1;
-  _roundRect(ctx, x + 0.5, y + 0.5, bw - 1, bh - 1, 9); ctx.stroke();
+  _roundRect(ctx, x + 0.5, y + 0.5, bw - 1, bh - 1, rr); ctx.stroke();
   // 左侧那道 3px 竖条代替 ⚠：canvas 不认彩色 emoji（📺 会画成一块色），⚠ 在部分机型上是方框
   ctx.fillStyle = '#ff9a8f';
-  _roundRect(ctx, x + 5, y + 5, 3, bh - 10, 1.5); ctx.fill();
+  _roundRect(ctx, x + 5, y + padY - 2, 3, bh - (padY - 2) * 2, 1.5); ctx.fill();
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = '#ffc4bd';
-  for (let i = 0; i < lines.length; i++) ctx.fillText(lines[i], x + padL, y + 5 + lh * i + lh / 2);
+  for (let i = 0; i < lines.length; i++) ctx.fillText(lines[i], x + padL, y + padY + lh * i + lh / 2);
   ctx.textAlign = 'right';
   ctx.fillStyle = 'rgba(232,196,106,0.85)';
   ctx.font = '10.5px sans-serif';
   ctx.fillText('查看 ›', x + bw - padR, y + bh / 2 + 0.5);
   ctx.restore();
-  _stuckBar = { on: true, lines, x, y, w: bw, h: bh, place };
+  _stuckBar = { on: true, lines, x, y, w: bw, h: bh, place, compact };
 }
 
 // ---------- 成就解锁卡（2026-12-14 00:0x 第 2 段）----------
