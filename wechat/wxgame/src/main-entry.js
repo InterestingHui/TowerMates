@@ -421,7 +421,7 @@ wx.onTouchStart((ev) => {
       const hid = hudTopHitAt(x, y);
       if (hid) { _hudPress = { id: hid, at: Date.now() }; paintGameFrame(); }
     }
-  } catch (e) {}
+  } catch (e) { globalThis.__TM_ERR__ = String((e && e.stack) || e); }
   shim.dispatchPointer('mousedown', x, y);
 });
 wx.onTouchMove((ev) => {
