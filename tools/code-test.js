@@ -7324,8 +7324,9 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
   // 2026-12-13 10:1x（待办 9149 · 无码空态）：原来钉的是字面量 `hasCode ? 100 : 60`——那正是
   // 「两处各写一个三元」的病根（行数预算一个、好友榜带高一个，改一处漏一处）。现在的判据是
   // **单源 + 两处都读它**，外加「无码那支也得画一行」，所以钉的从「某个数」改成「这个数的用法」。
-  ok((pb.match(/hasCode \? 100 :/g) || []).length === 1 && /const footH = hasCode \? 100 : \d+;/.test(pb),
-    '页脚预算单源 footH（行数预算与好友榜带高读同一份，不许各自再写一个三元）');
+  ok((pb.match(/hasCode \? 100 :/g) || []).length === 1 && /const baseFoot = hasCode \? 100 : \d+;/.test(pb)
+    && /const footH = baseFoot \+ hintH;/.test(pb),
+    '页脚预算单源：baseFoot 一个三元 + footH=baseFoot+hintH（行数预算与好友榜带高读同一份）');
   ok((pb.match(/bottom - footH/g) || []).length >= 2,
     '行数与好友榜带高都从 footH 让位（无码时也让：不让的话空态那行会把好友榜带压成半行）');
   ok(/\} else \{[\s\S]{0,600}?fillText\(ht, bx \+ 14, bottom - \d+\)/.test(pb)
@@ -9878,6 +9879,36 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
   ok(/层名压到进度轨/.test(sm) && /进度轨段数不对/.test(sm) && /进度轨当前段不对/.test(sm)
     && /顶栏层名不是全串/.test(sm) && /进度轨越出屏/.test(sm),
     'smoke 钉住：层名全串 / 右缘不压轨起点 / 段数 / 当前段 / 轨不出屏');
+}
+
+// ── 画布塔友榜页脚提示句（2026-12-16 21:0x 加练 社交）──
+// H5 #boardHint 一直在贴码框下（默认「把这串码发给朋友…」，收码后 main.js refreshBoardHint 写判定句
+// 「他比你高 N 层…去追」/「把这串码发给他，让他追。」/「已更新…」/ 名录满让位）。画布
+// paintBoardScreen 此前从没读过它（grep boardHint 零命中）⇒ 微信端收码后只看得到顶部提示条
+// 一句「XX 进榜了」，判定句与下一步永不显示。钉：读 DOM 同一份 / 只吃余量（不挤掉行、不压带）
+// / 画出来的是读来的原句 / 探针在册 / smoke 真画到画布上。
+{
+  const e = stripComments(readSrc('wechat/wxgame/src/main-entry.js'));
+  const pb = (e.match(/function paintBoardScreen\(ctx, w, h\)[\s\S]*?\n\}/) || [''])[0];
+  ok(/const hintTxt = String\(textOf\('boardHint'\) \|\| ''\)\.trim\(\);/.test(pb),
+    '画布榜页脚读 H5 同一份 #boardHint（措辞不在画布写第二份）');
+  ok(/const hintLines = \(hintTxt && maxHintLines > 0\) \? wrapText\(ctx, hintTxt, bw - 28, maxHintLines\) : \[\];/.test(pb),
+    '提示句走共用 wrapText 折行（maxHintLines 由余量算）');
+  ok(/const hintBudget = Math\.max\(0, Math\.min\(bandSpaceBase - bandKeep, baseAvail - accBase\)\);/.test(pb)
+    && /const bandKeep = bandSpaceBase >= 80 \? 80 : 0;/.test(pb)
+    && /const footH = baseFoot \+ hintH;/.test(pb)
+    && /const availH = bottom - footH - y - selfH;/.test(pb),
+    '提示句只吃余量：不挤出任何一行（hintBudget ≤ baseAvail - accBase）、不把好友榜带压到 80 以下');
+  ok(/ctx\.fillStyle = '#9aa5b8';/.test(pb) && /ctx\.fillText\(ln, bx \+ 14, hy\); hy \+= 16;/.test(pb)
+    && /_boardHint = \{ lines: hintLines\.slice\(\), y: bottom - footH, h: hintH \};/.test(pb),
+    '提示句以 --muted #9aa5b8 11px 画出（与 H5 .code-hint 同档），记进探针同份行');
+  ok(/__TM_BOARD_HINT__ = \(\) => \(\{ lines: _boardHint\.lines\.slice\(\), y: _boardHint\.y, h: _boardHint\.h \}\)/.test(e),
+    '探针 __TM_BOARD_HINT__ 在册（行/落点）');
+  const sm2 = stripComments(readSrc('wechat/ci/smoke-game.js'));
+  const seg = sm2.slice(sm2.indexOf('function boardPasteCheck'), sm2.indexOf('function boardPasteCheck') + 6500);
+  ok(/__TM_BOARD_HINT__/.test(seg) && /榜页脚提示句压到码区/.test(seg) && /收码后画布榜页脚没画出判定句/.test(seg)
+    && /收码后的判定句没画上画布榜/.test(seg),
+    'smoke 钉住：默认提示句画上画布且不压码区 + 收码后判定句必须真画出来（行里名字不能冒充）');
 }
 
 console.log(`挑战码 / 触控 / 桥接 / 视图模型单测：${pass} 项通过${bad ? `，${bad} 项失败` : ''}`);

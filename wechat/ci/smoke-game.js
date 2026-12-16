@@ -552,6 +552,19 @@ function boardPasteCheck() {
   SHIELD.__mem.set('tm_towermates_lastrun', JSON.stringify(mkRec('你', 15)));
   tm.openBoard();
   tap(4, 4);
+  // 1b) 榜页脚那句读法/判定句（2026-12-16 21:0x 加练 社交）：H5 #boardHint 一直在贴码框下，
+  // 画布此前从没读过它（收码后「谁更远 / 把这串码发给他」一句话也看不到）。默认「把这串码发给朋友…」
+  // 在余量够的档（390）必须真画上画布且不压码区；320×568 好友榜带只余 7px ⇒ 允许不画（不许压带）。
+  SHIELD.__texts.length = 0;
+  tap(4, 4);
+  const h0 = globalThis.__TM_BOARD_HINT__ ? globalThis.__TM_BOARD_HINT__() : null;
+  if (!h0) bad.push('__TM_BOARD_HINT__ 没导出（榜页脚提示句没判据）');
+  else if (h0.lines.length) {
+    const d0 = SHIELD.__texts.map((s) => String(s)).join('');
+    if (d0.indexOf(h0.lines[0]) < 0) bad.push('榜页脚提示句记了行却没画上画布（' + String(h0.lines[0]).slice(0, 14) + '）');
+    const nm0 = ovs().find((b) => b.id === 'boardName');
+    if (nm0 && h0.y + h0.h > nm0.y) bad.push('榜页脚提示句压到码区（' + (h0.y + h0.h) + ' > ' + nm0.y + '）');
+  }
   const hb = ovs().find((b) => b.id === 'boardPaste');
   if (!hb) bad.push('榜页脚没有「贴朋友的码」热区（画着点不动）');
   else {
@@ -574,6 +587,15 @@ function boardPasteCheck() {
     tap(4, 4);
     const drawn = SHIELD.__texts.map((s) => String(s)).join('');
     if (drawn.indexOf('阿明') < 0) bad.push('贴进来的朋友名字没画上画布榜');
+    // 收码后的判定句（「他比你高 N 层……去追」/「把这串码发给他，让他追」）必须真画出来：
+    // 行里的名字只能证明进榜，证明不了判定句上屏（此前 drawn.indexOf('阿明') 绿着，句子永远没画）。
+    const h2 = globalThis.__TM_BOARD_HINT__ ? globalThis.__TM_BOARD_HINT__() : null;
+    if (!h2 || !h2.lines.length) bad.push('收码后画布榜页脚没画出判定句（只在 DOM #boardHint 里）');
+    else {
+      if (h2.lines.join('').indexOf('阿明') < 0) bad.push('收码后画布榜页脚不是判定句（' + h2.lines.join('').slice(0, 20) + '）');
+      const miss = h2.lines.filter((ln) => drawn.indexOf(ln) < 0);
+      if (miss.length) bad.push('收码后的判定句没画上画布榜（缺「' + String(miss[0]).slice(0, 14) + '」）');
+    }
   }
   // 3) 剪贴板里是挑战链接（?rival=）+ 前后话 → 也认（与 H5 贴码同用 extractRivalCode）
   wipe();

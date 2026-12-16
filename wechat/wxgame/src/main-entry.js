@@ -1686,6 +1686,7 @@ let _ovHitboxes = [];
 let _bakedCur = null;
 // 榜面板本帧画出来的行（冒烟判据用：从真画出去的那份记，不另按数据排一遍）
 let _boardRows = [];
+let _boardHint = { lines: [], y: 0, h: 0 };
 // 版本号**单源**＝`wechat/wxgame/version.json`：`build.js` 每次构建把它写成 `src/_gen-ver.js`
 // （一个真模块），这里 require 它；`upload-game.js` 也读同一个 json。
 // 原先这里是字面量（0.5.21）、upload 那边另写一个（0.5.23）、version.json 停在 0.5.20 ⇒
@@ -2136,7 +2137,15 @@ function paintBoardScreen(ctx, w, h) {
   // 这屏有「码」这回事（待办 9149）。68 是「一行 10.5px 字 + 与关闭键的呼吸」实拍量出来的：
   // 320×480 那档再多吃 10px，好友榜带就会把第三行切成半行（首版 90 就是这么踩的）。
   // 2026-12-15 06:0x：挪到排版之前——行数预算现在要同时扣「榜的读法」（note/图例/图例2）。
-  const footH = hasCode ? 100 : 72;
+  // 页脚上方那句「怎么发出去 / 收到后谁更远、下一步干什么」（2026-12-16 21:0x 加练 社交）：
+  // H5 `.code-hint#boardHint` 一直在贴码框下——默认教「把这串码发给朋友…」，收码/落地后由
+  // main.js `refreshBoardHint` 写成判定句（「他比你高 N 层…去追」/「把这串码发给他，让他追。」/
+  // 「已更新…」/ 名录满让位）。画布此前从没读过这个节点（grep `boardHint` 零命中）：微信玩家
+  // 贴完朋友的码，只在顶部提示条闪一句「XX 进榜了」，判定与下一步一个字也看不到。
+  // 文本只读 DOM 那一份（措辞不在画布写第二份）；占几行由下方「提示句预算」的让位规则定。
+  const hintTxt = String(textOf('boardHint') || '').trim();
+  // 页脚原预算（无提示句时）：有码 100 / 无码 72。
+  const baseFoot = hasCode ? 100 : 72;
 
   // 六列列宽（2026-12-15 12:0x）：照 H5 的 `20px 1fr 68px 30px 44px 54px`——名字列吃剩余宽度。
   // 旧版把除名/位外的列按右缘写死（结局列 56、层列 54…），名字列在 390 只剩 104px、320 只剩 40px
@@ -2214,6 +2223,26 @@ function paintBoardScreen(ctx, w, h) {
   const hasSub = (r) => !!(r.note || r.world);
   const rowHeightOf = (r) => (hasSub(r) ? rowH2 : rowH);
   // 行数预算：扣页脚 + 自比行；装不下时尾行「还有 N 行」也算占位（逐行累加，不再拿单一 rowH 估）。
+  // 提示句预算（2026-12-16 21:0x 加练 社交）：先按「没有提示句」算行数预算与到页脚的空间，
+  // 提示句只吃**余量**——不挤出任何一行（行数是榜的主体，320×480 原来就只剩 3 行），也不把
+  // 好友榜带压到 80 以下（80 是画带的下限；320×568 的带只有 87px、只余 7px ⇒ 那一档不画提示句，
+  // 维持原样；390/430 上带封顶 300 后有整段空余，360/375 也够整句）。行数本身仍按 `availH` 算。
+  const baseAvail = bottom - baseFoot - y - selfH;
+  let maxBase = 0, accBase = 0;
+  for (let i = 0; i < rows.length; i++) {
+    const hh0 = rowHeightOf(rows[i]);
+    if (accBase + hh0 + (i + 1 < rows.length ? 15 : 0) > baseAvail) break;
+    accBase += hh0; maxBase = i + 1;
+  }
+  const yEndBase = y + accBase + (rows.length > maxBase ? 15 : 0) + selfH;
+  const bandSpaceBase = bottom - baseFoot - yEndBase;
+  const bandKeep = bandSpaceBase >= 80 ? 80 : 0;
+  const hintBudget = Math.max(0, Math.min(bandSpaceBase - bandKeep, baseAvail - accBase));
+  const maxHintLines = hintBudget >= 20 ? Math.min(4, Math.floor((hintBudget - 4) / 16)) : 0;
+  ctx.font = '11px sans-serif';
+  const hintLines = (hintTxt && maxHintLines > 0) ? wrapText(ctx, hintTxt, bw - 28, maxHintLines) : [];
+  const hintH = hintLines.length ? hintLines.length * 16 + 4 : 0;
+  const footH = baseFoot + hintH;
   const availH = bottom - footH - y - selfH;
   let maxRows = 0, accH = 0;
   for (let i = 0; i < rows.length; i++) {
@@ -2347,6 +2376,17 @@ function paintBoardScreen(ctx, w, h) {
       ctx.textAlign = 'left';
     }
   }
+
+  // 「怎么发出去 / 判定句」画在好友榜带下方、码区上方（顺序照 H5：贴码框下、关闭键上）。
+  // 颜色 `#9aa5b8` = H5 `.code-hint` 的 var(--muted)，字号 11 = var(--fs-tag)。
+  if (hintLines.length) {
+    ctx.font = '11px sans-serif';
+    ctx.fillStyle = '#9aa5b8';
+    ctx.textAlign = 'left';
+    let hy = bottom - footH + 12;
+    for (const ln of hintLines) { ctx.fillText(ln, bx + 14, hy); hy += 16; }
+    _boardHint = { lines: hintLines.slice(), y: bottom - footH, h: hintH };
+  } else _boardHint = { lines: [], y: 0, h: 0 };
 
   if (hasCode) {
     const cwBtn = 44, chb = 22, cyb = codeBandTop + 1;
@@ -5612,6 +5652,7 @@ globalThis.__TM_BOARD__ = () => boardRect();
 // 榜面板本帧画出来的行（2026-12-15 12:0x）：名字/脚注/结局/余裕各自的实际上屏字，冒烟据此判
 // 「名字与脚注有没有拆开」「截断带不带…」「结局与余裕有没有分家」。空数组＝本帧没画榜。
 globalThis.__TM_BOARD_ROWS__ = () => _boardRows.map((r) => Object.assign({}, r));
+globalThis.__TM_BOARD_HINT__ = () => ({ lines: _boardHint.lines.slice(), y: _boardHint.y, h: _boardHint.h });
 // 中区版面框（bb.y = HUD_H + 6 ⇒ HUD 下沿 = bb.y − 6）：冒烟量「提示条不许盖 HUD」要一个现算的界，
 // 别在冒烟里写死 159（12-14 的教训：夹具里与屏无关的绝对数＝定时炸弹）。
 globalThis.__TM_BOX__ = () => layoutBox();
