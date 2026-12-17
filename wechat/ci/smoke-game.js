@@ -2130,6 +2130,122 @@ function titleEmbersCheck() {
   return bad;
 }
 
+// ---------- ㉛ 全屏闪与顶栏高光（2026-12-17 08:0x 加练 美术 焦点C · 动效与转场）----------
+// H5 高光时刻有三样 DOM+CSS 全屏/边框动效：#relicFlash（.on→.fade，金/红全景闪）、#hitFlash（.on 红边闪）、
+// #topbar.relic-hit/.boss-hit（金/红呼吸光）。画布此前一样都不画（grep 零命中）——拾到遗物 / Boss 倒下只剩棋盘上
+// 的光柱与粒子；H5 自己那份 #relicFlash 也从未挂上 `on`（js/main.js 只写基础类名）。本轮按同一组类名/时长/配色补画。
+// 判据（假时钟拨表 + 真类名 + 真重画）：无类全 0 → 金 on 0.1s ease-out 亮起（半程 .75/满 1）→ fade 0.6s 退到 0 →
+// 红 red 变体同亮 → hitFlash on(0.18s)/撤类 0.18s 退 → 顶栏金 1.1s / 红 1.2s 呼吸（22% 峰值、回落、归零）。
+function flashCheck() {
+  const bad = [];
+  const F = globalThis.__TM_FLASH__;
+  const P = globalThis.__TM_PAINT__;
+  if (!F || !P) return ['缺 __TM_FLASH__ / __TM_PAINT__ 探针'];
+  const d = doc();
+  const rf = d.getElementById('relicFlash');
+  const hf = d.getElementById('hitFlash');
+  const tb = d.getElementById('topbar');
+  if (!rf || !hf || !tb) return ['shim 缺 #relicFlash / #hitFlash / #topbar'];
+  const realNow = Date.now;
+  let off = 0;
+  Date.now = () => realNow() + off;
+  const clearAll = () => {
+    rf.classList.remove('on', 'fade', 'red');
+    hf.classList.remove('on');
+    tb.classList.remove('relic-hit', 'boss-hit');
+  };
+  try {
+    clearAll();
+    off = 5000; P();   // 先把任何残留衰减走完
+    let s = F();
+    if (s.relic.alpha !== 0 || s.hit.alpha !== 0 || s.top.on) {
+      bad.push('无类名时仍在闪（relic=' + s.relic.alpha + ' hit=' + s.hit.alpha + ' top=' + s.top.on + '）');
+    }
+    // ① 遗物金闪：.on 亮 0.1s ease-out
+    off = 6000; rf.classList.add('on'); P();
+    s = F();
+    if (!(s.relic.on && !s.relic.fade && !s.relic.red && s.relic.alpha < 0.02)) {
+      bad.push('金闪亮起第一帧不对（on=' + s.relic.on + ' alpha=' + s.relic.alpha + ' red=' + s.relic.red + '）');
+    }
+    off = 6050; P();
+    s = F();
+    if (Math.abs(s.relic.alpha - 0.75) > 0.02) bad.push('金闪 50ms 应 0.75（ease-out，实测 ' + s.relic.alpha + '）');
+    off = 6100; P();
+    s = F();
+    if (s.relic.alpha !== 1) bad.push('金闪 100ms 应满亮（实测 ' + s.relic.alpha + '）');
+    off = 6160; rf.classList.remove('on'); rf.classList.add('fade'); P();
+    s = F();
+    if (!(s.relic.fade && !s.relic.on && Math.abs(s.relic.alpha - 1) < 0.01)) {
+      bad.push('金闪转 fade 起点不对（fade=' + s.relic.fade + ' on=' + s.relic.on + ' alpha=' + s.relic.alpha + '）');
+    }
+    off = 6460; P();   // 淡出半程 300ms：1 - 0.5² = 0.75
+    s = F();
+    if (Math.abs(s.relic.alpha - 0.75) > 0.02) bad.push('金闪淡出半程应 0.75（实测 ' + s.relic.alpha + '）');
+    off = 6760; P();   // 600ms 归零
+    s = F();
+    if (!(s.relic.alpha === 0 && !s.relic.fade)) bad.push('金闪 0.6s 未退完（alpha=' + s.relic.alpha + ' fade=' + s.relic.fade + '）');
+    rf.classList.remove('fade');
+    // ② Boss 红闪（red 类 + 同一套时序）
+    off = 7000; rf.classList.add('red'); rf.classList.add('on'); P();
+    s = F();
+    if (!(s.relic.red && s.relic.on && s.relic.alpha < 0.02)) bad.push('红闪没读 red 类（red=' + s.relic.red + ' on=' + s.relic.on + '）');
+    off = 7120; P();
+    s = F();
+    if (s.relic.alpha !== 1) bad.push('红闪 100ms 应满亮（实测 ' + s.relic.alpha + '）');
+    off = 7220; rf.classList.remove('on'); rf.classList.add('fade'); P();
+    off = 7820; P();
+    s = F();
+    if (s.relic.alpha !== 0 || s.relic.fade) bad.push('红闪 0.6s 未退完（alpha=' + s.relic.alpha + ' fade=' + s.relic.fade + '）');
+    rf.classList.remove('on', 'fade', 'red');
+    // ③ 重击边缘红闪：on 0.18s ease-out → 撤类后 0.18s 线性退
+    off = 8000; hf.classList.add('on'); P();
+    s = F();
+    if (!(s.hit.on && s.hit.alpha < 0.02)) bad.push('重击闪亮起第一帧不对（on=' + s.hit.on + ' alpha=' + s.hit.alpha + '）');
+    off = 8090; P();
+    s = F();
+    if (Math.abs(s.hit.alpha - 0.75) > 0.02) bad.push('重击闪 90ms 应 0.75（实测 ' + s.hit.alpha + '）');
+    off = 8180; P();
+    s = F();
+    if (s.hit.alpha !== 1) bad.push('重击闪 180ms 应满亮（实测 ' + s.hit.alpha + '）');
+    off = 8200; hf.classList.remove('on'); P();
+    s = F();
+    if (s.hit.on || s.hit.alpha !== 1) bad.push('重击闪撤类起点不对（on=' + s.hit.on + ' alpha=' + s.hit.alpha + '）');
+    off = 8290; P();
+    s = F();
+    if (Math.abs(s.hit.alpha - 0.25) > 0.02) bad.push('重击闪淡出半程应 0.25（ease-out 双向，实测 ' + s.hit.alpha + '）');
+    off = 8380; P();
+    s = F();
+    if (s.hit.alpha !== 0) bad.push('重击闪 0.18s 未退完（实测 ' + s.hit.alpha + '）');
+    // ④ 顶栏呼吸光：金 1.1s / 红 1.2s，22% 峰值后回落到 0
+    off = 9000; tb.classList.add('relic-hit'); P();
+    s = F();
+    if (!(s.top.on && s.top.kind === 'relic' && s.top.a < 0.02)) bad.push('顶栏金晕没起（on=' + s.top.on + ' kind=' + s.top.kind + ' a=' + s.top.a + '）');
+    off = 9242; P();
+    s = F();
+    if (!(s.top.a > 0.97)) bad.push('顶栏金晕 22% 应到峰值（实测 ' + s.top.a + '）');
+    off = 9550; P();
+    s = F();
+    if (Math.abs(s.top.a - 0.641) > 0.03) bad.push('顶栏金晕 50% 应回落 ~0.64（实测 ' + s.top.a + '）');
+    off = 10100; P();
+    s = F();
+    if (!(s.top.a === 0 && !s.top.on)) bad.push('顶栏金晕 1.1s 未落（a=' + s.top.a + ' on=' + s.top.on + '）');
+    tb.classList.remove('relic-hit');
+    off = 11000; tb.classList.add('boss-hit'); P();
+    s = F();
+    if (!(s.top.on && s.top.kind === 'boss')) bad.push('顶栏红晕没起（kind=' + s.top.kind + '）');
+    off = 11264; P();
+    s = F();
+    if (!(s.top.a > 0.97)) bad.push('顶栏红晕 22% 应到峰值（实测 ' + s.top.a + '）');
+    off = 12300; P();
+    s = F();
+    if (s.top.on || s.top.a !== 0) bad.push('顶栏红晕撤类后未归零（on=' + s.top.on + ' a=' + s.top.a + '）');
+  } finally {
+    Date.now = realNow;
+    clearAll();
+  }
+  return bad;
+}
+
 setTimeout(() => {
   // 烘焙 rect 的换算探针（2026-12-13 18:0x）：390×844 是设计稿那块屏，系数必须恰好 1:1——
   // 不等于 1 说明 applyAll 被重复调用/用了错的基准，那会把所有实拍与热区一起缩偏。
@@ -2160,6 +2276,7 @@ setTimeout(() => {
         const toastOvBad = toastOverlayCheck();
         const guideBad = guideCheck();
         const stackBad = stackCheck();
+        const flashBad = flashCheck();
         const shareBad = shareCheck();
         const boardBad = boardSelfCheck();
         const readBad = boardReadCheck();
@@ -2202,8 +2319,9 @@ setTimeout(() => {
             '| 成就卡:', toastBad.length ? 'FAIL ' + toastBad.join('；') : 'OK',
             '| 浮层成就卡:', toastOvBad.length ? 'FAIL ' + toastOvBad.join('；') : 'OK',
             '| 教学横幅:', guideBad.length ? 'FAIL ' + guideBad.join('；') : 'OK',
-            '| 同屏挤压:', stackBad.length ? 'FAIL ' + stackBad.join('；') : 'OK');
-          process.exit(towerOk && vowOk && !titleBad.length && !titleEmbBad.length && !vowScrollBad.length && s && !shopBad.length && !shareBad.length && !boardBad.length && !readBad.length && !rowsBad.length && !nameBad.length && !pasteBad.length && !echoBad.length && !apBad.length && !hudBad.length && !hudNBad.length && !ovBad.length && !endShareBad.length && !choiceBad.length && !bsBad.length && !pipBad.length && !warnBad.length && !logBad.length && !stuckBad.length && !toastBad.length && !toastOvBad.length && !guideBad.length && !stackBad.length ? 0 : 1);
+            '| 同屏挤压:', stackBad.length ? 'FAIL ' + stackBad.join('；') : 'OK',
+            '| 高光闪:', flashBad.length ? 'FAIL ' + flashBad.join('；') : 'OK');
+          process.exit(towerOk && vowOk && !titleBad.length && !titleEmbBad.length && !vowScrollBad.length && s && !shopBad.length && !shareBad.length && !boardBad.length && !readBad.length && !rowsBad.length && !nameBad.length && !pasteBad.length && !echoBad.length && !apBad.length && !hudBad.length && !hudNBad.length && !ovBad.length && !endShareBad.length && !choiceBad.length && !bsBad.length && !pipBad.length && !warnBad.length && !logBad.length && !stuckBad.length && !toastBad.length && !toastOvBad.length && !guideBad.length && !stackBad.length && !flashBad.length ? 0 : 1);
           });
           });
         });

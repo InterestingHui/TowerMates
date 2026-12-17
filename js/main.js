@@ -1039,7 +1039,6 @@
     const T = TN();
     const red = mood === 'boss';
     const beam = red ? ['#ff9f8f', '#ffd2c2', '#ffb09f'] : ['#fff4d6', '#ffe6a8', '#ffd27d'];
-    const flash = red ? 'relicFlash red' : 'relicFlash';
     Renderer.freeze(90);
     Renderer.relicBeamFx(x, y, red ? 'boss' : 'relic');
     if (!REDUCED()) {
@@ -1049,11 +1048,18 @@
       if (f) {
         clearTimeout(relicGlowTimer);
         clearTimeout(relicFadeTimer);
-        f.className = flash;
+        // 2026-12-17 08:0x（加练 美术 焦点C · 动效与转场）：全景闪的可见态是 CSS `#relicFlash.on{opacity:1}`，
+        // 此前一直只整体改写 className 为 relicFlash × 2（红态追加 red），从不带 on 类 ⇒ 这段
+        // 「拾取遗物(金) / Boss 倒下(红) 整屏晕光」在 H5/APK 里一直是隐形的（只有棋盘上的光柱/粒子）。
+        // 统一走 classList（不再整体改写 className：shim 的 className 是普通属性、不同步 classList，
+        // 画布端也要读同一组类名）。时序照旧：亮 0.1s → 停 160/220ms → fade 0.6s → 复位。
+        f.classList.remove('fade', 'red');
+        if (red) f.classList.add('red');
+        f.classList.add('on');
         relicGlowTimer = setTimeout(() => {
           f.classList.remove('on');
           f.classList.add('fade');
-          relicFadeTimer = setTimeout(() => { f.classList.remove('fade'); f.className = 'relicFlash'; }, 650);
+          relicFadeTimer = setTimeout(() => { f.classList.remove('fade', 'red'); }, 650);
         }, red ? 220 : 160);
       }
       if (el.topbar) {

@@ -1471,6 +1471,7 @@ function paintOverlays() {
   // ⇒ 榜行解读 / 贴码回执这类「浮层内触发的 warn」以前在真机上一闪都看不见（每两帧重画浮层就盖掉）。
   paintWarnOverOverlay(ctx, cw, chh);
   paintToastOverOverlay(ctx, cw, chh);
+  paintFxOverlays(ctx, cw, chh);   // 全屏闪在 H5 是 z-index 30/31，盖在浮层（20）之上
 }
 
 // 中文按字折行（canvas 没有 text-wrap）——实现搬到 `src/text-wrap.js`（2026-12-14 15:0x，顶部 require）：
@@ -5844,7 +5845,167 @@ function paintGameFrame() {
   paintWalkStop(realCtx);
   paintGiveUp(realCtx, _walkBtn.on);
   paintStuckAid(realCtx, _walkBtn.on);
+  paintFxOverlays(realCtx, w, h);
 }
+
+// ---------- 全屏闪与顶栏高光（2026-12-17 08:0x 加练 美术 焦点C · 动效与转场）----------
+// H5 的高光时刻（js/main.js relicShowcase / flashEdge）有三样是 DOM+CSS 的整屏/边框动效：
+//   ① #relicFlash  拾取遗物(金) / Boss 倒下(红)：.on 亮起 0.1s ease-out → 停 160/220ms → .fade 0.6s ease-in → 复位
+//   ② #hitFlash    重击边缘红闪：.on 亮起 0.18s ease-out → 撤类后 0.18s 退（CSS transition .18s）
+//   ③ #topbar.relic-hit / .boss-hit  顶栏金/红呼吸光：1.1s / 1.2s，0%→22% 起、峰值后回落
+// 画布端（shim 无样式引擎）此前三样一律不画 ⇒ 小游戏里拾到遗物 / Boss 倒下只剩棋盘上的光柱与粒子。
+// 这里只读 DOM 类名（main.js 是唯一写口），用同一套时长/配色在画布上重画；零新状态写回 DOM。
+// 配色/时长照 css/style.css：#relicFlash / #relicFlash.red / #hitFlash / @keyframes relicTopGlow/bossTopGlow。
+const FLASH = {
+  relic: { on: false, fade: false, red: false, onAt: 0, fadeAt: 0, fadeFrom: 0, alpha: 0 },
+  hit: { on: false, onAt: 0, offAt: 0, offFrom: 0, alpha: 0 },
+  top: { on: false, kind: '', at: 0, a: 0 },
+};
+const FLASH_RELIC_ON_MS = 100, FLASH_RELIC_FADE_MS = 600;
+const FLASH_HIT_ON_MS = 180, FLASH_HIT_OFF_MS = 180;
+const FLASH_TOP_RELIC_MS = 1100, FLASH_TOP_BOSS_MS = 1200, FLASH_TOP_PEAK = 0.22;
+function _flashCls(id) {
+  try { const el = _ov(id); return (el && el.classList) || null; } catch (e) { return null; }
+}
+function _flashTick(now) {
+  // ① 遗物/Boss 全景闪：#relicFlash 的 .on → .fade → 复位
+  const rf = _flashCls('relicFlash');
+  const rOn = !!(rf && rf.contains('on'));
+  const rFade = !!(rf && rf.contains('fade'));
+  const R = FLASH.relic;
+  R.red = !!(rf && rf.contains('red'));
+  if (rOn) {
+    if (!R.on) { R.on = true; R.onAt = now; }
+    R.fade = false; R.fadeAt = 0;
+    const k = Math.min(1, Math.max(0, (now - R.onAt) / FLASH_RELIC_ON_MS));
+    R.alpha = 1 - (1 - k) * (1 - k);   // ease-out
+  } else if (rFade) {
+    if (R.on) { R.on = false; R.fade = true; R.fadeAt = now; R.fadeFrom = R.alpha > 0.002 ? R.alpha : 1; }
+    if (!R.fade) { R.fade = true; R.fadeAt = now; R.fadeFrom = 1; }
+    const k = Math.min(1, Math.max(0, (now - R.fadeAt) / FLASH_RELIC_FADE_MS));
+    R.alpha = R.fadeFrom * (1 - k * k);   // ease-in
+    if (k >= 1) { R.fade = false; R.alpha = 0; }
+  } else {
+    R.on = false; R.fade = false; R.fadeAt = 0; R.alpha = 0;
+  }
+  // ② 重击边缘红闪：#hitFlash.on（main.js 挂 190ms 后摘）；撤类后 CSS 0.18s 衰减
+  const hf = _flashCls('hitFlash');
+  const hOn = !!(hf && hf.contains('on'));
+  const H = FLASH.hit;
+  if (hOn) {
+    if (!H.on) { H.on = true; H.onAt = now; H.offAt = 0; }
+    const k = Math.min(1, Math.max(0, (now - H.onAt) / FLASH_HIT_ON_MS));
+    H.alpha = 1 - (1 - k) * (1 - k);
+  } else if (H.on) {
+    H.on = false; H.offAt = now; H.offFrom = H.alpha > 0.002 ? H.alpha : 1;
+    H.alpha = H.offFrom;
+  } else if (H.offAt) {
+    const k = Math.min(1, Math.max(0, (now - H.offAt) / FLASH_HIT_OFF_MS));
+    // css `#hitFlash { transition: opacity 0.18s ease-out }` 双向生效：撤类 1→0 也是 ease-out ⇒ (1-k)²
+    // （不是 (1-k) 线性：半程 H5 只剩 0.25，线性画成 0.5 会显得褪得慢一截）。
+    H.alpha = H.offFrom * (1 - k) * (1 - k);
+    if (k >= 1) { H.offAt = 0; H.offFrom = 0; H.alpha = 0; }
+  } else { H.alpha = 0; }
+  // ③ 顶栏呼吸光：#topbar.relic-hit / .boss-hit（main.js 1150ms 后摘类，动画 1.1/1.2s）
+  const tb = _flashCls('topbar');
+  const tKind = tb && tb.contains('boss-hit') ? 'boss' : (tb && tb.contains('relic-hit') ? 'relic' : '');
+  const T = FLASH.top;
+  if (tKind) {
+    if (!T.on || T.kind !== tKind) { T.on = true; T.kind = tKind; T.at = now; }
+    const dur = tKind === 'boss' ? FLASH_TOP_BOSS_MS : FLASH_TOP_RELIC_MS;
+    const p = Math.min(1, Math.max(0, (now - T.at) / dur));
+    // 关键帧：0% 0 → 22% 峰值 → 100% 0
+    T.a = p < FLASH_TOP_PEAK ? p / FLASH_TOP_PEAK : Math.max(0, 1 - (p - FLASH_TOP_PEAK) / (1 - FLASH_TOP_PEAK));
+    if (p >= 1) { T.on = false; T.a = 0; }
+  } else { T.on = false; T.at = 0; T.a = 0; }
+}
+function _paintHitFlash(ctx, w, h) {
+  const a = FLASH.hit.alpha;
+  if (a <= 0.002) return;
+  // CSS: radial-gradient(120% 85% at 50% 50%, rgba(255,40,40,0) 42%, rgba(196,18,24,0.6) 100%)
+  ctx.save();
+  ctx.globalAlpha = a;
+  ctx.translate(w * 0.5, h * 0.5);
+  ctx.scale(w * 1.2, h * 0.85);
+  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+  g.addColorStop(0, 'rgba(255,40,40,0)');
+  g.addColorStop(0.42, 'rgba(255,40,40,0)');
+  g.addColorStop(1, 'rgba(196,18,24,0.6)');
+  ctx.fillStyle = g;
+  ctx.fillRect(-1, -1, 2, 2);
+  ctx.restore();
+}
+function _paintRelicFlash(ctx, w, h) {
+  const R = FLASH.relic;
+  if (R.alpha <= 0.002) return;
+  ctx.save();
+  ctx.globalAlpha = R.alpha;
+  // CSS 第一层：radial-gradient(90% 70% at 50% 62%, ...)（椭圆半径 90%×屏宽 / 70%×屏高）
+  ctx.save();
+  ctx.translate(w * 0.5, h * 0.62);
+  ctx.scale(w * 0.9, h * 0.7);
+  const rg = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+  if (R.red) {
+    rg.addColorStop(0, 'rgba(255,150,125,0.5)');
+    rg.addColorStop(0.38, 'rgba(201,74,82,0.22)');
+    rg.addColorStop(0.68, 'rgba(160,40,50,0)');
+    rg.addColorStop(1, 'rgba(160,40,50,0)');
+  } else {
+    rg.addColorStop(0, 'rgba(255,236,180,0.42)');
+    rg.addColorStop(0.38, 'rgba(255,210,120,0.16)');
+    rg.addColorStop(0.68, 'rgba(255,196,90,0)');
+    rg.addColorStop(1, 'rgba(255,196,90,0)');
+  }
+  ctx.fillStyle = rg;
+  ctx.fillRect(-1, -1, 2, 2);
+  ctx.restore();
+  // CSS 第二层：linear-gradient(180deg, ...)
+  const lg = ctx.createLinearGradient(0, 0, 0, h);
+  if (R.red) {
+    lg.addColorStop(0, 'rgba(255,150,125,0.16)');
+    lg.addColorStop(0.55, 'rgba(201,74,82,0.06)');
+    lg.addColorStop(1, 'rgba(255,150,125,0.14)');
+  } else {
+    lg.addColorStop(0, 'rgba(255,232,170,0.14)');
+    lg.addColorStop(0.55, 'rgba(255,220,140,0.05)');
+    lg.addColorStop(1, 'rgba(255,232,170,0.12)');
+  }
+  ctx.fillStyle = lg;
+  ctx.fillRect(0, 0, w, h);
+  ctx.restore();
+}
+function _paintTopGlow(ctx, w, h) {
+  const T = FLASH.top;
+  if (!T.on || T.a <= 0.002) return;
+  const boss = T.kind === 'boss';
+  const rgb = boss ? '255,140,120' : '255,224,150';
+  ctx.save();
+  // CSS box-shadow 0 0 26/30px 3/4px rgba(...,.55/.62) 围绕顶栏外框
+  ctx.shadowColor = 'rgba(' + rgb + ',' + (T.a * (boss ? 0.62 : 0.55)).toFixed(3) + ')';
+  ctx.shadowBlur = boss ? 30 : 26;
+  ctx.shadowOffsetX = 0; ctx.shadowOffsetY = 0;
+  ctx.strokeStyle = 'rgba(' + rgb + ',' + (T.a * 0.5).toFixed(3) + ')';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  _roundRect(ctx, 3, 3, Math.max(8, w - 6), Math.max(8, HUD_H - 6), 10);
+  ctx.stroke();
+  ctx.restore();
+}
+// 记下绘制时刻/最近一帧的 alpha，冒烟探针不靠重算
+function paintFxOverlays(ctx, w, h) {
+  _flashTick(Date.now());
+  try { _paintTopGlow(ctx, w, h); } catch (e) {}
+  try { _paintHitFlash(ctx, w, h); } catch (e) {}
+  try { _paintRelicFlash(ctx, w, h); } catch (e) {}
+}
+globalThis.__TM_FLASH__ = () => {
+  const R = FLASH.relic, H = FLASH.hit, T = FLASH.top;
+  return {
+    relic: { alpha: Math.round(R.alpha * 1000) / 1000, on: R.on, fade: R.fade, red: R.red },
+    hit: { alpha: Math.round(H.alpha * 1000) / 1000, on: H.on },
+    top: { on: T.on, kind: T.kind, a: Math.round(T.a * 1000) / 1000 },
+  };
+};
 
 // ---------- 演示广告播放中（2026-12-13）----------
 // 演示模式（设置页那颗开关 / ?adsdemo=1）的假播放器是 DOM 节点：H5 里它是个居中卡片，

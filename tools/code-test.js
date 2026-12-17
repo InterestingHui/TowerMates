@@ -10364,6 +10364,67 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
     '量具 mock 补 wx.onTouchCancel（05:2x 主入口挂了这个监听；api-audit --strict 要求「用了就得模拟」）');
 }
 
+// ---------- 全屏高光闪与顶栏呼吸光：H5 类名真加上 + 画布端三样补画（2026-12-17 08:0x 加练 美术 焦点C 动效与转场）----------
+// 起因：#relicFlash 的可见态是 CSS `#relicFlash.on{opacity:1}`，而 main.js relicShowcase 一直只写
+// `f.className='relicFlash'/'relicFlash red'`——从没加过 `on` ⇒ 拾遗物/Boss 倒下的整屏晕光在 H5/APK 里从未显示；
+// 小游戏画布（shim 无样式引擎）对 #relicFlash / #hitFlash / #topbar.relic-hit|boss-hit 三样更是一行都没有。
+// 这里钉：①main.js 走 classList 加 on、160/220ms 后撤 on 加 fade、650ms 复位；②画布端读同一组类名、
+// 时长/关键帧/配色与 css 同值；③两处绘制入口都挂 paintFxOverlays；④smoke flashCheck 在册并进汇总/退出码。
+{
+  const m = stripComments(readSrc('js/main.js'));
+  ok(/f\.classList\.remove\('fade', 'red'\);[\s\S]{0,90}if \(red\) f\.classList\.add\('red'\);[\s\S]{0,40}f\.classList\.add\('on'\);/.test(m),
+    'main.js relicShowcase 走 classList 加 on（不再整体改写 className：classList 的 on/fade 会被一起抹掉，red 态可与 on 同帧共存）');
+  ok(/relicGlowTimer = setTimeout\(\(\) => \{[\s\S]{0,80}f\.classList\.remove\('on'\);[\s\S]{0,40}f\.classList\.add\('fade'\);[\s\S]{0,90}relicFadeTimer = setTimeout\(\(\) => \{ f\.classList\.remove\('fade', 'red'\); \}, 650\);[\s\S]{0,30}\}, red \? 220 : 160\);/.test(m),
+    '全景闪时序：亮 160/220ms → 撤 on 加 fade（0.6s 淡出）→ 650ms 复位 fade/red');
+  ok(!/className = flash/.test(m) && !/className\s*=[^;\n]*relicFlash/.test(m),
+    '旧写法 f.className=... 已删（那是「样式类写了但可见态从没挂上」的根因）');
+  const e = stripComments(readSrc('wechat/wxgame/src/main-entry.js'));
+  ok(/const FLASH_RELIC_ON_MS = 100, FLASH_RELIC_FADE_MS = 600;/.test(e)
+    && /const FLASH_HIT_ON_MS = 180, FLASH_HIT_OFF_MS = 180;/.test(e)
+    && /const FLASH_TOP_RELIC_MS = 1100, FLASH_TOP_BOSS_MS = 1200, FLASH_TOP_PEAK = 0\.22;/.test(e),
+    '画布端时长/峰值常量：relic 0.1/0.6s、hit 0.18s、top 1.1/1.2s、峰值 22%（与 css 同值）');
+  ok(/const rOn = !!\(rf && rf\.contains\('on'\)\);[\s\S]{0,80}const rFade = !!\(rf && rf\.contains\('fade'\)\);[\s\S]{0,60}R\.red = !!\(rf && rf\.contains\('red'\)\);/.test(e)
+    && /const tKind = tb && tb\.contains\('boss-hit'\) \? 'boss' : \(tb && tb\.contains\('relic-hit'\) \? 'relic' : ''\);/.test(e)
+    && /const hOn = !!\(hf && hf\.contains\('on'\)\);/.test(e),
+    '画布端只读 DOM 类名（on/fade/red、hitCount on、topbar relic-hit/boss-hit），main.js 是唯一写口');
+  const css = stripComments(readSrc('css/style.css'));
+  ok(/#relicFlash\.on \{ opacity: 1; transition: opacity 0\.1s ease-out; \}/.test(css)
+    && /#relicFlash\.fade \{ opacity: 0; transition: opacity 0\.6s ease-in; \}/.test(css)
+    && /transition: opacity 0\.18s ease-out;/.test(css),
+    'css 参照规则仍在（.on 0.1s / .fade 0.6s / #hitFlash 0.18s）——改一边上面那条同值钉就该红');
+  ok(/22% \{ box-shadow: 0 0 26px 3px rgba\(255,224,150,0\.55\); \}/.test(css)
+    && /22% \{ box-shadow: 0 0 30px 4px rgba\(255,140,120,0\.62\); \}/.test(css)
+    && /#topbar\.relic-hit \{ animation: relicTopGlow 1\.1s ease-out; \}/.test(css)
+    && /#topbar\.boss-hit \{ animation: bossTopGlow 1\.2s ease-out; \}/.test(css),
+    'css 顶栏呼吸关键帧：22% 峰值、金 26px/3px .55 + 1.1s、红 30px/4px .62 + 1.2s');
+  ok(/T\.a = p < FLASH_TOP_PEAK \? p \/ FLASH_TOP_PEAK : Math\.max\(0, 1 - \(p - FLASH_TOP_PEAK\) \/ \(1 - FLASH_TOP_PEAK\)\);/.test(e),
+    '顶栏呼吸曲线＝0%→22% 线性起峰→100% 线性回落（与 keyframes 三段同形）');
+  ok(/_paintHitFlash[\s\S]{0,700}g\.addColorStop\(0\.42, 'rgba\(255,40,40,0\)'\);[\s\S]{0,80}g\.addColorStop\(1, 'rgba\(196,18,24,0\.6\)'\);/.test(e),
+    '重击闪渐变与 css 同值（42% 起 rgba(255,40,40,0) → 100% rgba(196,18,24,0.6)）');
+  ok(/_paintRelicFlash[\s\S]{0,1200}if \(R\.red\) \{[\s\S]{0,200}rg\.addColorStop\(0, 'rgba\(255,150,125,0\.5\)'\);[\s\S]{0,700}\} else \{[\s\S]{0,140}rg\.addColorStop\(0, 'rgba\(255,236,180,0\.42\)'\);/.test(e),
+    '全景闪金/红两套径向渐变与 css #relicFlash / .red 同值（含 0.38 / 0.68 两个色标）');
+  ok(/_paintTopGlow[\s\S]{0,500}const boss = T\.kind === 'boss';[\s\S]{0,80}const rgb = boss \? '255,140,120' : '255,224,150';/.test(e)
+    && /ctx\.shadowBlur = boss \? 30 : 26;/.test(e),
+    '顶栏金/红晕配色与 blur 同值（255,224,150 / 26；255,140,120 / 30）');
+  ok(/function paintFxOverlays\(ctx, w, h\) \{[\s\S]{0,160}_flashTick\(Date\.now\(\)\);[\s\S]{0,180}\}[\s\S]{0,40}globalThis\.__TM_FLASH__ = \(\) => \{/.test(e),
+    'paintFxOverlays 一帧先取时钟再画三层；探针 __TM_FLASH__ 返回 {relic,hit,top}');
+  ok(/paintStuckAid\(realCtx, _walkBtn\.on\);\s*paintFxOverlays\(realCtx, w, h\);/.test(e)
+    && /paintToastOverOverlay\(ctx, cw, chh\);\s*paintFxOverlays\(ctx, cw, chh\);/.test(e),
+    '两处入口都挂（游戏帧末尾 + 浮层末尾：H5 里 z-index 30/31 盖在浮层 20 之上，浮层开着也看得见）');
+  const sm = stripComments(readSrc('wechat/ci/smoke-game.js'));
+  ok(/function flashCheck\(\) \{[\s\S]{0,900}__TM_FLASH__[\s\S]{0,900}relic\.alpha/.test(sm)
+    && /const flashBad = flashCheck\(\);/.test(sm)
+    && /'\| 高光闪:', flashBad\.length \? 'FAIL ' \+ flashBad\.join\('；'\) : 'OK'/.test(sm)
+    && /!stackBad\.length && !flashBad\.length \? 0 : 1\)/.test(sm),
+    'smoke flashCheck 在册（拨假时钟量三层时序）并进汇总/退出码');
+  ok(/'金闪 50ms 应 0\.75/.test(sm) && /'金闪淡出半程应 0\.75/.test(sm) && /顶栏红晕 22% 应到峰值/.test(sm)
+    && /'重击闪 90ms 应 0\.75/.test(sm) && /'红闪没读 red 类/.test(sm),
+    'smoke 钉住：金 0.75/半程 0.75、红闪读 red 类、重击 0.75、顶栏红晕 22% 峰值（不是只判「有画」）');
+  ok(/H\.alpha = H\.offFrom \* \(1 - k\) \* \(1 - k\);/.test(e) && /R\.alpha = R\.fadeFrom \* \(1 - k \* k\);/.test(e)
+    && /'重击闪淡出半程应 0\.25/.test(sm),
+    '退场曲线同 css：hit `transition .18s ease-out` 双向 ⇒ (1-k)²（smoke 半程钉 0.25）；relic .fade ease-in ⇒ 1-k²');
+}
+
 console.log(`挑战码 / 触控 / 桥接 / 视图模型单测：${pass} 项通过${bad ? `，${bad} 项失败` : ''}`);
 process.exit(bad ? 1 : 0);
 
