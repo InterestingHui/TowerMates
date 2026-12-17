@@ -841,3 +841,47 @@
 - 下轮：加练 叙事；变体最久 1 诊断（00:0x）/ 2 校准（02:1x）/ 5 扩展（从未）；首项 0.5.181 复传（外因）。
 - 第 2 段（同一 T0 · 纯读 ~5 分钟 · 零改动零部署）：加练 **叙事** 体检 → 结论「碎片已成形、不需改」：lore-audit 孤儿 0 / 有键无稿 0；7 条誓约 name/desc/echo 可读且数值句对得上引擎（healPct .07 / takeMul .88 / onLock 1,1,3,25%）；「锁匠」有玩家面出处（prepName 挂「· 锁匠」/ 空态行 / 回响）；占位半截话扫描 0；悬念线 行李X→四锁匠→刻碑的→名墙 连得上。下轮：加练 游戏性。
 - 05:0x 自动轮（全力 · ~22 分钟 · 仅小游戏 0.5.182 打包/自测 18/18/冒烟 29 段全绿，上传两次失败（TLS 断连 / -10008 invalid ip 39.144.46.37）未上线；H5/APK 零改动）：加练 游戏性 焦点B → 320×480 卡关条紧凑 1 行款（place='board' compact，压棋盘首行；提示条接 y+h+3）；smoke + code-test 2458、两刀变异验红。变体4 六面自检：低 2 修 1（wx.onTouchCancel 清按压亮底/拖动态并重画、不派 click，+2 钉变异验红）、留 1（feedBoard 写死 13×13）；打磨 反馈 1 发现/1 修/0 留。下轮：加练 美术；变体最久 1 诊断；首项 0.5.182 复传（外因）。
+
+## 12-17 06:0x 自动轮（**全力** · 单轮 ~45 分钟 · **仅小游戏 0.5.183** 已打包/自测 18/18 + 冒烟 29 段全绿，上传两次仍 `-10008 invalid ip: 39.144.46.37` · 未上线 · H5/APK 零改动 · commit `a4a6c3e3` 已推 ahead 0）
+- 判定：PROGRESS 05:22（~40 分）、js 更早；tracked 未提交仅 .workbuddy/*（零交集）⇒ 全力；开轮 ahead 0。
+- 主活（加练 美术 焦点B 可读性 + 收 04:0x 低待办）：画布烘焙浮层滚动三修——①`_ovMaxScroll` 改按 `h - OV_CLIP_BOTTOM(104)` 单源（滚到底不再差 80px 落在裁剪带下）；②新增 `foldBtnPlan`/`paintBakedFoldButtons`：折叠线下（`r.y ≥ h`）BUTTON 每帧按 rect 现画（字读 `elemText`、亮态读 `.done`、死亡页读 death-mode，三态色对齐 css `#btnEndShare`），`paintOverlays` 每帧清 `_foldBtns`，探针 `__TM_FLOWBTN__`/`__TM_FLOWBTN_OF__(id,sy)`；③`routeBaked` 加 `OV_STICKY_IDS`（endOverlay: btnAgain/btnBoard3；collectionOverlay: colClose）命中不减滚动量（H5 `.panel>.actions` sticky 烘在图里不动）。
+- 闸门：smoke `endShareCheck` 重写为玩家路径（滚前不画→真实拖到底→画出且在裁剪带之上→点后剪贴板/提示条/「已复制」+done→1.5s 复原）；code-test 2458→2472（+13 钉 +1 mock 钉）；三刀变异验红 cp 复原（去 `- OV_CLIP_BOTTOM`→ct 红；sticky `? 0 : sy`→ct 红；done=false→smoke 红）；`tools/wxgame-shot/mock.js` 补 `wx.onTouchCancel`（api-audit --strict 转绿）；check/engine-test/wechat-check/assets-sync 0 漏/regress --no-shot EXIT=0；smoke 390 与 320×568 各 29 段 OK、320×480 仅余既有 4 段 FAIL。
+- 实拍：`_end-before.png` / `_end-after.png` / `_end-flash.png`（.workbuddy/）；拖到底点「再来一局」探针 `shown:false`。
+- 打磨（反馈）：3 发现 / 3 修 / 0 留。发布：0.5.183，ship 全流程到上传两次失败（外因 IP 白名单），未上线；恢复后直接 `node tools/wxgame-ship.js`（version 已是 0.5.183 不必 bump）。
+- 下轮：加练 游戏性；变体最久 1 诊断（00:0x）/ 2 校准（02:1x）/ 3 收敛（03:0x）/ 5 扩展（从未）；首项 0.5.183 复传（外因）；候选低待办（标题迸溅火星 / 320 有码榜提示句 / feedBoard 13×13 / 320×480 既有 4 段 FAIL）。
+
+## 12-17 07:0x 自动轮（**全力** · 两段 ~25 分钟 · **两端已出包**：APK 1.1.44 `c8bd4530` 同源 ✓ / 小游戏 **0.5.184** 打包+自测 18/18+冒烟 29 段全绿，上传两次仍 `-10008 invalid ip: 39.144.46.37` · 未上线 · commit `54fbd31c` + 信息更正 `59b1a53a` 已推 ahead 0）
+- 判定：PROGRESS 06:19（~44 分）、js 更早；tracked 未提交仅 .workbuddy/*（零交集）⇒ 全力；开轮 ahead 0。｜加练：游戏性 焦点C（决策质量）；变体未跑。
+- 主活：28 事件 63 选项 effect 向量化扫同屏严格被支配 → 命中 `veteran[0]`「跟他学举盾」`{def:1,atk:-1}` 被 `[1]`「讨教格挡」`{block:true,def:1}` 压住 ⇒ 按 `docs/polish-notes.md` §二十一 改回「防御 +2，攻击 −1」（js/data.js）；`code-test` 新闸门 2472→2474。
+- 第 2 段：320×480 两条——`battleNamePlan` 加第 6 档（名 9 / 规则 8px 重折行 / 收提示行，`tryPlan(9,1,8,true,8)`）；smoke 立誓滚动改反复滑动判据（≤5 次到顶底 + 「反复上推仍滚不到底」）；2474→2476。
+- 验证：code-test 2476 / check / engine-test 853 / tip-num-audit / lore-audit 孤儿 0 / wechat-check / assets-sync 0 漏 / 全量 regress 79 张 EXIT=0 / ship 自测 18/18 + 冒烟 29 段（390、320×568 零 FAIL；320×480 余 2 段既有）。
+- 发布：sync build `c8bd4530ec` → APK 1.1.44（vc47，15,747,319 B，tar 解剖「防御 +2，攻击 −1」1 命中 / 旧句 0）→ apk-sync-check ✓；小游戏 0.5.184 → ship 全流程 → 上传两次 `-10008`（0.5.165–0.184 均未上线；白名单恢复后直接 `node tools/wxgame-ship.js`，version 已是 0.5.184 不必 bump）。
+- 坑：`git commit -F /tmp/tm_msg.txt` 的临时文件被并行会话同名文件覆盖（提交内容正确、message 是别人的）⇒ 用仓内 `.git/` 或唯一文件名；已用 `59b1a53a` 追加更正说明并推送。
+- 下轮：加练 **美术**（四向 06:0x 美术→07:0x 游戏性→美术）；变体最久＝1 诊断（00:0x）/ 5 扩展（从未·需待办空）/ 2 校准（02:1x）/ 3 收敛（03:0x）；首项＝0.5.184 复传（外因 IP 白名单）；候选低待办（标题迸溅火星 / 320 有码榜提示句不画 / feedBoard 13×13 / 320×480 余 2 段 FAIL：榜贴码·零行日志 / toast 卡宽高两份 / 淡出 alpha 无像素证据 / 首遇规则行短命 / 死 CSS 986）。
+
+## 12-17 08:0x 自动轮（**全力** · 单轮 ~27 分钟 · **两端已出包**：APK 1.1.45 `44db0b1c` 同源 ✓ / 小游戏 **0.5.184** 打包+自测 18/18+冒烟 30 段全绿，上传两次仍 `-10008 invalid ip: 39.144.46.37` · 未上线 · commit `5e49352e` 已推 ahead 0）
+- 判定：PROGRESS 07:0x（~44 分）、js 更早；tracked 未提交仅 .workbuddy/*（零交集）⇒ 全力；开轮 ahead 0。
+- 主活（加练 美术 焦点C 动效与转场）：**高光时刻三样整屏/边框动效**——①H5 `relicShowcase` 一直只 `f.className='relicFlash'/'relicFlash red'`、从没加 `on` ⇒ `#relicFlash.on{opacity:1}` 从未生效（遗物金闪/Boss 红闪在 H5/APK 一直看不见）→ 改 classList（remove fade/red → add red(条件) → add on；160/220ms 撤 on 加 fade；650ms 复位）。②画布端 `main-entry.js` 新增 FLASH/`_flashTick`/`_paintHitFlash`/`_paintRelicFlash`/`_paintTopGlow`/`paintFxOverlays`/`__TM_FLASH__`：只读 DOM 类名，时长/峰形/配色同 css（relic .1s ease-out→.6s ease-in；hit .18s 双向 ease-out；top 22% 峰，金 1.1s/26px、红 1.2s/30px），`paintGameFrame` + `paintOverlays` 两入口都挂。
+- 闸门：`code-test` 2476→**2492**（+16 钉），三刀变异验红 cp 复原；smoke 新 ㉛ `flashCheck`（假时钟逐拍）390 与 320×568 各 30 段 OK、320×480 余既有 2 FAIL 且高光闪 OK；check/engine-test 853/wechat-check/全量 regress --no-shot EXIT=0 / ship 自测 18/18。
+- 打磨：修 1（hit 退场曲线 `(1-k)`→`(1-k)²` 对齐 css 双向 ease-out，smoke 半程钉 0.25）/ 留 1 低待办（顶栏 boss 红晕 css 1.2s 但摘类定时器写死 1150ms，末 50ms 被截）。新低待办 1：高光闪绘制无像素/调用证据（paintFxOverlays try/catch 吞异常，探针只量 alpha 模型）。
+- 变体 1 诊断（首访玩家+竞品分析师，只出结论）：高光时刻此前无整屏确认、现补齐；宏观旧项（今日一塔不进榜 / 余烬倒挂）待拍板不重复开条。
+- 发布：sync build `44db0b1c28` → APK 1.1.45（vc48，15,747,665 B，tar 解剖 main.js `classList.add('on')` 2 命中，apk-sync-check ✓）；小游戏 version 留 0.5.184（未上线，note 合并本版文案）→ ship 上传两次仍 -10008。
+- 坑/线索：`String.replace` 变异曾命中别处同名 `f.classList.add('on')`（flashEdge 1029）⇒ 变异替换要带足够上下文；code-test 的 `stripComments` 不剥 `//` 注释（注释里 quoted 旧字面量会假红）。
+- 下轮：加练 **游戏性**；变体最久＝**2 校准**（02:1x）/ 5 扩展（从未·需待办空）/ 3 收敛（03:0x）；首项＝0.5.184 复传（外因 IP 白名单）；候选＝顶栏 boss 红晕末 50ms / 高光闪绘制无像素证据 / 标题迸溅火星 / 320 有码榜提示句 / feedBoard 13×13 / toast 卡宽高两份 / 淡出 alpha 无像素证据 / 死 CSS 986。
+
+## 12-17 09:1x 自动轮（**全力** · 单轮 ~20 分钟 · **仅小游戏 0.5.185** 已打包/自测 18/18 + 冒烟 31 段全绿，上传两次仍 `-10008 invalid ip: 39.144.46.37` · 未上线 · H5/APK 零改动）
+- 判定：PROGRESS 08:32（~40 分）、js 07:09；tracked 未提交仅 .workbuddy/*（零交集）⇒ 全力；开轮 ahead 0。
+- 主活（加练 游戏性 焦点A 手感回归）：画布标题屏补 H5 同款**点按迸溅火星**——`_titleBurst`/`_titleSparkAdvance`/`_titleSparks`/`TITLE_SPARK_MAX=80`/`_titleSparkBorn`；参数照 `js/title.js` 同值（扇面、36–170、重力 26、vx×.985、寿命 .45–1.15、三色温）；推进挂 `_titleEmbAdvance`，绘制挂 `_titleEmbDraw` 余烬后（同 sprite 表）；`_titleEmbSync` 尺寸变化清、`!embOn` 清；`wx.onTouchStart` 在 `!tcur || tcur==='startOverlay'` 按 `_titleHitboxes` 命中 → 主按钮 20 / 其余 12 + 当场 `paintTitle()`；探针 `__TM_TITLE_EMBERS__` 增 sparks/sparkBorn。
+- 坑：`currentOverlay()` 在标题屏返回 `null` 不是 `''`（初版条件一颗不生）；火星初速浮点越带，smoke 边界加 1e-9/1e-6 容差。
+- 闸门：smoke ㉜ `titleBurstCheck`（两档 31 段）、code-test 2492→**2504**（+12 钉）、两刀变异验红 cp 复原；check/engine-test 853/wechat-check/regress --no-shot EXIT=0；320×480 仅余既有 2 FAIL（榜贴码/零行日志）。
+- 变体 2 校准：阶段不变；判据追加「凡 H5 在 pointerdown 有装饰/反馈的元素，画布须在 touchStart 同一帧回应」。320×480 榜贴码判定句不画（余量 13<20；退一行会被 boardRowsCheck 挤红）、零行日志 → 新低待办 2 条。
+- 发布：version 0.5.185（note 合并）→ build → ship → 上传两次 -10008（外因）。
+- 下轮：加练 **美术**；变体最久＝5 扩展（从未·需待办空）/ 3 收敛（03:0x）/ 1 诊断（00:0x）；首项＝0.5.185 复传（外因 IP 白名单）；候选＝320 有码榜提示句 / 320×480 零行日志 / 顶栏 boss 红晕末 50ms / 高光闪绘制无像素证据 / feedBoard 13×13 / toast 卡宽高两份 / 淡出 alpha 无像素证据 / 死 CSS 986。
+
+## 12-17 17:0x 自动轮（**全力** · 单轮 ~24 分钟 · **两端已出包**：APK 1.1.46 `2f110ac8` 同源 ✓（vc49，15,747,776 B，tar 解剖 `red ? 1220 : 1120` 1 命中/旧式 0）；小游戏 **0.5.186** 已打包/自测 18/18 + 冒烟 31 段全绿，上传两次仍 `-10008 invalid ip: 39.144.46.37` · 未上线）
+- 判定：开轮 17:05、PROGRESS 09:27、js 09:25；tracked 未提交只有 `.workbuddy/*`（他会话）⇒ 全力；开轮 ahead 0；占用表无他人 `[执行中]`。
+- 主活（收 3 组低待办 + 加练 美术 焦点C）：①`js/main.js` 顶栏呼吸光摘类 `1150` → `red ? 1220 : 1120`（金 1.1s/红 1.2s 各留 20ms）；②两处注释对齐代码（`myCodeRun` 刻度戳、`engine.js` `summary()` 四塔 46 层）；③画布 `toastCardBox` 单源（`paintToast`/`paintToastOverOverlay`），`paintToastOverOverlay`/`paintWarnOverOverlay` 入口复位探针态。
+- 闸门：`code-test` 2504→**2507**（+3 钉），两刀变异验红 cp 复原；check/engine-test/ui-test/全量 regress（79 张 + 质量闸门）EXIT=0（首次尾部 okUi:false 疑偶发，单跑 ui-test 绿、重跑全量绿）；smoke 390/320 两档 31 段。
+- 发布：sync build `2f110ac842` → APK 1.1.46（四步流水线）→ `apk-sync-check` ✓；小游戏 0.5.186 → build → ship 上传 -10008。恢复后直接 `node tools/wxgame-ship.js`（version 已是 0.5.186 不必 bump）。
+- 坑：`apk-sync-check` 仍提示「量的是 cap-sync 前（没 unzip）」，包内核对用 `C:\Windows\System32\tar.exe -xOf`。
+- 下轮：加练 **游戏性**；变体最久＝5 扩展（从未·需待办空）/ 3 收敛（03:0x）/ 1 诊断（00:0x）/ 2 校准（09:1x）；首项＝0.5.186 复传（外因 IP 白名单）；候选＝320 有码榜提示句 / 320×480 零行日志 / 高光闪绘制无像素证据 / feedBoard 13×13 / 淡出 alpha 无像素证据 / 死 CSS 986。

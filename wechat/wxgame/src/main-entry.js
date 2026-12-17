@@ -5455,16 +5455,15 @@ function paintWarnPill(ctx, w) {
 // 这里在 paintOverlays 末尾补画同一份 #warnPill（字仍只有 main.js 一份），落点照 H5 的 top:12px，
 // 画在浮层之上；探针 _warnPill 同步更新，冒烟按「不强制重画游戏帧」的真路径断言。
 function paintWarnOverOverlay(ctx, w, h) {
+  // 入口先复位探针态（2026-12-17 17:0x）：缺元素提前 return 时不留上一帧的 on:true。
+  _warnPill = { on: false, lines: [], x: 0, y: 0, w: 0, h: 0, place: 'top', anim: 1, out: 0 };
   let pill = null;
   try { pill = _ov('warnPill'); } catch (e) { pill = null; }
   if (!pill) return;
   let on = false;
   try { on = !!(pill.classList && pill.classList.contains('show')); } catch (e) { on = false; }
   const t = on ? plainTextOf(pill).replace(/\s+/g, ' ').trim() : '';
-  if (!on || !t) {
-    _warnPill = { on: false, lines: [], x: 0, y: 0, w: 0, h: 0, place: 'top', anim: 1, out: 0 };
-    return;
-  }
+  if (!on || !t) return;
   ctx.save();
   ctx.font = '11.5px sans-serif';
   const maxW = Math.min(w - 24, 420);
@@ -5619,6 +5618,15 @@ function toastRows() {
   if (desc) rows.push({ t: desc, f: '11px sans-serif', c: 'rgba(170,180,196,0.95)', h: 15 });
   return rows;
 }
+// 成就卡外框尺寸单源（2026-12-17 17:0x 12-16 14:0x 自检留的「卡宽高两份」收口）：paintToast 与
+// paintToastOverOverlay 共用这一份，改最小宽/左右内距/星标宽只改这里。
+function toastCardBox(ctx, rows, maxW) {
+  let tw = 0;
+  for (const r of rows) { ctx.font = r.f; tw = Math.max(tw, ctx.measureText(r.t).width); }
+  const bw = Math.min(maxW, Math.max(150, Math.ceil(tw) + TOAST_PADX * 2 + TOAST_STARW));
+  const bh = rows.reduce((a, r) => a + r.h, 0) + 14;
+  return { bw, bh };
+}
 function paintToast(ctx, w) {
   _toast = { on: false, lines: [], x: 0, y: 0, w: 0, h: 0, anim: 1, out: 0, place: '' };
   let el2 = null;
@@ -5639,13 +5647,13 @@ function paintToast(ctx, w) {
   }
   const bb = layoutBox();
   const maxW = Math.min(w - 40, Math.round(bb.w - 32), 420);
-  const padX = TOAST_PADX, starW = TOAST_STARW;
   // 与前面两条不同，成就卡**有权盖住顶栏**：H5 那张卡就是 `position:fixed; top:12px`，压的正是 HUD。
   // 它是「解锁的那一刻」的回报，只在屏幕上待 2.4–3.2 秒；而卡关条/提示条是玩家要照着做事的读数，
   // 那两条才必须让开血攻金。这里不做留白减行，只把卡宽按屏宽夹住。
   // 让位顺序（2026-12-14 02:0x）：卡关条 > 提示条 > 成就卡。注释原先写「三条竖排」，代码却只让开了
   // 提示条 ⇒ 卡关条在时两张卡同位（实拍：两块的 y 都是 187，成就卡把它整个盖住 2.4 秒）。
-  const bh0 = rows.reduce((a, r) => a + r.h, 0) + 14;
+  const box = toastCardBox(ctx, rows, maxW);
+  const bh0 = box.bh;
   // 只让「棋盘上方那两块」（top / belowtop）里最低的一条决定 y0——竖排的第三格
   let low = 0;
   if (_stuckBar.on && (_stuckBar.place === 'top' || _stuckBar.place === 'belowtop')) low = Math.max(low, _stuckBar.y + _stuckBar.h + 3);
@@ -5655,9 +5663,7 @@ function paintToast(ctx, w) {
   // 提示条不再有「退顶栏」那一档（2026-12-15 09:0x：最后兜底改压棋盘首行墙，y ≥ bb.y+2）⇒
   // 成就卡自己 y0=4 最多 63px 高，与它（≥ bb.y+2）不可能叠，旧的那段避让分支随之删掉。
   if (y0 + bh0 > bb.y + bb.h) return;   // 极窄横屏兜底：装不下就不画，别画半张
-  let tw = 0;
-  for (const r of rows) { ctx.font = r.f; tw = Math.max(tw, ctx.measureText(r.t).width); }
-  const bw = Math.min(maxW, Math.max(150, Math.ceil(tw) + padX * 2 + starW));
+  const bw = box.bw;
   const bh = bh0;
   const x = bb.x + Math.round((bb.w - bw) / 2);
   const ek = _appearFrom(_toastAnim, rows.map((r) => r.t).join('|') + '|' + y0, TOAST_IN_MS);
@@ -5673,23 +5679,20 @@ function paintToast(ctx, w) {
 // 字仍只有 main.js 那一份（三块 DOM 走 toastRows()），落点照 H5 的 top:12px；与浮层提示条
 // 同屏时排在它下面（H5 `#warnPill.show ~ #toast.show` 下挪 96px 同义）。进场同 paintToast。
 function paintToastOverOverlay(ctx, w, h) {
+  // 入口先复位探针态（2026-12-17 17:0x）：缺元素 / 装不下提前 return 时上一帧的 on:true 不残在 __TM_TOAST__ 里。
+  _toast = { on: false, lines: [], x: 0, y: 0, w: 0, h: 0, anim: 1, out: 0, place: 'overlay' };
   let el2 = null;
   try { el2 = _ov('toast'); } catch (e) { el2 = null; }
   if (!el2) return;
   let on = false;
   try { on = !!(el2.classList && el2.classList.contains('show')); } catch (e) { on = false; }
   const rows = on ? toastRows() : [];
-  if (!on || !rows.length) {
-    _toast = { on: false, lines: [], x: 0, y: 0, w: 0, h: 0, anim: 1, out: 0, place: 'overlay' };
-    return;
-  }
+  if (!on || !rows.length) return;
   ctx.save();
   const maxW = Math.min(w - 24, 420);
-  const padX = TOAST_PADX, starW = TOAST_STARW;
-  let tw = 0;
-  for (const r of rows) { ctx.font = r.f; tw = Math.max(tw, ctx.measureText(r.t).width); }
-  const bw = Math.min(maxW, Math.max(150, Math.ceil(tw) + padX * 2 + starW));
-  const bh = rows.reduce((a, r) => a + r.h, 0) + 14;
+  const box = toastCardBox(ctx, rows, maxW);
+  const bw = box.bw;
+  const bh = box.bh;
   let y0 = 12;
   if (_warnPill.on && _warnPill.place === 'overlay') y0 = Math.max(y0, _warnPill.y + _warnPill.h + 6);
   if (y0 + bh > h) { ctx.restore(); return; }
@@ -5969,7 +5972,7 @@ function _flashTick(now) {
     H.alpha = H.offFrom * (1 - k) * (1 - k);
     if (k >= 1) { H.offAt = 0; H.offFrom = 0; H.alpha = 0; }
   } else { H.alpha = 0; }
-  // ③ 顶栏呼吸光：#topbar.relic-hit / .boss-hit（main.js 1150ms 后摘类，动画 1.1/1.2s）
+  // ③ 顶栏呼吸光：#topbar.relic-hit / .boss-hit（main.js 1120/1220ms 后摘类，动画 1.1/1.2s）
   const tb = _flashCls('topbar');
   const tKind = tb && tb.contains('boss-hit') ? 'boss' : (tb && tb.contains('relic-hit') ? 'relic' : '');
   const T = FLASH.top;

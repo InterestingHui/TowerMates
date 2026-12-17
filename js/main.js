@@ -1066,7 +1066,9 @@
         el.topbar.classList.remove('relic-hit');
         void el.topbar.offsetWidth; // 重置动画
         el.topbar.classList.add(red ? 'boss-hit' : 'relic-hit');
-        setTimeout(() => el.topbar.classList.remove('relic-hit', 'boss-hit'), 1150);
+        // 摘类按动画时长分支（2026-12-17 17:0x）：金晕 1.1s / 红晕 1.2s（css @keyframes），
+        // 原先写死 1150ms 会把红晕最后 50ms 提前截掉；各留 20ms 余量。
+        setTimeout(() => el.topbar.classList.remove('relic-hit', 'boss-hit'), red ? 1220 : 1120);
       }
     }
     Renderer.ring(x, y, red ? 'rgba(255,150,130,0.95)' : 'rgba(255,236,180,0.95)', T * (red ? 3.6 : 3.1), red ? 700 : 620);
@@ -3072,10 +3074,10 @@
     if (best) return best;
     const last = loadLastRun()[0];
     if (!last || !(last.floor > 0)) return null;
-    // 刻度（2026-12-12 18:0x 自检·数据与存档面）：名录与名录里的码都过 `migrateFloorRecs`，
-    // 唯独「最近一局」这一份**从来没有刻度戳**（`saveLastRun` 不写 fs）⇒ 换刻度那天它无从识别，
-    // 而本轮新开的转发出口正是第一个拿它去编码的地方（22 刻度的 13 层会被当成 46 刻度的 13 层）。
-    // 现在写侧带戳；读侧只在「有戳且不是这一版」时迁——无戳的存量按这一版当：
+    // 刻度（2026-12-12 18:0x 自检·数据与存档面；2026-12-17 校正注释）：名录与名录里的码都过 `migrateFloorRecs`，
+    // 「最近一局」这份的写侧（`saveLastRun`）自 12-12 18:0x 起也带 fs 戳——
+    // 本轮新开的转发出口正是第一个拿它去编码的地方（22 刻度的 13 层会被当成 46 刻度的 13 层）。
+    // 读侧只在「有戳且不是这一版」时迁——无戳的存量按这一版当：
     // 12-08 换 46 层至今写下的都是这一版，一律迁反而会让它们全体 +17。
     return migrateRun(last);
   }

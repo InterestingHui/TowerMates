@@ -3168,8 +3168,8 @@
     } else {
       time = Math.max(0, Math.round(((s.finishedAt || Date.now()) - s.startedAt) / 1000));
     }
-    // 榜单/结算里的「第几层」＝总进度号（三座矮塔 1–9 + 主塔 10–22），
-    // 不能用 floor+1：矮塔索引是 13 起，直接加一会记成「第 14 层」。
+    // 榜单/结算里的「第几层」＝总进度号（四塔 46 层：锈塔 1–5 / 灰塔 6–13 / 钟塔 14–26 / 无名塔 27–46），
+    // 一律走 progressNo()（当前排布下恰等于 floor+1，但换层数/换塔序时只有它跟着走）。
     return { ending: s.ending, floor: D.progressNo(s.floor), level: s.level, steps: s.steps, time };
   }
 

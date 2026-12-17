@@ -9443,6 +9443,13 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
   const to = (e.match(/function paintToastOverOverlay\(ctx, w, h\)[\s\S]*?\n\}/) || [''])[0];
   ok(to.length > 0 && /toastRows\(\)/.test(to) && /_drawToast\(/.test(to) && /place: 'overlay'/.test(to),
     'paintToastOverOverlay 读同一份 toast DOM、用同一份 _drawToast 画在浮层上');
+  ok(/function toastCardBox\(ctx, rows, maxW\) \{[\s\S]*?\n\}/.test(e)
+    && (e.match(/Math\.max\(150, Math\.ceil\(tw\) \+ TOAST_PADX \* 2 \+ TOAST_STARW\)/g) || []).length === 1
+    && (e.match(/toastCardBox\(ctx, rows, maxW\);/g) || []).length === 2,
+    '成就卡外框宽高单源（toastCardBox）：paintToast / paintToastOverOverlay 都读它，算式只剩一份');
+  ok(/function paintToastOverOverlay\(ctx, w, h\) \{\s*_toast = \{ on: false,[^\n]*place: 'overlay' \};/.test(e)
+    && /function paintWarnOverOverlay\(ctx, w, h\) \{\s*_warnPill = \{ on: false,[^\n]*\};/.test(e),
+    '浮层两个绘制口入口先复位探针态（缺元素/装不下提前 return 不留上一帧 on:true）');
   ok(/_warnPill\.on && _warnPill\.place === 'overlay'/.test(to) && /_warnPill\.y \+ _warnPill\.h/.test(to),
     '浮层提示条在时成就卡排在它下面不竖叠（对齐 H5 #warnPill.show ~ #toast.show）');
   const poIdx = e.indexOf('function paintOverlays()');
@@ -10475,6 +10482,8 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
   ok(/H\.alpha = H\.offFrom \* \(1 - k\) \* \(1 - k\);/.test(e) && /R\.alpha = R\.fadeFrom \* \(1 - k \* k\);/.test(e)
     && /'重击闪淡出半程应 0\.25/.test(sm),
     '退场曲线同 css：hit `transition .18s ease-out` 双向 ⇒ (1-k)²（smoke 半程钉 0.25）；relic .fade ease-in ⇒ 1-k²');
+  ok(/setTimeout\(\(\) => el\.topbar\.classList\.remove\('relic-hit', 'boss-hit'\), red \? 1220 : 1120\);/.test(m),
+    '顶栏呼吸光摘类按动画时长分支（金 1.1s→1120ms / 红 1.2s→1220ms，各留 20ms 余量；不再写死 1150 把红晕末 50ms 截掉）');
 }
 
 console.log(`挑战码 / 触控 / 桥接 / 视图模型单测：${pass} 项通过${bad ? `，${bad} 项失败` : ''}`);
