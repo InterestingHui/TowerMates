@@ -454,6 +454,21 @@ wx.onTouchStart((ev) => {
       if (hid) { _hudPress = { id: hid, at: Date.now() }; paintGameFrame(); }
     }
   } catch (e) { globalThis.__TM_ERR__ = String((e && e.stack) || e); }
+  // 标题屏点按迸溅（2026-12-17 09:1x 加练 游戏性 焦点A · 手感回归）：与 H5 `js/title.js`
+  // 在 `.ts-btn / .ts-gear` 的 pointerdown 同一条——按下去那一刻就迸，不等松手换屏。
+  // 只认标题屏（无浮层或 startOverlay）；命中当前热区才迸（主按钮 20 颗 / 其余 12 颗，照 H5 primary 口径）。
+  try {
+    const tcur = currentOverlay();
+    if (!tcur || tcur === 'startOverlay') {
+      for (const hb of _titleHitboxes) {
+        if (x >= hb.x && x <= hb.x + hb.w && y >= hb.y && y <= hb.y + hb.h) {
+          _titleBurst(x, y, (hb.id === 'btnNew' || hb.id === 'btnContinue') ? 20 : 12);
+          paintTitle();
+          break;
+        }
+      }
+    }
+  } catch (e) { globalThis.__TM_ERR__ = String((e && e.stack) || e); }
   shim.dispatchPointer('mousedown', x, y);
 });
 wx.onTouchMove((ev) => {
@@ -980,6 +995,42 @@ function _titleEmbSync(w, h) {
   for (let i = 0; i < n2; i++) list.push(_titleEmbMake(true, w, h));
   _titleEmb.list = list;
   _titleEmb.last = 0;
+  _titleSparks.length = 0;   // 尺寸变了同一屏的旧火星不留（同 H5 seed() 清 sparks）
+}
+// —— 点按迸溅火星（js/title.js burst；2026-12-17 09:1x 加练 游戏性 焦点A · 手感回归）——
+// H5 在 `.ts-btn / .ts-gear` 的 pointerdown 当场迸 12 颗（主按钮 primary 20 颗）：向上扇面
+// （-π*0.92..-π*0.08）、初速 36–170px/s、重力 26、每帧 vx×0.985、寿命 0.45–1.15s、r 0.7–1.8、三色温随机。
+// 画布端此前按下去要等松手（touchEnd 换屏）才有回应，轻点像没点上；同一层（#titleEmbers 之上、加法混合）补上。
+// 只画不碰状态：fx-low（reduced）不迸；总量封顶 80 颗（连点不无限涨）。参数全部照 title.js 同值。
+const TITLE_SPARK_MAX = 80;
+const _titleSparks = [];
+let _titleSparkBorn = 0;
+function _titleBurst(x, y, count) {
+  if (_titleFxLow()) return;
+  const n = count || 12;
+  for (let i = 0; i < n; i++) {
+    const a = -Math.PI * 0.92 + Math.random() * (Math.PI * 0.84);
+    const sp = 36 + Math.random() * 134;
+    _titleSparks.push({
+      x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+      life: 0, max: 0.45 + Math.random() * 0.7,
+      r: 0.7 + Math.random() * 1.1,
+      tint: (Math.random() * TITLE_EMB_TINTS.length) | 0,
+    });
+    _titleSparkBorn++;
+  }
+  if (_titleSparks.length > TITLE_SPARK_MAX) _titleSparks.splice(0, _titleSparks.length - TITLE_SPARK_MAX);
+}
+function _titleSparkAdvance(dt) {
+  for (let i = _titleSparks.length - 1; i >= 0; i--) {
+    const s = _titleSparks[i];
+    s.life += dt;
+    s.vy += 26 * dt;
+    s.vx *= 0.985;
+    s.x += s.vx * dt;
+    s.y += s.vy * dt;
+    if (s.life > s.max) _titleSparks.splice(i, 1);
+  }
 }
 // 按真实时钟推进（dt 封顶 0.05s：切后台回来不会瞬移）
 function _titleEmbAdvance(w, h) {
@@ -999,6 +1050,7 @@ function _titleEmbAdvance(w, h) {
       for (const k in np) p[k] = np[k];
     }
   }
+  _titleSparkAdvance(dt);   // 迸溅火星与余烬同一时钟推进
 }
 function _titleEmbDraw(ctx, w, h) {
   const spr = _titleEmbSprites();
@@ -1021,6 +1073,14 @@ function _titleEmbDraw(ctx, w, h) {
     ctx.beginPath();
     ctx.arc(p.x, p.y, Math.max(1, p.r * 0.6), 0, Math.PI * 2);
     ctx.fill();
+  }
+  // 点按迸溅（同 title.js paintSpark）：只画晕光 sprite，大小随寿命缩、透明随寿命退
+  for (let i = 0; i < _titleSparks.length; i++) {
+    const s = _titleSparks[i];
+    const k = 1 - s.life / s.max;
+    const sz = s.r * 9 * (0.5 + k * 0.7);
+    ctx.globalAlpha = Math.min(1, k * 1.6) * 0.9;
+    ctx.drawImage(spr[s.tint], s.x - sz / 2, s.y - sz / 2, sz, sz);
   }
   ctx.globalAlpha = 1;
   ctx.restore();
@@ -1046,6 +1106,7 @@ function paintTitle() {
   // 余烬粒子：fx-low 不推进也不画（同 H5 整层停）；高特效档按真实时钟推进
   const embOn = !fxLow;
   if (embOn) _titleEmbAdvance(w, h); else _titleEmb.drawn = 0;
+  if (!embOn) _titleSparks.length = 0;   // 减弱档：同「静态余烬」口径，迸溅不画也不留
 
   // ---- 底图：object-fit:cover + object-position:100% 50%（右对齐保住塔） ----
   // 底垫照 H5 `.overlay.title-screen` 的 #04060a（淡入期间透出它，不是主画布清屏的 #07090f）
@@ -1316,6 +1377,8 @@ globalThis.__TM_TITLE_EMBERS__ = () => {
     n: list.length, drawn: _titleEmb.drawn,
     frames: _titleEmb.frames,
     list: list.map((p) => ({ x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10, r: p.r, a: p.a, tint: p.tint, life: p.life })),
+    sparks: _titleSparks.map((s) => ({ x: Math.round(s.x * 10) / 10, y: Math.round(s.y * 10) / 10, vx: s.vx, vy: s.vy, r: s.r, life: s.life, max: s.max, tint: s.tint })),
+    sparkBorn: _titleSparkBorn,
   };
 };
 

@@ -2130,6 +2130,78 @@ function titleEmbersCheck() {
   return bad;
 }
 
+// ---------- 标题屏点按迸溅（2026-12-17 09:1x 加练 游戏性 焦点A · 手感回归）----------
+// H5 js/title.js 在 .ts-btn/.ts-gear 的 pointerdown 当场迸火星（主按钮 20 / 其余 12，向上扇面
+// -π*0.92..-π*0.08、初速 36–170、重力 26、寿命 0.45–1.15s）。画布此前按下去要等松手换屏才有回应。
+// 判据走真 touchStart：按在「当前这屏真实热区」上 → 当场生 20/12 颗、位置在触点、vy<0、参数在带内；
+// 隔帧随余烬同一时钟上飘并受重力；寿命到了全退场；空点不生；fx-low 不生且清空。
+function titleBurstCheck() {
+  const bad = [];
+  const E = globalThis.__TM_TITLE_EMBERS__, R = globalThis.__TM_TITLE_RESTART__;
+  if (!E || !R) return ['缺 __TM_TITLE_EMBERS__ / __TM_TITLE_RESTART__ 探针'];
+  const S = globalThis.window && globalThis.window.__tm && globalThis.window.__tm.Settings;
+  if (!S) return ['拿不到 Settings（迸溅的减弱档没法核）'];
+  const realNow = Date.now;
+  const oldFx = S.fx;
+  let off = 0;
+  Date.now = () => realNow() + off;
+  try {
+    if (S.fx === 'low') S.cycleFx();
+    R();   // 重画标题并落定热区
+    const boxes = (globalThis.__TM_HITBOXES__().title || []);
+    const prim = boxes.find((b) => b.id === 'btnNew' || b.id === 'btnContinue');
+    const gear = boxes.find((b) => b.id === 'btnTitleCfg');
+    if (!prim || !gear) { bad.push('标题热区缺主按钮或齿轮（' + boxes.map((b) => b.id).join(',') + '）'); return bad; }
+    const s0 = E();
+    const born0 = s0.sparkBorn;
+    // ① 按主按钮中心 → 当场生 20 颗（不等松手）
+    const px = prim.x + prim.w / 2, py = prim.y + prim.h / 2;
+    touchStart(px, py);
+    const s1 = E();
+    if (s1.sparks.length !== 20) bad.push('按主按钮没当场迸 20 颗（' + s1.sparks.length + ' 颗）');
+    if (s1.sparkBorn - born0 !== 20) bad.push('迸溅计数没 +20（' + (s1.sparkBorn - born0) + '）');
+    const near = s1.sparks.filter((s) => Math.abs(s.x - px) <= 2 && Math.abs(s.y - py) <= 2);
+    if (near.length !== s1.sparks.length) bad.push('火星没生在按下的那一点（' + (s1.sparks.length - near.length) + ' 颗偏了）');
+    const badSp = s1.sparks.filter((s) => !(s.vy < 0 && s.r >= 0.7 - 1e-9 && s.r <= 1.8 + 1e-9 && s.max >= 0.45 - 1e-9 && s.max <= 1.15 + 1e-9
+      && s.tint >= 0 && s.tint < 3 && Math.hypot(s.vx, s.vy) >= 36 - 1e-6 && Math.hypot(s.vx, s.vy) <= 170 + 1e-6));
+    if (badSp.length) bad.push('火星参数越带（' + badSp.length + ' 颗不在 title.js 同值范围）');
+    // ② 隔 3 帧（各 50ms）：同余烬时钟推进——往上飘（y 变小）、重力让 vy 变大
+    const y0 = s1.sparks.reduce((a, s) => a + s.y, 0) / Math.max(1, s1.sparks.length);
+    const vy0 = s1.sparks.reduce((a, s) => a + s.vy, 0) / Math.max(1, s1.sparks.length);
+    for (let i = 0; i < 3; i++) { off += 50; tap(1, 1); }
+    const s2 = E();
+    const y2 = s2.sparks.reduce((a, s) => a + s.y, 0) / Math.max(1, s2.sparks.length);
+    const vy2 = s2.sparks.reduce((a, s) => a + s.vy, 0) / Math.max(1, s2.sparks.length);
+    if (!(s2.sparks.length && y2 < y0 - 0.5)) bad.push('火星没往上飘（y ' + y0.toFixed(1) + '→' + y2.toFixed(1) + '）');
+    if (!(s2.sparks.length && vy2 > vy0 + 1)) bad.push('火星没吃重力（vy ' + vy0.toFixed(1) + '→' + vy2.toFixed(1) + '）');
+    // ③ 寿命到（最长 1.15s）：再走 1.3s 应全退场
+    for (let i = 0; i < 26; i++) { off += 50; tap(1, 1); }
+    const s3 = E();
+    if (s3.sparks.length) bad.push('火星寿命到了没退场（还剩 ' + s3.sparks.length + ' 颗）');
+    // ④ 齿轮（非主按钮）→ 12 颗；空点不生
+    touchStart(gear.x + gear.w / 2, gear.y + gear.h / 2);
+    const s4 = E();
+    if (s4.sparkBorn - born0 !== 32) bad.push('按齿轮没迸 12 颗（累计 ' + (s4.sparkBorn - born0) + '，应 32）');
+    touchStart(2, SH - 2);
+    const s5 = E();
+    if (s5.sparkBorn !== s4.sparkBorn) bad.push('点空白处也迸了火星（' + (s5.sparkBorn - s4.sparkBorn) + ' 颗）');
+    // ⑤ 减弱特效档：不迸、已有火星也不留
+    S.cycleFx();   // → low
+    R();
+    const s6 = E();
+    if (s6.sparks.length !== 0) bad.push('减弱档还留着火星（' + s6.sparks.length + ' 颗）');
+    touchStart(px, py);
+    const s7 = E();
+    if (s7.sparkBorn !== s5.sparkBorn) bad.push('减弱档按主按钮仍迸火星（+' + (s7.sparkBorn - s5.sparkBorn) + '）');
+    S.cycleFx();   // → full
+    R();
+  } finally {
+    Date.now = realNow;
+    if (S.fx !== oldFx) S.cycleFx();
+  }
+  return bad;
+}
+
 // ---------- ㉛ 全屏闪与顶栏高光（2026-12-17 08:0x 加练 美术 焦点C · 动效与转场）----------
 // H5 高光时刻有三样 DOM+CSS 全屏/边框动效：#relicFlash（.on→.fade，金/红全景闪）、#hitFlash（.on 红边闪）、
 // #topbar.relic-hit/.boss-hit（金/红呼吸光）。画布此前一样都不画（grep 零命中）——拾到遗物 / Boss 倒下只剩棋盘上
@@ -2257,6 +2329,7 @@ setTimeout(() => {
   if (kBad.length) { console.error('SMOKE_FAIL ' + kBad.join('；')); process.exit(1); }
   const titleBad = titleEnterCheck();
   const titleEmbBad = titleEmbersCheck();
+  const titleBurstBad = titleBurstCheck();
   if (!tapBox('title')) { console.error('SMOKE_FAIL 标题屏没有热区（paintTitle 没跑？）'); process.exit(1); }
   setTimeout(() => {
     const towerOk = show('towerOverlay');
@@ -2294,6 +2367,7 @@ setTimeout(() => {
           console.log('选塔页:', towerOk ? 'OK' : 'FAIL',
             '| 标题入场:', titleBad.length ? 'FAIL ' + titleBad.join('；') : 'OK',
             '| 标题余烬:', titleEmbBad.length ? 'FAIL ' + titleEmbBad.join('；') : 'OK',
+            '| 标题迸溅:', titleBurstBad.length ? 'FAIL ' + titleBurstBad.join('；') : 'OK',
             '| 立誓页:', vowOk ? 'OK' : 'FAIL',
             '| 立誓滚动:', vowScrollBad.length ? 'FAIL ' + vowScrollBad.join('；') : 'OK',
             '| 开局:', s ? 'OK floor=' + s.floor : 'FAIL',
@@ -2321,7 +2395,7 @@ setTimeout(() => {
             '| 教学横幅:', guideBad.length ? 'FAIL ' + guideBad.join('；') : 'OK',
             '| 同屏挤压:', stackBad.length ? 'FAIL ' + stackBad.join('；') : 'OK',
             '| 高光闪:', flashBad.length ? 'FAIL ' + flashBad.join('；') : 'OK');
-          process.exit(towerOk && vowOk && !titleBad.length && !titleEmbBad.length && !vowScrollBad.length && s && !shopBad.length && !shareBad.length && !boardBad.length && !readBad.length && !rowsBad.length && !nameBad.length && !pasteBad.length && !echoBad.length && !apBad.length && !hudBad.length && !hudNBad.length && !ovBad.length && !endShareBad.length && !choiceBad.length && !bsBad.length && !pipBad.length && !warnBad.length && !logBad.length && !stuckBad.length && !toastBad.length && !toastOvBad.length && !guideBad.length && !stackBad.length && !flashBad.length ? 0 : 1);
+          process.exit(towerOk && vowOk && !titleBad.length && !titleEmbBad.length && !titleBurstBad.length && !vowScrollBad.length && s && !shopBad.length && !shareBad.length && !boardBad.length && !readBad.length && !rowsBad.length && !nameBad.length && !pasteBad.length && !echoBad.length && !apBad.length && !hudBad.length && !hudNBad.length && !ovBad.length && !endShareBad.length && !choiceBad.length && !bsBad.length && !pipBad.length && !warnBad.length && !logBad.length && !stuckBad.length && !toastBad.length && !toastOvBad.length && !guideBad.length && !stackBad.length && !flashBad.length ? 0 : 1);
           });
           });
         });

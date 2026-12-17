@@ -10243,6 +10243,58 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
     'smoke 钉住：高特效档画满 n 粒且在图内 / 时钟推进后真在动 / 减弱档整层不画 / 切回又画');
 }
 
+// ---------- 画布标题屏点按迸溅火星（2026-12-17 09:1x 加练 游戏性 焦点A · 手感回归）----------
+// H5 js/title.js 在 .ts-btn / .ts-gear 的 pointerdown 当场迸 12 颗（主按钮 primary 20 颗）：
+// 向上扇面 -π*0.92..-π*0.08 / 初速 36–170 / 重力 26 / 每帧 vx×0.985 / 寿命 0.45–1.15s / r 0.7–1.8 / 三色温。
+// 画布端此前按下去要等松手换屏才有回应。这里钉：H5 参照在 / 画布参数同值 / 与余烬同一时钟推进与同一层绘制 /
+// fx-low 不迸且清空 / touchStart 命中标题热区当场迸（主按钮 20、其余 12）/ 探针与 smoke 段在册。
+{
+  const h5 = stripComments(readSrc('js/title.js'));
+  ok(/Math\.PI \* 0\.92, -Math\.PI \* 0\.08/.test(h5) && /rand\(36, 170\)/.test(h5)
+    && /s\.vy \+= 26 \* dt;/.test(h5) && /s\.vx \*= 0\.985;/.test(h5)
+    && /rand\(0\.45, 1\.15\)/.test(h5) && /rand\(0\.7, 1\.8\)/.test(h5)
+    && /s\.r \* 9 \* \(0\.5 \+ k \* 0\.7\)/.test(h5) && /Math\.min\(1, k \* 1\.6\) \* 0\.9/.test(h5),
+    'H5 迸溅参照在（js/title.js burst/paintSpark：扇面/初速/重力/衰减/寿命/r/绘制同值）');
+  ok(/pointerdown', \(e\) => hit\(e, el\)/.test(h5) && /el\.classList\.contains\('primary'\) \? 20 : 12/.test(h5),
+    'H5 是按下即迸（pointerdown），主按钮 20 颗 / 其余 12 颗');
+  const e = stripComments(readSrc('wechat/wxgame/src/main-entry.js'));
+  const sp0 = e.indexOf('const TITLE_SPARK_MAX = 80;');
+  const sp1 = sp0 >= 0 ? e.indexOf('function _titleEmbAdvance', sp0) : -1;
+  const bst = sp0 >= 0 && sp1 > sp0 ? e.slice(sp0, sp1) : '';
+  ok(sp0 >= 0 && sp1 > sp0, '找得到画布迸溅那一段（找不到＝判据本身失效，别当绿）');
+  ok(/const TITLE_SPARK_MAX = 80;/.test(bst) && /if \(_titleFxLow\(\)\) return;/.test(bst)
+    && /-Math\.PI \* 0\.92 \+ Math\.random\(\) \* \(Math\.PI \* 0\.84\)/.test(bst)
+    && /36 \+ Math\.random\(\) \* 134/.test(bst)
+    && /0\.45 \+ Math\.random\(\) \* 0\.7/.test(bst) && /0\.7 \+ Math\.random\(\) \* 1\.1/.test(bst)
+    && /s\.vy \+= 26 \* dt;/.test(bst) && /s\.vx \*= 0\.985;/.test(bst),
+    '画布迸溅参数与 title.js 同值（扇面 / 36–170 / 寿命 .45–1.15 / r .7–1.8 / 重力 26 / vx×.985）');
+  ok(/s\.r \* 9 \* \(0\.5 \+ k \* 0\.7\)/.test(e) && /Math\.min\(1, k \* 1\.6\) \* 0\.9/.test(e),
+    '迸溅绘制口径同 title.js paintSpark（大小随寿命缩 0.5+0.7k / 透明 min(1,k*1.6)*0.9）');
+  ok(/Math\.random\(\) \* TITLE_EMB_TINTS\.length/.test(bst)
+    && /_titleSparks\.splice\(0, _titleSparks\.length - TITLE_SPARK_MAX\)/.test(bst)
+    && /_titleEmb\.last = 0;\n  _titleSparks\.length = 0;/.test(e),
+    '三色温复用余烬 sprite / 连点总量封顶 80 颗 / 尺寸变了清火星');
+  ok(/_titleSparkAdvance\(dt\);/.test(e)
+    && /for \(let i = 0; i < _titleSparks\.length; i\+\+\) \{\n    const s = _titleSparks\[i\];\n    const k = 1 - s\.life \/ s\.max;/.test(e),
+    '火星与余烬同一时钟推进、同一层绘制（余烬之后、加法混合内）');
+  ok(/if \(!embOn\) _titleSparks\.length = 0;/.test(e),
+    'fx-low 不推进不留火星（同静态余烬口径）');
+  ok(/const tcur = currentOverlay\(\);\n    if \(!tcur \|\| tcur === 'startOverlay'\) \{/.test(e)
+    && /_titleBurst\(x, y, \(hb\.id === 'btnNew' \|\| hb\.id === 'btnContinue'\) \? 20 : 12\);/.test(e)
+    && /_titleBurst\(x, y, .*?\);\n          paintTitle\(\);/.test(e),
+    'touchStart：只在标题屏（无浮层 / startOverlay）命中当前热区时当场迸并立刻重画（主按钮 20 / 其余 12）');
+  ok(/sparks: _titleSparks\.map\(\(s\) => \(/.test(e) && /sparkBorn: _titleSparkBorn/.test(e),
+    '探针 __TM_TITLE_EMBERS__ 增报 sparks / sparkBorn（冒烟据此判真生了没）');
+  const sm = stripComments(readSrc('wechat/ci/smoke-game.js'));
+  ok(/function titleBurstCheck\(\)/.test(sm) && /const titleBurstBad = titleBurstCheck\(\);/.test(sm)
+    && /!titleBurstBad\.length/.test(sm) && /'\| 标题迸溅:'/.test(sm),
+    'smoke 有标题迸溅段并进汇总/退出码');
+  ok(/按主按钮没当场迸 20 颗/.test(sm) && /火星参数越带/.test(sm) && /火星没往上飘/.test(sm)
+    && /火星没吃重力/.test(sm) && /火星寿命到了没退场/.test(sm) && /按齿轮没迸 12 颗/.test(sm)
+    && /点空白处也迸了火星/.test(sm) && /减弱档按主按钮仍迸火星/.test(sm),
+    'smoke 钉住：真 touchStart 主按钮当场 20 颗在触点 / 参数在带内 / 上飘+重力 / 到寿退场 / 齿轮 12 / 空点不生 / 减弱档不生');
+}
+
 // ---------- 画布顶栏图标按压反馈（2026-12-17 02:1x 加练 游戏性 焦点A · 手感回归）----------
 // H5 `.icon-btn:active { transform: scale(0.94) }`：按下去当场变。画布三颗（🏆/试/⚙）此前要等 touchEnd
 // 把浮层画出来才有回应。烘焙底图里的「试」「⚙」不能只缩那一块 ⇒ 三颗统一「亮底 + 提亮边线」
