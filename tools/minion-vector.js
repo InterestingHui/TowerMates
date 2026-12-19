@@ -126,13 +126,19 @@ const M = {
     + 'thin wisps of light trailing off the bottom, three tiny light motes drifting beside it, '
     + 'hovering above the ground, not touching the ground, '
     + 'it is a ball of light, not a person, not a creature, no body, no arms, no legs, no face, no eyes, no hood'],
-  // 薇拉（2026-12-15，见 FAMILY['薇']）：终层 `T` 格上被魔王抓走的公主。
-  VERA: ['薇', 'a twenty-year-old princess with fair pale skin, long flowing pale golden blonde hair falling in soft waves down past her waist, '
-    + 'bare head with a small gold tiara set with a single rose-red gem on her brow, clearly visible gentle face, soft grey-blue eyes, '
-    + 'a long ivory-white gown with a fitted bodice, a wide bell skirt reaching the floor and gold trim at the hem, '
-    + 'a deep rose-red sash around the waist tied in a small bow, both hands clasped together in front of her chest, '
-    + 'standing upright and still, facing the viewer, '
-    + 'no weapon, no spear, no shield, no armour, no cloak, no wings'],
+  // 薇拉（2026-12-15 首版；2026-12-19 用户「公主图标太丑陋了要更换」二版）：
+  // 旧版 7 头身全身像在 40px 棋盘上只剩一条奶白三角裙、脸只有几个像素。二版改 chibi
+  // （大脑袋约占半身高）+ 大金冠 + 深红大腰带/蝴蝶结 + 亮金长发——三条身份锚点在 32px 仍读得出，
+  // 身份不变：象牙长裙、金冠镶红宝石、玫瑰红腰带、双手胸前交握、无武器。
+  VERA: ['薇', 'chibi princess game icon, a cute young princess about two and a half heads tall, her big round head takes almost half of her height, '
+    + 'large clearly visible sweet face with big bright sky-blue eyes and a small gentle smile, pale fair skin, '
+    + 'long thick bright golden blonde hair in two big rounded waves framing her face and falling past her shoulders to her waist, warm honey highlights, '
+    + 'a large ornate bright gold crown with a large ruby-red gem set on top of her head, '
+    + 'a long ivory-white bell-shaped gown with a wide skirt, thick gold trim along the hem and neckline, '
+    + 'a huge vivid crimson-red satin sash tied in a big bow at her waist, the bow and sash clearly visible, '
+    + 'both hands clasped together in front of her chest, standing upright and facing the viewer, full body with feet visible, '
+    + 'big bold simple shapes, strong silhouette, thick clean black outline, high contrast, bright saturated colours, '
+    + 'no weapon, no spear, no shield, no armour, no hood, no cloak, no wings, no cape'],
   // 2026-12-03/04 新增的两只（加防石像 / 连击兽）：像素化那一轮才第一次有位图，
   // 2026-12-11 撤像素风时要补回非像素画法，沿用谓词最简原则——一形一母题。
   // '{' 锈壳（solid，堆防到零伤）：蹲坐的石头小像，无腿、双臂抱胸，唯一活的是两条窄眼缝。

@@ -4202,9 +4202,31 @@ ok(mainSrc.indexOf("searchParams.set('rival'") < 0, 'main.js 不许自己拼链�
   ok(nTile(seg[1], 'M') === 0 && /没有秤/.test(tips2[1]), '42 层地图上没有秤（`M`）才许写「没有秤」');
   ok(nTile(seg[1], 'pPh') === 0 && /没有药/.test(tips2[1]), '42 层地图上没有药水才许写「没有药」');
 
-  // 43 空堂：零怪零秤——旧文案「怪越密」正是在这层被证伪
-  ok(nMons(seg[2]) === 0 && /没有怪/.test(tips2[2]), '43 层「没有怪」与地图一致（全图唯一的空层）');
-  ok(nTile(seg[2], 'M') === 0 && /没有秤/.test(tips2[2]), '43 层地图上没有秤才许写「没有秤」');
+  // 43 残厅（2026-12-19 由原经典 MT18 空走廊重排）：三只挡在正中主路 + 两翼力量宝石锁在黄门后
+  {
+    const f = seg[2];
+    const H = f.map.length, W = f.map[0].length;
+    const INF = 1e9;
+    const dd = Array.from({ length: H }, () => new Array(W).fill(INF));
+    let s = null, t = null;
+    f.map.forEach((row, y) => [...row].forEach((c, x) => { if (c === 'n') s = [x, y]; if (c === 'u') t = [x, y]; }));
+    dd[s[1]][s[0]] = 0;
+    const dq = [s];
+    while (dq.length) {
+      const [x, y] = dq.shift(); const cur = dd[y][x];
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = x + dx, ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= W || ny >= H || f.map[ny][nx] === '#') continue;
+        const w = D2.monsters[f.map[ny][nx]] ? 1 : 0;
+        if (dd[ny][nx] > cur + w) { dd[ny][nx] = cur + w; if (w) dq.push([nx, ny]); else dq.unshift([nx, ny]); }
+      }
+    }
+    const mf = dd[t[1]][t[0]];
+    ok(f.name === '残厅' && nMons(f) === 9 && mf === 3 && /三只挡在正中/.test(tips2[2]),
+      `43 层「残厅」九只怪、主路必打 3 只与地图一致（实测怪 ${nMons(f)} / 必打 ${mf}）`);
+    ok(nTile(f, 'y') === 2 && nTile(f, 'm') === 2 && /两翼的力量宝石锁在黄门后/.test(tips2[2]),
+      '43 层两扇黄门后各锁一枚力量宝石（与层卡一致）');
+  }
 
   // 44 广厅：十五只怪 + 左下角墙洞里的岔口与大血瓶
   {
@@ -4273,8 +4295,8 @@ ok(mainSrc.indexOf("searchParams.set('rival'") < 0, 'main.js 不许自己拼链�
   const kf = D5.floors.filter((f) => /钥房/.test(f.name));
   ok(kf.length === 1 && kf.every((f) => tileCount(f, 'kL') > 0), '带「钥房」的层有钥匙砖（k/L）');
   const kt = D5.floors.filter((f) => /空堂/.test(f.name));
-  ok(kt.length === 2 && kt.every((f) => !f.map.some((row) => [...row].some((c) => D5.monsters[c]))),
-    `带「空堂」的层零怪（${kt.length} 层，实测 0 怪）`);
+  ok(kt.length === 1 && kt.every((f) => !f.map.some((row) => [...row].some((c) => D5.monsters[c]))),
+    `带「空堂」的层零怪（${kt.length} 层，实测 0 怪；43 层 12-19 改名「残厅」后只剩钟塔 15 层）`);
   ok(/锁芯/.test(D5.floors[45].name) && tileCount(D5.floors[45], 'K') === 1, '锁芯层有塔心石（K）');
 
   // 45 暗厅「药水…最痛快」是假最高级：本层回血值 3×3+6×5=39，回环 17/33 层 3×8+6×4=48
@@ -4297,6 +4319,8 @@ ok(mainSrc.indexOf("searchParams.set('rival'") < 0, 'main.js 不许自己拼链�
   ok(/剑房/.test(chk) && /钥房/.test(chk) && /空堂/.test(chk) && /锁芯/.test(chk) && /DOOR_OF_COLOR/.test(chk)
     && /没有\$\{col\}门门砖/.test(chk),
     'check.js 的层名承诺字闸门覆盖 秤/剑房/钥房/空堂/锁芯/门色（五类都落成数据判据）');
+  ok(/直达禁令/.test(chk) && /不遇怪、不开门的直通路径/.test(chk),
+    'check.js 落成「入口→上楼不遇怪不开门的直达禁令」（2026-12-19 用户「后续的塔可以直达下一层」的常驻闸门）');
 }
 
 // 钟塔 13 层的入场卡（2026-12-14 04:0x）
@@ -4340,10 +4364,12 @@ ok(mainSrc.indexOf("searchParams.set('rival'") < 0, 'main.js 不许自己拼链�
   ok(nTile3(seg3[0], 'k') === 1 && /一把钥匙/.test(T(0)) && nTile3(seg3[0], 'y') === 1 && /一扇黄门/.test(T(0)),
     '14 层「一把钥匙、一扇黄门」与地图一致');
 
-  // 15 空堂：零怪，一台秤、一扇红门、四枚宝石
+  // 15 空堂：零怪，一台秤、三扇黄门（外圈路过门 + 两翼货门）、四枚宝石、两把黄钥匙
   ok(nMons3(seg3[1]) === 0 && /一只怪也没有/.test(T(1)), '15 层「一只怪也没有」与地图一致');
-  ok(nTile3(seg3[1], 'M') === 1 && /一台秤/.test(T(1)) && nTile3(seg3[1], 'r') === 1 && /一扇红门/.test(T(1)),
-    '15 层有秤有红门才许这么写');
+  ok(nTile3(seg3[1], 'M') === 1 && /一台秤/.test(T(1)) && nTile3(seg3[1], 'y') === 3 && /三扇黄门/.test(T(1)),
+    '15 层有秤、三扇黄门才许这么写');
+  ok(nTile3(seg3[1], 'k') === 2 && /两把黄钥匙/.test(T(1)) && /只够开一边/.test(T(1)),
+    '15 层「两把黄钥匙」与「另一把只够开一边」与地图一致（外圈 1 + 门后 1）');
   ok(nTile3(seg3[1], 'f') + nTile3(seg3[1], 'l') === 4 && /四枚宝石/.test(T(1)),
     `15 层「四枚宝石」与地图一致（红 ${nTile3(seg3[1], 'f')} + 蓝 ${nTile3(seg3[1], 'l')}）`);
 

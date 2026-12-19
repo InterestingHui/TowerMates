@@ -141,6 +141,41 @@ D.floors.forEach((f, fi) => {
   if (choke.length) err(`第 ${fi + 1} 层：会弹遮罩的格子焊死在唯一通路上 ${choke.join(' ')}`);
 });
 
+// ---------- 直达禁令（2026-12-19 用户：「后续的塔可以直达下一层，关卡设计不合理」）----------
+// 判据：把墙、怪、黄/红门都当场不可通行——若入口仍能走到上楼，说明这层可以一只怪不打、
+// 一把钥匙不花直接上楼。经典布局的「怪守宝、门挡路」允许绕怪，不允许整层白送。
+// （空堂 15 仍零怪：外圈路被一扇黄门挡着，算「开了门才过」，不是直达。）
+{
+  const MON = D.monsters;
+  D.floors.forEach((f, fi) => {
+    const tw = D.towerOf(fi);
+    const entryCh = tw.main && fi === tw.floors[0] ? '@' : 'n';
+    let from = null, to = null;
+    f.map.forEach((row, y) => {
+      const a = row.indexOf(entryCh), b = row.indexOf('u');
+      if (a >= 0) from = [a, y];
+      if (b >= 0) to = [b, y];
+    });
+    if (!to && f.hiddenGate && Array.isArray(f.gate)) to = f.gate;
+    if (!from || !to) return;
+    const seen = Array.from({ length: ROWS }, () => new Array(COLS).fill(false));
+    const q = [from];
+    seen[from[1]][from[0]] = true;
+    for (let i = 0; i < q.length; i++) {
+      const [x, y] = q[i];
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = x + dx, ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= COLS || ny >= ROWS || seen[ny][nx]) continue;
+        const ch = f.map[ny][nx];
+        if (ch === '#' || ch === 'y' || ch === 'r' || MON[ch]) continue;
+        seen[ny][nx] = true;
+        q.push([nx, ny]);
+      }
+    }
+    if (seen[to[1]][to[0]]) err(`第 ${fi + 1} 层「${f.name}」：入口到上楼存在不遇怪、不开门的直通路径（可直达下一层）`);
+  });
+}
+
 // ---------- 剧情 NPC：必须是「必经」，不能是「可绕」 ----------
 // 用户 2026-11-30 口径：第一层做成单行道，公主的姐姐挡在唯一通路上。
 // 判据：把她的格子当成墙——入口仍能上楼 = 她可以被绕过，单行道不成立。
@@ -780,7 +815,7 @@ Object.keys(D.stallSign || {}).forEach((k) => {
 //   · 钥房     → 钥匙砖（k 黄 / L 红）。无名塔 13 层「钥房·再」8 黄 + 1 红 ✓
 //   · <色>门    → 本作真有这种门砖（LEGEND 只有 y 黄门 / r 红门，**没有蓝门**）且本层至少 1 扇。
 //                 19 / 35 层原名「蓝门阵」而是 24 扇黄门、层卡自己也写「二十四扇黄门」（已改「黄门阵」）
-//   · 空堂     → 零怪（monsters 表里的符号一个不许有）。15 / 43 层 ✓
+//   · 空堂     → 零怪（monsters 表里的符号一个不许有）。15 层 ✓（43 层 12-19 改「残厅」）
 //   · 锁芯     → 塔心石（K）。46 层 ✓
 // 不要求（建筑/地点名，不点名可拾取物）：钟牢/钟廊（本作没有可拾取的「钟」，32 层「钟牢」无钟怪合法——同「王座」20/35 层无王）、
 // 粮仓/围房/卫房/卫城/西堡/南镇/岔梯/回廊/回环/冥厅/暗厅/广厅/窄廊/门厅/双厅/王座/王座前/锁前/锈王厅——交给各层「层卡写实」闸门。
