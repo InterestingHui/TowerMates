@@ -176,6 +176,53 @@ D.floors.forEach((f, fi) => {
   });
 }
 
+// ---------- 必经下限（2026-12-21 用户：「很多层几乎都可以只打很少的怪，或者只花几个钥匙就能上下一层」） ----------
+// 判据：门当免费（钥匙再多也绕不开），只数挡路怪——非 Boss、非空堂的层，入口→上楼最少要打 2 只；
+// Boss 层至少要碰上 Boss 本人（1 只）。空堂（15 层）是唯一零怪层，按层名承诺豁免。
+// （全量翻修后普通层实际已是 ≥3 只，这条线守住不再退化。）
+{
+  const MON = D.monsters;
+  D.floors.forEach((f, fi) => {
+    const tw = D.towerOf(fi);
+    const entryCh = tw.main && fi === tw.floors[0] ? '@' : 'n';
+    let from = null, to = null;
+    f.map.forEach((row, y) => {
+      const a = row.indexOf(entryCh), b = row.indexOf('u');
+      if (a >= 0) from = [a, y];
+      if (b >= 0) to = [b, y];
+    });
+    if (!to && f.hiddenGate && Array.isArray(f.gate)) to = f.gate;
+    if (!from || !to) return;
+    // 隐藏门层（45 暗厅）：上楼是打完 Boss 才由 revealCore 生成的，不是一条可走的路 -> 交回 Boss 闸
+    if (f.hiddenGate) return;
+    const isBoss = !!f.boss;
+    const isEmptyHall = /空堂/.test(f.name);
+    if (isEmptyHall) return;
+    const INF = 1e9;
+    const dst = Array.from({ length: ROWS }, () => new Array(COLS).fill(INF));
+    dst[from[1]][from[0]] = 0;
+    const dq = [[from[0], from[1]]];
+    while (dq.length) {
+      const [x, y] = dq.shift();
+      const cur = dst[y][x];
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = x + dx, ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= COLS || ny >= ROWS) continue;
+        const ch = f.map[ny][nx];
+        if (ch === '#') continue;
+        const w = MON[ch] ? 1 : 0;
+        if (dst[ny][nx] > cur + w) {
+          dst[ny][nx] = cur + w;
+          if (w) dq.push([nx, ny]); else dq.unshift([nx, ny]);
+        }
+      }
+    }
+    const need = isBoss ? 1 : 2;
+    const got = dst[to[1]][to[0]];
+    if (got < need) err(`第 ${fi + 1} 层「${f.name}」：入口到上楼最少只需打 ${got} 只怪（要求 ≥${need}${isBoss ? '（Boss 层）' : ''}）——太容易直达`);
+  });
+}
+
 // ---------- 剧情 NPC：必须是「必经」，不能是「可绕」 ----------
 // 用户 2026-11-30 口径：第一层做成单行道，公主的姐姐挡在唯一通路上。
 // 判据：把她的格子当成墙——入口仍能上楼 = 她可以被绕过，单行道不成立。

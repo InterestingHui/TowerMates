@@ -241,7 +241,10 @@
     // 换塔不再满血重来——血随身带走（塔起始血只作下限）。
     // maxHp 仍是「血条参考值」，**不随 hp 抬高**：百分比回血（上楼/锁环/锁匠）以它为底，
     // 若让它跟着血涨就成了正反馈（实测能把终局血推到 4000+，难度基准全废）。
-    s.hp = Math.max(1, s.hp || 0, t.start.hp) + b.maxHp;
+    // 2026-12-21 用户报「每次切换层数，血就直接加了，越切越多」：旧写法 `… + b.maxHp`
+    // 把印记的生命加成加在**当前血**上 ⇒ 退出再进同一座塔、每进一次白拿一遍三枚印记的合计 +16。
+    // 印记是「这座塔的起始基准」（与攻防同一口径：重设，不是累加），起始血只作下限。
+    s.hp = Math.max(1, s.hp || 0, t.start.hp + b.maxHp);
     s.maxHp = Math.max(1, t.start.maxHp + b.maxHp);
     s.atk = t.start.atk + b.atk;
     s.def = t.start.def + b.def;
@@ -1973,7 +1976,8 @@
       s.atk = t.start.atk + b.atk;
       s.def = t.start.def + b.def;
       // 与 enterTower 同一条（2026-12-11）：血无上限、随身带走；maxHp 不跟随 hp
-      s.hp = Math.max(1, s.hp || 0, t.start.hp) + b.maxHp;
+      // 2026-12-21：印记生命加成只做起始下限，不再累加到当前血（同 enterTower）
+      s.hp = Math.max(1, s.hp || 0, t.start.hp + b.maxHp);
       s.maxHp = Math.max(1, t.start.maxHp + b.maxHp);
       s.gold = 0; s.exp = 0; s.level = 1;
       s.keys = { y: t.main ? 1 : 0, r: 0 };

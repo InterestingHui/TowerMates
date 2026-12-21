@@ -3378,6 +3378,27 @@ ok(Array.isArray(E.load().flags.rings), 'rings 不是数组：归一成空列表
   ok(D.towerOf(s.floor).id === 'bell' && E.tile(s.x, s.y) === 'n', '钟塔同样落在门砖上（不按地图特判）');
 }
 
+// 2026-12-21 用户报「每次切换层数，血就直接加了，越切越多」：
+// 进塔的印记生命加成是「起始基准」（只做下限），不许加在当前血上——退出重进同一座塔不能白刷血。
+{
+  E.newGame(null, {}); s = E.state();
+  s.hp = 30;
+  s.flags.towersCleared = ['rust']; s.flags.marks = ['rust'];
+  E.enterTower('ash'); s = E.state();
+  const h1 = s.hp;
+  ok(h1 >= 30 && h1 >= D.towers[1].start.hp, `首次进灰塔：起始血只取 max(随身血, 起始基准)（30 → ${h1}）`);
+  E.enterTower('ash'); s = E.state();
+  ok(s.hp === h1, `重复进同一座塔血量不再累加（${h1} → ${s.hp}）`);
+  // 带高血跨塔：印记生命只体现在起始下限，不额外往当前血上加
+  s.hp = 999999;
+  E.enterTower('bell'); s = E.state();
+  ok(s.hp === 999999, `高血过塔不被塞进印记血量（999999 → ${s.hp}）`);
+  E.enterTower('bell'); s = E.state();
+  ok(s.hp === 999999, `钟塔重复进入也不涨（999999 → ${s.hp}）`);
+  E.enterTower('main'); s = E.state();
+  ok(s.hp === 999999, `主塔重复进入也不涨（999999 → ${s.hp}）`);
+}
+
 // 「首页手里这档，是不是今天这局今日一塔」——2026-12-02 09:3x 加练社交。
 // 首页只靠它决定确认屏是说「今天这局走到哪了」还是「当前这局会被放下」，所以它必须：
 // ①只读（不许顺手把档读进模块态、更不许把坏档隔离/搬家——那是 load 的职责）；
