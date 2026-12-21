@@ -111,6 +111,11 @@
     // 站位＝锈塔第 2 层 (6,5) 就是那台秤；金币取「清完第 1 层」的真实量（48），
     // 于是三行里药水买得起、两项训练各「还差 12」——买得起与买不起两种态必须同屏可见。
     rustshop: base + '?dev=1#demo=14,6,5',
+    // 2026-12-21 器阁（`<`）与行商秤（`>`）：无名塔第 7 层回环，玩家站在入口 n(6,4)，
+    // `<` 就在正下方 (6,5)；场景里再触发「行商秤」神器，把 `>` 落在入口旁——一格画面同时拍到两种新图标。
+    artshop: base + '?dev=1#demo=32,6,4',
+    // 器阁面板（六件神器、价格、唯一标签）：`openShop('art')` 直接从器阁砖的模式开。
+    artshopui: base + '?dev=1#demo=32,6,4',
     // 主塔的场地层（2026-11-30 加练美术）：20 层主塔此前**零截图**——`floor2/3` 是旧世界
     // 前几层、`rust/ash/bell` 是齿塔，主塔棋盘一张都没拍过。站位＝第 10 层 (3,1)：
     // 一屏里同时有刻痕地纹、中点王座厅的红毯、魔王 Z 与那束天光，四件一起验。
@@ -284,7 +289,7 @@
         const b = ov && ov.querySelector('.prep-opt[data-pick="' + kind + '"]');
         return b ? b.textContent.replace(/\s+/g, ' ').trim() : 'HIDDEN';
       };
-      if (scene === 'at' || scene === 'start' || scene === 'floor5' || scene === 'battle' || scene === 'battletwice' || scene === 'shapesame' || scene === 'stuckfrac' || scene === 'battleblock' || scene === 'prep' || scene === 'prep4' || scene === 'tanglebattle' || scene === 'guardbattle' || scene === 'threatbattle' || scene === 'shop' || scene === 'rustshop' || scene === 'tower' || scene === 'core' || scene === 'zeal' || scene === 'final' || scene === 'hudmax' || scene === 'autoprep') {
+      if (scene === 'at' || scene === 'start' || scene === 'floor5' || scene === 'battle' || scene === 'battletwice' || scene === 'shapesame' || scene === 'stuckfrac' || scene === 'battleblock' || scene === 'prep' || scene === 'prep4' || scene === 'tanglebattle' || scene === 'guardbattle' || scene === 'threatbattle' || scene === 'shop' || scene === 'rustshop' || scene === 'artshop' || scene === 'artshopui' || scene === 'tower' || scene === 'core' || scene === 'zeal' || scene === 'final' || scene === 'hudmax' || scene === 'autoprep') {
         if (scene === 'at') {
           // 落点由 `?at=` 自己给（main.js 里 devJump），这里只等画面稳住并回报落点，
           // 免得「拍的是不是那一层」只能靠人眼认。
@@ -665,11 +670,28 @@
           q2push('tangleAt4=' + (picks4.indexOf('tangle') >= 0 ? 'ON' : 'off')
             + ' threatAt4=' + (th4 && !th4.hidden ? 'ON' : 'off') + ' ' + panelBudget(d));
         }
-        if (scene === 'shop' || scene === 'rustshop') {
-          await wait(200);
-          E.state().gold = scene === 'rustshop' ? 48 : 260;
-          T.openShop();
+        if (scene === 'artshop') {
+          await wait(300);
+          const sa = E.state();
+          sa.gold = 300;
+          sa.flags.art_moveshop = 1;
+          E.deployPortableShop(true);
+          T.refreshHud();
           await wait(400);
+          q2push('artshop=' + (sa.flags.portableShop ? sa.flags.portableShop.x + ',' + sa.flags.portableShop.y : 'none'));
+        }
+        if (scene === 'shop' || scene === 'rustshop' || scene === 'artshopui') {
+          if (scene === 'artshopui') {
+            await wait(200);
+            E.state().gold = 300;
+            T.openShop('art');
+            await wait(500);
+          } else {
+            await wait(200);
+            E.state().gold = scene === 'rustshop' ? 48 : 260;
+            T.openShop();
+            await wait(400);
+          }
           // 可读性读数（2026-11-29 13:3x 焦点B）：面板在窄屏会不会横滚、标题/让价句/三行货
           // 有没有硬切或溢出。430 一档看不出来——regress 只拍 430，三档断点得自己量。
           {

@@ -17,6 +17,10 @@ window.GAME_DATA = (function () {
     '`': '铁蜂', '%': '石俑', '+': '刻痕兽', '-': '香灰僧', '=': '碑犬', '*': '锁鼠',
     // 2026-12-13 同族强化种（名 / 图 / 数值三样一起换，见 monsters 里各条注释）
     ')': '锈螯', '(': '哑钟僧', '±': '铁轮俑', '§': '断簧犬',
+    // 2026-12-21 商店梳理：普通摊（M）只留 9 台；神器另开一间隔间——
+    // `<` 器阁（主塔第 7 层 回环，独此一家，卖六件神器）；`>` 行商秤（买了「行商秤」神器后
+    // 每进一层在楼梯旁落脚的移动商店，不是地图固有砖，由引擎现放/现收）。
+    '<': '器阁', '>': '行商秤',
   };
 
   // 剧情 NPC（2026-11-30）：地图上的 `&` 只是占位，她在哪一格、说完话退到哪一格，
@@ -912,7 +916,7 @@ window.GAME_DATA = (function () {
       // O 补种（本项目叙事物件）
       map: [
         '#############',
-        '#s~k#OM.#####',
+        '#s~k#O..#####',
         '#~k.#...#.~.#',
         '#k).##y##.#.#',
         '##y##k).#k#~#',
@@ -934,7 +938,7 @@ window.GAME_DATA = (function () {
       // 行李堆 X 补种（2026-12-12）：锈塔第 4 层，(7,1) 商人格后的壁龛——不在 n→u 主路上（离主路 36 步）。
       map: [
         '#############',
-        '#.2.#?MX#.2.#',
+        '#.2.#?.X#.2.#',
         '#.#.#...#.#.#',
         '#.#.##y##.#.#',
         '#.#2#2E2#2#.#',
@@ -1099,7 +1103,7 @@ window.GAME_DATA = (function () {
       tip: '烧掉的名字写在墙上。每进一层先看一眼墙上刻的是谁——他们的行李散在各层，捡到一件就是一件永久的加成，比宝石值钱得多，只是加的方向不同。',
       map: [
         '#############',
-        '#Ml#..,..#P$#',
+        '#.l#..,..#P$#',
         '#f.#.#y#.#.P#',
         '#..#.#,#.#..#',
         '#.:#.#k#.#}.#',
@@ -1279,7 +1283,7 @@ window.GAME_DATA = (function () {
         '#P#r###.#.#.#',
         '#w#..^#.#f#.#',
         '#[#.]y#[#f#.#',
-        '#w#^yM#.#f#l#',
+        '#w#^y.#.#f#l#',
         '#.#####.#.#l#',
         '#.w.#...^.#l#',
         '###.#P#####.#',
@@ -1311,10 +1315,10 @@ window.GAME_DATA = (function () {
     {
       // 经典 MT12 布局（照搬成型魔塔，数值重配；怪映射 yellowKnight→w blueGuard→g swordsman→g redGuard→` redKnight→[ soldier→^ blackMagician→^ darkKnight→]）
       name: '齿厅·再', chapter: 3,
-      tip: '八只停摆鸦铺满厅，剩下的才是硬的。商人在这儿落脚：先把这一层打完，再决定买什么。',
+      tip: '八只停摆鸦铺满厅，剩下的才是硬的。',
       map: [
         '#############',
-        '#Ml#.w[w.#P$#',
+        '#.l#.w[w.#P$#',
         '#f.#.#y#.#.P#',
         '#..#.#[#.#..#',
         '#.g#.#k#.#].#',
@@ -1338,7 +1342,7 @@ window.GAME_DATA = (function () {
         '#k#p#P[..[kk#',
         '#.#f#[....[k#',
         '#^#.#`.##y###',
-        '#.y[#d`#.]`M#',
+        '#.y[#d`#.]`.#',
         '#^#.####...`#',
         '#f#...wg....#',
         '#l##[####...#',
@@ -1408,7 +1412,7 @@ window.GAME_DATA = (function () {
         '#y##y###y##y#',
         '#l#.`P^P`.#f#',
         '#l#w#####w#f#',
-        '#l#w#.M.#w#f#',
+        '#l#w#...#w#f#',
         '###r#p.p#r###',
         '#n.w...w..9u#',
         '#############',
@@ -1485,7 +1489,7 @@ window.GAME_DATA = (function () {
       tip: '王座前有两头断簧犬：{{攻:_}}点攻、六十六点防、六百三十血——要全清，先算它；八只锁鼠只是陪衬。',
       map: [
         '#############',
-        '#Ml#.`%`.#P$#',
+        '#.l#.`%`.#P$#',
         '#f.#.#y#.#.P#',
         '#..#.#%#.#..#',
         '#.*#.#k#.#§.#',
@@ -1547,14 +1551,14 @@ window.GAME_DATA = (function () {
     {
       // 经典 MT20 布局（照搬成型魔塔，数值重配；怪映射 whiteKing→` darkKnight→^ ghostSkeleton→- slimeMan→+）
       name: '回环', chapter: 4,
-      tip: '回环最肥：八瓶红药、四瓶大药、红蓝宝石各四颗。香灰僧只有三点攻不疼人，铁轮俑一百三十点防才是墙。',
+      tip: '回环最肥：八瓶红药、四瓶大药、红蓝宝石各四颗。香灰僧只有三点攻不疼人，铁轮俑一百三十点防才是墙。进门的凹间里开着一间器阁，柜上只摆神器。',
       map: [
         '#############',
         '#+f.p-L-p.f+#',
         '#P#k#k#k#k#P#',
         '##l..±.±..l##',
         '#p#.#.n.#.#p#',
-        '#-.±.`.`.±.-#',
+        '#-.±.`<`.±.-#',
         '#L#.#`#`#.#.#',
         '#-.±.`.`.±.-#',
         '#p#.#.u.#.#p#',
@@ -1613,7 +1617,7 @@ window.GAME_DATA = (function () {
       boss: 'Z', ambient: 'boss',
       map: [
         '#############',
-        '#s±k#ZM.#####',
+        '#s±k#Z..#####',
         '#±k.#...#.-.#',
         '#k+.##y##.#.#',
         '##y##k+?#k#±#',
@@ -1723,7 +1727,7 @@ window.GAME_DATA = (function () {
       // 2026-12-13 21:0x 深塔终段五层各写各的（41–45）：这一层是钟妖守的回廊。
       // 旧文案借那段盾谱战术说明（`TIP_BLADE2`，2026-12-14 05:0x 已随 37–39 层重写一并删除），可盾谱后半的砖在进度 32 的钟牢，
       // 走到这里的人要么已经拿了、要么这辈子拿不到——再念一遍只是把同一段话念第五次。
-      tip: '回廊绕着一整块实心的墙转下来，钟妖蹲在最外头。红宝石、蓝宝石各两枚摆在廊边，秤也在这一圈上——走完这一圈才拿得全。',
+      tip: '回廊绕着一整块实心的墙转下来，钟妖蹲在最外头。红宝石、蓝宝石各两枚摆在廊边——走完这一圈才拿得全。',
       // 名册之锁 Y 补种
       boss: 'Y', ambient: 'boss',
       // 重复商人 1 处改金币袋（经典两商人卖不同货，本作单一货架）
@@ -1732,7 +1736,7 @@ window.GAME_DATA = (function () {
         '#Y.`.n#u....#',
         '#.#########.#',
         '#.#########.#',
-        '#.###M#P###.#',
+        '#.###.#P###.#',
         '#.###l#l###.#',
         '#.###f#f###.#',
         '#.###.#.###.#',
@@ -1803,7 +1807,7 @@ window.GAME_DATA = (function () {
         '#P#r###.#.#.#',
         '#`#..§#.#f#.#',
         '#-#.+y#(#f#.#',
-        '#`#§yM#.#f#l#',
+        '#`#§y.#.#f#l#',
         '#.#####.#.#l#',
         '#.`.#...§.#l#',
         '###?#P#####.#',
@@ -1818,7 +1822,7 @@ window.GAME_DATA = (function () {
       // 六件秤（含塔心碎片）也在这层——碑魔之前最后一次整备。只说摆了什么，不替玩家算够不够。
       // 2026-12-16 18:0x 改口：「给得最痛快」是假最高级——回环 17/33 层各 12 瓶（回血值 3×8+6×4=48），
       // 本层 8 瓶（3×3+6×5=39）不是全塔最多；改成不排名的「摆得齐整」（与下句「并排三排」同指排布）。
-      tip: '药水到这一层摆得齐整——碑魔脚边并排三排，半路上还挂着一瓶。塔前那台秤摆着五件货。碑魔没动。',
+      tip: '药水到这一层摆得齐整——碑魔脚边并排三排，半路上还挂着一瓶。碑魔没动。',
       // 章末守门 U 落在楼梯前
       boss: 'U', ambient: 'boss',
       hiddenGate: true, gate: [3, 1],
@@ -1835,7 +1839,7 @@ window.GAME_DATA = (function () {
         '#.#y##y#y#y##',
         '#.#k#Pp#=#.##',
         '#U#k#Pp#.#.##',
-        '#.#f#Pp#M#P##',
+        '#.#f#Pp#.#P##',
         '#############',
       ],
     },
@@ -2283,7 +2287,35 @@ window.GAME_DATA = (function () {
     { id: 'bigpotion', name: '大血瓶', emoji: '🩸', price: 7, step: 1, hp: 6, minFloor: 7 },
     { id: 'holywater', name: '圣水', emoji: '🩸', price: 15, step: 2, hp: 10, minFloor: 11 },
     { id: 'heartshard', name: '塔心碎片', emoji: '🩷', price: 26, heartShard: true, once: true, minFloor: 12 },
+    // ---------- 神器（2026-12-21）：只在无名塔第 7 层「器阁」卖，每件一次性、不叠、不跨塔 ──────────
+    // 用户：「很多层都有商店，有点太多了；我希望在某一层有一个特殊图标的商店，里面能购买各种各样的神器，
+    // 其中就包括能移动购买商店」。
+    // 六件各管一头（移动商店 / 攻 / 防 / 血 / 金币 / 钥匙），全部**即时兑现或规则直白**：
+    // `artifact: true` 让常规秤的 shopStock 一律不收它们（免得矮塔白名单或兜底全量货架漏出去），
+    // 只有器阁的货单（`artifactGoods`）摆它们。价格按主塔金币尺度定，once ⇒ 不随塔 mul 跳涨。
+    { id: 'art_moveshop', name: '行商秤', emoji: '⚖️', price: 260, once: true, artifact: true, art: 'moveshop',
+      tip: '每层在楼梯旁落脚', desc: '商店跟着你走：每进一层，秤在楼梯旁落脚' },
+    { id: 'art_anvil', name: '匠人铁锤', emoji: '🔨', price: 220, once: true, artifact: true, art: 'anvil', atk: 3,
+      tip: '攻击 +3（立刻）', desc: '攻击 +3（立刻）' },
+    { id: 'art_plate', name: '炉壁甲片', emoji: '🛡️', price: 300, once: true, artifact: true, art: 'plate', def: 3,
+      tip: '防御 +3（立刻）', desc: '防御 +3（立刻）' },
+    { id: 'art_spring', name: '不竭之泉', emoji: '💧', price: 160, once: true, artifact: true, art: 'spring', life: 120,
+      tip: '生命 +120（立刻）', desc: '生命 +120（立刻）' },
+    { id: 'art_corn', name: '聚宝盆', emoji: '🏺', price: 240, once: true, artifact: true, art: 'corn',
+      tip: '战斗金币 ×1.5', desc: '战斗获得的金币 ×1.5' },
+    { id: 'art_keys', name: '掌柜的钥匙串', emoji: '🗝️', price: 100, once: true, artifact: true, art: 'keys',
+      keys: { y: 3, r: 1 }, tip: '黄钥匙+3 · 红钥匙+1', desc: '黄钥匙 +3、红钥匙 +1（立刻）' },
   ];
+
+  // 器阁的货单（主塔第 7 层的 `<`）：六件神器都在这儿，按这个顺序摆。
+  // 不写进 stallGoods：那不是「秤」，不参与验「同塔摊货单不许重样」。
+  const artifactGoods = ['art_moveshop', 'art_anvil', 'art_plate', 'art_spring', 'art_corn', 'art_keys'];
+  // 器阁自己的招牌（不叫「掌柜今天松口」——它没有掌柜）。
+  const artifactSign = '器阁没有掌柜：柜上六件神器，各只卖一次，买下就跟人走。';
+  // 行商秤（`>` 行脚秤砖）的货单：攒不了贵的——只补最基础的三样药/攻/防；主塔另卖红钥匙。
+  // 价格仍按当前层的塔 mul 走（跟着你走，但到了哪座塔就是哪座塔的物价）。
+  const mobileGoods = ['potion', 'atk', 'def', 'rkey'];
+  const mobileSign = '行脚秤是小的，只卖随身用得上的三样：药、攻、防。';
 
   // ---------- 每台秤摆什么（2026-12-11）----------
   // 用户报：「第二层和第三层的商店功能类似，这样设定就很无聊，不同商店该有不同的内容。」
@@ -2297,60 +2329,45 @@ window.GAME_DATA = (function () {
   // 药水与训练（potion/atk/def）仍摊摊都有：它们是「钱 → 数值」的地基，玩家不该为了补一口血跑图。
   // 顺序＝面板上的行序：药水永远第一行（最先要找的那一件）。
   const stallGoods = {
-    // 锈塔（教学塔，5 层）：2 层换攻与情报 → 3 层学守 → 4 层打 → 5 层 Boss 前最后一次整备
-    'rust:2': ['potion', 'atk', 'codex'],
-    'rust:3': ['potion', 'def', 'blockbook', 'tactic'],
-    'rust:4': ['potion', 'atk', 'ember'],
-    'rust:5': ['potion', 'atk', 'def'],
-    // 灰塔（8 层）：进门先给血与攻，7 层是「带药」的摊，8 层 Boss 前补防与盾谱
+    // 2026-12-21 用户「很多层都有商店，有点太多了」：21 台普通摊砍到 9 台（每座塔 2–3 台），
+    // 只在真正缺钱/缺货的节点摆：锈塔 2（第一台，教钱换数值）与 5（Boss 前）；
+    // 灰塔 6（进门）与 8（Boss 前）；钟塔 2（空堂谜题那台）与 11（秤房·再，Boss 前两层的补给）；
+    // 无名塔 3（进门）与 11（锁前）与 20（锁芯前最后一次整备）。
+    // 其余层不再有摊——要买东西就记住「哪几层有」，或者去无名塔第 7 层的器阁。
+    // 六件神器另走 artifactGoods（见上），不混进这里的货单。
+    // 三条硬规矩（tools/check.js 逐条量）：①同塔各摊货单不许完全相同；②货单里的货必须够得着
+    // （minFloor 按塔内层号；矮塔过 TOWER_SHOP_IDS 白名单）；③每件普通货至少在某一台上架。
+    // 药水与训练（potion/atk/def）仍摊摊都有：它们是「钱 → 数值」的地基。
+    // 顺序＝面板行序：药水永远第一行（最先要找的那一件）。
+    // 锈塔（教学塔，5 层）：2 层换攻与情报 → 5 层 Boss 前最后一次整备（盾谱与罗盘同摊）
+    'rust:2': ['potion', 'atk', 'codex', 'ember'],
+    'rust:5': ['potion', 'def', 'blockbook', 'tactic'],
+    // 灰塔（8 层）：6 层进门给血攻防 → 8 层 Boss 前补盾谱/罗盘/大血瓶
     'ash:6': ['potion', 'atk', 'def'],
-    'ash:7': ['potion', 'bigpotion', 'ember'],
-    'ash:8': ['potion', 'atk', 'def', 'blockbook'],
-    // 钟塔（13 层）：2 层基础、7 层成套（盾谱 + 罗盘）、9 层情报、10 层灯、11 层圣水、13 层 Boss 前碎片
+    'ash:8': ['potion', 'atk', 'def', 'bigpotion', 'blockbook'],
+    // 钟塔（13 层）：2 层空堂那台（三样基础）→ 11 层秤房·再（盾谱/罗盘/圣水，Boss 前）
     'bell:2': ['potion', 'atk', 'def'],
-    'bell:7': ['potion', 'bigpotion', 'blockbook', 'tactic'],
-    'bell:9': ['potion', 'atk', 'codex'],
-    'bell:10': ['potion', 'def', 'ember'],
-    'bell:11': ['potion', 'holywater', 'atk'],
-    'bell:13': ['potion', 'def', 'holywater'],
-    // 无名塔（20 层，主塔）：红钥匙摊摊都有（红门兜底，缺一把就是死路），其余按层给性格
+    'bell:11': ['potion', 'atk', 'def', 'blockbook', 'tactic', 'holywater'],
+    // 无名塔（20 层，主塔）：红钥匙摊摊都有（红门兜底，缺一把就是死路）
     'main:3': ['potion', 'atk', 'def', 'blockbook', 'tactic', 'rkey'],
-    'main:4': ['potion', 'atk', 'codex', 'rkey'],
-    'main:10': ['potion', 'bigpotion', 'atk', 'rkey'],
-    'main:11': ['potion', 'holywater', 'def', 'rkey'],
-    'main:15': ['potion', 'atk', 'heartshard', 'rkey'],
-    'main:18': ['potion', 'def', 'holywater', 'ember', 'rkey'],
-    'main:19': ['potion', 'atk', 'def', 'holywater', 'rkey'],
+    'main:11': ['potion', 'atk', 'def', 'holywater', 'rkey'],
     'main:20': ['potion', 'atk', 'def', 'holywater', 'heartshard', 'rkey'],
   };
 
   // 每台秤的招牌句（2026-12-11）：货不一样，话也得不一样——
-  // 玩家进第二台秤时，第一眼要认出「这台不是刚走的那台」。没有让价时显示在让价那一行。
+  // 玩家进第二台秤时，第一眼要认出「这台不是刚走的那台」。
   const stallSign = {
     'rust:2': '旧秤擦得发亮，三张价目都是新墨。',
-    'rust:3': '秤底下压着一块盾牌拓片。',
-    'rust:4': '秤边搁着半盏没点完的灯。',
     'rust:5': '守炉的把最后一锅汤温在秤边。',
     'ash:6': '灰渣里翻出来的一台秤，还认得金币。',
-    'ash:7': '秤上盖着一块湿布，底下是药瓶。',
-    'ash:8': '秤被灰糊了半边，价钱却清楚。',
+    'ash:8': '秤被灰糊了半边，价钱却清楚；盾谱压在秤盘底下。',
     'bell:2': '一台跟着钟摆晃的秤。',
-    'bell:7': '秤盘里垫着半卷盾谱。',
-    'bell:9': '镜面朝下扣在秤上。',
-    'bell:10': '秤钩上挂着一只旧灯芯。',
-    'bell:11': '秤边摆着三个空圣水瓶。',
-    'bell:13': '钟停了，秤还在走。',
-    'main:3': '秤是冷的，价目是新的。',
-    'main:4': '镜子和红钥匙摆在同一边。',
-    'main:10': '秤盘里积着大血瓶的印子。',
-    'main:11': '圣水的潮气从秤缝里冒出来。',
-    'main:15': '秤上压着一小块会跳的石头。',
-    'main:18': '秤边堆着烧剩的灯芯。',
-    'main:19': '锁芯后面搬出来的一台秤。',
+    'bell:11': '秤房里的秤：六只齿轮人挡在摊前，秤盘擦得很亮。',
+    'main:3': '秤是冷的，价目是新的；盾谱和罗盘都摆在这一边。',
+    'main:11': '锁芯后面搬出来的一台秤。',
     'main:20': '塔顶的秤，最后一次称你的钱。',
   };
 
-  // 摊的键：「塔 id:塔内层号」。引擎 / 面板 / 闸门都用这一处拼法，别各自拼字符串。
   const stallKeyOf = (fi) => {
     const t = towerOf(fi);
     return t ? t.id + ':' + floorNo(fi) : '';
@@ -2540,5 +2557,5 @@ window.GAME_DATA = (function () {
   // 两条按层基准（`FLOOR_DEF_REF` / `FLOOR_ATK_REF`）随 `monAt` 一起导出（2026-12-14 10:0x）：
   // 量具要能回答「这张表还跟得上现在的玩家成长吗」——表过期时它自己看不见，
   // 只有把「表里的基准」与「sim 实测的当层出口防御」并排摆出来，漂移才成为可读的数。
-  return { LEGEND, PALETTE, kindColor, TRAITS, monsters, monAt, FLOOR_DEF_REF, FLOOR_ATK_REF, FLOOR_ATK_GAP, items, relics, relicLayerMax, altarPool, rings, ringPools, levelExp, growth, floors, chapters, towers, towerOf, isTowerDoor, floorNo, progressNo, depthText, floorLabel, howtoText, vows, vowBountyOf, events, pinnedEvents, eventTierOf, shop, stallGoods, stallSign, stallKeyOf, npcs, npcOn, hpLowShare, trail, stallFloors, bookFloors, stallInTower, stallsInTower, nearestStall, blockSourceInTower, goldBonus };
+  return { LEGEND, PALETTE, kindColor, TRAITS, monsters, monAt, FLOOR_DEF_REF, FLOOR_ATK_REF, FLOOR_ATK_GAP, items, relics, relicLayerMax, altarPool, rings, ringPools, levelExp, growth, floors, chapters, towers, towerOf, isTowerDoor, floorNo, progressNo, depthText, floorLabel, howtoText, vows, vowBountyOf, events, pinnedEvents, eventTierOf, shop, stallGoods, stallSign, stallKeyOf, artifactGoods, artifactSign, mobileGoods, mobileSign, npcs, npcOn, hpLowShare, trail, stallFloors, bookFloors, stallInTower, stallsInTower, nearestStall, blockSourceInTower, goldBonus };
 })();

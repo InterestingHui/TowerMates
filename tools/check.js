@@ -797,7 +797,7 @@ if (Object.keys(lookDefs).length === D.towers.length) {
 const GEAR_IDS = ['potion', 'atk', 'def', 'codex', 'blockbook', 'tactic', 'ember', 'bigpotion', 'holywater'];
 const stallSig = (fi) => {
   const t = D.towerOf(fi);
-  const list = D.shop.filter((x) => !x.minFloor || D.floorNo(fi) >= x.minFloor);
+  const list = D.shop.filter((x) => !x.artifact && (!x.minFloor || D.floorNo(fi) >= x.minFloor));
   return list.filter((x) => !t || t.main || GEAR_IDS.indexOf(x.id) >= 0);
 };
 const stockAt = (fi) => {
@@ -835,10 +835,64 @@ D.towers.forEach((t) => {
   });
   console.log(`✓ 「${t.name}」货架 ${stalls.map((fi, i) => `${D.floorNo(fi)}层:${sigs[i] ? sigs[i].split(',').length : 0}`).join(' / ')}`);
 });
-// 每件货至少上过一次架：图鉴的「来路」按摊现算，没上过架的货就是永远买不到的死货。
+// 每件普通货至少上过一次架：图鉴的「来路」按摊现算，没上过架的货就是永远买不到的死货。
+// 2026-12-21：神器（artifact: true）不走秤，另走器阁；它们单独一组校验（见下）。
 D.shop.forEach((x) => {
+  if (x.artifact) return;
   if (stallList.indexOf(x.id) < 0) err(`「${x.name}」不在任何一台秤的货单上——买不到的死货`);
 });
+// ---------- 器阁 / 神器 / 行商秤（2026-12-21）----------
+// 用户：「很多层都有商店，太多了；我希望某一层有一个特殊图标的商店，里面买各种各样的神器，
+// 其中就包括能移动购买商店」。判据钉五条：
+//   ①普通摊总数压到 ≤10（现 9），每座塔留 2–3 台——多了就是回到「每层都有商店」；
+//   ②地图上有且只有一块 `<`（器阁），且它就在无名塔第 7 层（本设计指定的那一层）；
+//   ③神器不进任何 stallGoods（否则普通秤也卖，器阁就不是唯一入口了）；
+//   ④每件神器都在 artifactGoods 里、都是 once/artifact 且带 art 键；反之亦然；
+//   ⑤行商秤货单（mobileGoods）只收非神器、允许上架的基础货；神器名里必须有一件 moveshop（移动商店）。
+{
+  const stallsAll = D.stallFloors || [];
+  if (stallsAll.length > 10) err(`普通摊还有 ${stallsAll.length} 台（要求 ≤10：用户嫌「很多层都有商店」）`);
+  D.towers.forEach((t) => {
+    const n = stallsAll.filter((f) => D.towerOf(f) === t).length;
+    if (n < 1) err(`塔「${t.name}」没有普通摊`);
+    if (n > 3) err(`塔「${t.name}」还有 ${n} 台普通摊（要求每塔 ≤3）`);
+  });
+  const artSites = [];
+  D.floors.forEach((f, i) => {
+    const n = f.map.join('').split('').filter((c) => c === '<').length;
+    for (let k = 0; k < n; k++) artSites.push(i);
+    if (f.map.join('').includes('>')) err(`第 ${i + 1} 层地图里出现行商秤砖 '>'（它只能由引擎在行商秤神器生效后现放）`);
+  });
+  const mainT = D.towers.find((t) => t.main);
+  const artFloor = mainT ? mainT.floors[6] : -1;   // 无名塔第 7 层（0 基下标 6）
+  if (artSites.length !== 1) err(`器阁（'<'）全图应只有 1 处，实测 ${artSites.length} 处`);
+  else if (artSites[0] !== artFloor) err(`器阁应在无名塔第 7 层（进度 ${artFloor + 1}），实测在进度 ${artSites[0] + 1}`);
+  const artIds = D.artifactGoods || [];
+  if (!artIds.length) err('artifactGoods 是空的——器阁没有货');
+  artIds.forEach((id) => {
+    const it = D.shop.find((x) => x.id === id);
+    if (!it) { err(`artifactGoods 写了不存在的货 id：${id}`); return; }
+    if (!it.artifact || !it.art) err(`器阁货 ${id} 少了 artifact/art 字段`);
+    if (!it.once) err(`神器 ${it.name} 必须 once:true（器阁只卖一次）`);
+    if (!it.desc) err(`神器 ${it.name} 缺 desc（面板副标题与购买回执都读它）`);
+  });
+  D.shop.filter((x) => x.artifact).forEach((x) => {
+    if (artIds.indexOf(x.id) < 0) err(`神器 ${x.name} 不在 artifactGoods 里——器阁买不到它`);
+    if (stallList.indexOf(x.id) >= 0) err(`神器 ${x.name} 混进了普通摊货单——器阁就不是唯一入口了`);
+    Object.keys(D.stallGoods || {}).forEach((k) => {
+      if ((D.stallGoods[k] || []).indexOf(x.id) >= 0) err(`普通摊 ${k} 摆了神器 ${x.name}`);
+    });
+  });
+  if (D.shop.some((x) => x.artifact && x.art === 'moveshop' && artIds.indexOf(x.id) >= 0) === false) {
+    err('器阁里没有「行商秤」（moveshop）——用户点名要的「能移动购买商店」神器缺货');
+  }
+  (D.mobileGoods || []).forEach((id) => {
+    const it = D.shop.find((x) => x.id === id);
+    if (!it) err(`mobileGoods 写了不存在的货 id：${id}`);
+    else if (it.artifact) err(`mobileGoods 不许摆神器 ${it.name}`);
+  });
+  console.log(`✓ 器阁：${artIds.length} 件神器（含行商秤）；普通摊 ${stallsAll.length} 台（每塔 ${D.towers.map((t) => stallsAll.filter((f) => D.towerOf(f) === t).length).join('/')}）`);
+}
 // 盾谱与罗盘同摊：面板买完的提示是「这台秤上就有半部盾谱 / 战备罗盘」，
 // 两者分摊时那句话当场变成假话（本项目的老坑：闸门读错对象比没有更坏）。
 Object.keys(D.stallGoods).forEach((k) => {

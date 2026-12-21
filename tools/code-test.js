@@ -4194,7 +4194,7 @@ ok(mainSrc.indexOf("searchParams.set('rival'") < 0, 'main.js 不许自己拼链�
   ok(monBy(seg[0], '钟妖') === 1 && /钟妖/.test(tips2[0]), '41 层入场卡点名钟妖，地图上正好一只');
   ok(nTile(seg[0], 'f') === 2 && nTile(seg[0], 'l') === 2 && /各两枚/.test(tips2[0]),
     `41 层「红蓝宝石各两枚」与地图一致（红 ${nTile(seg[0], 'f')} / 蓝 ${nTile(seg[0], 'l')}）`);
-  ok(nTile(seg[0], 'M') === 1 && /秤/.test(tips2[0]), '41 层有秤（`M` 砖）时文案才许提秤');
+  ok(nTile(seg[0], 'M') === 0 && !/秤/.test(tips2[0]), '41 层已撤摊（2026-12-21 商店精简）：地图无 `M`，文案也不再提秤');
 
   // 42 窄廊：两只铁蜂 / 两枚力量宝石 / 没秤没药
   ok(monBy(seg[1], '铁蜂') === 2 && /两只铁蜂/.test(tips2[1]), '42 层「两只铁蜂」与地图一致');
@@ -4250,10 +4250,9 @@ ok(mainSrc.indexOf("searchParams.set('rival'") < 0, 'main.js 不许自己拼链�
     pot.forEach(([, y]) => { byRow[y] = (byRow[y] || 0) + 1; });
     const rows2 = Object.values(byRow).filter((n) => n >= 2).length;
     const upper = pot.filter(([, y]) => y < H / 2).length;
-    const goods = D2.stallGoods[D2.stallKeyOf(44)] || [];
     ok(rows2 === 3 && /并排三排/.test(tips2[4]), `45 层药水确实并着三排（实测 ${rows2} 排有两只以上）`);
     ok(upper >= 1 && /半路上/.test(tips2[4]), `45 层半路上另有一瓶（上半段实测 ${upper} 瓶）`);
-    ok(goods.length === 5 && /五件货/.test(tips2[4]), `45 层秤上是 ${goods.length} 件货，文案报的数必须相等`);
+    ok(nTile(seg[4], 'M') === 0 && !/秤|五件货/.test(tips2[4]), '45 层已撤摊（2026-12-21 商店精简）：本层无 `M`，文案也不再提秤/五件货');
     ok(monBy(seg[4], '碑魔') === 1 && /碑魔/.test(tips2[4]), '45 层碑魔在场（`U`）时文案才许点名');
   }
 }
@@ -4407,9 +4406,9 @@ ok(mainSrc.indexOf("searchParams.set('rival'") < 0, 'main.js 不许自己拼链�
     '21 层「九扇黄门 / 六把钥匙」与地图一致');
   ok(nTile3(seg3[7], 'X') === 1 && /行李/.test(T(7)), '21 层有行李堆（`X`）才许提「别人没带走的行李」');
 
-  // 22 齿厅·再：八只停摆鸦 + 商人落脚
+  // 22 齿厅·再：八只停摆鸦（2026-12-21 商店精简后本层不再有摊，文案同步摘掉商人那句）
   ok(monBy3(seg3[8], '停摆鸦') === 8 && /八只停摆鸦/.test(T(8)), '22 层「八只停摆鸦」与地图一致');
-  ok(nTile3(seg3[8], 'M') === 1 && /商人/.test(T(8)), '22 层有商人（`M`）才许写「商人在这儿落脚」');
+  ok(nTile3(seg3[8], 'M') === 0 && !/商人|落脚/.test(T(8)), '22 层已撤摊（无 `M`），文案不再提商人落脚');
 
   // 23 卫城·再：二十一只怪、头一次见发条犬、墙角铁盾
   ok(nMons3(seg3[9]) === 21 && /二十一只怪/.test(T(9)), `23 层「二十一只怪」与地图一致（实测 ${nMons3(seg3[9])}）`);
@@ -6615,28 +6614,32 @@ ok(/busyState: \(\) => \(\{ battle: battleBusy/.test(mainSrc),
     }
     return false;
   };
-  const standRust3 = (hp) => {
-    _E2.newGame(null, { tower: 'rust' });
+  // 2026-12-21：锈塔第 3 层撤摊后，这组「摊前被怪挡住 → 够不着 / 打得过 → 够得着」改钉无名塔第 3 层十字牢
+  // （掌柜在中间、铁轮俑/锁鼠挡在外间，和「秤在怪后面」是同一道题）。
+  const MAIN3 = 28;
+  const standMain3 = (hp) => {
+    _E2.newGame(null, { tower: 'main' });
     const s2 = _E2.state();
-    s2.floor = 2;
-    const m = s2.maps[2];
+    s2.floor = MAIN3;
+    const m = s2.maps[MAIN3];
     for (let y = 0; y < m.length; y++) {
       for (let x = 0; x < m[y].length; x++) if (m[y][x] === 'n') { s2.x = x; s2.y = y; }
     }
     s2.hp = hp;
-    s2.atk = hp < 10 ? 2 : 20;
-    s2.def = hp < 10 ? 1 : 10;
+    s2.keys = { y: 99, r: 99 };
+    s2.atk = hp < 10 ? 2 : 9999;
+    s2.def = hp < 10 ? 1 : 9999;
     return s2;
   };
-  standRust3(2);
-  ok(!reachHas(2, 'M'), '锈塔第 3 层入口残血时，本层那台秤算「够不着」（挡住去路的怪打不过）');
-  ok(!!_E2.state().maps[2].join('').match(/M/), '…而那台秤确实还在地图上（不是地图被改没了）');
-  standRust3(300);
-  ok(reachHas(2, 'M'), '同一层血够、打得过挡路的怪时，那台秤算「够得着」（判据不是一律说不够）');
-  // 只许往下换层：站在锈塔第 3 层，绝不会把玩家往楼上（第 4/5 层）指
-  standRust3(300);
+  standMain3(2);
+  ok(!reachHas(MAIN3, 'M'), '无名塔第 3 层入口残血时，本层那台秤算「够不着」（挡住去路的怪打不过）');
+  ok(!!_E2.state().maps[MAIN3].join('').match(/M/), '…而那台秤确实还在地图上（不是地图被改没了）');
+  standMain3(300);
+  ok(reachHas(MAIN3, 'M'), '同一层血够、打得过挡路的怪时，那台秤算「够得着」（判据不是一律说不够）');
+  // 只许往下换层：站在无名塔第 3 层，绝不会把玩家往楼上（第 4/5 层）指
+  standMain3(300);
   const _reach = _E2.walkReach();
-  ok(!_reach.has(3) && !_reach.has(4), 'walkReach 只往下走（楼上那几层不进可达图，指不上去）');
+  ok(!_reach.has(MAIN3 + 1) && !_reach.has(MAIN3 + 2), 'walkReach 只往下走（楼上那几层不进可达图，指不上去）');
 }
 
 // 灰塔前五层没有秤（2026-12-12 05:2x）：连续五层零补给、此前零交代。台账里那条改法写「打不动就下楼」——
@@ -10512,6 +10515,68 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
     '退场曲线同 css：hit `transition .18s ease-out` 双向 ⇒ (1-k)²（smoke 半程钉 0.25）；relic .fade ease-in ⇒ 1-k²');
   ok(/setTimeout\(\(\) => el\.topbar\.classList\.remove\('relic-hit', 'boss-hit'\), red \? 1220 : 1120\);/.test(m),
     '顶栏呼吸光摘类按动画时长分支（金 1.1s→1120ms / 红 1.2s→1220ms，各留 20ms 余量；不再写死 1150 把红晕末 50ms 截掉）');
+}
+
+
+// ---------- 商店精简 · 器阁（神器店）· 行商秤（2026-12-21）----------
+// 用户：「很多层都有商店，有点太多了；我希望在某一层有一个特殊图标的商店，
+// 里面能购买各种各样的神器，其中就包括能移动购买商店」。
+// 数据判据由 tools/check.js 的「器阁」段守；这里钉跨模块接线（引擎/面板/绘制/校验都在一条线上）。
+{
+  const studio = GD.stallFloors || [];
+  ok(studio.length === 9 && studio.length <= 10,
+    `普通摊从 21 台砍到 9 台（现 ${studio.length} 台；要求 ≤10）`);
+  const perTower = GD.towers.map((t) => studio.filter((f) => GD.towerOf(f) === t).length);
+  ok(perTower.every((n) => n >= 1 && n <= 3), `每座塔 1–3 台普通摊（现 ${perTower.join('/')}）`);
+  const artSites = [];
+  GD.floors.forEach((f, i) => { if (f.map.join('').includes('<')) artSites.push(i); });
+  ok(artSites.length === 1 && artSites[0] === GD.towers.find((t) => t.main).floors[6],
+    `器阁 '<' 全图唯一且在无名塔第 7 层（实测进度 ${artSites.map((i) => i + 1).join('/') || '无'}）`);
+  ok(GD.floors.every((f) => !f.map.join('').includes('>')), '行商秤砖 `>` 不进基础地图（只由引擎在神器生效后现放）');
+  const arts = GD.shop.filter((x) => x.artifact);
+  ok(arts.length === 6 && (GD.artifactGoods || []).length === 6
+    && arts.every((x) => x.once && x.art && x.desc && (GD.artifactGoods || []).indexOf(x.id) >= 0),
+    '六件神器都 once + 有 art/desc 且都在 artifactGoods 上架');
+  ok(arts.some((x) => x.art === 'moveshop' && /商店/.test(x.desc)), '器阁里有「行商秤」（移动商店）神器');
+  const allGoodsIds = Object.keys(GD.stallGoods || {}).reduce((a, k) => a.concat(GD.stallGoods[k]), []);
+  ok(arts.every((x) => allGoodsIds.indexOf(x.id) < 0), '神器不进任何普通摊货单（器阁是唯一入口）');
+  ok((GD.mobileGoods || []).length === 4 && GD.mobileGoods.every((id) => {
+    const it = GD.shop.find((x) => x.id === id);
+    return it && !it.artifact;
+  }), '行商秤货单四样基础货（药/攻/防/红钥匙），不含神器');
+  const eSrc = readSrc('js/engine.js');
+  ok(/const isShopTile = \(ch\) => ch === 'M' \|\| ch === '<' \|\| ch === '>'/.test(eSrc)
+    && /return \{ type: 'shop', shopMode: ch === '<' \? 'art' : \(ch === '>' \? 'mobile' : 'stall'\) \}/.test(eSrc),
+    '引擎把 `<` 器阁 / `>` 行商秤 与 M 走同一条踩砖开店路（带 shopMode）');
+  ok(/function shopStock\(floor, mode\)/.test(eSrc) && /if \(md === 'art'\)/.test(eSrc) && /if \(md === 'mobile'\)/.test(eSrc)
+    && /!x\.artifact && allow\(x\)/.test(eSrc),
+    'shopStock 按模式分账：器阁＝神器单 / 行商秤＝基础货 / 普通秤排除 artifact');
+  ok(/function deployPortableShop\(force\)/.test(eSrc) && /portablePickCell/.test(eSrc)
+    && /if \(hasArtifact\('moveshop'\)\) deployPortableShop\(false\);/.test(eSrc),
+    '行商秤换层搬迁（deployPortableShop/portablePickCell）接在层切换与 beginFloor 上');
+  ok(/hasArtifact\('corn'\) \? 1\.5 : 1/.test(eSrc) && /if \(item\.life\) \{ s\.hp \+= item\.life; healed = item\.life; \}/.test(eSrc)
+    && /if \(item\.keys\) \{ s\.keys\.y \+= item\.keys\.y \|\| 0; s\.keys\.r \+= item\.keys\.r \|\| 0; \}/.test(eSrc),
+    '聚宝盆金币 ×1.5 / 不竭之泉 +120 / 钥匙串 +3+1 三处效果都在引擎落地');
+  ok(/art_/.test(eSrc) && /delete s\.flags\.portableShop/.test(eSrc)
+    && (eSrc.match(/k\.indexOf\('art_'\) === 0/g) || []).length >= 2,
+    '神器与行商秤随塔清理（enterTower 与 devJump 两处同口径）');
+  const rSrc = readSrc('js/render.js');
+  ok(/function drawArtShop\(px, py, t\)/.test(rSrc) && /function drawMobileShop\(px, py, t\)/.test(rSrc)
+    && /ch === '<'\) safeCell\('<', \(\) => drawArtShop\(px, py, simT\)\)/.test(rSrc)
+    && /ch === '>'\) safeCell\('>', \(\) => drawMobileShop\(px, py, simT\)\)/.test(rSrc),
+    '器阁与行商秤各有独立图形（drawArtShop / drawMobileShop），不是复用普通摊的棚子');
+  const vSrc = readSrc('js/view.js');
+  ok(/const baseTip = \(item, fx\) => \(item\.artifact \? \(item\.tip \|\| item\.desc \|\| ''\)/.test(vSrc),
+    '神器面板副标题读 item.desc（不落到普通货的「攻击/防御/怪物情报」兜底）');
+  const mSrc2 = readSrc('js/main.js');
+  ok(/const md = \(mode === 'art' \|\| mode === 'mobile'\) \? mode : 'stall';/.test(mSrc2)
+    && /md === 'art' \? '✨ 器阁 · 神器'/.test(mSrc2) && /md === 'mobile' \? '⚖️ 行商秤'/.test(mSrc2)
+    && /const sm = \(ev && ev\.shopMode\) \|\| 'stall';/.test(mSrc2),
+    '主流程按 shopMode 开三种店（器阁/行商秤/普通秤 各有标题），故事 nudge 也带模式续开');
+  ok(/item\.artifact && Engine\.hasArtifact\(item\.art\)/.test(mSrc2), '面板「已拥有」认神器（买过即置灰）');
+  const cSrc = readSrc('tools/check.js');
+  ok(/器阁 \/ 神器 \/ 行商秤/.test(cSrc) && /普通摊还有 \$\{stallsAll\.length\} 台/.test(cSrc),
+    'check.js 有常驻闸门守「普通摊 ≤10、每塔 ≤3、`<` 唯一在无名塔 7 层、神器只在器阁、含行商秤」');
 }
 
 console.log(`挑战码 / 触控 / 桥接 / 视图模型单测：${pass} 项通过${bad ? `，${bad} 项失败` : ''}`);

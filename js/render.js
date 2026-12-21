@@ -4215,6 +4215,189 @@
     ctx.restore();
   }
 
+  // 器阁（`<`，2026-12-21）：无名塔第 7 层独此一家的神器店。与普通摊（红白棚子+木台）
+  // 要从三个方向一眼分开：**轮廓**（翘檐神龛 vs 梯形雨棚）、**色调**（紫金冷光 vs 橙暖光）、
+  // **中心物**（一颗悬着的菱形神器 vs 金币与秤）。44px 的格子里只保这三样，别的都让路。
+  function drawArtShop(px, py, t) {
+    const cx = px + TILE / 2;
+    const cy = py + TILE / 2;
+    const u = TILE / 48;
+    const pulse = 0.88 + Math.sin((t || 0) / 620) * 0.12;
+    groundShadow(px, py, TILE * 0.36, 0.42);
+    // 紫金雾：与摊子的橙光分开，暗底上先见一团冷金
+    const g = ctx.createRadialGradient(cx, cy - 2 * u, 1, cx, cy - 2 * u, TILE * 0.72);
+    g.addColorStop(0, 'rgba(214,176,255,' + (0.34 * pulse).toFixed(2) + ')');
+    g.addColorStop(0.45, 'rgba(255,206,120,0.14)');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(px - TILE * 0.18, py - TILE * 0.18, TILE * 1.36, TILE * 1.36);
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(u, u);
+
+    // ① 台基：两级深紫石阶 + 金色阶沿
+    ctx.fillStyle = '#231b33';
+    ctx.fillRect(-20, 12, 40, 9);
+    ctx.fillStyle = '#3b2d58';
+    ctx.fillRect(-20, 12, 40, 2.4);
+    ctx.strokeStyle = 'rgba(12,8,20,0.9)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(-20, 12, 40, 9);
+    ctx.fillStyle = 'rgba(232,196,106,0.55)';
+    ctx.fillRect(-17, 19.4, 34, 1.4);
+
+    // ② 两根柱子（紫黑）+ 内侧金线
+    ctx.fillStyle = '#35274f';
+    ctx.fillRect(-16, -8, 5, 20);
+    ctx.fillRect(11, -8, 5, 20);
+    ctx.fillStyle = 'rgba(232,196,106,0.6)';
+    ctx.fillRect(-11.6, -6, 1.2, 17);
+    ctx.fillRect(10.4, -6, 1.2, 17);
+
+    // ③ 翘檐顶：中脊高、两角向上挑——剪影一眼不是摊子的平梯形
+    ctx.beginPath();
+    ctx.moveTo(-25, -9);
+    ctx.quadraticCurveTo(-18, -9, -14, -13);
+    ctx.lineTo(-6, -21);
+    ctx.lineTo(6, -21);
+    ctx.lineTo(14, -13);
+    ctx.quadraticCurveTo(18, -9, 25, -9);
+    ctx.quadraticCurveTo(20, -3, 16, -3);
+    ctx.lineTo(-16, -3);
+    ctx.quadraticCurveTo(-20, -3, -25, -9);
+    ctx.closePath();
+    const rg = ctx.createLinearGradient(0, -21, 0, -3);
+    rg.addColorStop(0, '#5c3f86');
+    rg.addColorStop(1, '#33224f');
+    ctx.fillStyle = rg;
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(12,8,20,0.9)';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    // 金脊 + 翘角金点
+    ctx.strokeStyle = '#e8c46a';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(-13, -13.5); ctx.lineTo(-5.5, -20.2); ctx.lineTo(5.5, -20.2); ctx.lineTo(13, -13.5);
+    ctx.stroke();
+    ctx.fillStyle = '#ffd98a';
+    for (const [sx, sy] of [[-23, -10], [23, -10], [0, -22.5]]) {
+      ctx.beginPath(); ctx.arc(sx, sy, 1.6, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // ④ 龛中悬着一颗菱形神器（金边+青心），随呼吸微微上下
+    const bobY = Math.sin((t || 0) / 520) * 1.1;
+    ctx.save();
+    ctx.translate(0, 2 + bobY);
+    const core = ctx.createRadialGradient(0, 0, 0.5, 0, 0, 15);
+    core.addColorStop(0, 'rgba(190,246,255,' + (0.6 * pulse).toFixed(2) + ')');
+    core.addColorStop(0.5, 'rgba(150,205,255,0.16)');
+    core.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = core;
+    ctx.fillRect(-16, -16, 32, 32);
+    ctx.beginPath();
+    ctx.moveTo(0, -10); ctx.lineTo(8.5, 0); ctx.lineTo(0, 10); ctx.lineTo(-8.5, 0);
+    ctx.closePath();
+    ctx.fillStyle = '#f4ce74';
+    ctx.fill();
+    ctx.strokeStyle = '#4a2f14';
+    ctx.lineWidth = 1.1;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(0, -5.2); ctx.lineTo(4.4, 0); ctx.lineTo(0, 5.2); ctx.lineTo(-4.4, 0);
+    ctx.closePath();
+    ctx.fillStyle = '#9fe9ff';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(0, -5.2); ctx.lineTo(2.4, -1.6); ctx.lineTo(0, -1.2); ctx.lineTo(-2.4, -1.6);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    ctx.fill();
+    ctx.restore();
+
+    // ⑤ 阶上两只小灯 + 星点
+    ctx.fillStyle = '#ffd98a';
+    for (const [sx, sy] of [[-15, 8], [15, 8]]) {
+      ctx.beginPath(); ctx.arc(sx, sy, 2.1, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = 'rgba(255,240,200,' + (0.35 + 0.35 * pulse).toFixed(2) + ')';
+    for (const [sx, sy] of [[-13, -4], [14, -6], [10, 6]]) {
+      ctx.beginPath(); ctx.arc(sx, sy, 1.1, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // 行商秤（`>`，2026-12-21）：行商秤神器跟着人走时，每层在楼梯旁落脚的那台小秤。
+  // 比普通摊小一圈：一只木箱架 + 杆秤 + 青布条，冷青光（青=跟着你的，不跟塔里的红棚商人抢）。
+  function drawMobileShop(px, py, t) {
+    const cx = px + TILE / 2;
+    const cy = py + TILE / 2;
+    const u = TILE / 48;
+    const pulse = 0.88 + Math.sin((t || 0) / 700) * 0.12;
+    groundShadow(px, py, TILE * 0.34, 0.4);
+    const g = ctx.createRadialGradient(cx, cy + 2 * u, 1, cx, cy + 2 * u, TILE * 0.62);
+    g.addColorStop(0, 'rgba(150,232,214,' + (0.3 * pulse).toFixed(2) + ')');
+    g.addColorStop(0.55, 'rgba(120,200,190,0.1)');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(px - TILE * 0.14, py - TILE * 0.14, TILE * 1.28, TILE * 1.28);
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(u, u);
+
+    // ① 木箱：背着走的行脚柜，比摊子的柜台窄高
+    ctx.fillStyle = '#3a2a1c';
+    ctx.fillRect(-13, 5, 26, 13);
+    ctx.fillStyle = '#5c4229';
+    ctx.fillRect(-13, 5, 26, 2.6);
+    ctx.strokeStyle = 'rgba(16,10,6,0.88)';
+    ctx.lineWidth = 1.1;
+    ctx.strokeRect(-13, 5, 26, 13);
+    // 箱上的青色布带 + 铜扣
+    ctx.fillStyle = '#2f7f78';
+    ctx.fillRect(-2.4, 5, 4.8, 13);
+    ctx.fillStyle = '#8fe6d8';
+    ctx.fillRect(-2.4, 5, 4.8, 1.6);
+    ctx.fillStyle = '#e8c46a';
+    ctx.fillRect(-1.7, 10.4, 3.4, 2.4);
+
+    // ② 秤杆：立柱 + 横梁 + 两只秤盘（一眼是「秤」）
+    ctx.strokeStyle = '#e8c46a';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(0, 5); ctx.lineTo(0, -12);
+    ctx.moveTo(-13, -9.5); ctx.lineTo(13, -9.5);
+    ctx.stroke();
+    ctx.fillStyle = '#ffd98a';
+    ctx.beginPath(); ctx.arc(0, -13.4, 2.0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(232,196,106,0.9)';
+    ctx.lineWidth = 0.95;
+    for (const sx of [-11, 11]) {
+      ctx.beginPath();
+      ctx.moveTo(sx, -9.5); ctx.lineTo(sx, -5.4);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(sx, -4.4, 3.4, 0, Math.PI, false);
+      ctx.stroke();
+    }
+    // ③ 搭在箱上的包袱一角（青布）
+    ctx.fillStyle = '#2f7f78';
+    ctx.beginPath();
+    ctx.moveTo(9, 5); ctx.quadraticCurveTo(16, 0, 19, 6); ctx.quadraticCurveTo(15, 9, 9, 5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(12,40,38,0.8)';
+    ctx.lineWidth = 0.9;
+    ctx.stroke();
+
+    // ④ 暖芯亮点（秤砣上的小光）
+    ctx.fillStyle = 'rgba(255,244,200,' + (0.55 + 0.35 * pulse).toFixed(2) + ')';
+    ctx.beginPath(); ctx.arc(0, -9.5, 1.4, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
   // 红 / 蓝宝石（2026-12-04 用户两次报「还是完全看不出来是啥」）：
   // 上一版是六边形，34px 的格子里只有一个硬币大，上半部还被高光吃掉，读成「一个红杯子」。
   // 换成经典钻石切面：上缘平、腰部最宽、底部收成尖；台面单独提亮，四刀切面线立在中间，
@@ -4610,6 +4793,10 @@
         if (ch === 'y' || ch === 'r') safeCell(ch, () => drawDoor(ch, px, py));
         else if (ch === 'u' || ch === 'n') safeCell(ch, () => drawStairs(ch, px, py, isTowerDoorCell(ch, state)));
         else if (ch === 'M') safeCell(ch, () => drawMerchant(px, py, simT));
+        // 2026-12-21：器阁（`<`，神器店）与行商秤（`>`，跟着人走的移动商店）各有一套图形，
+        // 与普通摊分开画——玩家隔着半屏也要认得出这不是同一家店。
+        else if (ch === '<') safeCell('<', () => drawArtShop(px, py, simT));
+        else if (ch === '>') safeCell('>', () => drawMobileShop(px, py, simT));
         else if (ch === '&') {
           // 2026-12-04 用户：「公主姐姐进去后为什么背景是亮的格子，跟其他空地格不一样」。
           // 那块暖灰石板是上一版为了「让凹龛的地面和墙分开」加的，实测读成了「她踩着一块亮砖」。

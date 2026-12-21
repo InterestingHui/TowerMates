@@ -16,7 +16,7 @@ const CHROME_CANDIDATES = [
   'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
   'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
 ];
-const SCENES = ['start', 'play', 'bossintro', 'codexzoom', 'critters', 'minions', 'dialog', 'hint', 'stuck', 'battle', 'battleblock', 'prep', 'prep4', 'bossphase', 'bossyan', 'bossdef', 'probecard', 'altar', 'choice', 'end', 'endplain', 'board', 'challenge', 'codex', 'codexrows', 'cfg', 'hud', 'tower', 'core', 'heart', 'stoneidle', 'vow', 'vowfirst', 'vowflash', 'event', 'eventdeep', 'eventchain', 'gate', 'echo', 'goal', 'flow', 'showcase', 'death', 'death1', 'rustdeath', 'collection', 'adsdeath', 'adsend', 'sword', 'daily', 'dailyboard', 'dailyend', 'floor2', 'floor3', 'shop', 'echo2', 'battletwice', 'shapesame', 'stuckfrac', 'deathresume', 'zeal', 'final', 'tanglebattle', 'guardbattle', 'threatbattle', 'hudmax', 'towers', 'rust', 'ash', 'bell', 'rustshop', 'mainmid', 'fangs', 'belltalk', 'floorcard', 'drywarn', 'at', 'namewall', 'hintbook'];
+const SCENES = ['start', 'play', 'bossintro', 'codexzoom', 'critters', 'minions', 'dialog', 'hint', 'stuck', 'battle', 'battleblock', 'prep', 'prep4', 'bossphase', 'bossyan', 'bossdef', 'probecard', 'altar', 'choice', 'end', 'endplain', 'board', 'challenge', 'codex', 'codexrows', 'cfg', 'hud', 'tower', 'core', 'heart', 'stoneidle', 'vow', 'vowfirst', 'vowflash', 'event', 'eventdeep', 'eventchain', 'gate', 'echo', 'goal', 'flow', 'showcase', 'death', 'death1', 'rustdeath', 'collection', 'adsdeath', 'adsend', 'sword', 'daily', 'dailyboard', 'dailyend', 'floor2', 'floor3', 'shop', 'artshop', 'artshopui', 'echo2', 'battletwice', 'shapesame', 'stuckfrac', 'deathresume', 'zeal', 'final', 'tanglebattle', 'guardbattle', 'threatbattle', 'hudmax', 'towers', 'rust', 'ash', 'bell', 'rustshop', 'mainmid', 'fangs', 'belltalk', 'floorcard', 'drywarn', 'at', 'namewall', 'hintbook'];
 
 function run(cmd, args) {
   const r = spawnSync(cmd, args, { cwd: ROOT, encoding: 'utf8' });
@@ -198,6 +198,8 @@ if (!process.argv.includes('--no-shot')) {
           // 2026-12-14 20:2x：提示重看簿此前零截图零闸门（玩家「忘了再看一眼」的唯一去处）。
           // 这轮它多了「碰过的怪」组、也修掉了屏上原样印出的 `{compass}`——断言「拍的是重看簿」。
           hintbook: 'hintBookOverlay',
+          // 2026-12-21 器阁面板（六件神器的特殊图标店）
+          artshopui: 'shopOverlay',
         };
         for (const [scene, ov] of Object.entries(EXPECT)) {
           const p = spawnSync(chrome, [
@@ -437,6 +439,8 @@ if (!process.argv.includes('--no-shot')) {
         const NEED = {
           shop: { note: 'hidden', tower: false },
           rustshop: { note: 'SHOWN', tower: true },
+          // 2026-12-21：器阁在主塔，note 同「不是矮塔旧秤」应为 hidden；六行神器都在
+          artshopui: { note: 'hidden', tower: false },
         };
         for (const [scene, want] of Object.entries(NEED)) {
           const p = spawnSync(chrome, [

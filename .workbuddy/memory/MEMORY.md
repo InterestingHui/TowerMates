@@ -21,6 +21,7 @@
 - **进塔血量只做下限（12-21 用户「每次切换层数血越切越多」）**：`enterTower`/`devJump` 的印记生命加成**不加在当前血上**（旧写法 `Math.max(hp,start.hp)+b.maxHp` 让退出重进同一座塔每次白拿 +16；现为 `Math.max(1,hp,start.hp+b.maxHp)`）。
 - 数值单源 `js/data.js`：誓约 `D.vows.<id>`、盾 `D.relics.ward.takeMul`（0.88，引擎/预估/sim 同读）；货架分级 `D.floorNo(f)`。
 - **每台秤一张货单**：`D.stallGoods['塔id:塔内层号']` + `D.stallSign` + `D.stallKeyOf(fi)`；engine/sim `shopStock` 同读，过 minFloor + 矮塔白名单（9 样，无 rkey/heartshard）。「按最近摊指路」一律传 need（`stallInTower(fi,'atk'|'def'|'tactic'|'blockbook')`）。check 量五件事（每摊有单／同塔不重复／id 错或超 minFloor 报红／每件货至少上过一架／罗盘与盾谱同摊）。
+- **商店精简 + 器阁（12-21）**：普通摊 21→9 台（锈2/5 · 灰6/8 · 钟2/11 · 无名3/11/20）；无名塔第 7 层 回环(6,5) `<` 器阁卖 6 件 once 神器（`D.artifactGoods/artifactSign`，flags `art_*`，换塔清；普通秤/行商秤一律排除 artifact）。含 `art_moveshop` 行商秤：买下/进层时 `deployPortableShop` 在楼梯旁选非割点 `.` 放 `>`（`portableShop` 记位置、离开回收，底图永不出现 `>`）；`<`/`>` 与 `M` 同走 `isShopTile`，踩砖返回 `shopMode` art/mobile/stall；老档迁移在 `stampRelicTiles`（补 `<`、抹无货单层的旧 `M`）。无摊层 `shopStock` 兜底沿本塔最近摊（别回全量 `D.shop`，pace 商店预算 ≤7 会爆）。
 - 升级反馈 `Renderer.levelUpFx(tx,ty,{lv,rows})`（两端同一套，3.8 秒）；`addFloat(...,life)` 第 6 参延长。卡底 0.96 近实底 + 金边。
 - **遗物叠层封顶由效果推**：`D.relicLayerMax(id)`（`1−步长×层 ≤ 下限`，1e-9 哨兵）＝盾 5 / 账本 3 / 其余 0，**不另立 cap**；叠满不进 `altarChoices`、点名也拒；卡面 `View.altarModel().tag` 单点出 `已 2/3 层`。
 - **行李堆 X 全 5 处**：锈 4 层(7,1) / 灰 5 层(7,11) / 钟 8 层(9,2) / 无名 11 层(原)+13 层(11,4)；全在壁龛、不在 n→u 主路。**祭坛恒三选一**。check 钉「每塔≥1、全图≥5」（经典图无 X，照搬时整批丢过）。

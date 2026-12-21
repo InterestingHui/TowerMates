@@ -308,7 +308,8 @@ function priceOf(item) {
 const TOWER_SHOP_IDS = ['potion', 'atk', 'def', 'codex', 'blockbook', 'tactic', 'ember', 'bigpotion', 'holywater'];
 function shopStock(fi) {
   const t = D.towerOf(fi);
-  const allow = (x) => (!x.minFloor || D.floorNo(fi) >= x.minFloor)
+  // 2026-12-21：神器（artifact:true）只在无名塔第 7 层器阁卖，sim 不会去买；常规货架一律排除
+  const allow = (x) => !x.artifact && (!x.minFloor || D.floorNo(fi) >= x.minFloor)
     && (!t || t.main || TOWER_SHOP_IDS.indexOf(x.id) >= 0);
   const ids = D.stallGoods && D.stallGoods[D.stallKeyOf(fi)];
   if (ids) return ids.map((id) => D.shop.find((x) => x.id === id)).filter((x) => x && allow(x));

@@ -490,7 +490,8 @@
     if (n == null) return '';
     return n > 0 ? ` · 本层少挨 ${n}` : ' · 本层不减伤';
   };
-  const baseTip = (item, fx) => (item.relic ? fx.relicDesc(item.relic)
+  const baseTip = (item, fx) => (item.artifact ? (item.tip || item.desc || '')
+    : item.relic ? fx.relicDesc(item.relic)
     : item.key ? (item.key === 'y' ? '开黄门' : '开红门')
       : item.hp ? `回复 ${fx.potionHeal ? fx.potionHeal(item.hp) : item.hp} 生命`
         // 攻与防在同一张货架上并排，两行的话必须同一种量：防写「每回合少挨 N」（恒真的一条规则），

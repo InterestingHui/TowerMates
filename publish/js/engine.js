@@ -16,6 +16,8 @@
     }
     return m;
   }
+  // 三种「踩上去开店」的砖：普通摊 M、器阁 `<`、行商秤 `>`（后两者 2026-12-21）
+  const isShopTile = (ch) => ch === 'M' || ch === '<' || ch === '>';
   const mapW = (m) => (m && m[0] ? m[0].length : 11);
   const mapH = (m) => (m ? m.length : 11);
 
@@ -263,8 +265,9 @@
     // 每座塔自己的一份账：遗物、商店涨价记录、格挡/祭坛/路遇的按层标记都不跨塔。
     // 只清这两类前缀 + 本塔的按层标记，别把成就/塔群进度清掉。
     Object.keys(s.flags).forEach((k) => {
-      if (k.indexOf('relic_') === 0 || k.indexOf('buy_') === 0) delete s.flags[k];
+      if (k.indexOf('relic_') === 0 || k.indexOf('buy_') === 0 || k.indexOf('art_') === 0) delete s.flags[k];
     });
+    delete s.flags.portableShop;
     t.floors.forEach((fi) => {
       Object.keys(s.flags).forEach((k) => {
         // 按层的三种键都要清：`guard_fN`（架盾）/ `block_fN`（老的布尔）/ `block_nN`（新的计数）。
@@ -552,11 +555,17 @@
       for (let i = 0; i < lim; i++) {
         const grid = maps[i]; const ref = D.floors[i] && D.floors[i].map;
         if (!Array.isArray(grid) || !Array.isArray(ref)) continue;
+        const noStall = !(D.stallGoods && D.stallGoods[D.stallKeyOf(i)]);
         for (let y = 0; y < ref.length && y < grid.length; y++) {
           const row = grid[y]; const line = ref[y];     // 标准图的行是字符串，存档里的行是字符数组
           if (!Array.isArray(row) || typeof line !== 'string') continue;
           for (let x = 0; x < line.length && x < row.length; x++) {
             const ch = line[x];
+            // 2026-12-21 商店精简迁移：①老档里已撤摊的层（没有 stallGoods 货单）还留着的旧 `M` 砖
+            // 抹成地面，否则老玩家继续看见「很多层都有商店」；②新加的器阁 `<` 砖（本版标准图有、
+            // 老档那格还是空地）补上；`>` 行商秤不补（那是神器生效后引擎现放的）。
+            if (row[x] === 'M' && noStall) { row[x] = '.'; continue; }
+            if (ch === '<' && row[x] === '.') { row[x] = '<'; n++; continue; }
             if (ch !== '?' && !(ch in STAMP_FLAG) && !(ch in STAMP_RELIC) && ch !== 'K') continue;
             if (row[x] !== '.') continue;               // 已经在 / 被别的东西占着
             if (stampTaken(p.flags, ch, i)) continue;   // 这件早拿过了
@@ -805,6 +814,11 @@
   // 拿一层（不是「置为有」）：叠加的唯一写入口子，地图/祭坛/商店三处都走它
   const addRelic = (id) => { if (s) s.flags['relic_' + id] = relicCount(id) + 1; };
   const ownedRelics = () => (s ? Object.keys(D.relics).filter(hasRelic) : []);
+
+  // 神器（2026-12-21）：只在无名塔「器阁」卖，一次性、不叠、换塔随本塔账清零——
+  // 与遗物同一条「每座塔自己的一份账」，但不进 `D.relics`（图鉴只收十二件遗物，不动分母）。
+  const hasArtifact = (id) => !!(s && s.flags && s.flags['art_' + id]);
+  const ownedArtifacts = () => (s && D.shop ? D.shop.filter((x) => x.artifact && hasArtifact(x.art)).map((x) => x.art) : []);
 
   // ---------- 锁环：章末回响给的构筑，改规则不改攻防 ----------
   const rings = () => (s && Array.isArray(s.flags.rings) ? s.flags.rings : []);
@@ -1197,6 +1211,9 @@
   // ---------- 本层快照：软锁兜底 ----------
   function beginFloor() {
     if (!s) return;
+    // 行商秤（2026-12-21）：买了「行商秤」神器，进新层就把 `>` 在楼梯旁落一次脚
+    // （上一层那一块在这里收回）。放在快照之前，重来本层时 `restoreFloor` 回滚出来的地图仍带它。
+    if (hasArtifact('moveshop')) deployPortableShop(false);
     // 借的力只在这一层：进新层第一件事就还回去，再拍快照——
     // 快照里的 atk/def 因此永远是「没借过」的那份，restoreFloor 回滚也就不会把借的力留下来。
     clearBorrow();
@@ -1409,6 +1426,9 @@
       gold = SPARE_GOLD;
       s.gold += gold;
     }
+    // 行商秤：换到新层就把 `>` 从上一层收到这一层（start 处 / 中间层都不留旧砖）。
+    // 放在 return 前、save 前（stairGo 会立刻 save）；main 随后调 beginFloor 时同层已落脚，不重复搬。
+    if (hasArtifact('moveshop')) deployPortableShop(false);
     return { floor: target, x: nx, y: ny, heal, healSrc, gold };
   }
 
@@ -1834,10 +1854,11 @@
       return { type: 'princess', hasJournal: !!s.flags.journal };
     }
 
-    if (ch === 'M') {
+    if (ch === 'M' || ch === '<' || ch === '>') {
       moveTo(nx, ny);
       save();
-      return { type: 'shop' };
+      // 三种店共用一段 UI（openShop），只把模式带出去：M 普通秤 / < 器阁 / > 行商秤
+      return { type: 'shop', shopMode: ch === '<' ? 'art' : (ch === '>' ? 'mobile' : 'stall') };
     }
 
     if (ch === 'X') {
@@ -1984,8 +2005,9 @@
       s.flags.hasBlock = false;
       s.flags.rings = [];
       Object.keys(s.flags).forEach((k) => {
-        if (k.indexOf('relic_') === 0 || k.indexOf('buy_') === 0) delete s.flags[k];
+        if (k.indexOf('relic_') === 0 || k.indexOf('buy_') === 0 || k.indexOf('art_') === 0) delete s.flags[k];
       });
+      delete s.flags.portableShop;
       // 与 enterTower 同一条：换塔＝按塔开局重来，上一座塔的血线读数作废（见 changeFloor 顶部）
       s.flags.hpT = [];
       // 该塔的地图整份重置（上一次来打掉的怪不该留在这个世界里）
@@ -2013,6 +2035,7 @@
       }
     }
     s.x = pos ? pos.x : 1; s.y = pos ? pos.y : 1;
+    if (hasArtifact('moveshop')) deployPortableShop(false);
     s.over = false; s.won = false; s.ending = null;
     s.snap = null; s.floorEnter = null;
     save();
@@ -2066,6 +2089,7 @@
       }
     }
     if (pos) { s.x = pos.x; s.y = pos.y; }
+    if (hasArtifact('moveshop')) deployPortableShop(false);
     save();
     const sealMsg = sealed.length
       ? ` · 封住了${sealed.map((x) => x.name).join('、')}`
@@ -2345,7 +2369,8 @@
     setTile(nx, ny, '.');
     moveTo(nx, ny);
     // 幸运金币可叠：一层 ×2、两层 ×3（加法，不是连乘 ×4——连乘会让后段的金币彻底失控）
-    const goldMul = (vow() === 'greed' ? D.vows.greed.goldMul : 1) * (1 + relicCount('coin')) * (hasRing('ledger2') ? 1.15 : 1);
+    const goldMul = (vow() === 'greed' ? D.vows.greed.goldMul : 1) * (1 + relicCount('coin')) * (hasRing('ledger2') ? 1.15 : 1)
+      * (hasArtifact('corn') ? 1.5 : 1);
     // 金币掉落按塔缩放（2026-12-11）：与物价/药水同一 mul，跨塔的钱不通用（进塔清零）。
     // rust ×1 / ash ×3 / bell ×8 / main ×14。
     const towerGoldMul = (D.towerOf(s.floor) || {}).mul || 1;
@@ -2461,19 +2486,21 @@
   // 摊主开口才报价：行情在这一层的商店被打开后才落定（flags.shop_f<层>）。
   // 好处有二：①「没进过店」的地方（结算/提示/纯引擎调用）拿到的永远是原价，不会凭空冒出折扣；
   // ② 老单测里的买卖断言不受影响——它们不打开商店，价格口径与从前一字不差。
-  function openShopAt(floor) {
+  function openShopAt(floor, mode) {
     if (!s) return false;
     const f = floor === undefined ? s.floor : floor;
+    shopMode = (mode === 'art' || mode === 'mobile') ? mode : 'stall';
     s.flags['shop_f' + f] = true;
     return true;
   }
+  function shopModeNow() { return shopMode; }
   function dealOf(floor) {
     if (!s || !s.flags) return null;
     const f = floor === undefined ? s.floor : floor;
     if (!s.flags['shop_f' + f]) return null;
     const key = 'deal_' + f;
     if (s.flags[key] !== undefined) return s.flags[key] || null;
-    const pool = shopStock(f).filter((x) => !x.once && !x.block && !x.heartShard);
+    const pool = shopStock(f, shopMode).filter((x) => !x.once && !x.block && !x.heartShard);
     if (!pool.length) { s.flags[key] = ''; return null; }
     const seed = ((s.flags.mapSeed || 1) ^ Math.imul(f + 1, 0x85EBCA6B)) | 0;
     const id = pool[(mulberry32(seed)() * pool.length) | 0].id;
@@ -2565,6 +2592,106 @@
     return { grade, pct: Math.round(pct * 100), label };
   }
 
+  // ---------- 行商秤（2026-12-21）：买了「行商秤」神器之后，商店跟着人走 ----------
+  // 用户要的「能移动购买商店」：每进一层，在楼梯旁最近的、不会把路堵死的空地上放一块 `>`；
+  // 离开这一层时把上一层的 `>` 收回（只收自己放的那一块，位置记在 flags.portableShop）。
+  // 选址三条：①只放在从玩家脚下沿着 '.' 走得到的格子；②不做割点（把那格挖掉后可达空地把
+  // 原有的一整片切断就跳过——否则自动寻路会绕不过去）；③同距先挑死胡同（度小的），不占走廊。
+  const PORTABLE_CH = '>';
+  function portablePickCell(map, px, py) {
+    useMap(map);
+    const H = MH, W = MW;
+    const idx = (x, y) => y * W + x;
+    const inb = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
+    if (!inb(px, py)) return null;
+    // 「可以走过去站一下」的格子：不是墙/碑/NPC/暗墙/怪，门只在有钥匙时算通。
+    // 注意不能只沿 '.' 走：玩家常站在楼梯（n/u）或刚踩上的店砖（</>）上——
+    // 站在 < 上买行商秤时四邻可能全是怪和楼梯，只沿 '.' 会一格都走不出去（本轮实测踩过）。
+    const pass = (x, y) => {
+      if (!inb(x, y)) return false;
+      const ch = map[y][x];
+      if (ch === '#' || ch === '!' || ch === '&' || ch === 'x') return false;
+      if (D.monsters[ch]) return false;
+      // 选址不跨门：门后那一片此刻还进不去，把秤放过去等于没放。
+      if (ch === 'y' || ch === 'r') return false;
+      return true;
+    };
+    const dist = new Array(H * W).fill(-1);
+    const q = [[px, py]];
+    dist[idx(px, py)] = 0;
+    for (let i = 0; i < q.length; i++) {
+      const x = q[i][0], y = q[i][1];
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = x + dx, ny = y + dy;
+        if (!pass(nx, ny)) continue;
+        if (dist[idx(nx, ny)] >= 0) continue;
+        dist[idx(nx, ny)] = dist[idx(x, y)] + 1;
+        q.push([nx, ny]);
+      }
+    }
+    const total = q.length;
+    if (total <= 1) return null;
+    const deg = (x, y) => {
+      let n = 0;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        if (inb(x + dx, y + dy) && map[y + dy][x + dx] === '.') n++;
+      }
+      return n;
+    };
+    const cands = [];
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      if (map[y][x] !== '.' || dist[idx(x, y)] < 0) continue;
+      if (x === px && y === py) continue;
+      cands.push({ x, y, d: dist[idx(x, y)], deg: deg(x, y) });
+    }
+    cands.sort((a, b) => (a.d - b.d) || (a.deg - b.deg) || (a.y - b.y) || (a.x - b.x));
+    // 割点检查：把这格挖掉后，从玩家位置还能走到 total-1 个可走格（只少它自己）才收。
+    // 少了更多＝它是这道走廊的割点，放上去自动寻路会绕不过去，跳过。
+    for (const c of cands) {
+      const seen = new Uint8Array(H * W);
+      seen[idx(px, py)] = 1;
+      const st = [[px, py]];
+      let cnt = 1;
+      for (let i = 0; i < st.length; i++) {
+        const x = st[i][0], y = st[i][1];
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const nx = x + dx, ny = y + dy;
+          if (!pass(nx, ny)) continue;
+          if (nx === c.x && ny === c.y) continue;
+          if (seen[idx(nx, ny)]) continue;
+          seen[idx(nx, ny)] = 1; cnt++; st.push([nx, ny]);
+        }
+      }
+      if (cnt >= total - 1) return { x: c.x, y: c.y };
+    }
+    // 兜底：这一层从入口走得到的 '.' 全是割点（黄门阵那种单格走廊）——仍取最近的一格放，
+    // 宁可占地也不让「每进一层都落脚」变成一句有例外的承诺（玩家踩上去开摊、关掉再走即可）。
+    if (cands.length) return { x: cands[0].x, y: cands[0].y };
+    return null;
+  }
+  function removePortableShop() {
+    if (!s || !s.flags) return;
+    const old = s.flags.portableShop;
+    if (!old) return;
+    const om = s.maps && s.maps[old.f];
+    if (om && om[old.y] && om[old.y][old.x] === PORTABLE_CH) om[old.y][old.x] = '.';
+    s.flags.portableShop = null;
+  }
+  function deployPortableShop(force) {
+    if (!s || !hasArtifact('moveshop')) return null;
+    const old = s.flags.portableShop;
+    const cur = s.maps && s.maps[s.floor];
+    if (!cur) return null;
+    // 已经在这一层落过脚且砖还在：同一层不重复搬（加一次买药不会让秤在屋里乱跳）
+    if (!force && old && old.f === s.floor && cur[old.y] && cur[old.y][old.x] === PORTABLE_CH) return old;
+    removePortableShop();
+    const cell = portablePickCell(cur, s.x, s.y);
+    if (!cell) return null;
+    cur[cell.y][cell.x] = PORTABLE_CH;
+    s.flags.portableShop = { f: s.floor, x: cell.x, y: cell.y };
+    return s.flags.portableShop;
+  }
+
   // 这一层的货摊摆什么。
   // 2026-12-11：「每台秤一张货单」搬进 data（`D.stallGoods`，键是「塔 id:塔内层号」）——
   // 用户报「第 2、3 层的商店类似」，根因是这条函数只会「白名单 + minFloor 一刀切」，
@@ -2573,24 +2700,50 @@
   // 表写错（比如在矮塔写 heartshard）时宁可少一件，也不能让死货上架。
   // 兜底层（表里没有这台秤）沿用旧规则：以后加摊忘写表，摊子还在、货按老样子给。
   const TOWER_SHOP_IDS = ['potion', 'atk', 'def', 'codex', 'blockbook', 'tactic', 'ember', 'bigpotion', 'holywater'];
-  function shopStock(floor) {
+  // 当前打开的是哪一种店（2026-12-21）：'stall' 普通秤 / 'art' 器阁（`<`）/ 'mobile' 行商秤（`>`）。
+  // 由 openShopAt 落定；面板与买货都走同一个 shopStock，模式不另存一份。
+  let shopMode = 'stall';
+  function shopStock(floor, mode) {
     const f = floor === undefined ? (s ? s.floor : 0) : floor;
+    const md = mode || (floor === undefined ? shopMode : 'stall');
     const t = D.towerOf(f);
     const allow = (x) => (!x.minFloor || D.floorNo(f) >= x.minFloor)
       && (!t || t.main || TOWER_SHOP_IDS.indexOf(x.id) >= 0);
+    if (md === 'art') {
+      // 器阁只摆神器（六件一次性）；不随塔 whitelist/minFloor 过滤（它只开在主塔）。
+      return (D.artifactGoods || []).map((id) => D.shop.find((x) => x.id === id)).filter(Boolean);
+    }
+    if (md === 'mobile') {
+      // 行商秤：只卖随身的基础货；到了哪座塔就按哪座塔的物价（potion/atk/def 无 minFloor，红钥匙只有主塔收）。
+      return (D.mobileGoods || []).map((id) => D.shop.find((x) => x.id === id))
+        .filter((x) => x && !x.artifact && allow(x));
+    }
+    // 普通秤不收神器（artifact: true）——它们只走器阁那张单；其余仍按 stallGoods + minFloor + 矮塔白名单。
+    const allowGear = (x) => !x.artifact && allow(x);
     const ids = D.stallGoods && D.stallGoods[D.stallKeyOf(f)];
     if (ids) {
       return ids
         .map((id) => D.shop.find((x) => x.id === id))
-        .filter((x) => x && allow(x));
+        .filter((x) => x && allowGear(x));
     }
-    return D.shop.filter(allow);
+    // 兜底（表里没有这台秤）：正常玩法到不了——check.js 给每块 M 砖都钉了货单，
+    // 只有 pace 探针那种「在没摊的层直接调 openShop」会走到这里。
+    // 沿本塔最近一台上过架的货单，没有再退回基础三样；旧写法回全量 D.shop（11 样全摊开），
+    // 2026-12-21 实测把 pace-audit 的「商店 ≤7 项」预算顶爆（5 件货＋广告＋离开正好 7）。
+    const near = D.stallsInTower ? D.stallsInTower(f).slice(-1)[0] : undefined;
+    const nid = near != null && D.stallGoods ? D.stallGoods[D.stallKeyOf(near)] : null;
+    const list = nid || ['potion', 'atk', 'def'];
+    return list.map((id) => D.shop.find((x) => x.id === id)).filter((x) => x && allowGear(x));
   }
 
   // 这台秤的招牌句（面板「让价」那一行没有让价时显示它）——
   // 招牌也归 data 一份：摊的性格写在一处，别让面板自己编。
   function stallSign(floor) {
     const f = floor === undefined ? (s ? s.floor : 0) : floor;
+    if (floor === undefined) {
+      if (shopMode === 'art') return D.artifactSign || '';
+      if (shopMode === 'mobile') return D.mobileSign || '';
+    }
     return (D.stallSign && D.stallSign[D.stallKeyOf(f)]) || '';
   }
 
@@ -2683,29 +2836,41 @@
     if (item.relic && hasRelic(item.relic) && !D.relics[item.relic].stack) return { type: 'refuse', msg: '这件东西已经在你身上了' };
     if (item.block && s.flags.hasBlock) return { type: 'refuse', msg: '你已经学过格挡了' };
     if (item.heartShard && s.flags.heartShard) return { type: 'refuse', msg: '塔心碎片一枚就够——它认主' };
+    // 神器（2026-12-21）：一次性、不叠（器阁柜台只卖一次）。
+    if (item.artifact && hasArtifact(item.art)) return { type: 'refuse', msg: '这件神器已经在你身上了' };
     // 2026-12-11 取消生命上限：药水随时能买，买了就叠上去（不再「满血不卖」）
     const price = priceOf(item);
     if (s.gold < price) return { type: 'refuse', msg: '金币不够' };
     s.gold -= price;
     s.flags['buy_' + item.id] = (s.flags['buy_' + item.id] || 0) + 1;
     if (item.key) s.keys[item.key]++;
+    if (item.keys) { s.keys.y += item.keys.y || 0; s.keys.r += item.keys.r || 0; }
     if (item.hp) {
       const heal = potionHeal(item.hp);
       // 药水只回血（无上限后满额给，不截断）
       healed = heal;
       s.hp += healed;
     }
+    // 神器「不竭之泉」：固定 +120 生命，不吃药水的塔 mul 缩放（desc 写的就是这个数）
+    if (item.life) { s.hp += item.life; healed = item.life; }
     if (item.atk) s.atk += item.atk;
     if (item.def) s.def += item.def;
     if (item.relic) addRelic(item.relic);
     if (item.codex) s.flags.codex = true;
     if (item.block) grantBlock();
     if (item.heartShard) s.flags.heartShard = true;
+    if (item.artifact) {
+      s.flags['art_' + item.art] = 1;
+      // 行商秤：买下当场就在这一层落脚；之后每进一层由 beginFloor 搬一次。
+      if (item.art === 'moveshop') deployPortableShop(true);
+    }
     s.flags.shopCount = (s.flags.shopCount || 0) + 1;
     save();
     const msg = item.codex
       ? '获得遗物「无名之镜」：怪物情报已解锁，图鉴记下这一件'
-      : item.relic
+      : item.artifact
+        ? `获得神器「${item.name}」· ${item.desc}`
+        : item.relic
         // 叠加的货要把「现在是第几层」说出来，否则第二次买到的回执和第一次一字不差
         ? (relicCount(item.relic) > 1
             ? `「${item.name}」再叠一层（共 ${relicCount(item.relic)} 层）· ${D.relics[item.relic].desc}`
@@ -2777,7 +2942,7 @@
     if (ch === '#' || ch === '!') return false;
     if (D.monsters[ch]) return false;
     // 商店会弹全屏遮罩并打断自动寻路：只许玩家主动点它，路过一律绕开
-    if (ch === 'M') return false;
+    if (isShopTile(ch)) return false;
     // 剧情 NPC（`&`）是硬障碍（2026-12-08 用户报障「路中间有 NPC 不重算」）：
     // 他站的那格必须当墙，寻路才会在他跟前停步/绕行，而不是把他的格子排进最短路里。
     // NPC 撞上去说话由 tryMove 的 `&` 分支处理，寻路只负责「别穿过他」。
@@ -2914,7 +3079,7 @@
         if (nx < 0 || ny < 0 || nx >= MW || ny >= MH) continue;
         const ch = tile(nx, ny);
         if (ch === '#') continue;
-        if (ch === 'M') continue; // 同上：不把商店塞进自动寻路的途经格
+        if (isShopTile(ch)) continue; // 同上：不把商店塞进自动寻路的途经格
         if (ch === '!') continue; // 石碑不可通行，寻路绕开
         if (ch === 'y' || ch === 'r') { if (s.keys[ch] <= 0) continue; }
         if ((ch === 'u' || ch === 'n') && !(nx === tx && ny === ty)) continue;
@@ -2951,7 +3116,7 @@
     if ((targetCh === 'y' || targetCh === 'r') && s.keys[targetCh] <= 0) return null;
     const canStep = (x, y, isTarget) => {
       const ch = tile(x, y);
-      if (ch === '#' || ch === '!' || ch === 'M' || ch === '&') return false;
+      if (ch === '#' || ch === '!' || isShopTile(ch) || ch === '&') return false;
       if (ch === 'y' || ch === 'r') return s.keys[ch] > 0;
       if (ch === 'u' || ch === 'n') return !!isTarget;
       const m = D.monsters[ch];
@@ -3185,8 +3350,8 @@
       const ch = tile(s.x + dx, s.y + dy);
       return D.monsters[ch] ? predict(ch) : null;
     },
-    tryMove, fight, stairGo, lastTactic, canBlock, canGuard, blockLimit, blockLeft, blockUsedAt, grantBlock, blockSpreadAt, blockSpreadActive, blockSpreadScale, BLOCK_SPREAD, BLOCK_BASE, BLOCK_BASE2, buy, priceOf, trainCost, shopStock, stallSign, dealOf, openShopAt, floorMonsterCount, floorPickupCount, floorThreat, battleMargin, potionHeal, finish, altarChoices, pickRelic, pathTo, pathChain, pathThrough, pathToNear, pathsTo, walkReach,
-    nextLevelExp, margin, atkCutHere, predictReal, keyName, summary, accrueActive, ACTIVE_CAP, hasRelic, relicCount, ownedRelics, beginFloor, restoreFloor, npcStepAside, revealCore, heartState, heartTake, heartLeave, vow, pickEvent, eventPool, eventTier, eventCost, eventShortfall, resolveEvent, applyEffect, jumpTo, visitedMax, gateForth, sealPlan,
+    tryMove, fight, stairGo, lastTactic, canBlock, canGuard, blockLimit, blockLeft, blockUsedAt, grantBlock, blockSpreadAt, blockSpreadActive, blockSpreadScale, BLOCK_SPREAD, BLOCK_BASE, BLOCK_BASE2, buy, priceOf, trainCost, shopStock, stallSign, dealOf, openShopAt, shopModeNow, deployPortableShop, PORTABLE_CH, floorMonsterCount, floorPickupCount, floorThreat, battleMargin, potionHeal, finish, altarChoices, pickRelic, pathTo, pathChain, pathThrough, pathToNear, pathsTo, walkReach,
+    nextLevelExp, margin, atkCutHere, predictReal, keyName, summary, accrueActive, ACTIVE_CAP, hasRelic, relicCount, ownedRelics, hasArtifact, ownedArtifacts, beginFloor, restoreFloor, npcStepAside, revealCore, heartState, heartTake, heartLeave, vow, pickEvent, eventPool, eventTier, eventCost, eventShortfall, resolveEvent, applyEffect, jumpTo, visitedMax, gateForth, sealPlan,
     borrowStat, clearBorrow,
     enterTower, canEnterTower, towerClear, towerExit, throughTowerDoor, marks, markBonus, towerById, nextFloorOf, prevFloorOf, devJump,
     rings, hasRing, ringBlockScale, zealScale, zealNext, zealNeed, zealCut, zealFullCut, ZEAL_NEED, ZEAL_MUL, finalLedger, cleanEmber, fightDamage, fightPlan, tangleInfo, bossLine, settleChapter, ringChoices, pendingRing, pickRing,

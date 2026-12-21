@@ -5042,13 +5042,20 @@
     const at = tb === D.floorNo(floor) ? '这一层' : `第 ${tb} 层`;
     return `想让它自动开，${at}那台秤上有**战备罗盘**（${shopPriceOf('tactic')} 金）${b2 ? `；后半部盾谱在${b2}` : ''}`;
   }
-  function openShop() {
+  function openShop(mode) {
+    // 2026-12-21：三种店共用这一套面板——普通秤 M / 器阁 <（卖神器）/ 行商秤 >（跟着人走的基础补给）。
+    // 模式由踩到的砖带进来（Engine.tryMove 返回的 shopMode），面板标题与货单都照它走。
+    const md = (mode === 'art' || mode === 'mobile') ? mode : 'stall';
     shopOpen = true;
-    Engine.openShopAt();      // 摊主开口才报价：这一层的行情到此刻才落定（见 engine.dealOf）
+    Engine.openShopAt(undefined, md); // 摊主开口才报价：这一层的行情到此刻才落定（见 engine.dealOf）
     // 矮塔里没有商人：那台秤是秦权留在塔里的（`M` 砖，位置逐塔不同，见 data.js 的 towers[].floors）。
     // 标题跟着塔走，别让玩家在锈塔里读「流浪商人 · 秤」——他人不在，也不该「今天松口」。
     const titleEl = $('shopTitle');
-    if (titleEl) titleEl.textContent = inGearTower() ? '⚖️ 塔里的旧秤' : '🏪 流浪商人 · 秤';
+    if (titleEl) {
+      titleEl.textContent = md === 'art' ? '✨ 器阁 · 神器'
+        : md === 'mobile' ? '⚖️ 行商秤'
+          : (inGearTower() ? '⚖️ 塔里的旧秤' : '🏪 流浪商人 · 秤');
+    }
     // 「买在塔里、出塔归位」这行只在矮塔挂出来（文案写在 index.html，这里只开关）。
     // 为什么必须有：矮塔的强化进 `enterTower` 就被 t.start 重算掉，而塔内那句「一次 +N 攻」
     // 读起来像能带走——玩家会以为这笔投入能带走。退塔三处的完整清单见 TOWER_RESET_LOST。
@@ -5180,6 +5187,7 @@
         owned: (item) => !!((item.codex && s.flags.codex)
           // 能叠的遗物买过也照样上架（再买＝再叠一层），只有不可叠的才算「已拥有」
           || (item.relic && Engine.hasRelic(item.relic) && !D.relics[item.relic].stack)
+          || (item.artifact && Engine.hasArtifact(item.art))
           || (item.block && s.flags.hasBlock) || (item.heartShard && s.flags.heartShard)),
         isStack: (item) => !!(item.relic && D.relics[item.relic] && D.relics[item.relic].stack),
         relicCount: (id) => Engine.relicCount(id),
@@ -5287,7 +5295,7 @@
     const before = Engine.state();
     const res = Engine.buy(b.dataset.id);
     if (res.type === 'buy') {
-      Sound.play(res.item.relic ? 'relic' : 'buy');
+      Sound.play((res.item.relic || res.item.artifact) ? 'relic' : 'buy');
       if (res.item.hp) Sound.play('heal');
       log(res.msg, 'good');
       if (res.item.codex) {
@@ -5308,7 +5316,15 @@
         Renderer.ring(before.x, before.y, 'rgba(255,180,200,0.9)', TN() * 2.6, 620);
         warn('**塔心碎片**已收好——结算时化为 **余烬 +8**。', null, 'info');
       }
-      if (res.item.relic) {
+      if (res.item.artifact) {
+        Renderer.ring(before.x, before.y, 'rgba(255,225,150,0.9)', TN() * 2.6, 620);
+        Renderer.burst(before.x * TN() + TN() / 2, before.y * TN() + TN() / 2, { count: 16, colors: ['#ffe6a8', '#ffd27d', '#ffb46a'], speed: 120, life: [420, 820] });
+        warn(res.msg, null, 'info');
+        if (res.item.art === 'moveshop') {
+          warn('**行商秤**已收好：之后每进一层，秤都在楼梯旁落脚——踩上去就能补货。', null, 'info');
+        }
+        Tips.show('relic');
+      } else if (res.item.relic) {
         Renderer.ring(before.x, before.y, 'rgba(255,225,150,0.9)', TN() * 2.6, 620);
         Renderer.burst(before.x * TN() + TN() / 2, before.y * TN() + TN() / 2, { count: 14, colors: ['#ffe6a8', '#ffd27d'], speed: 110, life: [400, 800] });
         // 战备罗盘：买完必须当场说清两件事——开关在右边、以及「还没学格挡就挡不了」。
@@ -6949,14 +6965,16 @@
         // 那四段是「承：商人」的叙事染色，读一次要挡 4 屏；玩家撞秤的意图是交易，不是听身世。
         // 文本留在 story.js 里（图鉴/叙事库可查），只是不再挡在摊子前面。
         // 精灵「秤上有面镜子」那句（2026-12-08 用户点名要的）保留：一次性的 inmap 小对话，不打断操作。
+        // 2026-12-21：`ev.shopMode` 区分 M / < 器阁 / > 行商秤，三种店都走同一个 openShop。
+        const sm = (ev && ev.shopMode) || 'stall';
         if (!s.flags.mirrorNudged && !s.flags.codex) {
           s.flags.mirrorNudged = true;
           Engine.save();
-          playStory(S.mirrorNudge, () => { Sound.play('buy'); openShop(); }, null, null, { inmap: true });
+          playStory(S.mirrorNudge, () => { Sound.play('buy'); openShop(sm); }, null, null, { inmap: true });
           break;
         }
         Sound.play('buy');
-        openShop();
+        openShop(sm);
         break;
       }
       case 'npc': {

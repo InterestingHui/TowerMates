@@ -29,6 +29,8 @@ const step = (dx, dy) => E.tryMove(dx, dy);
 // 2026-12-13 06:0x：另存一份**现役 46 层**的快照——「砖还在不在图上 / 走上去给不给」这类事
 // 只能量现役地图（22 层老图里根本没有 J / v，而那正是它们失踪两周没人发现的原因）。
 const REAL_FLOORS = D.floors.slice();
+const REAL_TOWERS = D.towers.slice();
+const REAL_CHAPTERS = D.chapters.slice();
 if (process.env.TM_NEW_MAP !== '1') {
   const legacy = require('./fixtures-legacy-world.js');
   D.floors.length = 0; legacy.floors.forEach((f) => D.floors.push(f));
@@ -264,12 +266,18 @@ const goldBeforeBag = s.gold;
 const oD = standFor(oPos);
 const oEv = step(oD[0], oD[1]);
 ok(oEv.type === 'pickup' && s.gold === goldBeforeBag + D.items.o.value, '拾取一袋金币 → +10 金');
-// 货架分级：第 3 层没有蓝药/圣水，第 8 层起有蓝药，第 11 层起有圣水
-ok(E.shopStock(2).every((x) => x.id !== 'bigpotion' && x.id !== 'holywater'), '第 3 层货架没有高级药');
-ok(E.shopStock(7).some((x) => x.id === 'bigpotion') && E.shopStock(7).every((x) => x.id !== 'holywater'), '第 8 层上架大血瓶');
-ok(E.shopStock(10).some((x) => x.id === 'holywater'), '第 11 层上架圣水');
-ok(E.shopStock(12).some((x) => x.id === 'holywater'), '第 13 层（锁芯）有圣水');
-ok(E.shopStock(10).every((x) => x.id !== 'heartshard'), '塔心碎片只在锁芯上架');
+// 货架分级（2026-12-21 改为读显式货单表）：普通摊只剩 9 台，高级药/碎片挂在指定层。
+// 旧写法靠「无货单 → 全量 D.shop 按 minFloor 倒」的兜底；那正是 11 样货同时上架的来源，
+// 兜底已改成「沿本塔最近一摊」，所以这里直接量货单表本身（check.js 另有 minFloor 闸门）。
+{
+  const sg = D.stallGoods || {};
+  const has = (k, id) => (sg[k] || []).indexOf(id) >= 0;
+  ok(!has('rust:2', 'bigpotion') && !has('rust:2', 'holywater'), '锈塔 2 层货架没有高级药');
+  ok(has('ash:8', 'bigpotion') && !has('ash:8', 'holywater'), '灰塔 8 层上架大血瓶');
+  ok(has('bell:11', 'holywater'), '钟塔 11 层上架圣水');
+  ok(has('main:20', 'holywater'), '无名塔 20 层（锁芯）有圣水');
+  ok(!has('main:3', 'heartshard') && has('main:20', 'heartshard'), '塔心碎片只在锁芯上架');
+}
 E.newGame(null, { tower: 'main' });
 s = E.state();
 s.floor = 12; s.gold = 400;
@@ -3860,5 +3868,115 @@ ok(Array.isArray(E.load().flags.rings), 'rings 不是数组：归一成空列表
   ok(seen >= 4, `盾账端到端至少跑 4 种组合（实跑 ${seen}）`);
 }
 
+// ---------- 器阁（神器店）与行商秤（2026-12-21）----------
+// 这一组必须跑现役 46 层（引擎测试其余段落跑 22 层旧图夹具、按 3 层一塔算）——
+// 把 floors/towers/chapters 三份都临时换回现役版，跑完 finally 里还原。
+{
+  const keepF = D.floors.slice();
+  const keepT = D.towers.slice();
+  const keepC = D.chapters.slice();
+  D.floors.length = 0; REAL_FLOORS.forEach((f) => D.floors.push(f));
+  D.towers.length = 0; REAL_TOWERS.forEach((t) => D.towers.push(t));
+  D.chapters.length = 0; REAL_CHAPTERS.forEach((c) => D.chapters.push(c));
+  try {
+  // ---------- 器阁（神器店）与行商秤（2026-12-21）----------
+  // 用户要两件事：① 普通摊别铺得每层都是（现压到 9 台）；② 某一层有一间特殊图标的店卖各种神器，
+  // 其中一件能把商店带着走。这里量的是引擎里真正会发生的账——货单分开、购买效果、行商秤换层搬迁。
+  {
+    const Dt = D;
+    const artIds = Dt.artifactGoods || [];
+    ok(artIds.length === 6 && Dt.shop.filter((x) => x.artifact).length === 6,
+      `器阁六件神器（现 ${artIds.length} 件）`);
+    // 普通秤不摆神器 / 器阁不摆普通货：两条货单在 shopStock 里各归各
+    E.newGame(null, {});
+    E.devJump(1);                         // 锈塔第 2 层（普通摊）
+    E.openShopAt(undefined, 'stall');
+    const stallNow = E.shopStock();
+    ok(stallNow.length > 0 && stallNow.every((x) => !x.artifact), '普通摊货单里没有神器（器阁是唯一入口）');
+    E.devJump(32);                        // 无名塔第 7 层 回环（器阁 `<`）
+    const st0 = E.state();
+    ok(st0.maps[32].join('').includes('<'), '无名塔第 7 层地图上有器阁砖 `<`');
+    E.openShopAt(undefined, 'art');
+    const artNow = E.shopStock();
+    ok(artNow.length === 6 && artNow.every((x) => x.artifact && x.once), '器阁货单六件全是 once 神器');
+    ok(artNow.some((x) => x.id === 'art_moveshop'), '器阁卖「行商秤」（能移动购买商店）');
+
+    // 把六件全买一遍：各自的效果立刻兑现（攻/防/血/钥匙/金币乘区/行商秤）
+    st0.gold = 9999;
+    const atk0 = st0.atk, def0 = st0.def, hp0 = st0.hp, ky0 = st0.keys.y, kr0 = st0.keys.r;
+    const rA = E.buy('art_anvil');
+    ok(rA.type === 'buy' && E.state().atk === atk0 + 3, `匠人铁锤：攻击 +3（${atk0} → ${E.state().atk}）`);
+    ok(E.buy('art_anvil').type === 'refuse', '神器只能买一次（再买拒绝）');
+    const rP = E.buy('art_plate');
+    ok(rP.type === 'buy' && E.state().def === def0 + 3, `炉壁甲片：防御 +3（${def0} → ${E.state().def}）`);
+    const rS = E.buy('art_spring');
+    ok(rS.type === 'buy' && E.state().hp === hp0 + 120 && rS.healed === 120,
+      `不竭之泉：生命 +120 且不吃塔 mul（${hp0} → ${E.state().hp}）`);
+    const rK = E.buy('art_keys');
+    ok(rK.type === 'buy' && E.state().keys.y === ky0 + 3 && E.state().keys.r === kr0 + 1,
+      `钥匙串：黄 +3 红 +1（${ky0}/${kr0} → ${E.state().keys.y}/${E.state().keys.r}）`);
+    const rC = E.buy('art_corn');
+    ok(rC.type === 'buy' && E.hasArtifact('corn'), '聚宝盆：金币乘区挂上（×1.5，见 fight 内 goldMul）');
+
+    // 行商秤：买下当场在脚下这层落脚；踩上去打开的是「行商秤」货单（只卖基础货）
+    const rM = E.buy('art_moveshop');
+    const sm = E.state();
+    const pp = sm.flags.portableShop;
+    ok(rM.type === 'buy' && !!pp && pp.f === 32 && sm.maps[32][pp.y][pp.x] === '>',
+      `行商秤买下即在当前层落脚（${pp ? pp.x + ',' + pp.y : '无落点'}）`);
+    // 站在台阶上走进 `>`：tryMove 返回 shop + mobile 模式
+    sm.x = 6; sm.y = 4;                                  // 无名塔 7 层 n 砖
+    const mvOn = E.tryMove(0, 1);
+    ok(mvOn.type === 'shop' && mvOn.shopMode === 'art', '踩 `<` 返回 shop 且模式＝art（器阁）');
+    // 直接站到行商秤旁再踩上去（从相邻可站格）
+    {
+      let stepped = null;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = pp.x + dx, ny = pp.y + dy;
+        const c = sm.maps[32][ny] && sm.maps[32][ny][nx];
+        if (c === '.' || c === 'n' || c === 'u') {
+          sm.x = nx; sm.y = ny;
+          stepped = E.tryMove(-dx, -dy);
+          break;
+        }
+      }
+      ok(!!stepped && stepped.type === 'shop' && stepped.shopMode === 'mobile', '踩 `>` 返回 shop 且模式＝mobile（行商秤）');
+    }
+    E.openShopAt(undefined, 'mobile');
+    const mob = E.shopStock();
+    ok(mob.length === 4 && mob.some((x) => x.id === 'potion') && mob.some((x) => x.id === 'rkey')
+      && mob.every((x) => !x.artifact), `行商秤卖基础四样（${mob.map((x) => x.id).join('/')}）`);
+
+    // 换层：上一层那块 `>` 收回，新一层再落一块；主塔 20 层每层都能落（含黄门阵那种单格走廊的兜底）
+    E.devJump(33);                                         // 无名塔 8 层 冥厅
+    const s8 = E.state();
+    ok(s8.maps[32][pp.y][pp.x] === '.', '离开第 7 层后旧的行商秤砖收回（恢复成地面，不留占位）');
+    ok(s8.flags.portableShop && s8.flags.portableShop.f === 33
+      && s8.maps[33][s8.flags.portableShop.y][s8.flags.portableShop.x] === '>',
+      '进第 8 层后新的一块 `>` 在楼梯旁落脚');
+    let allMain = true, oneEach = true;
+    for (const fi of Dt.towers.find((t) => t.main).floors) {
+      E.devJump(fi);
+      const s2 = E.state();
+      const q = s2.flags.portableShop;
+      let n = 0;
+      s2.maps[fi].forEach((row) => { for (const ch of row) if (ch === '>') n++; });
+      if (!(q && q.f === fi && s2.maps[fi][q.y][q.x] === '>')) allMain = false;
+      if (n !== 1) oneEach = false;
+    }
+    ok(allMain && oneEach, '主塔 20 层每层都恰好落一块行商秤（不叠、不漏，黄门阵也兜得住）');
+
+    // 换塔：神器与行商秤都是「这座塔的一份账」，进下一座塔清掉（主塔之后没下一座，用 devJump 回锈塔验）
+    E.devJump(0);
+    ok(!E.hasArtifact('anvil') && !E.hasArtifact('moveshop') && !E.state().flags.portableShop,
+      '换塔后神器与行商秤一并清零（每座塔自己的一份账）');
+  }
+
+  } finally {
+    D.floors.length = 0; keepF.forEach((f) => D.floors.push(f));
+    D.towers.length = 0; keepT.forEach((t) => D.towers.push(t));
+    D.chapters.length = 0; keepC.forEach((c) => D.chapters.push(c));
+  }
+}
 console.log(fail === 0 ? '\n✓ 全部通过' : `\n✗ ${fail} 项失败`);
 process.exit(fail ? 1 : 0);
