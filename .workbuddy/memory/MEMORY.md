@@ -29,7 +29,7 @@
 
 ## 一·五 立绘 / 场景 / 标题
 - **画风＝赛璐璐扁平矢量 + 厚涂 Boss**（12-11 15:47 用户「像素风不如之前」⇒ 12-08 像素化整轮撤销）。
-  - 小怪/主角/长公主/精灵：`minion-vector.js`（族色+FLUX 扁平矢量，品红底）→ `minion-bake.js`（128/64/32 + deep）。**名字用字符给源图、码点出 webp**。薇拉图标 12-19 二版 chibi（种子 20261291，大金冠+亮金长发+深红大蝴蝶结）；`VERA_deep_*` 不加载已删，`wxgame-img-convert` 的改名表是并集、删源后要手清 stale 条目。
+  - 小怪/主角/长公主/精灵：`minion-vector.js`（族色+FLUX 扁平矢量，品红底）→ `minion-bake.js`（128/64/32 + deep）。**名字用字符给源图、码点出 webp**。薇拉图标 12-19 二版 chibi（20261291）→ **12-21 三版 chibi 含泪不笑（20261292，`VERA_STYLE`/`VERA_NEG` 单独一套童话色+禁微笑）**：大金冠、亮金长发、象牙裙、深红大蝴蝶结、委屈脸；`VERA_deep_*` 不加载已删，`wxgame-img-convert` 的改名表是并集、删源后要手清 stale 条目。
   - Boss：`boss-cg.js` → `boss-bake.py` 厚涂 webp（链式容差 BFS 抠底，**alpha 域 0..255**）。
   - 地形/道具：`render.js` 渐变砖面 + 描边墙 + emoji。`pxBegin/pxFill/pxBlit/ITEM_SPRITES` 已删别加回。
   - **地板不许撒点（12-13）**：散点一律被读成脏东西 ⇒ 锈塔 `motif:'none'`，磨损点已删；地纹只许成「结构」（灰塔铁栅、钟面、主塔刻痕）。查「这粒小点是什么」先量色相尺寸再回代码。

@@ -126,18 +126,21 @@ const M = {
     + 'thin wisps of light trailing off the bottom, three tiny light motes drifting beside it, '
     + 'hovering above the ground, not touching the ground, '
     + 'it is a ball of light, not a person, not a creature, no body, no arms, no legs, no face, no eyes, no hood'],
-  // 薇拉（2026-12-15 首版；2026-12-19 用户「公主图标太丑陋了要更换」二版）：
-  // 旧版 7 头身全身像在 40px 棋盘上只剩一条奶白三角裙、脸只有几个像素。二版改 chibi
-  // （大脑袋约占半身高）+ 大金冠 + 深红大腰带/蝴蝶结 + 亮金长发——三条身份锚点在 32px 仍读得出，
-  // 身份不变：象牙长裙、金冠镶红宝石、玫瑰红腰带、双手胸前交握、无武器。
-  VERA: ['薇', 'chibi princess game icon, a cute young princess about two and a half heads tall, her big round head takes almost half of her height, '
-    + 'large clearly visible sweet face with big bright sky-blue eyes and a small gentle smile, pale fair skin, '
-    + 'long thick bright golden blonde hair in two big rounded waves framing her face and falling past her shoulders to her waist, warm honey highlights, '
+  // 薇拉（12-15 首版；12-19 二版 chibi；**12-21 三版：更好看 + 不能笑**——用户「被魔王抓走了」）：
+  // 仍 chibi（大头约占半身高）+ 大金冠 + 深红大蝴蝶结 + 亮金长发；脸改成「漂亮但惊惶委屈」：
+  // 水汪汪大眼、上扬的担忧眉、嘴角向下的小闭嘴、右眼角一颗泪光，不露牙不微笑。
+  // 改用 VERA_STYLE（更饱满的童话色，不再套用暗底去饱和那套），NEG 追加 smile/happy 等。
+  VERA: ['薇', 'chibi princess game icon, the prettiest princess in the tower, about two and a half heads tall with a big head and a dainty small body, '
+    + 'very pretty delicate face, huge sparkling sky-blue eyes with long eyelashes and watery highlights, soft pink blush on her cheeks, tiny nose, '
+    + 'sad, worried and frightened expression, worried eyebrows tilted up, small closed mouth turned down in a sad pout, NOT smiling, '
+    + 'a single glistening tear at the corner of one eye, '
+    + 'long thick bright golden blonde hair in two big soft waves framing her face and falling past her shoulders to her waist, warm honey highlights, '
     + 'a large ornate bright gold crown with a large ruby-red gem set on top of her head, '
-    + 'a long ivory-white bell-shaped gown with a wide skirt, thick gold trim along the hem and neckline, '
+    + 'a long ivory-white princess gown with a wide bell skirt, thick gold trim along the hem and neckline, a small crimson bow at the collar, '
     + 'a huge vivid crimson-red satin sash tied in a big bow at her waist, the bow and sash clearly visible, '
-    + 'both hands clasped together in front of her chest, standing upright and facing the viewer, full body with feet visible, '
-    + 'big bold simple shapes, strong silhouette, thick clean black outline, high contrast, bright saturated colours, '
+    + 'both hands clasped tightly together in front of her chest, shoulders slightly drawn in, looking vulnerable, '
+    + 'standing upright and facing the viewer, full body with feet visible, '
+    + 'big bold simple shapes, strong clean silhouette, thick dark outline, high contrast, rich jewel tones, polished flat vector illustration, '
     + 'no weapon, no spear, no shield, no armour, no hood, no cloak, no wings, no cape'],
   // 2026-12-03/04 新增的两只（加防石像 / 连击兽）：像素化那一轮才第一次有位图，
   // 2026-12-11 撤像素风时要补回非像素画法，沿用谓词最简原则——一形一母题。
@@ -196,6 +199,16 @@ const NEG = 'neon, fluorescent, glowing outline, cyan bloom, saturated, bright c
   + 'soft edges, anti-aliasing, excessive detail, realistic, text, letters, watermark, signature, '
   + 'frame, border, multiple creatures, background scenery, ground, cast shadow, '
   + 'magenta on the character, pink highlights, purple body';
+
+// 薇拉三版单独一套：童话色（皇家酒红底 + 暖奶油 + 亮金），比小怪那套暗底去饱和更"漂亮"；
+// 并禁止笑——被魔王抓走的人不该露出开心表情（12-21 用户点名）。
+const VERA_STYLE = 'flat vector game icon, bold geometric silhouette, polished flat colour blocks: deep royal burgundy as the base colour, '
+  + 'warm cream mid tone, soft pale highlight, the single warm bright gold accent on the crown, hair and dress trim, '
+  + 'hard-edged cel shading shapes, thick clean dark plum outline, high contrast, rich saturated jewel tones, warm fairy-tale palette, '
+  + 'not neon, no fluorescent glow, no cyan bloom, centered single character, full body inside the frame, '
+  + 'solid flat pure magenta background (#FF00FF), the character must not contain any magenta, '
+  + 'no text, no frame, no border, no environment, no ground shadow';
+const VERA_NEG = NEG + ', smile, smiling, happy, cheerful, laughing, grin, grinning, open mouth, teeth, showing teeth';
 
 // ---------- ComfyUI 接线 ----------
 function post(body) {
@@ -285,8 +298,9 @@ async function run(wf, key, seed) {
     const [fam, body0] = row;
     const body = (process.argv[5] === 'fix' && FIX[ch]) ? FIX[ch] : body0;
     const t0 = Date.now();
+    const isVera = ch === 'VERA';
     const f = await run(
-      buildWorkflow(styleFor(FAMILY[fam], bg) + ', ' + body, NEG, W, H, seed0, `mv_${ch}`, 4.5),
+      buildWorkflow((isVera ? VERA_STYLE : styleFor(FAMILY[fam], bg)) + ', ' + body, isVera ? VERA_NEG : NEG, W, H, seed0, `mv_${ch}`, 4.5),
       `minion_vector_${ch}`, seed0,
     );
     console.log('✓', ch, fam, path.basename(f), ((Date.now() - t0) / 1000).toFixed(0) + 's');
