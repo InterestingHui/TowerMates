@@ -66,7 +66,7 @@
 - **APK 四步**：①`build/www`、`android/app/src/main/assets/public`、`android/capacitor-cordova-android-plugins` 先 Move-Item 去 `D:\lhui\_tm_apk_hold_backup\`（否则 cap sync 改名备份，包虚胖 50M）②`node tools/build-apk-web.js` ③`npx.cmd cap sync android` ④`$env:JAVA_HOME='D://lhui//_android-toolchain//jdk21'; & android\gradlew.bat -p android assembleRelease --no-daemon '-Dorg.gradle.workers.max=1'`（**参数整串引号**）→ 拷 `dist/towermates-x.y.z-<build8>.apk` → `node tools/apk-sync-check.js`。
 - **玩家可感知改动（js/css/资产/文案/数值/地图）两端同时落地**：APK 重打 + 小游戏 build/冒烟/上传。只做一端＝没做完。
 - **git 铁律**：多会话共用 index ⇒ 一律 `git commit -m msg -- <paths>`（`-m` 必须在 `--` 前，否则被当路径）；禁裸 commit／禁 `-a`；`git add publish/` 会卷走他人未跟踪资产。push 常被 `198.18.0.64:443` 掐断，重试；不成就记 ahead 留待下轮。
-- 飞书发 APK：`cd dist && lark-cli im +messages-send --user-id ou_010a…b364 --file ./<apk> --as bot`（`--file` 只收 cwd 相对路径）。
+- 飞书发 APK：`cd dist && lark-cli im +messages-send --user-id ou_010a…b364 --file ./<apk> --as bot`（`--file` 只收 cwd 相对路径）。**12-21 起每次版本推进（新 APK/小游戏版）出包并推远端后自动飞书发用户自己（版本说明 markdown + APK 文件，不等开口；小游戏上传失败也照发并在说明里写清未上线）；全量口径见用户级 MEMORY.md「版本推进必发飞书」**。
 
 ## 五 代码坑（动手前扫一眼）
 - **动数值基准表后必须跑全量 `regress`（12-14）**：`code-test` 绿 ≠ 探针活——`ui-check.html` 的 Boss 夹具写死「60/10/600」，`FLOOR_DEF_REF` 重标后那一战打不完，`ui-test` 三项假红连着三轮没人发现。**夹具里「与塔无关的绝对数」＝定时炸弹**，一律从 `monAt` 现推（攻=本层防+⌈血/8⌉ / 防=本层攻−1 / 血池=本层血）。
