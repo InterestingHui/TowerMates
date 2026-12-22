@@ -134,10 +134,11 @@ try {
     outfile: path.join(OUT, 'bundle.js'),
     bundle: true,
     // 2026-12-12：主包 4.00MB 刚好压线（微信硬限 4MB，assets 3.2M + bundle 1.2M）。
-    // 只去空白与注释、保留标识符——省的是那堆长注释（本项目注释比代码长），
-    // 报错栈里变量名仍是可读的，排查不受影响。真到还不够再动 assets 分包。
+    // 2026-12-22：主包余量又被两处修复挤到 5.8KB（<8KB 闸门）——开启标识符压缩给主包腾余量；
+    // 排查仍可从 H5 源（esbuild 输入是 js/*.js 原文）或源码行对照，发布包不靠变量名读栈。
     minifyWhitespace: true,
     minifySyntax: true,
+    minifyIdentifiers: true,
     // 2026-12-16 04:0x：默认 charset=ascii 会把每个汉字转成 `\uXXXX`（6 字节 vs UTF-8 的 3 字节），
     // 814KB 的 bundle 里近半是这种转义——小游戏主包 4MB 闸的余量（7.8KB）已经顶红。
     // 产物与 main-entry.js 一样按 UTF-8 直接存中文（微信小游戏包内文件本来就按 UTF-8 读）。

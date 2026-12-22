@@ -3970,6 +3970,36 @@ ok(Array.isArray(E.load().flags.rings), 'rings 不是数组：归一成空列表
     E.devJump(0);
     ok(!E.hasArtifact('anvil') && !E.hasArtifact('moveshop') && !E.state().flags.portableShop,
       '换塔后神器与行商秤一并清零（每座塔自己的一份账）');
+
+    // 老档迁移：黄门阵旧图（24 扇黄门）在存档里——载入时重排成 5 门新图，玩家落在新图 n 上。
+    E.newGame(null, { tower: 'main' });
+    E.devJump(34);
+    const dp = JSON.parse(JSON.stringify(E.state()));
+    const oldDoor = ['#############', '######n######', '######.######', '#####?.k#####', '#yyy##.##yyy#',
+      '#ffy##o##yll#', '#uf``o`or.l.#', '#ffy##o##yll#', '#yyy##r##yyy#', '####yy.yy####',
+      '####yPPPy####', '####yP.Py####', '#############'];
+    dp.maps[34] = oldDoor.map((r) => r.split(''));
+    dp.maps[18] = oldDoor.map((r) => r.split(''));
+    const dm = E.sanitizeSave(dp);
+    ok(dm && (dm.maps[34].join('').match(/y/g) || []).length === 5 && (dm.maps[18].join('').match(/y/g) || []).length === 5,
+      '老档两层黄门阵的旧图（24 扇黄门）载入即迁移成 5 门新图（不是只有新局才看得到）');
+    ok(dm && dm.maps[34][dm.y] && dm.maps[34][dm.y][dm.x] !== '#', '迁移后玩家站在有效格上（不被新图墙卡住）');
+
+    // 隐藏门层（无名 19 暗厅）：碑魔未倒时窄梯口撞不进去（视觉由渲染层画成封着的窄梯），
+    // 倒了以后 beginFloor / revealCore 把 gate 格换成 u，才可上楼。
+    E.newGame(null, { tower: 'main' });
+    E.devJump(44);
+    const hs = E.state();
+    ok(hs.maps[44][1][3] === '.' && !E.tile(3, 1).includes('u'), '暗厅初始无 u（窄梯口是待揭示格）');
+    hs.x = 3; hs.y = 2;
+    const hl = E.tryMove(0, -1);
+    ok(hl.type === 'locked' && /碑魔/.test(hl.msg) && hs.x === 3 && hs.y === 2,
+      `碑魔未倒：撞窄梯口被拦在原地说清原因（${hl.type}/${hl.msg}）`);
+    hs.flags.bossKilled_U = true;
+    E.beginFloor();
+    ok(E.state().maps[44][1][3] === 'u', '碑魔已倒后 beginFloor 补出窄梯 u（老档/跳层也一致）');
+    const hu = E.tryMove(0, -1);
+    ok(hu.type === 'floor' && E.state().floor === 45, '踩上揭示的窄梯可以进入下一层（无名塔 20 层）');
   }
 
   } finally {

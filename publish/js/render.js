@@ -4398,6 +4398,68 @@
     ctx.restore();
   }
 
+  // 隐藏门层「封着的窄梯」（2026-12-22 用户截图「暗厅怎么看不到进入下一层的格点」）：
+  // 无名 19 层打碑魔前地图上没有 u 砖，原先整格是空地 ⇒ 玩家以为这一层没出口。
+  // 现在在 gate 落点画一架**封着的窄梯**（冷蓝台阶 + 铁栅 + 铜锁），位置一眼可见；
+  // 打倒碑魔后 revealCore 把该格换成 u，按普通上楼楼梯绘制。纯视觉，不改地图/寻路。
+  function gateSealedAt(st, x, y) {
+    if (!st) return false;
+    const f = D.floors[st.floor];
+    if (!f || !f.hiddenGate || (st.flags && st.flags.bossKilled_U)) return false;
+    const g = f.gate;
+    return !!(g && g[0] === x && g[1] === y);
+  }
+  function drawSealedGate(px, py, t) {
+    const u = TILE / 48;
+    const pulse = 0.8 + Math.sin((t || 0) / 700) * 0.2;
+    ctx.fillStyle = 'rgba(120,200,255,0.07)';
+    ctx.fillRect(px + 1, py + 1, TILE - 2, TILE - 2);
+    ctx.save();
+    ctx.translate(px + TILE / 2, py + TILE / 2);
+    ctx.scale(u, u);
+    // 台阶三级（比普通 u 暗一档，仍读成楼梯）
+    ctx.fillStyle = 'rgba(140,200,240,0.26)';
+    for (let i = 0; i < 3; i++) {
+      const w = 30 - i * 7;
+      ctx.fillRect(-w / 2, -18 + i * 7.5, w, 4.2);
+    }
+    // 向上的小箭头
+    ctx.fillStyle = 'rgba(170,220,250,0.75)';
+    ctx.beginPath();
+    ctx.moveTo(0, -23); ctx.lineTo(5.4, -15.5); ctx.lineTo(-5.4, -15.5);
+    ctx.closePath(); ctx.fill();
+    // 铁栅（横一根、竖两根）压在台阶前
+    ctx.strokeStyle = 'rgba(26,30,40,0.92)';
+    ctx.lineWidth = 2.8;
+    ctx.beginPath();
+    ctx.moveTo(-14, 1.5); ctx.lineTo(14, 1.5);
+    ctx.moveTo(-10, 2); ctx.lineTo(-10, 15);
+    ctx.moveTo(10, 2); ctx.lineTo(10, 15);
+    ctx.stroke();
+    // 铜锁：锁环 + 锁体（金边）+ 暗红锁孔，挂在地面正前
+    const glow = ctx.createRadialGradient(0, 10, 1, 0, 10, 19);
+    glow.addColorStop(0, 'rgba(255,214,130,' + (0.3 * pulse).toFixed(2) + ')');
+    glow.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(-19, -9, 38, 38);
+    ctx.strokeStyle = '#e8c46a';
+    ctx.lineWidth = 2.8;
+    ctx.beginPath();
+    ctx.arc(0, 7, 5.2, Math.PI, 0);
+    ctx.stroke();
+    ctx.fillStyle = '#c9a24f';
+    ctx.strokeStyle = '#3b2b12';
+    ctx.lineWidth = 1.2;
+    roundRect(-8, 7.5, 16, 12, 2.6);
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,240,190,0.7)';
+    ctx.fillRect(-6, 9, 12, 1.5);
+    ctx.fillStyle = '#2a1d0e';
+    ctx.beginPath(); ctx.arc(0, 13, 1.7, 0, Math.PI * 2); ctx.fill();
+    ctx.fillRect(-0.8, 13, 1.6, 3.4);
+    ctx.restore();
+  }
+
   // 红 / 蓝宝石（2026-12-04 用户两次报「还是完全看不出来是啥」）：
   // 上一版是六边形，34px 的格子里只有一个硬币大，上半部还被高光吃掉，读成「一个红杯子」。
   // 换成经典钻石切面：上缘平、腰部最宽、底部收成尖；台面单独提亮，四刀切面线立在中间，
@@ -4790,7 +4852,9 @@
           ctx.ellipse(px + TILE / 2, py + TILE * 0.65, TILE * 0.15, TILE * 0.065, 0, 0, Math.PI * 2);
           ctx.stroke();
         }
-        if (ch === 'y' || ch === 'r') safeCell(ch, () => drawDoor(ch, px, py));
+        // 2026-12-22：隐藏门层的窄梯口（碑魔未倒时）画成「封着的窄梯」——让玩家看得见下一层在哪。
+        if (ch === '.' && gateSealedAt(state, x, y)) safeCell('u', () => drawSealedGate(px, py, simT));
+        else if (ch === 'y' || ch === 'r') safeCell(ch, () => drawDoor(ch, px, py));
         else if (ch === 'u' || ch === 'n') safeCell(ch, () => drawStairs(ch, px, py, isTowerDoorCell(ch, state)));
         else if (ch === 'M') safeCell(ch, () => drawMerchant(px, py, simT));
         // 2026-12-21：器阁（`<`，神器店）与行商秤（`>`，跟着人走的移动商店）各有一套图形，

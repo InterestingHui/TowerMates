@@ -116,6 +116,9 @@
     artshop: base + '?dev=1#demo=32,6,4',
     // 器阁面板（六件神器、价格、唯一标签）：`openShop('art')` 直接从器阁砖的模式开。
     artshopui: base + '?dev=1#demo=32,6,4',
+    // 2026-12-22：暗厅的封着窄梯（碑魔未倒）与新黄门阵（四库一出口，5 扇黄门）
+    sealedgate: base + '?dev=1#demo=44,3,2',
+    yellowgate: base + '?dev=1#demo=34,6,1',
     // 主塔的场地层（2026-11-30 加练美术）：20 层主塔此前**零截图**——`floor2/3` 是旧世界
     // 前几层、`rust/ash/bell` 是齿塔，主塔棋盘一张都没拍过。站位＝第 10 层 (3,1)：
     // 一屏里同时有刻痕地纹、中点王座厅的红毯、魔王 Z 与那束天光，四件一起验。
@@ -289,7 +292,7 @@
         const b = ov && ov.querySelector('.prep-opt[data-pick="' + kind + '"]');
         return b ? b.textContent.replace(/\s+/g, ' ').trim() : 'HIDDEN';
       };
-      if (scene === 'at' || scene === 'start' || scene === 'floor5' || scene === 'battle' || scene === 'battletwice' || scene === 'shapesame' || scene === 'stuckfrac' || scene === 'battleblock' || scene === 'prep' || scene === 'prep4' || scene === 'tanglebattle' || scene === 'guardbattle' || scene === 'threatbattle' || scene === 'shop' || scene === 'rustshop' || scene === 'artshop' || scene === 'artshopui' || scene === 'tower' || scene === 'core' || scene === 'zeal' || scene === 'final' || scene === 'hudmax' || scene === 'autoprep') {
+      if (scene === 'at' || scene === 'start' || scene === 'floor5' || scene === 'battle' || scene === 'battletwice' || scene === 'shapesame' || scene === 'stuckfrac' || scene === 'battleblock' || scene === 'prep' || scene === 'prep4' || scene === 'tanglebattle' || scene === 'guardbattle' || scene === 'threatbattle' || scene === 'shop' || scene === 'rustshop' || scene === 'artshop' || scene === 'artshopui' || scene === 'sealedgate' || scene === 'yellowgate' || scene === 'tower' || scene === 'core' || scene === 'zeal' || scene === 'final' || scene === 'hudmax' || scene === 'autoprep') {
         if (scene === 'at') {
           // 落点由 `?at=` 自己给（main.js 里 devJump），这里只等画面稳住并回报落点，
           // 免得「拍的是不是那一层」只能靠人眼认。

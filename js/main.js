@@ -3927,8 +3927,11 @@
         if (Engine.revealCore()) {
           log('塔顶后面露出一段窄梯，往上还有一层。', 'gold');
           sayHint('coreReveal');
-          Renderer.ring(9, 2, 'rgba(255,225,150,0.9)', TN() * 2.4, 720);
-          Renderer.burst(9 * TN() + TN() / 2, 2 * TN() + TN() / 2, {
+          // 2026-12-22：环/爆点原来写死旧地图的 (9,2)，46 层重排后 gate 在 [3,1]——
+          // 特效放错格、玩家看不见楼梯；改从本层 gate 现取。
+          const gg = (D.floors[s2.floor] && D.floors[s2.floor].gate) || [9, 2];
+          Renderer.ring(gg[0], gg[1], 'rgba(255,225,150,0.9)', TN() * 2.4, 720);
+          Renderer.burst(gg[0] * TN() + TN() / 2, gg[1] * TN() + TN() / 2, {
             count: 16, colors: ['#ffe6a8', '#ffd27d'], speed: 110, life: [500, 900],
           });
           Sound.play('relic');

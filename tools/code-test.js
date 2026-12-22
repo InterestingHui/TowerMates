@@ -4129,8 +4129,8 @@ ok(mainSrc.indexOf("searchParams.set('rival'") < 0, 'main.js 不许自己拼链�
     '33 层「香灰僧三点攻／铁轮俑一百三十点防」与怪物表一致');
   ok(nM(34) === 3 && /两只铁蜂、一只刻痕兽/.test(TT(34)) && nT(34, 'k') === 2 && /两把黄钥匙/.test(TT(34)),
     `34 层「两只铁蜂一只刻痕兽／两把黄钥匙」与地图一致（实测 ${nM(34)} 只）`);
-  ok(nT(35, 'y') === 24 && /二十四扇黄门/.test(TT(35)) && nT(35, 'k') === 1 && /只配一把钥匙/.test(TT(35)) && nT(35, 'o') === 4 && /四袋金币/.test(TT(35)),
-    '35 层「二十四扇黄门只配一把钥匙／四袋金币」与地图一致');
+  ok(nT(35, 'y') === 5 && /五扇黄门/.test(TT(35)) && nT(35, 'k') === 2 && /两把黄钥匙/.test(TT(35)) && nT(35, 'o') === 4 && /四袋金币/.test(TT(35)) && nT(35, 'P') === 6 && /六瓶大药/.test(TT(35)) && nT(35, 'f') === 5 && nT(35, 'l') === 5,
+    '35 层黄门阵重排：5 扇黄门／2 把钥匙／红蓝宝石各 5／大药 6／金币 4（与地图一致）');
   ok(byName(36, '魔王') === 1 && /一百三十八点攻、七十三点防/.test(TT(36)) && byName(36, '铁轮俑') === 7 && /七只铁轮俑/.test(TT(36)),
     '36 层「守炉的 138/73／七只铁轮俑」与怪物表一致');
   ok(nT(37, 'X') === 1 && /八个人的行李/.test(TT(37)) && nT(37, 'M') === 1 && /掌柜/.test(TT(37)) && nT(37, 'd') === 1 && /铁盾/.test(TT(37)),
@@ -4270,12 +4270,13 @@ ok(mainSrc.indexOf("searchParams.set('rival'") < 0, 'main.js 不许自己拼链�
   const names = D5.floors.map((f) => f.name);
   const tipsAll = D5.floors.map((f) => f.tip).join('');
 
-  // 蓝门：本作门砖只有 y 黄门 / r 红门，LEGEND 无「蓝门」；19 / 35 层是 24 扇黄门
+  // 蓝门：本作门砖只有 y 黄门 / r 红门，LEGEND 无「蓝门」；12-22 重排后 19 / 35 层各 5 扇黄门（四库+出口）
   ok(!D5.LEGEND['蓝'] && !/蓝门/.test(names.join('')) && !/蓝门/.test(tipsAll),
     '层名/层卡不再出现「蓝门」（本作门砖只有 y 黄门 / r 红门，LEGEND 没有蓝门砖）');
   ok(D5.floors[18].name === '黄门阵' && D5.floors[34].name === '黄门阵'
-    && tileCount(D5.floors[18], 'y') === 24 && tileCount(D5.floors[34], 'y') === 24,
-    `19 / 35 层名「黄门阵」与地图 24 扇黄门（实测 ${D5.floors[18].name} / ${D5.floors[34].name}）`);
+    && tileCount(D5.floors[18], 'y') === 5 && tileCount(D5.floors[34], 'y') === 5
+    && tileCount(D5.floors[18], 'k') === 2 && tileCount(D5.floors[34], 'k') === 2,
+    `19 / 35 层名「黄门阵」与地图 5 扇黄门 + 2 钥匙（实测 ${tileCount(D5.floors[18], 'y')} / ${tileCount(D5.floors[34], 'y')}）`);
   ok(D5.floors[34].tip.indexOf('黄门阵：') === 0, '35 层卡以本层名「黄门阵：」开头（层名与层卡同称）');
 
   // 剑房：全塔带「剑房」的层必须有剑砖（s 铁剑 / a 精钢剑 / S 断裂佩剑），且剑房只剩真有剑的那一间
@@ -4389,9 +4390,9 @@ ok(mainSrc.indexOf("searchParams.set('rival'") < 0, 'main.js 不许自己拼链�
   ok(nMons3(seg3[4]) === 3 && nTile3(seg3[4], 'k') === 2 && /三只怪、两把黄钥匙/.test(T(4)),
     '18 层「三只怪、两把黄钥匙」与地图一致');
 
-  // 19 黄门阵（原「蓝门阵」）：二十四扇黄门、只补一把钥匙、红蓝各五枚
-  ok(nTile3(seg3[5], 'y') === 24 && /二十四扇黄门/.test(T(5)) && nTile3(seg3[5], 'k') === 1 && /只补一把钥匙/.test(T(5)),
-    '19 层「二十四扇黄门 / 只补一把钥匙」与地图一致');
+  // 19 黄门阵（原「蓝门阵」；12-22 重排为四库一出口）：5 扇黄门、2 把黄钥匙、红蓝各五枚
+  ok(nTile3(seg3[5], 'y') === 5 && /五扇黄门/.test(T(5)) && nTile3(seg3[5], 'k') === 2 && /两把黄钥匙/.test(T(5)),
+    '19 层「五扇黄门 / 两把黄钥匙」与地图一致');
   ok(nTile3(seg3[5], 'f') === 5 && nTile3(seg3[5], 'l') === 5 && /各五枚/.test(T(5)), '19 层「红蓝宝石各五枚」与地图一致');
 
   // 20 王座：钟妖僧（无视防御）2 只 + 齿轮人（solid）4 只 + 层阶之钥
@@ -10577,6 +10578,68 @@ ok(/const MAIN_MOTIF = \{ motif: 'tally'/.test(rndSrc) && /paintOf\(lastFloor\) 
   const cSrc = readSrc('tools/check.js');
   ok(/器阁 \/ 神器 \/ 行商秤/.test(cSrc) && /普通摊还有 \$\{stallsAll\.length\} 台/.test(cSrc),
     'check.js 有常驻闸门守「普通摊 ≤10、每塔 ≤3、`<` 唯一在无名塔 7 层、神器只在器阁、含行商秤」');
+}
+
+
+// ---------- 黄门阵重排 + 暗厅封梯可见（2026-12-22 用户截图）----------
+// ① 黄门阵（钟塔6层 idx18 / 无名塔9层 idx34）：24 扇黄门配 1 把钥匙、图能绕过去 ⇒ 全部没用。
+//    重排为四库+出口共 5 扇黄门、层内 2 钥匙，出口 u 正上方必须是黄门，门后是真收益。
+// ② 暗厅（无名塔19层 idx44）：打碑魔前无 u 砖、原先整格空地 ⇒ 用户以为没有上楼点。
+//    改为渲染层在 gate 落点画「封着的窄梯」+ 撞口被拦说清原因；打完 revealCore 换成 u；
+//    揭梯特效坐标从写死的 (9,2) 改为本层 gate。
+{
+  [18, 34].forEach((fi) => {
+    const f = GD.floors[fi];
+    const cnt = (ch) => f.map.join('').split('').filter((c) => c === ch).length;
+    let u = null;
+    f.map.forEach((row, y) => { const x = row.indexOf('u'); if (x >= 0) u = [x, y]; });
+    const above = u ? f.map[u[1] - 1][u[0]] : '';
+    const below = u ? f.map[u[1] + 1] && f.map[u[1] + 1][u[0]] : '';
+    ok(!!u && above === 'y' && below === '#',
+      `黄门阵（进度 ${fi + 1}）：上楼点 ${u ? u.join(',') : '缺'} 正上方必是黄门（现上=${above} 下=${below}）`);
+    ok(cnt('y') === 5 && cnt('k') === 2,
+      `黄门阵（进度 ${fi + 1}）：5 扇黄门对层内 2 把黄钥匙（实测 y${cnt('y')} / k${cnt('k')}）`);
+    ok(cnt('f') === 5 && cnt('l') === 5 && cnt('P') === 6 && cnt('o') === 4,
+      `黄门阵（进度 ${fi + 1}）：收益分四库（红5/蓝5/大药6/金币4），不是空门`);
+    // 每扇黄门去掉后必须真的能开出新区域（没有摆设门/重合门）
+    const Hh = f.map.length, Ww = f.map[0].length;
+    const passable = (x, y) => x >= 0 && y >= 0 && x < Ww && y < Hh && f.map[y][x] !== '#';
+    const reach = (skip) => {
+      let s0 = null;
+      f.map.forEach((row, y) => { const x = row.indexOf('n'); if (x >= 0) s0 = [x, y]; });
+      const seen = new Set([s0.join(',')]); const q = [s0];
+      for (let i = 0; i < q.length; i++) {
+        const [x, y] = q[i];
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const nx = x + dx, ny = y + dy;
+          if (!passable(nx, ny) || seen.has(nx + ',' + ny)) continue;
+          const isChosen = !!(skip && nx === skip[0] && ny === skip[1]);
+          if (!isChosen && (f.map[ny][nx] === 'y' || f.map[ny][nx] === 'r')) continue;
+          seen.add(nx + ',' + ny); q.push([nx, ny]);
+        }
+      }
+      return seen;
+    };
+    const base = reach(null);
+    const useful = [];
+    f.map.forEach((row, y) => [...row].forEach((c, x) => {
+      if (c !== 'y') return;
+      const withDoor = reach([x, y]);
+      // 只开这一扇门：看有没有新格子/新收益可达
+      const gained = [...withDoor].filter((k) => !base.has(k));
+      if (gained.some((k) => { const [gx, gy] = k.split(',').map(Number); const ch = f.map[gy][gx]; return 'uflPo?k'.includes(ch); })) useful.push(x + ',' + y);
+    }));
+    ok(useful.length === 5, `黄门阵（进度 ${fi + 1}）：5 扇门单独打开都有实打实的新收益/出口（有效 ${useful.length}/5）`);
+  });
+  const eng2 = readSrc('js/engine.js'), ren2 = readSrc('js/render.js'), main2 = readSrc('js/main.js');
+  ok(/窄梯口被碑魔压着/.test(eng2) && /if \(D\.floors\[s\.floor\] && D\.floors\[s\.floor\]\.hiddenGate\) revealCore\(\);/.test(eng2),
+    '引擎对暗厅封梯口：碑魔未倒撞上去被拦并说清原因；已倒则 beginFloor 补 revealCore');
+  ok(/function gateSealedAt\(st, x, y\)/.test(ren2) && /function drawSealedGate\(px, py, t\)/.test(ren2)
+    && /gateSealedAt\(state, x, y\)\) safeCell\('u', \(\) => drawSealedGate\(px, py, simT\)\)/.test(ren2),
+    '渲染层在暗厅 gate 落点画「封着的窄梯」（纯视觉，不改地图/寻路）');
+  ok(/const gg = \(D\.floors\[s2\.floor\] && D\.floors\[s2\.floor\]\.gate\) \|\| \[9, 2\];/.test(main2)
+    && /Renderer\.ring\(gg\[0\], gg\[1\]/.test(main2) && !/Renderer\.ring\(9, 2/.test(main2),
+    '揭梯特效环/爆点坐标读本层 gate，不再写死旧地图 (9,2)');
 }
 
 console.log(`挑战码 / 触控 / 桥接 / 视图模型单测：${pass} 项通过${bad ? `，${bad} 项失败` : ''}`);

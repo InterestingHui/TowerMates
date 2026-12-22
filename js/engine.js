@@ -519,7 +519,47 @@
     }
     // 最后一步：给老档补「后来才加的地图砖」（见下面 STAMP_* 那张表）
     stampRelicTiles(p);
+    // 2026-12-22：黄门阵重排（钟塔6层 idx18 / 无名塔9层 idx34）——老档的这两层地图存在存档里，
+    // 仍是「24 扇黄门配 1 把钥匙」的旧图（用户截图正是这层）；只要旧图还留着 >10 扇黄门就重置为新图，
+    // 顺手把本层快照同换、人落在墙里就挪回 n。已换过的（5 扇门）不动。
+    migrateDoorMaps(p);
     return p;
+  }
+  function migrateDoorMaps(p) {
+    if (!p || !Array.isArray(p.maps)) return;
+    const reset = (fi) => {
+      const ref = D.floors[fi] && D.floors[fi].map;
+      const grid = p.maps[fi];
+      if (!ref || !Array.isArray(grid)) return false;
+      let y = 0;
+      for (let i = 0; i < grid.length; i++) for (const ch of (grid[i] || '')) if (ch === 'y') y++;
+      if (y <= 10) return false;
+      const fresh = ref.map((row) => row.split(''));
+      p.maps[fi] = fresh;
+      if (p.snap && Array.isArray(p.snap.maps)) p.snap.maps[fi] = ref.map((row) => row.split(''));
+      if (p.floor === fi) {
+        const at = fresh[p.y] && fresh[p.y][p.x];
+        if (!at || at === '#') {
+          let pos = null;
+          for (let yy = 0; yy < fresh.length && !pos; yy++) {
+            const x = fresh[yy].indexOf('n');
+            if (x >= 0) pos = { x, y: yy };
+          }
+          if (!pos) {
+            for (let yy = 0; yy < fresh.length && !pos; yy++) {
+              const x = fresh[yy].indexOf('.');
+              if (x >= 0) pos = { x, y: yy };
+            }
+          }
+          if (pos) {
+            p.x = pos.x; p.y = pos.y;
+            if (p.snap && p.snap.floor === fi) { p.snap.x = pos.x; p.snap.y = pos.y; }
+          }
+        }
+      }
+      return true;
+    };
+    reset(18); reset(34);
   }
 
   // ---------- 遗物砖补砖（2026-12-12 23:0x）：老档看不见后来才加的地图砖 ----------
@@ -1211,6 +1251,8 @@
   // ---------- 本层快照：软锁兜底 ----------
   function beginFloor() {
     if (!s) return;
+    // 隐藏门层：碑魔已倒而窄梯还没补（老档/跳层/重进）时补上——视觉与存档同一态。
+    if (D.floors[s.floor] && D.floors[s.floor].hiddenGate) revealCore();
     // 行商秤（2026-12-21）：买了「行商秤」神器，进新层就把 `>` 在楼梯旁落一次脚
     // （上一层那一块在这里收回）。放在快照之前，重来本层时 `restoreFloor` 回滚出来的地图仍带它。
     if (hasArtifact('moveshop')) deployPortableShop(false);
@@ -1886,6 +1928,13 @@
     }
 
     if (ch === '.') {
+      // 隐藏门层（无名 19 暗厅）：窄梯口平时被碑魔压着——视觉上画成封着的窄梯，
+      // 撞上去也只拦不改图；打倒 U 后 revealCore 把这一格换成 u。
+      const hf = D.floors[s.floor];
+      const hg = hf && hf.hiddenGate && hf.gate;
+      if (hg && hg[0] === nx && hg[1] === ny && !s.flags.bossKilled_U) {
+        return { type: 'locked', msg: '窄梯口被碑魔压着——先打倒它，路才会露出来' };
+      }
       moveTo(nx, ny);
       saveSoon();
       return { type: 'move' };
